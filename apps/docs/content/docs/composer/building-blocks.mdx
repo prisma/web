@@ -53,18 +53,17 @@ provision(cron({ schedule, runner: promotionsService }), {
 });
 ```
 
-A runner that declares an `input` schema (see [Service input](/composer/service-input)) takes its binding on `cron()` itself, with `envSecret(...)` where the schema expects a secret. It is required exactly when the runner declares a schema, the same rule `provision()` applies:
+A runner that declares an `input` schema (see [Service input](/composer/service-input)) takes its binding on `cron()` itself, with a platform secret's value where the schema expects a secret. It is required exactly when the runner declares a schema, the same rule `provision()` applies. The root module declares the secret and passes its value in:
 
 ```ts title="module.ts"
+const token = provision(variable.secret({ name: 'INGEST_TOKEN' }));
 provision(
-  cron({
-    schedule,
-    runner: ingestService,
-    input: { token: envSecret('INGEST_TOKEN') },
-  }),
+  cron({ schedule, runner: ingestService, input: { token } }),
   { deps: { catalog: catalog.rpc } },
 );
 ```
+
+`variable` comes from `@prisma/composer-prisma-cloud`. Set `INGEST_TOKEN` on Prisma Compute with `npx prisma project env add` before you deploy; see [Platform variables](/composer/service-input#platform-variables).
 
 The scheduler is the one service in your app that never sleeps. Compute scales an idle service to zero, and the scheduler receives no requests of its own, so it holds the platform's keep-awake guard for its whole lifetime. One warm instance per app is the cost of the clock; the runner sleeps like any other service and wakes when the scheduler calls it.
 

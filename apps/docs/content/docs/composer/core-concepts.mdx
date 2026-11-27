@@ -55,12 +55,12 @@ See [Apps and Modules](/composer/apps-and-modules) for the full authoring surfac
 Every node has typed connection points, called ports. A `deps` entry is a port where the node requires something; an `expose` entry is a port where it offers something. Wiring means connecting a required port to an offered one that satisfies it, and it happens in exactly one place: a Module's builder function, using `provision()`:
 
 ```ts title="module.ts"
-import { module } from '@prisma/composer';
+import { appRoot } from '@prisma/composer';
 import catalogModule from './src/catalog/module.ts';
 import ordersModule from './src/orders/module.ts';
 import storefrontService from './src/storefront/service.ts';
 
-export default module('store', ({ provision }) => {
+export default appRoot('store', ({ provision }) => {
   const catalog = provision(catalogModule);
   const orders = provision(ordersModule, { deps: { catalog: catalog.rpc } });
   provision(storefrontService, { deps: { catalog: catalog.rpc, orders: orders.rpc } });
@@ -82,11 +82,11 @@ const { catalog } = service.load();
 const { products } = await catalog.listProducts({});
 ```
 
-**Input** is configuration: plain values and credentials, declared together as one [Standard Schema](https://standardschema.dev) and read through `service.input()`. The service declares what shapes are legal; the place that provisions it decides where each value comes from. There are three bindings:
+**Input** is configuration: plain values and credentials, declared together as one [Standard Schema](https://standardschema.dev) and read through `service.input()`. The service declares what shapes are legal; the place that provisions it decides where each value comes from. A value comes from one of three places:
 
 1. A **literal**: the value is written at the provision site and travels with the deployment.
-2. **`envParam(NAME)`**: the deploy reads `NAME` from the app configuration, by default the shell that runs the command, or `.env` files when you list `dotenv()` in `prisma.config.ts`, and writes its value into the service's input. It is read again on every deploy, so the same app gets different values in production and in a staging copy.
-3. **`envSecret(NAME)`**: the value is a credential. Each deployed environment keeps it in a platform variable, and `prisma dev` reads it from the `secrets` list in `prisma.config.ts`, by default your shell. The deploy carries only its name, and Composer redacts its value in output. This is the only thing Composer calls a secret.
+2. A **root input field**: a field of the root module's `input` schema. The deploy reads it from the app configuration, by default the shell that runs the command, or `.env` files when you list `dotenv()` in `prisma.config.ts`, and writes its value into the service's input. It is read again on every deploy, so the same app gets different values in production and in a staging copy.
+3. A **platform variable**: an environment variable on Prisma Compute that the service reads when it starts. The root module declares it with `variable({ name })`, or with `variable.secret({ name })` for a credential, and passes its value to the service. You set the value on Prisma Compute with `npx prisma project env add`, and `prisma dev` reads it from the `config` or `secrets` lists in `prisma.config.ts`. The deploy carries only the name. A platform secret is the only thing Composer calls a secret, and Composer redacts its value in output.
 
 A module body can also compute a value per environment with `resolve()`, from `environment.name`. The split is what makes environments cheap: production, a staging environment, a local run, and a test all execute the same code with different injected values. See [Service input](/composer/service-input).
 

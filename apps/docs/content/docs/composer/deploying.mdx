@@ -56,16 +56,64 @@ Re-deploying any environment is safe to run more than once: it updates the resou
 
 `--stage` was renamed to `--environment` in Composer 0.36. `--stage` now fails with `CLI.COMMAND_MOVED`, naming the new flag.
 
+## Platform variables
+
+A platform variable is an environment variable on Prisma Compute that a service reads when it starts. The root module declares each one with `variable({ name })`, or `variable.secret({ name })` for a credential, and passes its value to the services that read it (see [Platform variables](/composer/service-input#platform-variables)):
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import emailService from './src/email/service.ts';
+
+export default appRoot('shop', ({ provision }) => {
+  const apiKey = provision(variable.secret({ name: 'EMAIL_API_KEY' }));
+  provision(emailService, { input: { apiKey } });
+});
+```
+
+The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, for production, for every preview environment, or for one preview environment, which overrides the preview-wide value:
+
+```npm
+npx prisma project env add 'EMAIL_API_KEY=<value>' --role production
+npx prisma project env add 'EMAIL_API_KEY=<value>' --role preview
+npx prisma project env add 'EMAIL_API_KEY=<value>' --branch staging
+```
+
+Run these from a directory linked to the project, or add `--project <id>`. A value set with `--role preview` reaches every new preview environment, such as a new `pr-42`. Prisma Compute copies the variables into a deployment when it creates it, so a value you change reaches a service at its next deploy, and that deploy replaces the services that read it. [Environment variables](/compute/environment-variables) covers the scopes.
+
+### What the deploy checks
+
+Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value.
+
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
+
+```text no-copy
+Deploy failed. 1 platform variable a service needs has no value:
+  - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
+
+Set it on the platform, then deploy again:
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+```
+
+For `production` the command uses `--role production`. For any other environment, the preview-wide command comes first, so that the next preview environment has the value too.
+
+A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
+
+A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
+
+If a value is set but the service's schema refuses it, such as text where a typed variable expects a number, the service fails when it starts. Prisma Compute still reports the service as running and the deploy succeeds, so read the error with `npx prisma service logs <service>`.
+
 ## Make a service public
 
 A service is reachable from the internet through a **public URL** you declare with `publicUrl()`. The service exposes an HTTP interface with `rawHttpContract`, and the public URL points at it. Provision it where the hostname is decided, usually in the root module:
 
 ```ts title="module.ts"
-import { module, resolve } from '@prisma/composer';
+import { appRoot, resolve } from '@prisma/composer';
 import { publicUrl } from '@prisma/composer-prisma-cloud';
 import webService from './src/web/service.ts';
 
-export default module('shop', ({ environment, provision }) => {
+export default appRoot('shop', ({ environment, provision }) => {
   const web = provision(webService);
   const url = resolve([environment.name], ([name]) =>
     name === 'production' ? 'shop.com' : publicUrl.prismaBuild());
@@ -157,10 +205,10 @@ npx prisma deploy --environment "pr-$PR_NUMBER"    # on push
 
 When the PR closes, tear the environment down with the `destroy` operation from a small script, passing `environment: 'pr-42'` for PR 42.
 
-Two more steps apply if your app binds input fields with `envSecret` or `envParam` (see [Service input](/composer/service-input)):
+Two kinds of values need attention in CI (see [Service input](/composer/service-input)):
 
-- **`envSecret`:** when an environment does not have a secret's platform variable yet, the deploy copies the value from your app secrets (by default the deploying shell), and later deploys use the platform copy. So CI must export a secret on every deploy where the environment lacks it: for every secret on a new environment's first deploy, such as a new `pr-42`, and for a secret you add to the app later. If a name is absent from both the platform and the app secrets, the deploy fails early and names the missing variable. Keep secrets in CI's secret store, not in committed files.
-- **`envParam` and a root module's `input`:** the deploy reads them from the shell, or from the `config` list in `prisma.config.ts`, on every deploy, so CI must export them every time, or you commit them in a `.env.<environment>` file and list `dotenv()` in `prisma.config.ts` (see [Values from outside the code](/composer/service-input#values-from-outside-the-code)).
+- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
+- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time, or you commit them in a `.env.<environment>` file and list `dotenv()` in `prisma.config.ts` (see [Values from outside the code](/composer/service-input#values-from-outside-the-code)). Keep secrets out of committed files.
 
 ## When dev or deploy fails on an effect version conflict
 
@@ -238,7 +286,7 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **A deployed `/rpc/<method>` returns `401` to you.** Calls are [authenticated for you](/composer/services-and-contracts#calls-are-authenticated-for-you), and your `curl` is not one of the services the app connected. Reach it through a consumer instead.
 - **Calls into a sleeping service can get `ECONNRESET`** while it cold-starts. Retry them; the generated RPC client already does.
 - **The `cron` scheduler stays awake on purpose.** It holds Compute's keep-awake guard for its whole lifetime, so it never scales to zero: one warm instance per app is the cost of the clock. Every other service, the runner included, sleeps as usual.
-- **The `COMPOSER_*` variables in your project belong to the deploy.** Config, secret pointers, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy.
+- **The `COMPOSER_*` variables in your project belong to the deploy.** Ports, connection settings, generated values, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy. A service's input document is not among them: it travels in the service's artifact.
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
 
