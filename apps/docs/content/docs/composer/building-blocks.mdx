@@ -63,7 +63,14 @@ provision(
 );
 ```
 
-`variable` comes from `@prisma/composer-prisma-cloud`. Set `INGEST_TOKEN` on Prisma Compute with `npx prisma project env add` before you deploy; see [Platform variables](/composer/service-input#platform-variables).
+`variable` comes from `@prisma/composer-prisma-cloud`. The deploy does not copy `INGEST_TOKEN` from your shell, so set it on Prisma Compute before you deploy, for production and for preview environments:
+
+```npm
+npx prisma project env add 'INGEST_TOKEN=<value>' --role production
+npx prisma project env add 'INGEST_TOKEN=<value>' --role preview
+```
+
+[Platform variables](/composer/service-input#platform-variables) covers the scopes and how to name the project.
 
 The scheduler is the one service in your app that never sleeps. Compute scales an idle service to zero, and the scheduler receives no requests of its own, so it holds the platform's keep-awake guard for its whole lifetime. One warm instance per app is the cost of the clock; the runner sleeps like any other service and wakes when the scheduler calls it.
 

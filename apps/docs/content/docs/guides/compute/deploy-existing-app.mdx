@@ -28,7 +28,9 @@ npx skills add prisma/skills --skill prisma-compute
 ## Prerequisites
 
 - **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`.
-- **A Prisma 8 app on PostgreSQL** at `prisma@8.0.0-rc.36` and `@prisma/orm-postgres@8.0.0-rc.25`, with `pg` declared in `package.json`, its client created by `postgres({ contract, url })`, the emitted contract in `src/prisma/`, and its migrations in `migrations/app/`. The Console's setup installs Composer 0.40.0, which is built on `@prisma/orm-postgres@8.0.0-rc.25`, so it refuses an app that declares any other `@prisma/orm-postgres` version, or an older `prisma` or Composer. Its message names the versions to move to.
+- **A Prisma 8 app on PostgreSQL** at `prisma@8.0.0-rc.36` and `@prisma/orm-postgres@8.0.0-rc.25`, with its client created by `postgres({ contract, url })`, the `contract.json` and `contract.d.ts` that `prisma contract emit` writes in `src/prisma/`, and its migrations in `migrations/app/`. [Prisma ORM 6 or 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql) gets an app there.
+
+  The setup in the Prisma Console, which step 1 runs, installs Composer 0.40.0, which is built on `@prisma/orm-postgres@8.0.0-rc.25`. So the setup refuses an app whose `package.json` declares any other `@prisma/orm-postgres` version, a `prisma` older than the one above, or a Composer older than 0.40.0, and its message names the versions to move to. If `package.json` declares `pg`, its range must allow 8.22 or newer; the setup adds `pg` and `@types/pg` when they are missing.
 - **The app in a GitHub repository**, with a committed lockfile, and a [Prisma Console](https://console.prisma.io) workspace you can connect it to.
 
 ## How the app changes on Compute
@@ -52,7 +54,7 @@ Because the workflow runs on every push, the setup branch deploys as a preview. 
 
 ## 2. Check the service declaration
 
-A Compute service runs the files your build produces, here `dist/`, and nothing outside them. Your server code imports the service declaration to get its database, so the setup writes the declaration into `src/`, where `tsc` compiles it to `dist/service.mjs`. Check out the setup branch and open `src/service.mts`:
+A Compute service runs the files your build produces, here `dist/`, and nothing outside them. Your server code imports the service declaration to get its database, so the setup writes the declaration into `src/`, where `tsc` compiles it to `dist/service.mjs` with the rest of your code. Check out the setup branch and open `src/service.mts`:
 
 ```bash
 git switch prisma-cloud/setup
@@ -74,7 +76,7 @@ export default compute({
 
 `dir` and `entry` name the file that starts your server, `dist/server.js`. The setup takes them from the file your `start` script runs, here `node dist/server.js`, or else from `main` in `package.json`. If neither names a file in a folder, it falls back to `dist/index.js`, so check them. `dependencies: "external"` ships the packages in `node_modules` that the entry imports, since `tsc` does not bundle them. `dataContract<Contract>(...)` gives the client the types from `contract.d.ts`.
 
-`module.mjs` imports this file as `./src/service.mts` and provisions the service with its database, so you change nothing there.
+The file is used in two places. When you deploy, the `prisma` CLI loads `module.mjs`, which imports `./src/service.mts` and adds the service and its database to the app; Node.js 22.18 and newer run a `.mts` file directly. When the app runs, your server imports the compiled `dist/service.mjs`. You change nothing in `module.mjs` here.
 
 ## 3. Take the client from the service
 
@@ -105,10 +107,12 @@ Outside a Composer run, `service.load()` throws `missing required config param "
 
 ```npm
 npm run build
-npx prisma dev module.mjs
+npx prisma dev
 ```
 
-**Expected result:** `dev: ready` and the service's local URL, such as `feedbackboard: http://localhost:3000`. The local database starts empty. Make `npm run build && npx prisma dev module.mjs` your `dev` script. A seed script must not import `src/db.ts`: keep its own `postgres({ contract, url })` client, and run it against the local database with `DATABASE_URL="$(npx prisma dev url database)" npx tsx prisma/seed.ts`.
+`prisma dev` finds `module.mjs` through `entry` in the `composer` section the setup added to `prisma.config.ts`.
+
+**Expected result:** `dev: ready` and the service's local URL, such as `feedback-board.feedbackboard: http://localhost:3000`. The local database starts empty. Make `npm run build && npx prisma dev` your `dev` script. A seed script must not import `src/db.ts`: keep its own `postgres({ contract, url })` client, and run it against the local database with `DATABASE_URL="$(npx prisma dev url feedback-board.database)" npx tsx prisma/seed.ts`.
 
 ## 4. Ship files the server reads at runtime
 
@@ -134,21 +138,27 @@ Without this, the app starts and every page it renders fails with `Failed to loo
 
 ## 5. Set your other environment variables
 
-Compute sets the database and the port. Pass every other variable your app reads to the service as a [service input](/composer/service-input), which reads the same value on Compute and under `prisma dev`. Declare the input in the service:
+Compute sets the database and the port. Pass every other variable your app reads to the service as a [service input](/composer/service-input): a field of a schema the service declares, which the service reads with `service.input()` on Compute and under `prisma dev`. The feedback board reads one, `SESSION_SECRET`.
+
+First, declare the input in the service. The schema here is written with [ArkType](https://arktype.io), and `secretString()` marks the field as a credential, so the service receives it in a box that prints as `[REDACTED]`. Install `arktype` as a direct dependency, because `@prisma/composer/arktype` uses your app's copy:
+
+```npm
+npm install arktype
+```
 
 ```typescript title="src/service.mts (excerpt)"
-import { type } from "arktype";
-import { secretString } from "@prisma/composer/arktype";
+import { type } from "arktype"; // [!code ++]
+import { secretString } from "@prisma/composer/arktype"; // [!code ++]
 
 export default compute({
   name: "feedback-board",
-  deps: { db: postgres(data) },
+  deps: { db: postgres(dataContract<Contract>(feedbackBoardContractJson)) },
   input: type({ sessionSecret: secretString() }), // [!code ++]
-  build: node({ module: import.meta.url, dir: ".", entry: "server.js", dependencies: "external" }),
+  build: node({ module: import.meta.url, dir: "../dist", entry: "server.js", dependencies: "external" }),
 });
 ```
 
-Add `arktype` as a direct dependency (`npm install arktype`). Then, in `module.mjs`, declare `SESSION_SECRET` as a [platform secret](/composer/service-input#platform-variables), an environment variable on Prisma Compute that the service reads when it starts, and pass its value to the service. Read it in the server:
+Next, in `module.mjs`, declare `SESSION_SECRET` as a [platform secret](/composer/service-input#platform-variables), an environment variable on Prisma Compute that the service reads when it starts, and pass its value to the service:
 
 ```javascript title="module.mjs (excerpt)"
 import { variable } from "@prisma/composer-prisma-cloud"; // [!code ++]
@@ -163,6 +173,8 @@ export default appRoot("feedback-board", ({ provision }) => {
   });
 });
 ```
+
+Then read it in the server, in place of `process.env`:
 
 ```typescript title="src/server.ts (excerpt)"
 const SESSION_SECRET = process.env.SESSION_SECRET!; // [!code --]
@@ -179,7 +191,7 @@ npx prisma project env add SESSION_SECRET --role preview
 unset SESSION_SECRET
 ```
 
-Run these from a directory linked to the project, or add `--project <id-or-name>`. Set them before you push: the deploy does not copy values from your shell or `.env` files, and it stops before it creates anything when a variable a service needs has no value, printing the command to run. Redeploy after you change one. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
+`project env add` acts on the project this directory is linked to. Link it once with `npx prisma project link feedback-board`, the project named after your app, or add `--project <id-or-name>` to each command; `npx prisma project list` shows the names and ids. Set the values before you push the changes, because a push to the setup branch runs a deploy. The deploy does not copy values from your shell or `.env` files: when a variable a service needs has no value, it stops before it creates anything and prints the command to run. After you change a value, deploy again, for example by pushing, so the service gets it. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
 
 ## 6. Push and check the preview
 
@@ -207,7 +219,7 @@ To set up deploys yourself, write the files the setup pull request adds, make th
 npm install --save-exact @prisma/composer@0.40.0 @prisma/composer-prisma-cloud@0.40.0
 ```
 
-Write `src/service.mts` as step 2 shows. Then add a `composer` section to `prisma.config.ts`, with the region for the project the first deploy creates. Keep the `orm` section you have; the one below is from the upgrade guide:
+`@prisma/composer-prisma-cloud` takes `pg` 8.22 or newer as a peer dependency, which the upgrade guide already installs. Write `src/service.mts` as step 2 shows. Then add a `composer` section to `prisma.config.ts`, with the region for the project the first deploy creates. Keep the `orm` section you have; the one below is from the upgrade guide:
 
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
@@ -248,7 +260,7 @@ export default appRoot("feedback-board", ({ provision }) => {
 });
 ```
 
-Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, and deploy production once from your machine. The first deploy creates the project and stops before anything else if `SESSION_SECRET` has no value yet, printing the `project env add` commands with the new project's id. Run them, then deploy again. The deploy creates the project, and the commands after it link this directory to the project and connect the repository:
+Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, and deploy production once from your machine. That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run the deploy again. After that, link this directory to the project and connect the repository:
 
 ```npm
 npm run build

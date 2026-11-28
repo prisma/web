@@ -82,13 +82,13 @@ export default module(
 );
 ```
 
-The Module declares `signingKey` as a `secretString()` field of its input and passes it on to its service without learning the platform variable's name. The root declares the platform secret `AUTH_SIGNING_SECRET` and passes its value in, as [The root module](#the-root-module) shows. A Module cannot declare a platform variable itself: in a `module()` body, `provision(variable(...))` fails to compile, because variable names are shared by the whole app and only the root decides them. See [Platform variables](/composer/service-input#platform-variables).
+The Module declares `signingKey` as a `secretString()` field of its input and passes it on to its service without knowing which platform variable holds the value. The root declares the platform secret `AUTH_SIGNING_SECRET` and passes its value in, as [The root module](#the-root-module) shows. A Module cannot declare a platform variable itself: in a `module()` body, `provision(variable(...))` fails to compile, because variable names are shared by the whole app and only the root decides them. See [Platform variables](/composer/service-input#platform-variables).
 
-A Module can also declare boundary `deps`: dependencies its parent must supply, wired exactly like a service's. The builder function receives them as `deps`, ready to pass into a `provision()` call. The root module you already have is the outermost Module, built with `appRoot()`, with no boundary at all.
+A Module's boundary is the second argument above: what the Module takes from outside and what it offers. Besides `input` and `expose`, the boundary can list `deps`, dependencies the parent must supply, wired exactly like a service's. The builder function receives them as `deps`, ready to pass into a `provision()` call. The root module you already have is the outermost Module, built with `appRoot()`. Nothing provisions it, so it has no boundary: it declares no `deps` or `expose`, and its `input` comes from your shell or `.env` files (see [Root input fields](/composer/service-input#root-input-fields)).
 
 ## A Module's input
 
-A Module declares its configuration as one `input` schema, as a service does, and whoever provisions it binds `input`. The binding takes every source a service's binding takes: a literal, a root input field, a platform variable's value, `serviceOrigin()`, `generatedParam()`, or a value from `resolve()`.
+A Module declares its configuration as one `input` schema, as a service does. Whoever provisions it passes a value for each field in `input`, an object with one entry per field, called the binding. Each value can be anything a service's binding takes: a literal, a field of the root module's own input, a platform variable's value, `serviceOrigin()`, `generatedParam()`, or a value from `resolve()`. [Service input](/composer/service-input#bind-values-at-provision) explains each one.
 
 ```ts title="src/email/module.ts"
 import { module, resolve } from '@prisma/composer';
@@ -121,7 +121,9 @@ export default appRoot('shop', ({ provision }) => {
 });
 ```
 
-`npx prisma deploy --environment staging` gives `shop.email.service` the sender `staging+shop@example.com`, and production gets `shop@example.com`. The service reads `deliveryCredential` from the platform secret `EMAIL_DELIVERY_CREDENTIAL` when it starts. These rules apply to the body:
+The `resolve()` in the Module puts the environment's name in front of the address in every environment but production. So `npx prisma deploy --environment staging` gives the service the sender `staging+shop@example.com`, and production gets `shop@example.com`. The service's address is `shop.email.service`: the app's name, the Module's name, and the id `service`, joined with dots, as the deploy prints it. The service reads `deliveryCredential` from the platform secret `EMAIL_DELIVERY_CREDENTIAL` when it starts.
+
+The Module's builder function, the third argument to `module()`, follows these rules:
 
 - **Each field of `input` is a placeholder that the deploy fills in, so the body cannot read it.** Pass a field on into a `provision()` binding, or list it in a `resolve()` to compute with it. Reading it directly, with a template literal, `String()`, arithmetic, `JSON.stringify`, or `Object.keys`, fails the deploy with a message naming the field.
 - **Pass fields on by name.** `input` itself is not a value, so `provision(child, { input })` fails to compile.
@@ -131,7 +133,7 @@ export default appRoot('shop', ({ provision }) => {
 
 ### Wrap pass-through fields with `field()`
 
-A caller may bind a field to a plain platform variable's value, to `serviceOrigin()`, the URL of another service in the app, or to `generatedParam()`, a value the platform generates. Their values exist only once the service starts, so a plain field refuses them. `field()`, from `@prisma/composer/arktype` or `@prisma/composer/zod`, wraps one field's schema so it accepts them too:
+Some values exist only once the service starts: the value of a platform variable declared with `variable()` (not a secret), `serviceOrigin()`, the URL of another service in the app, and `generatedParam()`, a value the platform generates. A field written without `field()`, such as `from: 'string'`, refuses them, and binding one there fails to compile. `field()`, from `@prisma/composer/arktype` or `@prisma/composer/zod`, wraps one field's schema so it accepts them too:
 
 ```ts
 type({ from: field(type('string')) });  // ArkType
@@ -141,10 +143,10 @@ z.object({ from: field(z.string()) });  // Zod
 In a reusable Module, decide field by field:
 
 - A `secretString()` field: never wrap it. The service would fail when it starts.
-- A field that a `resolve()` in the body computes with: keep it plain. `resolve()` needs a value the deploy knows, so it cannot take a platform variable's value or `serviceOrigin()`.
-- Any other field: wrap it, so callers can pass a literal, a root input field, a platform variable's value, or `serviceOrigin()`. A wrapped field holds the whole value one source supplies, so `field(type({ host: 'string', port: 'number' }))` works too.
+- A field that a `resolve()` in the builder function computes with: do not wrap it. `resolve()` runs during the deploy, so it needs a value that is known then, and a platform variable's value or `serviceOrigin()` is not.
+- Any other field: wrap it, so callers can pass a literal, a root input field, a platform variable's value, or `serviceOrigin()`. The field's type can be an object too, such as `field(type({ host: 'string', port: 'number' }))`, for a typed platform variable whose value is a JSON object.
 
-In the example above, `from` stays plain because a `resolve()` computes with it, and `replyTo` is wrapped. With ArkType, put a default outside the wrapper: `field(type('string')).default('x')`. The root module's own input fields stay plain, because the app configuration never holds a value that exists only at boot.
+In the example above, `from` is not wrapped because a `resolve()` computes with it, and `replyTo` is wrapped. With ArkType, put a default outside the wrapper: `field(type('string')).default('x')`. Do not wrap the root module's own input fields: their values come from your shell or `.env` files when the deploy runs, so they never hold a value that exists only once a service starts.
 
 ### Upgrading from `params` and `secrets`
 
@@ -157,7 +159,7 @@ const relay = module('relay',
   ({ params, secrets, provision }) => {
     provision(relayService, { input: { from: params.from, key: secrets.key } });
   });
-provision(relay, { params: { from: 'relay@example.com' }, secrets: { key: keySecret } });
+provision(relay, { params: { from: envParam('FROM') }, secrets: { key: envSecret('KEY') } });
 
 // after
 import { field, secretString } from '@prisma/composer/arktype';
@@ -167,10 +169,11 @@ const relay = module('relay',
   ({ input, provision }) => {
     provision(relayService, { input: { from: input.from, key: input.key } });
   });
-provision(relay, { input: { from: 'relay@example.com', key: keySecret } });
+const key = provision(variable.secret({ name: 'KEY' }));
+provision(relay, { input: { from: input.FROM, key } });
 ```
 
-Here `keySecret` is a platform secret the root declares with `provision(variable.secret({ name: 'RELAY_KEY' }))`. `@prisma/composer/arktype` needs `arktype` installed in your app. To replace `envParam()` and `envSecret()`, which Composer 0.40.0 removed, see [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
+The "before" code is for Composer 0.36 and earlier. The "after" code is for Composer 0.40.0, where the root, built with `appRoot()`, declares `FROM` as a field of its own input and `KEY` as a platform secret. `@prisma/composer/arktype` needs `arktype` installed in your app. To replace `envParam()` and `envSecret()`, which Composer 0.40.0 removed, see [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
 
 ## When to reach for a Module
 
