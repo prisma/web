@@ -12,11 +12,11 @@ metaDescription: 'How Prisma numbers the releases of its open-source products, t
 
 A product here means one of Prisma's open-source products listed below. Hosted services are not covered. Each product has a page of its own, called its product page below, which says which release the policy starts at.
 
-For Prisma ORM, that is release 8.0, which has not been released yet, and until then nothing on this page is promised. Until 8.0 is out, Prisma ORM 8 is published as pre-releases numbered `8.0.0-rc.N`. They promise nothing, and their `rc` is not the Release Candidate level described below. Prisma ORM's product page also says how long Prisma ORM 7 receives fixes.
+For Prisma ORM, that is release 8.0, which has not been released yet, and until then nothing on this page is promised. Until 8.0 is out, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. These versions make no promises, and their `rc` is not the Release Candidate level described below. Prisma ORM's product page also says how long Prisma ORM 7 receives fixes.
 
 :::
 
-This policy is the promise Prisma makes about upgrades, and it applies to all of Prisma's open-source products. Every package has a maturity level, which says how finished it is, and the highest level is Generally Available, for a package that is finished. The goal of the policy is that you can upgrade to each new release as it comes out: within a major version, upgrading anything that is Generally Available needs no change to your code, to the files the product generated in your project, or to your database, and you do not need to regenerate those files. The only exceptions are the kinds of change listed under [What a release may still change](#what-a-release-may-still-change).
+This policy is the promise Prisma makes about upgrades, and it applies to each of Prisma's open-source products listed below. Every package it covers has a maturity level, which says how finished it is, and the highest level is Generally Available, for a package that is finished. The goal of the policy is that you can upgrade to each new release as it comes out: within a major version, upgrading anything that is Generally Available needs no change to your code, to the files the product generated in your project, or to your database, and you do not need to regenerate those files. The only exceptions are the kinds of change listed under [What a release may still change](#what-a-release-may-still-change).
 
 ## Where each product applies this policy
 
@@ -42,7 +42,7 @@ Two packages of one product belong together when their first two numbers match, 
 
 ## Maturity levels
 
-Every package this policy covers has one of four maturity levels, and so can a single function inside a package. A product page can also list a package that keeps its own version numbers and has no level, such as an extension maintained by a team outside Prisma. Such a package is outside this policy, and its own documentation says what it promises.
+Every package this policy covers has one of four maturity levels, and so can a single function, option, type, class or command inside a package. A product page can also list a package that keeps its own version numbers and has no level, such as an extension maintained by a team outside Prisma. Such a package is outside this policy, and its own documentation says what it promises.
 
 | Level | What you can rely on |
 | --- | --- |
@@ -103,13 +103,13 @@ A plain `npm install @example/db`, with no version, installs the version under t
 | `ea`, `preview`, `rc` | For a package that has had a GA version, these tags point at pre-release versions of the next major, such as `9.0.0-preview.0`. A package that has never been GA does not use them. |
 | Other tags, such as `dev` | Builds of unreleased work, which carry no promise. A product page lists any other tag it publishes. |
 
-A package that has never been GA, such as `@example/db-search` above, comes from a plain install, and your package manager adds a line for it to your `package.json`, such as `^8.3.0-ea.0`. A package that has been GA is below GA again only in its next major, which you can try early by naming the tag:
+A plain install gives you a package that has never been GA, such as `@example/db-search` above, at whatever level it is, and your package manager adds a line for it to your `package.json`, such as `^8.3.0-ea.0`. Once a package has been GA, its only versions below GA are test versions of its next major. To try one, name its tag:
 
 ```npm
 npm install @example/db@preview
 ```
 
-A range on a version below GA, such as `^8.3.0-ea.0`, only accepts later versions of that same release, so when you update after release 8.4 comes out, your GA packages move to 8.4 and that one stays on 8.3. Your packages are then no longer from one release. Each product page shows the `package.json` lines that prevent this, as [Prisma ORM's](/orm/versions-and-compatibility#what-to-write-in-packagejson-at-release-80) does.
+A range on a version below GA, such as `^8.3.0-ea.0`, never accepts a version below GA from a later release, such as `8.4.0-ea.0`. So when you update after release 8.4 comes out, your GA packages move to 8.4 and that one stays on 8.3. Your packages are then no longer from one release. Each product page shows the `package.json` lines that prevent this, as [Prisma ORM's](/orm/versions-and-compatibility#what-to-write-in-packagejson-at-release-80) does.
 
 ## What stays compatible
 
@@ -119,7 +119,7 @@ For what is GA, the promise covers each of the following, from one release to ev
 
 ### Code you write against an API
 
-- **Types and import paths.** Code that compiles against one release compiles against every later one. A change to an exported type that stops your code compiling is a breaking change.
+- **Types and import paths.** Code that compiles against one release compiles against every later one. A change to an exported type that stops your code compiling is a breaking change. The one exception is a new error code reaching code that checks it handles every code, which [Additions](#additions) explains.
 - **Behaviour.** Described behaviour does not change.
 - **Error codes.** An error code keeps its meaning. New codes can appear, as [Additions](#additions) explains.
 
@@ -143,8 +143,8 @@ If a GA command or flag works in one release, it works in every later release of
 
 A release may add features and APIs at any time, and an addition does not affect code that does not use it. Some additions could still break code that already exists, so each of the following follows a rule:
 
-- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you implement it by extending a base class from the package, a new method can be required, and the base class provides it, so your class keeps compiling.
-- **A new error code** can appear in any release, so if your code handles every error code, for example in a `switch`, give it a default branch.
+- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you extend a base class from the package instead, a release may add a required method, but the base class implements it, so your class keeps compiling.
+- **A new error code** can appear in any release. If your code checks that it handles every error code, for example in a `switch` that TypeScript checks for missing cases, a new code can stop it compiling, so give that `switch` a default branch.
 - **A new name that the product defines,** such as a new built-in type in its schema language, never changes the meaning of a name you already wrote in your own files. If you have a type of your own named `Duration` and a release adds a built-in type with that name, your `Duration` still means your type.
 
 ## What a release may still change
@@ -169,7 +169,7 @@ Every release's notes list each change to behaviour.
 
 ### Rejecting input that used to be accepted
 
-A release may refuse input that an earlier release accepted, when the reference documentation never said it was accepted. That is a fix or a change to detail the reference documentation does not describe. Because a new error can stop your application, such a change follows these rules:
+A release may refuse input that an earlier release accepted, when the reference documentation never said it was accepted. Because a new error can stop your application, such a change follows these rules:
 
 - Where possible, an earlier release warns about the input first.
 - Where possible, the error comes from a command you run before you start your application, so that your running application does not meet it.
@@ -186,7 +186,7 @@ So a minimum version rises only in a new major, with one exception: when its mak
 ## How long a major version is supported
 
 - Within the current major, fixes go into the newest release only. To get a fix, upgrade to it, which needs no changes for what is GA, apart from the kinds of change listed under [What a release may still change](#what-a-release-may-still-change).
-- When a new major is published, the previous major receives fixes for critical bugs and security issues, published as new releases of that major, for at least 12 months from the new major's first GA release. A product page can give a longer period.
+- When a new major is published, the previous major receives fixes for critical bugs and security issues, published as new releases of that major, for at least 12 months from the day the new major's first version without a suffix is published. A product page can give a longer period.
 - We aim to publish one new major a year. That is an aim, not a promise.
 
 ## No feature flags
