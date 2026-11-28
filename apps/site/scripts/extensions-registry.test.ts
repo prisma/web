@@ -14,6 +14,7 @@ import {
   communityExtensions,
   extensions,
   getExtensionBySlug,
+  getMaturityBadge,
   hiddenExtensions,
   officialExtensions,
   validateExtensionEntry,
@@ -90,6 +91,45 @@ test("validateExtensionEntry rejects malformed entries", () => {
   assert.match(problem({ addedAt: "2026-02-30" }), /^addedAt/);
   assert.match(problem({ addedAt: "2026-13-01" }), /^addedAt/);
   assert.deepEqual(validateExtensionEntry(null), ["entry must be an object"]);
+});
+
+test("official entries carry a maturity level and community entries an author status", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  const problem = (base: object, patch: Record<string, unknown>) =>
+    validateExtensionEntry({ ...base, ...patch }).join("; ");
+  assert.deepEqual(validateExtensionEntry({ ...official, level: null }), []);
+  assert.match(problem(official, { level: "experimental" }), /^level/);
+  assert.match(problem(official, { level: undefined }), /^level/);
+  assert.match(problem(official, { status: "stable" }), /^status is for community/);
+  assert.match(problem(community, { status: "early-access" }), /^status must be/);
+  assert.match(problem(community, { level: "ga" }), /^level is for official/);
+});
+
+test("badges show a level below GA, no level, or the author's experimental mark", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  assert.equal(getMaturityBadge({ ...official, source: "official", level: "ga" }), null);
+  assert.deepEqual(getMaturityBadge({ ...official, source: "official", level: "early-access" }), {
+    label: "Early Access",
+    title: "Maturity level under Prisma's versioning policy",
+    href: "/docs/versioning-policy#maturity-levels",
+  });
+  assert.equal(
+    getMaturityBadge({ ...official, source: "official", level: null })?.label,
+    "No maturity level",
+  );
+  assert.deepEqual(
+    getMaturityBadge({ ...community, source: "community", status: "experimental" }),
+    {
+      label: "Experimental",
+      title: "The author marks it experimental",
+    },
+  );
+  assert.equal(
+    getMaturityBadge({ ...community, source: "community", status: "release-candidate" }),
+    null,
+  );
 });
 
 test("formatRegistry reproduces both registry files byte for byte", () => {

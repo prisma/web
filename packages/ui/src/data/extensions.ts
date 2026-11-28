@@ -11,7 +11,10 @@ import communityEntries from "./extensions/community.json";
 import officialEntries from "./extensions/official.json";
 
 export const EXTENSION_SOURCES = ["official", "community"] as const;
-export const EXTENSION_STATUSES = ["stable", "release-candidate", "experimental"] as const;
+/** Maturity levels of Prisma's versioning policy, which covers official entries only. */
+export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
+/** What a community author says about their own package. Not a Prisma maturity level. */
+export const COMMUNITY_STATUSES = ["stable", "release-candidate", "experimental"] as const;
 /**
  * Databases Prisma 8 ships or plans today. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
@@ -20,17 +23,16 @@ export const EXTENSION_STATUSES = ["stable", "release-candidate", "experimental"
 export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as const;
 
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
-export type ExtensionStatus = (typeof EXTENSION_STATUSES)[number];
+export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
+export type CommunityStatus = (typeof COMMUNITY_STATUSES)[number];
 
-export type ExtensionEntry = {
+type BaseExtensionEntry = {
   /** URL segment on prisma.io/extensions/<slug>. Lowercase letters, digits, and dashes. */
   slug: string;
   /** Display name. */
   name: string;
   /** npm package name. */
   package: string;
-  source: ExtensionSource;
-  status: ExtensionStatus;
   /** One sentence, shown on cards and in the docs table. */
   tldr: string;
   /** One short paragraph, shown on the detail page. Inline code allowed. */
@@ -59,6 +61,19 @@ export type ExtensionEntry = {
   hidden?: boolean;
 };
 
+export type OfficialExtensionEntry = BaseExtensionEntry & {
+  source: "official";
+  /** The package's maturity level, or `null` for a package that keeps its own version numbers. */
+  level: MaturityLevel | null;
+};
+
+export type CommunityExtensionEntry = BaseExtensionEntry & {
+  source: "community";
+  status: CommunityStatus;
+};
+
+export type ExtensionEntry = OfficialExtensionEntry | CommunityExtensionEntry;
+
 export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   official: "By Prisma",
   community: "Community",
@@ -80,11 +95,56 @@ export function getDatabaseLabel(slug: string): string {
   return DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
-export const EXTENSION_STATUS_LABELS: Record<ExtensionStatus, string> = {
+export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
+  ga: "Generally Available",
+  "release-candidate": "Release Candidate",
+  preview: "Preview",
+  "early-access": "Early Access",
+};
+export const NO_MATURITY_LEVEL_LABEL = "No maturity level";
+export const MATURITY_LEVELS_URL = "/docs/versioning-policy#maturity-levels";
+
+export const COMMUNITY_STATUS_LABELS: Record<CommunityStatus, string> = {
   stable: "Stable",
   "release-candidate": "Release candidate",
   experimental: "Experimental",
 };
+
+/** The community status as the author's own claim, for example "The author marks it experimental". */
+export function describeCommunityStatus(status: CommunityStatus): string {
+  const claim = status === "release-candidate" ? "a release candidate" : status;
+  return `The author marks it ${claim}`;
+}
+
+export function getMaturityLabel(entry: OfficialExtensionEntry): string {
+  return entry.level === null ? NO_MATURITY_LEVEL_LABEL : MATURITY_LEVEL_LABELS[entry.level];
+}
+
+/**
+ * The badge a card or detail page shows next to the name, or `null` for none.
+ * A GA official entry and a community entry its author does not mark
+ * experimental get no badge.
+ */
+export function getMaturityBadge(
+  entry: ExtensionEntry,
+): { label: string; title: string; href?: string } | null {
+  if (entry.source === "community") {
+    if (entry.status !== "experimental") return null;
+    return {
+      label: COMMUNITY_STATUS_LABELS.experimental,
+      title: describeCommunityStatus(entry.status),
+    };
+  }
+  if (entry.level === "ga") return null;
+  return {
+    label: getMaturityLabel(entry),
+    title:
+      entry.level === null
+        ? "Keeps its own version numbers, so Prisma's versioning policy does not cover it"
+        : "Maturity level under Prisma's versioning policy",
+    href: MATURITY_LEVELS_URL,
+  };
+}
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATABASE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -135,8 +195,16 @@ export function validateExtensionEntry(input: unknown): string[] {
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
     problems.push(`source must be one of ${EXTENSION_SOURCES.join(", ")}`);
   }
-  if (!isOneOf(EXTENSION_STATUSES, entry.status)) {
-    problems.push(`status must be one of ${EXTENSION_STATUSES.join(", ")}`);
+  if (entry.source === "official") {
+    if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
+      problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
+    }
+    if (entry.status !== undefined) problems.push("status is for community entries; use level");
+  } else if (entry.source === "community") {
+    if (!isOneOf(COMMUNITY_STATUSES, entry.status)) {
+      problems.push(`status must be one of ${COMMUNITY_STATUSES.join(", ")}`);
+    }
+    if (entry.level !== undefined) problems.push("level is for official entries only");
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
   if (!isNonEmptyString(entry.description, 600)) {

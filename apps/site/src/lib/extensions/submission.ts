@@ -3,6 +3,7 @@ import {
   extensions,
   hiddenExtensions,
   validateExtensionEntry,
+  type CommunityExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 
@@ -75,9 +76,9 @@ export function authorUrlFromRepo(repo: string): string {
   return repo;
 }
 
-export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
+export function toRegistryEntry(input: SubmissionInput, addedAt: string): CommunityExtensionEntry {
   const slug = slugFromPackage(input.package);
-  const entry: ExtensionEntry = {
+  const entry: CommunityExtensionEntry = {
     slug,
     name: slug,
     package: input.package,

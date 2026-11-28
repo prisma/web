@@ -20,7 +20,7 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
   "name": "pgvector",
   "package": "@prisma/orm-extension-pgvector",
   "source": "official",
-  "status": "release-candidate",
+  "level": "ga",
   "tldr": "Vector columns and similarity search for embeddings.",
   "description": "One short paragraph. Inline `code` is fine.",
   "databases": ["postgresql"],
@@ -39,7 +39,8 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 | `name`        | yes      | Display name.                                                                    |
 | `package`     | yes      | npm package name. Must be published.                                             |
 | `source`      | yes      | `official` or `community`.                                                       |
-| `status`      | yes      | `stable`, `release-candidate`, or `experimental`.                                |
+| `level`       | official | The package's maturity level under the [versioning policy](https://www.prisma.io/docs/versioning-policy#maturity-levels): `ga`, `release-candidate`, `preview`, or `early-access`, as prisma/orm's `packages/0-shared/publish-surface/src/levels.ts` sets it. `null` for a package that keeps its own version numbers and has no level. Community entries must not set it. |
+| `status`      | community | What the author says about the package: `stable`, `release-candidate`, or `experimental`. It is the author's claim, not a Prisma maturity level. Official entries must not set it. |
 | `tldr`        | yes      | One sentence, max 140 characters. Shown on cards and in the docs table.          |
 | `description` | yes      | One paragraph, max 600 characters. Shown on the detail page.                     |
 | `databases`   | yes      | Lowercase slugs the extension works with (`postgresql`, `mongodb`, ...). An extension that adds a database names the database it adds. |
