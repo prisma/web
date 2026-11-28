@@ -59,10 +59,10 @@ export default compute({
 The **root module** is the app: it provisions the service. The **deploy config** next to it is the `composer` section of `prisma.config.ts`, read only by the CLI:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import webService from "./src/service.ts";
 
-export default module("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ provision }) => {
   provision(webService);
 });
 ```
@@ -144,12 +144,12 @@ export default compute({
 **3. Provision everything in one module.** The root module owns the resources and wires them to the services; the deploy config next to it is the same one the scratch path uses:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { bucket, rawPostgres } from "@prisma/composer-prisma-cloud";
 import apiService from "./src/api/service.ts";
 import filesService from "./src/files/service.ts";
 
-export default module("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ provision }) => {
   const db = provision(rawPostgres({ name: "database" }));
   const store = provision(bucket({ name: "uploads" }));
   provision(apiService, { deps: { db } });

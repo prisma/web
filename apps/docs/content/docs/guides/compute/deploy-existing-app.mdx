@@ -101,7 +101,18 @@ export const db = postgres({
 });
 ```
 
-`db.client` has the same type as the client you had, so the rest of your code does not change. `service.load().db` also has `url`, the raw connection string, for a library that needs one. `src/db.ts` stays CommonJS and loads the ES module through `require`, which Node.js 22.12 and newer support. Have the server listen on `service.port()` and `"0.0.0.0"` instead of `process.env.PORT`.
+`db.client` has the same type as the client you had, so the rest of your code does not change, unless your schema uses a column type from an extension pack, such as `citext` or pgvector. Then `db.client` throws on first use, so create the client with each pack's runtime export:
+
+```typescript title="src/db.ts"
+import citext from "@prisma/orm-postgres-contrib/citext/runtime";
+import service from "./service.mjs";
+
+export const db = service.load().db.clientWith({ extensions: [citext] });
+```
+
+Install each pack at the same version as `@prisma/orm-postgres`. For pgvector the import is `@prisma/orm-extension-pgvector/runtime`.
+
+ `service.load().db` also has `url`, the raw connection string, for a library that needs one. `src/db.ts` stays CommonJS and loads the ES module through `require`, which Node.js 22.12 and newer support. Have the server listen on `service.port()` and `"0.0.0.0"` instead of `process.env.PORT`.
 
 Outside a Composer run, `service.load()` throws `missing required config param "url"`, so `npm start`, a `tsx` dev script and a `Procfile` stop working. Run the app locally under `prisma dev`, which starts a local Prisma Postgres, applies `migrations/app/` to it, and runs the service the way Compute does:
 
