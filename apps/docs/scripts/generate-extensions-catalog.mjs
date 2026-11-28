@@ -48,19 +48,20 @@ const DATABASE_LABELS = {
 };
 const databaseLabel = (slug) =>
   DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
-const STATUS_LABELS = {
-  stable: "Stable",
-  "release-candidate": "Release candidate",
-  experimental: "Experimental",
+// Labels for an official entry's `level`; `null` means it keeps its own version
+// numbers and has no level. GA is left out: it gets no label.
+const LEVEL_LABELS = {
+  "release-candidate": "Release Candidate",
+  preview: "Preview",
+  "early-access": "Early Access",
+  null: "no maturity level",
 };
 
-// Packages below Generally Available at release 8.0, from prisma/orm's
-// packages/0-shared/publish-surface/src/levels.ts.
-const MATURITY_AT_8_0 = {
-  "@prisma/orm-mongo": "Early Access",
-  "@prisma/orm-sqlite": "Early Access",
-  "@prisma/orm-extension-supabase": "Early Access",
-};
+function maturityNote(entry) {
+  if (entry.source === "community") return entry.status === "experimental" ? " (experimental)" : "";
+  const label = LEVEL_LABELS[entry.level];
+  return label ? ` ([${label}](/orm/versioning-and-support#maturity-levels))` : "";
+}
 
 // An entry marked `hidden: true` stays in the registry file but is left out of
 // every table, the same way prisma.io/extensions leaves it out.
@@ -94,20 +95,13 @@ function renderTable(options) {
   ];
   const body = rows.map((entry) => {
     const name = `[${escapeCell(entry.name)}](https://www.prisma.io/extensions/${entry.slug})`;
-    // Release candidate is the baseline for Prisma 8 today, so only flag the
-    // entries whose surface is still moving.
-    const status = MATURITY_AT_8_0[entry.package]
-      ? ` ([${MATURITY_AT_8_0[entry.package]}](/orm/versioning-and-support#maturity-levels) from release 8.0)`
-      : entry.status === "experimental"
-        ? ` (${STATUS_LABELS[entry.status].toLowerCase()})`
-        : "";
     const pkg = `\`${entry.package}\``;
     const databases = entry.databases.map(databaseLabel).join(", ");
     const by =
       entry.source === "official"
         ? "Prisma"
         : `[${escapeCell(entry.author.name)}](${entry.author.url})`;
-    return `| ${name}${status} | ${escapeCell(entry.tldr)} | ${pkg} | ${databases} | ${by} |`;
+    return `| ${name}${maturityNote(entry)} | ${escapeCell(entry.tldr)} | ${pkg} | ${databases} | ${by} |`;
   });
   return [...header, ...body].join("\n");
 }

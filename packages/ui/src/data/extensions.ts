@@ -102,7 +102,7 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
   "early-access": "Early Access",
 };
 export const NO_MATURITY_LEVEL_LABEL = "No maturity level";
-export const MATURITY_LEVELS_URL = "/docs/versioning-policy#maturity-levels";
+export const MATURITY_LEVELS_URL = "/docs/orm/versioning-and-support#maturity-levels";
 
 export const COMMUNITY_STATUS_LABELS: Record<CommunityStatus, string> = {
   stable: "Stable",
