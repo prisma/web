@@ -47,12 +47,12 @@ const { products } = await catalog.listProducts({});
 The root module ties the application together, wiring each declared dependency to the service or resource that provides it:
 
 ```ts title="module.ts"
-import { module } from '@prisma/composer';
+import { appRoot } from '@prisma/composer';
 import catalogModule from './src/catalog/module.ts';
 import ordersModule from './src/orders/module.ts';
 import storefrontService from './src/storefront/service.ts';
 
-export default module('store', ({ provision }) => {
+export default appRoot('store', ({ provision }) => {
   const catalog = provision(catalogModule);
   const orders = provision(ordersModule, { deps: { catalog: catalog.rpc } });
   provision(storefrontService, { deps: { catalog: catalog.rpc, orders: orders.rpc } });

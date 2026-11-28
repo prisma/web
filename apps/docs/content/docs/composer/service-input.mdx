@@ -3,56 +3,23 @@ title: Service input
 description: Declare a service's configuration and credentials as one schema, bind values at provision time, and read them back typed.
 url: /composer/service-input
 metaTitle: Service input | Prisma Composer
-metaDescription: Declare Prisma Composer service configuration and secrets as one Standard Schema, bind literals, envParam, envSecret, and resolve() values at provision time, and supply them from the shell or .env files.
+metaDescription: Declare Prisma Composer service configuration and secrets as one Standard Schema, bind literals, root input fields, platform variables, and resolve() values at provision time, and set platform variables on Prisma Compute.
 ---
-
-:::warning[This page describes Composer 0.39 and earlier]
-
-Composer 0.40.0 removed `envParam()` and `envSecret()` from `@prisma/composer-prisma-cloud`, so the examples on this page that import them no longer compile with the current packages.
-
-In Composer 0.40 you declare a platform variable in the app root with `variable()` for a plain value or `variable.secret()` for a credential. Pass the value that `provision()` returns into the service's `input`:
-
-```typescript title="module.ts"
-import { appRoot } from '@prisma/composer';
-import { variable } from '@prisma/composer-prisma-cloud';
-import webService from './service.ts';
-
-export default appRoot('my-app', ({ provision }) => {
-  const region = provision(variable({ name: 'REGION' }));
-  const sessionSecret = provision(variable.secret({ name: 'SESSION_SECRET' }));
-  provision(webService, { input: { region, sessionSecret } });
-});
-```
-
-A field that takes a plain variable must be wrapped with `field()`, because the value is known only when the service starts. A plain `'string'` field refuses it at compile time. A secret field stays `secretString()`:
-
-```typescript title="service.ts (excerpt)"
-import { field, secretString } from '@prisma/composer/arktype';
-import { type } from 'arktype';
-
-input: type({ region: field(type('string')), sessionSecret: secretString() }),
-```
-
-The service reads both with `service.input()`, and the secret with `.expose()`. Only `appRoot()` can provision a platform variable, and a deploy does not copy values from your shell or `.env` files to the platform. Set each value with `npx prisma project env add`.
-
-A platform variable cannot be listed in `resolve()`, which needs a value that is known at deploy. Declare that value as a field of the app root's `input` schema instead.
-
-Until this page is updated, the reference for the current API ships with the package: `node_modules/@prisma/composer/skills/prisma-composer-core-concepts/SKILL.md`.
-
-:::
 
 Everything a running service receives arrives through one of two channels, and choosing the channel is most of the decision:
 
 | The value is... | Declare it as | Provide it | Read it |
 | --- | --- | --- | --- |
 | Produced by another node (a database, another service) | a dependency: `deps: { db: rawPostgres() }` | wire it at `provision()` | `service.load()` |
-| Anything else (a region, a flag, a job list, a credential) | one field of the service's `input` schema | bind it at `provision()`: a literal, `envParam()`, `envSecret()`, or a value from `resolve()` | `service.input()` |
+| Anything else (a region, a flag, a job list, a credential) | one field of the service's `input` schema | bind it at `provision()`: a literal, a root input field, a platform variable's value, or a value from `resolve()` | `service.input()` |
 
 Dependencies are covered in [Services and contracts](/composer/services-and-contracts) and [Databases](/composer/databases). This page is the second row.
 
 ## Declare the input schema
 
-A service declares its whole incoming configuration, plain values and credentials together, as one [Standard Schema](https://standardschema.dev). The schema gives you the TypeScript type and validates the assembled input at deploy and again at boot, so garbage config is a loud failure, not a runtime surprise. A credential is a field typed as the redacting `SecretString` box:
+A service declares its whole incoming configuration, plain values and credentials together, as one [Standard Schema](https://standardschema.dev). The schema gives you the TypeScript type, and it checks the input at deploy and again when the service starts. The deploy cannot see a platform variable's value, so a wrong one there fails only when the service starts.
+
+A credential is a field declared with `secretString()`. The service receives its value as a `SecretString`, a wrapper object that prints as `[REDACTED]` when you log it, render it, or turn it into JSON. Your code gets the text only by calling `.expose()` on it:
 
 ```ts title="src/scheduler/service.ts"
 import { secretString } from '@prisma/composer/arktype';
@@ -69,7 +36,7 @@ export default compute({ name: 'scheduler', input: schedulerInput /* ... */ });
 
 With [Zod](https://zod.dev), import `secretString` from `@prisma/composer/zod` instead: `z.object({ apiKey: secretString() })`. These helpers use your app's copy of the schema library, so install it yourself: `arktype` (ArkType 2) for `@prisma/composer/arktype`, or `zod` (Zod 4) for `@prisma/composer/zod`. Composer installs neither. With another Standard Schema library, write a custom check that accepts a value for which `isSecretString()` or `isSecretPointer()` from `@prisma/composer` returns true.
 
-Because the input is a real schema, legality can be conditional. "No Stripe key unless billing is on" is an ordinary union, not a framework feature, and `service.input()` narrows it like any other TypeScript union:
+Because the input is a real schema, which fields are required can depend on other fields. "No Stripe key unless billing is on" is an ordinary union, and `service.input()` narrows it like any other TypeScript union:
 
 ```ts
 const chatInput = type({ stripeEnabled: 'false' }).or(
@@ -79,48 +46,139 @@ const chatInput = type({ stripeEnabled: 'false' }).or(
 
 ## Bind values at provision
 
-The service declares what shapes are legal; the place that provisions it decides where each value comes from. The binding is a plain object mirroring the schema's shape, whose leaves are literals, `envParam(...)`, `envSecret(...)`, or values from `resolve()` (see [Values that differ per environment](#values-that-differ-per-environment)):
+The service declares which values it accepts, and the place that provisions it decides where each value comes from. That place passes an object with one value per field of the schema, called the binding. Each value is a literal, a field of the root module's input, the value of a platform variable, or a value from `resolve()`:
 
 ```ts title="module.ts"
-import { envParam, envSecret } from '@prisma/composer-prisma-cloud';
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import { type } from 'arktype';
+import scheduler from './src/scheduler/service.ts';
 
-provision(scheduler, {
-  input: {
-    jobs: [{ jobId: 'tick', every: '60s' }],  // a literal
-    region: envParam('REGION'),               // read from the app configuration at deploy
-    apiKey: envSecret('SCHEDULER_API_KEY'),   // a credential: name only, never the value
-  },
+export default appRoot('shop', { input: type({ REGION: 'string' }) }, ({ input, provision }) => {
+  const apiKey = provision(variable.secret({ name: 'SCHEDULER_API_KEY' }));
+  provision(scheduler, {
+    input: {
+      jobs: [{ jobId: 'tick', every: '60s' }], // a literal
+      region: input.REGION,                    // a root input field: the deploy reads it from your shell
+      apiKey,                                  // a platform secret: the service reads it from Prisma Compute when it starts
+    },
+  });
 });
 ```
 
-The binding is typed from the schema, so a binding of the wrong shape or kind fails to compile: a missing or undeclared key, a literal of the wrong type, `envParam()` in a field that is not text, `envSecret()` in a plain field, or `envParam()` in a `secretString()` field. The deploy also checks the binding against the schema, so where the schema has no type information, or a cast hides the mistake, the deploy fails before anything is created. So neither the service nor the module that provisions it can silently treat a credential as a plain value.
+The binding is typed from the schema, so a binding of the wrong shape or kind fails to compile: a missing or undeclared key, a literal of the wrong type, a platform secret in a plain field, or a plain value in a `secretString()` field. A `SecretString` written in the code is refused too, so a credential cannot end up in your source. The deploy also checks the binding against the schema, so where the schema has no type information, or a cast hides the mistake, the deploy fails before anything is created.
 
-`envParam()`, `envSecret()`, and the other bindings are placeholders for values the deploy fills in, so the module body cannot turn them into text: `` `${envParam('REGION')}` `` fails the deploy. To compute with `envParam()`'s value, list it in a `resolve()` (see [below](#values-that-differ-per-environment)).
+The values in a binding are placeholders that the deploy fills in, so the root module's code cannot turn them into text: `` `${input.REGION}` `` or `` `${apiKey}` `` fails the deploy. To compute with a root input field, list it in a `resolve()` (see [Values that differ per environment](#values-that-differ-per-environment)). Nothing can compute with a platform variable's value before the service starts, so do that in the service.
 
-### `envParam`: plain values the code cannot know
+## Two ways to get a value
 
-An app origin is the canonical case: it differs between production and every other environment.
+A value you supply, rather than write in the code, reaches the app in one of two ways. Pick by who reads it and where you want to keep it:
 
-How the value travels: **the deploy reads the variable from the app configuration on every deploy** and writes its value into the service's input. By default the app configuration is the shell that runs `prisma deploy` or `prisma dev`; the `config` list in `prisma.config.ts` can add `.env` files (see [Values from outside the code](#values-from-outside-the-code)). So set the variable for every deploy: in CI, export it per environment, or commit it in a `.env.<environment>` file. To change the value, deploy again with the new value.
+| Who reads the value | Declare it as | Where you set it |
+| --- | --- | --- |
+| The deploy, each time it runs | a **root input field**: a field of the root module's `input` schema | your shell, or CI's environment, when you run `prisma deploy`; `.env` files too if you list them in `prisma.config.ts` |
+| The service, when it starts | a **platform variable**, declared in the root module with `variable({ name })` or `variable.secret({ name })` | on Prisma Compute, once per environment, with `npx prisma project env add`; under `prisma dev`, your shell or `.env` files |
 
-`envParam` values are text, so bind them to text fields. A field of a narrower type, such as `'resend' | 'smtp' | 'none'`, refuses `envParam()` at compile time, because the variable may hold any text. Declare that field in the root module's `input` with the same type instead, and pass it on by name, as [The root module's input](#the-root-modules-input) shows. The root's schema then checks the variable before anything is created.
+Use a root input field for a plain value that you supply at each deploy, such as a hostname or a feature flag. Because the deploy has its value, a `resolve()` can compute with it, and a public URL can take it as its hostname. Always use a platform variable for a credential, and use one for any value you want to set once on Prisma Compute instead of supplying it at each deploy. The deploy never has a platform variable's value, so a `resolve()` cannot use one.
 
-### `envSecret`: credentials
+### Root input fields
 
-One rule: **the value never enters framework config**. Each environment keeps the value in a platform variable on Prisma Compute. At deploy, if the environment does not have that variable yet, Composer copies it from your app secrets, by default the deploying shell, or the `secrets` list in `prisma.config.ts`. After that, the platform variable is the value the service gets; changing your shell does not change it. Composer carries only the variable's name. What your code gets is a `SecretString` box that redacts on logging, rendering, and JSON serialization. Leaking it takes a deliberate `.expose()`:
+Declare a root input field in the root module's `input` schema, and pass it on by name:
 
-```ts
-const input = service.input();
-if (input.stripeEnabled) stripe(input.stripeSecretKey.expose());
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { type } from 'arktype';
+import webService from './src/web/service.ts';
+
+export default appRoot('shop', { input: type({ SITE_HOSTNAME: 'string' }) }, ({ input, provision }) => {
+  provision(webService, { input: { hostname: input.SITE_HOSTNAME } });
+});
 ```
 
-One name cannot be read by both `envParam()` and `envSecret()`. Composer replaces the value of every secret an `envSecret()` names with `[redacted]` in its errors, events, and deploy reports.
+On every deploy, the deploy reads `SITE_HOSTNAME` from your shell (see [Values from outside the code](#values-from-outside-the-code) to read `.env` files too), checks it with the root's schema before anything is created, and writes the value into the service's input. So supply it for every deploy: in CI, export it per environment, or commit it in a `.env.<environment>` file and list `dotenv()`. An unset value fails the deploy with the schema's message, unless the root declares the field optional (`'SITE_HOSTNAME?': 'string'`), in which case the key is left out. To change the value, deploy again with the new value.
 
-A reusable Module takes a secret as a `secretString()` field of its `input` and passes it on without ever learning the platform name (see [A Module's input](/composer/apps-and-modules#a-modules-input)), which is what lets a Module require credentials without dictating your naming.
+Declare the field with the type the service needs, such as `'resend' | 'smtp' | 'none'`, and the root's schema checks it before the deploy starts.
 
-### `serviceOrigin()` and `generatedParam()`: wrap the field with `field()`
+Pass each field on by name, as `hostname: input.SITE_HOSTNAME` does above. Passing the whole `input` on, as in `provision(webService, { input })`, fails to compile. For the root this protects your secrets: the deploy fills the root's `input` from every value it reads, which by default is every variable in your shell, including ones your schema does not declare. Passing the whole object on would send all of them to the service.
 
-Two more bindings come from `@prisma/composer-prisma-cloud`: `serviceOrigin('<address>')` gives a service the URL of another service in the app, such as `serviceOrigin('shop.web')`, and `generatedParam()` gives it a value the platform generates. Their values exist only once the service starts, so a plain schema field refuses them. Wrap the field with `field()`, from `@prisma/composer/arktype` or `@prisma/composer/zod`:
+### Platform variables
+
+A platform variable is an [environment variable on Prisma Compute](/compute/environment-variables) that a service reads by name when it starts. You declare it once, in the root module, and pass its value to the services that read it:
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import mailer from './src/mailer/service.ts';
+
+export default appRoot('shop', ({ provision }) => {
+  const smtpHost = provision(variable({ name: 'SMTP_HOST' }));
+  const deliveryCredential = provision(variable.secret({ name: 'EMAIL_DELIVERY_CREDENTIAL' }));
+  provision(mailer, { input: { smtpHost, deliveryCredential } });
+});
+```
+
+The `mailer` service's schema declares `smtpHost: field(type('string'))` and `deliveryCredential: secretString()`. Both helpers come from `@prisma/composer/arktype`.
+
+- **`variable({ name })`** declares a plain value, one that is not a secret. Its value is the variable's text, and it fits a field wrapped with `field()`, such as `field(type('string'))`, because the value is known only when the service starts (see [Wrap a field that gets its value at boot](#wrap-a-field-that-gets-its-value-at-boot)).
+- **`variable.secret({ name })`** declares a **platform secret**, for credentials, and its value fits a `secretString()` field only. The service receives it as a `SecretString` and reads the text with `.expose()`:
+
+  ```ts
+  const input = service.input();
+  if (input.stripeEnabled) stripe(input.stripeSecretKey.expose());
+  ```
+
+- **`provision()` returns the value.** Pass it into a service's or a Module's input like any other value.
+- **Only the root module, built with `appRoot()`, can declare a platform variable.** Variable names are shared by the whole deployed app, so a reusable Module never names one. In a `module()` body, `provision(variable(...))` fails to compile with an error that names `appRoot()`. A Module that needs the value declares a field in its own `input`, and the root passes the value down (see [A Module's input](/composer/apps-and-modules#a-modules-input)).
+- **Pass a platform variable only into `input`, never into `port`.** The deploy needs the [port](#the-reserved-port) before the service exists, so `port` takes a literal or a root input field.
+
+The deploy does not copy a platform variable's value from your shell or `.env` files. You set it on Prisma Compute, for production, for every preview environment, or for one preview environment:
+
+```npm
+# production
+npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role production
+# every preview environment
+npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role preview
+# only the environment named staging, overriding the preview-wide value
+npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --branch staging
+```
+
+`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project env update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
+
+Before it creates any service or database, the deploy checks that the environment has a value for every platform variable a service reads. It checks only whether a value exists, never the value itself. When a variable that a service's schema requires has none, the deploy fails and prints what to run:
+
+```text no-copy
+Deploy failed. 1 platform variable a service needs has no value:
+  - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
+
+Set it on the platform, then deploy again:
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_…' --role preview
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_…' --branch 'staging'
+```
+
+The two commands are alternatives, so run one of them with `npx`. The first sets the value for every preview environment, including the next new one. The second sets it for `staging` only. A deploy to production prints one command, with `--role production`. A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.
+
+A name is an upper-case letter followed by upper-case letters, digits, and underscores, such as `STRIPE_SECRET_KEY`. Composer reserves `DATABASE_URL`, `DATABASE_URL_POOLED`, `PORT`, `PATH`, `HOME`, and any name that starts with `COMPOSER_`. Declare each name once in an app, and do not give a platform variable the name of a root input field. Either mistake stops the deploy before anything is created, and the error names the variable and both places.
+
+### A typed platform variable
+
+A variable on Prisma Compute holds text. To have the service receive a number, a boolean, or an object instead, give `variable()` a `schema`:
+
+```ts title="module.ts"
+const smtpPort = provision(variable({ name: 'SMTP_PORT', schema: type('number') }));
+provision(mailer, { input: { smtpPort } }); // mailer declares smtpPort: field(type('number'))
+```
+
+With `SMTP_PORT` set to `587`, `service.input().smtpPort` is the number `587`. How Composer reads the text depends on what the schema accepts:
+
+- A schema that accepts only text, such as `type('string')`, gives the text exactly.
+- A schema that accepts no text, such as a number, a boolean, or an object, reads the text as JSON.
+- A schema that accepts both, such as `type('string | number')`, stops the deploy before anything is created, because Composer could not tell how to read the text.
+
+The service checks the value when it starts, so a value that does not fit fails the service at boot, not the deploy: the deploy succeeds, and the error is in the service's logs. Read them with the service's address, the app's name and the service's id joined with dots: `npx prisma service logs @shop.mailer`, or `@staging:shop.mailer` for the environment `staging`. `prisma dev` runs the same check before any service starts. `variable.secret()` takes no schema.
+
+## Wrap a field that gets its value at boot
+
+Some values exist only once the service starts: a plain platform variable's value, `serviceOrigin('<address>')` (the URL of another service in the app, such as `serviceOrigin('shop.web')`), and `generatedParam({ redacted: false })` (a value the platform generates). The deploy does not have these values, so a field written without `field()`, such as `'string'`, refuses them. Wrap the field with `field()`, from `@prisma/composer/arktype` or `@prisma/composer/zod`:
 
 ```ts title="src/billing/service.ts"
 import { field, secretString } from '@prisma/composer/arktype';
@@ -130,25 +188,30 @@ const billingInput = type({ returnUrl: field(type('string')), stripeKey: secretS
 ```
 
 ```ts title="module.ts"
+import { serviceOrigin, variable } from '@prisma/composer-prisma-cloud';
+
+const stripeKey = provision(variable.secret({ name: 'STRIPE_KEY' }));
 provision(billingService, {
-  input: { returnUrl: serviceOrigin('shop.web'), stripeKey: envSecret('STRIPE_KEY') },
+  input: { returnUrl: serviceOrigin('shop.web'), stripeKey },
 });
 ```
 
-Binding one of them to a plain `'string'` field fails to compile, and the deploy fails with `must be a string (was an object)` where the compiler cannot see the schema's types. In the service a wrapped field reads as its inner type: `service.input().returnUrl` is a `string`. A `generatedParam()` that is redacted (the default unless you pass `{ redacted: false }`) is a secret, so its field is `secretString()`, never wrapped.
+Binding one of them to an unwrapped `'string'` field fails to compile, or fails the deploy when TypeScript cannot check it. In the service a wrapped field reads as its inner type: `service.input().returnUrl` is a `string`. A platform secret is a secret, and so is `generatedParam()` unless you pass `{ redacted: false }`, so the field for either is `secretString()`. Never wrap a `secretString()` field.
 
-## Absence is the schema's call
+## When a platform variable has no value
 
-An env-bound field whose variable is unset (or empty) resolves to *key omitted*. Whether that is legal is the schema's call: an optional field, a union arm, or a validation error that fails the deploy. A credential for an off-by-default feature is an ordinary optional `SecretString` field, not a framework flag. Because an omitted key can also be a typo'd variable name, the deploy report prints every key that resolved absent; check it when a value goes missing.
+The service's schema decides what a missing value means. If the field is optional, the deploy lists the variable and goes on, and the service runs without that field. If the field is required, the deploy stops before it creates any service or database, as [Platform variables](#platform-variables) shows. So a credential for a feature that is off by default is an ordinary optional `secretString()` field.
+
+`npx prisma project env add` refuses an empty value, so to leave a variable unset, do not add it.
 
 ## Values that differ per environment
 
 The graph is the same in every environment. What may differ is configuration. A module body computes it with `resolve()`, from the name of the environment being deployed:
 
 ```ts title="module.ts"
-import { module, resolve } from '@prisma/composer';
+import { appRoot, resolve } from '@prisma/composer';
 
-export default module('shop', ({ environment, provision }) => {
+export default appRoot('shop', ({ environment, provision }) => {
   const greeting = resolve([environment.name], ([name]) => `hello from ${name}`);
   provision(echoService, { input: { greeting } });
 });
@@ -158,11 +221,16 @@ export default module('shop', ({ environment, provision }) => {
 
 `environment.name` and the result of `resolve()` are values: the module body cannot read, compare, or branch on them, only pass them on. `resolve(dependencies, fn)` lists the values it depends on, and the deploy calls `fn` with their real values after every module body has run. `fn` must return plain data (text, finite numbers, booleans, `null`, arrays, and plain objects), must not call `provision()`, and must return the same result every time for the same dependencies, so it must not read the clock, a file, or an environment variable.
 
-A dependency of `resolve()` must be known at deploy: `environment.name`, another `resolve()` result, `envParam()`, or a plain field of a Module's input. `envSecret()`, `serviceOrigin()`, and `generatedParam()` are known only at boot, so listing one fails to compile. Bind them directly instead.
+Each value listed in `resolve()` must be known when the deploy runs: `environment.name`, another `resolve()` result, a root input field, or a field of a Module's input that is not wrapped in `field()` or `secretString()`. A platform variable's value, `serviceOrigin()`, and `generatedParam()` are known only when the service starts, so listing one fails to compile. Bind them directly instead. To use a different secret in each environment, give the secret one name and set a different value for it in each environment.
 
 ## Values from outside the code
 
-The app configuration is where `envParam()` and a root module's `input` get their values, and the app secrets are where a missing `envSecret()` variable is copied from. Both come from adapters listed in the `composer` section of `prisma.config.ts`:
+By default, Composer reads the values you supply from the shell that runs `prisma deploy` or `prisma dev`. Two lists in the `composer` section of `prisma.config.ts` change where it reads them:
+
+- `config` supplies root input fields, for `prisma deploy` and `prisma dev`, and the values of plain platform variables under `prisma dev`.
+- `secrets` supplies the values of platform secrets under `prisma dev`. `prisma deploy` reads this list only so that it can replace any of those values with `[redacted]` if one appears in what it prints. It never sends them to Prisma Compute.
+
+Each entry in a list is a function, called an adapter, that returns values by name. Composer ships two. `dotenv()` reads `.env` files, and `environmentVariables()` reads the shell. To read `.env` files and keep reading the shell, list both:
 
 ```ts title="prisma.config.ts"
 import { defineConfig as composer, dotenv, environmentVariables } from '@prisma/composer/config';
@@ -181,30 +249,18 @@ export default definePrismaConfig({
 });
 ```
 
-- **Without `config` or `secrets`, both read the shell.** A list you write replaces that default, so list `environmentVariables()` to keep reading the shell. When two adapters return the same key, the later one in the list wins.
+- **If you set neither `config` nor `secrets`, all values come from the shell.** A list you write replaces that default, so list `environmentVariables()` to keep reading the shell. When two adapters return the same name, the later one in the list wins.
 - **`dotenv()` reads `.env`, `.env.local`, `.env.<environment>`, and `.env.<environment>.local`** beside `prisma.config.ts`, in that order, and a later file wins. It skips `.env.local` for the environment `test`. An environment name with `/` is encoded in the file name: `feature/x` reads `.env.feature%2Fx`.
-- **Remove `import 'dotenv/config'` from `prisma.config.ts` when you list `dotenv()`.** The import puts `.env` into the shell's values, which `environmentVariables()` returns last, so `.env` would override `.env.<environment>`.
-- **`.env` and `.env.local` are read by every environment**, including a `prisma deploy` to production from your machine. Put values for one environment in `.env.<environment>`, and keep secrets out of committed files.
+- **Without the lists, `import 'dotenv/config'` at the top of `prisma.config.ts` also loads `.env`**, into the shell's values. When you list `dotenv()`, remove the import if nothing else in the file needs it. Keep it if your `orm` section reads `process.env.DATABASE_URL`. Shell values beat file values, so with the import, do not put one name in both `.env` and `.env.<environment>`: the `.env` value would win.
+- **When `dotenv()` is listed, `.env` and `.env.local` are read by every environment**, including a `prisma deploy` to production from your machine, where a value in them under a root input field's name becomes that field's value. Put values for one environment in `.env.<environment>`, and keep secrets out of committed files.
 - **`PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` still come from the shell.**
 - **An adapter is any function** that receives the environment's name and returns values, so a project can write its own.
 
-A deploy reads the adapters once, in the command's own process. `prisma dev` reads them at start and again at each rebuild. A plain value must not contain a secret's value, such as a URL with a password inside: `prisma deploy` and `prisma dev` refuse it with `CONFIG.SECRET_AS_PLAIN_VALUE`. Read the whole value with `envSecret()` instead.
+`prisma dev` reads the lists when it starts and again at each rebuild, and when a value has changed it pauses rebuilds until you restart it.
 
-### The root module's input
+A root input field must not contain a secret's value. `prisma deploy` and `prisma dev` refuse one that does with `CONFIG.SECRET_AS_PLAIN_VALUE`, and `prisma dev` refuses a plain platform variable like that too. The error names the field and the secret, never the value. For example, a database URL with a password in it is a credential as a whole: declare it with `variable.secret({ name: 'APP_DATABASE_URL' })`, pass it to a `secretString()` field, and read it in the service with `.expose()`.
 
-A root module declares `input` like any other Module, and the deploy fills it from the `config` adapters. The root's schema checks the app configuration before anything is created, so a missing value fails with the schema's message:
-
-```ts title="module.ts"
-export default module(
-  'shop',
-  { input: type({ EMAIL_FROM: 'string' }) },
-  ({ input, provision }) => {
-    provision(webService, { input: { from: input.EMAIL_FROM, stripeKey: envSecret('STRIPE_KEY') } });
-  },
-);
-```
-
-A root's input takes no secret, so bind `envSecret()` inside the body. Pass the root's fields on by name, as `from: input.EMAIL_FROM` does above. Never pass the whole `input` on: by default it holds every variable in your shell, secrets included, and Composer refuses it.
+A root input field also cannot share its name with a platform secret, or be declared with `secretString()`. Declare a credential as a platform secret in the root module's code, as `apiKey` is in [Bind values at provision](#bind-values-at-provision).
 
 ## The reserved port
 
@@ -216,17 +272,70 @@ Bun.serve({ port: service.port(), hostname: '0.0.0.0', fetch: handler });
 
 `service.port()` is a sibling of `service.origin()`. Never read `process.env.PORT` yourself; the framework exports `PORT` only for a server it does not write and cannot call, Next.js's standalone `server.js`, which binds it itself.
 
-## What travels
+## What the deploy report shows
 
-The deploy validates the resolved binding, applies the schema's defaults, and serializes the result into one document, with each secret as a pointer naming the platform variable that holds the value, never the value itself:
+The deploy report prints each service's input after the schema's defaults are applied. Each platform variable is shown as `$platform NAME`, or `$platform SMTP_PORT (number)` for a typed one, instead of a value, so the report never holds a secret.
 
-```json no-copy
-{ "stripeEnabled": true, "stripeSecretKey": { "$secret": "STRIPE_SECRET_KEY" } }
+## Upgrading from `envParam()` and `envSecret()`
+
+Composer 0.40.0 removed `envParam()`, `envSecret()`, `secretName()`, and `paramName()` from `@prisma/composer-prisma-cloud`. An app that imports them no longer compiles. These steps are for an app on Composer 0.37 to 0.39. On 0.36 or earlier, first move a Module's `params` and `secrets` into its `input`, as [Upgrading from `params` and `secrets`](/composer/apps-and-modules#upgrading-from-params-and-secrets) shows.
+
+| You wrote | What it did | Write instead |
+| --- | --- | --- |
+| `envParam('NAME')` in a service's or a Module's `input` | The deploy read `NAME` from your shell, or from the `config` list, on every deploy, and wrote the value into the input. The value was never stored on Prisma Compute. | A root input field: declare `NAME` in the root's `input` schema and pass `input.NAME`. One difference: `envParam()` treated an empty variable as unset, and a root input field receives the empty string, so unset a variable you want left out |
+| `envSecret('NAME')` | The service read the platform variable `NAME` on Prisma Compute when it started. Before Composer 0.39, a deploy also copied the value from your shell or `.env` when the environment did not have it yet. | A platform secret: `provision(variable.secret({ name: 'NAME' }))` in the root, and pass its value |
+| `envParam('NAME')` in a service's `params`, which means `port` | The service read `NAME` on Prisma Compute when it started. | A number, or a root input field. `port` can no longer be read at start, so write it in code or supply it at every deploy, in CI too. |
+
+1. Install the new versions. If your app declares `@prisma/orm-postgres`, it must be `8.0.0-rc.25` too, so add `@prisma/orm-postgres@8.0.0-rc.25` to the first command.
+
+   ```npm
+   npm install --save-exact @prisma/composer@0.40.0 @prisma/composer-prisma-cloud@0.40.0
+   npm install --save-dev prisma@8.0.0-rc.36
+   ```
+
+2. Build the root module with `appRoot()` instead of `module()`, both from `@prisma/composer`.
+3. Replace each `envParam('NAME')` in an input with a root input field. Add `NAME` to the root's `input` schema, with the type the service needs, and pass `input.NAME` where `envParam('NAME')` was. If you would rather keep the value on Prisma Compute and read it when the service starts, declare `provision(variable({ name: 'NAME' }))` instead, wrap the service's field with `field()`, and set the value with `project env add`, because it has never been stored there.
+4. Replace each `envParam('NAME')` in `params` with a root input field, or with a number:
+
+   ```ts
+   export default appRoot('shop', { input: type({ WEB_PORT: 'string.integer.parse' }) }, ({ input, provision }) => {
+     provision(web, { params: { port: input.WEB_PORT } });
+   });
+   ```
+
+5. For each secret name, declare `const key = provision(variable.secret({ name: 'NAME' }))` once in the root, and pass `key` everywhere `envSecret('NAME')` was.
+6. Where the old binding was inside a Module, add a field to the Module's own `input` schema, a `secretString()` field for a secret, pass that field on to the service inside the Module, and bind it from the root. [A Module's input](/composer/apps-and-modules#a-modules-input) shows a Module that does this.
+7. If a test called `secretName()` or `paramName()` to find which variable a binding reads, use the loaded app's graph instead: `graph.valueReads` lists each service and input field that reads a platform variable. A value that became a root input field is not a platform variable, so it has no entry there.
+8. Make sure every platform secret has a value on Prisma Compute, for production and for previews. A deploy before Composer 0.39 copied each `envSecret()` value it was missing, so the secrets an earlier deploy used are usually there already. List what is set with `npx prisma project env list --role production` and `npx prisma project env list --role preview`, which show names, never values, and add the rest as [Platform variables](#platform-variables) shows.
+9. Build, then run `npx prisma deploy`. A missing secret stops it with the command to run.
+
+`prisma dev` reads values from the same places as before: root input fields and plain platform variables from the `config` list, and platform secrets from the `secrets` list, under the same names. So `prisma.config.ts` needs no change.
+
+```ts title="module.ts"
+// before
+import { module } from '@prisma/composer';
+import { envParam, envSecret } from '@prisma/composer-prisma-cloud';
+import emailModule from './src/email/module.ts';
+
+export default module('shop', ({ provision }) => {
+  provision(emailModule, {
+    input: { from: envParam('EMAIL_FROM'), deliveryCredential: envSecret('EMAIL_DELIVERY_CREDENTIAL') },
+  });
+});
+
+// after
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import { type } from 'arktype';
+import emailModule from './src/email/module.ts';
+
+export default appRoot('shop', { input: type({ EMAIL_FROM: 'string' }) }, ({ input, provision }) => {
+  const deliveryCredential = provision(variable.secret({ name: 'EMAIL_DELIVERY_CREDENTIAL' }));
+  provision(emailModule, { input: { from: input.EMAIL_FROM, deliveryCredential } });
+});
 ```
-
-At boot the framework swaps each pointer for a redacting box over the named variable, validates against the schema again, and `service.input()` returns the typed object. The document is secret-free by construction, which is why the deploy report can print it verbatim.
 
 ## Next steps
 
-- [Deploying](/composer/deploying): how a fresh environment gets its values in CI.
+- [Deploying](/composer/deploying): how the deploy checks platform variables, and what CI supplies.
 - [Testing](/composer/testing): supply an input double under the reserved `input` key.

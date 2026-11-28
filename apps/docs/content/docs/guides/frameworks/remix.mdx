@@ -228,12 +228,12 @@ export default compute({
 A Composer module groups the server and database into one app. Create `module.ts` to define the app named `my-remix-app`. Use `provision()` to declare the resources the CLI creates or updates when you run `prisma deploy`, and pass the created database to the server through `deps`:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { userData } from "./data-contract.ts";
 import web from "./service.ts";
 
-export default module("my-remix-app", ({ provision }) => {
+export default appRoot("my-remix-app", ({ provision }) => {
   const database = provision(postgres({ name: "database", contract: userData, config: "./prisma.config.ts" }));
   provision(web, { deps: { database } });
 });
