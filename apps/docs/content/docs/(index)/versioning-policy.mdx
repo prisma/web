@@ -10,9 +10,9 @@ metaDescription: 'How Prisma numbers the releases of its open-source products, t
 
 :::note[Not in effect yet]
 
-A product here means one of Prisma's open-source products listed below. Hosted services are not covered. Each product has a page of its own, called its product page below, which says which release the policy starts at.
+Nothing on this page is promised yet. For Prisma ORM, the policy starts at release 8.0, which has not been released.
 
-For Prisma ORM, that is release 8.0, which has not been released yet, and until then nothing on this page is promised. Until 8.0 is out, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. These versions make no promises, and their `rc` is not the Release Candidate level described below. From release 8.0 on, the suffixes `-ea`, `-preview` and `-rc` always mean the levels below, also on test versions of a later major such as `9.0.0-rc.0`. Prisma ORM's product page also says how long Prisma ORM 7 receives fixes.
+Until then, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Their `rc` does not mean the Release Candidate level described below, and they make no promises. From release 8.0 on, a version ending in `-ea.N`, `-preview.N` or `-rc.N` is always at that level, including an early version of the next major such as `9.0.0-rc.0`. [Prisma ORM's product page](/orm/versions-and-compatibility) says how long Prisma ORM 7 receives fixes.
 
 :::
 
@@ -20,7 +20,7 @@ This policy is the promise Prisma makes about upgrades, and it applies to each o
 
 ## Where each product applies this policy
 
-Each product page names the release the policy starts at, lists what the product publishes and at which level, and links the product's security policy:
+A product, on this page, is one of the open-source products listed in this section. Hosted services, such as Prisma Postgres, are not covered. Each product has a product page, which names the release the policy starts at, lists what the product publishes and at which level, and links the product's security policy:
 
 - [Prisma ORM](/orm/versions-and-compatibility): from release 8.0.
 
@@ -30,7 +30,7 @@ Versions published before the release a product page names are not covered.
 
 A version has three parts: major, minor and patch. In `8.3.1` they are `8`, `3` and `1`.
 
-When a product is made of several packages, they are released together, and a release is named by its first two numbers: "release 8.3" means every package of the product at version `8.3`. Packages in one release can be at different maturity levels, described in the next section, and a package that is not finished shows its level in a suffix such as `-ea.0`:
+When a product is made of several packages, they are released together, and a release is named by its first two numbers: "release 8.3" means every package of the product at a version that starts with `8.3`, such as `8.3.0`, `8.3.1` or `8.3.0-ea.0`. Packages in one release can be at different maturity levels, described in the next section, and a package that is not finished shows its level in a suffix such as `-ea.0`:
 
 ```text
 release 8.3
@@ -57,7 +57,7 @@ A GA package never depends on a package below GA. A level can go down only for a
 
 ### How you see a level
 
-You see a level in your `package.json` and in your code, without looking it up. The only versions without a suffix that are not GA belong to a package that keeps its own version numbers, which its product page names.
+You see a level in your `package.json` and in your code, without looking it up. A version without a suffix is always GA, unless it belongs to a package that keeps its own version numbers and has no level, which its product page names.
 
 A package below GA has its level after its version number:
 
@@ -68,7 +68,7 @@ A package below GA has its level after its version number:
 | Preview | `8.3.0-preview.0` |
 | Early Access | `8.3.0-ea.0` |
 
-A fix to one package raises its patch number, as from `8.3.0` to `8.3.1`, or, for a package below GA, the last number, as from `8.3.0-ea.0` to `8.3.0-ea.1`. A product page says whether it publishes such fixes, or ships each fix only in its next release, such as 8.4.
+A fix to one package raises its patch number, as from `8.3.0` to `8.3.1`, or, for a package below GA, the last number, as from `8.3.0-ea.0` to `8.3.0-ea.1`. Each product page says whether the product publishes such fix versions, or ships every fix in the product's next release instead, such as 8.4.
 
 If a function, or an option you pass to one, is less finished than the package it is in, its name starts with its level and an underscore: `ea_`, `preview_` or `rc_`, as in a function `preview_search` or an option `preview_timeout`. A type or class starts with a capital letter: `Ea_`, `Preview_` or `Rc_`, as in `Preview_SearchOptions`.
 
@@ -85,7 +85,7 @@ A name can mark something as less finished than its package, never as more finis
 
 ### When something moves up a level
 
-When a function moves up a level, the release adds the name for the new level. A promotion keeps the older names working, marked deprecated, until the next major version, even though those names are below GA. The exception is a promotion that also changes the function's parameters or what it returns: then the old name is removed in the same release that adds the new one, code that uses it breaks, and the release notes say so. Your editor shows a deprecated name struck through and names its replacement:
+When a function moves up a level, the release adds the name for the new level. A promotion keeps the older names working, marked deprecated, until the next major version. That is a promise, although the older names are below GA. The exception is a promotion that also changes the function's parameters or what it returns: then the old name is removed in the same release that adds the new one, code that uses it breaks, and the release notes say so. Your editor shows a deprecated name struck through and names its replacement:
 
 ```ts
 ea_search("ada");       // release 8.3: Early Access
@@ -143,7 +143,7 @@ If a GA command or flag works in one release, it works in every later release of
 
 A release may add features and APIs at any time, and an addition does not affect code that does not use it. Some additions could still break code that already exists, so each of the following follows a rule:
 
-- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you extend a base class from the package instead, a release may add a method that every implementation must have, and the base class provides it, so your class keeps compiling.
+- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you extend a base class from the package instead, a release may add a required method, but the base class supplies it, so your class still compiles.
 - **A new error code** can appear in any release. If your code checks that it handles every error code, for example in a `switch` that TypeScript checks for missing cases, a new code can stop it compiling, so give that `switch` a default branch.
 - **A new name that the product defines,** such as a new built-in type in its schema language, never changes the meaning of a name you already wrote in your own files. If you have a type of your own named `Duration` and a release adds a built-in type with that name, your `Duration` still means your type.
 
@@ -171,7 +171,7 @@ Every release's notes list each change to behaviour.
 
 A release may refuse input that an earlier release accepted, when the reference documentation never said it was accepted. Because a new error can stop your application, such a change follows these rules:
 
-- Where possible, an earlier release warns about the input first.
+- Where possible, a release warns about the input before a later release refuses it.
 - Where possible, the error comes from a command you run before you start your application, so that your running application does not meet it.
 - The release notes list the change.
 
@@ -185,8 +185,8 @@ So a minimum version rises only in a new major, with one exception: when its mak
 
 ## How long a major version is supported
 
-- Within the current major, fixes go into the newest release only. To get a fix, upgrade to it, which needs no changes for what is GA, apart from the kinds of change listed under [What a release may still change](#what-a-release-may-still-change).
-- When a new major is published, the previous major receives fixes for critical bugs and security issues, published as new releases of that major, for at least 12 months from the day the new major's first version without a suffix is published. A product page can give a longer period.
+- Within the current major, fixes go only into the newest release, such as 8.4, and never back into an older one, such as 8.3. To get a fix, upgrade to it, which needs no changes for what is GA, apart from the kinds of change listed under [What a release may still change](#what-a-release-may-still-change).
+- When a new major is published, the previous major receives fixes for critical bugs and security issues, published as new releases of that major, for at least 12 months after the new major's first GA version, such as `9.0.0`, is published. A product page can give a longer period.
 - We aim to publish one new major a year. That is an aim, not a promise.
 
 ## No feature flags
