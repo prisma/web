@@ -74,7 +74,7 @@ export default compute({
 });
 ```
 
-`dir` and `entry` name the file that starts your server, `dist/server.js`. The setup takes them from the file your `start` script runs, here `node dist/server.js`, or else from `main` in `package.json`. If neither names a file in a folder, it falls back to `dist/index.js`, so check them. `dependencies: "external"` ships the packages in `node_modules` that the entry imports, since `tsc` does not bundle them. `dataContract<Contract>(...)` gives the client the types from `contract.d.ts`.
+`dir` and `entry` name the file that starts your server, `dist/server.js`. The setup takes them from the file your `start` script runs, here `node dist/server.js`, or else from `main` in `package.json`. If neither names a file in a folder, it falls back to `dist/index.js`. Check that `dir` and `entry` are right. `dependencies: "external"` ships the packages in `node_modules` that the entry imports, since `tsc` does not bundle them. `dataContract<Contract>(...)` gives the client the types from `contract.d.ts`.
 
 The file is used in two places. When you deploy, the `prisma` CLI loads `module.mjs`, which imports `./src/service.mts` and adds the service and its database to the app; Node.js 22.18 and newer run a `.mts` file directly. When the app runs, your server imports the compiled `dist/service.mjs`. You change nothing in `module.mjs` here.
 
@@ -191,7 +191,7 @@ npx prisma project env add SESSION_SECRET --role preview
 unset SESSION_SECRET
 ```
 
-`project env add` acts on the project this directory is linked to. Link it once with `npx prisma project link feedback-board`, the project named after your app, or add `--project <id-or-name>` to each command; `npx prisma project list` shows the names and ids. Set the values before you push the changes, because a push to the setup branch runs a deploy. The deploy does not copy values from your shell or `.env` files: when a variable a service needs has no value, it stops before it creates anything and prints the command to run. After you change a value, deploy again, for example by pushing, so the service gets it. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
+`project env add` acts on the project this directory is linked to. Link it once with `npx prisma project link <name>`, using the name of the project you created in step 1, or add `--project <id-or-name>` to each command; `npx prisma project list` shows the names and ids. Set the values before you push the changes, because a push to the setup branch runs a deploy. The deploy does not copy these values from your shell or `.env` files to Prisma Compute: when a variable a service needs has no value, it stops before it creates any service or database and prints the command to run. After you change a value, deploy again, for example by pushing, so the service gets it. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
 
 ## 6. Push and check the preview
 
@@ -260,7 +260,7 @@ export default appRoot("feedback-board", ({ provision }) => {
 });
 ```
 
-Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, and deploy production once from your machine:
+Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, but leave step 5's `project link` and `project env add` commands until after the first deploy, because the project does not exist yet. Deploy production once from your machine:
 
 ```npm
 npm run build

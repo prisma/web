@@ -86,7 +86,7 @@ Every environment other than production is a preview environment, and on Prisma 
 
 `project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project env list` shows which variables are set, without their values.
 
-Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. The deploy that picks up a changed value starts new deployments of exactly the services that read it. [Environment variables](/compute/environment-variables) covers the scopes.
+Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers the scopes.
 
 ### What the deploy checks
 
@@ -103,13 +103,13 @@ Set it on the platform, then deploy again:
   - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
 ```
 
-The two commands are alternatives: run one of them. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
+The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
 
 A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
 
 A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
 
-If a value is set but the service's schema refuses it, such as text where a typed variable expects a number, the service fails when it starts. Prisma Compute still reports the service as running and the deploy succeeds, so read the error with `npx prisma service logs <service>`.
+If a value is set but the service's schema refuses it, such as text where a typed variable expects a number, the service fails when it starts. Prisma Compute still reports the service as running and the deploy succeeds, so read the error in the service's logs. Name the service by its address, as the deploy prints it, after the app's name: `npx prisma service logs @shop.email`, or `@staging:shop.email` for the environment `staging`.
 
 ## Make a service public
 
@@ -215,7 +215,7 @@ When the PR closes, tear the environment down with the `destroy` operation from 
 CI supplies values differently depending on where the app reads them (see [Service input](/composer/service-input)):
 
 - **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
-- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and add `dotenv()` to the `config` list of its `composer` section, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
+- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `composer` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
 
 ## When dev or deploy fails on an effect version conflict
 
