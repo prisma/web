@@ -12,7 +12,7 @@ metaDescription: 'How Prisma numbers the releases of its open-source products, t
 
 A product here means one of Prisma's open-source products listed below. Hosted services are not covered. Each product has a page of its own, called its product page below, which says which release the policy starts at.
 
-For Prisma ORM, that is release 8.0, which has not been released yet, and until then nothing on this page is promised. Until 8.0 is out, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. These versions make no promises, and their `rc` is not the Release Candidate level described below. Prisma ORM's product page also says how long Prisma ORM 7 receives fixes.
+For Prisma ORM, that is release 8.0, which has not been released yet, and until then nothing on this page is promised. Until 8.0 is out, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. These versions make no promises, and their `rc` is not the Release Candidate level described below. From release 8.0 on, the suffixes `-ea`, `-preview` and `-rc` always mean the levels below, also on test versions of a later major such as `9.0.0-rc.0`. Prisma ORM's product page also says how long Prisma ORM 7 receives fixes.
 
 :::
 
@@ -38,7 +38,7 @@ release 8.3
   @example/db-search  8.3.0-ea.0    Early Access
 ```
 
-Two packages of one product belong together when their first two numbers match, so use every package of a product from the same release.
+Packages of one product are made to work together only when their first two numbers match, so use every package of a product from the same release.
 
 ## Maturity levels
 
@@ -57,7 +57,7 @@ A GA package never depends on a package below GA. A level can go down only for a
 
 ### How you see a level
 
-You see a level in your `package.json` and in your code, without looking it up.
+You see a level in your `package.json` and in your code, without looking it up. The only versions without a suffix that are not GA belong to a package that keeps its own version numbers, which its product page names.
 
 A package below GA has its level after its version number:
 
@@ -85,7 +85,7 @@ A name can mark something as less finished than its package, never as more finis
 
 ### When something moves up a level
 
-When a function moves up a level, the release adds the name for the new level. A promotion keeps the older names working, marked deprecated, until the next major version. The exception is a promotion that also changes the function's parameters or what it returns: then the old name is removed in the same release that adds the new one, code that uses it breaks, and the release notes say so. Your editor shows a deprecated name struck through and names its replacement:
+When a function moves up a level, the release adds the name for the new level. A promotion keeps the older names working, marked deprecated, until the next major version, even though those names are below GA. The exception is a promotion that also changes the function's parameters or what it returns: then the old name is removed in the same release that adds the new one, code that uses it breaks, and the release notes say so. Your editor shows a deprecated name struck through and names its replacement:
 
 ```ts
 ea_search("ada");       // release 8.3: Early Access
@@ -119,7 +119,7 @@ For what is GA, the promise covers each of the following, from one release to ev
 
 ### Code you write against an API
 
-- **Types and import paths.** Code that compiles against one release compiles against every later one. A change to an exported type that stops your code compiling is a breaking change. The one exception is a new error code reaching code that checks it handles every code, which [Additions](#additions) explains.
+- **Types and import paths.** Code that compiles against one release compiles against every later one. A change to an exported type that stops your code compiling is a breaking change. The one exception: a new error code can stop a `switch` that TypeScript checks for every case from compiling, as [Additions](#additions) explains.
 - **Behaviour.** Described behaviour does not change.
 - **Error codes.** An error code keeps its meaning. New codes can appear, as [Additions](#additions) explains.
 
@@ -143,7 +143,7 @@ If a GA command or flag works in one release, it works in every later release of
 
 A release may add features and APIs at any time, and an addition does not affect code that does not use it. Some additions could still break code that already exists, so each of the following follows a rule:
 
-- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you extend a base class from the package instead, a release may add a required method, but the base class implements it, so your class keeps compiling.
+- **A new property or method on an interface that you implement** is optional, so your implementation keeps compiling. If you extend a base class from the package instead, a release may add a method that every implementation must have, and the base class provides it, so your class keeps compiling.
 - **A new error code** can appear in any release. If your code checks that it handles every error code, for example in a `switch` that TypeScript checks for missing cases, a new code can stop it compiling, so give that `switch` a default branch.
 - **A new name that the product defines,** such as a new built-in type in its schema language, never changes the meaning of a name you already wrote in your own files. If you have a type of your own named `Duration` and a release adds a built-in type with that name, your `Duration` still means your type.
 
