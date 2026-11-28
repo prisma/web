@@ -260,11 +260,16 @@ export default appRoot("feedback-board", ({ provision }) => {
 });
 ```
 
-Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, and deploy production once from your machine. That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run the deploy again. After that, link this directory to the project and connect the repository:
+Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, and deploy production once from your machine:
 
 ```npm
 npm run build
-npx prisma deploy --entry module.mjs
+npx prisma deploy
+```
+
+That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run `npx prisma deploy` again. After it succeeds, link this directory to the project and connect the repository:
+
+```npm
 npx prisma project link feedback-board
 npx prisma git connect
 ```

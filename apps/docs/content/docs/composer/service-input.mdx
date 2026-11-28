@@ -254,7 +254,7 @@ export default definePrismaConfig({
 - **`PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` still come from the shell.**
 - **An adapter is any function** that receives the environment's name and returns values, so a project can write its own.
 
-A deploy reads the lists once, in the command's own process. `prisma dev` reads them when it starts. No command writes these values to a file.
+A deploy reads the lists once, in the command's own process. `prisma dev` reads them when it starts and again at each rebuild, and when a value has changed it pauses rebuilds until you restart it. No command writes these values to a file.
 
 A plain value must not contain a secret's value. `prisma deploy` and `prisma dev` refuse a root input field like that with `CONFIG.SECRET_AS_PLAIN_VALUE`, and `prisma dev` refuses a plain platform variable like that too. The error names the field and the secret, never the value. For example, a database URL with a password in it is a credential as a whole: declare it with `variable.secret({ name: 'APP_DATABASE_URL' })`, pass it to a `secretString()` field, and read it in the service with `.expose()`.
 
