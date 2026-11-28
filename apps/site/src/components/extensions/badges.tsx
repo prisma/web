@@ -2,8 +2,8 @@ import { Badge } from "@/components/ui/badge";
 import { CheckBold, Database } from "@/components/icons/forma";
 import {
   EXTENSION_SOURCE_LABELS,
-  EXTENSION_STATUS_LABELS,
   getDatabaseLabel,
+  getMaturityBadge,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 
@@ -23,19 +23,23 @@ export function SourceBadge({ source }: { source: ExtensionEntry["source"] }) {
   );
 }
 
-/**
- * Release candidate is the baseline for Prisma 8 today, so only the entries
- * whose surface is still moving get a badge. The detail page still prints the
- * full status in its facts list.
- */
-export function StatusBadge({ status }: { status: ExtensionEntry["status"] }) {
-  if (status !== "experimental") return null;
+const MATURITY_BADGE = "border-prism-yellow-700/40 bg-prism-yellow-50 text-prism-yellow-700";
+
+export function MaturityBadge({ entry }: { entry: ExtensionEntry }) {
+  const badge = getMaturityBadge(entry);
+  if (!badge) return null;
+  if (!badge.href) {
+    return (
+      <Badge variant="outline" className={MATURITY_BADGE} title={badge.title}>
+        {badge.label}
+      </Badge>
+    );
+  }
   return (
-    <Badge
-      variant="outline"
-      className="border-prism-yellow-700/40 bg-prism-yellow-50 text-prism-yellow-700"
-    >
-      {EXTENSION_STATUS_LABELS[status]}
+    <Badge asChild variant="outline" className={`${MATURITY_BADGE} hover:underline`}>
+      <a href={badge.href} title={badge.title}>
+        {badge.label}
+      </a>
     </Badge>
   );
 }

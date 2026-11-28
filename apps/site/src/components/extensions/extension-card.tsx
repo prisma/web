@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { CheckBold } from "@/components/icons/forma";
-import { getDatabaseLabel, EXTENSION_STATUS_LABELS } from "@prisma-docs/ui/data/extensions";
+import { getDatabaseLabel, getMaturityBadge } from "@prisma-docs/ui/data/extensions";
 import { MONO } from "./copy-command";
+
+const MATURITY_BADGE =
+  "shrink-0 rounded-full border border-prism-yellow-700/40 bg-prism-yellow-50 px-1.5 py-px text-[11px] font-medium text-prism-yellow-700";
 
 /**
  * One cell of the directory grid: name, package, what it adds, and where it
@@ -10,6 +13,7 @@ import { MONO } from "./copy-command";
  * install command and registration snippets live on the detail page.
  */
 export function ExtensionCard({ entry }: { entry: ExtensionEntry }) {
+  const badge = getMaturityBadge(entry);
   return (
     <li className="group relative flex flex-col gap-2.5 rounded-xl border border-black/[0.12] bg-white p-4 transition-colors hover:border-primary hover:bg-paper">
       <div className="flex items-start justify-between gap-3">
@@ -21,9 +25,17 @@ export function ExtensionCard({ entry }: { entry: ExtensionEntry }) {
             {entry.name}
           </Link>
         </h3>
-        {entry.status === "experimental" ? (
-          <span className="shrink-0 rounded-full border border-prism-yellow-700/40 bg-prism-yellow-50 px-1.5 py-px text-[11px] font-medium text-prism-yellow-700">
-            {EXTENSION_STATUS_LABELS.experimental}
+        {badge?.href ? (
+          <a
+            href={badge.href}
+            title={badge.title}
+            className={`relative z-10 hover:underline ${MATURITY_BADGE}`}
+          >
+            {badge.label}
+          </a>
+        ) : badge ? (
+          <span className={MATURITY_BADGE} title={badge.title}>
+            {badge.label}
           </span>
         ) : null}
       </div>
