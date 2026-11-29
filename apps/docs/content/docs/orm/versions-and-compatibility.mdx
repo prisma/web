@@ -1,95 +1,101 @@
 ---
-title: Versions and compatibility
-description: 'How Prisma ORM applies the versioning and compatibility policy: when the promise starts, the level of each package at release 8.0, what to write in package.json, and how to move to the next release.'
+title: Versioning and support policy
+description: 'How Prisma ORM numbers its releases, what each maturity level promises, what an upgrade within a major version may still change, and how long each major version gets fixes.'
 url: /orm/versions-and-compatibility
-metaTitle: Prisma ORM versions and compatibility
-metaDescription: 'Prisma ORM follows the Prisma versioning and compatibility policy from release 8.0, published as 8.0.1. The maturity level of each @prisma/orm package, what to write in package.json, how to move to the next release, and how to report a regression.'
+metaTitle: Prisma ORM versioning and support policy
+metaDescription: 'Prisma ORM follows semantic versioning from release 8.0. What each maturity level from Early Access to Generally Available promises, what an upgrade within a major version may still change, how long each major version gets fixes, and what to write in package.json.'
 ---
 
-Prisma ORM follows the [versioning and compatibility policy](/versioning-policy) from release 8.0, which is not out yet. In short:
+{/* lint-versions-ignore-file: the versions on this page are examples of the numbering scheme, or the fixed shape of Prisma ORM's versions before release 8.0, not pins to keep current. */}
 
-- At release 8.0, PostgreSQL and the packages it uses are Generally Available (GA): safe for production, and no later 8.x release requires a change to your application. MySQL, MariaDB, SQLite and MongoDB are Early Access: any new version may change them in ways that break your code.
-- On a GA database, put a caret on each Prisma ORM line in your `package.json`, such as `"^8.0.1"`, and `npm update` takes each new release. On an Early Access database, put a tilde, and move to each new release by hand.
-- Prisma ORM 7 receives fixes for bugs and security issues until 18 months after release 8.0.
+Prisma ORM follows semantic versioning from release 8.0. Within a major version, upgrading a Generally Available package needs no change to your code, to the files Prisma ORM generated, or to your database. Breaking changes wait for the next major version, except for security fixes.
 
-On this page, "release 8.1" means every Prisma ORM package at a version that starts with 8.1, such as `8.1.0` or `8.1.0-ea.0`, and a "Prisma ORM line" is a line in `package.json` for an `@prisma/orm-*` package.
+:::note[Not in effect yet]
 
-## Until release 8.0
+This policy starts at release 8.0, which has not been released. The [changelog](https://www.prisma.io/changelog) will announce it. Until then, Prisma ORM 8 is published as test versions numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Any of them may break your code, only the newest one gets fixes, and their `rc` does not mean the Release Candidate level described below.
 
-Release 8.0 is not out yet, and the policy applies to Prisma ORM from that release on. The [changelog](https://www.prisma.io/changelog) will announce it. Until then, every Prisma ORM 8 package is published as one of the `8.0.0-rc.N` versions, where `N` counts up with each one. The `rc` in these versions does not mean the Release Candidate level that the [policy](/versioning-policy#maturity-levels) defines. They are pre-release builds, and the policy covers none of them:
+:::
 
-- Any `8.0.0-rc.N` version may contain breaking changes, and each one comes with an upgrade guide, linked from its [release notes](https://github.com/prisma/orm/releases).
-- Only the newest `8.0.0-rc.N` version gets fixes, and a fix ships in the next one.
-- Every Prisma ORM package has the same version number, such as `8.0.0-rc.25`.
+## Versions
 
-Your code imports Prisma ORM from a database package, one for each database, such as `@prisma/orm-postgres`, which takes the place of `@prisma/client`. Until release 8.0, list it at an exact version, such as `"8.0.0-rc.25"`. If you add an extension, give it the same exact version. The [quickstart](/prisma-orm/quickstart/postgresql) shows how to start a project, and [Upgrade to Prisma 8](/guides/upgrade-prisma-orm) shows how to move a Prisma ORM 7 project.
+A version has three parts: major, minor and patch, as in `8.3.0`. All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`.
 
-If you cannot keep up with the breaking changes between `8.0.0-rc.N` versions, [stay on Prisma ORM 7](/orm/release-status#how-to-stay-on-prisma-orm-7), which receives fixes for bugs and security issues until 18 months after release 8.0.
-
-### Moving a project from an `8.0.0-rc.N` version to 8.0
-
-If you have only used Prisma ORM 7, skip this.
-
-Every `8.0.0-rc.N` version published so far writes some files without a field that 8.0 needs: your migration files, and the files Prisma ORM generates from your contract, such as `contract.json`. Release 8.0 refuses to read those files. A coming `8.0.0-rc.N` version adds the field, and its release notes describe a script that adds the field to your existing files.
-
-1. Run the script, as the release notes of that `8.0.0-rc.N` version describe. Do this before you upgrade to 8.0.
-2. Change your Prisma ORM lines as [What to write in package.json at release 8.0](#what-to-write-in-packagejson-at-release-80) describes, including the platform packages listed there.
-3. Install, for example with `npm install`.
-
-## The level of each package at release 8.0 [#the-packages-and-their-levels]
-
-From release 8.0, each Prisma ORM package has a maturity level. A **Generally Available (GA)** package is finished, and no later 8.x release breaks code that uses it, apart from the [exceptions the policy lists](/versioning-policy#what-a-release-may-still-change). An **Early Access** package is published so that you can try it, and any new version may change it in ways that break your code. "Below GA" means any level other than GA, and the [policy](/versioning-policy#maturity-levels) defines the other two, Preview and Release Candidate.
-
-| What | Level at release 8.0 | Packages |
+| Release | What it contains | What you do |
 | --- | --- | --- |
-| PostgreSQL | Generally Available | `@prisma/orm-postgres`, `@prisma/orm-target-postgres` |
-| The platform packages every database shares | Generally Available | `@prisma/orm-framework`, `@prisma/orm-toolchain` |
-| The platform package the SQL databases share | Generally Available | `@prisma/orm-family-sql` |
-| Extensions for PostgreSQL features: vector search, [PostGIS](/orm/extensions/postgis), [typed JSON columns](/orm/extensions/arktype-json), and [extra PostgreSQL types such as `citext`](/orm/contract-authoring/advanced-postgresql) | Generally Available | `@prisma/orm-extension-pgvector`, `@prisma/orm-extension-postgis`, `@prisma/orm-extension-arktype-json`, `@prisma/orm-postgres-contrib` |
-| [Query cache](/orm/middleware/built-in-cache) | Generally Available | `@prisma/orm-extension-middleware-cache` |
-| Better Auth integration, which connects the Better Auth library to Prisma ORM | Generally Available | `@prisma/orm-better-auth` |
-| MongoDB | Early Access | `@prisma/orm-mongo`, `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo` |
-| MySQL | Early Access | `@prisma/orm-mysql`, `@prisma/orm-target-mysql` |
-| MariaDB, which is built on the MySQL packages | Early Access | `@prisma/orm-mariadb`, `@prisma/orm-target-mariadb`, and the MySQL packages |
-| SQLite | Early Access | `@prisma/orm-sqlite`, `@prisma/orm-target-sqlite` |
-| [Supabase extension](/orm/extensions), for Supabase's auth and storage tables | Early Access | `@prisma/orm-extension-supabase` |
+| Major, such as 9.0 | Breaking changes, each listed in the release notes | Follow the upgrade guide |
+| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. You change nothing else |
 
-No package is at Preview or Release Candidate at release 8.0, and each package's README states its level. [Supported databases](/orm/supported-databases) describes what works on each database today.
+We publish no patch release within a minor: a fix ships in the next minor release. Release 8.0 starts at `8.0.1`, and every later release starts at patch 0, as in `8.1.0`. We aim to publish one major version a year, but that is an aim, not a promise.
 
-Prisma ORM 8 has no `previewFeatures` setting. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) shows what each Prisma ORM 7 feature is called now, including those that needed a preview feature, such as full-text search.
+## Maturity levels
 
-`@prisma/orm-extension-paradedb` has no level, because a team outside Prisma maintains it, so the policy does not cover it and any new version may change it. Until release 8.0 it is published as `8.0.0-rc.N` like the other packages. From release 8.0 it has its own version numbers, starting at `0.18.0`, and you list it with a caret, such as `^0.18.0`.
+Every Prisma ORM package has a maturity level, which says how far you can rely on it:
 
-## What to write in package.json at release 8.0
+| Level | What it means | Its version looks like |
+| --- | --- | --- |
+| Generally Available (GA) | Finished and safe for production. No later release in the same major breaks code that uses it. | `8.3.0` |
+| Release Candidate | We consider it finished and expect no breaking change, but one is still possible before it becomes GA. | `8.3.0-rc.0` |
+| Preview | It works for the features it supports, and its reference documentation lists what it does not support yet. Any release may break it. | `8.3.0-preview.0` |
+| Early Access | Published so you can try it, and it may have known bugs. Any release may break it. | `8.3.0-ea.0` |
 
-From release 8.0, your application also lists the platform packages that its database package is built from. Some package managers do not install them for you, and without them your application does not load. Your code never imports them. They are:
+A function, option, type or class that is less finished than its package starts its name with its level: a function `preview_search()`, an option `ea_timeout`, or a type `Preview_SearchOptions`. Everything in a package below GA is below GA, whatever its name. A command below GA says so in its `--help` output. Prisma ORM 8 has no `previewFeatures` setting, and no other switch that turns on unfinished work.
 
-- `@prisma/orm-framework` and `@prisma/orm-toolchain`, for every database;
-- a family package, shared by a group of databases: `@prisma/orm-family-sql` for PostgreSQL, MySQL, MariaDB and SQLite, and `@prisma/orm-family-mongo` for MongoDB;
-- the target package for your database, such as `@prisma/orm-target-postgres`.
+When something moves up a level, the release adds the new name, and the old name keeps working, marked deprecated, until the next major version. If the move also changes its parameters or what it returns, the old name is removed in that release instead, and the release notes say so.
 
-Release 8.0 starts at `8.0.1`, and at `8.0.1-ea.0` for an Early Access package. There is no `8.0.0`. Every later release starts at patch 0, as `8.1.0` and `8.1.0-ea.0`.
+At release 8.0, the levels are:
 
-Prisma ORM packages work together only when they come from the same release. The range you write on each Prisma ORM line keeps them on one release, and it depends on your database's level:
+| Level | Packages |
+| --- | --- |
+| Generally Available | PostgreSQL (`@prisma/orm-postgres` and `@prisma/orm-target-postgres`), the platform packages `@prisma/orm-framework`, `@prisma/orm-toolchain` and `@prisma/orm-family-sql`, the extensions for vector search, [PostGIS](/orm/extensions/postgis), [typed JSON columns](/orm/extensions/arktype-json) and [extra PostgreSQL types](/orm/contract-authoring/advanced-postgresql), the [query cache](/orm/middleware/built-in-cache), and the Better Auth integration |
+| Early Access | MySQL (`@prisma/orm-mysql`), MariaDB (`@prisma/orm-mariadb`), SQLite (`@prisma/orm-sqlite`), MongoDB (`@prisma/orm-mongo` and `@prisma/orm-family-mongo`), the target package of each of these databases, and the [Supabase extension](/orm/extensions) |
 
-- On a GA database, put a caret on every Prisma ORM line. An update then moves them all to the next release together.
-- On an Early Access database, put a tilde on every Prisma ORM line, the GA ones too: `~8.0.1-ea.0` on an Early Access package, and `~8.0.1` on a GA one. A caret would not keep them together, because a caret on an Early Access version does not move to the next release, while the GA lines would.
+The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained by a team outside Prisma. It has its own version numbers from `0.18.0` and no level, and this policy does not cover it. Each package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
 
-Lines for packages that are not Prisma ORM packages, such as your database driver and the `prisma` command-line tool, stay as `npx prisma orm init` writes them.
+## What stays compatible
 
-On PostgreSQL, which is GA:
+Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA:
 
-```json title="package.json"
-"dependencies": {
-  "@prisma/orm-postgres": "^8.0.1",
-  "@prisma/orm-target-postgres": "^8.0.1",
-  "@prisma/orm-family-sql": "^8.0.1",
-  "@prisma/orm-framework": "^8.0.1",
-  "@prisma/orm-toolchain": "^8.0.1"
-}
-```
+- **Your code.** Code that compiles against one release compiles against every later one, and behaves the same.
+- **Your files.** Your contract and your configuration keep working: what one release accepts, every later release accepts.
+- **What Prisma ORM stores.** Every later release reads the files Prisma ORM generated, your migration files, and the tables Prisma ORM keeps in your database. You never regenerate anything after an upgrade. If an older version finds a file that a newer version wrote, it stops with an error and changes nothing.
+- **Commands.** A command or flag that works in one release works in every later one, and so does output meant for programs, such as `--json`.
+- **Nothing is removed.** When we replace an API, the old one stays, marked deprecated, until the next major version. Your editor shows it struck through and names the replacement.
 
-On SQLite, which is Early Access:
+New features can appear in any release. A new property or method on an interface you implement is optional. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in the contract never changes the meaning of a name you defined.
+
+## What may still change
+
+Within a major version, a release may still:
+
+- fix a bug, even if your code depends on the wrong behaviour;
+- fix a security issue, even if the fix changes described behaviour. A security notice comes with it;
+- change detail the reference documentation does not describe, such as the SQL text a query generates, the order of rows when you gave no order, the wording of an error message, and output meant for people to read;
+- refuse input that the reference documentation never said was accepted. Where possible, an earlier release warns first, and the error comes from a command you run before you start your application;
+- stop supporting a version of Node.js, TypeScript or a database once its maker stops supporting it. Otherwise, a minimum version rises only in a new major.
+
+The release notes of every release list each change to behaviour.
+
+## Support
+
+Fixes go into the newest release only, so to get a fix, upgrade to it.
+
+| Version | Status | Fixes |
+| --- | --- | --- |
+| Prisma ORM 8 | Current, from release 8.0 | Every fix, in the newest release |
+| Prisma ORM 7 | Maintained | Bugs and security issues, until 18 months after release 8.0 |
+
+When Prisma ORM 9 is published, Prisma ORM 8 gets fixes for critical bugs and security issues for at least 12 months after Prisma ORM 9's first GA release.
+
+If an upgrade within Prisma ORM 8 breaks something GA, and the change is not one listed under [What may still change](#what-may-still-change), that is a bug. [Open an issue](https://github.com/prisma/orm/issues/new/choose) with the version you upgraded from, the version you upgraded to, and the smallest example that shows the problem. To report a security vulnerability, follow the [security policy](https://github.com/prisma/orm/blob/main/SECURITY.md) instead.
+
+## Version ranges in package.json
+
+From release 8.0, list the platform packages beside your database package, because some package managers do not install them for you. They are `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` (or `@prisma/orm-family-mongo` on MongoDB), and your database's target package, such as `@prisma/orm-target-postgres`. MariaDB also lists the MySQL packages. Keep every Prisma ORM package on the same release:
+
+- On a GA database, put a caret on every Prisma ORM line, such as `"^8.0.1"`. Then `npm update` moves them all to each new release together.
+- On an Early Access database, put a tilde on every Prisma ORM line, the GA ones too, and move them all to the next release by hand. A caret would let the GA lines move without the Early Access ones.
+
+On SQLite, for example:
 
 ```json title="package.json"
 "dependencies": {
@@ -101,59 +107,8 @@ On SQLite, which is Early Access:
 }
 ```
 
-MySQL and MongoDB follow the SQLite example with their own packages from the table above, each with the range for its level. MariaDB lists its own packages, the MySQL ones, and the platform packages.
+An Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, takes a tilde too. It keeps working when your other lines move to later GA releases.
 
-### Extensions
+If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
 
-A GA extension, such as `@prisma/orm-extension-pgvector`, follows the rule for your database: `"^8.0.1"` on a GA database, and `"~8.0.1"` on an Early Access one.
-
-An Early Access extension, such as `@prisma/orm-extension-supabase`, always takes a tilde. On a GA database, the tilde keeps it on 8.0 when `npm update` moves your other lines to 8.1. That is safe, because an extension works with later GA releases of the packages it is built on:
-
-```json title="package.json"
-"@prisma/orm-extension-supabase": "~8.0.1-ea.0"
-```
-
-When you want its 8.1 version, change the line to `"~8.1.0-ea.0"`.
-
-## Moving to the next release
-
-Prisma ORM publishes no fix version within a release, such as `8.0.2`. A fix ships in the next release.
-
-On a GA database, run your package manager's update command, such as `npm update`. Every Prisma ORM line moves to the next release together, and you change nothing else.
-
-On an Early Access database:
-
-1. Change every Prisma ORM line to the next release: `~8.1.0-ea.0` for the Early Access packages, and `~8.1.0` for the GA ones.
-2. Install, for example with `npm install`.
-3. Read the release notes, because an Early Access package may have changed.
-
-When you add or update a package, your package manager may rewrite its line with a caret or an exact version. Edit the Prisma ORM lines back to the ranges above afterwards.
-
-## What later releases read
-
-From release 8.0, on a GA database, every later 8.x release reads what an earlier one wrote, so you do not need to regenerate or recreate anything after an upgrade. That covers:
-
-- the files generated from your contract, such as `contract.json`;
-- your migration files, and the files that record which migration each database should be at;
-- the tables Prisma ORM keeps in your database.
-
-On an Early Access database, a new version may change any of these, and its release notes say so.
-
-## For extension authors
-
-Build your extension on the platform packages, and list each one your code uses as a peer dependency, and again as a development dependency for your own build. Write these ranges on them:
-
-| Situation | Range | Example |
-| --- | --- | --- |
-| Until release 8.0 | One exact `8.0.0-rc.N` version | `8.0.0-rc.25` |
-| A GA package, and you use only its GA functions | A caret on the first release your extension works with | `^8.0.1` |
-| A GA package, and you use a function [below GA](/versioning-policy#how-you-see-a-level), whose name starts with its level, such as `preview_search` | A tilde, because that function may change in the next release | `~8.0.1` |
-| A package below GA | A tilde on its first version in that release | `~8.0.1-ea.0` |
-
-With a caret, your extension keeps working when an application moves to a later release, and you publish nothing. With a tilde, you publish a new version of your extension for each release of Prisma ORM.
-
-You choose your own package's version and level. We recommend taking the major and minor of the first Prisma ORM release it works with, so a package at `8.1.2` says it was built for release 8.1, and adding a level suffix, such as `-ea.0`, while your package is below GA.
-
-## Reporting a regression
-
-From release 8.0, if an upgrade within Prisma ORM 8 breaks something that is GA, and the change is not one of the [exceptions the policy lists](/versioning-policy#what-a-release-may-still-change), that is a bug. [Open an issue](https://github.com/prisma/orm/issues/new/choose) with the version you upgraded from, the version you upgraded to, and the smallest example that shows the problem. The fix ships in the next release. To report a security vulnerability, follow the [security policy](https://github.com/prisma/orm/blob/main/SECURITY.md) instead, which asks you to report it privately.
+Until release 8.0, list your database package and any extension at the same exact `8.0.0-rc.N` version. If you cannot keep up with the breaking changes between test versions, [stay on Prisma ORM 7](/orm/release-status#how-to-stay-on-prisma-orm-7). If you use an `8.0.0-rc.N` version today, the release notes of a coming test version will describe a script that updates your migration files and generated files before you move to 8.0.
