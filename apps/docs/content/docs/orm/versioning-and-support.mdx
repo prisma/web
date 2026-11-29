@@ -42,7 +42,7 @@ A function, option, type or class that is less finished than its package starts 
 
 When a function, option or type moves up a level, for example from `preview_search()` to `search()`, the release adds the new name. The old name keeps working, marked deprecated, until the next major version. If the parameters or the return value also change, the same release removes the old name, which it can do because that name was below GA, and the release notes say so.
 
-Each database has a database package, which your code imports, and a target package. Both are built on the platform packages: `@prisma/orm-framework`, `@prisma/orm-toolchain`, and a family package shared by a group of databases, `@prisma/orm-family-sql` or `@prisma/orm-family-mongo`. At release 8.0, the levels are:
+Each database has a database package, which your code imports. It is built on the platform packages: `@prisma/orm-framework`, `@prisma/orm-toolchain`, a family package shared by a group of databases (`@prisma/orm-family-sql` or `@prisma/orm-family-mongo`), and a target package for the database itself, such as `@prisma/orm-target-postgres`. At release 8.0, the levels are:
 
 | What | Level | Packages |
 | --- | --- | --- |
@@ -63,13 +63,13 @@ The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its 
 
 Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA:
 
-- **Your code.** Code that compiles against one release compiles against every later one, and what the reference documentation says it does stays the same. The one exception is a `switch` over error codes with no `default` branch, which a new error code can stop compiling.
+- **Your code.** Code that compiles against one release compiles against every later one, and what the reference documentation says it does stays the same.
 - **Your files.** Your contract, which describes your models, and your configuration keep working: what the reference documentation says one release accepts, every later release accepts.
 - **What Prisma ORM stores.** Every later release reads the files Prisma ORM generated, your migration files, and the tables Prisma ORM keeps in your database. You never regenerate anything after an upgrade. If a teammate upgrades, you may need to upgrade too: an older version that finds a file in a format only a newer version reads stops with an error and changes nothing.
 - **Commands.** A Prisma ORM command or flag, such as `prisma db migrate`, that works in one release works in every later one, and so does output meant for programs, such as `--json`. These commands come from `@prisma/orm-toolchain`.
 - **Nothing GA is removed.** When we replace an API, the old one stays, marked deprecated, until the next major version. Your editor shows it struck through and names the replacement.
 
-New features can appear in any release. If you write an extension, a new property or method on an interface you implement is optional. A new error code can appear at any time. A new built-in name in the contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model.
+New features can appear in any release. If you write an extension, a new property or method on an interface you implement is optional. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in the contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model.
 
 ## What may still change
 
@@ -98,9 +98,9 @@ If an upgrade within Prisma ORM 8 breaks something GA, and the change is not one
 
 ## Version ranges in package.json
 
-Your database package, such as `@prisma/orm-postgres`, takes the place of `@prisma/client`. The rest of the `prisma` command-line tool has its own version numbers, and this page does not cover it. In a new project, `npx prisma orm init` writes the Prisma ORM lines for you.
+Your database package, such as `@prisma/orm-postgres`, takes the place of `@prisma/client`. The `prisma` command-line tool has its own version numbers, and this page covers only its Prisma ORM commands. In a new project, `npx prisma orm init` writes the Prisma ORM lines for you.
 
-List the target package and the platform packages beside your database package, because some package managers do not install them for you. MariaDB also lists `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. Keep your database package and its platform packages on the same release:
+List the platform packages beside your database package, because some package managers do not install them for you. MariaDB also lists `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. Keep your database package and its platform packages on the same release:
 
 - On a GA database, put a caret on every Prisma ORM line, such as `"^8.0.1"`. Then `npm update` moves them all to each new release together.
 - On an Early Access database, put a tilde on every Prisma ORM line, the GA ones too, and move them all to the next release by hand. A caret would let the GA lines move without the Early Access ones.
