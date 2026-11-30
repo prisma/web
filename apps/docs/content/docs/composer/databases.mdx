@@ -37,11 +37,17 @@ const sql = new SQL({ url: db.url, max: 1, idleTimeout: 10, prepare: false });
 
 Those pool settings matter, because Prisma Compute scales to zero and closes idle connections, so keep the pool small and reconnect-friendly. `prepare: false` turns off Bun's named prepared statements: the local Postgres that `npx prisma dev` runs shares one session across client connections, so after the pool reconnects, the first query fails with `prepared statement "..." already exists` unless prepared statements are off. See [Deploying](/composer/deploying#production-behavior).
 
-The module that owns the database provisions it:
+The module that owns the database provisions it, here the root module of the app `my-app`:
 
 ```ts title="module.ts"
-const db = provision(rawPostgres({ name: 'database' }));
-provision(authService, { deps: { db } });
+import { appRoot } from '@prisma/composer';
+import { rawPostgres } from '@prisma/composer-prisma-cloud';
+import authService from './src/auth/service.ts';
+
+export default appRoot('my-app', ({ provision }) => {
+  const db = provision(rawPostgres({ name: 'database' }));
+  provision(authService, { deps: { db } });
+});
 ```
 
 ## `postgres()`: a Prisma ORM-typed database
@@ -71,7 +77,7 @@ You call `postgres()` on both sides of the wiring, and what you pass it tells th
 deps: { db: postgres(catalogData) }
 ```
 
-Passing an options object declares the resource. The module that owns the database provisions it, naming the `prisma.config.ts` path (relative to the module file) so the deploy can reload the emitted `contract.json` and find `migrations/`:
+Passing an options object declares the resource. The module that owns the database provisions it, naming the `prisma.config.ts` whose `orm` section names the contract, so the deploy can reload the emitted `contract.json` and find `migrations/`:
 
 ```ts
 const db = provision(
@@ -87,16 +93,18 @@ For larger working versions, see [`examples/orm-demo`](https://github.com/prisma
 
 This example is a one-service app, `quotes-app`. Its `quotes` service stores quotes in a `postgres()` database and serves two routes: `GET /quotes` returns every quote, and `POST /quotes` adds one. You run it locally with `prisma dev`.
 
+You need the [prerequisites of Getting started](/composer/getting-started#prerequisites), including [Bun](https://bun.sh): the build script bundles the server with `bun build`, and the server listens with `Bun.serve`.
+
 ### 1. Set up the project
 
-Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project), then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.40.0 needs `@prisma/orm-postgres` at exactly `8.0.0-rc.25`, and `pg` 8.22 or newer:
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.40.0 needs `@prisma/orm-postgres` at exactly `8.0.0-rc.25`, and `pg` 8.22 or a later 8.x release:
 
 ```npm
 npm install @prisma/orm-postgres@8.0.0-rc.25 pg
 npm install -D @types/pg
 ```
 
-When you are done, the project holds these files:
+By the end of this example, the project holds these files:
 
 ```text no-copy
 quotes-app/
@@ -114,7 +122,7 @@ quotes-app/
 
 ### 2. Write the schema and the config
 
-The schema has one model, and its first line, `// use prisma-8`, is required:
+The schema has one model `Quote`, and its first line, `// use prisma-8`, is required, because Prisma ORM 8 ignores a `.prisma` file that does not start with it:
 
 ```prisma title="contract.prisma"
 // use prisma-8
@@ -153,7 +161,7 @@ npx prisma contract emit
 npx prisma migration plan --name init
 ```
 
-`contract emit` writes `contract.json` and `contract.d.ts` next to `contract.prisma`. `migration plan` writes `migrations/app/<timestamp>_init/` and prints the SQL it will run:
+`contract emit` writes `contract.json` and `contract.d.ts` next to `contract.prisma`. `migration plan` writes the migration to `migrations/app/<timestamp>_init/`, because Prisma ORM keeps the migrations for your own models in `migrations/app/`, and prints the SQL it will run:
 
 ```text no-copy
 CREATE SCHEMA IF NOT EXISTS "public";
@@ -164,7 +172,7 @@ CREATE TABLE "public"."Quote" (
 );
 ```
 
-Commit `migrations/` with the schema, because Composer applies only the migrations in that directory.
+Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`: your code imports the contract files, and Composer applies only the migrations in `migrations/`. Composer keeps local state in `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`.
 
 ### 3. Declare the service
 
@@ -178,7 +186,7 @@ import contractJson from '../contract.json' with { type: 'json' };
 export const quotesData = dataContract<Contract>(contractJson);
 ```
 
-The service depends on a database of that contract and exposes plain HTTP with `rawHttpContract`, which a [public URL](/composer/deploying#make-a-service-public) needs as its target:
+The service declares that it needs a database of that contract. It also exposes plain HTTP with `rawHttpContract`, because a [public URL](/composer/deploying#make-a-service-public) can only point at a service that exposes raw HTTP. `node()` is the build adapter for a server you bundle yourself: `module: import.meta.url` tells it where this file is, and `entry` is the built server file, relative to this file:
 
 ```ts title="src/service.ts"
 import { rawHttpContract } from '@prisma/composer/http';
@@ -197,7 +205,7 @@ export default compute({
 
 ### 4. Write the server
 
-`service.load()` returns the database binding, and `db.client` is the typed Prisma ORM client. The server is an ordinary `fetch` handler that checks the path and the method of each request:
+`service.load()` returns the service's dependencies, here `db`, and `service.port()` returns the port Composer gives the service. `db.client` is the typed Prisma ORM client: `orm.public.Quote` is the `Quote` model in the PostgreSQL schema `public`, `all()` returns every row, and `create()` inserts one and returns it. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) cover the other queries. The server is an ordinary `fetch` handler that checks the path and the method of each request:
 
 ```ts title="src/server.ts"
 import service from './service.ts';
@@ -232,7 +240,7 @@ The server never reads a connection string or `process.env`. Under `prisma dev` 
 
 ### 5. Compose the app
 
-The root module provisions the database, wires it into the service, and gives the service a public URL on its `prisma.build` hostname once deployed:
+The root module provisions the database and wires it into the service. It also declares a public URL named `site`, so its address is `quotes-app.site`. Once deployed, the URL serves the service at the `prisma.build` hostname the platform gives every service. Under `prisma dev`, the service answers on its local URL instead:
 
 ```ts title="module.ts"
 import { appRoot } from '@prisma/composer';
@@ -296,44 +304,53 @@ The row stays in the local database when you stop and start `prisma dev` again, 
 
 ### A `postgres()` database
 
-Composer applies the migrations in `migrations/` to a `postgres()` database both locally and on deploy:
+Composer applies the migrations in `migrations/` to a `postgres()` database for you, so you do not run `prisma db migrate`:
 
-- **`prisma dev`** applies them to the local database each time it starts. If you write a migration while `prisma dev` runs, stop it and start it again, without `--fresh`, to apply it. A detached app takes `prisma dev --detach` again.
+- **`prisma dev`** applies them to the local database each time it starts.
 - **`prisma deploy`** applies them to the environment's database before the services that use it start. If a migration fails, the new service code does not ship.
-
-Both only replay migrations you wrote, and neither creates tables from the contract. You do not need to run `prisma db migrate`.
 
 ### Change the schema
 
-Each schema change follows the same loop. For example, add an optional `author` field to `Quote` in `contract.prisma`:
+Each schema change follows the same steps. For example, to add an optional `author` field to `Quote`:
 
-```prisma title="contract.prisma"
-// use prisma-8
+1. Edit `contract.prisma`:
 
-model Quote {
-  id     Int     @id @default(autoincrement())
-  text   String
-  author String?
-}
-```
+   ```prisma title="contract.prisma"
+   // use prisma-8
 
-Emit the contract, then plan the migration:
+   model Quote {
+     id     Int     @id @default(autoincrement())
+     text   String
+     author String?
+   }
+   ```
 
-```npm
-npx prisma contract emit
-npx prisma migration plan --name add-author
-```
+2. Emit the contract and plan the migration:
 
-Commit the new directory in `migrations/app/`, then start `prisma dev` again to apply it.
+   ```npm
+   npx prisma contract emit
+   npx prisma migration plan --name add-author
+   ```
 
-If you emit a changed contract but plan no migration, `prisma dev` and `prisma deploy` both stop with `MIGRATION_PATH_NOT_FOUND`, because no migration in `migrations/` leads to the new contract. Plan the migration and run the command again.
+3. Rebuild the server, because the bundle includes `contract.json`, and run the app:
+
+   ```npm
+   npm run build
+   npx prisma dev
+   ```
+
+4. Commit the changed contract files and the new directory in `migrations/app/`.
+
+`GET /quotes` then returns `author` with each quote, because `all()` returns every field.
+
+If you emit a changed contract but plan no migration, none of the migrations in `migrations/` produces the schema in the new contract. A `prisma dev` that is starting then fails with `DEV.CONVERGE_FAILED`, whose message names `MIGRATION_PATH_NOT_FOUND`, and a deploy fails with a message that names it too. A `prisma dev` that is already running reports the same failure for its rebuild and keeps the previous version of the app running.
 
 ### A `rawPostgres()` database
 
-Composer never creates or changes the tables of a `rawPostgres()` database, locally or on deploy. Under `prisma dev` it starts empty. Apply your schema with your own tool:
+Composer never creates or changes the tables of a `rawPostgres()` database, locally or on deploy. Under `prisma dev` it starts empty. Apply your schema with your own migration tool. The example in [`rawPostgres()`](#rawpostgres-bring-your-own-client) provisions its database in the root module of the app `my-app`, so the database's address is `my-app.database`:
 
-- **Locally**, `npx prisma dev url <address>` prints the database's connection string while `prisma dev` runs, for example `npx prisma dev url my-app.auth.database`. Pass it to your migration tool.
-- **On Prisma Compute**, create a connection for the deployed database with `npx prisma postgres connection create @my-app.auth.database`, which prints a connection string once. For the environment `staging`, write `@staging:my-app.auth.database`. See [`postgres`](/cli/postgres).
+- **Locally**, `npx prisma dev url my-app.database` prints the database's connection string while `prisma dev` runs. Pass it to your migration tool.
+- **On Prisma Compute**, `npx prisma postgres connection create @my-app.database` creates a connection for the deployed production database and prints its connection string once. For the environment `staging`, write `@staging:my-app.database`. See [`postgres`](/cli/postgres).
 
 If you want Composer to apply migrations for you, declare the database with `postgres()` instead. The service can still ignore `db.client` and build its own client from `db.url`.
 

@@ -141,8 +141,8 @@ Run with `--fresh` too if `dev` fails after you upgrade Composer with an error s
 
 Each database in the app runs as a local Postgres server. What `dev` puts in it depends on how the database is declared:
 
-- **A `postgres()` database** gets the migrations in its `migrations/` directory each time `dev` starts, the same ones a deploy applies. After you plan a new migration, stop `dev` and start it again, without `--fresh`, and it applies the migration and keeps your rows. If the emitted contract has no migration leading to it, `dev` stops with `MIGRATION_PATH_NOT_FOUND`; plan the migration and start `dev` again.
-- **A `rawPostgres()` database** starts empty, and `dev` never creates or changes its tables. Run your own migration tool against it.
+- **A `postgres()` database:** `dev` applies the migrations in the app's `migrations/` directory to it each time `dev` starts, the same migrations a deploy applies. Your rows stay from one start to the next. If you emit a changed contract and plan no migration for it, a `dev` that is starting fails with `DEV.CONVERGE_FAILED`, whose message names `MIGRATION_PATH_NOT_FOUND`. A `dev` that is already running reports the same failure for its rebuild and keeps the previous version of the app running.
+- **A `rawPostgres()` database:** it starts empty, and `dev` never creates or changes its tables. Run your own migration tool against it.
 
 To reach a database from your own tools, such as a migration tool, a seed script, or `psql`, ask `dev url` for its connection string while `dev` runs. For the app in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table):
 
@@ -154,7 +154,7 @@ npx prisma dev url quotes-app.database
 ✔ The database quotes-app.database is running at postgres://postgres:postgres@localhost:51302/template1?sslmode=disable
 ```
 
-When `dev` stops, its databases stop too, and `dev url` fails with `DEV.NOT_RUNNING`. [How migrations are applied](/composer/databases#how-migrations-are-applied) covers the full loop for changing a schema.
+When `dev` stops, its databases stop too, and `dev url` fails with `DEV.NOT_RUNNING`. [Change the schema](/composer/databases#change-the-schema) lists the steps for changing a schema.
 
 ## See everything on this machine
 
