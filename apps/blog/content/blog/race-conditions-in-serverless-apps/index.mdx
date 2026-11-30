@@ -272,7 +272,7 @@ override get operations() {
       precheck: [
         {
           description: 'constraint no_overlap does not exist yet',
-          sql: "SELECT NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap')",
+          sql: "SELECT NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap' AND contype = 'x' AND conrelid = to_regclass('\"public\".\"RoomBooking\"'))",
         },
       ],
       execute: [
@@ -284,7 +284,7 @@ override get operations() {
       postcheck: [
         {
           description: 'constraint no_overlap exists',
-          sql: "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap')",
+          sql: "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap' AND contype = 'x' AND conrelid = to_regclass('\"public\".\"RoomBooking\"'))",
         },
       ],
     }),
