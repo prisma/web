@@ -128,7 +128,7 @@ model Product {
 }
 ```
 
-`prisma migration plan` adds the constraint to the next migration. A write that would make the stock negative fails with Postgres error `23514`.
+Run `prisma contract emit`, then `prisma migration plan`, which adds the constraint to the next migration. A write that would make the stock negative fails with Postgres error `23514`.
 
 **Use it when** the rule is about a single row and fits in SQL. This is the cheapest fix and should be your default.
 
@@ -161,7 +161,7 @@ Four rules keep this safe:
 - **Lock rows in a consistent order.** If one request locks seat 4 then seat 5, and another locks 5 then 4, they can deadlock. Postgres detects it and aborts one of them with error `40P01`, but you would rather not have to handle it. Sort IDs before locking several rows.
 - **`FOR UPDATE` only locks rows that already exist.** It cannot stop two requests that both check that no booking exists and then both insert one, because there is no row to lock yet. In our test, two such transactions both succeeded. For check-then-insert rules, use a constraint (Fix 4).
 
-On Prisma Postgres, the [connection pooler](https://www.prisma.io/docs/postgres/database/connection-pooling) runs PgBouncer in transaction mode. That works fine with `FOR UPDATE`, because the lock lives inside the transaction. Session-level features such as `pg_advisory_lock` (without `_xact`) do not belong on a pooled connection. If you need an advisory lock, use `pg_advisory_xact_lock`, which is released at commit. Also note that each statement in an interactive transaction counts as one operation, including `BEGIN` and `COMMIT`. The transaction above sends five statements (`BEGIN`, lock-and-read, update, insert, `COMMIT`), so it is five operations, not one.
+On Prisma Postgres, the [connection pooler](https://www.prisma.io/docs/postgres/database/connection-pooling) runs PgBouncer in transaction mode. That works fine with `FOR UPDATE`, because the lock lives inside the transaction. Session-level features such as `pg_advisory_lock` (without `_xact`) do not belong on a pooled connection. If you need an advisory lock, use `pg_advisory_xact_lock`, which is released at commit. Also note that each query in an interactive transaction counts as one operation, while starting and committing the transaction is free. The transaction above runs three queries (lock-and-read, update, insert), so it is three operations, not one.
 
 `FOR UPDATE` has a sibling, `SKIP LOCKED`, that skips locked rows instead of waiting for them. That is the wrong tool for a seat everyone wants, but it is exactly what a worker queue needs, as the post on [building a job queue in Postgres](/you-dont-need-a-job-queue-postgres-already-has-skip-locked) shows.
 
@@ -255,7 +255,7 @@ model RoomBooking {
 }
 ```
 
-The `EXCLUDE` constraint itself is not part of the contract, so it goes into the migration by hand. Run `prisma migration plan --name room_booking`, then add a `rawSql` operation after the generated `createTable` in its `migration.ts`:
+The `EXCLUDE` constraint itself is not part of the contract, so it goes into the migration by hand. Run `prisma contract emit` and `prisma migration plan --name room_booking`, then add a `rawSql` operation after the generated `createTable` in its `migration.ts`:
 
 ```ts
 import { Migration, MigrationCLI, col, primaryKey, rawSql } from '@prisma/orm-postgres/migration';
@@ -268,18 +268,25 @@ override get operations() {
       id: 'constraint.RoomBooking.no_overlap',
       label: 'Prevent overlapping bookings of the same room',
       operationClass: 'additive',
-      target: {
-        id: 'postgres',
-        details: { schema: 'public', objectType: 'checkConstraint', name: 'no_overlap', table: 'RoomBooking' },
-      },
-      precheck: [],
+      target: { id: 'postgres' },
+      precheck: [
+        {
+          description: 'constraint no_overlap does not exist yet',
+          sql: "SELECT NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap')",
+        },
+      ],
       execute: [
         {
           description: 'add exclusion constraint no_overlap',
           sql: 'ALTER TABLE "public"."RoomBooking" ADD CONSTRAINT no_overlap EXCLUDE USING gist ("roomId" WITH =, during WITH &&)',
         },
       ],
-      postcheck: [],
+      postcheck: [
+        {
+          description: 'constraint no_overlap exists',
+          sql: "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'no_overlap')",
+        },
+      ],
     }),
   ];
 }
@@ -350,7 +357,7 @@ Alice and Bob are both on call. Each opens the app at the same moment, sees two 
 
 We reproduced it on PostgreSQL 17. Under `READ COMMITTED` and under `REPEATABLE READ`, both updates succeeded and nobody was left on call. Under `SERIALIZABLE`, Postgres detected the dependency and aborted one transaction with error `40001` (serialization failure). On retry, that transaction saw only one person on call and refused, so one person stayed on call.
 
-`SERIALIZABLE` does not block. It lets transactions run, then aborts one if their combined result could not have happened in some serial order, which means [you must retry](https://www.prisma.io/docs/orm/fundamentals/transactions#write-conflicts). A conflict detected during a statement arrives with `error.sqlState`. One detected at commit, which is common, arrives as `RUNTIME.TRANSACTION_COMMIT_FAILED` with the Postgres error on `error.cause`, so check both:
+`SERIALIZABLE` adds no blocking of its own beyond what `REPEATABLE READ` already does (two updates to the same row still wait on the row lock). It lets transactions run, then aborts one if their combined result could not have happened in some serial order, which means [you must retry](https://www.prisma.io/docs/orm/fundamentals/transactions#write-conflicts). A conflict detected during a statement arrives with `error.sqlState`. One detected at commit, which is common, arrives as `RUNTIME.TRANSACTION_COMMIT_FAILED` with the Postgres error on `error.cause`, so check both:
 
 ```ts
 import { IsolationLevel } from '@prisma/orm-postgres/runtime';
@@ -446,24 +453,30 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { db } from '../src/prisma/db';
 import { buyTicket } from '../src/checkout';
 
-// Open all 20 connections first. A cold pool connects one by one,
-// which spreads the requests out and can hide the race.
-beforeAll(() =>
-  Promise.all(Array.from({ length: 20 }, () => db.orm.public.Product.first({ id: 1 }))),
-);
+let productId: number;
+
+// Create the product, then open all 20 connections. A cold pool connects
+// one by one, which spreads the requests out and can hide the race.
+beforeAll(async () => {
+  const product = await db.orm.public.Product.create({ title: 'Last ticket', stock: 1 });
+  productId = product.id;
+  await Promise.all(
+    Array.from({ length: 20 }, () => db.orm.public.Product.first({ id: productId })),
+  );
+});
 afterAll(() => db.close());
 
 test('the last ticket is sold exactly once', async () => {
-  await db.orm.public.Order.where({ productId: 1 }).deleteAll();
-  await db.orm.public.Product.where({ id: 1 }).update({ stock: 1 });
+  await db.orm.public.Order.where({ productId }).deleteAll();
+  await db.orm.public.Product.where({ id: productId }).update({ stock: 1 });
 
   const results = await Promise.allSettled(
-    Array.from({ length: 20 }, (_, i) => buyTicket(1, i + 1)),
+    Array.from({ length: 20 }, (_, i) => buyTicket(productId, i + 1)),
   );
 
   const sold = results.filter((r) => r.status === 'fulfilled').length;
-  const product = await db.orm.public.Product.first({ id: 1 });
-  const orders = await db.orm.public.Order.where({ productId: 1 }).all();
+  const product = await db.orm.public.Product.first({ id: productId });
+  const orders = await db.orm.public.Order.where({ productId }).all();
 
   expect(sold).toBe(1);
   expect(orders).toHaveLength(1);
