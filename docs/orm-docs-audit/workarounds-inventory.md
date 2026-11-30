@@ -50,9 +50,9 @@ New tool defects found, not reported yet: the SQL builder fills `@onCreate(uuid(
 
 **prisma/orm fixes, from 2026-11-30 (session hypnos-20).** One row per pull request; the release column is filled in when a release contains it.
 
-| Entries | Pull request | State on 2026-11-30 | Release |
+| Entries | Pull request | State | Release |
 | --- | --- | --- | --- |
-| None directly. Closes the three review comments left on prisma/orm#31174, the ADR 267 follow-up noted above, and one item under "What this does not fix" in prisma/orm#31174 (`migration status` did not say that a database with no marker may need `db sign`) | prisma/orm#31284 | open, CI green, waiting for approval | not released |
+| None directly. Closes the three review comments left on prisma/orm#31174, the ADR 267 follow-up noted above, and one item under "What this does not fix" in prisma/orm#31174 (`migration status` did not say that a database with no marker may need `db sign`) | prisma/orm#31284 | merged 2026-11-30 (commit `b5f6940249`) | not released yet; first release after `v8.0.0-rc.25` that contains that commit |
 
 What prisma/orm#31284 changes that the docs may describe: `migration status` reports an `info` diagnostic `CONTRACT.MARKER_MISSING` when the database has no marker and the application has migrations left; the `MIGRATION.PATH_UNREACHABLE` advice of `db migrate` adds the `db sign` adoption sentence for such a database; the `db` ref choice in `MIGRATION.PLAN_ORIGIN_UNKNOWN` and `MIGRATION.HASH_NOT_IN_GRAPH` names a contract only when a migration records exactly one. No docs passage has to be removed for it; the generated error reference changes with the next sync.
 
