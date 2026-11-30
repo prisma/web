@@ -5,6 +5,7 @@ import {
   getAgentMarkdownSignal,
   isMcpProtocolRequest,
 } from "@/lib/agent-markdown";
+import { isMcpOAuthDiscoveryPath } from "@/lib/mcp-oauth-discovery.mjs";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 /**
@@ -32,10 +33,12 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const redirected = blogLinkTagRedirect(request);
   if (redirected) return redirected;
 
-  // Prisma owns /mcp, including during an Ora policy outage.
+  // Prisma owns /mcp and the OAuth discovery documents MCP clients look for
+  // next to it, including during an Ora policy outage.
   if (request.nextUrl.pathname === "/mcp" || request.nextUrl.pathname === "/mcp/") {
     return agentMarkdown(request);
   }
+  if (isMcpOAuthDiscoveryPath(request.nextUrl.pathname)) return passThrough(request);
 
   const answered = await handleAgentFront(request, event);
   if (answered) return answered;
@@ -182,4 +185,3 @@ export const config = {
     },
   ],
 };
-
