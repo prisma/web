@@ -17,7 +17,7 @@ The functions that wire an app together are documented with the concepts: `appRo
 
 An app is a tree of modules. The root module, built with `appRoot()`, is the app itself, and a Module, built with `module()`, is a reusable group of services and databases inside it. A module provisions a service or a database when it adds it to the app with `provision()`.
 
-`rawPostgres()` and `postgres()` each have two forms. Called with a name, they declare the database itself, which a module provisions. Called without one, they declare that a service needs a database, and the call goes in the service's `deps`. [Databases](/composer/databases) shows both ends wired together.
+`rawPostgres()` and `postgres()` each have two forms. Called with an options object that has a `name`, they declare the database itself, which a module provisions. Called with no arguments, `rawPostgres()`, or with only the contract, `postgres(contract)`, they declare that a service needs a database, and the call goes in the service's `deps`. [Databases](/composer/databases) shows both ends wired together.
 
 ## `compute()`
 
@@ -43,7 +43,7 @@ compute(def: {
 | `expose` | An object with one interface per key, such as `{ http: rawHttpContract }` | No | What the service offers the rest of the app. A value is an RPC contract built with `contract()` from `@prisma/composer/service-rpc`, or `rawHttpContract` from `@prisma/composer/http` for plain HTTP. Default: nothing. |
 | `listens` | `boolean` | No | Whether the service listens on its port. Set `false` for a service that never receives requests, such as a scheduler. Default: `true`. |
 
-Composer refers to the service by its address: the app's name, the name of each Module the service is in, and the service's name, joined with dots, such as `my-app.quotes`. You use the address with commands such as `prisma dev url` and `prisma service logs`. When the module that provisions the service passes `provision()` an `id`, the address ends in that `id` instead of `name`.
+Composer refers to the service by its address: the app's name, the name of each Module the service is in, and the service's name, joined with dots, such as `my-app.quotes`. `prisma dev url` takes the address as it is, such as `npx prisma dev url my-app.quotes`, and the platform commands take it with `@` in front, as [`deploy list`](/cli/deploy#deploy-list) lists. When the module that provisions the service passes an `id`, as in `provision(quotesService, { id: 'api', deps: { db } })`, the address ends in that `id` instead of `name`: `my-app.api`.
 
 A value in `deps` is one of these:
 
@@ -71,37 +71,37 @@ Call these methods in the code the service runs, under `prisma dev` or on Prisma
 
 ### Example
 
-The service declaration:
+The service declaration, with a [`postgres()`](#postgres) database and the data contract from [`dataContract()`](#datacontract):
 
-```ts title="src/quotes/service.ts"
+```ts title="src/service.ts"
 import { rawHttpContract } from '@prisma/composer/http';
 import node from '@prisma/composer/node';
-import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
+import { compute } from '@prisma/composer-prisma-cloud';
+import { postgres } from '@prisma/composer-prisma-cloud/orm';
+import { quotesData } from './data.ts';
 
 export default compute({
   name: 'quotes',
-  deps: { db: rawPostgres() },
-  build: node({ module: import.meta.url, entry: '../../dist/quotes/server.mjs' }),
+  deps: { db: postgres(quotesData) },
+  build: node({ module: import.meta.url, entry: '../dist/server.mjs' }),
   expose: { http: rawHttpContract },
 });
 ```
 
-The server, which `bun build src/quotes/server.ts --target=bun --outfile dist/quotes/server.mjs` bundles into the file `entry` names:
+The server, which `bun build src/server.ts --target=bun --outfile dist/server.mjs` bundles into the file `entry` names:
 
-```ts title="src/quotes/server.ts"
-import { SQL } from 'bun';
+```ts title="src/server.ts"
 import service from './service.ts';
 
 const { db } = service.load();
-const sql = new SQL({ url: db.url });
 
 Bun.serve({
   port: service.port(),
-  fetch: async () => Response.json(await sql`select now() as now`),
+  fetch: async () => Response.json(await db.client.orm.public.Quote.all()),
 });
 ```
 
-[`rawPostgres()`: bring your own client](/composer/databases#rawpostgres-bring-your-own-client) gives the pool settings Composer recommends for Prisma Compute.
+`Bun.serve` listens on every network interface by default, which Prisma Compute needs because requests reach the service from outside its machine.
 
 ## `rawPostgres()`
 
@@ -163,10 +163,10 @@ postgres(opts: {
 | --- | --- | --- | --- |
 | `name` | `string` | Yes | The database's name, such as `'database'`. [The root module](/composer/apps-and-modules#the-root-module) lists the naming rules. |
 | `contract` | The value `dataContract()` returns | Yes | The data contract the database follows. Every service that uses the database declares the same value. |
-| `config` | `string` | Yes | The `prisma.config.ts` whose `orm` section names the contract. The database example passes `'./prisma.config.ts'` from a `module.ts` in the same directory. [Configuration](/cli/configuration) shows the `orm` section. |
+| `config` | `string` | Yes | The `prisma.config.ts` whose `orm` section names the contract, such as `'./prisma.config.ts'`. [Configuration](/cli/configuration) shows the `orm` section. |
 | `targetRef` | `string` | No | The name of a [ref](/cli/migration-ref), a file in `migrations/app/refs/` that names a contract, to migrate the database to. Leave it out unless you name migration targets with refs. See the note below the table. |
 
-Without `targetRef`, the database is migrated to the contract that `migrations/app/refs/head.json` names when that file exists, and otherwise to the contract in `contract.json`. With it, the database is migrated to the contract that `migrations/app/refs/<targetRef>.json` names, under `prisma dev` and on deploy alike. A ref file can also declare [policies](/orm/migrations/database-policies), rules that limit how the database may change. Composer does not deploy those yet: a ref file that declares them stops the migration with `TARGET_REF_POLICIES_UNSUPPORTED` until you remove its `policies`.
+Without `targetRef`, the database is migrated to the contract in `contract.json`. The one exception is an app that has a `migrations/app/refs/head.json`: then the database is migrated to the contract that file names. The database example has none, so it does not apply there. With `targetRef`, the database is migrated to the contract that `migrations/app/refs/<targetRef>.json` names, under `prisma dev` and on deploy alike. A ref can also declare [policies](/orm/migrations/database-policies), rules that limit how the database may change. Composer does not support a `targetRef` whose ref declares policies yet: it refuses it with `TARGET_REF_POLICIES_UNSUPPORTED`.
 
 Returns the database, which the root module or a Module provisions with `provision()`.
 
@@ -193,24 +193,7 @@ postgres(contract: PostgresContract): DependencyEnd<PostgresBinding>
 
 ### Example
 
-The service declares the dependency:
-
-```ts title="src/service.ts"
-import { rawHttpContract } from '@prisma/composer/http';
-import node from '@prisma/composer/node';
-import { compute } from '@prisma/composer-prisma-cloud';
-import { postgres } from '@prisma/composer-prisma-cloud/orm';
-import { quotesData } from './data.ts';
-
-export default compute({
-  name: 'quotes',
-  deps: { db: postgres(quotesData) },
-  build: node({ module: import.meta.url, entry: '../dist/server.mjs' }),
-  expose: { http: rawHttpContract },
-});
-```
-
-The root module declares the database and wires it in:
+The root module declares the database and wires it into the service from the [`compute()` example](#example):
 
 ```ts title="module.ts"
 import { appRoot } from '@prisma/composer';

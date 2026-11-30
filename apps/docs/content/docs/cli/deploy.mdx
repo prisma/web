@@ -48,7 +48,7 @@ The Prisma CLI's global flags also apply: `--format`, `--json`, `--log-level`, `
 
 ## `deploy list`
 
-`deploy list` lists what an app has deployed in one environment: one row for the app itself and one for each of its services, databases, buckets and Modules. Each row shows the project, service, database or bucket the deploy created for it on the platform. The command reads what the last deploy to that environment recorded and changes nothing. It uses the same credentials as `deploy`.
+`deploy list` lists what an app has deployed in one environment: one row for the app itself and one for each service, database, bucket, Module and other resource in it, such as a public URL. Where a row has one, it shows the project, service, database or bucket it deployed to on the platform. The command reads what the last deploy to that environment recorded and changes nothing. It uses the same credentials as `deploy`.
 
 ```npm
 npx prisma deploy list
@@ -66,11 +66,18 @@ The output is a table:
 | Column | What it holds |
 | --- | --- |
 | Address | The row's address, such as `my-app.quotes` |
-| Kind | `project` for the app itself, `service`, `postgres` for a database, `bucket`, `module` for a Module, or the type of another resource |
-| Platform ID | The ID of the project, service, database, or bucket on the platform. Empty for a Module, which groups other rows and has nothing on the platform itself |
+| Kind | `project` for the app itself, `service`, `postgres` for a database, `bucket`, `module` for a Module, or the type of another resource, such as `public-url` |
+| Platform ID | The ID of the project, service, database, or bucket on the platform. Empty for a Module and for every other kind |
 | URL | For a service, the endpoint the platform gives it. Empty for every other kind |
 
-A command that takes an address, such as `service logs`, takes it with `@` in front: `npx prisma service logs @my-app.quotes`.
+The platform commands that take a service, database, bucket or project as their argument accept its address in place of an ID or name, written with `@` in front: `@my-app.quotes` for production, or `@staging:my-app.quotes` for the environment `staging`. For a project, the address is the app's name, such as `@my-app`. These commands are:
+
+- `service show`, `service open`, `service logs`, `service delete`, `service version list`, and `service version rollback`
+- `postgres show`, `postgres usage`, `postgres delete`, `postgres backup list`, `postgres backup restore`, `postgres connection list`, and `postgres connection create`
+- `bucket delete`, `bucket key list`, `bucket key create`, and `bucket key delete`
+- `project show`, `project link`, `project delete`, and `project transfer`
+
+For example, `npx prisma service logs @my-app.quotes`. [`dev url`](/cli/dev#dev-url) takes an address without `@`.
 
 When stdout is piped, each row is printed as one line of tab-separated fields. `--json` prints one JSON object, and the rows are the array at its `envelope.result` key. Each row has `address`, `kind`, `platformId`, and `url`, and `platformId` and `url` are `null` where the table leaves a cell empty. To get the rows alone with `jq`:
 

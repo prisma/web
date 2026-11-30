@@ -54,7 +54,7 @@ export default appRoot('my-app', ({ provision }) => {
 
 If you want typed queries and managed migrations, make the database a [Prisma ORM](/prisma-orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
 
-The schema workflow runs once per schema change, using the [Prisma ORM CLI commands](/cli):
+To set up the database's tables, use the [Prisma ORM CLI commands](/cli):
 
 1. Edit `contract.prisma`, your schema.
 2. Run `contract emit` to regenerate `contract.json` and `contract.d.ts` from it.
@@ -172,7 +172,7 @@ CREATE TABLE "public"."Quote" (
 );
 ```
 
-Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. Composer keeps local state in `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`.
+Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. `prisma dev` and `prisma deploy` keep local state in `.prisma-composer/` and `.alchemy/`, and the Prisma CLI keeps its own in `.prisma/`. Add all three to `.gitignore`.
 
 ### 3. Declare the service
 
@@ -233,10 +233,10 @@ async function handle(request: Request): Promise<Response> {
   return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, POST' } });
 }
 
-Bun.serve({ port, hostname: '0.0.0.0', fetch: handle });
+Bun.serve({ port, fetch: handle });
 ```
 
-`hostname: '0.0.0.0'` makes the server listen on every network interface, because Prisma Compute sends requests to the service from outside its machine, and a server that listens only on `localhost` would not receive them. The server never reads a connection string or `process.env`. Under `prisma dev`, `db` connects to a local database, and on Prisma Compute to the environment's Prisma Postgres database.
+`Bun.serve` listens on every network interface by default, which Prisma Compute needs because requests reach the service from outside its machine. The server never reads a connection string or `process.env`. Under `prisma dev`, `db` connects to a local database, and on Prisma Compute to the environment's Prisma Postgres database.
 
 ### 5. Compose the app
 
