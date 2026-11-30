@@ -25,7 +25,7 @@ Prisma ORM 8 ships one library per database. Your code imports Prisma ORM from t
 Your code imports Prisma ORM from one library, the one for your database, such as `@prisma/orm-postgres`. That library is built from other packages, called the platform packages:
 
 - `@prisma/orm-framework`, the core that every database shares.
-- `@prisma/orm-toolchain`, the code that loads your `prisma.config.ts` and runs the `prisma orm` commands.
+- `@prisma/orm-toolchain`, the code behind the `prisma orm` commands, which your `prisma.config.ts` also uses.
 - A family package for a group of databases: `@prisma/orm-family-sql` for the SQL databases, or `@prisma/orm-family-mongo` for MongoDB.
 - A target package with what is specific to one database, such as `@prisma/orm-target-postgres`.
 
@@ -41,9 +41,9 @@ Yarn installs no peer dependencies for you, so an app that lists only `@prisma/o
 
 Run the commands for your database. Each one installs the library, its platform packages, `temporal-polyfill`, `dotenv`, which loads `.env` in `prisma.config.ts`, and on PostgreSQL and MongoDB the database driver. The second command installs the `prisma` command-line tool as a dev dependency.
 
-`@types/pg` gives TypeScript the types of `pg`. It works in `dependencies` or in `devDependencies`. The PostgreSQL command puts it in `dependencies`, because that is where `orm init` writes it: the library's list of peer dependencies does not say that a package is only for types.
+`@types/pg` gives TypeScript the types of `pg`. The PostgreSQL command puts it in `dependencies`, as `orm init` does.
 
-After an install, read the peer dependency warnings it prints. When the versions do not fit together, npm refuses the install, but pnpm, Yarn and Bun install them and only print a warning. Under Yarn, every install also reports that your app does not provide `@prisma/cli-engine` to `@prisma/orm-toolchain`. That report is expected: the `prisma` package brings `@prisma/cli-engine`, so do not add a line for it.
+After an install, read the peer dependency warnings it prints. When the versions do not fit together, npm refuses the install, but pnpm, Yarn and Bun install them and only print a warning; correct the line the warning names to a version the library accepts. Under Yarn, every install also reports that your app does not provide `@prisma/cli-engine` to `@prisma/orm-toolchain`. That report is expected: the `prisma` package brings `@prisma/cli-engine`, so do not add a line for it. The one exception is a Yarn project with `nmHoistingLimits: dependencies`, which keeps the engine inside `prisma`'s folder and so must list `@prisma/cli-engine` itself. Under Yarn Plug'n'Play, `prisma.config.ts` does not load.
 
 #### PostgreSQL
 
@@ -81,9 +81,9 @@ MongoDB, MySQL, MariaDB and SQLite are [Early Access](/orm/versioning-and-suppor
 | MariaDB | `@prisma/orm-mariadb`, `@prisma/orm-target-mariadb`, `@prisma/orm-mysql`, `@prisma/orm-target-mysql` | `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` |
 | SQLite | `@prisma/orm-sqlite`, `@prisma/orm-target-sqlite` | `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` |
 
-A caret range never matches an `-ea` version of a later release. So with carets, `npm update` would move `@prisma/orm-framework` to 8.1 and leave `@prisma/orm-mongo` on 8.0, a mix nobody has tested. The commands below put a tilde on every Prisma ORM line instead: `~8.0.1-ea.0` on the `-ea` packages and `~8.0.1` on the others. A tilde keeps a line on release 8.0, so every line stays on one release until you move them all.
+A caret range never matches an `-ea` version of a later release. So with carets, your package manager's update command would try to move `@prisma/orm-framework` to 8.1 and leave `@prisma/orm-mongo` on 8.0, a mix nobody has tested. npm refuses that install, and pnpm, Yarn and Bun install the mix with a warning. The commands below put a tilde on every Prisma ORM line instead: `~8.0.1-ea.0` on the `-ea` packages and `~8.0.1` on the others. A tilde keeps a line on release 8.0, so every line stays on one release until you move them all.
 
-A fix ships in the next release, not as a new 8.0.x version, so you get fixes by moving to the next release. To move, read the `latest` entry of `npm view @prisma/orm-mongo dist-tags` (or of the library for your database), change every Prisma ORM line to that release, and run `npm install`. For release 8.1, `~8.0.1-ea.0` becomes `~8.1.0-ea.0` and `~8.0.1` becomes `~8.1.0`. Then read the release notes, because an Early Access package may have changed. [Version ranges in package.json](/orm/versioning-and-support#version-ranges-in-packagejson) sets out the policy behind these ranges.
+Today a fix ships in the next release, not as a new 8.0.x version, so you get fixes by moving to the next release. The tilde is still needed: it stops an update command from moving the plain-version lines on their own, and it accepts a fix to one package, such as `8.0.1-ea.1`, if one is ever published. To move, read the `latest` entry of `npm view @prisma/orm-mongo dist-tags` (or of the library for your database), change every Prisma ORM line to that release, and run `npm install`. For release 8.1, `~8.0.1-ea.0` becomes `~8.1.0-ea.0` and `~8.0.1` becomes `~8.1.0`. Then read the release notes, because an Early Access package may have changed. [Version ranges in package.json](/orm/versioning-and-support#version-ranges-in-packagejson) sets out the policy behind these ranges.
 
 Package managers rewrite these lines, so check them after every add or update:
 
@@ -122,12 +122,12 @@ npm install --save-dev prisma
 
 An extension, such as `@prisma/orm-extension-pgvector`, also names platform packages as peer dependencies, but they are platform packages your app already lists. So you install a Generally Available extension on its own, such as `npm install @prisma/orm-extension-pgvector`. Two need more:
 
-- `@prisma/orm-extension-supabase` is Early Access, so give its line a tilde: `npm install "@prisma/orm-extension-supabase@~8.0.1-ea.0"`. Your other lines keep their carets. An extension's peer dependencies accept later releases of the platform packages, so when your other lines move to 8.1, the extension uses your app's 8.1 copies, and there is still one copy of each. To get the extension's own 8.1 version, change its line to `~8.1.0-ea.0`.
+- `@prisma/orm-extension-supabase` is Early Access, so give its line a tilde: `npm install "@prisma/orm-extension-supabase@~8.0.1-ea.0"`. Your other lines keep their carets. An extension is the exception to keeping every line on one release: its peer dependencies accept every later release of the platform packages it is built on, while a library accepts only its own release. So when your other lines move to 8.1, the extension at 8.0 still works with your app's 8.1 copies, and there is still one copy of each. To get the extension's own 8.1 version, change its line to `~8.1.0-ea.0`.
 - `@prisma/orm-better-auth` also needs `@better-auth/core` at a version it accepts, from `1.7.22` and below `1.8.0`: `npm install @prisma/orm-better-auth "@better-auth/core@>=1.7.22 <1.8.0"`.
 
 ### The prisma command-line tool
 
-The `prisma` command-line tool is released on its own schedule, so its version in `package.json` differs from your Prisma ORM lines. It brings its own copy of `@prisma/orm-toolchain`, and runs the `prisma orm` commands from that copy. Those commands load your `prisma.config.ts`, which imports your library's `/config` entry point, and that uses your app's own `@prisma/orm-toolchain`. The two copies exchange values, so the tool's copy must come from the same Prisma ORM release as your app's lines. `npm ls @prisma/orm-toolchain` shows both copies and their versions.
+The `prisma` command-line tool is released on its own schedule, so its version in `package.json` differs from your Prisma ORM lines. It brings its own copy of `@prisma/orm-toolchain`, and runs the `prisma orm` commands from that copy. Those commands load your `prisma.config.ts`, which imports your library's `/config` entry point, and that uses your app's own `@prisma/orm-toolchain`. The two copies exchange values, so the tool's copy must come from the same Prisma ORM release as your app's lines. `npm ls @prisma/orm-toolchain` shows your app's version and the one `prisma` carries. When they are the same, npm installs one copy and marks the entry under `prisma` as `deduped`.
 
 If an ORM command starts failing after you update `prisma`, either move your app's Prisma ORM lines to the release the tool now carries, or install the `prisma` version you had before.
 
@@ -135,7 +135,7 @@ If an ORM command starts failing after you update `prisma`, either move your app
 
 npm workspaces and Bun's hoisted linker install one shared copy of each package at the root of the repository. If two apps are on different Prisma ORM releases and share an extension, the extension at the root uses one app's `@prisma/orm-framework`, and the other app gets a second copy in its own folder, with no warning. Keep every app on one Prisma ORM release, or use pnpm, Yarn, or Bun's isolated linker (`bun install --linker isolated`), which give each app its own copies.
 
-To check one app for a second copy, run `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` or `bun why @prisma/orm-framework` in the app's folder. The `prisma` package brings its own `@prisma/orm-framework` and `@prisma/orm-toolchain` for its commands, so a copy under `prisma` does not count. If the rest of the app's tree shows more than one version, that app has two copies. In a monorepo whose apps are on different releases, the root lists one version for each app, which is not a problem.
+To check one app for a second copy, run `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` or `bun why @prisma/orm-framework` in the app's folder. The `prisma` package brings its own `@prisma/orm-framework` and `@prisma/orm-toolchain` for its commands, so a copy under `prisma` does not count. If the rest of the app's tree shows more than one version, that app has two copies. Check each app this way: in a monorepo whose apps are on different releases, a check at the root of the repository lists every app's version together and cannot tell you which app has two copies.
 
 ## What the labels mean
 
