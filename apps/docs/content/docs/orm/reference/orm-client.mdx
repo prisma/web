@@ -213,7 +213,7 @@ Create a PostgreSQL client with `postgres(...)`. `db.orm` holds your models by m
 ```typescript
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -243,7 +243,7 @@ Create a MongoDB client with `mongo(...)`. `db.orm` holds your models by collect
 ```typescript
 import mongo from '@prisma/orm-mongo/runtime';
 import { contractFromJson } from '@prisma/orm-mongo/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -987,7 +987,7 @@ On PostgreSQL, SQLite, MySQL, and MariaDB you can subclass `Collection` to add y
 
 - PostgreSQL, SQLite, MySQL, and MariaDB. You cannot subclass a collection on MongoDB.
 - `collections` maps a model name to your class. You pass it to the function that creates your client: `postgres(...)`, `postgresServerless(...)` for serverless functions, `sqlite(...)` for SQLite, `mysql(...)` for MySQL, `mariadb(...)` for MariaDB, or `supabase(...)` for Supabase. Your class is then used wherever that client gives you the model: on `db.orm`, on every transaction's `tx.orm`, on each connection the serverless client opens, and on the Supabase clients that run queries as a database role, such as the one `asUser(jwt)` returns. Models you leave out keep the built-in class.
-- If the module that defines your classes needs the contract type, import only the type, `import type { Contract } from './contract.d'`, so that it does not import the module that creates the client.
+- If the module that defines your classes needs the contract type, import only the type, `import type { Contract } from './contract.d.js'`, so that it does not import the module that creates the client.
 - `Collection<Contract, 'Task'>` takes two type arguments: your contract type, and the name of the model this collection is for.
 - A method that returns `this.variant('bug')` gives back a collection narrowed to the `Bug` model. It is chainable, so you finish it with `all()`, `first()`, or any other method.
 - Your methods stay available after `where()`, `orderBy()`, `limit()`, `offset()`, `include()`, `distinct()`, `distinctOn()`, and `cursor()`, because each of them returns the collection's own class. `db.orm.public.Task.where({ title }).bugs()` compiles.
@@ -1003,7 +1003,7 @@ On PostgreSQL, SQLite, MySQL, and MariaDB you can subclass `Collection` to add y
 import postgres from '@prisma/orm-postgres/runtime';
 import { Collection } from '@prisma/orm-postgres/orm-client';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 class TaskCollection extends Collection<Contract, 'Task'> {
@@ -2412,7 +2412,7 @@ await db.orm.users.where({ id: '6650f1c2a1b2c3d4e5f60001' }).update((u) => [u.ta
 Import `Scalars` and `Shape` from `@prisma/orm-postgres/family-contract/types`, or `@prisma/orm-mongo/family-contract` on MongoDB. Import `ResultType` from `@prisma/orm-postgres/components/runtime`. `MutationUpdateInput`, the type `update()` takes, comes from `@prisma/orm-postgres/orm-client`, since `8.0.0-rc.25`. A contract emitted before `8.0.0-rc.10` has no `Models`; run `npx prisma contract emit` again after upgrading.
 
 ```typescript
-import type { Models } from './contract.d';
+import type { Models } from './contract.d.js';
 import type { Scalars, Shape } from '@prisma/orm-postgres/family-contract/types';
 import type { ResultType } from '@prisma/orm-postgres/components/runtime';
 
