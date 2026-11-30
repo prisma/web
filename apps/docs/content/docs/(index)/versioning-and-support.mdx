@@ -1,35 +1,37 @@
 ---
 title: Versioning and support policy
-description: 'How Prisma ORM numbers its releases, what each maturity level promises, what an upgrade within a major version may still change, and how long each major version gets fixes.'
-url: /orm/versioning-and-support
-metaTitle: Prisma ORM versioning and support policy
-metaDescription: 'The Prisma ORM versioning and support policy from release 8.0: what each maturity level from Early Access to Generally Available promises, what an upgrade within a major version may still change, how long each major version gets fixes, and what to write in package.json.'
+description: 'How Prisma products number their releases, what each maturity level promises, what an upgrade within a major version may still change, and how long each major version gets fixes.'
+url: /versioning-and-support
+metaTitle: Prisma versioning and support policy
+metaDescription: 'The Prisma versioning and support policy for Prisma ORM, the Prisma CLI and Prisma Composer: what each maturity level from Early Access to Generally Available promises, what an upgrade within a major version may still change, how long each major version gets fixes, and what to write in package.json.'
 ---
 
-{/* lint-versions-ignore-file: the versions on this page are examples of the numbering scheme, or the fixed shape of Prisma ORM's versions before release 8.0, not pins to keep current. */}
+{/* lint-versions-ignore-file: the versions on this page are examples of the numbering scheme, or the fixed shape of Prisma's versions before release 8.0, not pins to keep current. */}
 
-From release 8.0, a Prisma ORM version number tells you what an upgrade may change. Within a major version, upgrading a Generally Available package needs no change to your code, to the files Prisma ORM generated, or to your database. Breaking changes wait for the next major version, apart from the few listed under [What may still change](#what-may-still-change).
+This policy covers every Prisma product: Prisma ORM, the Prisma CLI and Prisma Composer. A product's version number tells you what an upgrade may change. Within a major version, upgrading a Generally Available package needs no change to your code, to the files a Prisma product generated, or to your database. Breaking changes wait for the next major version, apart from the few listed under [What may still change](#what-may-still-change).
 
 :::note[Not in effect yet]
 
-This policy starts at release 8.0, which has not been released. The [changelog](https://www.prisma.io/changelog) will announce it. Until then, Prisma ORM 8 is published as release candidates numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Each one may contain breaking changes from the one before, and only the newest one gets fixes. They are builds of 8.0 for testing, and their `rc` is not the Release Candidate level described below.
+Prisma ORM follows this policy from its release 8.0, which has not been released, and the Prisma CLI from its first stable release. The [changelog](https://www.prisma.io/changelog) will announce each. Until then, both are published as release candidates numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Each one may contain breaking changes from the one before, and only the newest one gets fixes. They are builds of 8.0 for testing, and their `rc` is not the Release Candidate level described below.
 
 :::
 
 ## Versions
 
-A version has three parts: major, minor and patch, as in `8.3.0`. All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`.
+A version has three parts: major, minor and patch, as in `8.3.0`.
 
 | Release | What it contains | What you do |
 | --- | --- | --- |
 | Major, such as 9.0 | Breaking changes, each listed in the release notes | Follow the release notes |
-| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
+| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. On an Early Access package, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
 
-Today we publish no patch release within a minor: a fix ships in the next minor release. Release 8.0 is version `8.0.1`, so that every 8.0 version, `8.0.1-ea.0` included, sorts after the release candidates. Later releases are `8.1.0`, `8.2.0` and so on. We aim to publish one major version a year, but that is an aim, not a promise.
+Today we publish no patch release within a minor: a fix ships in the next minor release. We aim to publish one major version a year, but that is an aim, not a promise.
+
+Each product has its own version numbers. All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`. Prisma ORM's release 8.0 is version `8.0.1`, so that every 8.0 version, `8.0.1-ea.0` included, sorts after the release candidates. Later releases are `8.1.0`, `8.2.0` and so on. The Prisma CLI counts its own releases in the same way, so a CLI version does not tell you which Prisma ORM release it carries.
 
 ## Maturity levels
 
-Every Prisma ORM package has a maturity level, which says how far you can rely on it:
+Every package of a Prisma product has a maturity level, which says how far you can rely on it. Each product sets its own levels and its own releases:
 
 | Level | What it means | Its version looks like |
 | --- | --- | --- |
@@ -38,9 +40,11 @@ Every Prisma ORM package has a maturity level, which says how far you can rely o
 | Preview | It works for the features it supports, and its reference documentation lists what it does not support yet. Any release may break it. | `8.3.0-preview.0` |
 | Early Access | Published so you can try it, and it may have known bugs. Any release may break it. | `8.3.0-ea.0` |
 
-A function, option, type or class that is less finished than its package starts its name with its level, `ea_`, `preview_` or `rc_`: a function `preview_search()`, an option `ea_timeout`, or a type `Preview_SearchOptions`. If a package is below GA, so is everything in it, prefix or not, and a GA package never depends on a package below GA. Prisma ORM 8 has no `previewFeatures` setting, and no other switch that turns on unfinished work.
+A function, option, type or class that is less finished than its package starts its name with its level, `ea_`, `preview_` or `rc_`: a function `preview_search()`, an option `ea_timeout`, or a type `Preview_SearchOptions`. If a package is below GA, so is everything in it, prefix or not, and a GA package never depends on a package below GA. No Prisma product has a setting such as `previewFeatures` that turns on unfinished work.
 
 When a function, option or type moves up a level, for example from `preview_search()` to `search()`, the release adds the new name. The old name keeps working, marked deprecated, until the next major version. If the parameters or the return value also change, the same release removes the old name, which it can do because that name was below GA, and the release notes say so.
+
+### Prisma ORM
 
 Each database has a database package, which your code imports. It is built on the platform packages: `@prisma/orm-framework`, `@prisma/orm-toolchain`, a family package shared by a group of databases (`@prisma/orm-family-sql` or `@prisma/orm-family-mongo`), and a target package for the database itself, such as `@prisma/orm-target-postgres`. At release 8.0, the levels are:
 
@@ -59,17 +63,25 @@ Each database has a database package, which your code imports. It is built on th
 
 The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its own repository](https://github.com/prisma/orm-extension-paradedb), with its own version numbers and no level, so this policy does not cover it. Every other package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
 
+### Prisma CLI
+
+The [Prisma CLI](/cli), the `prisma` package, is published as release candidates today. Its release notes will state its level from its first stable release.
+
+### Prisma Composer
+
+[Prisma Composer](/composer), `@prisma/composer` and the packages published with it, is Early Access. Its versions are `0.x` today, such as `0.40.0`, and any release may break it. It follows the rest of this policy from the release that makes it GA.
+
 ## What stays compatible
 
 Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA:
 
 - **Your code.** Code that compiles against one release compiles against every later one, and what the reference documentation says it does stays the same.
-- **Your files.** Your contract, which describes your models, and your configuration keep working: what the reference documentation says one release accepts, every later release accepts.
-- **What Prisma ORM stores.** Every later release reads the files Prisma ORM generated, your migration files, and the tables Prisma ORM keeps in your database. You never regenerate anything after an upgrade. If a teammate upgrades, you may need to upgrade too: an older version that finds a file in a format only a newer version reads stops with an error and changes nothing.
-- **Commands.** A Prisma ORM command or flag, such as `prisma db migrate`, that works in one release works in every later one, and so does output meant for programs, such as `--json`. These commands come from `@prisma/orm-toolchain`.
+- **Your files.** Your configuration, such as `prisma.config.ts`, and your Prisma ORM contract, which describes your models, keep working: what the reference documentation says one release accepts, every later release accepts.
+- **What Prisma products store.** Every later release reads the files a Prisma product generated, your migration files, and the tables Prisma ORM keeps in your database. You never regenerate anything after an upgrade. If a teammate upgrades, you may need to upgrade too: an older version that finds a file in a format only a newer version reads stops with an error and changes nothing.
+- **Commands.** A command or flag, such as `prisma db migrate`, that works in one release works in every later one, and so do its error codes and output meant for programs, such as `--json`.
 - **Nothing GA is removed.** When we replace an API, the old one stays, marked deprecated, until the next major version. Your editor shows it struck through and names the replacement.
 
-New features can appear in any release. If you write an extension, a new property or method on an interface you implement is optional. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in the contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model.
+New features can appear in any release. If you write an extension, a new property or method on an interface you implement is optional. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in a Prisma ORM contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model.
 
 ## What may still change
 
@@ -88,17 +100,18 @@ Within a major version, fixes go into its newest release only, so to get a fix, 
 
 | Version | Status | Fixes |
 | --- | --- | --- |
-| Prisma ORM 8 | Current, from release 8.0 | Every fix, in the newest release |
-| Prisma ORM 7 | Maintained | Bugs and security issues, as new 7.x versions, until 18 months after release 8.0 |
-| Prisma ORM 6 | Unsupported | None since 19 November 2026 |
+| Prisma 8: Prisma ORM 8 and the Prisma CLI | Current | Every fix, in the newest release |
+| Prisma 7: Prisma ORM 7 and its `prisma` CLI | Maintained | Bugs and security issues, as new 7.x versions, until 18 months after release 8.0 |
+| Prisma 6 | Unsupported | None since 19 November 2026 |
+| Prisma Composer | Early Access | Every fix, in the newest release only |
 
-When Prisma ORM 9 is published, Prisma ORM 8 gets fixes for critical bugs and security issues for 12 months after release 9.0.
+When Prisma 9 is published, Prisma 8 gets fixes for critical bugs and security issues for 12 months after release 9.0.
 
-If an upgrade within Prisma ORM 8 breaks something GA, and the change is not one listed under [What may still change](#what-may-still-change), that is a bug. [Open an issue](https://github.com/prisma/orm/issues/new/choose) with the version you upgraded from, the version you upgraded to, and the smallest example that shows the problem. To report a security vulnerability, follow the [security policy](https://github.com/prisma/orm/blob/main/SECURITY.md) instead.
+If an upgrade within a major version breaks something GA, and the change is not one listed under [What may still change](#what-may-still-change), that is a bug. Open an issue for [Prisma ORM](https://github.com/prisma/orm/issues/new/choose), the [Prisma CLI](https://github.com/prisma/prisma-cli/issues/new/choose) or [Prisma Composer](https://github.com/prisma/composer/issues/new/choose) with the version you upgraded from, the version you upgraded to, and the smallest example that shows the problem. To report a security vulnerability, follow the [security policy](https://github.com/prisma/orm/blob/main/SECURITY.md) instead.
 
 ## Version ranges in package.json
 
-Your database package, such as `@prisma/orm-postgres`, takes the place of `@prisma/client`. The `prisma` command-line tool has its own version numbers, and this page covers only its Prisma ORM commands. In a new project, `npx prisma orm init` writes the Prisma ORM lines for you.
+These rules use Prisma ORM, whose database package, such as `@prisma/orm-postgres`, takes the place of `@prisma/client`. In a new project, `npx prisma orm init` writes the Prisma ORM lines for you.
 
 List the platform packages beside your database package, because some package managers do not install them for you. MariaDB also lists `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. Keep your database package and its platform packages on the same release:
 
@@ -119,7 +132,7 @@ On SQLite, for example:
 
 pnpm writes an exact version for a package below GA, and Yarn's `yarn up` writes a caret, so after adding or updating a package with either, edit the Prisma ORM lines back to these ranges.
 
-An Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, takes a tilde too. Unlike a database package, it keeps working when your other lines move to later GA releases.
+An Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, takes a tilde too. Unlike a database package, it keeps working when your other lines move to later GA releases. In the same way, give a package of a product that is Early Access, such as `"@prisma/composer": "~0.40.0"`, a tilde, and read the release notes before you move it.
 
 If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
 
