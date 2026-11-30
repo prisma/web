@@ -53,7 +53,7 @@ Add the extension to the `extensions` array on the client as well, which is what
 import pgvector from '@prisma/orm-extension-pgvector/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres({
@@ -63,7 +63,7 @@ export const db = postgres({
 });
 ```
 
-The `'./contract.d'` in that import is not a typo: it is how you import `contract.d.ts`, one of the two files `npx prisma contract emit` writes.
+The `'./contract.d.js'` in that import is not a typo: it is how you import the type file `contract.d.ts`, one of the two files `npx prisma contract emit` writes. TypeScript reads `contract.d.js` as `contract.d.ts`, and this spelling works under every `moduleResolution` setting, including `nodenext`. Because it is an `import type`, nothing is loaded from it when your app runs.
 
 ## 4. Use the new type in your contract [#4-use-the-new-type-in-your-schema]
 
@@ -222,7 +222,7 @@ The client is where the real difference is, because you build it with `supabase(
 ```ts title="src/prisma/db.ts"
 import { supabase } from '@prisma/orm-extension-supabase/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = await supabase({
