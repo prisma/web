@@ -108,6 +108,8 @@ The first repro ran with an earlier `module.ts` without the `publicUrl()` line a
 
 ## Defect 1: `prisma dev` applies migrations but never sets the `db` ref, so the second `migration plan` fails
 
+Filed 2026-11-30 as prisma/composer#467.
+
 Composer's guide (`docs/guides/building-an-app.md` at `v0.40.0`, the `postgres()` workflow steps 1 to 4) and the skill describe each schema change as `prisma contract emit` then `prisma migration plan --name <slug>`. The ORM's `db` ref records which contract the development database is at and moves when the development database is migrated. `prisma dev` migrates the development database but does not move the ref, so the loop works for the first migration only.
 
 Steps:
@@ -163,6 +165,8 @@ For the record, `npx prisma migration plan --name add-author --from 20261130T043
 
 ## Defect 2: under `prisma dev`, `MIGRATION_PATH_NOT_FOUND` advises `prisma db update`, but the failed `dev` has already stopped the database
 
+Filed 2026-11-30 as prisma/composer#468.
+
 Steps, starting from the app after the first `prisma dev --detach` above (one migration applied, app running):
 
 1. Add `author String?` to `Quote` in `contract.prisma`.
@@ -205,6 +209,8 @@ The source of the message is `noPathRefusal()` in `packages/1-prisma-cloud/1-ext
 
 ## Defect 3: `postgres({ config })` is resolved from the working directory, but the guide says relative to the module file
 
+Filed 2026-11-30 as prisma/composer#469.
+
 Inferred from source at `v0.40.0`; not reproduced.
 
 - The guide promises module-relative resolution: `docs/guides/building-an-app.md` lines 240-243, "naming the `prisma.config.ts` path (relative to the module file) so the deploy can reload the emitted `contract.json` and find `migrations/`". ADR-0004 ("paths resolve relative to the authoring file") states the same rule for authoring paths in general.
@@ -214,6 +220,8 @@ Inferred from source at `v0.40.0`; not reproduced.
 - Expected: `config` resolves relative to the file that calls `postgres()`, as the guide and ADR-0004 say, or the guide says otherwise.
 
 ## Defect 4: a running `prisma dev` re-runs migrations when `contract.json` changes, but not when the migration is planned right after
+
+Filed 2026-11-30 as prisma/composer#470.
 
 Reproduced on 2026-11-30 in the same scratch app (state: two migrations applied, `init` and `add_author`), with `prisma dev` running in the foreground (`./node_modules/.bin/prisma dev`, `dev: ready`).
 
@@ -244,6 +252,8 @@ Only a restart of `prisma dev` applies the migration (shown for `add_author` in 
 Why, from source (`v0.40.0`): `dev` watches the built output and every app file the entry imports (`packages/0-framework/3-tooling/cli/src/operations/execute-dev.ts` lines 778-800, `watchedDefinitions` from `firstResult.appFiles`; `packages/0-framework/3-tooling/cli/src/entry-resolution.ts` `recordAppFiles`). `contract.json` is imported by `src/data.ts`, so a `contract emit` triggers a rebuild, which re-runs the migration step and fails because the migration is not written yet. `migrations/` is never imported, so it is not watched, and the migration planned next does not trigger a rebuild. The designed loop (emit, then plan) therefore never reaches a running `dev`'s database. Expected: a change under `migrations/` of a `postgres()` resource also triggers a rebuild (or `dev` applies migrations some other way while running).
 
 ## Defect 5: the local Postgres under `prisma dev` shares one session across connections, so Bun's prepared statements collide after a restart
+
+Filed 2026-11-30 as prisma/composer#471.
 
 From Composer's own record; not reproduced here. Composer `gotchas.md` at `v0.40.0`, lines 616-646, "prisma dev shares one Postgres session across all connections — a restarted Bun.SQL client crash-loops on 42P05":
 
