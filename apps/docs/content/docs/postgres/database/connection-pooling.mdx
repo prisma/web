@@ -15,7 +15,7 @@ Prisma Postgres routes application traffic through a tenant-isolated PgBouncer i
 | **Pooled connections** | 10   | 100     | 500  | 1,000    |
 | **Direct connections** | 10   | 10      | 50   | 100      |
 
-These are concurrent connection limits per plan. 5 direct connections are reserved for platform operations (maintenance, monitoring) and are not available to your workload.
+These are concurrent connection limits per plan, and each database has its own: two databases in the same workspace don't share them. 5 direct connections are reserved for platform operations (maintenance, monitoring) and are not available to your workload.
 
 Idle pooled connections are closed after 60 minutes. Compare plans on the [Prisma pricing page](https://www.prisma.io/pricing).
 
@@ -47,6 +47,9 @@ Because PgBouncer operates in transactional mode:
 - `LISTEN` / `NOTIFY`
 - Workloads that set configuration parameters for the session (a plain `SET` such as `SET search_path`, not `SET LOCAL` inside a transaction) or use prepared statements outside transactions
 - Queries that may exceed 10 minutes
+- An external connection pooler, such as Cloudflare Hyperdrive
+
+An external pooler keeps its own pool of connections to the database, so point it at the direct hostname (`db.prisma.io`). Putting it in front of `pooled.db.prisma.io` stacks one pooler on another. Your application then connects to the external pooler, and its connections count toward your plan's direct connection limit.
 
 Getting this wrong has asymmetric failure modes. Running migrations through the pooler usually produces clear errors (lock failures, session state errors), but a session-level `SET` or a `LISTEN` fails silently. Running application traffic over direct connections works fine at low concurrency but causes silent connection exhaustion under load, the kind of issue that only surfaces in production.
 
@@ -59,6 +62,19 @@ Your application is exceeding the pooled connection limit for your plan. Common 
 1. **Creating a new database client per request.** Prisma Client should be instantiated once and reused across requests. In serverless environments, instantiate the client outside the handler function so it persists across warm invocations.
 2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to 200 instances and your plan allows 100 pooled connections, you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
 3. **Using the direct hostname for application traffic.** Direct connection limits are much lower (10–100 depending on plan). Switch application traffic to `pooled.db.prisma.io`.
+
+### `P2024` after switching from Accelerate
+
+```text title="Error message"
+Timed out fetching a new connection from the connection pool. (More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 7)
+```
+
+With Accelerate, Prisma Client sent queries over HTTP and Accelerate managed the database connections. Over a pooled or direct connection, each instance of your app keeps its own connection pool, and `P2024` means a query waited longer than the pool timeout for a free connection in that pool. The limits in the message are your client's pool settings, not a Prisma Postgres limit, so you can change them:
+
+- **Prisma ORM 6 and earlier, without a driver adapter:** the pool size defaults to the number of physical CPUs × 2 + 1, which is 7 on a 3-CPU instance. Set `connection_limit` and `pool_timeout` in the connection string, as described in [Connection pool size](/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool#connection-pool-size).
+- **Prisma ORM 7 or a driver adapter:** the pool comes from the driver. With `@prisma/adapter-pg` it defaults to 10 connections; set `max` when you create the adapter, as described in [Connection pool](/orm/v7/prisma-client/setup-and-configuration/databases-connections/connection-pool#postgresql-using-the-pg-driver-adapter).
+
+Size the pool so that the pool size times the number of app instances running at once stays within your plan's [pooled connection limit](#connection-limits). If many instances run at once, a smaller pool per instance is usually better than a larger one.
 
 ### Migration fails with lock, session, or prepared statement errors
 
