@@ -8,24 +8,26 @@ metaDescription: 'Prisma ORM 8 is a release candidate, the version npm installs 
 
 Prisma ORM 8 is a **release candidate**: you can install it and build with it today. Until the final release, some details of the API may still change, so code you write now may need small edits later. Each release candidate fixes bugs found in the previous one.
 
+No compatibility between release candidates is promised. From release 8.0, Prisma ORM follows its [versioning and support policy](/orm/versioning-and-support), which also says what to write in your `package.json`.
+
 It needs Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer, and TypeScript 5.9 or newer. The npm that ships with each of those Node.js releases works, including npm 10 on Node.js 22. [Supported versions](/orm/supported-versions) lists every floor, including the databases.
 
 Before you decide, read [what is not available yet](/orm/coming-from-prisma-orm-7#not-available-yet). Today that includes filtering inside JSON columns, atomic `increment`, nested `upsert`, setting a relation's whole list with `set`, and the `P2002`-style error codes. `$extends` is not coming back: middleware and custom collections replace it.
 
 ## When the final release is expected
 
-Prisma ORM 8 has not reached general availability yet: npm still installs a release candidate under `latest`. The [changelog](https://www.prisma.io/changelog) announces the final release.
+Prisma ORM 8 has not reached release 8.0 yet: npm still installs a release candidate under `latest`. The [changelog](https://www.prisma.io/changelog) announces the final release.
 
 ## Prisma ORM 7 is supported for 18 months after the final release
 
-Prisma ORM 7 keeps receiving bug fixes and security updates for 18 months from the day Prisma ORM 8 reaches general availability. Its documentation stays at [/orm/v7](/orm/v7).
+Prisma ORM 7 keeps receiving bug fixes and security updates for 18 months from the day release 8.0 is published. Its documentation stays at [/orm/v7](/orm/v7).
 
 ## Prisma ORM 6 is no longer supported
 
 Prisma ORM 6 received security patches, but no other updates, for 12 months after the release of Prisma ORM 7. That period ended on 19 November 2026, so Prisma ORM 6 gets no more updates. To keep receiving fixes, move to a supported version:
 
 - On PostgreSQL, MySQL, MariaDB, SQLite, SQL Server or CockroachDB, [upgrade to Prisma ORM 7](/guides/upgrade-prisma-orm/v7), or, on PostgreSQL, [to Prisma ORM 8](/guides/upgrade-prisma-orm/postgresql).
-- On MongoDB, upgrade to Prisma ORM 8, because Prisma ORM 7 has no MongoDB support. MongoDB is in early access in Prisma ORM 8, so some of what Prisma ORM 6 does on MongoDB is not available yet. [Upgrade from Prisma ORM 6 to 8 on MongoDB](/guides/upgrade-prisma-orm/mongodb) walks through it.
+- On MongoDB, upgrade to Prisma ORM 8, because Prisma ORM 7 has no MongoDB support. MongoDB is at Early Access in Prisma ORM 8 from release 8.0, so some of what Prisma ORM 6 does on MongoDB is not available yet. [Upgrade from Prisma ORM 6 to 8 on MongoDB](/guides/upgrade-prisma-orm/mongodb) walks through it.
 
 The Prisma ORM 6 documentation stays at [/orm/v6](/orm/v6).
 
@@ -34,8 +36,8 @@ The Prisma ORM 6 documentation stays at [/orm/v6](/orm/v6).
 Prisma ORM 8 is the command-line tool and a library your app imports. There is one library per database; for PostgreSQL it is `@prisma/orm-postgres`. Your `package.json` also lists the platform packages that library is built from, which your code never imports:
 
 ```npm
-npm install --save-dev prisma @types/pg
-npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg temporal-polyfill
+npm install --save-dev prisma
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill
 ```
 
 [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains each line and gives the command for every database.
@@ -44,7 +46,7 @@ For MongoDB the library is `@prisma/orm-mongo`. [Supported databases](/orm/suppo
 
 No PostgreSQL database to connect to yet? The [Prisma Postgres quickstart](/prisma-postgres/quickstart/prisma-orm) builds a new Prisma ORM 8 app on a temporary [Prisma Postgres](/postgres) database that `npx create-db@latest` creates during setup, without an account. The database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the command's output.
 
-`@prisma/orm-postgres` takes the platform packages, the `pg` driver and `temporal-polyfill` as peer dependencies: packages it uses from your app instead of installing its own copy. That is why your app lists them, and why it has exactly one copy of each platform package. Your app declares `@types/pg` too, for TypeScript.
+`@prisma/orm-postgres` takes the platform packages, the `pg` driver and `temporal-polyfill` as peer dependencies: packages it uses from your app instead of installing its own copy. That is why your app lists them, and why it has exactly one copy of each platform package. Your app lists `@types/pg` in its dependencies too, for TypeScript, as `npx prisma orm init` does.
 
 The command-line tool and the libraries have different version numbers, and that is normal: the command-line tool is released separately, and more often. Install it at `latest`.
 

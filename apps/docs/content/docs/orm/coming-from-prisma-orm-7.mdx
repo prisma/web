@@ -22,7 +22,15 @@ On PostgreSQL, the following command moves Prisma ORM 7 to the `prisma7` command
 npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
 ```
 
-It does not change `prisma/` or the database. [`orm init` on a Prisma ORM 7 project](/cli/orm-init#on-a-prisma-orm-7-project) lists what it changes. Then continue with [step 2.5 of the guide](/guides/upgrade-prisma-orm/postgresql-incremental#25-set-up-tsconfigjson-for-the-prisma-orm-8-client), which checks `tsconfig.json`, and [phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route), moving routes one at a time to the client in `src/prisma/db.ts`. Prisma ORM 7 keeps owning your migrations until the guide's [phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership), where Prisma ORM 8 takes them over and goes on reading the same `schema.prisma`. If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
+It does not change `prisma/` or the database. [`orm init` on a Prisma ORM 7 project](/cli/orm-init#on-a-prisma-orm-7-project) lists what it changes.
+
+Then continue with the route-by-route guide:
+
+- [Step 2.5](/guides/upgrade-prisma-orm/postgresql-incremental#25-set-up-tsconfigjson-for-the-prisma-orm-8-client) checks `tsconfig.json`.
+- [Phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route) moves routes one at a time to the client in `src/prisma/db.ts`.
+- [Phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) hands your migrations from Prisma ORM 7 to Prisma ORM 8. Until then, Prisma ORM 7 owns them. Prisma ORM 8 reads your existing `schema.prisma` as its contract the whole time, so you do not write a `contract.prisma`.
+
+If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
 
 To set up Prisma ORM 8 in a new project, install `prisma`, then run `orm init`:
 

@@ -68,9 +68,9 @@ Answer the prompts: choose `PSL` for the authoring style and keep the other defa
 
 ```text no-copy
 ▸ pnpm add @prisma/orm-postgres dotenv pg
-▸ pnpm add @prisma/orm-family-sql@^8.0.1 @prisma/orm-framework@^8.0.1 @prisma/orm-target-postgres@^8.0.1 @prisma/orm-toolchain@^8.0.1 @types/pg@^8.20.0 temporal-polyfill@^1.0.8
+▸ pnpm add '@prisma/orm-family-sql@^8.0.1' '@prisma/orm-framework@^8.0.1' '@prisma/orm-target-postgres@^8.0.1' '@prisma/orm-toolchain@^8.0.1' '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ pnpm add @prisma/orm-postgres dotenv pg
-✔ pnpm add @prisma/orm-family-sql@^8.0.1 @prisma/orm-framework@^8.0.1 @prisma/orm-target-postgres@^8.0.1 @prisma/orm-toolchain@^8.0.1 @types/pg@^8.20.0 temporal-polyfill@^1.0.8
+✔ pnpm add '@prisma/orm-family-sql@^8.0.1' '@prisma/orm-framework@^8.0.1' '@prisma/orm-target-postgres@^8.0.1' '@prisma/orm-toolchain@^8.0.1' '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ▸ pnpm add -D prisma@latest @types/node
 ✔ pnpm add -D prisma@latest @types/node
 ▸ Emit the contract
@@ -111,8 +111,6 @@ Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.25,
 ```
 
 The last line is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this package yet. Run `pnpm prisma init` once inside `packages/database` to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
-
-On pnpm 12.0 to 12.4.0, `orm init` writes all the files and then fails at `Emit the contract` with `CLI.INIT_EMIT_FAILED`. If you hit it, apply the `pnpm dedupe` fix from [Common gotchas](#common-gotchas) and continue.
 
 Besides `@prisma/orm-postgres`, `orm init` lists the platform packages it is built from, such as `@prisma/orm-framework`, in `packages/database/package.json`; [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why. It emits the contract itself, so `src/prisma/contract.json` and `src/prisma/contract.d.ts` exist as soon as it finishes. After every schema edit, re-emit with the package's own CLI:
 
@@ -417,7 +415,6 @@ Open the URL Studio prints. The `User` and `Post` tables appear under **Tables**
 
 :::
 
-- If `orm init` ends with `CLI.INIT_EMIT_FAILED`, or `pnpm prisma contract emit` reports `CLI.CONFIG_UNREADABLE`, and the message says `Cannot find module '@prisma/cli-engine'` or `No "exports" main defined`, the `@prisma/cli-engine` link in `packages/database/node_modules` points at a directory that does not exist. This is a defect in pnpm 12.0 to 12.4.0, and pnpm 12.4.1 or later fixes it. In a project that already hit it, run `pnpm dedupe` to rebuild the link, then `pnpm prisma contract emit`. You do not need to run `orm init` again, because it wrote all its files before it tried to emit. `pnpm install`, `pnpm install --force`, and adding the packages again do not repair the link.
 - Every Prisma command reads `DATABASE_URL` from `packages/database/.env` through `prisma.config.ts`, and the app reads `apps/web/.env`. Keep the two files in sync, or export the variable in your shell and drop both files.
 - Do not call `db.close()` in a page or route handler. The client is a module-level singleton whose connection pool is shared across requests; close it only in scripts that exit, like `seed.ts`.
 - After you change `src/prisma/contract.prisma`, run `pnpm --filter database contract:emit` so the app sees the new types, then `pnpm db:update` to apply the change. The root `build` script emits for you before every build.

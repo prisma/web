@@ -20,7 +20,7 @@ You install Prisma ORM 8 next to Prisma ORM 6 in the same app. Prisma ORM 8 read
 
 :::info
 
-Install the `latest` version of `@prisma/orm-mongo`, which is what step 1.2 does. This guide was written as of `8.0.0-rc.25`, and MongoDB support in Prisma ORM 8 still changes between release candidates, so a newer version may behave differently from what this guide shows. To see which version you have, run `npm ls @prisma/orm-mongo`.
+Step 1.2 installs release 8.0 of the MongoDB packages. MongoDB is [Early Access](/orm/versioning-and-support#maturity-levels), so a later release may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
 
 :::
 
@@ -165,11 +165,11 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" mongodb temporal-polyfill dotenv
+npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" mongodb@7 temporal-polyfill dotenv
 npm install --save-dev prisma@latest
 ```
 
-`@prisma/orm-mongo` is the MongoDB runtime your code imports, and `mongodb` is the driver it uses. The next four packages are the platform packages `@prisma/orm-mongo` is built from. Your code never imports them, but `package.json` lists them so that your app has exactly one copy of each, under every package manager. The MongoDB packages are in early access, with `-ea` in their versions, so every Prisma ORM line gets a tilde, which keeps them all on release 8.0 until you move them together. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains both. `temporal-polyfill` is a peer dependency of `@prisma/orm-mongo` as well. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
+`@prisma/orm-mongo` is the MongoDB runtime your code imports, and `mongodb` is the driver it uses. The next four packages are the platform packages `@prisma/orm-mongo` is built from. Your code never imports them, but `@prisma/orm-mongo` expects your app to install them, and Yarn installs no peer dependencies for you. The MongoDB packages are in early access, with `-ea` in their versions, so every Prisma ORM line gets a tilde, which keeps them all on release 8.0 until you change them to the next release by hand. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why the platform packages are listed and how to move the lines to a new release. `temporal-polyfill` is a peer dependency of `@prisma/orm-mongo` as well. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
 
 ```npm
 npm run prisma6 -- db push

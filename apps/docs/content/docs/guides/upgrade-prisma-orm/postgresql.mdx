@@ -59,15 +59,15 @@ Remove the Prisma ORM 6 or 7 CLI and install the Prisma 8 CLI and its PostgreSQL
 
 ```npm
 npm uninstall prisma
-npm install --save-dev prisma @types/pg
-npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg temporal-polyfill dotenv
+npm install --save-dev prisma
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill dotenv
 ```
 
 What each package is for:
 
 - `prisma` is the Prisma 8 CLI. It has its own version numbers, so it will not match the `@prisma/orm-*` lines.
 - `@prisma/orm-postgres` is the PostgreSQL runtime your code imports.
-- `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the packages `@prisma/orm-postgres` is built from, called the platform packages. Your code never imports them, but `package.json` lists them so that your app has exactly one copy of each under every package manager. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
+- `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the packages `@prisma/orm-postgres` is built from, called the platform packages. Your code never imports them, but `@prisma/orm-postgres` expects your app to install them. Yarn installs no peer dependencies for you, so without these lines the app does not load under Yarn. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
 - `pg` 8.22 or newer is the PostgreSQL driver, which `@prisma/orm-postgres` does not include, and `@types/pg` 8.20 or newer gives TypeScript its types.
 - `temporal-polyfill` adds the `Temporal` date and time API to Node.js versions that lack it. Like `pg`, it is a peer dependency of `@prisma/orm-postgres`, a package the library expects your app to install.
 - `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.
@@ -76,7 +76,7 @@ Leave `@prisma/client`, a driver adapter such as `@prisma/adapter-pg`, and the g
 
 :::note[Your old client after a fresh install]
 
-From here on, `prisma` is the Prisma 8 CLI and nothing regenerates your old client, so this guide rewrites every query in one pass. To move a Prisma ORM 7 app gradually instead, keep its CLI as `prisma7` with `@prisma/prisma7` and follow the [route-by-route guide](/guides/upgrade-prisma-orm/postgresql-incremental). Prisma ORM 6 has no equivalent.
+From here on, `prisma` is the Prisma 8 CLI and nothing regenerates your old client, so this guide rewrites every query in one pass. To move a Prisma ORM 7 app gradually instead, keep its CLI under the command `prisma7` by installing `@prisma/prisma7`, as step 1.2 of the route-by-route guide shows, and follow the [route-by-route guide](/guides/upgrade-prisma-orm/postgresql-incremental). Prisma ORM 6 has no equivalent.
 
 The client you already generated keeps working on your machine while you rewrite queries in step 5. A fresh install, such as a CI run or a new clone, has none, and a Prisma ORM 6 app then fails with `@prisma/client did not initialize yet`. Rewrite every query before you push this work to a branch that CI builds.
 
