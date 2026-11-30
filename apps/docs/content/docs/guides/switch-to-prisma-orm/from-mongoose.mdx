@@ -24,7 +24,6 @@ Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains
 - A Mongoose project you want to migrate (this guide uses TypeScript and Express)
 - [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
 - MongoDB 8.0 or newer. Prisma ORM also works on a standalone server, but [transactions](#common-gotchas) need a replica set. MongoDB Atlas is one already; locally, start `mongod` with `--replSet rs0` and run `rs.initiate()` once
-- If you install with Yarn, or with npm and `legacy-peer-deps`, which do not install peer dependencies for you: add `temporal-polyfill` to your dependencies before step 1.3, because `@prisma/orm-mongo` needs it and `orm init` loads it when it emits the starter contract. If `orm init` already stopped there, install it and run `npx prisma contract emit`
 - Basic familiarity with Mongoose
 
 ## 1. Prepare for migration
@@ -129,8 +128,8 @@ Choose `PSL` when asked for the contract authoring style and keep the default sc
 
 ```text no-copy
 ✔ npm add @prisma/orm-mongo dotenv mongodb
+✔ npm add @prisma/orm-mongo@~8.0.1-ea.0 @prisma/orm-family-mongo@~8.0.1-ea.0 @prisma/orm-framework@~8.0.1 @prisma/orm-target-mongo@~8.0.1-ea.0 @prisma/orm-toolchain@~8.0.1 temporal-polyfill@^1.0.8
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.10.4
 ✔ Emit the contract
 │  target:     mongodb
 │  authoring:  psl
@@ -146,11 +145,15 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-mongo
+├─ @prisma/orm-mongo@~8.0.1-ea.0
+├─ @prisma/orm-family-mongo@~8.0.1-ea.0
+├─ @prisma/orm-framework@~8.0.1
+├─ @prisma/orm-target-mongo@~8.0.1-ea.0
+├─ @prisma/orm-toolchain@~8.0.1
 ├─ dotenv
 ├─ mongodb
-├─ prisma@latest (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+├─ temporal-polyfill@^1.0.8
+└─ prisma@latest (dev)
 ✔ Done. Open prisma-8.md to get started.
 ```
 

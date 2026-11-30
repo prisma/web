@@ -8,19 +8,109 @@ metaDescription: 'PostgreSQL is a release candidate, MongoDB is in early access,
 
 Prisma ORM 8 ships one library per database, and installing the one that matches yours brings the config, the client, contract authoring, and migrations with it. Today there are two you can build on, an experimental third, and early previews of a fourth and a fifth.
 
-| Database | Status | Library | Install |
-| --- | --- | --- | --- |
-| PostgreSQL, including Prisma Postgres | Release candidate | `@prisma/orm-postgres` | `npm install @prisma/orm-postgres pg` |
-| MongoDB | Early access | `@prisma/orm-mongo` | `npm install @prisma/orm-mongo` |
-| MySQL | Early preview, migrations, reads and writes | `@prisma/orm-mysql` | `npm install @prisma/orm-mysql` |
-| MariaDB | Early preview, migrations, reads and writes | `@prisma/orm-mariadb` | `npm install @prisma/orm-mariadb` |
-| SQLite | Experimental | `@prisma/orm-sqlite` | `npm install @prisma/orm-sqlite` |
-| Microsoft SQL Server | Coming soon | | |
-| CockroachDB | Coming soon | | |
+| Database | Status | Library |
+| --- | --- | --- |
+| PostgreSQL, including Prisma Postgres | Release candidate | `@prisma/orm-postgres` |
+| MongoDB | Early access | `@prisma/orm-mongo` |
+| MySQL | Early preview, migrations, reads and writes | `@prisma/orm-mysql` |
+| MariaDB | Early preview, migrations, reads and writes | `@prisma/orm-mariadb` |
+| SQLite | Experimental | `@prisma/orm-sqlite` |
+| Microsoft SQL Server | Coming soon | |
+| CockroachDB | Coming soon | |
 
-`@prisma/orm-postgres` takes the `pg` driver as a peer dependency, so your app declares `pg` itself, and `@types/pg` as a dev dependency for TypeScript. Before `8.0.0-rc.25`, the library installed its own copy.
+`npm create prisma@latest -- my-app` asks which database you use and installs the right library for you. See [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql) or [Create a new app with MongoDB](/prisma-orm/quickstart/mongodb). To install the library by hand, read [What your package.json lists](#what-your-packagejson-lists).
 
-`npm create prisma@latest -- my-app` asks which database you use and installs the right library for you. See [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql) or [Create a new app with MongoDB](/prisma-orm/quickstart/mongodb).
+## What your package.json lists
+
+Your code imports Prisma ORM from one library, the one for your database, such as `@prisma/orm-postgres`. That library is built from other packages, called the platform packages:
+
+- `@prisma/orm-framework`, the core that every database shares.
+- `@prisma/orm-toolchain`, which runs the `prisma orm` commands and reads your config file.
+- A family package for a group of databases: `@prisma/orm-family-sql` for the SQL databases, or `@prisma/orm-family-mongo` for MongoDB.
+- A target package for the database itself, such as `@prisma/orm-target-postgres`.
+
+Your `package.json` lists the library and each of its platform packages, even though your code never imports a platform package. The reason is that the library names them as peer dependencies. A peer dependency is a package that a library needs but does not install for itself: the library uses the copy that your app installs. Because your app lists each platform package once, it has exactly one copy of each, and every extension you add uses that same copy. Two copies do not work together: one copy rejects objects that the other created, and the error does not mention the second copy.
+
+Yarn installs no peer dependencies for you, so an app that lists only `@prisma/orm-postgres` cannot load under Yarn. npm, pnpm and Bun install a missing peer dependency themselves, but they may choose a version that does not match your library, so list the platform packages whichever package manager you use. The library's other peer dependencies go in `package.json` too: the database driver, such as `pg`, and `temporal-polyfill`, which Prisma ORM uses for date and time values.
+
+### Let orm init write the lines
+
+`npx prisma orm init` installs the library, its platform packages and its other peer dependencies, and writes their lines in `package.json`. You do not need to work them out. [orm init](/cli/orm-init) describes what else it sets up.
+
+### Install by hand
+
+Run the commands for your database. Each one installs the library, its platform packages, `temporal-polyfill` and, where there is one, the database driver, and installs the `prisma` command-line tool as a dev dependency.
+
+PostgreSQL:
+
+```npm
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg temporal-polyfill
+npm install --save-dev prisma @types/pg
+```
+
+The PostgreSQL packages have plain versions, such as `8.0.1`, so your package manager writes each Prisma ORM line with a caret, such as `"^8.0.1"`. When a new release comes out, your package manager's update command moves every line to it together:
+
+```json title="package.json"
+"dependencies": {
+  "@prisma/orm-postgres": "^8.0.1",
+  "@prisma/orm-framework": "^8.0.1",
+  "@prisma/orm-family-sql": "^8.0.1",
+  "@prisma/orm-target-postgres": "^8.0.1",
+  "@prisma/orm-toolchain": "^8.0.1",
+  "pg": "^8.22.0",
+  "temporal-polyfill": "^1.0.8"
+}
+```
+
+The packages of the other databases are in early access, and their versions carry `-ea`, such as `8.0.1-ea.0`. The commands below give every Prisma ORM line a tilde, such as `~8.0.1`, which accepts later `8.0.x` fixes and nothing from release 8.1. A caret never moves an `-ea` version to a new release, so with carets an update would move the platform packages to 8.1 and leave the library on 8.0, a mix nobody has tested. With a tilde on every line, they all stay on 8.0 together. To move to a new release, change every Prisma ORM line to it and run your package manager's install command.
+
+:::note[pnpm]
+
+With pnpm, the `-ea` lines are saved as exact versions, such as `"8.0.1-ea.0"`, even though the command asks for a tilde. Those lines pick up no fixes, so edit them by hand when you update.
+
+:::
+
+MongoDB:
+
+```npm
+npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" mongodb temporal-polyfill
+npm install --save-dev prisma
+```
+
+MySQL:
+
+```npm
+npm install "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install --save-dev prisma
+```
+
+MariaDB. Its library is built on the MySQL library, so a MariaDB app lists both libraries and both target packages:
+
+```npm
+npm install "@prisma/orm-mariadb@~8.0.1-ea.0" "@prisma/orm-target-mariadb@~8.0.1-ea.0" "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install --save-dev prisma
+```
+
+SQLite:
+
+```npm
+npm install "@prisma/orm-sqlite@~8.0.1-ea.0" "@prisma/orm-target-sqlite@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install --save-dev prisma
+```
+
+### Extensions
+
+An extension, such as `@prisma/orm-extension-pgvector`, also names platform packages as peer dependencies, but they are platform packages your app already lists, so you install an extension on its own, for example `npm install @prisma/orm-extension-pgvector`, and import it beside your library.
+
+### The prisma command-line tool
+
+The `prisma` command-line tool brings together several tools, and Prisma ORM is one of them. It is released on its own schedule, so its version in `package.json` differs from your Prisma ORM lines. Install it at `latest`, and update it again when you move your app to a new Prisma ORM release.
+
+### In a monorepo
+
+npm workspaces and Bun's hoisted linker put one shared copy of each package at the root of the repository. If two apps in a monorepo are on different Prisma ORM releases, one of them gets a second copy of a platform package in its own folder, and neither tool warns you. Keep every app on one Prisma ORM release, or use pnpm, Yarn, or Bun's isolated linker, which give each app its own copies.
+
+To see which package brought each copy of the framework, run `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` or `bun why @prisma/orm-framework`.
 
 ## What the labels mean
 
@@ -28,7 +118,7 @@ Prisma ORM 8 ships one library per database, and installing the one that matches
 
 **Early access.** The library works and you can build with it, but some of what the PostgreSQL library does is not there yet. The table below and the reference pages say what works on MongoDB, and [what is not available yet](/orm/coming-from-prisma-orm-7#not-available-yet) lists the gaps. Report what you hit on [GitHub](https://github.com/prisma/orm/issues).
 
-**Experimental.** SQLite is published as an experimental package, [`@prisma/orm-sqlite`](https://www.prisma.io/extensions/sqlite), without a quickstart yet. `db.transaction(...)` works the same way as on PostgreSQL. The date and time types `DateTime`, `Date`, `Time` and `Duration` work as on PostgreSQL, with `as:` choosing what your code reads, such as `DateTime(as: string)` or `Date(as: temporal)`, and SQLite stores every one of them as text. A duration is stored as written, so a filter on `PT60M` does not match a row written as `PT1H`, and a `Duration` field cannot be ordered. Write durations in one form if you filter on them. A field read `as: temporal` needs a global `Temporal` in your app, such as `import 'temporal-polyfill/full/global'`, or reading it fails with [`RUNTIME.TEMPORAL_UNAVAILABLE`](/orm/reference/error-reference#RUNTIME.TEMPORAL_UNAVAILABLE). `db verify` reads a column default of `date('now')` as the current date, so it matches only a field written `Date @default(now())`. `@prisma/orm-sqlite` declares `temporal-polyfill` as a peer dependency, which npm, pnpm and bun install for you. With Yarn, or with pnpm when its `autoInstallPeers` setting is `false`, add `temporal-polyfill` to your dependencies, or the `prisma` commands fail because they cannot find it.
+**Experimental.** SQLite is published as an experimental package, [`@prisma/orm-sqlite`](https://www.prisma.io/extensions/sqlite), without a quickstart yet. `db.transaction(...)` works the same way as on PostgreSQL. The date and time types `DateTime`, `Date`, `Time` and `Duration` work as on PostgreSQL, with `as:` choosing what your code reads, such as `DateTime(as: string)` or `Date(as: temporal)`, and SQLite stores every one of them as text. A duration is stored as written, so a filter on `PT60M` does not match a row written as `PT1H`, and a `Duration` field cannot be ordered. Write durations in one form if you filter on them. A field read `as: temporal` needs a global `Temporal` in your app, such as `import 'temporal-polyfill/full/global'`, or reading it fails with [`RUNTIME.TEMPORAL_UNAVAILABLE`](/orm/reference/error-reference#RUNTIME.TEMPORAL_UNAVAILABLE). `db verify` reads a column default of `date('now')` as the current date, so it matches only a field written `Date @default(now())`. `@prisma/orm-sqlite` declares `temporal-polyfill` as a peer dependency, so list it in your dependencies, as the [SQLite install command](#install-by-hand) does.
 
 **Early preview.** MySQL is published as `@prisma/orm-mysql` so you can try it. Against a MySQL 8.4 server with its default settings, a URL such as `mysql://root:password@localhost:3306/app` fails with a message that MySQL sign-in needs the server's public key. The `prisma` commands report it as `DRIVER.CONNECTION_FAILED`, and your app's first query as `CONTRACT.MARKER_READ_FAILED`. Add `allowPublicKeyRetrieval=true` to the URL, as in `mysql://root:password@localhost:3306/app?allowPublicKeyRetrieval=true`. The server remembers a successful sign-in until it restarts, so a URL without the setting can work for a while and then fail again. Fetching the key this way sends it without TLS, so a machine between your app and the server could read the password; keep it to a server on your own machine or network.
 

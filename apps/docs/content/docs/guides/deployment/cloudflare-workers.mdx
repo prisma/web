@@ -69,13 +69,13 @@ Prisma ORM has no Prisma Client to generate, no driver adapter package, and no q
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-With `--yes`, the command asks no questions and uses the default for anything the flags do not set, such as the schema path `src/prisma/contract.prisma`. It installs the packages and emits the contract. `@prisma/cli-engine` is the library the `prisma` commands are built on, not a query engine:
+With `--yes`, the command asks no questions and uses the default for anything the flags do not set, such as the schema path `src/prisma/contract.prisma`. It installs `@prisma/orm-postgres` with the platform packages it is built from and its other peer dependencies, and emits the contract. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why `package.json` lists the platform packages:
 
 ```text no-copy
 Updated tsconfig.json with required compiler options.
 ✔ npm add @prisma/orm-postgres dotenv pg
+✔ npm add @prisma/orm-family-sql@^8.0.1 @prisma/orm-framework@^8.0.1 @prisma/orm-target-postgres@^8.0.1 @prisma/orm-toolchain@^8.0.1 @types/pg@^8.20.0 temporal-polyfill@^1.0.8
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.10.4
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -92,11 +92,16 @@ written
 ├─ package.json
 └─ README.md
 installed
-├─ @prisma/orm-postgres
+├─ @prisma/orm-postgres@^8.0.1
+├─ @prisma/orm-family-sql@^8.0.1
+├─ @prisma/orm-framework@^8.0.1
+├─ @prisma/orm-target-postgres@^8.0.1
+├─ @prisma/orm-toolchain@^8.0.1
 ├─ dotenv
+├─ @types/pg@^8.20.0
 ├─ pg
-├─ prisma@latest (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+├─ temporal-polyfill@^1.0.8
+└─ prisma@latest (dev)
 ✔ Done. Open prisma-8.md to get started.
 → Set DATABASE_URL in your environment (export it or add it to .env)
 → Edit your schema at src/prisma/contract.prisma, then emit again

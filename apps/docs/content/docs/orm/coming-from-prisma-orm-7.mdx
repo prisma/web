@@ -24,13 +24,14 @@ npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
 
 It does not change `prisma/` or the database. [`orm init` on a Prisma ORM 7 project](/cli/orm-init#on-a-prisma-orm-7-project) lists what it changes. Then continue with [step 2.5 of the guide](/guides/upgrade-prisma-orm/postgresql-incremental#25-set-up-tsconfigjson-for-the-prisma-orm-8-client), which checks `tsconfig.json`, and [phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route), moving routes one at a time to the client in `src/prisma/db.ts`. Prisma ORM 7 keeps owning your migrations until the guide's [phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership), where Prisma ORM 8 takes them over and goes on reading the same `schema.prisma`. If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
 
-To set up Prisma ORM 8 in a new project, install `prisma` and `@prisma/orm-postgres` with the `pg` driver it takes as a peer dependency, then run `orm init`:
+To set up Prisma ORM 8 in a new project, install `prisma`, then run `orm init`:
 
 ```npm title="Terminal"
-npm install --save-dev prisma @types/pg
-npm install @prisma/orm-postgres pg
+npm install --save-dev prisma
 npx prisma orm init --write-env
 ```
+
+`orm init` installs `@prisma/orm-postgres`, the platform packages it is built from, the `pg` driver and its other peer dependencies, and writes their lines in `package.json`. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says what each line is for.
 
 Without a terminal, `orm init` cannot prompt and stops with `CLI.INIT_MISSING_FLAGS`, so pass `--yes`, `--target` and `--authoring`, as in `npx prisma orm init --yes --target postgres --authoring psl --write-env`.
 
