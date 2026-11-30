@@ -1,3 +1,5 @@
+import { DocsHomeLink } from "@/components/layout/docs-home-link";
+import { NavBreadcrumb } from "@/components/layout/nav-breadcrumb";
 import type { LinkItemType } from "@/components/layout/link-item";
 import type { BaseLayoutProps } from "@/components/layout/shared";
 import Image from "next/image";
@@ -60,8 +62,7 @@ export const authLinks: LinkItemType[] = [
   // Below `lg` the desktop bar has no room for a second pill: it would squeeze
   // the section crumb ("Query Insights", "Local Development") into an ellipsis.
   // There the bar keeps Log in only; the mobile drawer lists both buttons. From
-  // `lg` up the longest crumbs still clip: below 1054px with the bar docked and
-  // below 1094px once it floats on scroll, because floating makes it 40px narrower.
+  // `lg` up the longest crumbs still clip below 1054px.
   {
     type: "button",
     text: "Sign up",
@@ -112,11 +113,7 @@ export function baseOptions(): BaseLayoutProps {
           </span>
           {/* The visible wordmark stays "docs"; the hidden text makes the
               anchor specific rather than one more generic "docs" link. */}
-          <Link
-            href="/"
-            aria-label="Prisma documentation home"
-            className="group relative inline-block pl-3 -ml-3!"
-          >
+          <DocsHomeLink aria-label="Prisma documentation home">
             {/* The shared sub-brand lockup (handbook, eclipse): monospace, in the
                 wordmark's own black / white at medium weight so the two read
                 as one mark rather than a grey label beside it. */}
@@ -124,7 +121,9 @@ export function baseOptions(): BaseLayoutProps {
               docs
             </span>
             <span className="sr-only">Prisma documentation home</span>
-          </Link>
+          </DocsHomeLink>
+          {/* The section the reader is in: `Prisma / docs / ORM`. */}
+          <NavBreadcrumb />
         </>
       ),
       transparentMode: "none",

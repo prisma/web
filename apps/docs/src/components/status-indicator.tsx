@@ -93,13 +93,16 @@ export function StatusIndicator() {
       href="https://www.prisma-status.com"
       target="_blank"
       rel="noopener noreferrer"
-      className="hidden lg:flex items-center gap-2 text-xs text-fd-muted-foreground hover:text-fd-foreground transition-colors"
+      // Lined up with the sidebar rows above: the dot sits in a 14px slot
+      // where their icons sit (1px border + 10px padding in), the text where
+      // their labels start.
+      className="hidden lg:flex min-w-0 items-center gap-2.5 ps-[11px] whitespace-nowrap text-xs text-fd-muted-foreground hover:text-fd-foreground transition-colors"
     >
-      <span className="relative flex h-2 w-2 shrink-0">
+      <span className="relative flex size-3.5 shrink-0 items-center justify-center">
         {!isOperational && (
           <span
             className={cn(
-              "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
+              "absolute inline-flex size-2 animate-ping rounded-full opacity-75",
               dotColors[status.indicator],
             )}
           />
@@ -108,7 +111,7 @@ export function StatusIndicator() {
           className={cn("relative inline-flex h-2 w-2 rounded-full", dotColors[status.indicator])}
         />
       </span>
-      {status.description}
+      <span className="truncate">{status.description}</span>
     </a>
   );
 }

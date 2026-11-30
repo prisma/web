@@ -20,7 +20,18 @@ function ChatLoading() {
     </div>
   ) : null;
 }
-const AIChatContent = dynamic(() => import("./ai-chat-content"), {
+const loadAIChat = () => import("./ai-chat-content");
+
+/**
+ * Starts downloading the chat (Kapa SDK, Markdown and code rendering) ahead of
+ * the first open, so the panel appears at once instead of after a "Loading AI
+ * chat…" wait. Safe to call repeatedly: the module loads once.
+ */
+export function preloadAIChat() {
+  void loadAIChat();
+}
+
+const AIChatContent = dynamic(loadAIChat, {
   ssr: false,
   loading: ChatLoading,
 });
@@ -29,7 +40,7 @@ interface AIChatSidebarProps {
   exampleQuestions?: string[];
   /**
    * Render the header's "Ask AI" buttons. The docs navbar turns them off:
-   * Ask AI is reached from search ("Search or ask AI…", Tab) and ⌘I, while
+   * Ask AI is reached from the sidebar's sparkle button and ⌘I, while
    * this component still mounts the chat panel and the shortcut.
    */
   showTrigger?: boolean;
@@ -55,6 +66,26 @@ export const AIChatSidebar = ({
   useEffect(() => {
     if (isOpen) setHasOpened(true);
   }, [isOpen]);
+
+  // Fetch the chat once the page is idle, so the first open is instant. Skipped
+  // for readers on data saver or a slow connection: for them the Ask AI
+  // button's hover and focus preload (ask-ai-button.tsx) still gives a head
+  // start.
+  useEffect(() => {
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
+
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preloadAIChat, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preloadAIChat, 3000);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

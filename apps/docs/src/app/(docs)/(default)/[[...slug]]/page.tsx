@@ -1,3 +1,4 @@
+import { DatabaseCrumb } from "@/components/database-switcher";
 import { pageContent } from "@prisma-docs/ui/lib/page-content";
 import { getPageImage, source } from "@/lib/source";
 import { getPageTitleText } from "@/lib/page-title";
@@ -71,6 +72,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           enabled: page.slugs.length > 0,
           includeRoot: true,
           includeSeparator: true,
+          // On pages whose examples come in several databases, the path ends
+          // with the database they show: ORM › Data modeling › PostgreSQL.
+          trailing: <DatabaseCrumb />,
         }}
         tableOfContent={{
           style: "normal",

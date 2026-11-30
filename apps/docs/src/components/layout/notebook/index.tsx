@@ -8,19 +8,19 @@ import {
   SidebarTrigger,
   SidebarViewport,
 } from "./sidebar";
-import { TreeContextProvider } from "@fumadocs/base-ui/contexts/tree";
+import { OwnedTreeProvider } from "../owned-tree-provider";
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { buttonVariants } from "../../ui/button";
 import { Languages, Sidebar as SidebarIcon, X } from "lucide-react";
 import { LanguageToggle } from "../language-toggle";
-import { ThemeCycleToggle, ThemeToggle } from "../theme-toggle";
+import { ThemeCycleToggle } from "../theme-toggle";
 import type * as PageTree from "fumadocs-core/page-tree";
 import {
   LayoutBody,
   LayoutContextProvider,
   LayoutHeader,
   NavbarLinkItem,
-  NavbarMorphContainer,
+  NavbarContainer,
   SidebarEnabledFromPageProvider,
   SidebarEnabledGate,
 } from "./client";
@@ -28,8 +28,9 @@ import { LargeSearchToggle, SearchToggle } from "../search-toggle";
 import { isLinkItemVisibleOn } from "../link-item-visibility";
 import { LinkItem, type ButtonItemType, type LinkItemType } from "../link-item";
 import type { SidebarPageTreeComponents } from "../sidebar/page-tree";
-import { SidebarNav, SidebarNavHeader, SidebarViewProvider } from "./sidebar-nav";
+import { SidebarNav } from "./sidebar-nav";
 import { AIChatSidebar } from "@/components/ai-chat-sidebar";
+import { AskAIButton } from "@/components/ask-ai-button";
 
 /**
  * The eclipse `ink` button, spelled out in classes because the navbar's links go
@@ -47,6 +48,10 @@ const inkPill =
 // `quiet-hover` (global.css) supplies the colour and hover tint; the ghost
 // variant's cyan accent hover is cleared so the two don't stack.
 const navIconPill = "quiet-hover rounded-full hover:bg-transparent";
+// The sidebar footer's controls: 24px targets (the minimum) with the rows'
+// 14px icons, so they sit level with the status text instead of outweighing
+// it, and leave it room for one line.
+const footerIcon = "size-6 [&_svg]:size-3.5";
 
 export interface DocsLayoutProps extends BaseLayoutProps {
   tree: PageTree.Root;
@@ -88,6 +93,7 @@ export function DocsLayout(props: DocsLayoutProps) {
     sidebar: { defaultOpenLevel, prefetch, enabled: sidebarEnabled = true, ...sidebarProps } = {},
     i18n = false,
     themeSwitch = {},
+    searchToggle = {},
     tree,
   } = props;
 
@@ -111,8 +117,7 @@ export function DocsLayout(props: DocsLayoutProps) {
         : ({ className, ...props }: ComponentProps<"div">) => (
             <div
               className={cn(
-                "hidden flex-row text-fd-muted-foreground items-center border-t p-4 pt-2",
-                iconLinks.length > 0 && "max-lg:flex",
+                "flex flex-row items-center justify-end text-fd-muted-foreground px-3 pb-4 pt-2",
                 className,
               )}
               {...props}
@@ -121,40 +126,57 @@ export function DocsLayout(props: DocsLayoutProps) {
               {footer}
             </div>
           );
-    // The back button + version switcher live OUTSIDE the scroll viewport so
-    // they stay visible however far the page tree is scrolled.
-    const viewport = (
+    // GitHub, Discord and the theme toggle sit at the foot of the sidebar,
+    // beside the system status, rather than in the header.
+    const footerControls = (
       <>
-        <SidebarNavHeader banner={bannerNode} />
-        <SidebarViewport>
-          <SidebarNav components={components} />
-        </SidebarViewport>
+        {[...iconLinks].reverse().map((item, i) => (
+          <LinkItem
+            key={i}
+            item={item}
+            className={cn(
+              buttonVariants({ size: "icon-sm", variant: "ghost" }),
+              navIconPill,
+              footerIcon,
+            )}
+            aria-label={item.label}
+          >
+            {item.icon}
+          </LinkItem>
+        ))}
+        {i18n && (
+          <LanguageToggle>
+            <Languages className="size-4.5 text-fd-muted-foreground" />
+          </LanguageToggle>
+        )}
+        {themeSwitch.enabled !== false && <ThemeCycleToggle className={footerIcon} />}
       </>
+    );
+    // Every section in one list; the current one opens in place with its
+    // version switcher (`banner`) and page tree.
+    const viewport = (
+      <SidebarViewport>
+        <SidebarNav components={components} banner={bannerNode} />
+      </SidebarViewport>
     );
 
     return (
       <>
         <SidebarContent {...rest}>
-          {viewport}
-          <Footer>
-            {iconLinks.map((item, i) => (
-              <LinkItem
-                key={i}
-                item={item}
-                className={cn(
-                  buttonVariants({
-                    size: "icon-sm",
-                    variant: "ghost",
-                  }),
-                  navIconPill,
-                  "lg:hidden",
+          {/* Search leads the sidebar, with Ask AI as its own square button
+              beside it (on phones both are icons in the header). */}
+          {searchToggle.enabled !== false && (
+            <div className="flex items-center gap-2 px-3 pt-4 pb-1">
+              <div className="min-w-0 flex-1">
+                {searchToggle.components?.lg ?? (
+                  <LargeSearchToggle hideIfDisabled field={{ placeholder: "Search…" }} />
                 )}
-                aria-label={item.label}
-              >
-                {item.icon}
-              </LinkItem>
-            ))}
-          </Footer>
+              </div>
+              <AskAIButton />
+            </div>
+          )}
+          {viewport}
+          <Footer>{footerControls}</Footer>
         </SidebarContent>
         <SidebarDrawer {...rest}>
           <div className="flex flex-row p-4 pb-2">
@@ -193,71 +215,26 @@ export function DocsLayout(props: DocsLayoutProps) {
             </div>
           )}
           {viewport}
-          <Footer
-            className={cn(
-              "hidden flex-row items-center justify-end",
-              (i18n || themeSwitch.enabled !== false) && "flex",
-              iconLinks.length > 0 && "max-lg:flex",
-            )}
-          >
-            {iconLinks.map((item, i) => (
-              <LinkItem
-                key={i}
-                item={item}
-                className={cn(
-                  buttonVariants({
-                    size: "icon-sm",
-                    variant: "ghost",
-                  }),
-                  navIconPill,
-                  "lg:hidden",
-                  i === iconLinks.length - 1 && "me-auto",
-                )}
-                aria-label={item.label}
-              >
-                {item.icon}
-              </LinkItem>
-            ))}
-            {i18n && (
-              <LanguageToggle>
-                <Languages className="size-4.5 text-fd-muted-foreground" />
-              </LanguageToggle>
-            )}
-          </Footer>
-          {/* The theme toggle gets its own row instead of riding in Footer's
-              children: when the layout supplies a custom `footer` (docs does —
-              banner carousel + status), that component renders its own content
-              and drops the children, which silently removed the only mobile
-              theme control. */}
-          {themeSwitch.enabled !== false && (
-            <div className="flex items-center justify-between border-t border-stroke-neutral px-4 py-3">
-              <span className="text-sm text-fd-muted-foreground">Theme</span>
-              {themeSwitch.component ?? (
-                <ThemeToggle mode={themeSwitch.mode ?? "light-dark-system"} />
-              )}
-            </div>
-          )}
+          <Footer className="border-t border-stroke-neutral pt-3">{footerControls}</Footer>
         </SidebarDrawer>
       </>
     );
   }
 
   return (
-    <TreeContextProvider tree={tree}>
+    <OwnedTreeProvider tree={tree as PageTree.Root}>
       <LayoutContextProvider navTransparentMode={nav.transparentMode}>
-        <SidebarViewProvider>
-          <Sidebar defaultOpenLevel={defaultOpenLevel} prefetch={prefetch}>
-            <SidebarEnabledFromPageProvider layoutEnabled={sidebarEnabled}>
-              <LayoutBody {...props.containerProps}>
-                <SidebarEnabledGate>{sidebarEnabled ? sidebar() : null}</SidebarEnabledGate>
-                <DocsNavbar {...props} links={links} />
-                {props.children}
-              </LayoutBody>
-            </SidebarEnabledFromPageProvider>
-          </Sidebar>
-        </SidebarViewProvider>
+        <Sidebar defaultOpenLevel={defaultOpenLevel} prefetch={prefetch}>
+          <SidebarEnabledFromPageProvider layoutEnabled={sidebarEnabled}>
+            <LayoutBody {...props.containerProps}>
+              <SidebarEnabledGate>{sidebarEnabled ? sidebar() : null}</SidebarEnabledGate>
+              <DocsNavbar {...props} links={links} />
+              {props.children}
+            </LayoutBody>
+          </SidebarEnabledFromPageProvider>
+        </Sidebar>
       </LayoutContextProvider>
-    </TreeContextProvider>
+    </OwnedTreeProvider>
   );
 }
 
@@ -265,7 +242,6 @@ function DocsNavbar({
   links,
   sidebar: { collapsible: sidebarCollapsible = true } = {},
   searchToggle = {},
-  themeSwitch = {},
   nav = {},
   i18n,
 }: DocsLayoutProps & {
@@ -274,12 +250,6 @@ function DocsNavbar({
   const customLinks = links.filter(
     (item) => item.type === "custom" && isLinkItemVisibleOn(item, "nav"),
   );
-  const iconLinks = links
-    .filter(
-      (item): item is Extract<LinkItemType, { type: "icon" }> =>
-        item.type === "icon" && isLinkItemVisibleOn(item, "nav"),
-    )
-    .reverse();
   const navButtons = links.filter(
     (item): item is ButtonItemType => item.type === "button" && isLinkItemVisibleOn(item, "nav"),
   );
@@ -291,27 +261,22 @@ function DocsNavbar({
         // z-30 keeps the strip above the sidebar placeholder (z-20): the two
         // briefly overlap when dismissing the banner re-anchors the sticky
         // offsets, and the sidebar rows must slide under the strip, not over
-        // the logo. `top` stays out of the transition for the same reason —
-        // the sidebar's offset snaps, so the strip's must snap with it.
-        "sticky [grid-area:header] flex flex-col top-(--fd-docs-row-1) z-30 border-b transition-[background-color,border-color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        // Docked: the strip itself is the bar — translucent paper-white with a
-        // hairline bottom edge, content blurring underneath it.
-        "data-[floating=false]:border-stroke-neutral data-[floating=false]:backdrop-blur-sm data-[floating=false]:data-[transparent=false]:bg-fd-background/80",
-        // Floating: the strip gets out of the way (visually and for the pointer)
-        // and the container inside becomes the glass panel.
-        "data-[floating=true]:border-transparent data-[floating=true]:bg-transparent data-[floating=true]:backdrop-blur-none data-[floating=true]:pointer-events-none",
+        // the logo. Solid at every scroll position: no translucency, blur or
+        // morph. From md it shares the sidebar's ground and needs no edge,
+        // because the page card below draws one; on phones it is the card
+        // colour with a hairline.
+        "sticky [grid-area:header] flex flex-col top-(--fd-docs-row-1) z-30 border-b border-stroke-neutral bg-(--shell-card) md:border-transparent md:bg-(--shell-ground)",
         // `--fd-header-height` stays authoritative — it feeds --fd-docs-row-2/3,
         // i.e. the sidebar and TOC sticky offsets. It is the strip's real height:
-        // 8px (my-2) + 1px border + 56px body row + 1px border + 8px + 1px
-        // strip border-b = 75px.
-        "layout:[--fd-header-height:75px]",
+        // a 55px body row + the strip's 1px border-b = 56px, between the
+        // Console's 44px top bar and the old 75px strip.
+        "layout:[--fd-header-height:56px]",
       )}
     >
-      <NavbarMorphContainer>
-        <div data-header-body="" className="flex px-4 gap-4 h-14 md:px-6 items-center">
+      <NavbarContainer>
+        <div data-header-body="" className="flex px-4 gap-4 h-[55px] items-center">
           {/* `min-w-0` so the title can be squeezed rather than shoving the
-              controls past the right edge on a phone. Left and right both take
-              `flex-1` from md, which centres the search field between them. */}
+              controls past the right edge on a phone. */}
           <div className="items-center flex min-w-0 flex-1">
             {renderTitleNav(nav, {
               href: nav?.url ?? "/",
@@ -319,20 +284,10 @@ function DocsNavbar({
             })}
             {nav.children}
           </div>
-          {/* "One door": the search field is the header's one large control and
-              also the way into Ask AI ("Search or ask AI…", then Tab or the
-              "Ask AI" row in the dialog). It narrows with the content column. */}
-          {searchToggle.enabled !== false && (
-            <div className="shrink-0 max-md:hidden md:w-52 lg:w-72 xl:w-90">
-              {searchToggle.components?.lg ?? (
-                <LargeSearchToggle hideIfDisabled field={{ placeholder: "Search or ask AI…" }} />
-              )}
-            </div>
-          )}
           <div className="flex shrink-0 items-center justify-end gap-2 md:flex-1">
             {/* Mounts the chat panel and its ⌘I shortcut; its own "Ask AI"
-                buttons are off because search is the way in. The panel is
-                portalled to <body>. */}
+                buttons are off because the sidebar has one (AskAIButton). The
+                panel is portalled to <body>. */}
             <AIChatSidebar showTrigger={false} />
             <div className="flex items-center gap-1 max-md:hidden">
               {customLinks.map((item, i) => (
@@ -344,19 +299,6 @@ function DocsNavbar({
               {/*   </LanguageToggle> */}
               {/* )} */}
               <div className="flex items-center gap-1 max-md:hidden">
-                {iconLinks.map((item, i) => (
-                  <LinkItem
-                    key={i}
-                    item={item}
-                    className={cn(
-                      buttonVariants({ size: "icon-sm", variant: "ghost" }),
-                      navIconPill,
-                    )}
-                    aria-label={item.label}
-                  >
-                    {item.icon}
-                  </LinkItem>
-                ))}
                 {navButtons.map((item, i) => (
                   <LinkItem
                     key={`button-${i}`}
@@ -376,7 +318,6 @@ function DocsNavbar({
                 ))}
               </div>
 
-              {themeSwitch.enabled !== false && <ThemeCycleToggle />}
               <SidebarEnabledGate>
                 {sidebarCollapsible && (
                   <SidebarCollapseTrigger
@@ -400,6 +341,12 @@ function DocsNavbar({
                 (searchToggle.components?.sm ?? (
                   <SearchToggle hideIfDisabled className={cn("p-2", navIconPill)} />
                 ))}
+              <AskAIButton
+                className={cn(
+                  "size-auto border-0 bg-transparent p-2 text-fd-foreground",
+                  navIconPill,
+                )}
+              />
               <SidebarTrigger
                 className={cn(
                   buttonVariants({
@@ -415,7 +362,7 @@ function DocsNavbar({
             </div>
           </div>
         </div>
-      </NavbarMorphContainer>
+      </NavbarContainer>
     </LayoutHeader>
   );
 }

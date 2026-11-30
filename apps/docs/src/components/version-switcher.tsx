@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTreeContext } from "@fumadocs/base-ui/contexts/tree";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { useRef, type KeyboardEvent } from "react";
 
 import {
   getCliVersionFromPathname,
@@ -18,14 +18,6 @@ import {
   type Version,
 } from "@/lib/version";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@prisma/eclipse";
-
 export function VersionSwitcher({
   versions,
   availablePathnames,
@@ -36,15 +28,23 @@ export function VersionSwitcher({
   const pathname = usePathname() as string;
   const router = useRouter();
   const { root } = useTreeContext();
-  const isGettingStartedVersion = isGettingStartedVersionPathname(pathname);
-  const isCliVersion = isCliVersionPathname(pathname);
-  const isGuidesVersion = isGuidesVersionPathname(pathname);
+  const groupRef = useRef<HTMLDivElement>(null);
+  // A page from another section shown inside ORM (ORM's menu links the
+  // Guides upgrade guides): it keeps ORM's toggle, on Latest, so the sidebar
+  // does not change under the reader. Switching version opens that version's
+  // ORM docs.
+  const shownInOrm = root.name === "ORM" && getOrmVersionFromPathname(pathname) === null;
 
-  const detectedVersion =
-    getGettingStartedVersionFromPathname(pathname) ??
-    getCliVersionFromPathname(pathname) ??
-    getGuidesVersionFromPathname(pathname) ??
-    getOrmVersionFromPathname(pathname);
+  const isGettingStartedVersion = !shownInOrm && isGettingStartedVersionPathname(pathname);
+  const isCliVersion = !shownInOrm && isCliVersionPathname(pathname);
+  const isGuidesVersion = !shownInOrm && isGuidesVersionPathname(pathname);
+
+  const detectedVersion = shownInOrm
+    ? LATEST_VERSION
+    : (getGettingStartedVersionFromPathname(pathname) ??
+      getCliVersionFromPathname(pathname) ??
+      getGuidesVersionFromPathname(pathname) ??
+      getOrmVersionFromPathname(pathname));
   const currentVersion = detectedVersion ?? null;
   // Getting Started, Guides, and the CLI exist only for Latest (Prisma 8) and
   // v7; the ORM section lists every version, including v6.
@@ -64,64 +64,52 @@ export function VersionSwitcher({
     return null;
   }
 
-  // The ORM section lists the upgrade guides, whose paths are under /guides. The
-  // sidebar then shows the ORM tree while this switcher follows the path, so hide
-  // it rather than show a Guides switcher under an ORM header.
-  const rootIsOrm = root.name === "ORM";
-  if (rootIsOrm && getOrmVersionFromPathname(pathname) === null) {
-    return null;
-  }
-
   const handleVersionChange = (newVersion: Version) => {
     if (newVersion === currentVersion) return;
 
-    router.push(getVersionSwitchPathname(pathname, newVersion, availablePathnames));
+    router.push(
+      getVersionSwitchPathname(shownInOrm ? "/orm" : pathname, newVersion, availablePathnames),
+    );
+  };
+
+  // Arrow keys move between versions, as in any radio group; the focused
+  // version is the only one in the tab order.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = visibleVersions.indexOf(currentVersion);
+    const next = visibleVersions[(index + step + visibleVersions.length) % visibleVersions.length];
+    groupRef.current?.querySelector<HTMLButtonElement>(`[data-version="${next}"]`)?.focus();
+    handleVersionChange(next);
   };
 
   return (
-    <DropdownMenu>
-      {/* One quiet row in the sidebar's own language: the label and the
-          current version share the line, a hairline border with no fill, the
-          rows' `rounded-square` corners, and the same crisp ink-tint hover
-          (instant in, 120ms out). */}
-      <DropdownMenuTrigger
-        aria-label={`Select ${label.toLowerCase()}`}
-        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-square border border-stroke-neutral px-2 text-sm transition-colors duration-[120ms] ease-out outline-none hover:bg-fd-foreground/5 hover:duration-0 focus-visible:ring-2 focus-visible:ring-fd-foreground/60 motion-reduce:transition-none"
-      >
-        <span className="text-fd-muted-foreground">{label}</span>
-        <span className="ms-auto font-medium text-fd-foreground">
-          {getVersionLabel(currentVersion)}
-        </span>
-        <ChevronDownIcon className="size-3.5 text-fd-muted-foreground" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      {/* A compact panel that matches the trigger: the sidebar's
-          `rounded-(--radius-square)` corners (the CSS-variable form, so
-          tailwind-merge drops the eclipse `rounded-md`), a hairline border
-          and a light shadow. */}
-      <DropdownMenuContent
-        align="start"
-        className="min-w-(--radix-dropdown-menu-trigger-width) rounded-(--radius-square) border-stroke-neutral p-1 shadow-box-low"
-      >
-        <DropdownMenuRadioGroup value={currentVersion} onValueChange={handleVersionChange}>
-          {visibleVersions.map((version) => (
-            // Compact rows in muted ink with the sidebar's faint tint on
-            // hover and keyboard focus. The selected version is marked by
-            // full ink and a trailing check rather than eclipse's leading
-            // bullet (its indicator slot, the first child, is hidden) and
-            // grey fill.
-            <DropdownMenuRadioItem
-              key={version}
-              value={version}
-              className="mb-0 h-8 cursor-pointer gap-2 rounded-[calc(var(--radius-square)-4px)] py-0 pr-2 pl-2.5 text-sm text-fd-foreground/70 focus:bg-fd-foreground/5 focus:text-fd-foreground data-[state=checked]:bg-transparent data-[state=checked]:font-medium data-[state=checked]:text-fd-foreground data-[state=checked]:focus:bg-fd-foreground/5 [&>span:first-child]:hidden"
-            >
-              {getVersionLabel(version)}
-              {version === currentVersion && (
-                <CheckIcon className="ms-auto size-3.5" aria-hidden="true" />
-              )}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    // Eclipse's Toggle group (global.css, `.eclipse-toggle-group`): every
+    // version visible, one click to switch, the current one pressed.
+    <div
+      ref={groupRef}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className="eclipse-toggle-group"
+    >
+      {visibleVersions.map((version) => {
+        const checked = version === currentVersion;
+        return (
+          <button
+            key={version}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            data-version={version}
+            tabIndex={checked ? 0 : -1}
+            onClick={() => handleVersionChange(version)}
+          >
+            {getVersionLabel(version)}
+          </button>
+        );
+      })}
+    </div>
   );
 }
