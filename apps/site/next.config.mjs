@@ -232,6 +232,12 @@ const config = {
       // Search Console 404s: published docs URLs missing the /docs base path.
       // Exact mappings preserve the /orm marketing page and unknown-path 404s.
       { source: "/ai/mcp-tools", destination: "/docs/ai/mcp-tools", permanent: true },
+      { source: "/composer", destination: "/docs/composer", permanent: true },
+      {
+        source: "/postgres/npx-create-db",
+        destination: "/docs/postgres/npx-create-db",
+        permanent: true,
+      },
       {
         source: "/orm/v6/prisma-client/queries/pagination",
         destination: "/docs/orm/v6/prisma-client/queries/pagination",
