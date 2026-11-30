@@ -3737,3 +3737,262 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
     transition: none;
   }
 }
+
+/* Race conditions post: sequence diagrams and the choosing-a-fix chart.
+   Brand accents from the prism palette: cyan marks the safe path ("yes"),
+   red the race or "no", yellow a request that is waiting. Light mode uses
+   deeper shades so text on the page background stays readable. */
+.rc-flow {
+  --rc-yes: var(--color-prism-cyan-700);
+  --rc-no: var(--color-prism-red-600);
+  --rc-bg: var(--color-fd-background);
+}
+
+.rc-diagram {
+  --rc-ink: var(--color-foreground-neutral);
+  --rc-muted: var(--color-foreground-neutral-weak);
+  --rc-line: var(--color-stroke-neutral);
+  --rc-bg: var(--color-fd-background);
+  --rc-yes: var(--color-prism-cyan-700);
+  --rc-no: var(--color-prism-red-600);
+  --rc-wait: var(--color-prism-yellow-600);
+  margin: 2rem 0;
+}
+
+.dark .rc-diagram,
+.dark .rc-flow {
+  --rc-yes: var(--color-prism-cyan-400);
+  --rc-no: var(--color-prism-red-500);
+  --rc-wait: var(--color-prism-yellow-300);
+}
+
+.rc-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-square-high);
+}
+
+.rc-scroll:focus-visible {
+  outline: 2px solid var(--rc-yes);
+  outline-offset: 2px;
+}
+
+.rc-svg {
+  display: block;
+  width: 100%;
+  min-width: 30rem;
+  height: auto;
+  margin: 0 auto;
+  font-family: inherit;
+}
+
+.rc-seq {
+  max-width: 34rem;
+}
+
+.rc-box {
+  fill: var(--color-background-neutral-weak, var(--rc-bg));
+  stroke: var(--rc-line);
+  stroke-width: 1;
+}
+
+.rc-head,
+.rc-label,
+.rc-note-text {
+  text-anchor: middle;
+}
+
+.rc-head {
+  font-size: 13.5px;
+  font-weight: 500;
+  fill: var(--rc-ink);
+}
+
+.rc-label {
+  font-size: 12.5px;
+  fill: var(--rc-muted);
+  /* A halo in the page colour, so a lifeline never strikes through a label. */
+  paint-order: stroke;
+  stroke: var(--rc-bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.rc-lifeline {
+  stroke: var(--rc-line);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.rc-wait-bar {
+  stroke: var(--rc-wait);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.rc-message line {
+  stroke: var(--rc-muted);
+  stroke-width: 1.25;
+}
+
+.rc-message[data-reply] line {
+  stroke-dasharray: 5 4;
+}
+
+.rc-message polygon {
+  fill: var(--rc-muted);
+}
+
+.rc-self rect {
+  fill: var(--rc-bg);
+  stroke: var(--rc-line);
+  stroke-width: 1;
+}
+
+.rc-self .rc-label {
+  stroke: none;
+}
+
+.rc-note rect {
+  fill: var(--rc-bg);
+  stroke: var(--rc-line);
+  stroke-width: 1;
+}
+
+.rc-note-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  fill: var(--rc-ink);
+}
+
+.rc-note[data-tone="bad"] rect {
+  fill: color-mix(in srgb, var(--rc-no) 10%, var(--rc-bg));
+  stroke: color-mix(in srgb, var(--rc-no) 55%, var(--rc-bg));
+}
+
+.rc-note[data-tone="ok"] rect {
+  fill: color-mix(in srgb, var(--rc-yes) 10%, var(--rc-bg));
+  stroke: color-mix(in srgb, var(--rc-yes) 55%, var(--rc-bg));
+}
+
+.rc-note[data-tone="wait"] rect {
+  fill: color-mix(in srgb, var(--rc-wait) 10%, var(--rc-bg));
+  stroke: color-mix(in srgb, var(--rc-wait) 55%, var(--rc-bg));
+}
+
+/* Step-in microanimation, played once by PlayOnView when a sequence diagram
+   scrolls into view. "static" (server render, no JS, reduced motion) shows the
+   finished diagram; "ready" hides the steps; "play" brings them in in order. */
+.rc-play[data-phase="ready"] .rc-step {
+  opacity: 0;
+}
+
+@media print {
+  .rc-play .rc-step,
+  .rc-play .rc-step line,
+  .rc-play .rc-step polygon,
+  .rc-play .rc-step rect {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+.rc-play[data-phase="play"] .rc-step {
+  animation: rc-step-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 240ms + 120ms);
+}
+
+.rc-play[data-phase="play"] .rc-message:not([data-reply]) line {
+  stroke-dasharray: 1;
+  animation: rc-draw 420ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 240ms + 120ms);
+}
+
+.rc-play[data-phase="play"] .rc-message polygon {
+  animation: rc-fade 160ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 240ms + 480ms);
+}
+
+.rc-play[data-phase="play"] .rc-wait-bar {
+  stroke-dasharray: 1;
+  animation: rc-draw 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 240ms + 120ms);
+}
+
+.rc-play[data-phase="play"] .rc-note[data-tone] rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-settle 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 240ms + 120ms);
+}
+
+@keyframes rc-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rc-settle {
+  from {
+    transform: scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-play .rc-step,
+  .rc-play .rc-step line,
+  .rc-play .rc-step polygon,
+  .rc-play .rc-step rect {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Choosing-a-fix tree: the blog's Mermaid render, with a touch of brand colour
+   on the Yes and No labels only. The renderer tags each label with data-label. */
+.rc-flow svg {
+  display: block;
+  height: auto;
+}
+
+.rc-flow .edge-label[data-label="Yes"] rect {
+  stroke: color-mix(in srgb, var(--rc-yes) 35%, var(--_inner-stroke, var(--rc-bg)));
+}
+
+.rc-flow .edge-label[data-label="Yes"] text {
+  fill: var(--rc-yes);
+}
+
+.rc-flow .edge-label[data-label="No"] rect {
+  stroke: color-mix(in srgb, var(--rc-no) 35%, var(--_inner-stroke, var(--rc-bg)));
+}
+
+.rc-flow .edge-label[data-label="No"] text {
+  fill: var(--rc-no);
+}
