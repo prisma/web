@@ -5,7 +5,7 @@ summary: "A small production app, one with its first 100 to 1,000 users, needs f
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-30"
-updatedAt: "2026-11-12"
+updatedAt: "2026-11-30"
 readingTime: "8 min read"
 faq:
   - question: "Is one Postgres server enough for a production app?"
@@ -118,7 +118,7 @@ Hosts are listed alphabetically, and each row comes from the provider's own page
 | --- | --- | --- | --- | --- |
 | Fly.io Managed Postgres | [Automated, on every plan](https://fly.io/pricing) | [`fly mpg restore --pitr-time`](https://docs.fly.io/flyctl/cmd/fly_mpg_restore) restores into a new cluster, within the cluster's recovery window | [Included on every plan](https://fly.io/pricing) | None; Fly.io says [the replica in each cluster exists for failover](https://fly.io/learn/fly-vs-railway/) (checked November 2, 2026) |
 | Neon | [History window](https://neon.com/pricing) of up to 7 days on Launch and up to 30 days on Scale | [Instant restore](https://neon.com/docs/postgres/backup-restore/branch-restore) to a point in that window, at $0.20 per GB-month | [On every plan](https://neon.com/pricing) | [On every plan](https://neon.com/pricing), in the [same region](https://neon.com/docs/introduction/read-replicas) as the database |
-| Prisma Postgres | [Daily snapshots](/docs/postgres/database/backups) on days with database activity, kept 7 days on Starter and Pro and 30 on Business; none on Free | No point-in-time recovery yet (it is coming in November 2026) | [PgBouncer on every plan](/docs/postgres/database/connection-pooling) | None today; read replicas are planned for early 2027 |
+| Prisma Postgres | [Daily snapshots](/docs/postgres/database/backups) on days with database activity, kept 7 days on Starter and Pro and 30 on Business; none on Free | No point-in-time recovery yet (it is coming soon) | [PgBouncer on every plan](/docs/postgres/database/connection-pooling) | None today; read replicas are planned for early 2027 |
 | Railway | [Daily, weekly or monthly schedules](https://docs.railway.com/volumes/backups), kept 6, 27 or 89 days; its [pricing](https://railway.com/pricing) lists built-in database and volume backups on Pro and Enterprise | [Restore window of roughly 4 weeks](https://docs.railway.com/volumes/point-in-time-recovery) that starts once you turn it on | [PgBouncer](https://docs.railway.com/databases/postgresql-pgbouncer) you add to the database | None listed in its docs; [high availability](https://docs.railway.com/databases/postgresql-ha) replicas take over on failover |
 | Render | [Continuous on paid databases](https://render.com/docs/postgresql-backups); none on Free | [Past 3 days on a Hobby workspace, past 7 days on Pro or higher](https://render.com/docs/postgresql-backups), restored into a new database | [PgBouncer you turn on](https://render.com/docs/postgresql-connection-pooling), on paid databases | [Up to five](https://render.com/docs/postgresql-read-replicas) with at least 10 GB of storage and a plan with at least 0.5 CPU |
 | Supabase | [Daily on paid plans](https://supabase.com/docs/guides/platform/backups): 7 days on Pro, 14 on Team; none on Free | [Paid add-on](https://supabase.com/pricing) at $100 a month per 7 days of retention, on Pro and above (checked November 6, 2026) | Shared pooler on every plan; [dedicated PgBouncer](https://supabase.com/docs/guides/database/connecting-to-postgres) on Pro and above | [Read Replicas](https://supabase.com/docs/guides/platform/read-replicas) on the primary's compute size, [billed by the hour](https://supabase.com/docs/guides/platform/manage-your-usage/read-replicas) |
@@ -172,7 +172,7 @@ Open **Workspace Settings** > **Billing**, find the **Spending Limit** card, ent
 
 ## Where is Prisma Postgres the wrong choice?
 
-For an app that has to restore to a particular moment today. Prisma Postgres restores from daily snapshots taken on days with database activity, so changes after the latest snapshot may not be restored, and it has no point-in-time recovery yet (it is coming in November 2026). If a day of writes is too much to lose, choose a host from [the table above](#how-do-managed-postgres-hosts-compare) that offers it today.
+For an app that has to restore to a particular moment today. Prisma Postgres restores from daily snapshots taken on days with database activity, so changes after the latest snapshot may not be restored, and it has no point-in-time recovery yet (it is coming soon). If a day of writes is too much to lose, choose a host from [the table above](#how-do-managed-postgres-hosts-compare) that offers it today.
 
 For an app that already needs read replicas. Prisma Postgres has no read replicas today; they are planned for early 2027. If reads keep your primary busy after the fixes above, your reports have to run on current data away from the primary, or you serve reads from another region, choose a host that offers them. The [read replica guide](/postgres/do-i-need-a-read-replica#which-hosts-offer-read-replicas) compares them.
 
