@@ -236,10 +236,10 @@ npx prisma7 migrate status
 
 ```npm
 npm install --save-dev prisma@latest
-npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill dotenv
 ```
 
-`prisma@latest` is the Prisma ORM 8 CLI, and its `prisma/config` subpath provides `definePrismaConfig` for the Prisma ORM 8 config file. Installing it locally (not only running it through `npx`) is what makes that import resolve. `@prisma/orm-postgres` is the PostgreSQL ORM runtime your application code will import. The next four packages are the platform packages it is built from. Your code never imports them, but `@prisma/orm-postgres` expects your app to install them, and Yarn installs no peer dependencies for you, as [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains. `@prisma/orm-postgres` also takes `pg` 8.22 or newer and `temporal-polyfill` as peer dependencies, so your app lists them too. `@types/pg` 8.20 or newer gives TypeScript the driver's types.
+`prisma@latest` is the Prisma ORM 8 CLI. Install it in the project, because the Prisma ORM 8 config file imports `definePrismaConfig` from it. `@prisma/orm-postgres` is the PostgreSQL library your application code will import. The next four packages are the platform packages it is built from. Your code never imports them, but `@prisma/orm-postgres` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each; [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why that matters. `dotenv` loads `.env` in the Prisma ORM 8 config file. `@prisma/orm-postgres` also takes `pg` 8.22 or newer and `temporal-polyfill` as peer dependencies, so your app lists them too. `@types/pg` 8.20 or newer gives TypeScript the driver's types.
 
 After this install, `npx prisma <command>` runs the Prisma ORM 8 CLI and `npx prisma7 <command>` runs Prisma ORM 7:
 

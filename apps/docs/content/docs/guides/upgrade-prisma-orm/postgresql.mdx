@@ -66,8 +66,8 @@ npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @p
 What each package is for:
 
 - `prisma` is the Prisma 8 CLI. It has its own version numbers, so it will not match the `@prisma/orm-*` lines.
-- `@prisma/orm-postgres` is the PostgreSQL runtime your code imports.
-- `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the packages `@prisma/orm-postgres` is built from, called the platform packages. Your code never imports them, but `@prisma/orm-postgres` expects your app to install them. Yarn installs no peer dependencies for you, so without these lines the app does not load under Yarn. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
+- `@prisma/orm-postgres` is the PostgreSQL library your code imports.
+- `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the packages `@prisma/orm-postgres` is built from, called the platform packages. Your code never imports them, but `@prisma/orm-postgres` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each. Two copies do not work together, and under Yarn, which installs no peer dependencies, the app does not load without these lines. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
 - `pg` 8.22 or newer is the PostgreSQL driver, which `@prisma/orm-postgres` does not include, and `@types/pg` 8.20 or newer gives TypeScript its types.
 - `temporal-polyfill` adds the `Temporal` date and time API to Node.js versions that lack it. Like `pg`, it is a peer dependency of `@prisma/orm-postgres`, a package the library expects your app to install.
 - `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.

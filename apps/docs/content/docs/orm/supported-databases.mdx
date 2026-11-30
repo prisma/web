@@ -6,7 +6,7 @@ metaTitle: Databases supported by Prisma ORM 8
 metaDescription: 'PostgreSQL is Generally Available in Prisma ORM 8, and MongoDB, MySQL, MariaDB and SQLite are Early Access. What to list in package.json and how to install each library by hand. What each database gets (query APIs, transactions, migrations, extensions, middleware), which managed providers work, and which databases are coming.'
 ---
 
-Prisma ORM 8 ships one library per database. Install the library for your database, and it brings the client, migrations, and everything else Prisma ORM needs for that database. Each library has a [maturity level](/orm/versioning-and-support#maturity-levels): PostgreSQL is Generally Available, and the other four are at Early Access.
+Prisma ORM 8 ships one library per database. Your code imports Prisma ORM from that library, and you install it together with the packages listed under [What your package.json lists](#what-your-packagejson-lists). Each library has a [maturity level](/orm/versioning-and-support#maturity-levels): PostgreSQL is Generally Available, and the other four are at Early Access.
 
 | Database | Level | Library |
 | --- | --- | --- |
@@ -25,13 +25,13 @@ Prisma ORM 8 ships one library per database. Install the library for your databa
 Your code imports Prisma ORM from one library, the one for your database, such as `@prisma/orm-postgres`. That library is built from other packages, called the platform packages:
 
 - `@prisma/orm-framework`, the core that every database shares.
-- `@prisma/orm-toolchain`, the code behind the `prisma orm` commands and the loader of your `prisma.config.ts`.
+- `@prisma/orm-toolchain`, the code that loads your `prisma.config.ts` and runs the `prisma orm` commands.
 - A family package for a group of databases: `@prisma/orm-family-sql` for the SQL databases, or `@prisma/orm-family-mongo` for MongoDB.
 - A target package with what is specific to one database, such as `@prisma/orm-target-postgres`.
 
 Your `package.json` lists the library and each of its platform packages, even though your code never imports a platform package. The reason is that the library names them as peer dependencies. A peer dependency is a package that a library needs but does not install for itself: the library uses the copy that your app installs. Because your app lists each platform package once, it has exactly one copy of each, and every extension you add, such as `@prisma/orm-extension-pgvector`, uses that same copy. With two copies, the app fails to type-check with an error that two types of the same name do not match, or fails at run time with an error such as `Codec ... was handed an object no data type constructed`. Neither error mentions the second copy.
 
-Yarn installs no peer dependencies for you, so an app that lists only `@prisma/orm-postgres` cannot load under Yarn. npm, pnpm and Bun install a missing peer dependency themselves, but each picks a version in its own way, which can leave an extension on a second copy, so list the platform packages whichever package manager you use. The library's other peer dependencies go in `package.json` too: `temporal-polyfill`, which Prisma ORM uses for date and time values, and, on PostgreSQL and MongoDB, the database driver, `pg` or `mongodb`. MySQL and MariaDB need no driver in your `package.json`, because their target package brings its own, and SQLite uses the `node:sqlite` module built into Node.js.
+Yarn installs no peer dependencies for you, so an app that lists only `@prisma/orm-postgres` cannot load under Yarn. npm, pnpm and Bun install a missing peer dependency themselves, but each picks a version in its own way, which can leave an extension on a second copy, so list the platform packages whichever package manager you use. The library's other peer dependencies go in `package.json` too: `temporal-polyfill`, which Prisma ORM uses for date and time values, and, on PostgreSQL and MongoDB, the database driver, `pg` or `mongodb`. MySQL and MariaDB need no driver in your `package.json`, because the MySQL target package, which both list, brings its own, and SQLite uses the `node:sqlite` module built into Node.js.
 
 ### Let orm init write the lines
 
@@ -39,12 +39,16 @@ Yarn installs no peer dependencies for you, so an app that lists only `@prisma/o
 
 ### Install by hand
 
-Run the commands for your database. Each one installs the library, its platform packages, `temporal-polyfill` and, on PostgreSQL and MongoDB, the database driver, and installs the `prisma` command-line tool as a dev dependency. `@types/pg` goes in `dependencies`, as `orm init` writes it.
+Run the commands for your database. Each one installs the library, its platform packages, `temporal-polyfill`, `dotenv`, which loads `.env` in `prisma.config.ts`, and on PostgreSQL and MongoDB the database driver. The second command installs the `prisma` command-line tool as a dev dependency.
+
+`@types/pg` gives TypeScript the types of `pg`. It works in `dependencies` or in `devDependencies`. The PostgreSQL command puts it in `dependencies`, because that is where `orm init` writes it: the library's list of peer dependencies does not say that a package is only for types.
+
+After an install, read the peer dependency warnings it prints. When the versions do not fit together, npm refuses the install, but pnpm, Yarn and Bun install them and only print a warning. Under Yarn, every install also reports that your app does not provide `@prisma/cli-engine` to `@prisma/orm-toolchain`. That report is expected: the `prisma` package brings `@prisma/cli-engine`, so do not add a line for it.
 
 #### PostgreSQL
 
 ```npm
-npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill dotenv
 npm install --save-dev prisma
 ```
 
@@ -58,51 +62,59 @@ PostgreSQL is [Generally Available](/orm/versioning-and-support#maturity-levels)
   "@prisma/orm-target-postgres": "^8.0.1",
   "@prisma/orm-toolchain": "^8.0.1",
   "@types/pg": "...",
+  "dotenv": "...",
   "pg": "...",
   "temporal-polyfill": "..."
 }
 ```
 
-A caret accepts any later 8.x version. When a new release comes out, run your package manager's update command, such as `npm update`, and every line moves to it together.
+A caret accepts any later 8.x version. When a new release, such as 8.1, comes out, run your package manager's update command, such as `npm update`, and every line moves to it together.
 
 #### The Early Access databases
 
-MongoDB, MySQL, MariaDB and SQLite are [Early Access](/orm/versioning-and-support#maturity-levels). Their own packages, the library and the target package (and `@prisma/orm-family-mongo` on MongoDB), carry `-ea` in their version, such as `8.0.1-ea.0`. The shared platform packages, `@prisma/orm-framework`, `@prisma/orm-toolchain` and `@prisma/orm-family-sql`, are Generally Available and have plain versions, such as `8.0.1`.
+MongoDB, MySQL, MariaDB and SQLite are [Early Access](/orm/versioning-and-support#maturity-levels). Each one's own packages carry `-ea`, for Early Access, in their version, such as `8.0.1-ea.0`. The packages they share with PostgreSQL are Generally Available and have plain versions, such as `8.0.1`:
 
-An update with carets would move only the plain versions to the next release, because a caret never accepts an `-ea` version from another release. The library would stay on 8.0 while the platform packages moved to 8.1, a mix nobody has tested. So the commands below put a tilde on every Prisma ORM line: `~8.0.1-ea.0` on the `-ea` packages and `~8.0.1` on the others. A tilde keeps a line on release 8.0, so every line stays on one release until you move them together.
+| Database | Packages with `-ea` versions | Packages with plain versions |
+| --- | --- | --- |
+| MongoDB | `@prisma/orm-mongo`, `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo` | `@prisma/orm-framework`, `@prisma/orm-toolchain` |
+| MySQL | `@prisma/orm-mysql`, `@prisma/orm-target-mysql` | `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` |
+| MariaDB | `@prisma/orm-mariadb`, `@prisma/orm-target-mariadb`, `@prisma/orm-mysql`, `@prisma/orm-target-mysql` | `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` |
+| SQLite | `@prisma/orm-sqlite`, `@prisma/orm-target-sqlite` | `@prisma/orm-framework`, `@prisma/orm-toolchain`, `@prisma/orm-family-sql` |
 
-To move to a new release, find its version with `npm view @prisma/orm-mongo dist-tags` (or the library for your database), then change every Prisma ORM line to it and run `npm install`. For release 8.1, `~8.0.1-ea.0` becomes `~8.1.0-ea.0` and `~8.0.1` becomes `~8.1.0`. Then read the release notes, because an Early Access package may have changed. [Version ranges in package.json](/orm/versioning-and-support#version-ranges-in-packagejson) sets out the policy behind these ranges.
+A caret range never matches an `-ea` version of a later release. So with carets, `npm update` would move `@prisma/orm-framework` to 8.1 and leave `@prisma/orm-mongo` on 8.0, a mix nobody has tested. The commands below put a tilde on every Prisma ORM line instead: `~8.0.1-ea.0` on the `-ea` packages and `~8.0.1` on the others. A tilde keeps a line on release 8.0, so every line stays on one release until you move them all.
 
-Package managers rewrite these lines, so check them after you add or update a package:
+A fix ships in the next release, not as a new 8.0.x version, so you get fixes by moving to the next release. To move, read the `latest` entry of `npm view @prisma/orm-mongo dist-tags` (or of the library for your database), change every Prisma ORM line to that release, and run `npm install`. For release 8.1, `~8.0.1-ea.0` becomes `~8.1.0-ea.0` and `~8.0.1` becomes `~8.1.0`. Then read the release notes, because an Early Access package may have changed. [Version ranges in package.json](/orm/versioning-and-support#version-ranges-in-packagejson) sets out the policy behind these ranges.
 
-- pnpm saves an `-ea` line as an exact version, such as `"8.0.1-ea.0"`, even though the command asks for a tilde. Change it back to `"~8.0.1-ea.0"` in `package.json` and run `pnpm install`.
+Package managers rewrite these lines, so check them after every add or update:
+
+- pnpm saves an `-ea` line as an exact version, such as `"8.0.1-ea.0"`, even though the command asks for a tilde, and does so again on every later add or update. Change it back to `"~8.0.1-ea.0"` in `package.json` and run `pnpm install`.
 - Yarn's `yarn up` writes a caret. Change it back to a tilde.
 
 MongoDB:
 
 ```npm
-npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" mongodb@7 temporal-polyfill
+npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" mongodb@7 temporal-polyfill dotenv
 npm install --save-dev prisma
 ```
 
 MySQL:
 
 ```npm
-npm install "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill dotenv
 npm install --save-dev prisma
 ```
 
-MariaDB, whose app lists both libraries and both target packages because its library is built on the MySQL library:
+On MariaDB, list the MySQL library and its target package too, because the MariaDB library is built on them:
 
 ```npm
-npm install "@prisma/orm-mariadb@~8.0.1-ea.0" "@prisma/orm-target-mariadb@~8.0.1-ea.0" "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install "@prisma/orm-mariadb@~8.0.1-ea.0" "@prisma/orm-target-mariadb@~8.0.1-ea.0" "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill dotenv
 npm install --save-dev prisma
 ```
 
 SQLite:
 
 ```npm
-npm install "@prisma/orm-sqlite@~8.0.1-ea.0" "@prisma/orm-target-sqlite@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill
+npm install "@prisma/orm-sqlite@~8.0.1-ea.0" "@prisma/orm-target-sqlite@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1" temporal-polyfill dotenv
 npm install --save-dev prisma
 ```
 
@@ -110,23 +122,20 @@ npm install --save-dev prisma
 
 An extension, such as `@prisma/orm-extension-pgvector`, also names platform packages as peer dependencies, but they are platform packages your app already lists. So you install a Generally Available extension on its own, such as `npm install @prisma/orm-extension-pgvector`. Two need more:
 
-- `@prisma/orm-extension-supabase` is Early Access, so give its line a tilde: `npm install "@prisma/orm-extension-supabase@~8.0.1-ea.0"`. Your other lines keep their carets, because an extension keeps working when your app moves to a later release.
+- `@prisma/orm-extension-supabase` is Early Access, so give its line a tilde: `npm install "@prisma/orm-extension-supabase@~8.0.1-ea.0"`. Your other lines keep their carets. An extension's peer dependencies accept later releases of the platform packages, so when your other lines move to 8.1, the extension uses your app's 8.1 copies, and there is still one copy of each. To get the extension's own 8.1 version, change its line to `~8.1.0-ea.0`.
 - `@prisma/orm-better-auth` also needs `@better-auth/core` at a version it accepts, from `1.7.22` and below `1.8.0`: `npm install @prisma/orm-better-auth "@better-auth/core@>=1.7.22 <1.8.0"`.
 
 ### The prisma command-line tool
 
-The `prisma` command-line tool is released on its own schedule, so its version in `package.json` differs from your Prisma ORM lines. It runs the `prisma orm` commands from one Prisma ORM release, and that release must be the same as your app's.
-
-- On PostgreSQL, keep `prisma` at `latest`, and update it when you update your Prisma ORM lines.
-- On an Early Access database, your tildes hold the app on one release, but `prisma@latest` moves to the next release when it comes out. Keep the `prisma` version you installed with your app's lines, by installing it with `npm install --save-dev --save-exact prisma`, and update it when you move the lines to a new release.
+The `prisma` command-line tool is released on its own schedule, so its version in `package.json` differs from your Prisma ORM lines. It brings its own copy of `@prisma/orm-toolchain`, and runs the `prisma orm` commands from that copy. Those commands load your `prisma.config.ts`, which imports your library's `/config` entry point, and that uses your app's own `@prisma/orm-toolchain`. The two copies exchange values, so the tool's copy must come from the same Prisma ORM release as your app's lines. `npm ls @prisma/orm-toolchain` shows both copies and their versions.
 
 If an ORM command starts failing after you update `prisma`, either move your app's Prisma ORM lines to the release the tool now carries, or install the `prisma` version you had before.
 
 ### In a monorepo
 
-npm workspaces and Bun's hoisted linker install one shared copy of each package at the root of the repository. If two apps are on different Prisma ORM releases and share an extension, the extension at the root runs on one app's framework, and the other app gets a second copy in its own folder, with no warning. Keep every app on one Prisma ORM release, or use pnpm, Yarn, or Bun's isolated linker (`bun install --linker isolated`), which give each app its own copies.
+npm workspaces and Bun's hoisted linker install one shared copy of each package at the root of the repository. If two apps are on different Prisma ORM releases and share an extension, the extension at the root uses one app's `@prisma/orm-framework`, and the other app gets a second copy in its own folder, with no warning. Keep every app on one Prisma ORM release, or use pnpm, Yarn, or Bun's isolated linker (`bun install --linker isolated`), which give each app its own copies.
 
-To check for a second copy, run `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` (`pnpm -r why @prisma/orm-framework` at the root of a pnpm workspace) or `bun why @prisma/orm-framework`. If it lists more than one version, your app has two copies.
+To check one app for a second copy, run `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` or `bun why @prisma/orm-framework` in the app's folder. The `prisma` package brings its own `@prisma/orm-framework` and `@prisma/orm-toolchain` for its commands, so a copy under `prisma` does not count. If the rest of the app's tree shows more than one version, that app has two copies. In a monorepo whose apps are on different releases, the root lists one version for each app, which is not a problem.
 
 ## What the labels mean
 
@@ -150,7 +159,7 @@ Row locks such as `FOR UPDATE` and `LATERAL` joins are refused with a message th
 
 The `mariadb` driver package, which `@prisma/orm-mysql` uses to talk to MySQL, writes the values of each statement into the statement with its own escaping, so Prisma's code never puts a value into SQL. A value stays inside its quotes only while your raw SQL keeps to the [driver's environment requirements](https://github.com/prisma/orm/blob/v8.0.0-rc.25/packages/3-targets/mysql/1-mysql/3-driver/README.md#environment-requirements). Raw SQL must not add `NO_BACKSLASH_ESCAPES` or `ANSI_QUOTES` to `sql_mode`, or change `character_set_client` or `character_set_results` from utf8mb4. It must also keep `NO_AUTO_VALUE_ON_ZERO` in `sql_mode`, or an ORM `create` that writes 0 to an auto-increment key fails with `ORM.MUTATION_ROW_MISSING`. Put a space after a value in raw SQL when a quote, `#`, `/*` or `--` follows it.
 
-`DateTime`, `Date`, `Time` and `Duration` work as on PostgreSQL, and `storage:` chooses the column, such as `DateTime(storage: timestamp)`. A `DateTime` field refuses to write a value outside its column's range, with `RUNTIME.ENCODE_FAILED`. It drops the digits of a second that its column does not hold, so a column without fractions of a second stores a value without its milliseconds. A `datetime` column holds the years 1000 to 9999, and a `timestamp` column holds 1970-01-01T00:00:01Z to 2038-01-19T03:14:07.999999Z. A duration is stored as written, so a filter on `PT60M` does not match a row written as `PT1H`. A field read `as: temporal` needs a global `Temporal` in your app, as on SQLite. `@prisma/orm-mysql` declares `temporal-polyfill` as a peer dependency, so with Yarn, or with pnpm when its `autoInstallPeers` setting is `false`, add it to your dependencies yourself.
+`DateTime`, `Date`, `Time` and `Duration` work as on PostgreSQL, and `storage:` chooses the column, such as `DateTime(storage: timestamp)`. A `DateTime` field refuses to write a value outside its column's range, with `RUNTIME.ENCODE_FAILED`. It drops the digits of a second that its column does not hold, so a column without fractions of a second stores a value without its milliseconds. A `datetime` column holds the years 1000 to 9999, and a `timestamp` column holds 1970-01-01T00:00:01Z to 2038-01-19T03:14:07.999999Z. A duration is stored as written, so a filter on `PT60M` does not match a row written as `PT1H`. A field read `as: temporal` needs a global `Temporal` in your app, as on SQLite. `@prisma/orm-mysql` declares `temporal-polyfill` as a peer dependency, so list it in your dependencies, as the [MySQL install command](#the-early-access-databases) does.
 
 With `defineConfig` from `@prisma/orm-mysql/config` in `prisma.config.ts`, `npx prisma contract emit`, `migration plan`, `db migrate`, `db verify` and `db sign` work against MySQL 8.4 for creating and dropping tables, columns, indexes, unique constraints and foreign keys. Any other schema change is refused with a message that it is not supported on MySQL yet. MySQL cannot roll back a schema change, so a failed migration leaves the operations that ran before the failure applied, as on MongoDB. When you run `db migrate` again, it skips each operation whose postcheck shows its change is already in the database. An operation without a postcheck runs again, and a precheck that still fails stops the run again.
 
