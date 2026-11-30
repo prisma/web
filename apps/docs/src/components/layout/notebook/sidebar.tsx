@@ -14,6 +14,7 @@ import { useTreeContext, useTreePath } from "@fumadocs/base-ui/contexts/tree";
 import type * as PageTree from "fumadocs-core/page-tree";
 import { usePathname } from "fumadocs-core/framework";
 import { createLinkItemRenderer } from "../sidebar/link-item";
+import { PaperGround } from "@/components/chrome/paper-ground";
 import { mergeRefs } from "../../../lib/merge-refs";
 import { getVersionedSidebarTree } from "../../../lib/versioned-sidebar-tree";
 
@@ -95,7 +96,8 @@ export function SidebarContent({
             data-collapsed={collapsed}
             data-hovered={collapsed && hovered}
             className={cn(
-              "absolute flex flex-col w-full inset-s-0 inset-y-0 items-end text-sm duration-250 *:w-(--fd-sidebar-width)",
+              // isolate: the paper grain (-z-10) stays above the shell ground.
+              "absolute isolate flex flex-col w-full inset-s-0 inset-y-0 items-end text-sm duration-250 *:w-(--fd-sidebar-width)",
               collapsed && [
                 "inset-y-2 rounded-square-high bg-fd-card transition-transform border w-(--fd-sidebar-width)",
                 hovered
@@ -110,6 +112,9 @@ export function SidebarContent({
             {...props}
             {...rest}
           >
+            {/* The brand's paper texture on the sidebar's ground, light mode
+                only, as before the card layout. */}
+            <PaperGround />
             {children}
           </nav>
         </div>

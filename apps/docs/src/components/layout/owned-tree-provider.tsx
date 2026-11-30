@@ -29,6 +29,66 @@ function listsUrl(folder: PageTree.Folder, url: string): boolean {
   );
 }
 
+/** The docs' root sections, in sidebar order. */
+export function rootSections(tree: PageTree.Root): PageTree.Folder[] {
+  return tree.children.filter(
+    (node): node is PageTree.Folder => node.type === "folder" && node.root === true,
+  );
+}
+
+/**
+ * Which section a page is shown in, by the rule described on
+ * OwnedTreeProvider. `chosen` is the section picked by rule 1 or 2 (and moved
+ * to the front of the tree); `shown` adds rule 3, the framework's own pick.
+ */
+export function pickSection(
+  sections: PageTree.Folder[],
+  pathname: string,
+  previous: PageTree.Folder | undefined,
+): { chosen: PageTree.Folder | undefined; shown: PageTree.Folder | undefined } {
+  const url = normalize(pathname);
+
+  // 1. Stay put: the section the reader was just in, if its menu lists the page.
+  let chosen: PageTree.Folder | undefined =
+    previous && sections.includes(previous) && listsUrl(previous, url) ? previous : undefined;
+
+  // 2. The section that owns the URL by its path: the longest matching prefix.
+  if (!chosen) {
+    let ownerLength = -1;
+    for (const section of sections) {
+      const own = sectionUrl(section);
+      if (!own || !isActive(own, pathname, true)) continue;
+      if (own.length > ownerLength) {
+        chosen = section;
+        ownerLength = own.length;
+      }
+    }
+  }
+
+  // 3. The framework's own pick: the first section whose menu lists the page.
+  const shown = chosen ?? sections.find((section) => listsUrl(section, url));
+  return { chosen, shown };
+}
+
+/** The tree with `chosen` moved to the front, so the framework searches it first. */
+export function orderTree(tree: PageTree.Root, chosen: PageTree.Folder | undefined): PageTree.Root {
+  if (!chosen || tree.children[0] === chosen) return tree;
+  return {
+    ...tree,
+    // The provider memoises on `$id`, so each ordering needs its own.
+    $id: `${tree.$id ?? "root"}:${chosen.$id ?? sectionUrl(chosen)}`,
+    children: [chosen, ...tree.children.filter((node) => node !== chosen)],
+  };
+}
+
+/** The URL the header crumb names: none on the docs home or outside any section. */
+export function shownSectionUrl(
+  pathname: string,
+  shown: PageTree.Folder | undefined,
+): string | null {
+  return pathname === "/" || !shown ? null : (sectionUrl(shown) ?? null);
+}
+
 /** The section the page is shown in: its own URL, e.g. `/orm`. */
 const ShownSectionContext = createContext<string | null>(null);
 
@@ -72,42 +132,8 @@ export function OwnedTreeProvider({
   const previousRef = useRef<PageTree.Folder | undefined>(undefined);
 
   const { ordered, shown } = useMemo(() => {
-    const url = normalize(pathname);
-    const sections = tree.children.filter(
-      (node): node is PageTree.Folder => node.type === "folder" && node.root === true,
-    );
-
-    const previous = previousRef.current;
-    let chosen: PageTree.Folder | undefined =
-      previous && sections.includes(previous) && listsUrl(previous, url) ? previous : undefined;
-
-    if (!chosen) {
-      let ownerLength = -1;
-      for (const section of sections) {
-        const own = sectionUrl(section);
-        if (!own || !isActive(own, pathname, true)) continue;
-        if (own.length > ownerLength) {
-          chosen = section;
-          ownerLength = own.length;
-        }
-      }
-    }
-
-    // The framework's own pick when neither rule applies: the first section
-    // whose menu lists the page.
-    const shownSection = chosen ?? sections.find((section) => listsUrl(section, url));
-
-    const ordered =
-      !chosen || tree.children[0] === chosen
-        ? tree
-        : {
-            ...tree,
-            // The provider memoises on `$id`, so each ordering needs its own.
-            $id: `${tree.$id ?? "root"}:${chosen.$id ?? sectionUrl(chosen)}`,
-            children: [chosen, ...tree.children.filter((node) => node !== chosen)],
-          };
-
-    return { ordered, shown: shownSection };
+    const { chosen, shown } = pickSection(rootSections(tree), pathname, previousRef.current);
+    return { ordered: orderTree(tree, chosen), shown };
   }, [tree, pathname]);
 
   // Remembered after the page renders, for the next navigation's rule 1.
@@ -115,7 +141,7 @@ export function OwnedTreeProvider({
     previousRef.current = shown;
   }, [shown]);
 
-  const shownUrl = pathname === "/" || !shown ? null : (sectionUrl(shown) ?? null);
+  const shownUrl = shownSectionUrl(pathname, shown);
 
   return (
     <TreeContextProvider tree={ordered}>
