@@ -198,7 +198,7 @@ const APP_REFERRERS: Record<string, Source> = {
   "com.anthropic.claude": "claude",
 };
 
-function referrerHost(referrer: string): { host: string; app: boolean } | undefined {
+function referrerHost(referrer: string): { host: string; app: boolean; path: string } | undefined {
   if (!referrer || referrer.length > 2048) return undefined;
   let url: URL;
   try {
@@ -207,7 +207,7 @@ function referrerHost(referrer: string): { host: string; app: boolean } | undefi
     return undefined;
   }
   if (url.protocol === "android-app:") {
-    return { host: url.hostname.toLowerCase(), app: true };
+    return { host: url.hostname.toLowerCase(), app: true, path: "" };
   }
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
     return undefined;
@@ -216,7 +216,7 @@ function referrerHost(referrer: string): { host: string; app: boolean } | undefi
     .toLowerCase()
     .replace(/\.$/, "")
     .replace(/^www\./, "");
-  return host ? { host, app: false } : undefined;
+  return host ? { host, app: false, path: url.pathname } : undefined;
 }
 
 /**
@@ -226,12 +226,16 @@ function referrerHost(referrer: string): { host: string; app: boolean } | undefi
 function classifyReferrer(referrer: string | null | undefined): Source | undefined {
   const parsed = referrerHost(referrer ?? "");
   if (!parsed) return undefined;
-  const { host, app } = parsed;
+  const { host, app, path } = parsed;
   if (app) return lookup(APP_REFERRERS, host) ?? "other";
   if (INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
     return undefined;
   }
-  if (host === "accounts.google.com") return undefined;
+  // A sign-in page sent the visitor back, not a link. The path is only read
+  // here, never stored, like the acquisition classifier's `auth_only`.
+  if (host === "accounts.google.com" || (host === "github.com" && /^\/login(?:\/|$)/.test(path))) {
+    return undefined;
+  }
 
   const exact = lookup(EXACT_REFERRER_HOSTS, host);
   if (exact) return exact;
