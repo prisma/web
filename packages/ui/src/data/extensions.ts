@@ -110,10 +110,12 @@ export const COMMUNITY_STATUS_LABELS: Record<CommunityStatus, string> = {
   experimental: "Experimental",
 };
 
-/** The community status as the author's own claim, for example "The author marks it experimental". */
-export function describeCommunityStatus(status: CommunityStatus): string {
-  const claim = status === "release-candidate" ? "a release candidate" : status;
-  return `The author marks it ${claim}`;
+/**
+ * A submission only asks the author whether the extension is still experimental,
+ * so that is the only status shown as the author's claim.
+ */
+export function describeCommunityStatus(status: "experimental"): string {
+  return `The author marks it ${status}`;
 }
 
 export function getMaturityLabel(entry: OfficialExtensionEntry): string {
@@ -256,7 +258,8 @@ export function validateExtensionEntry(input: unknown): string[] {
   return problems;
 }
 
-function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
+function loadRegistry(entries: unknown[], source: ExtensionSource): ExtensionEntry[] {
+  const file = `${source}.json`;
   const seen = new Set<string>();
   return entries.map((entry, index) => {
     const problems = validateExtensionEntry(entry);
@@ -264,6 +267,9 @@ function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
       throw new Error(`Invalid extension entry #${index + 1} in ${file}: ${problems.join("; ")}`);
     }
     const valid = entry as ExtensionEntry;
+    if (valid.source !== source) {
+      throw new Error(`Extension "${valid.slug}" in ${file} must have source "${source}"`);
+    }
     if (seen.has(valid.slug)) {
       throw new Error(`Duplicate extension slug "${valid.slug}" in ${file}`);
     }
@@ -272,8 +278,8 @@ function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
   });
 }
 
-const registeredOfficial = loadRegistry(officialEntries, "official.json");
-const registeredCommunity = loadRegistry(communityEntries, "community.json");
+const registeredOfficial = loadRegistry(officialEntries, "official");
+const registeredCommunity = loadRegistry(communityEntries, "community");
 
 /**
  * Entries marked `hidden: true`. They are left out of every list below, so

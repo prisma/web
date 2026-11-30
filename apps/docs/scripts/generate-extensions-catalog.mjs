@@ -48,18 +48,16 @@ const DATABASE_LABELS = {
 };
 const databaseLabel = (slug) =>
   DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
-// Labels for an official entry's `level`; `null` means it keeps its own version
-// numbers and has no level. GA is left out: it gets no label.
+// GA is left out: it gets no label.
 const LEVEL_LABELS = {
   "release-candidate": "Release Candidate",
   preview: "Preview",
   "early-access": "Early Access",
-  null: "no maturity level",
 };
 
 function maturityNote(entry) {
   if (entry.source === "community") return entry.status === "experimental" ? " (experimental)" : "";
-  const label = LEVEL_LABELS[entry.level];
+  const label = entry.level === null ? "no maturity level" : LEVEL_LABELS[entry.level];
   return label ? ` ([${label}](/versioning-and-support#maturity-levels))` : "";
 }
 

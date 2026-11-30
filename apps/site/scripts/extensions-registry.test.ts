@@ -104,6 +104,7 @@ test("official entries carry a maturity level and community entries an author st
   assert.match(problem(official, { status: "stable" }), /^status is for community/);
   assert.match(problem(community, { status: "early-access" }), /^status must be/);
   assert.match(problem(community, { level: "ga" }), /^level is for official/);
+  assert.match(problem(community, { level: null }), /^level is for official/);
 });
 
 test("badges show a level below GA, no level, or the author's experimental mark", () => {

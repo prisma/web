@@ -36,7 +36,11 @@ export function MaturityBadge({ entry }: { entry: ExtensionEntry }) {
     );
   }
   return (
-    <Badge asChild variant="outline" className={`${MATURITY_BADGE} hover:underline`}>
+    <Badge
+      asChild
+      variant="outline"
+      className={`${MATURITY_BADGE} hover:underline [a&]:hover:bg-prism-yellow-50 [a&]:hover:text-prism-yellow-700`}
+    >
       <a href={badge.href} title={badge.title}>
         {badge.label}
       </a>

@@ -89,16 +89,20 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   const facts: { label: string; value: React.ReactNode }[] = [
     { label: "Package", value: <code className={MONO}>{entry.package}</code> },
     { label: "Maintainer", value: EXTENSION_SOURCE_LABELS[entry.source] },
-    entry.source === "official"
-      ? {
-          label: "Maturity level",
-          value: (
-            <a href={MATURITY_LEVELS_URL} className={LINK}>
-              {getMaturityLabel(entry)}
-            </a>
-          ),
-        }
-      : { label: "Status", value: describeCommunityStatus(entry.status) },
+    ...(entry.source === "official"
+      ? [
+          {
+            label: "Maturity level",
+            value: (
+              <a href={MATURITY_LEVELS_URL} className={LINK}>
+                {getMaturityLabel(entry)}
+              </a>
+            ),
+          },
+        ]
+      : entry.status === "experimental"
+        ? [{ label: "Status", value: describeCommunityStatus(entry.status) }]
+        : []),
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
     {
       label: "Author",
