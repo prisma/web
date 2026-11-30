@@ -1,0 +1,199 @@
+---
+title: API reference
+description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), and dataContract() in @prisma/composer-prisma-cloud 0.40.0.
+url: /composer/api-reference
+metaTitle: API reference | Prisma Composer
+metaDescription: Every option of compute(), rawPostgres(), postgres(), and dataContract() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
+---
+
+These are the functions a service and its database are declared with, as `@prisma/composer-prisma-cloud` 0.40.0 types them. `compute()` and `rawPostgres()` come from the package root. `postgres()` and `dataContract()` come from `@prisma/composer-prisma-cloud/orm`:
+
+```ts
+import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
+import { dataContract, postgres } from '@prisma/composer-prisma-cloud/orm';
+```
+
+`rawPostgres()` and `postgres()` each have two forms. With a name, the call declares the database itself, which a module provisions. Without one, it declares a service's dependency on a database, which goes in the service's `deps`. [Databases](/composer/databases) shows both ends wired together.
+
+## `compute()`
+
+Declares a Prisma Compute service.
+
+```ts
+compute(def: {
+  name: string;
+  deps: D;
+  input?: I;
+  build: BuildAdapter;
+  expose?: E;
+  listens?: boolean;
+}): ComputeService<D, I, E>
+```
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | The service's name in the app. It is the default `id` when a module provisions the service, so it becomes the last part of the service's address, such as `my-app.quotes`. |
+| `deps` | An object of dependencies, such as `{ db: rawPostgres() }` | Yes | What the service needs from other nodes, one key per dependency. Pass `{}` for none. Each value is a dependency form: `rawPostgres()`, `postgres(contract)`, `rpc(contract)` from `@prisma/composer/service-rpc`, `rawHttp()` from `@prisma/composer/http`, or another one a Module ships. The module that provisions the service wires each key. |
+| `input` | A [Standard Schema](https://standardschema.dev), such as an ArkType `type({ ... })` | No | The service's configuration and credentials as one schema. Leave it out for a service that takes none. See [Service input](/composer/service-input). |
+| `build` | A build adapter, such as `node({ module: import.meta.url, entry: '../dist/server.mjs' })` | Yes | Where the service's built output is. `node()` comes from `@prisma/composer/node` and `nextjs()` from `@prisma/composer/nextjs`. |
+| `expose` | An object of contracts, such as `{ rpc: quotesContract }` | No | What the service offers other nodes, one key per interface. A value is a service contract, or `rawHttpContract` from `@prisma/composer/http` for plain HTTP. Default: nothing exposed. |
+| `listens` | `boolean` | No | Whether the service listens on its port. Set `false` for a service that never receives requests, such as a scheduler. Default: `true`. |
+
+### What `compute()` returns
+
+A `ComputeService`, which its module provisions with `provision()`. `provision()` returns a ref with one port per key of `expose`, such as `quotes.http` for `expose: { http: rawHttpContract }`; see [The root module](/composer/apps-and-modules#the-root-module).
+
+The service's own code imports the same value and calls these methods on it while it runs:
+
+| Method | Returns | Description |
+| --- | --- | --- |
+| `load()` | An object with one binding per key of `deps` | The dependencies, ready to use, such as `{ db }` for `deps: { db: rawPostgres() }`. A second call returns the same object. |
+| `input()` | The value of the `input` schema | The service's input, parsed and checked against the schema. A field typed with `secretString()` arrives in a box that prints as `[REDACTED]`. |
+| `port()` | `number` | The port the service listens on. `3000` when the platform sets none. |
+| `origin()` | `string` | The origin the platform gives the service, such as `https://xyz.ewr.prisma.build`. |
+
+Each method reads values that Composer passes the service when it starts, so call them inside the running service, under `prisma dev` or on Prisma Compute. In tests, `mockService` and `bootstrapService` provide them; see [Testing](/composer/testing).
+
+### Example
+
+```ts title="src/quotes/service.ts"
+import { rawHttpContract } from '@prisma/composer/http';
+import node from '@prisma/composer/node';
+import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
+
+export default compute({
+  name: 'quotes',
+  deps: { db: rawPostgres() },
+  build: node({ module: import.meta.url, entry: '../../dist/quotes/server.mjs' }),
+  expose: { http: rawHttpContract },
+});
+```
+
+## `rawPostgres()`
+
+A Prisma Postgres database that delivers only a connection string. Composer never creates or changes its tables.
+
+### Declare the database
+
+```ts
+rawPostgres(opts: { name: string }): ResourceNode
+```
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | The database's name in the app, such as `'database'`. [The root module](/composer/apps-and-modules#the-root-module) lists the naming rules. |
+
+Returns the database, which a module provisions: `const db = provision(rawPostgres({ name: 'database' }))`.
+
+### Declare a dependency on it
+
+```ts
+rawPostgres(): DependencyEnd<RawPostgresConfig>
+```
+
+It takes no options, and `load()` returns this binding for it:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | The connection string. Build your own client from it, such as `new SQL({ url: db.url })` with Bun. |
+
+### Example
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { rawPostgres } from '@prisma/composer-prisma-cloud';
+import quotesService from './src/quotes/service.ts';
+
+export default appRoot('my-app', ({ provision }) => {
+  const db = provision(rawPostgres({ name: 'database' }));
+  provision(quotesService, { deps: { db } });
+});
+```
+
+## `postgres()`
+
+A Prisma Postgres database typed by a Prisma ORM contract. Composer applies the migrations in its `migrations/` directory under `prisma dev` and on deploy.
+
+### Declare the database
+
+```ts
+postgres(opts: {
+  name: string;
+  contract: PostgresContract;
+  config: string;
+  targetRef?: string;
+}): PostgresResourceNode
+```
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | The database's name in the app, such as `'database'`. [The root module](/composer/apps-and-modules#the-root-module) lists the naming rules. |
+| `contract` | The value `dataContract()` returns | Yes | The data contract the database follows. The services that use it must declare the same value. |
+| `config` | `string` | Yes | The path of the `prisma.config.ts` whose `orm` section names this contract, relative to the file that calls `postgres()`. The deploy reads `contract.json` and the `migrations/` directory through it. |
+| `targetRef` | `string` | No | The name of a [ref](/cli/migration-ref) in `migrations/app/refs/`, such as `'prod'`. Migrations are applied up to the contract the ref names. Without it, they are applied up to the `head` ref in `migrations/app/refs/` when that file exists, and otherwise up to the contract in `contract.json`. A ref that declares policies stops the deploy with `TARGET_REF_POLICIES_UNSUPPORTED`. |
+
+Returns the database, which a module provisions with `provision()`.
+
+### Declare a dependency on it
+
+```ts
+postgres(contract: PostgresContract): DependencyEnd<PostgresBinding>
+```
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `contract` | The value `dataContract()` returns | Yes | The data contract the service queries. It must be the same value the database was declared with. |
+
+`load()` returns this binding for it:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | The connection string. |
+| `client` | The typed Prisma ORM client | A client with default options, created the first time you read it. Query with `db.client.orm.public.<Model>`. |
+| `clientWith(options)` | A function that returns a typed Prisma ORM client | Creates a client with Prisma ORM runtime options, such as `extensions` or `middleware`. Every option except `poolOptions` is accepted. Call it once, when the module loads. |
+| `connection` | A connection pool | The pool, in the form the Prisma ORM runtime's `binding` option takes, for a client you create yourself. |
+
+`client`, `clientWith()`, and `connection` share one connection pool.
+
+### Example
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { postgres } from '@prisma/composer-prisma-cloud/orm';
+import { quotesData } from './src/data.ts';
+import quotesService from './src/service.ts';
+
+export default appRoot('quotes-app', ({ provision }) => {
+  const db = provision(
+    postgres({ name: 'database', contract: quotesData, config: './prisma.config.ts' }),
+  );
+  provision(quotesService, { deps: { db } });
+});
+```
+
+## `dataContract()`
+
+Wraps an emitted Prisma ORM contract so `postgres()` can carry it.
+
+```ts
+dataContract<Contract>(contractJson: unknown): PostgresContract
+```
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `Contract` | Type argument | Yes, for an emitted contract | The `Contract` type from the `contract.d.ts` that `prisma contract emit` writes. It types the client. |
+| `contractJson` | The imported `contract.json` | Yes | The emitted contract. |
+
+A contract written in TypeScript with `defineContract()`, instead of emitted from `contract.prisma`, is passed as the value itself, and its type is inferred: `dataContract(contract)`.
+
+### Example
+
+```ts title="src/data.ts"
+import { dataContract } from '@prisma/composer-prisma-cloud/orm';
+import type { Contract } from '../contract.d.ts';
+import contractJson from '../contract.json' with { type: 'json' };
+
+export const quotesData = dataContract<Contract>(contractJson);
+```
+
+The [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table) uses all four functions in one app.
