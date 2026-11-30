@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useTreeContext } from "@fumadocs/base-ui/contexts/tree";
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 
 import {
   getCliVersionFromPathname,
@@ -18,6 +18,22 @@ import {
   type Version,
 } from "@/lib/version";
 
+/**
+ * What choosing `chosen` should do, given the version the page is on and the
+ * one a switch is already heading to (`pending`, or null):
+ * - "none": it is where the reader is already going;
+ * - "stay": back to the page's own version, superseding a pending switch;
+ * - "switch": navigate to that version.
+ */
+export function versionChangeAction(
+  chosen: Version,
+  current: Version,
+  pending: Version | null,
+): "none" | "stay" | "switch" {
+  if (chosen === (pending ?? current)) return "none";
+  return chosen === current ? "stay" : "switch";
+}
+
 export function VersionSwitcher({
   versions,
   availablePathnames,
@@ -30,8 +46,14 @@ export function VersionSwitcher({
   const { root } = useTreeContext();
   const groupRef = useRef<HTMLDivElement>(null);
   // The version a click or arrow key has asked for while the route is still
-  // changing, and the page it was asked from. It lapses once the page changes.
+  // changing, and the page it was asked from. The sidebar keeps this switcher
+  // mounted across pages, so the entry is dropped on every navigation (the
+  // effect below); otherwise going Back to the page it was asked from would
+  // revive it and swallow the next click.
   const pendingRef = useRef<{ version: Version; from: string } | null>(null);
+  useEffect(() => {
+    pendingRef.current = null;
+  }, [pathname]);
   // A page from another section shown inside ORM (ORM's menu links the
   // Guides upgrade guides): it keeps ORM's toggle, on Latest, so the sidebar
   // does not change under the reader. Switching version opens that version's
@@ -67,12 +89,14 @@ export function VersionSwitcher({
     return null;
   }
 
-  const pending = pendingRef.current?.from === pathname ? pendingRef.current.version : null;
-
   const handleVersionChange = (newVersion: Version) => {
-    if (newVersion === (pending ?? currentVersion)) return;
+    // Read at event time, not render time: two presses before a rerender
+    // must see each other's pending switch.
+    const pending = pendingRef.current?.from === pathname ? pendingRef.current.version : null;
+    const action = versionChangeAction(newVersion, currentVersion, pending);
+    if (action === "none") return;
 
-    if (newVersion === currentVersion) {
+    if (action === "stay") {
       // Back to the version this page is on before the switch finished:
       // navigating to the page itself supersedes the pending switch.
       pendingRef.current = null;
