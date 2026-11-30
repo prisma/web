@@ -28,7 +28,9 @@ const loadAIChat = () => import("./ai-chat-content");
  * chat…" wait. Safe to call repeatedly: the module loads once.
  */
 export function preloadAIChat() {
-  void loadAIChat();
+  // A failed speculative download is not an error the reader sees: opening
+  // the chat retries through loadAIChat, which keeps its own error path.
+  loadAIChat().catch(() => {});
 }
 
 const AIChatContent = dynamic(loadAIChat, {

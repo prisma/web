@@ -98,7 +98,18 @@ export function SidebarNav({
                   onClick={(event) => {
                     // The section you are in: its row folds and unfolds its
                     // pages instead of reloading its first page.
-                    if (!isCurrent) return;
+                    // A modified or non-primary click still opens the link
+                    // (in a new tab or window), as links do.
+                    if (
+                      !isCurrent ||
+                      event.button !== 0 ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    ) {
+                      return;
+                    }
                     event.preventDefault();
                     setFolded(open ? tab.url : null);
                   }}

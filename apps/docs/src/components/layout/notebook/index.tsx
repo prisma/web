@@ -242,6 +242,7 @@ function DocsNavbar({
   links,
   sidebar: { collapsible: sidebarCollapsible = true } = {},
   searchToggle = {},
+  themeSwitch = {},
   nav = {},
   i18n,
 }: DocsLayoutProps & {
@@ -334,6 +335,24 @@ function DocsNavbar({
                   </SidebarCollapseTrigger>
                 )}
               </SidebarEnabledGate>
+            </div>
+
+            {/* Search, Ask AI and the theme live in the sidebar from md. A
+                page with `hideSidebar` has none there, so its own <style>
+                (page.tsx) shows this group instead. Hidden everywhere else. */}
+            <div data-no-sidebar-controls="" className="hidden items-center gap-1">
+              {searchToggle.enabled !== false && (
+                <SearchToggle hideIfDisabled className={cn("p-2", navIconPill)} />
+              )}
+              <AskAIButton
+                className={cn(
+                  "size-auto border-0 bg-transparent p-2 text-fd-foreground",
+                  navIconPill,
+                )}
+              />
+              {themeSwitch.enabled !== false && (
+                <ThemeCycleToggle className={cn("p-2", navIconPill)} />
+              )}
             </div>
 
             <div className="flex items-center gap-1 md:hidden">

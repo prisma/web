@@ -52,10 +52,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {hideSidebar && (
         // Server-rendered so the sidebar never flashes in. Desktop-only: the
         // mobile drawer stays available behind the hamburger. Pages remain in
-        // nav, search, sitemap, and llms.txt.
+        // nav, search, sitemap, and llms.txt. The header shows search, Ask AI
+        // and the theme toggle, which otherwise live in the sidebar.
         <style>{`@media (min-width: 768px){
 #nd-notebook-layout{--fd-sidebar-col:0px !important}
 #nd-sidebar,#nd-notebook-layout div:has(> #nd-sidebar){display:none !important}
+#nd-subnav [data-no-sidebar-controls]{display:flex !important}
 }`}</style>
       )}
       {/* The hidden llms.txt directive for AI agents lives in the root layout

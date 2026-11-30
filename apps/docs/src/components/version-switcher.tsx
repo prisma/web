@@ -29,6 +29,9 @@ export function VersionSwitcher({
   const router = useRouter();
   const { root } = useTreeContext();
   const groupRef = useRef<HTMLDivElement>(null);
+  // The version a click or arrow key has asked for while the route is still
+  // changing, and the page it was asked from. It lapses once the page changes.
+  const pendingRef = useRef<{ version: Version; from: string } | null>(null);
   // A page from another section shown inside ORM (ORM's menu links the
   // Guides upgrade guides): it keeps ORM's toggle, on Latest, so the sidebar
   // does not change under the reader. Switching version opens that version's
@@ -64,9 +67,20 @@ export function VersionSwitcher({
     return null;
   }
 
-  const handleVersionChange = (newVersion: Version) => {
-    if (newVersion === currentVersion) return;
+  const pending = pendingRef.current?.from === pathname ? pendingRef.current.version : null;
 
+  const handleVersionChange = (newVersion: Version) => {
+    if (newVersion === (pending ?? currentVersion)) return;
+
+    if (newVersion === currentVersion) {
+      // Back to the version this page is on before the switch finished:
+      // navigating to the page itself supersedes the pending switch.
+      pendingRef.current = null;
+      router.push(pathname);
+      return;
+    }
+
+    pendingRef.current = { version: newVersion, from: pathname };
     router.push(
       getVersionSwitchPathname(shownInOrm ? "/orm" : pathname, newVersion, availablePathnames),
     );
@@ -78,7 +92,12 @@ export function VersionSwitcher({
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const index = visibleVersions.indexOf(currentVersion);
+    // Step from the focused version, not the page's: a second press before
+    // the route changes keeps moving instead of landing on the same one.
+    const focused = (event.target as HTMLElement).closest<HTMLElement>("[data-version]")?.dataset
+      .version as Version | undefined;
+    const from = focused && visibleVersions.includes(focused) ? focused : currentVersion;
+    const index = visibleVersions.indexOf(from);
     const next = visibleVersions[(index + step + visibleVersions.length) % visibleVersions.length];
     groupRef.current?.querySelector<HTMLButtonElement>(`[data-version="${next}"]`)?.focus();
     handleVersionChange(next);
