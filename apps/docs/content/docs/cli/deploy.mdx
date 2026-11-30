@@ -48,7 +48,7 @@ The Prisma CLI's global flags also apply: `--format`, `--json`, `--log-level`, `
 
 ## `deploy list`
 
-`deploy list` lists what an app has deployed in one environment: the app itself and each of its services, databases, buckets and Modules, which Composer calls nodes. Each row shows the platform resource the node became. It reads what the last deploy to that environment recorded and changes nothing. It uses the same credentials as `deploy`.
+`deploy list` lists what an app has deployed in one environment: one row for the app itself and one for each of its services, databases, buckets and Modules. Each row shows the project, service, database or bucket the deploy created for it on the platform. The command reads what the last deploy to that environment recorded and changes nothing. It uses the same credentials as `deploy`.
 
 ```npm
 npx prisma deploy list
@@ -61,16 +61,22 @@ npx prisma deploy list --environment staging
 | `--name <name>` | List the app deployed under this name instead of the name its root module declares |
 | `--entry <path>` | Read the app's name from this module instead of the `entry` in `prisma.config.ts` |
 
-The output is a table with one row per node:
+The output is a table:
 
 | Column | What it holds |
 | --- | --- |
-| Address | The node's address, such as `my-app.quotes`. The first row is the app itself |
-| Kind | `project` for the app itself, `service`, `postgres` for a database, `bucket`, or the kind of another node, such as `module` |
-| Platform ID | The ID of the project, service, database, or bucket on the platform. Empty for a Module, which groups other nodes and has nothing on the platform itself |
-| URL | The service's endpoint. Empty for every other kind |
+| Address | The row's address, such as `my-app.quotes` |
+| Kind | `project` for the app itself, `service`, `postgres` for a database, `bucket`, `module` for a Module, or the type of another resource |
+| Platform ID | The ID of the project, service, database, or bucket on the platform. Empty for a Module, which groups other rows and has nothing on the platform itself |
+| URL | For a service, the endpoint the platform gives it. Empty for every other kind |
 
-A command that takes an address, such as `service logs`, takes it with `@` in front: `npx prisma service logs @my-app.quotes`. When stdout is piped, each row is printed as tab-separated fields. `--json` prints one JSON result whose `envelope.result` is an array of objects with `address`, `kind`, `platformId`, and `url`, where `platformId` and `url` are `null` for a cell the table leaves empty.
+A command that takes an address, such as `service logs`, takes it with `@` in front: `npx prisma service logs @my-app.quotes`.
+
+When stdout is piped, each row is printed as one line of tab-separated fields. `--json` prints one JSON object, and the rows are the array at its `envelope.result` key. Each row has `address`, `kind`, `platformId`, and `url`, and `platformId` and `url` are `null` where the table leaves a cell empty. To get the rows alone with `jq`:
+
+```bash
+npx prisma deploy list --json | jq '.envelope.result'
+```
 
 If nothing is deployed for the app in that environment, the command fails with `DEPLOY.TARGET_NOT_FOUND`.
 
