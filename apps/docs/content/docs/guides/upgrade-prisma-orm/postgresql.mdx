@@ -7,8 +7,6 @@ metaTitle: How to upgrade a PostgreSQL app from Prisma ORM 6 or 7 to Prisma 8
 metaDescription: 'Step-by-step guide to upgrading a Prisma ORM 6 or 7 PostgreSQL app to Prisma 8 in one pass: read your existing schema.prisma as the contract, hand migrations to Prisma 8, rewrite queries, and remove the old client.'
 ---
 
-{/* lint-versions-ignore-file: this page pins the Prisma 8 versions that the Console's Compute setup installs, not npm latest, so an app upgraded with it can deploy on Prisma Compute. They are PRISMA_CLI_VERSION and ORM_POSTGRES_VERSION in planComposerSetup.ts in prisma/pdp-control-plane; update them together with those constants. */}
-
 {/* cspell:ignore feedbackboard */}
 
 :::note[Not for a route-by-route upgrade, MongoDB, or deploying]
@@ -61,14 +59,15 @@ Remove the Prisma ORM 6 or 7 CLI and install the Prisma 8 CLI and its PostgreSQL
 
 ```npm
 npm uninstall prisma
-npm install --save-dev --save-exact prisma@8.0.0-rc.27
-npm install --save-exact @prisma/orm-postgres@8.0.0-rc.20
-npm install dotenv
+npm install --save-dev --save-exact prisma@8.0.0-rc.36
+npm install --save-exact @prisma/orm-postgres@8.0.0-rc.25
+npm install pg dotenv
+npm install --save-dev @types/pg
 ```
 
-`prisma` is the Prisma 8 CLI, and `@prisma/orm-postgres` is the PostgreSQL runtime your code imports. The two packages have separate version numbers. `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.
+`prisma` is the Prisma 8 CLI, and `@prisma/orm-postgres` is the PostgreSQL runtime your code imports. The two packages have separate version numbers. `@prisma/orm-postgres` does not include the PostgreSQL driver, so install `pg` 8.22 or newer yourself, and `@types/pg` 8.20 or newer for TypeScript. `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.
 
-Install these exact versions, not `@latest`. They are the versions Prisma Compute deploys today, so the app stays ready for [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app): the Console's setup keeps the `prisma` and `@prisma/orm-postgres` versions your `package.json` declares, and the latest pair on npm does not work with the Composer version it installs. The rest of this guide, including the query notes in step 5, was tested at these versions.
+This guide is written for these versions. Installing them exactly also keeps the app ready for [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app): the Console's setup keeps the versions your `package.json` declares, and it requires `@prisma/orm-postgres` `8.0.0-rc.25` exactly.
 
 Leave `@prisma/client`, a driver adapter such as `@prisma/adapter-pg`, and the generated client in place for now. Step 6 removes them.
 
@@ -101,7 +100,7 @@ The Prisma 8 CLI has no `generate` command. `npx prisma generate` now fails with
 
 Prisma 8 has no seed command. To seed, write a script that imports the client from step 5 and calls `.create(...)`, and run it with `tsx`.
 
-**Check:** `npx prisma --version` prints `8.0.0-rc.27`.
+**Check:** `npx prisma --version` prints `8.0.0-rc.36`.
 
 ## 2. Create the contract from your schema
 
@@ -133,12 +132,7 @@ export default definePrismaConfig({
 
 A field marked `@ignore` and a model marked `@@ignore` stay out of the Prisma 8 client, as they stayed out of your old client: queries neither return nor write an ignored field, and an ignored model has no `db.orm.public.<Model>`. [Raw SQL](/orm/reference/raw-queries) still reaches them. Their columns and tables stay in the database, and you do nothing for them: adding or removing `@ignore` later does not change the database.
 
-If the `datasource` block lists PostgreSQL extensions, as in `extensions = [citext, pg_trgm]`, or a field uses `@db.Citext`, two limits of the versions installed in step 1.1 apply:
-
-- Prisma 8 does not read the `extensions` list. Your existing database keeps its extensions, but the baseline in step 3 does not create them, so in a new, empty database run `CREATE EXTENSION` for each one, such as `CREATE EXTENSION IF NOT EXISTS pg_trgm;`, before `npx prisma db migrate`.
-- Prisma 8 cannot read a `@db.Citext` field: `contract emit` stops with `PSL.PRISMA7_NATIVE_TYPE_UNSUPPORTED`.
-
-Later releases read the `extensions` list and `@db.Citext` fields, as [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) shows, but Prisma Compute does not deploy them yet. So an app with a `@db.Citext` field cannot both upgrade and deploy on Compute today. If you do not deploy on Compute, install `prisma@latest` and `@prisma/orm-postgres@latest` in step 1.1 instead of the pinned versions. Then add an extension pack, an npm package that adds an extension's column types, for each of `citext`, `vector`, `postgis` and `pg_search` in your list. A `@db.Citext` field needs the citext pack even when your list does not name `citext` or there is no list. Add the packs to the config as in [step 2.3 of the route-by-route guide](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions), and pass them to the client you create in step 5.1, as the route-by-route guide's [step 3.1](/guides/upgrade-prisma-orm/postgresql-incremental#31-instantiate-both-clients) shows.
+If the `datasource` block lists PostgreSQL extensions, as in `extensions = [citext, pg_trgm]`, or a field uses `@db.Citext`, Prisma 8 needs an extension pack for each `citext`, `vector` and `postgis` entry. A pack is an npm package that gives Prisma 8 one extension's column types and creates that extension in a new database. A `@db.Citext` field needs the citext pack even when the list does not name `citext` or there is no list. Add the packs to the config as in [step 2.3 of the route-by-route guide](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions), and pass them to the client you create in step 5.1, as the route-by-route guide's [step 3.1](/guides/upgrade-prisma-orm/postgresql-incremental#31-instantiate-both-clients) shows. Without a needed pack, `contract emit` in the next step stops with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, and the message names the import to add. A `pg_search` entry needs a pack too, and the same message names its import. Other extensions in the list, such as `pg_trgm`, need nothing from you.
 
 If you use a coding agent, install the [agent skills](/cli/skills) that ship inside the Prisma 8 packages, matched to their versions:
 
@@ -241,7 +235,7 @@ Replace the file that creates `PrismaClient`. The Prisma 8 client reads `DATABAS
 import "dotenv/config";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./prisma/contract.d";
+import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json";
 
 export const db = postgres({
@@ -380,14 +374,13 @@ await prisma.$queryRaw`SELECT 1`;
 const STATUSES = Object.values(PostStatus);
 ```
 
-Six differences catch most rewrites:
+Five differences catch most rewrites:
 
 - **A count lands on the relation's own key.** `include("votes", (votes) => votes.count())` puts the number in `post.votes`, where Prisma ORM 6 and 7 put it in `post._count.votes`. Update the views and response code that read `_count`. `tsc` does not check templates such as EJS views, so they still compile while they read `_count.*`.
 - **`whereUnique` takes only the primary key here.** A schema read through `prisma7Schema(...)` keeps each `@unique` and `@@unique` as the unique index Prisma ORM 6 and 7 created, and `whereUnique` accepts only a primary key or a unique constraint. Look rows up by those fields with `.where({ ... }).first()`, which runs the same query.
 - **The cursor row is left out.** In Prisma ORM 6 and 7, a page that starts at `cursor` includes the cursor row itself unless you add `skip: 1`. `.cursor(...)` starts after the cursor row, so drop `skip: 1`. If a query had no `skip: 1`, its pages now start one row later.
 - **Enums come from the client.** An `enum` in a Prisma ORM 6 or 7 schema is a PostgreSQL enum type, so its values are in `db.nativeEnums.public.<Enum>.values`. Fields of that type still read and write the same strings.
-- **At `@prisma/orm-postgres@8.0.0-rc.20`, a `DateTime` field reads as a string**, such as `"2026-11-06 09:10:48.497"`: the stored UTC time, without an offset. Code that calls a `Date` method on it, such as `post.createdAt.toISOString()` in a template, fails. Use the string, or convert it with `new Date(value.replace(" ", "T") + "Z")`. Templates that `tsc` does not check still compile while they call it. Later releases read the field as a `Date` again, so check this when you upgrade.
-- **At the same version, `@default(now())` is filled by the database.** A `@default(now())` field you leave out of `.create(...)` gets its value from the database's `now()`, which for a `timestamp` column is the database's local time. Prisma ORM 6 and 7 sent the UTC time instead. Run `SHOW timezone` on your database: if it prints anything other than `UTC`, new rows store local time where old rows store UTC. Decide how to handle it before you ship, for example by setting the database's time zone with `ALTER DATABASE <name> SET timezone TO 'UTC'`, or by passing the field yourself in `.create(...)`.
+- **`@db.Date`, `@db.Time` and `@db.Timetz` fields read as strings.** Prisma 8 reads them as ISO 8601 strings, such as `"2026-09-14"`, `"10:00:00.5"` and `"10:00:00+02:00"`, where Prisma ORM 6 and 7 gave you `Date` objects. A plain `DateTime` field, and one with `@db.Timestamp` or `@db.Timestamptz`, is still a `Date`. Code that calls a `Date` method on a date-only or time-only field, such as `event.day.toISOString()` in a template, fails at runtime. [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) has the details.
 
 The [ORM client reference](/orm/reference/orm-client) has every method, and [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7#queries) maps the rest of the Prisma ORM 6 and 7 query API, including what has no Prisma 8 form yet, such as `increment` in an update.
 
@@ -406,7 +399,7 @@ Then search the code `tsc` does not check, such as views, for the two Prisma ORM
 grep -rn "_count\|toISOString" views src
 ```
 
-Each match is a place that still reads `_count` or calls a `Date` method on a field that is now a string.
+Each match is a place that still reads `_count`, or calls a `Date` method that may now run on a `@db.Date`, `@db.Time` or `@db.Timetz` field, which is a string.
 
 ## 6. Remove Prisma ORM 6 or 7
 

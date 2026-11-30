@@ -199,7 +199,7 @@ Create `data-contract.ts` so your deployment configuration can use the schema yo
 
 ```ts title="data-contract.ts"
 import { dataContract } from "@prisma/composer-prisma-cloud/orm";
-import type { Contract } from "./src/prisma/contract.d.ts";
+import type { Contract } from "./src/prisma/contract.d.js";
 import contractJson from "./src/prisma/contract.json" with { type: "json" };
 
 export const userData = dataContract<Contract>(contractJson);
@@ -228,12 +228,12 @@ export default compute({
 A Composer module groups the server and database into one app. Create `module.ts` to define the app named `my-remix-app`. Use `provision()` to declare the resources the CLI creates or updates when you run `prisma deploy`, and pass the created database to the server through `deps`:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { userData } from "./data-contract.ts";
 import web from "./service.ts";
 
-export default module("my-remix-app", ({ provision }) => {
+export default appRoot("my-remix-app", ({ provision }) => {
   const database = provision(postgres({ name: "database", contract: userData, config: "./prisma.config.ts" }));
   provision(web, { deps: { database } });
 });

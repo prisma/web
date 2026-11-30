@@ -86,13 +86,13 @@ If you work with a coding agent, run [`npx prisma@latest init`](/cli/init) once.
 Start with the declaration, because it is what every later command operates on. The scaffold declares the whole app in two files, and `prisma.config.ts` holds the deploy config. `module.ts` is the app: it provisions a Prisma Postgres database and the service, and wires one to the other:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 
 import { appContract } from "./src/prisma/composer.ts";
 import app from "./service.ts";
 
-export default module("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ provision }) => {
   const database = provision(
     postgres({
       name: "database",
@@ -224,7 +224,7 @@ my-app
 
 :::warning[The module name must be unique in your workspace]
 
-`deploy` looks the module name up in your workspace and reuses the project this module deployed before rather than creating another. If a `my-app` project exists whose hosted state the CLI cannot verify (one deployed from a different checkout, for example), the deploy stops with `HostedStateBootstrapError` and names a project id you did not choose. Deploy under a different name with [`--name`](/cli/deploy#flags), or rename the module in `module.ts`:
+`deploy` looks the module name up in your workspace and reuses the project this module deployed before rather than creating another. If a `my-app` project exists whose hosted state the CLI cannot verify (one you created by hand and added a database to, or one an older version of Composer deployed, for example), the deploy stops with `HostedStateBootstrapError` and names a project id you did not choose. Deploy under a different name with [`--name`](/cli/deploy#flags), or rename the module in `module.ts`:
 
 ```npm
 npx prisma deploy --name my-app-tutorial

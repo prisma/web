@@ -219,7 +219,7 @@ Wrap the emitted contract once, so the service and the database share the same s
 
 ```ts title="src/prisma/composer.ts"
 import { dataContract } from "@prisma/composer-prisma-cloud/orm";
-import type { Contract } from "./contract.d.ts";
+import type { Contract } from "./contract.d.js";
 import contractJson from "./contract.json" with { type: "json" };
 
 export const appContract = dataContract<Contract>(contractJson);
@@ -248,12 +248,12 @@ export default compute({
 Declare the app, which is the service plus the Prisma Postgres database it depends on. The module name becomes the project name on Compute:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { appContract } from "./src/prisma/composer.ts";
 import web from "./service.ts";
 
-export default module("my-vike-app", ({ provision }) => {
+export default appRoot("my-vike-app", ({ provision }) => {
   const database = provision(
     postgres({ name: "database", contract: appContract, config: "./prisma.config.ts" }),
   );

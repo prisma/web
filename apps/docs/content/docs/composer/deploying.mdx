@@ -56,16 +56,71 @@ Re-deploying any environment is safe to run more than once: it updates the resou
 
 `--stage` was renamed to `--environment` in Composer 0.36. `--stage` now fails with `CLI.COMMAND_MOVED`, naming the new flag.
 
+## Platform variables
+
+A platform variable is an environment variable on Prisma Compute that a service reads when it starts. The root module declares each one with `variable({ name })`, or `variable.secret({ name })` for a credential, and passes its value to the services that read it (see [Platform variables](/composer/service-input#platform-variables)):
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import emailService from './src/email/service.ts';
+
+export default appRoot('shop', ({ provision }) => {
+  const apiKey = provision(variable.secret({ name: 'EMAIL_API_KEY' }));
+  provision(emailService, { input: { apiKey } });
+});
+```
+
+The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, at one of three scopes:
+
+```npm
+# production
+npx prisma project env add 'EMAIL_API_KEY=<value>' --role production
+# every preview environment
+npx prisma project env add 'EMAIL_API_KEY=<value>' --role preview
+# only the environment named staging, overriding the preview-wide value
+npx prisma project env add 'EMAIL_API_KEY=<value>' --branch staging
+```
+
+Every environment other than production is a preview environment, and on Prisma Compute it is a branch with the environment's name, so `--branch staging` is the environment you deploy with `--environment staging`.
+
+`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project env list` shows which variables are set, without their values.
+
+Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers the scopes.
+
+### What the deploy checks
+
+Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value.
+
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
+
+```text no-copy
+Deploy failed. 1 platform variable a service needs has no value:
+  - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
+
+Set it on the platform, then deploy again:
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+```
+
+The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
+
+A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
+
+A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
+
+If a value is set but the service's schema refuses it, such as text where a typed variable expects a number, the service fails when it starts. Prisma Compute still reports the service as running and the deploy succeeds, so read the error in the service's logs. Name the service by its address, as the deploy prints it, after the app's name: `npx prisma service logs @shop.email`, or `@staging:shop.email` for the environment `staging`.
+
 ## Make a service public
 
 A service is reachable from the internet through a **public URL** you declare with `publicUrl()`. The service exposes an HTTP interface with `rawHttpContract`, and the public URL points at it. Provision it where the hostname is decided, usually in the root module:
 
 ```ts title="module.ts"
-import { module, resolve } from '@prisma/composer';
+import { appRoot, resolve } from '@prisma/composer';
 import { publicUrl } from '@prisma/composer-prisma-cloud';
 import webService from './src/web/service.ts';
 
-export default module('shop', ({ environment, provision }) => {
+export default appRoot('shop', ({ environment, provision }) => {
   const web = provision(webService);
   const url = resolve([environment.name], ([name]) =>
     name === 'production' ? 'shop.com' : publicUrl.prismaBuild());
@@ -157,21 +212,22 @@ npx prisma deploy --environment "pr-$PR_NUMBER"    # on push
 
 When the PR closes, tear the environment down with the `destroy` operation from a small script, passing `environment: 'pr-42'` for PR 42.
 
-Two more steps apply if your app binds input fields with `envSecret` or `envParam` (see [Service input](/composer/service-input)):
+CI supplies values differently depending on where the app reads them (see [Service input](/composer/service-input)):
 
-- **`envSecret`:** when an environment does not have a secret's platform variable yet, the deploy copies the value from your app secrets (by default the deploying shell), and later deploys use the platform copy. So CI must export a secret on every deploy where the environment lacks it: for every secret on a new environment's first deploy, such as a new `pr-42`, and for a secret you add to the app later. If a name is absent from both the platform and the app secrets, the deploy fails early and names the missing variable. Keep secrets in CI's secret store, not in committed files.
-- **`envParam` and a root module's `input`:** the deploy reads them from the shell, or from the `config` list in `prisma.config.ts`, on every deploy, so CI must export them every time, or you commit them in a `.env.<environment>` file and list `dotenv()` in `prisma.config.ts` (see [Values from outside the code](/composer/service-input#values-from-outside-the-code)).
+- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
+- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `composer` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
 
-## When prisma.config.ts fails on an effect version conflict
+## When dev or deploy fails on an effect version conflict
 
-The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. The extensions in your `composer` section import that engine, so when your installed tree gives it a different `effect`, evaluating `prisma.config.ts` fails before any command runs:
+The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. When your installed tree gives it a different `effect`, the commands that run the engine, `prisma dev` and `prisma deploy`, fail when they start it. Under `prisma dev` it looks like this:
 
 ```text no-copy
-CLI.CONFIG_UNREADABLE  /path/to/prisma.config.ts could not be evaluated:
-Cannot find module '.../node_modules/effect/dist/unstable/http/FetchHttpClient.js'
+Alchemy could not load the required peer dependency "@effect/platform-node".
+Install a compatible version of "@effect/platform-node" in the same project as "alchemy".
+✘ [DEV.CONVERGE_FAILED] The app could not be converged.
 ```
 
-The message after the colon is the module error from inside the engine, and it varies with the versions involved: a missing `effect` module, or an `effect` export that is not a function. The command exits with code 2. Commands that do not read the config, such as `prisma --version`, still run.
+The command exits with code 2. Commands that only read `prisma.config.ts`, such as `prisma dev url`, still run. Do not install `@effect/platform-node` as the message suggests: the cause is the second `effect` version, and the fix is below.
 
 This happens when your app, or another dependency of it, pins a different `effect` than `@prisma/composer` does and your package manager hoists that copy where the deploy engine resolves it. A plain Composer app never hits it: `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package the engine would otherwise float, so a fresh install resolves a single `effect`. The fix is to use the same `effect` as Composer: match your own `effect` dependency to `@prisma/composer`'s exact pin (see its `dependencies.effect`), or, when a dependency you cannot change pins another version, force Composer's with your package manager's override setting and reinstall. Each one takes the version in `@prisma/composer`'s `dependencies.effect`.
 
@@ -237,7 +293,7 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **A deployed `/rpc/<method>` returns `401` to you.** Calls are [authenticated for you](/composer/services-and-contracts#calls-are-authenticated-for-you), and your `curl` is not one of the services the app connected. Reach it through a consumer instead.
 - **Calls into a sleeping service can get `ECONNRESET`** while it cold-starts. Retry them; the generated RPC client already does.
 - **The `cron` scheduler stays awake on purpose.** It holds Compute's keep-awake guard for its whole lifetime, so it never scales to zero: one warm instance per app is the cost of the clock. Every other service, the runner included, sleeps as usual.
-- **The `COMPOSER_*` variables in your project belong to the deploy.** Config, secret pointers, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy.
+- **The `COMPOSER_*` variables in your project belong to the deploy.** Ports, connection settings, generated values, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
 
