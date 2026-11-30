@@ -10,7 +10,6 @@ import {
   getDatabaseLabel,
   isDatabase,
   isMiddleware,
-  describeCommunityStatus,
   getMaturityLabel,
   EXTENSION_SOURCE_LABELS,
   MATURITY_LEVELS_URL,
@@ -100,9 +99,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
             ),
           },
         ]
-      : entry.status === "experimental"
-        ? [{ label: "Status", value: describeCommunityStatus(entry.status) }]
-        : []),
+      : []),
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
     {
       label: "Author",

@@ -19,7 +19,6 @@ type FormState = {
   /** Databases outside KNOWN_DATABASES, comma separated, for an extension that adds one. */
   otherDatabases: string;
   authorName: string;
-  experimental: boolean;
   website: string;
 };
 
@@ -31,7 +30,6 @@ const initialState: FormState = {
   databases: ["postgresql"],
   otherDatabases: "",
   authorName: "",
-  experimental: false,
   website: "",
 };
 
@@ -97,7 +95,6 @@ export function SubmitExtensionForm() {
       ]),
     ],
     authorName: form.authorName,
-    experimental: form.experimental,
     website: form.website,
   });
 
@@ -322,13 +319,6 @@ export function SubmitExtensionForm() {
             required
           />
         </Field>
-        <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-primary">
-          <Checkbox
-            checked={form.experimental}
-            onCheckedChange={(checked) => update("experimental", checked === true)}
-          />
-          Still experimental (surface may change)
-        </label>
       </div>
 
       {/* Honeypot: hidden from people, filled by bots. */}

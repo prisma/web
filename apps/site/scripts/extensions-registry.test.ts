@@ -93,7 +93,7 @@ test("validateExtensionEntry rejects malformed entries", () => {
   assert.deepEqual(validateExtensionEntry(null), ["entry must be an object"]);
 });
 
-test("official entries carry a maturity level and community entries an author status", () => {
+test("official entries carry a maturity level and community entries carry neither level nor status", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
   const problem = (base: object, patch: Record<string, unknown>) =>
@@ -101,13 +101,14 @@ test("official entries carry a maturity level and community entries an author st
   assert.deepEqual(validateExtensionEntry({ ...official, level: null }), []);
   assert.match(problem(official, { level: "experimental" }), /^level/);
   assert.match(problem(official, { level: undefined }), /^level/);
-  assert.match(problem(official, { status: "stable" }), /^status is for community/);
-  assert.match(problem(community, { status: "early-access" }), /^status must be/);
+  assert.deepEqual(validateExtensionEntry(community), []);
+  assert.match(problem(official, { status: "stable" }), /^status is no longer used/);
+  assert.match(problem(community, { status: "experimental" }), /^status is no longer used/);
   assert.match(problem(community, { level: "ga" }), /^level is for official/);
   assert.match(problem(community, { level: null }), /^level is for official/);
 });
 
-test("badges show a level below GA, no level, or the author's experimental mark", () => {
+test("badges show an official level below GA, or no level, and nothing for a community entry", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
   assert.equal(getMaturityBadge({ ...official, source: "official", level: "ga" }), null);
@@ -120,17 +121,7 @@ test("badges show a level below GA, no level, or the author's experimental mark"
     getMaturityBadge({ ...official, source: "official", level: null })?.label,
     "No maturity level",
   );
-  assert.deepEqual(
-    getMaturityBadge({ ...community, source: "community", status: "experimental" }),
-    {
-      label: "Experimental",
-      title: "The author marks it experimental",
-    },
-  );
-  assert.equal(
-    getMaturityBadge({ ...community, source: "community", status: "release-candidate" }),
-    null,
-  );
+  assert.equal(getMaturityBadge({ ...community, source: "community" }), null);
 });
 
 test("formatRegistry reproduces both registry files byte for byte", () => {
@@ -149,23 +140,18 @@ test("toRegistryEntry derives slug, name, and author link and drops repeated dat
   const parsed = submissionSchema.parse({
     ...validInput,
     databases: ["postgresql", "PostgreSQL ", "cockroachdb"],
-    experimental: true,
   });
   const entry = toRegistryEntry(parsed, "2026-09-09");
   assert.equal(entry.source, "community");
   assert.equal(entry.slug, "my-thing");
   assert.equal(entry.name, "my-thing");
-  assert.equal(entry.status, "experimental");
+  assert.equal("status" in entry, false);
   assert.equal(entry.author.url, "https://github.com/someone");
   assert.deepEqual(entry.databases, ["postgresql", "cockroachdb"]);
   assert.deepEqual(entry.tags, []);
   assert.equal(entry.addedAt, "2026-09-09");
   assert.equal("docs" in entry, false);
   assert.deepEqual(validateExtensionEntry(entry), []);
-  assert.equal(
-    toRegistryEntry(submissionSchema.parse(validInput), "2026-09-09").status,
-    "release-candidate",
-  );
 });
 
 test("submissionSchema rejects what the registry would reject", () => {

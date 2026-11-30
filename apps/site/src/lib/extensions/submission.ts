@@ -45,7 +45,6 @@ export const submissionSchema = z.object({
     .min(1, "Name at least one database")
     .max(6),
   authorName: z.string().trim().min(1).max(80),
-  experimental: z.boolean().optional(),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
 });
@@ -83,7 +82,6 @@ export function toRegistryEntry(input: SubmissionInput, addedAt: string): Commun
     name: slug,
     package: input.package,
     source: "community",
-    status: input.experimental ? "experimental" : "release-candidate",
     tldr: input.tldr,
     description: input.description,
     // The form can name a database twice (checkbox plus the free-form field).

@@ -56,7 +56,7 @@ const LEVEL_LABELS = {
 };
 
 function maturityNote(entry) {
-  if (entry.source === "community") return entry.status === "experimental" ? " (experimental)" : "";
+  if (entry.source === "community") return "";
   if (entry.level === "ga") return "";
   const label = entry.level === null ? "no maturity level" : LEVEL_LABELS[entry.level];
   if (label === undefined)

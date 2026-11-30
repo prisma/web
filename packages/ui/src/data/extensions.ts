@@ -14,7 +14,6 @@ export const EXTENSION_SOURCES = ["official", "community"] as const;
 /** Maturity levels of Prisma's versioning policy, which covers official entries only. */
 export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
 /** What a community author says about their own package. Not a Prisma maturity level. */
-export const COMMUNITY_STATUSES = ["stable", "release-candidate", "experimental"] as const;
 /**
  * Databases Prisma 8 ships or plans today. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
@@ -24,7 +23,6 @@ export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as c
 
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
-export type CommunityStatus = (typeof COMMUNITY_STATUSES)[number];
 
 type BaseExtensionEntry = {
   /** URL segment on prisma.io/extensions/<slug>. Lowercase letters, digits, and dashes. */
@@ -69,7 +67,6 @@ export type OfficialExtensionEntry = BaseExtensionEntry & {
 
 export type CommunityExtensionEntry = BaseExtensionEntry & {
   source: "community";
-  status: CommunityStatus;
 };
 
 export type ExtensionEntry = OfficialExtensionEntry | CommunityExtensionEntry;
@@ -104,40 +101,18 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
 export const NO_MATURITY_LEVEL_LABEL = "No maturity level";
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
-export const COMMUNITY_STATUS_LABELS: Record<CommunityStatus, string> = {
-  stable: "Stable",
-  "release-candidate": "Release candidate",
-  experimental: "Experimental",
-};
-
-/**
- * A submission only asks the author whether the extension is still experimental,
- * so that is the only status shown as the author's claim.
- */
-export function describeCommunityStatus(status: "experimental"): string {
-  return `The author marks it ${status}`;
-}
-
 export function getMaturityLabel(entry: OfficialExtensionEntry): string {
   return entry.level === null ? NO_MATURITY_LEVEL_LABEL : MATURITY_LEVEL_LABELS[entry.level];
 }
 
 /**
  * The badge a card or detail page shows next to the name, or `null` for none.
- * A GA official entry and a community entry its author does not mark
- * experimental get no badge.
+ * Only an official entry below GA has one: a community entry has no maturity level.
  */
 export function getMaturityBadge(
   entry: ExtensionEntry,
 ): { label: string; title: string; href?: string } | null {
-  if (entry.source === "community") {
-    if (entry.status !== "experimental") return null;
-    return {
-      label: COMMUNITY_STATUS_LABELS.experimental,
-      title: describeCommunityStatus(entry.status),
-    };
-  }
-  if (entry.level === "ga") return null;
+  if (entry.source === "community" || entry.level === "ga") return null;
   return {
     label: getMaturityLabel(entry),
     title:
@@ -194,6 +169,7 @@ export function validateExtensionEntry(input: unknown): string[] {
   if (!isNonEmptyString(entry.package, 214) || !NPM_PACKAGE_PATTERN.test(entry.package)) {
     problems.push("package must be a valid npm package name");
   }
+  if (entry.status !== undefined) problems.push("status is no longer used; remove it");
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
     problems.push(`source must be one of ${EXTENSION_SOURCES.join(", ")}`);
   }
@@ -201,11 +177,7 @@ export function validateExtensionEntry(input: unknown): string[] {
     if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
       problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
     }
-    if (entry.status !== undefined) problems.push("status is for community entries; use level");
   } else if (entry.source === "community") {
-    if (!isOneOf(COMMUNITY_STATUSES, entry.status)) {
-      problems.push(`status must be one of ${COMMUNITY_STATUSES.join(", ")}`);
-    }
     if (entry.level !== undefined) problems.push("level is for official entries only");
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
