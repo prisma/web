@@ -11,7 +11,7 @@ Building blocks are Modules you compose instead of implementing a capability you
 | Import | What you get | Exposes |
 | --- | --- | --- |
 | `cron` from `@prisma/composer-prisma-cloud/cron` | A scheduler that fires your jobs at your service on an interval | nothing |
-| `storage` from `@prisma/composer-prisma-cloud/storage` | An S3-backed blob store, credentials included | `store` |
+| `storage` from `@prisma/composer-prisma-cloud/storage` | An S3-compatible blob store on its own Postgres database, credentials included | `store` |
 | `streams` from `@prisma/composer-prisma-cloud/streams` | Durable append-only event streams, backed by a `store` | `streams` |
 
 Before implementing a capability by hand, check whether a block already owns it. Wiring one in takes a few lines, while an integration you write yourself is code you maintain.
@@ -76,7 +76,7 @@ The scheduler is the one service in your app that never sleeps. Compute scales a
 
 ## Storage and streams
 
-The `storage` Module provisions an S3-backed blob store, with its own Postgres and minted credentials, and exposes a `store` port. The `streams` Module builds durable append-only event streams on top of a `store`. For working versions, including the streams Module's secret binding, see [`examples/storage`](https://github.com/prisma/composer/tree/main/examples/storage) and [`examples/streams`](https://github.com/prisma/composer/tree/main/examples/streams) in the Composer repository.
+The `storage` Module provisions an S3-compatible blob store that runs as its own service on its own Postgres database, with minted credentials, and exposes a `store` port. The `streams` Module builds durable append-only event streams on top of a `store`. For working versions, including the streams Module's secret binding, see [`examples/storage`](https://github.com/prisma/composer/tree/main/examples/storage) and [`examples/streams`](https://github.com/prisma/composer/tree/main/examples/streams) in the Composer repository.
 
 If you want the raw S3 surface without the Module, provision a [`bucket` resource](/composer/object-storage) instead; the two share a contract kind, so a service wired to `s3()` can be rewired to a `bucket` without changing its declaration.
 

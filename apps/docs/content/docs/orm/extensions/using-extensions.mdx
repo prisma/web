@@ -53,7 +53,7 @@ Add the extension to the `extensions` array on the client as well, which is what
 import pgvector from '@prisma/orm-extension-pgvector/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres({
@@ -63,7 +63,7 @@ export const db = postgres({
 });
 ```
 
-The `'./contract.d'` in that import is not a typo: it is how you import `contract.d.ts`, one of the two files `npx prisma contract emit` writes.
+The `'./contract.d.js'` in that import is not a typo: it is how you import the type file `contract.d.ts`, one of the two files `npx prisma contract emit` writes. TypeScript reads `contract.d.js` as `contract.d.ts`, and this spelling works under every `moduleResolution` setting, including `nodenext`. Because it is an `import type`, nothing is loaded from it when your app runs.
 
 ## 4. Use the new type in your contract [#4-use-the-new-type-in-your-schema]
 
@@ -182,12 +182,12 @@ Every extension, whether Prisma wrote it or someone in the community did, is lis
 | Name | What it adds | Package | Databases | By |
 | --- | --- | --- | --- | --- |
 | [arktype-json](https://www.prisma.io/extensions/arktype-json) | JSON columns validated by an arktype schema and typed end to end. | `@prisma/orm-extension-arktype-json` | PostgreSQL | Prisma |
-| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/orm/versioning-and-support#maturity-levels)) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels)) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
 | [pgvector](https://www.prisma.io/extensions/pgvector) | Vector columns and similarity search for embeddings. | `@prisma/orm-extension-pgvector` | PostgreSQL | Prisma |
 | [PostGIS](https://www.prisma.io/extensions/postgis) | Geometry columns and geospatial queries such as distance and containment. | `@prisma/orm-extension-postgis` | PostgreSQL | Prisma |
 | [PostgreSQL](https://www.prisma.io/extensions/postgresql) | PostgreSQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-postgres` | PostgreSQL | Prisma |
-| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/orm/versioning-and-support#maturity-levels)) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
-| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/orm/versioning-and-support#maturity-levels)) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
+| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels)) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
+| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels)) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
 | [IndexedDB](https://www.prisma.io/extensions/indexeddb) (experimental) | Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations. | `@prisma-idb/client-idb` | IndexedDB | [Yash Kolekar](https://whyash5114.com) |
 | [typed-json](https://www.prisma.io/extensions/typed-json) | Typed JSON and text columns with no validator dependency. | `prisma-orm-extension-typed-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 | [zod-json](https://www.prisma.io/extensions/zod-json) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
@@ -222,7 +222,7 @@ The client is where the real difference is, because you build it with `supabase(
 ```ts title="src/prisma/db.ts"
 import { supabase } from '@prisma/orm-extension-supabase/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = await supabase({

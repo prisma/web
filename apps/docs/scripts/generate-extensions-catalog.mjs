@@ -60,7 +60,7 @@ const LEVEL_LABELS = {
 function maturityNote(entry) {
   if (entry.source === "community") return entry.status === "experimental" ? " (experimental)" : "";
   const label = LEVEL_LABELS[entry.level];
-  return label ? ` ([${label}](/orm/versioning-and-support#maturity-levels))` : "";
+  return label ? ` ([${label}](/versioning-and-support#maturity-levels))` : "";
 }
 
 // An entry marked `hidden: true` stays in the registry file but is left out of

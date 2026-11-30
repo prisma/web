@@ -280,6 +280,13 @@ export const llmsSections: LLMsSection[] = [
     description: "MCP setup and tools for Prisma Postgres, Compute, Object Storage, and Composer.",
     prefixes: ["/ai/tools/mcp-server", "/ai/mcp-tools", "/cli/mcp"],
   },
+  {
+    slug: "policies",
+    title: "Policies",
+    description:
+      "The versioning and support policy for Prisma products: maturity levels, what stays compatible within a major version, and how long each major version gets fixes.",
+    prefixes: ["/versioning-and-support"],
+  },
 ];
 
 function resolveLLMsHref(href: string, baseUrl: string) {
