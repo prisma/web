@@ -63,9 +63,12 @@ function readGuide(file: string): Guide {
 /** Every page a folder's menu lists, in the order of its `meta.json`. */
 function collect(folder: string, guides: Guide[]): void {
   const metaFile = join(folder, "meta.json");
-  const entries: string[] = existsSync(metaFile)
-    ? (JSON.parse(readFileSync(metaFile, "utf8")).pages ?? [])
-    : readdirSync(folder).map((name) => name.replace(/\.mdx$/, ""));
+  // Like the sidebar: no meta.json, or one without `pages`, lists every page
+  // in the folder.
+  const pages: string[] | undefined = existsSync(metaFile)
+    ? JSON.parse(readFileSync(metaFile, "utf8")).pages
+    : undefined;
+  const entries: string[] = pages ?? readdirSync(folder).map((name) => name.replace(/\.mdx$/, ""));
 
   for (const entry of entries) {
     // Links ("[Label](/url)"), separators ("---Label---") and rest markers
