@@ -6,7 +6,7 @@ metaTitle: Databases | Prisma Composer
 metaDescription: Add Prisma Postgres to a Composer service with rawPostgres() for a plain connection, or postgres() for a Prisma ORM-typed client with deploy-time migrations.
 ---
 
-There are two ways for a service to get a [Prisma Postgres](/postgres) database, depending on how much you want the framework to do. Both are dependencies: the service declares the need, the module provisions the resource, and your code receives the result from `service.load()`.
+A service gets a [Prisma Postgres](/postgres) database in one of two ways, depending on how much you want the framework to do. Both are dependencies: the service declares the need, the module provisions the resource, and your code receives the result from `service.load()`.
 
 :::note[Two kinds of contract]
 
@@ -35,25 +35,31 @@ const { db } = service.load();
 const sql = new SQL({ url: db.url, max: 1, idleTimeout: 10, prepare: false });
 ```
 
-Those pool settings matter. Prisma Compute scales to zero and closes idle connections, so keep the pool small and reconnect-friendly. `prepare: false` turns off Bun's named prepared statements: the local Postgres that `npx prisma dev` runs shares one session across client connections, so after the pool reconnects, the first query fails with `prepared statement "..." already exists` unless prepared statements are off. See [Deploying](/composer/deploying#production-behavior).
+Those pool settings matter, because Prisma Compute scales to zero and closes idle connections, so keep the pool small and reconnect-friendly. `prepare: false` turns off Bun's named prepared statements: the local Postgres that `npx prisma dev` runs shares one session across client connections, so after the pool reconnects, the first query fails with `prepared statement "..." already exists` unless prepared statements are off. See [Deploying](/composer/deploying#production-behavior).
 
-The module that owns the database provisions it:
+The module that owns the database provisions it, here the root module of the app `my-app`:
 
 ```ts title="module.ts"
-const db = provision(rawPostgres({ name: 'database' }));
-provision(authService, { deps: { db } });
+import { appRoot } from '@prisma/composer';
+import { rawPostgres } from '@prisma/composer-prisma-cloud';
+import authService from './src/auth/service.ts';
+
+export default appRoot('my-app', ({ provision }) => {
+  const db = provision(rawPostgres({ name: 'database' }));
+  provision(authService, { deps: { db } });
+});
 ```
 
 ## `postgres()`: a Prisma ORM-typed database
 
 If you want typed queries and managed migrations, make the database a [Prisma ORM](/prisma-orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
 
-The schema workflow runs once per schema change, using the [Prisma ORM CLI commands](/cli):
+To set up the database's tables, use the [Prisma ORM CLI commands](/cli):
 
 1. Edit `contract.prisma`, your schema.
 2. Run `contract emit` to regenerate `contract.json` and `contract.d.ts` from it.
-3. Run `migration plan` to author the migration into `migrations/`.
-4. Deploy. The deploy applies `migrations/` before the service starts. There is no `CREATE TABLE IF NOT EXISTS` anywhere in app code.
+3. Run `migration plan` to write the migration into `migrations/`.
+4. Run `prisma dev` or deploy. Both apply `migrations/` before the service starts. There is no `CREATE TABLE IF NOT EXISTS` anywhere in app code.
 
 In your app, wrap the emitted contract once. Both the resource and every service that queries it reference that one value:
 
@@ -71,7 +77,7 @@ You call `postgres()` on both sides of the wiring, and what you pass it tells th
 deps: { db: postgres(catalogData) }
 ```
 
-Passing an options object declares the resource. The module that owns the database provisions it, naming the `prisma.config.ts` path (relative to the module file) so the deploy can reload the emitted `contract.json` and find `migrations/`:
+Passing an options object declares the resource. The module that owns the database provisions it, naming the `prisma.config.ts` whose `orm` section names the contract, so the deploy can reload the emitted `contract.json` and find `migrations/`:
 
 ```ts
 const db = provision(
@@ -81,11 +87,240 @@ const db = provision(
 
 Because both ends share the contract value, the deploy refuses to wire a service against a database whose schema does not match. Deploy state records only the contract's identity; the full emitted contract is reloaded through `prisma.config.ts` at deploy time, and if `contract.json` is missing, unreadable, or no longer matches the declared contract, the deploy fails before touching the database.
 
-For complete working versions, see [`examples/orm-demo`](https://github.com/prisma/composer/tree/main/examples/orm-demo) (one service, one typed database) and [`examples/store`](https://github.com/prisma/composer/tree/main/examples/store) (the full pattern inside a reusable Module) in the Composer repository.
+For larger working versions, see [`examples/orm-demo`](https://github.com/prisma/composer/tree/main/examples/orm-demo) (one service, one typed database) and [`examples/store`](https://github.com/prisma/composer/tree/main/examples/store) (the full pattern inside a reusable Module) in the Composer repository.
+
+## Example: an HTTP API that reads and writes a table
+
+This example is a one-service app, `quotes-app`. Its `quotes` service stores quotes in a `postgres()` database and serves two routes: `GET /quotes` returns every quote, and `POST /quotes` adds one. You run it locally with `prisma dev`.
+
+You need the [prerequisites of Getting started](/composer/getting-started#prerequisites), including [Bun](https://bun.sh): the build script bundles the server with `bun build`, and the server listens with `Bun.serve`.
+
+### 1. Set up the project
+
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.40.0 needs `@prisma/orm-postgres` at exactly `8.0.0-rc.25`, and `pg` 8.22 or a later 8.x release:
+
+```npm
+npm install @prisma/orm-postgres@8.0.0-rc.25 pg
+npm install -D @types/pg
+```
+
+By the end of this example, the project holds these files, beside the `package.json` and `tsconfig.json` from step 1 and the `dist/` folder the build writes:
+
+```text no-copy
+quotes-app/
+├── contract.prisma      # the database schema
+├── contract.json        # written by contract emit
+├── contract.d.ts        # written by contract emit
+├── migrations/          # written by migration plan
+├── module.ts            # the root module
+├── prisma.config.ts
+└── src/
+    ├── data.ts          # the data contract, shared by both ends of the wiring
+    ├── service.ts
+    └── server.ts
+```
+
+### 2. Write the schema and the config
+
+The schema has one model `Quote`, and its first line, `// use prisma-8`, is required, because Prisma ORM 8 ignores a `.prisma` file that does not start with it:
+
+```prisma title="contract.prisma"
+// use prisma-8
+
+model Quote {
+  id   Int    @id @default(autoincrement())
+  text String
+}
+```
+
+`prisma.config.ts` has two sections: the `composer` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
+
+```ts title="prisma.config.ts"
+import { defineConfig as composer } from '@prisma/composer/config';
+import { nodeBuild } from '@prisma/composer/node/control';
+import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
+import { defineConfig as orm } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+
+export default definePrismaConfig({
+  composer: composer({
+    entry: './module.ts',
+    extensions: [prismaCloud(), nodeBuild()],
+    state: prismaState(),
+  }),
+  orm: orm({
+    contract: './contract.prisma',
+  }),
+});
+```
+
+Emit the contract, then write the first migration:
+
+```npm
+npx prisma contract emit
+npx prisma migration plan --name init
+```
+
+`contract emit` writes `contract.json` and `contract.d.ts` next to `contract.prisma`. `migration plan` writes the migration to `migrations/app/<timestamp>_init/` and prints the SQL it will run:
+
+```text no-copy
+CREATE SCHEMA IF NOT EXISTS "public";
+CREATE TABLE "public"."Quote" (
+  "id" SERIAL NOT NULL,
+  "text" text NOT NULL,
+  PRIMARY KEY ("id")
+);
+```
+
+Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. `prisma dev` and `prisma deploy` keep local state in `.prisma-composer/` and `.alchemy/`, and the Prisma CLI keeps its own in `.prisma/`. Add all three to `.gitignore`.
+
+### 3. Declare the service
+
+Wrap the emitted contract once, so the service and the database share one value:
+
+```ts title="src/data.ts"
+import { dataContract } from '@prisma/composer-prisma-cloud/orm';
+import type { Contract } from '../contract.d.js';
+import contractJson from '../contract.json' with { type: 'json' };
+
+export const quotesData = dataContract<Contract>(contractJson);
+```
+
+The service declares that it needs a database of that contract. It also exposes plain HTTP with `rawHttpContract`, because a [public URL](/composer/deploying#make-a-service-public) can only point at a service that exposes raw HTTP. `build` says where the built server is. `node()` is Composer's adapter for a server you bundle into one file yourself: `module: import.meta.url` tells it where this file is, and `entry` is the built file, relative to this file. Despite its name, the deployed service runs on Bun, because Prisma Compute runs Bun:
+
+```ts title="src/service.ts"
+import { rawHttpContract } from '@prisma/composer/http';
+import node from '@prisma/composer/node';
+import { compute } from '@prisma/composer-prisma-cloud';
+import { postgres } from '@prisma/composer-prisma-cloud/orm';
+import { quotesData } from './data.ts';
+
+export default compute({
+  name: 'quotes',
+  deps: { db: postgres(quotesData) },
+  build: node({ module: import.meta.url, entry: '../dist/server.mjs' }),
+  expose: { http: rawHttpContract },
+});
+```
+
+### 4. Write the server
+
+`service.load()` returns the service's dependencies, here `db`, the value Composer hands the service for its database, and `service.port()` returns the port Composer gives the service. `db.client` is the typed Prisma ORM client: `orm.public.Quote` is the `Quote` model in the PostgreSQL schema `public`, `all()` returns every row, and `create()` inserts one and returns it. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) cover the other queries. The server is an ordinary `fetch` handler that checks the path and the method of each request:
+
+```ts title="src/server.ts"
+import service from './service.ts';
+
+const { db } = service.load();
+const port = service.port();
+const quotes = db.client.orm.public.Quote;
+
+async function handle(request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname !== '/quotes') return new Response('Not found', { status: 404 });
+
+  if (request.method === 'GET') {
+    return Response.json(await quotes.all());
+  }
+
+  if (request.method === 'POST') {
+    const body: unknown = await request.json().catch(() => null);
+    if (typeof body !== 'object' || body === null || !('text' in body) || typeof body.text !== 'string') {
+      return Response.json({ error: 'Send a JSON body like {"text": "..."}' }, { status: 400 });
+    }
+    return Response.json(await quotes.create({ text: body.text }), { status: 201 });
+  }
+
+  return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, POST' } });
+}
+
+Bun.serve({ port, fetch: handle });
+```
+
+`Bun.serve` listens on every network interface by default, which Prisma Compute needs because requests reach the service from outside its machine. The server never reads a connection string or `process.env`. Under `prisma dev`, `db` connects to a local database, and on Prisma Compute to the environment's Prisma Postgres database.
+
+### 5. Compose the app
+
+The root module provisions the database and wires it into the service. It also declares a public URL named `site`, which makes the deployed service reachable from the internet at a `prisma.build` address. Today the platform gives every service such an address even without a public URL, but [Make a service public](/composer/deploying#make-a-service-public) explains why you declare one anyway. Under `prisma dev`, the service answers on its local URL instead:
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { publicUrl } from '@prisma/composer-prisma-cloud';
+import { postgres } from '@prisma/composer-prisma-cloud/orm';
+import { quotesData } from './src/data.ts';
+import quotesService from './src/service.ts';
+
+export default appRoot('quotes-app', ({ provision }) => {
+  const db = provision(
+    postgres({ name: 'database', contract: quotesData, config: './prisma.config.ts' }),
+  );
+  const quotes = provision(quotesService, { deps: { db } });
+  provision(publicUrl({ id: 'site', url: publicUrl.prismaBuild(), target: quotes.http }));
+});
+```
+
+### 6. Build and run it
+
+Add this `build` script to `package.json`. It bundles the server into one file:
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "bun build src/server.ts --target=bun --outfile dist/server.mjs"
+  }
+}
+```
+
+Typecheck, build, and start the app:
+
+```npm
+npx tsc --noEmit
+npm run build
+npx prisma dev
+```
+
+`prisma dev` starts a local Postgres, applies `migrations/`, starts the service, and prints its URL:
+
+```text no-copy
+dev: ready
+quotes-app.quotes: http://localhost:3000
+```
+
+In a second terminal, add a quote and read the table back:
+
+```bash
+url=$(npx prisma dev url quotes-app.quotes)
+curl -X POST "$url/quotes" -H 'content-type: application/json' -d '{"text":"Make it work, make it right, make it fast."}'
+curl "$url/quotes"
+```
+
+```text no-copy
+{"id":1,"text":"Make it work, make it right, make it fast."}
+[{"id":1,"text":"Make it work, make it right, make it fast."}]
+```
+
+The row stays in the local database when you stop and start `prisma dev` again, until you pass `--fresh`. To run the app on Prisma Compute, see [Deploying](/composer/deploying).
+
+## How migrations are applied
+
+### A `postgres()` database
+
+Composer applies the migrations in `migrations/` to a `postgres()` database for you, so you do not run `prisma db migrate`, the command that applies migrations in a Prisma ORM app without Composer:
+
+- **`prisma dev`** applies them to the local database each time it starts.
+- **`prisma deploy`** applies them to the environment's database before the services that use it start. If a migration fails, the new service code does not ship.
+
+### A `rawPostgres()` database
+
+Composer never creates or changes the tables of a `rawPostgres()` database, locally or on deploy. Under `prisma dev` it starts empty. Apply your schema with your own migration tool. The example in [`rawPostgres()`](#rawpostgres-bring-your-own-client) provisions its database in the root module of the app `my-app`, so the database's address is `my-app.database`:
+
+- **Locally**, `npx prisma dev url my-app.database` prints the database's connection string while `prisma dev` runs. Pass it to your migration tool.
+- **On Prisma Compute**, `npx prisma postgres connection create @my-app.database` creates a new set of credentials for the deployed production database and prints its connection string once. For the environment `staging`, write `@staging:my-app.database`. See [`postgres`](/cli/postgres).
+
+If you want Composer to apply migrations for you, declare the database with `postgres()` instead. The service can still ignore `db.client` and build its own client from `db.url`.
 
 ## Local databases
 
-`dev` provisions real local Postgres instances for both kinds, so you can migrate and query them exactly as you would in production, with no cloud credentials. The data persists across restarts until you pass `--fresh`. See [Local development](/composer/local-development).
+`dev` provisions real local Postgres instances for both kinds, with no cloud credentials. The data persists across restarts until you pass `--fresh`. See [Local development](/composer/local-development#databases-and-migrations).
 
 ## Next steps
 
