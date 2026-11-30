@@ -51,10 +51,10 @@ const EXTERNAL_NAMES: Record<string, string> = {
   "https://www.better-auth.com/docs/authentication/email-password":
     "email and password documentation",
   "https://pnpm.io/catalogs": "the pnpm catalogs documentation",
-  "https://docs.solidjs.com/reference/basic-reactivity/create-resource#createresource":
+  "https://v1.solidjs.com/reference/basic-reactivity/create-resource#createresource":
     "SolidJS `createResource`",
-  "https://docs.solidjs.com/reference/components/for": "SolidJS `<For>`",
-  "https://docs.solidjs.com/reference/components/show": "SolidJS `<Show>`",
+  "https://v1.solidjs.com/reference/components/for": "SolidJS `<For>`",
+  "https://v1.solidjs.com/reference/components/show": "SolidJS `<Show>`",
   "https://www.permit.io/blog/prisma-orm-data-filtering-with-rebac":
     "Permit.io's ReBAC filtering walkthrough",
   "https://github.com/prisma/prisma-examples/tree/latest/orm/nest": "the NestJS example on GitHub",
