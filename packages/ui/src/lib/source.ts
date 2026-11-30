@@ -112,12 +112,17 @@ const EXACT_UTM_SOURCES: Record<string, Source> = {
   vercel: "vercel",
 };
 
+/** A table entry, own keys only: `constructor` or `__proto__` name nothing. */
+function lookup(table: Record<string, Source>, key: string): Source | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 function classifyUtm(utmSource: string, utmMedium: string): Source | undefined {
   if (DEV_TOOL_UTM_MEDIUMS.has(utmMedium)) return "dev_tool";
   if (!utmSource || PLACEMENT_UTM_SOURCES.has(utmSource) || PLACEMENT_UTM_MEDIUMS.has(utmMedium)) {
     return undefined;
   }
-  const exact = EXACT_UTM_SOURCES[utmSource];
+  const exact = lookup(EXACT_UTM_SOURCES, utmSource);
   if (exact) return exact;
   if (utmSource.includes("perplexity")) return "perplexity";
   if (utmSource.includes("copilot")) return "copilot";
@@ -222,13 +227,13 @@ function classifyReferrer(referrer: string | null | undefined): Source | undefin
   const parsed = referrerHost(referrer ?? "");
   if (!parsed) return undefined;
   const { host, app } = parsed;
-  if (app) return APP_REFERRERS[host] ?? "other";
+  if (app) return lookup(APP_REFERRERS, host) ?? "other";
   if (INTERNAL_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))) {
     return undefined;
   }
   if (host === "accounts.google.com") return undefined;
 
-  const exact = EXACT_REFERRER_HOSTS[host];
+  const exact = lookup(EXACT_REFERRER_HOSTS, host);
   if (exact) return exact;
   if (host.endsWith(".m365copilotapp.svc.cloud.microsoft")) return "copilot";
   if (GOOGLE_SEARCH_HOST.test(host)) return "google";
@@ -258,7 +263,8 @@ export function classifySource(signals: SourceSignals): Source {
   );
 }
 
-const CLICK_ID_KEYS = CLICK_ID_SOURCES.map(([key]) => key);
+/** The ad click ids the classifier reads. */
+export const CLICK_ID_KEYS: readonly string[] = CLICK_ID_SOURCES.map(([key]) => key);
 
 /**
  * The first and last touch a set of query params carries: `acq_source` and

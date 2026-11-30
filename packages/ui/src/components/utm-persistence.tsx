@@ -9,7 +9,6 @@ import {
   hasUtmParams,
   mergeUtmAttribution,
   readStoredUtmAttribution,
-  syncFallbackRef,
   syncUtmAttribution,
   writeStoredUtmAttribution,
   type UtmAttribution,
@@ -35,14 +34,6 @@ interface UtmPersistenceProps {
   proxiedPaths?: string[];
   /** Local storage key for persisting first- and last-touch UTM params. */
   storageKey: string;
-  /**
-   * Builds the `ref` stamped on Console links when the visitor has no stored
-   * or current campaign attribution, i.e. organic and direct traffic. Receives
-   * the current pathname. Omit it and untagged visitors reach the console with
-   * no attribution at all. See `syncFallbackRef` for why this is `ref` and not
-   * a `utm_source` default.
-   */
-  fallbackConsoleRef?: (pathname: string) => string;
 }
 
 /**
@@ -149,7 +140,6 @@ function getStoredAttribution(storageKey: string, searchParams: URLSearchParams)
 
 interface ConsoleLinkOptions {
   storageKey: string;
-  fallbackConsoleRef?: (pathname: string) => string;
 }
 
 function closestAnchor(event: Event) {
@@ -157,14 +147,15 @@ function closestAnchor(event: Event) {
 }
 
 /**
- * Rewrites a Console-bound anchor's URL with attribution: the campaign tags (or
- * the `ref` fallback), the experiment variants and the classified source.
+ * Rewrites a Console-bound anchor's URL with attribution: the visitor's own
+ * campaign tags and `ref`, the experiment variants and the classified source.
+ * It never writes a `ref` of its own, so an incoming `ref` is never replaced.
  * Returns the rewritten URL when something changed, or `undefined` when the
  * anchor is not Console-bound or already carries everything.
  */
 export function decorateConsoleAnchor(
   anchor: HTMLAnchorElement,
-  { storageKey, fallbackConsoleRef }: ConsoleLinkOptions,
+  { storageKey }: ConsoleLinkOptions,
 ) {
   const href = anchor.getAttribute("href");
 
@@ -192,16 +183,11 @@ export function decorateConsoleAnchor(
   let updated = false;
   if (attribution) {
     updated = syncUtmAttribution(targetUrl, attribution, { includeFirstTouch: true });
-  } else if (fallbackConsoleRef) {
-    // No campaign ever touched this visitor, so the only thing the console
-    // would learn is nothing. Tell it which page sent them instead.
-    updated = syncFallbackRef(targetUrl, fallbackConsoleRef(window.location.pathname));
   }
   // The experiment variants the visitor saw go along with or without a
   // campaign, so the signup counts toward the page version they saw.
   updated = syncExperimentParams(targetUrl, readExperimentVariants()) || updated;
-  // The classified source goes along with or without a campaign. It is added
-  // after the ref fallback, which skips links that carry any `first_` key.
+  // The classified source goes along with or without a campaign.
   updated = syncSourceParams(targetUrl, captureSourceTouch()) || updated;
 
   return updated ? { targetUrl, isInternalLink } : undefined;
@@ -233,15 +219,8 @@ export function decorateBeforeOpenElsewhere(event: MouseEvent, options: ConsoleL
  * Captures campaign parameters in storage and forwards them only at the Console
  * handoff. Ordinary links retain their authored URLs so copied docs links do not
  * replay another visitor's campaign.
- * With `fallbackConsoleRef`, Console links clicked by a visitor with no
- * attribution at all get a `ref` naming the page that sent them.
  */
-export function UtmPersistence({
-  basePath,
-  proxiedPaths = [],
-  storageKey,
-  fallbackConsoleRef,
-}: UtmPersistenceProps) {
+export function UtmPersistence({ basePath, proxiedPaths = [], storageKey }: UtmPersistenceProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -265,7 +244,7 @@ export function UtmPersistence({
       }
 
       const anchor = closestAnchor(event);
-      const decorated = anchor && decorateConsoleAnchor(anchor, { storageKey, fallbackConsoleRef });
+      const decorated = anchor && decorateConsoleAnchor(anchor, { storageKey });
 
       if (!anchor || !decorated) {
         return;
@@ -301,7 +280,7 @@ export function UtmPersistence({
     }
 
     const handleOpenElsewhere = (event: MouseEvent) =>
-      decorateBeforeOpenElsewhere(event, { storageKey, fallbackConsoleRef });
+      decorateBeforeOpenElsewhere(event, { storageKey });
 
     document.addEventListener("click", handleClick, true);
     for (const type of OPEN_ELSEWHERE_EVENTS) {
@@ -313,7 +292,7 @@ export function UtmPersistence({
         document.removeEventListener(type, handleOpenElsewhere, true);
       }
     };
-  }, [router, basePath, proxiedPaths, storageKey, fallbackConsoleRef]);
+  }, [router, basePath, proxiedPaths, storageKey]);
 
   return null;
 }

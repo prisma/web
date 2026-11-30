@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SOURCE_STORAGE_KEY, resetSourceEntry } from "../lib/source.browser";
-import { UTM_ATTRIBUTION_STORAGE_KEY, buildSiteRef } from "../lib/utm";
+import { UTM_ATTRIBUTION_STORAGE_KEY } from "../lib/utm";
 import {
   decorateBeforeOpenElsewhere,
   decorateConsoleAnchor,
@@ -170,7 +170,7 @@ function anchorTo(href: string) {
   return anchor as unknown as HTMLAnchorElement;
 }
 
-const siteOptions = { storageKey: UTM_ATTRIBUTION_STORAGE_KEY, fallbackConsoleRef: buildSiteRef };
+const siteOptions = { storageKey: UTM_ATTRIBUTION_STORAGE_KEY };
 
 test("a ChatGPT-tagged landing puts acq_source and first_acq_source on the Sign up link", (t) => {
   installPage(t, "https://www.prisma.io/?utm_source=chatgpt.com");
@@ -205,10 +205,7 @@ test("a right-click on the link decorates it before the menu opens", (t) => {
     { type: "contextmenu", button: 2, target: { closest: () => anchor } } as unknown as MouseEvent,
     siteOptions,
   );
-  assert.equal(
-    anchor.getAttribute("href"),
-    "/sign-up?ref=prisma.io%2Fpostgres&acq_source=gemini&first_acq_source=gemini",
-  );
+  assert.equal(anchor.getAttribute("href"), "/sign-up?acq_source=gemini&first_acq_source=gemini");
 });
 
 test("a primary mousedown is left to the click handler", (t) => {
@@ -221,17 +218,14 @@ test("a primary mousedown is left to the click handler", (t) => {
   assert.equal(anchor.getAttribute("href"), "https://console.prisma.io/sign-up");
 });
 
-test("a referrer-only visit keeps the ref fallback, stores no campaign and no referrer", (t) => {
+test("a referrer-only visit adds no ref, stores no campaign and no referrer", (t) => {
   const { storage } = installPage(
     t,
     "https://www.prisma.io/orm",
     "https://claude.ai/chat/0b6f1c2e-secret?q=private",
   );
   const decorated = decorateConsoleAnchor(anchorTo("https://console.prisma.io/login"), siteOptions);
-  assert.equal(
-    decorated?.targetUrl.search,
-    "?ref=prisma.io%2Form&acq_source=claude&first_acq_source=claude",
-  );
+  assert.equal(decorated?.targetUrl.search, "?acq_source=claude&first_acq_source=claude");
   assert.equal(storage.get(UTM_ATTRIBUTION_STORAGE_KEY), undefined);
   const stored = JSON.parse(storage.get(SOURCE_STORAGE_KEY)!);
   assert.deepEqual(Object.keys(stored).sort(), ["first", "firstSeenAt", "last", "lastSeenAt"]);
@@ -253,13 +247,59 @@ test("docs' built-in tags stay untouched by a referrer-only visit", (t) => {
   );
 });
 
+test("an incoming ref reaches the Console unchanged from any later page", (t) => {
+  const { url } = installPage(t, "https://www.prisma.io/?ref=chatgpt");
+  getActiveAttribution(UTM_ATTRIBUTION_STORAGE_KEY);
+  url.href = "https://www.prisma.io/pricing";
+  const decorated = decorateConsoleAnchor(
+    anchorTo("https://console.prisma.io/sign-up"),
+    siteOptions,
+  );
+  assert.equal(decorated?.targetUrl.searchParams.get("ref"), "chatgpt");
+  assert.equal(decorated?.targetUrl.searchParams.get("first_ref"), "chatgpt");
+});
+
+test("an old tab does not replay its campaign over a newer touch from another tab", (t) => {
+  const { storage } = installPage(t, "https://www.prisma.io/?utm_source=chatgpt.com");
+  decorateConsoleAnchor(anchorTo("https://console.prisma.io/sign-up"), siteOptions);
+  const now = new Date().toISOString();
+  storage.set(
+    SOURCE_STORAGE_KEY,
+    JSON.stringify({ first: "chatgpt", last: "google", firstSeenAt: now, lastSeenAt: now }),
+  );
+  const decorated = decorateConsoleAnchor(
+    anchorTo("https://console.prisma.io/sign-up"),
+    siteOptions,
+  );
+  assert.equal(decorated?.targetUrl.searchParams.get("acq_source"), "google");
+  assert.equal(decorated?.targetUrl.searchParams.get("first_acq_source"), "chatgpt");
+  assert.equal(JSON.parse(storage.get(SOURCE_STORAGE_KEY)!).last, "google");
+});
+
+test("the in-memory source expires after 90 days like the stored one", (t) => {
+  installPage(t, "https://www.prisma.io/?utm_source=chatgpt.com");
+  window.localStorage.setItem = () => {
+    throw new Error("storage unavailable");
+  };
+  const first = decorateConsoleAnchor(anchorTo("https://console.prisma.io/sign-up"), siteOptions);
+  assert.equal(first?.targetUrl.searchParams.get("acq_source"), "chatgpt");
+  const later = Date.now() + 91 * 24 * 60 * 60 * 1000;
+  t.mock.method(Date, "now", () => later);
+  const decorated = decorateConsoleAnchor(
+    anchorTo("https://console.prisma.io/sign-up"),
+    siteOptions,
+  );
+  assert.equal(decorated?.targetUrl.searchParams.get("utm_source"), "chatgpt.com");
+  assert.equal(decorated?.targetUrl.searchParams.has("acq_source"), false);
+});
+
 test("direct is never sent", (t) => {
   const { storage } = installPage(t, "https://www.prisma.io/", "https://www.prisma.io/docs");
   const decorated = decorateConsoleAnchor(
     anchorTo("https://console.prisma.io/sign-up"),
     siteOptions,
   );
-  assert.equal(decorated?.targetUrl.search, "?ref=prisma.io");
+  assert.equal(decorated, undefined);
   assert.equal(storage.get(SOURCE_STORAGE_KEY), undefined);
 });
 
@@ -292,7 +332,7 @@ test("an expired source is forgotten", (t) => {
     anchorTo("https://console.prisma.io/sign-up"),
     siteOptions,
   );
-  assert.equal(decorated?.targetUrl.search, "?ref=prisma.io");
+  assert.equal(decorated, undefined);
   assert.equal(storage.get(SOURCE_STORAGE_KEY), undefined);
 });
 
@@ -306,7 +346,7 @@ test("a page reached from this site's own origin is not a touch", (t) => {
     anchorTo("https://console.prisma.io/sign-up"),
     siteOptions,
   );
-  assert.equal(decorated?.targetUrl.search, "?ref=prisma.io%2Fpricing");
+  assert.equal(decorated, undefined);
   assert.equal(storage.get(SOURCE_STORAGE_KEY), undefined);
 });
 
