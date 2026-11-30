@@ -53,14 +53,14 @@ New tool defects found, not reported yet: the SQL builder fills `@onCreate(uuid(
 | Entries | Pull request | State | Release |
 | --- | --- | --- | --- |
 | None directly. Closes the three review comments left on prisma/orm#31174, the ADR 267 follow-up noted above, and one item under "What this does not fix" in prisma/orm#31174 (`migration status` did not say that a database with no marker may need `db sign`) | prisma/orm#31284 | merged 2026-11-30 (commit `b5f6940249`) | not released yet; first release after `v8.0.0-rc.25` that contains that commit |
+| O13, O15, and the misleading error of O12 | prisma/orm#31288: one parser reads a contract argument on every command. A path to a migration directory is accepted wherever its name is (O13). `migration new --from` takes a ref name, a migration directory name or path, `<dir>^` and `@empty`, as `migration plan --from` does (O15). `migration ref set <name> @db` is refused with `MIGRATION.REF_WRONG_GRAMMAR` and says what the argument takes; it still does not read the database, so the O12 passage (look the hash up by hand) stays until that is decided | open, in review | not released |
 
 What prisma/orm#31284 changes that the docs may describe: `migration status` reports an `info` diagnostic `CONTRACT.MARKER_MISSING` when the database has no marker and the application has migrations left; the `MIGRATION.PATH_UNREACHABLE` advice of `db migrate` adds the `db sign` adoption sentence for such a database; the `db` ref choice in `MIGRATION.PLAN_ORIGIN_UNKNOWN` and `MIGRATION.HASH_NOT_IN_GRAPH` names a contract only when a migration records exactly one. No docs passage has to be removed for it; the generated error reference changes with the next sync.
 
 Checked against prisma/orm `main` on 2026-11-30, not yet fixed:
 
 - O11 is behaviour a decision record chose, not an oversight. ADR 218 ("Refs with paired contract snapshots and universal graph-node invariant") says `migration plan` refuses with `MIGRATION.HASH_NOT_IN_GRAPH` when the `db` ref names a contract no migration records and migrations exist, and it rejects planning a catch-up automatically. The error prints the `migration plan --from <end of the history>` that works. Changing the default origin reverses that decision, so it is a question for Will; the docs paragraphs stay until it is answered.
-- O12 is still present: `executeRefSetCommand` reads no database, and `@db` resolves to an empty hash.
-- O13 is still present: `findEdgeByDirName` compares the whole argument with the directory name, so a path does not match.
+- O12: the design doc's table of reserved references says `migration ref set` does not take `@db`, so reading the database there is a decision for Will as well. prisma/orm#31288 fixes only the misleading error.
 
 ## 1. Workarounds, by the repository that owns the fix
 
