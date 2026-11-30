@@ -69,8 +69,17 @@ function collect(folder: string, guides: Guide[]): void {
 
   for (const entry of entries) {
     // Links ("[Label](/url)"), separators ("---Label---") and rest markers
-    // ("...") are not pages of this folder.
-    if (entry.startsWith("[") || entry.startsWith("---") || entry.startsWith("...")) continue;
+    // ("...") are not pages of this folder. "index" is skipped too: a folder's
+    // index page is collected with the folder itself, below, so listing it
+    // again would count it twice.
+    if (
+      entry === "index" ||
+      entry.startsWith("[") ||
+      entry.startsWith("---") ||
+      entry.startsWith("...")
+    ) {
+      continue;
+    }
     const path = join(folder, entry);
     if (path === VERSION_TREE) continue;
     if (existsSync(path) && statSync(path).isDirectory()) {
