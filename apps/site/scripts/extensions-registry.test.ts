@@ -113,7 +113,7 @@ test("badges show a level below GA, no level, or the author's experimental mark"
   assert.deepEqual(getMaturityBadge({ ...official, source: "official", level: "early-access" }), {
     label: "Early Access",
     title: "Maturity level under Prisma's versioning policy",
-    href: "/docs/versioning-policy#maturity-levels",
+    href: "/docs/orm/versioning-and-support#maturity-levels",
   });
   assert.equal(
     getMaturityBadge({ ...official, source: "official", level: null })?.label,
