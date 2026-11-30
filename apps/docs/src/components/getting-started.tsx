@@ -302,10 +302,17 @@ export function ModalRow({
 export function SectionRow({
   title,
   description,
+  compact = false,
   children,
 }: {
   title: string;
   description?: string;
+  /**
+   * Tighter rows for an index of many sections (the Guides overview): less
+   * space between rows and a smaller heading, so the whole list reads as one
+   * table of contents rather than a stack of landing-page sections.
+   */
+  compact?: boolean;
   children: ReactNode;
 }) {
   const id = title
@@ -318,15 +325,37 @@ export function SectionRow({
     // cards: the cards need the width to keep titles and descriptions on one
     // line. The heading matches the hero's 22px stage headings; the
     // description is the muted docs description, tighter than body copy.
-    <section className="not-prose grid gap-x-12 gap-y-6 border-t py-16 md:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]">
+    <section
+      className={cn(
+        "not-prose grid gap-x-12 border-t",
+        // Compact rows give the links more of the width: a fixed column fits
+        // the longest guide heading on one line, and the rest is links.
+        compact
+          ? "gap-y-2 py-6 md:grid-cols-[15rem_minmax(0,1fr)] [&>div+div>p]:mb-2 [&>div+div>p]:max-w-[36rem] [&>div+div>p]:pt-1.5 [&>div+div>p]:text-sm [&>div+div>p]:leading-6 [&>div+div>p]:text-pretty [&>div+div>p]:text-fd-muted-foreground [&>div+div>ul]:pt-1.5 [&>div+div>ul]:text-sm [&>div+div>ul]:leading-6"
+          : "gap-y-6 py-16 md:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]",
+      )}
+    >
       <div>
-        <h2 id={id} className="scroll-m-24 text-[1.375rem] leading-8 text-fd-foreground">
+        <h2
+          id={id}
+          className={cn(
+            "scroll-m-24 text-fd-foreground",
+            compact
+              ? "text-[1.0625rem] leading-7 font-medium md:pt-2"
+              : "text-[1.375rem] leading-8",
+          )}
+        >
           <a href={`#${id}`} className="hover:underline hover:underline-offset-4">
             {title}
           </a>
         </h2>
         {description && (
-          <p className="mt-2 max-w-sm text-pretty text-[0.9375rem] leading-6 text-fd-muted-foreground">
+          <p
+            className={cn(
+              "max-w-sm text-pretty text-fd-muted-foreground",
+              compact ? "mt-1 text-sm leading-6 md:pe-4" : "mt-2 text-[0.9375rem] leading-6",
+            )}
+          >
             <InlineCode text={description} />
           </p>
         )}
@@ -334,7 +363,7 @@ export function SectionRow({
       {/* A note under a grid reads as a quiet aside (14px, muted). Links are
           ink with a cyan underline, like the hero intro: cyan link text failed
           contrast on white. */}
-      <div className="prose min-w-0 max-w-none [&>div+p]:mt-4 [&>div+p]:text-sm [&>div+p]:leading-6 [&>div+p]:text-fd-muted-foreground [&>p]:leading-7 [&>p_a]:font-medium [&>p_a]:text-fd-foreground [&>p_a]:underline [&>p_a]:decoration-fd-primary/50 [&>p_a]:underline-offset-4 hover:[&>p_a]:decoration-fd-primary">
+      <div className="prose min-w-0 max-w-none [&>div+p]:mt-4 [&>div+p]:text-sm [&>div+p]:leading-6 [&>div+p]:text-fd-muted-foreground [&>p]:leading-7 [&>p_a]:font-medium [&>p_a]:text-fd-foreground [&>p_a]:underline [&>p_a]:decoration-fd-primary/50 [&>p_a]:underline-offset-4 hover:[&>p_a]:decoration-fd-primary [&>ul]:list-disc [&>ul]:ps-5 [&>ul]:leading-7 [&>ul>li]:my-1.5 [&>ul>li]:text-pretty [&>ul>li]:marker:text-fd-muted-foreground [&>ul_a]:font-medium [&>ul_a]:text-fd-foreground [&>ul_a]:underline [&>ul_a]:decoration-fd-primary/50 [&>ul_a]:underline-offset-4 hover:[&>ul_a]:decoration-fd-primary">
         {children}
       </div>
     </section>
@@ -356,9 +385,17 @@ const hoverArrow =
 export function IconGrid({
   columns = 2,
   tiles = false,
+  list = false,
   children,
 }: {
   columns?: 2 | 3 | 5;
+  /**
+   * A quiet index list (the Guides overview): 14px regular titles on 36px
+   * rows, 16px logos in their brand colours, no arrow, and
+   * rows as tall as their own title, so a long title wraps in place without
+   * stretching its neighbours.
+   */
+  list?: boolean;
   /**
    * Compact tiles for logo + name links (the framework picker): the logo
    * centred above the name, like a row of app icons, so every name fits on
@@ -373,11 +410,17 @@ export function IconGrid({
     // across columns even when a title wraps.
     <div
       className={cn(
-        "grid auto-rows-fr",
-        tiles ? "gap-1" : "gap-x-8 gap-y-1",
+        "grid",
+        !list && "auto-rows-fr",
+        tiles ? "gap-1" : list ? "gap-x-6 gap-y-0" : "gap-x-8 gap-y-1",
         tiles ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2",
         columns === 3 && "lg:grid-cols-3",
         columns === 5 && "lg:grid-cols-5",
+        list && [
+          "[&>a]:items-start [&>a]:gap-2.5 [&>a]:rounded-md [&>a]:py-1.5 [&_[data-hover-arrow]]:hidden",
+          "[&>a>span:first-child]:size-6 [&_img]:size-4 [&_svg]:size-4",
+          "[&>a>span:last-child>span:first-child]:text-sm [&>a>span:last-child>span:first-child]:font-normal [&>a>span:last-child>span:first-child]:leading-6 [&>a>span:last-child>span:first-child]:text-fd-foreground/85 [&>a:hover>span:last-child>span:first-child]:text-fd-foreground",
+        ],
         tiles && [
           "[&>a]:flex-col [&>a]:items-center [&>a]:justify-center [&>a]:gap-2 [&>a]:mx-0 [&>a]:px-2 [&>a]:py-3.5 [&>a]:text-center [&_[data-hover-arrow]]:hidden",
           "[&>a>span:first-child]:size-8 [&>a>span:first-child]:rounded-lg [&_img]:size-[18px]",
