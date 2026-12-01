@@ -58,7 +58,7 @@ npx prisma db verify --db "$DATABASE_URL" --json
 | --- | --- |
 | Marker mismatch | The database was not signed for the emitted contract, or the contract changed after signing. |
 | Schema mismatch | The live database does not satisfy the emitted contract. |
-| Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. Before `8.0.0-rc.15` they were reported as `CONTRACT.MARKER_REQUIRED`, which now only means the database has not been signed. |
+| Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. |
 | Extension mismatch | The contract requires an extension pack that is not wired in the config. |
 | Missing PostgreSQL extension | The contract declares a PostgreSQL extension, such as `pg_trgm`, that the database does not have. |
 
@@ -74,8 +74,6 @@ When the live schema does not match the contract, the `--json` output has a diag
 - `explanation`: an optional object with a `text`.
 
 The diagnostic's `why` lists the same differences as text. `db init`, `db update` and `db migrate` report `MIGRATION.SCHEMA_VERIFY_FAILED` with the same `meta.schemaIssues`.
-
-Before `8.0.0-rc.20`, the key was `meta.issues`, a list of strings such as `"missing: public/users/email"`, so update any script that reads it.
 
 ## How column types are compared
 
@@ -99,6 +97,4 @@ Any other default is a SQL expression, which you write in your contract as a `sq
 The database reads this default back as sql`(now() - '1 day'::interval)`; the contract declares sql`now() - interval '1 day'`. The database may store a default expression in its own form, so the two can mean the same. If they do, write the default as sql`(now() - '1 day'::interval)`.
 ```
 
-Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces.
-
-If `db verify` reports a difference in a `timestamptz` value inside a check constraint or a partial index's `WHERE` clause, check whether your contract was inferred before `8.0.0-rc.12` from a server that was not set to UTC. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so a value that your contract has in another time zone no longer matches as text. To fix it, copy the new text from a fresh `npx prisma contract infer --output ./inferred.prisma` into your contract, emit the contract, and run `db sign`.
+Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so write a `timestamptz` value in a check constraint or a partial index's `WHERE` clause in UTC, as `contract infer` writes it.
