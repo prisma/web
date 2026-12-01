@@ -53,15 +53,21 @@ function isPermanentInNextConfig(text: string, source: string): boolean {
 }
 
 // The order a www.prisma.io request meets the tables. The docs app's own
-// redirects() apply under its basePath only.
+// redirects() apply under its basePath only. `min` sits a little below each
+// table's size, so a parser change that empties a table fails the suite.
 const zones = [
-  { base: "", rules: vercelRules("apps/site/vercel.json") },
-  { base: "", rules: nextRules("apps/site/next.config.mjs") },
-  { base: "", rules: vercelRules("apps/docs/vercel.json") },
-  { base: "/docs", rules: nextRules("apps/docs/next.config.mjs") },
-].map(({ base, rules }) => ({
+  { file: "apps/site/vercel.json", base: "", min: 20 },
+  { file: "apps/site/next.config.mjs", base: "", min: 80 },
+  { file: "apps/docs/vercel.json", base: "", min: 1000 },
+  { file: "apps/docs/next.config.mjs", base: "/docs", min: 200 },
+].map(({ file, base, min }) => ({
+  file,
   base,
-  rules: rules.map((rule) => ({ rule, match: getPathMatch(`${base}${rule.source}`) })),
+  min,
+  rules: (file.endsWith(".json") ? vercelRules(file) : nextRules(file)).map((rule) => ({
+    rule,
+    match: getPathMatch(`${base}${rule.source}`),
+  })),
 }));
 
 /** The first redirect a request for `pathname` gets, or null if none applies. */
@@ -83,7 +89,6 @@ function redirectFor(pathname: string): { destination: string; permanent: boolea
       const target = parsedDestination.hostname
         ? `${parsedDestination.protocol}//${parsedDestination.hostname}${parsedDestination.pathname}`
         : parsedDestination.pathname;
-      if (target.toLowerCase() === pathname.toLowerCase()) continue;
       return { destination: target, permanent: rule.permanent === true };
     }
   }
@@ -121,9 +126,15 @@ function sitemapPages(): Set<string> {
 const pages = sitemapPages();
 const redirects = Object.entries(fixture.redirects as Record<string, string>);
 
-test("the fixture and the docs pages were loaded", () => {
+test("the fixture, the docs pages and the redirect tables were loaded", () => {
   assert.ok(redirects.length > 400, `expected the full fixture, got ${redirects.length} URLs`);
   assert.ok(pages.size > 500, `expected the docs pages, got ${pages.size}`);
+  for (const zone of zones) {
+    assert.ok(
+      zone.rules.length >= zone.min,
+      `expected the full ${zone.file} table, got ${zone.rules.length} rules`,
+    );
+  }
 });
 
 test("every historical URL reaches its current page in one permanent redirect", () => {
