@@ -180,6 +180,18 @@ Prisma Postgres bills by operation, so the more you can perform using a single o
 
 If a later query needs the result of an earlier one (for example, you need the user ID you just created), stick with an interactive transaction for correctness. Otherwise, batching and array transactions let you collapse multiple queries into a single billed operation, keeping both your operation count, and your cost down.
 
+### Why do my operations keep growing when nobody is using my app?
+
+Every query that reaches the database counts as an operation, whoever sends it. An app with no visitors can still send thousands of queries a day: from scheduled jobs, health checks, uptime monitors, queue workers that poll a table, preview deployments that still run, or a script left running in a terminal. A job that rewrites a table on a schedule can use millions of operations a month on its own.
+
+To find where the operations come from:
+
+1. Open the database's dashboard in the [Prisma Console](https://console.prisma.io). Its operations chart splits operations into Prisma ORM queries and queries sent over a [direct connection](/postgres/database/connecting-to-your-database), and shows when they happen. A steady rate at night, or a spike at the same minute every hour, points at a scheduled job.
+1. Open [Query Insights](/postgres/database/query-insights) for the same database and sort by execution count. The queries at the top use the most operations, and their SQL usually tells you which part of your code sends them.
+1. Check every place that has the database's connection string: other apps and services, preview and staging environments, CI, and local `.env` files. To tell them apart, give each one its own credential, as described in [Access and permissions](/postgres/database/connecting-to-your-database#access-and-permissions), and delete the credentials you no longer use.
+
+To keep a runaway job from running up a large bill before you notice, set a [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit). Every member of the workspace gets an email when usage reaches 75% of the limit.
+
 ### Is there a sample workload to estimate my expected charges?
 
 We will demonstrate three example workloads and estimate bills for small, medium, and large workloads. Each combine a realistic number of monthly active users (MAUs), a typical level of daily activity per user, and a rounded storage footprint.

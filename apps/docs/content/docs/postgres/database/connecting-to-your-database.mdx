@@ -62,6 +62,7 @@ If you move a database from another PostgreSQL server, the roles from that serve
 | Running migrations, introspection, `pg_dump`, `pg_restore`, Prisma Studio, or admin tooling | **Direct** | These workflows need session continuity or should bypass the pooler. |
 | Using `LISTEN/NOTIFY` or session-level `SET` commands            | **Direct** | The pooler does not preserve session state across transactions.      |
 | Running queries or jobs that may exceed 10 minutes               | **Direct** | Pooled connections enforce a 10-minute query timeout.                |
+| Connecting an external pooler, such as Cloudflare Hyperdrive     | **Direct** | The external pooler does the pooling; don't stack it on the Prisma Postgres pooler. See [Connection pooling](/postgres/database/connection-pooling#when-to-use-each-connection-type). |
 
 If you swap them, the failure modes are asymmetric. Using the pooled string for migrations produces obvious errors (lock failures, prepared statement errors). Using the direct string for application traffic works at low concurrency but silently exhausts connections under production load. See [Connection pooling](/postgres/database/connection-pooling) for details.
 
@@ -212,6 +213,8 @@ The CLI shows the new connection string only this one time, so save it. The REST
 ### Databases created through Vercel
 
 If you created the database through the Vercel Marketplace, Vercel created its first credential and stores it in your Vercel project's environment variables. Rotate that one from Vercel, as described in [Rotating your Prisma integration secrets in Vercel](/guides/postgres/vercel#rotating-your-prisma-integration-secrets-in-vercel). Because Vercel manages that password in your environment variables, rotating it from Vercel is the way to replace it, even after a leak. After a leak, also contact [support@prisma.io](mailto:support@prisma.io) to confirm the old password no longer works. A rotation in Vercel doesn't change the credentials you created in Console.
+
+Console lists the credential Vercel created as **Prisma Postgres API Key** under **Connection strings**. Don't delete it there or with the CLI or REST API to retire it: your Vercel project's environment variables use it, so every deployment that reads them loses its connection to the database. Replace it with Rotate Secrets in Vercel instead.
 
 ## Regions and latency
 
