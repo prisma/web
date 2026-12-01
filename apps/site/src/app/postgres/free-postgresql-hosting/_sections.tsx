@@ -114,7 +114,7 @@ function FreePostgresIncluded() {
   );
 }
 
-function FreePostgresSubtitle() {
+export function FreePostgresSubtitle() {
   return (
     <>
       A free PostgreSQL database with{" "}

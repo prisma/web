@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { textContent } from "@prisma-docs/ui/lib/html-text";
 import { createFaqStructuredData } from "@/lib/structured-data";
 import { stripFaqAnswerMarkup } from "@/lib/faq-answer";
 import { renderMarkdownForPath } from "@/lib/markdown-pages";
@@ -40,6 +44,19 @@ import {
   FREE_POSTGRES_TERMINAL_TABS,
   FREE_POSTGRES_TITLE,
 } from "./_content";
+
+// `_sections.tsx` pulls in the hero terminal's CSS module, which Node cannot
+// load outside the Next.js bundler. Stub `.css` imports with an empty module so
+// the hero subtitle can be server-rendered here; class names carry no text.
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith(".css")) {
+      return { format: "module", shortCircuit: true, source: "export default {};" };
+    }
+    return nextLoad(url, context);
+  },
+});
+const { FreePostgresSubtitle } = await import("./_sections");
 
 const DASHES = /[\u2013\u2014]/;
 
@@ -131,6 +148,14 @@ test("title, meta and H1 match the brief", () => {
     label: "Create an instant database",
     href: CREATE_DB_WEB_URL,
   });
+});
+
+test("the hero subtitle renders the same text as FREE_POSTGRES_SUBHEADLINE", () => {
+  // The visible subtitle is JSX so its figures can be bold; the string constant
+  // is the copy of record. Pin the rendered text to it so a copy edit to one
+  // cannot ship without the other.
+  const rendered = textContent(renderToStaticMarkup(createElement(FreePostgresSubtitle)));
+  assert.equal(rendered, FREE_POSTGRES_SUBHEADLINE);
 });
 
 test("FAQ answers strip cleanly and match FAQPage JSON-LD", () => {
