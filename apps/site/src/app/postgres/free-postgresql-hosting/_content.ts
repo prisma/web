@@ -92,7 +92,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Does a free Postgres database pause when it is idle?",
     answer:
-      "Idle time costs nothing on the Free plan, and there are no cold starts: the first query after an idle period does not wait for the database to wake up.",
+      "There is nothing to pause or resume yourself: idle time costs nothing on the Free plan, and there are no cold starts, so the first query after an idle period does not wait for the database to wake up.",
   },
   {
     question: "Can I get a free Postgres database without signing up?",
