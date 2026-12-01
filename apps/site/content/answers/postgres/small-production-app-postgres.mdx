@@ -5,13 +5,13 @@ summary: "A small production app, one with its first 100 to 1,000 users, needs f
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-30"
-updatedAt: "2026-11-30"
+updatedAt: "2026-12-01"
 readingTime: "8 min read"
 faq:
   - question: "Is one Postgres server enough for a production app?"
     answer: "For most apps with their first 1,000 users, yes, if you can restore from a tested backup and the app reconnects after a dropped connection. Add servers when a specific signal appears, such as reads that keep the primary busy after tuning, or a contract that names an uptime figure. More servers don't help with a mistaken `DELETE`, a slow query or a full connection pool."
   - question: "Is a free Postgres plan enough for a production app?"
-    answer: "Check backups and limits first. Prisma Postgres Free and [Supabase Free](https://supabase.com/pricing) have no automatic backups, and Supabase pauses Free projects after a week of inactivity. A [free Render database](https://render.com/docs/free) has no backups and expires 30 days after creation, and Render says not to use free instances for production. A free plan suits a prototype. For paying customers, use a paid plan with automatic backups, such as Prisma Postgres Starter or Pro ([daily snapshots](/docs/postgres/database/backups) on days with database activity, kept 7 days; Business keeps 30), a [paid Render database](https://render.com/docs/postgresql-backups) (backed up continuously) or [Supabase Pro](https://supabase.com/docs/guides/platform/backups) (daily backups kept 7 days), or at least run your own `pg_dump` on a schedule and store it away from the host."
+    answer: "Check backups and limits first. Prisma Postgres Free runs production apps within its limits (200,000 operations a month and 2 GB of storage per workspace) but has no automatic backups, and neither does [Supabase Free](https://supabase.com/pricing), which also pauses Free projects after a week of inactivity. A [free Render database](https://render.com/docs/free) has no backups and expires 30 days after creation, and Render says not to use free instances for production. Once customer data would be costly to lose, use a paid plan with automatic backups, such as Prisma Postgres Starter or Pro ([daily snapshots](/docs/postgres/database/backups) on days with database activity, kept 7 days; Business keeps 30), a [paid Render database](https://render.com/docs/postgresql-backups) (backed up continuously) or [Supabase Pro](https://supabase.com/docs/guides/platform/backups) (daily backups kept 7 days), or at least run your own `pg_dump` on a schedule and store it away from the host."
   - question: "How often should I test a restore?"
     answer: "Before the first paying customer, then after any large change to the schema, permissions or storage, because a restore that worked for the old setup proves little about the new one. A fixed rhythm, such as once a quarter, keeps the steps current and gives a second person the chance to run them."
   - question: "How hard is it to move to another host later?"
@@ -129,9 +129,9 @@ Check [Prisma pricing](/pricing) and each provider's pricing page for current pl
 
 Nothing below needs Prisma ORM, because any Postgres client works, and these steps apply whichever host runs the app.
 
-### 1. Move to a paid plan before customer data arrives
+### 1. Have backups before customer data arrives
 
-The Free plan has no backups. [Starter](/pricing) is a $10 base and keeps daily snapshots, taken on days with database activity, for 7 days. If the app also runs on [Prisma Compute](/docs/compute), Compute usage is metered on top.
+The Free plan runs production apps within its limits but has no backups, so schedule your own `pg_dump` or move to [Starter](/pricing), a $10 base that keeps daily snapshots, taken on days with database activity, for 7 days. If the app also runs on [Prisma Compute](/docs/compute), Compute usage is metered on top.
 
 ### 2. Use the pooled string for the app and the direct string for the rest
 
@@ -176,4 +176,4 @@ For an app that has to restore to a particular moment today. Prisma Postgres res
 
 For an app that already needs read replicas. Prisma Postgres has no read replicas today; they are planned for early 2027. If reads keep your primary busy after the fixes above, your reports have to run on current data away from the primary, or you serve reads from another region, choose a host that offers them. The [read replica guide](/postgres/do-i-need-a-read-replica#which-hosts-offer-read-replicas) compares them.
 
-For customer data on the Free plan. It has no backups, so use a paid plan, or a host and plan that fit your budget and include them.
+For customer data on the Free plan without a backup of your own. The Free plan runs production apps within its limits but has no backups, so schedule your own `pg_dump`, move to a paid plan, or choose a host and plan that fit your budget and include them.

@@ -77,7 +77,7 @@ export const PLANS: Plan[] = [
   {
     name: "Starter",
     price: "$10",
-    note: "For apps that need backups.",
+    note: "For apps that need backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
     requests: "5M",
