@@ -34,7 +34,7 @@ cta:
 
 A shared database can make a handoff easier: the contractor fixes a customer form, and you can open the app against the same fictional records to check the result. Keep shared development records separate from production customer data.
 
-We make Prisma Postgres and Prisma Compute. The provider documentation linked below was checked on October 18, 2026, and Prisma's workspace roles on November 10, 2026. Prisma ORM is optional.
+We make Prisma Postgres and Prisma Compute. The provider documentation linked below was checked on October 18, 2026, and Prisma's workspace roles on November 10, 2026; how credential rotation behaves was checked on December 1, 2026. Prisma ORM is optional.
 
 ## What should the two developers share?
 
@@ -76,7 +76,7 @@ npx prisma@latest auth whoami
 npx prisma@latest postgres connection create shared-dev --project customer-portal
 ```
 
-The command prints the new connection URL once. Transfer it using your approved secret-sharing method, then have the collaborator store it in local server-side configuration. Keep track of the connection ID so it can be rotated or revoked later. The application host should have its own credential rather than relying on a developer's copy.
+The command prints the new connection URL once. Transfer it using your approved secret-sharing method, then have the collaborator store it in local server-side configuration. Keep track of the connection ID so it can be deleted when access ends. The application host should have its own credential rather than relying on a developer's copy.
 
 Use the pooled connection for application traffic and the direct connection for migrations and administration that need it. The [connection guide](/docs/postgres/database/connecting-to-your-database) explains both. Separate connection credentials do not imply separate SQL privileges; review those privileges before sharing access.
 

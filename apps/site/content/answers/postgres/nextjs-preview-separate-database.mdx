@@ -5,7 +5,7 @@ summary: "Your Next.js preview shows real customer records because it is connect
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-10-19"
+updatedAt: "2026-12-01"
 readingTime: "8 min read"
 faq:
   - question: "I changed DATABASE_URL. Why does the preview still show customer records?"
@@ -66,7 +66,7 @@ Check every variable that holds a connection string, such as `DATABASE_URL`, `PO
 git ls-files | grep -E '(^|/)\.env'
 ```
 
-A `.env.production` or `.env` file with a real connection string in Git is a leaked credential as well as a wrong default. Remove it from the repository, add it to `.gitignore`, and rotate the database password, because the old value stays in Git history.
+A `.env.production` or `.env` file with a real connection string in Git is a leaked credential as well as a wrong default. Remove it from the repository, add it to `.gitignore`, and replace the database credential, because the old value stays in Git history: create a new credential, switch the app to it, then [delete the leaked one](/docs/postgres/database/connecting-to-your-database#rotate-or-delete-a-credential). On Prisma Postgres, rotating alone is not enough, because the old password can keep working.
 
 ### 3. Create a test database and seed it
 
@@ -197,6 +197,6 @@ Know the limits before you rely on it:
 
 - **Compute deploys through a Composer declaration.** A Next.js app gets a `service.ts` that uses Composer's `nextjs` build adapter and a `module.ts`, as [porting an app](/docs/composer/porting-an-app) shows. If you'd rather keep your Vercel setup, use Prisma Postgres there and leave the app where it is.
 - **Preview URLs are generated URLs.** Custom domains attach to production only. The Compute docs don't describe a password or login gate for previews, so keep only test data behind them.
-- **Variable values are write-only.** `npx prisma project env list --branch <name>` shows which variables a branch's deploy receives, but no command reads a value back, so keep the connection strings in your own secret manager.
+- **The CLI never returns variable values.** `npx prisma project env list --branch <name>` shows which variables a branch's deploy receives, but no command reads a value back, so keep the connection strings in your own secret manager.
 
 For a step-by-step setup of either option, see [hosting a TypeScript test app with a separate database](/postgres/typescript-test-environment). For how previews, staging and feature flags compare, see [how to host a test version without replacing production](/blog/host-a-test-version-without-replacing-production).
