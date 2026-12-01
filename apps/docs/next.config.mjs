@@ -971,11 +971,12 @@ const config = {
       { source: "/ai/tools/server", destination: "/ai/tools/mcp-server", permanent: true },
       { source: "/quickstart", destination: "/getting-started", permanent: true },
       { source: "/prisma-postgres", destination: "/postgres", permanent: true },
-      // Per-resource API keys were removed in March 2026 (#7608); service
-      // tokens for the REST API are documented on its authentication page.
+      // Per-resource API keys were removed in March 2026 (#7608), when the docs
+      // switched to connection strings; getting and using a connection string
+      // is documented on the connecting-to-your-database page.
       {
         source: "/console/features/api-keys",
-        destination: "/rest-api/authentication",
+        destination: "/postgres/database/connecting-to-your-database",
         permanent: true,
       },
       {
