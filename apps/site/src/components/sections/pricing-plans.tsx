@@ -61,7 +61,7 @@ export const PLANS: Plan[] = [
   {
     name: "Free",
     price: "$0",
-    note: "For production apps within its limits. No credit card.",
+    note: "Free forever for production apps within its limits. No credit card.",
     cta: "Start for free",
     popular: false,
     requests: "1M",
