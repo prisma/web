@@ -108,6 +108,8 @@ These count as operations:
 
 Opening a connection is free, and so are the Parse, Bind, and Sync steps of the PostgreSQL protocol.
 
+Precisely, the proxy counts one operation for each `Query` or `Execute` protocol message, and a statement is normally one of those. A client that reads a statement's rows in batches, for example with a cursor, sends one `Execute` message per batch, so each batch counts as an operation.
+
 For example, a transaction that inserts a user and two posts sends five statements (`BEGIN`, three `INSERT` statements, and `COMMIT`), so it counts as five operations.
 
 ### Does query execution time affect pricing in Prisma Postgres?
