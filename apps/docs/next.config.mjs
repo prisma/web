@@ -243,6 +243,227 @@ const config = {
         destination: "/prisma-postgres/quickstart/prisma-orm",
         permanent: true,
       },
+      // Management API endpoint pages renamed in March 2026 (#7592): the
+      // generator now spells out each path parameter (`databases-id` became
+      // `databases-by-database-id`). The section wildcard below keeps the old
+      // slug, so these old URLs still 404 without an exact entry. Each entry
+      // goes straight to the current page under /rest-api, for both the old
+      // /management-api URL and the /rest-api URL it used to land on.
+      {
+        source: "/management-api/endpoints/connections/delete-connections",
+        destination: "/rest-api/endpoints/connections/delete-connections-by-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/connections/delete-connections",
+        destination: "/rest-api/endpoints/connections/delete-connections-by-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases-connections/delete-connections",
+        destination: "/rest-api/endpoints/connections/delete-connections-by-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases-connections/delete-connections",
+        destination: "/rest-api/endpoints/connections/delete-connections-by-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases-connections/get-databases-id-connections",
+        destination:
+          "/rest-api/endpoints/databases-connections/get-databases-by-database-id-connections",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases-connections/get-databases-id-connections",
+        destination:
+          "/rest-api/endpoints/databases-connections/get-databases-by-database-id-connections",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases-connections/post-databases-id-connections",
+        destination:
+          "/rest-api/endpoints/databases-connections/post-databases-by-database-id-connections",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases-connections/post-databases-id-connections",
+        destination:
+          "/rest-api/endpoints/databases-connections/post-databases-by-database-id-connections",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/database-backups/get-databases-id-backups",
+        destination: "/rest-api/endpoints/database-backups/get-databases-by-database-id-backups",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/database-backups/get-databases-id-backups",
+        destination: "/rest-api/endpoints/database-backups/get-databases-by-database-id-backups",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/database-usage/get-databases-id-usage",
+        destination: "/rest-api/endpoints/database-usage/get-databases-by-database-id-usage",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/database-usage/get-databases-id-usage",
+        destination: "/rest-api/endpoints/database-usage/get-databases-by-database-id-usage",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases/delete-databases-id",
+        destination: "/rest-api/endpoints/databases/delete-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases/delete-databases-id",
+        destination: "/rest-api/endpoints/databases/delete-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases/get-databases-id",
+        destination: "/rest-api/endpoints/databases/get-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases/get-databases-id",
+        destination: "/rest-api/endpoints/databases/get-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases/patch-databases-id",
+        destination: "/rest-api/endpoints/databases/patch-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases/patch-databases-id",
+        destination: "/rest-api/endpoints/databases/patch-databases-by-database-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases/get-projects-id-databases",
+        destination: "/rest-api/endpoints/databases/get-projects-by-project-id-databases",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases/get-projects-id-databases",
+        destination: "/rest-api/endpoints/databases/get-projects-by-project-id-databases",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/databases/post-projects-id-databases",
+        destination: "/rest-api/endpoints/databases/post-projects-by-project-id-databases",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/databases/post-projects-id-databases",
+        destination: "/rest-api/endpoints/databases/post-projects-by-project-id-databases",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/integrations/delete-integrations",
+        destination: "/rest-api/endpoints/integrations/delete-integrations-by-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/integrations/delete-integrations",
+        destination: "/rest-api/endpoints/integrations/delete-integrations-by-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/integrations/delete-workspaces-id-integrations-id",
+        destination:
+          "/rest-api/endpoints/integrations/delete-workspaces-by-workspace-id-integrations-by-client-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/integrations/delete-workspaces-id-integrations-id",
+        destination:
+          "/rest-api/endpoints/integrations/delete-workspaces-by-workspace-id-integrations-by-client-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/integrations/get-workspaces-id-integrations",
+        destination: "/rest-api/endpoints/integrations/get-workspaces-by-workspace-id-integrations",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/integrations/get-workspaces-id-integrations",
+        destination: "/rest-api/endpoints/integrations/get-workspaces-by-workspace-id-integrations",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/projects/delete-projects",
+        destination: "/rest-api/endpoints/projects/delete-projects-by-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/projects/delete-projects",
+        destination: "/rest-api/endpoints/projects/delete-projects-by-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/projects/patch-projects",
+        destination: "/rest-api/endpoints/projects/patch-projects-by-id",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/projects/patch-projects",
+        destination: "/rest-api/endpoints/projects/patch-projects-by-id",
+        permanent: true,
+      },
+      {
+        source: "/management-api/endpoints/projects/post-projects-transfer",
+        destination: "/rest-api/endpoints/projects/post-projects-by-id-transfer",
+        permanent: true,
+      },
+      {
+        source: "/rest-api/endpoints/projects/post-projects-transfer",
+        destination: "/rest-api/endpoints/projects/post-projects-by-id-transfer",
+        permanent: true,
+      },
+      // Moved or renamed docs pages that are still requested and returned 404.
+      // Exact entries, ahead of the /orm/more/:path* wildcard below, which
+      // would otherwise send the upgrade-guide URL to a page that does not exist.
+      {
+        source: "/postgres/extensions",
+        destination: "/postgres/database/postgres-extensions",
+        permanent: true,
+      },
+      { source: "/cli/mcp", destination: "/ai/tools/mcp-server", permanent: true },
+      { source: "/ai/tools/server", destination: "/ai/tools/mcp-server", permanent: true },
+      { source: "/quickstart", destination: "/getting-started", permanent: true },
+      { source: "/prisma-postgres", destination: "/postgres", permanent: true },
+      // Per-resource API keys were removed in March 2026 (#7608); service
+      // tokens for the REST API are documented on its authentication page.
+      {
+        source: "/console/features/api-keys",
+        destination: "/rest-api/authentication",
+        permanent: true,
+      },
+      {
+        source: "/orm/more/upgrades/to-v7",
+        destination: "/guides/upgrade-prisma-orm/v7",
+        permanent: true,
+      },
+      {
+        source: "/orm/v7/more/upgrades/to-v7",
+        destination: "/guides/upgrade-prisma-orm/v7",
+        permanent: true,
+      },
+      {
+        source: "/orm/v7/core-concepts/supported-databases/cockroachdb",
+        destination: "/v7/prisma-orm/quickstart/cockroachdb",
+        permanent: true,
+      },
+      {
+        source: "/orm/v7/overview/databases/planetscale",
+        destination: "/orm/v6/overview/databases/planetscale",
+        permanent: true,
+      },
       // Renamed sections still linked from older blog posts and changelog entries.
       { source: "/management-api", destination: "/rest-api", permanent: true },
       { source: "/management-api/:path*", destination: "/rest-api/:path*", permanent: true },

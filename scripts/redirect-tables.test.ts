@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -20,7 +20,7 @@ import {
   // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
 } from "./redirect-tables.ts";
 // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
-import { parseNextRedirects } from "./fix-internal-links.ts";
+import { applyRules, parseNextRedirects } from "./fix-internal-links.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rules = loadRedirectRules();
@@ -127,4 +127,101 @@ test("the /cli/* wildcards require at least one segment", () => {
     [],
     `:path* also matches the empty string and appends a trailing slash; use :path+ with an exact entry alongside it: ${greedy.join(", ")}`,
   );
+});
+
+/**
+ * Docs URLs that moved or were renamed and kept getting requests after they
+ * started to 404, with the page each one now answers with. Each must reach
+ * that page in exactly one redirect, ahead of the section wildcards that used
+ * to send them to a missing page.
+ */
+const MOVED_DOCS_PAGES: Array<[from: string, to: string]> = [
+  ...(
+    [
+      ["connections/delete-connections", "connections/delete-connections-by-id"],
+      ["databases-connections/delete-connections", "connections/delete-connections-by-id"],
+      [
+        "databases-connections/get-databases-id-connections",
+        "databases-connections/get-databases-by-database-id-connections",
+      ],
+      [
+        "databases-connections/post-databases-id-connections",
+        "databases-connections/post-databases-by-database-id-connections",
+      ],
+      [
+        "database-backups/get-databases-id-backups",
+        "database-backups/get-databases-by-database-id-backups",
+      ],
+      [
+        "database-usage/get-databases-id-usage",
+        "database-usage/get-databases-by-database-id-usage",
+      ],
+      ["databases/delete-databases-id", "databases/delete-databases-by-database-id"],
+      ["databases/get-databases-id", "databases/get-databases-by-database-id"],
+      ["databases/patch-databases-id", "databases/patch-databases-by-database-id"],
+      ["databases/get-projects-id-databases", "databases/get-projects-by-project-id-databases"],
+      ["databases/post-projects-id-databases", "databases/post-projects-by-project-id-databases"],
+      ["integrations/delete-integrations", "integrations/delete-integrations-by-id"],
+      [
+        "integrations/delete-workspaces-id-integrations-id",
+        "integrations/delete-workspaces-by-workspace-id-integrations-by-client-id",
+      ],
+      [
+        "integrations/get-workspaces-id-integrations",
+        "integrations/get-workspaces-by-workspace-id-integrations",
+      ],
+      ["projects/delete-projects", "projects/delete-projects-by-id"],
+      ["projects/patch-projects", "projects/patch-projects-by-id"],
+      ["projects/post-projects-transfer", "projects/post-projects-by-id-transfer"],
+    ] as const
+  ).flatMap(([oldSlug, newSlug]): Array<[string, string]> => [
+    [`/docs/management-api/endpoints/${oldSlug}`, `/docs/rest-api/endpoints/${newSlug}`],
+    [`/docs/rest-api/endpoints/${oldSlug}`, `/docs/rest-api/endpoints/${newSlug}`],
+  ]),
+  ["/docs/postgres/extensions", "/docs/postgres/database/postgres-extensions"],
+  ["/docs/cli/mcp", "/docs/ai/tools/mcp-server"],
+  ["/docs/ai/tools/server", "/docs/ai/tools/mcp-server"],
+  ["/docs/quickstart", "/docs/getting-started"],
+  ["/docs/prisma-postgres", "/docs/postgres"],
+  ["/docs/console/features/api-keys", "/docs/rest-api/authentication"],
+  ["/docs/orm/more/upgrades/to-v7", "/docs/guides/upgrade-prisma-orm/v7"],
+  ["/docs/orm/v7/more/upgrades/to-v7", "/docs/guides/upgrade-prisma-orm/v7"],
+  [
+    "/docs/orm/v7/core-concepts/supported-databases/cockroachdb",
+    "/docs/v7/prisma-orm/quickstart/cockroachdb",
+  ],
+  ["/docs/orm/v7/overview/databases/planetscale", "/docs/orm/v6/overview/databases/planetscale"],
+  ["/postgres/npx-create-db", "/docs/postgres/npx-create-db"],
+  ["/composer", "/docs/composer"],
+];
+
+/** True when a /docs URL is backed by an MDX page in apps/docs/content/docs. */
+function docsPageExists(url: string): boolean {
+  const slug = url.replace(/^\/docs\/?/, "");
+  const contentRoot = path.join(repoRoot, "apps/docs/content/docs");
+  return [slug, path.join("(index)", slug)].some(
+    (base) =>
+      existsSync(path.join(contentRoot, `${base}.mdx`)) ||
+      existsSync(path.join(contentRoot, base, "index.mdx")),
+  );
+}
+
+test("moved docs pages reach their current page in one redirect", () => {
+  // The tables in the order they apply: vercel.json at the edge, then each
+  // app's redirects(), first match wins. Paths already carry their basePath.
+  const ordered = rules.map((rule) => ({ ...rule, prefix: "" }));
+
+  const problems: string[] = [];
+  for (const [from, to] of MOVED_DOCS_PAGES) {
+    const first = applyRules(from, ordered);
+    if (first !== to) {
+      problems.push(`${from}: first redirect goes to ${first ?? "nothing"}, expected ${to}`);
+      continue;
+    }
+    const next = applyRules(to, ordered);
+    if (next !== null) problems.push(`${from}: ${to} redirects again, to ${next}`);
+    if (!docsPageExists(to)) problems.push(`${from}: no docs page backs ${to}`);
+  }
+
+  assert.deepEqual(problems, [], problems.join("\n"));
 });

@@ -165,7 +165,7 @@ PostgreSQL prints a `money` value in the format of the locale its `lc_monetary` 
 SHOW lc_monetary;
 ```
 
-If it shows another locale, check whether your app wrote `Money` values under it since you upgraded to `8.0.0-rc.25`. Releases before `8.0.0-rc.25` set `lc_monetary` to `C` on their own connections, so the values they wrote are stored correctly. Under a locale with no or three fraction digits, such as `ja_JP`, PostgreSQL stored each value in that locale's units, so `1234.56` was stored as 1235. After the change those rows read back 100 times too small, or 10 times too large under a three-digit locale, with no error, so correct them before you change the setting. Then change it for the role:
+If it shows another locale, check whether your app wrote `Money` values under it. Under a locale with no or three fraction digits, such as `ja_JP`, PostgreSQL stored each value in that locale's units, so `1234.56` was stored as 1235. After you change the setting to `C`, those rows read back 100 times too small, or 10 times too large under a three-digit locale, with no error, so correct them before you change the setting. Then change it for the role:
 
 ```sql
 ALTER ROLE <role> SET lc_monetary = 'C';
@@ -173,7 +173,7 @@ ALTER ROLE <role> SET lc_monetary = 'C';
 
 The new setting applies only to connections opened after the change, so restart your app, and behind a connection pooler wait until it replaces its connections. Then run `SHOW lc_monetary` again on a new connection, through the pooler if your app uses one, and use the field once it prints one of those locales.
 
-Under any other locale, reading a `Money` field fails with [`RUNTIME.LC_MONETARY_NOT_C`](/orm/reference/error-reference#RUNTIME.LC_MONETARY_NOT_C). So does a write that returns its row, such as `create()`, but only after PostgreSQL has run it, so a write that is a single statement outside a transaction is already stored. A `create()` with nested writes, or of a variant stored in its own table, runs in a transaction that Prisma ORM opens. In that transaction, or in one you open yourself, an error you do not catch rolls back the writes, so nothing is stored. Under a locale with no or three fraction digits, such as `ja_JP`, a write also stores a wrong amount. Before `8.0.0-rc.25`, Prisma ORM set `lc_monetary` on its own connections, which a pooled Prisma Postgres connection string refused.
+Under any other locale, reading a `Money` field fails with [`RUNTIME.LC_MONETARY_NOT_C`](/orm/reference/error-reference#RUNTIME.LC_MONETARY_NOT_C). So does a write that returns its row, such as `create()`, but only after PostgreSQL has run it, so a write that is a single statement outside a transaction is already stored. A `create()` with nested writes, or of a variant stored in its own table, runs in a transaction that Prisma ORM opens. In that transaction, or in one you open yourself, an error you do not catch rolls back the writes, so nothing is stored. Under a locale with no or three fraction digits, such as `ja_JP`, a write also stores a wrong amount.
 
 The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit` are deprecated. They still work and give the same contract, but `contract emit` and the editor report the warning `PSL_DEPRECATED_SCALAR_NAME` where one is written, and they will be removed. Write the convenience type that gives the same type instead. `VarBit` has no convenience type, so write the explicit type `Varbit`:
 
@@ -187,9 +187,9 @@ The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarCha
 | `VarChar(12)` | `String(storage: varchar, length: 12)` |
 | `VarBit(16)` | `Varbit(16)` |
 
-On every SQL database, write a text column with a length as `sql.Varchar(n)`. It was written `sql.String(n)` before `8.0.0-rc.25`, and the old name still works, but it reports `PSL_DEPRECATED_SCALAR_NAME`, because `String` is now the convenience type for text.
+On every SQL database, write a text column with a length as `sql.Varchar(n)`. `sql.String(n)` also works, but it is deprecated and reports `PSL_DEPRECATED_SCALAR_NAME`, because `String` is the convenience type for text.
 
-The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128`, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB, `Float`, `Decimal`, `Boolean`, `Bytes` and `Json` are available since `8.0.0-rc.25`.
+The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128`, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB every convenience type works too.
 
 On PostgreSQL, a date or time field is written with one of four types named for what the field means. Each becomes one explicit type, which names the column and the kind of value your code reads. At their defaults they need no `Temporal`:
 
@@ -259,12 +259,6 @@ Each function makes a value for the field's type: `uuid()` works on `String`, `V
 An argument a function does not take, such as `uuid(5)`, `cuid(1)`, or `nanoid(300)`, is refused with `PSL_INVALID_GENERATOR_ARGUMENT`, and `cuid()` needs its version, `cuid(2)`. An argument written with a fraction, such as `nanoid(8.0)`, or in quotes, is refused with `PSL_VALUE_TYPE_INCOMPATIBLE`. The value a function writes must also fit its column: `uuid()` writes 36 characters, `ksuid()` 27, `ulid()` 26, `cuid(2)` 24, `nanoid()` 21, and `nanoid(n)` `n`, so `String(storage: varchar, length: 5) @onCreate(uuid())` is refused when you run `contract emit`. A bare `Char` holds one character, and a `varchar` without a length has no limit.
 
 For the column of a generated identifier, write its type alias. `UuidString`, `Ulid`, `Nanoid`, `Cuid2` and `Ksuid` are `Char(36)`, `Char(26)`, `Char(21)`, `Char(24)` and `Char(27)`, as in `id Ulid @id @onCreate(ulid())`. The alias sets only the column, so the field writes `@id` and `@onCreate(...)` itself, and a foreign key that holds the identifier uses the alias alone, as in `authorId Ulid`. On SQLite, write the aliases in the `sql` namespace, such as `sql.Ulid`, and a fixed-length text column as `sql.Char(n)`. On PostgreSQL a new schema can store a UUID in the native `Uuid` column instead, as `id Uuid @id @onCreate(uuid(7))`.
-
-:::note[Upgrading from before `8.0.0-rc.21`]
-
-Field presets, such as `id.ulid()`, `nanoid({ size: 12 })`, `json()` and `temporal.updatedAt()`, are removed. `prisma contract emit` refuses each one with `PSL_UNRESOLVED_REFERENCE`, and the message gives the exact rewrite, such as `Ulid @id @onCreate(ulid())`, `Char(12)`, `Jsonb` or `temporal.UpdatedAt`. Each rewrite stores the same contract as the preset did before `8.0.0-rc.22`. Since `8.0.0-rc.22`, `temporal.UpdatedAt` is a `timestamptz(3)` column read as a `Date`, where `temporal.updatedAt()` read a `Temporal.Instant`, so follow the upgrade instructions for those fields that came out with that release.
-
-:::
 
 Prisma ORM 8 has no `@updatedAt`. To replace `@updatedAt`, write `updatedAt temporal.UpdatedAt`:
 
@@ -538,8 +532,6 @@ These members are refused:
 
 Do not use an enum on a BigInt, Date, Decimal128, Binary or ObjectId type, or a Double enum with a `NaN` or infinite member, such as `Ratio` above. You can declare it, but it is refused when a collection Prisma ORM manages uses it, because the validator Prisma ORM writes for each collection cannot list those members.
 
-Before `8.0.0-rc.20`, MongoDB read a quoted member as JSON, so `"NaN"` was a number. A contract emitted before `8.0.0-rc.20` with a Decimal128 member written with leading zeros, such as `"007.5"`, is refused when it loads: run `npx prisma contract emit` again.
-
 On PostgreSQL, some types cannot hold enum members. JSON (`pg/json@1` and `pg/jsonb@1`), byte strings (`pg/bytea@1`), text-search queries (`pg/tsquery@1`), time with a time zone (`pg/timetz@1`), vectors (`pg/vector@1`), and geometries (`pg/geometry@1`) are refused in `@@type`: use a text enum instead. For a PostgreSQL `enum` type, use a `native_enum` block, not `@@type("pg/enum@1")`.
 
 `@@type` is optional, and when you leave it out Prisma ORM picks the type from the member values: bare member names and string values give the database's text type, and integer values give its integer type. Give every member the same kind of value, because a mix of string and integer values throws an error whose `code` is `PSL_ENUM_CANNOT_INFER_TYPE`. A `@default` names the member, as in `priority Priority @default(Low)`, even where the member stores a different value.
@@ -735,7 +727,7 @@ model User {
 }
 ```
 
-`sort(field, Asc)` or `sort(field, Desc)` in the field list sets a field's direction; this form is MongoDB only. Since `8.0.0-rc.17` the earlier `field(sort: Desc)` form is refused. The keys in `weights` are field names, quoted. The named arguments are `type` (`"text"`, `"2dsphere"`, `"2d"`, or `"hashed"`), `sparse`, `expireAfterSeconds`, `filter` (a partial filter expression, written as a JSON string), `default_language` and `languageOverride` for a `type: "text"` index, `include` or `exclude` for a wildcard index, and the collation options `collationLocale`, `collationStrength`, `collationCaseLevel`, `collationCaseFirst`, `collationNumericOrdering`, `collationAlternate`, `collationMaxVariable`, `collationBackwards`, and `collationNormalization`. `@@textIndex` takes `weights`, `language`, `languageOverride`, `filter`, and the same collation options.
+`sort(field, Asc)` or `sort(field, Desc)` in the field list sets a field's direction; this form is MongoDB only. The `field(sort: Desc)` form is refused. The keys in `weights` are field names, quoted. The named arguments are `type` (`"text"`, `"2dsphere"`, `"2d"`, or `"hashed"`), `sparse`, `expireAfterSeconds`, `filter` (a partial filter expression, written as a JSON string), `default_language` and `languageOverride` for a `type: "text"` index, `include` or `exclude` for a wildcard index, and the collation options `collationLocale`, `collationStrength`, `collationCaseLevel`, `collationCaseFirst`, `collationNumericOrdering`, `collationAlternate`, `collationMaxVariable`, `collationBackwards`, and `collationNormalization`. `@@textIndex` takes `weights`, `language`, `languageOverride`, `filter`, and the same collation options.
 
 Every index in the contract has the name MongoDB stores it under, and migrations create and drop each index by that name. An index without a name is named after its keys and their directions, such as `email_1`, or `createdAt_-1_authorId_1` for `createdAt` descending and `authorId` ascending. That is the name MongoDB gives an index created without one. To choose the name, write `map:` on `@@index`, `@@unique`, `@@textIndex` or `@unique`:
 
@@ -750,12 +742,6 @@ model User {
 ```
 
 Without the `map:`, both indexes in this model would be named `email_1`, and MongoDB cannot hold two indexes with one name, so `contract emit` refuses the second with `PSL_INVALID_INDEX`. Two indexes on the same field in two variants of one base need a `map:` each for the same reason, such as `@@index([title], map: "bug_title")` on `Bug` and `@@index([title], map: "feature_title")` on `Feature`. An empty `map:` is refused.
-
-:::note[Upgrading a MongoDB project from before `8.0.0-rc.23`]
-
-Index names are new in the contract, so every MongoDB contract with an index gets a new storage hash. An index without a name is named after its keys, such as `email_1`, which is the name earlier releases gave it in the database, so the database does not change. Earlier releases matched an index by its keys alone, so an index created under another name, such as by hand, also passed. It now fails `db verify` and `db sign`. Before you emit, list the names MongoDB holds, such as with `db.users.getIndexes()` in `mongosh`, and give each index whose name differs that name with `map:`, or with `name` in TypeScript. If two databases that share the contract hold one index under different names, one `map:` cannot match both, and MongoDB cannot rename an index: in one of them, drop the index and create it again under the contract's name, such as with `dropIndex` and `createIndex` in `mongosh`. Then run `npx prisma contract emit`, then run the `mongo-index-names` script from the [upgrade instructions](https://github.com/prisma/orm/blob/v8.0.0-rc.23/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.22-to-8.0.0-rc.23/) to add the names to the contract copies under `migrations/snapshots/`. Then run `npx prisma db sign`, or plan a migration, which has no operations, and apply it with `npx prisma db migrate`. A script or test that matches an index operation id, such as `index.users.create(email:1)`, now matches the name, as in `index.users.create(email_1)`.
-
-:::
 
 A wildcard index covers every field under a path, which is how you index documents whose keys you do not know in advance. Write `wildcard()` in the field list to cover the whole document, or `wildcard(meta)` to cover the fields under `meta`; the key becomes `$**` or `meta.$**`. `include` and `exclude` are lists of field names, quoted, that narrow what the index covers; give one or the other, and only with `wildcard()`. An index can hold one `wildcard()`, and it cannot be an `@@unique`, take `expireAfterSeconds`, or set a `type:` such as `"hashed"`.
 
@@ -786,7 +772,7 @@ model Bug {
 
 Field and model names are written bare, as `type` and `Task` are, while table names and discriminator values are quoted, as `"task"` and `"bug"` are. Rows whose `type` column holds `"bug"` are `Bug` records. A variant reuses its base model's fields, so a `Bug` has `id`, `title`, and `type` as well as `severity` and `stepsToRepro`. The base model can be declared before or after its variants. A variant does not declare an `@id` of its own: it takes the base model's primary key.
 
-The discriminator field must be required and hold one value, so it cannot be optional (`?`) or a list (`[]`); since `8.0.0-rc.20` this holds on every database. It must also have a text type:
+The discriminator field must be required and hold one value, so it cannot be optional (`?`) or a list (`[]`). It must also have a text type:
 
 - on PostgreSQL, `String`, `Char(n)` or `Varchar(n)`;
 - on SQLite, `String` or `sql.Varchar(n)`, SQLite's text type with a length;
@@ -800,7 +786,7 @@ You query a variant through the base model: `db.orm.public.Task.variant('bug')` 
 
 On a variant, `@@map` does more than rename: on PostgreSQL it chooses between two storage layouts. Give the variant its own `@@map`, as `Bug` has here, and its fields are in a table of their own that shares the base model's primary key. Leave `@@map` out and they are nullable columns in the base table. [Relational data modeling](/orm/data-modeling/relational-databases#polymorphic-relations) covers choosing between the two.
 
-A variant without its own `@@map` shares the base model's table, so a unique or an index on it would cover the other variants' rows too. `@unique`, `@@unique`, and most `@@index` without `where:` on such a variant are refused with `PSL_UNSCOPED_INDEX_ON_STI_VARIANT`, and the message gives the partial index to write instead, one whose `where:` keeps it to the variant's rows. A relation on such a variant stores its foreign key and backing index in the shared table. Before `8.0.0-rc.25`, the uniques, indexes and foreign keys of such a variant were dropped from the contract without a warning.
+A variant without its own `@@map` shares the base model's table, so a unique or an index on it would cover the other variants' rows too. `@unique`, `@@unique`, and most `@@index` without `where:` on such a variant are refused with `PSL_UNSCOPED_INDEX_ON_STI_VARIANT`, and the message gives the partial index to write instead, one whose `where:` keeps it to the variant's rows. A relation on such a variant stores its foreign key and backing index in the shared table.
 
 On MongoDB, a variant adds its fields to documents in the base model's collection, so it declares `@@base` but no `@@map` of its own. Because the variant's fields share documents with the base model's, a variant field stored under a name a base field uses, such as the discriminator's, is refused with `PSL_DUPLICATE_STORED_NAME`. A variant field that restates a base field with a different stored name, type, optionality or list shape is refused with `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`: restate it exactly as the base declares it, or leave it out.
 
