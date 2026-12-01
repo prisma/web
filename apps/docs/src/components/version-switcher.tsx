@@ -34,6 +34,15 @@ export function versionChangeAction(
   return chosen === current ? "stay" : "switch";
 }
 
+/**
+ * The URL that supersedes a pending switch: the page itself, with its query
+ * (`?db=`, which picks the example database) and #fragment kept, since
+ * usePathname has neither.
+ */
+export function stayHref(pathname: string, search: string, hash: string): string {
+  return `${pathname}${search}${hash}`;
+}
+
 export function VersionSwitcher({
   versions,
   availablePathnames,
@@ -102,7 +111,7 @@ export function VersionSwitcher({
       // its query and #fragment (usePathname has neither), so the reader
       // stays where they were on the page.
       pendingRef.current = null;
-      router.push(`${pathname}${window.location.search}${window.location.hash}`);
+      router.push(stayHref(pathname, window.location.search, window.location.hash));
       return;
     }
 

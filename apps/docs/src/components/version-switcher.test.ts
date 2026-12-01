@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { versionChangeAction } from "./version-switcher";
+import { stayHref, versionChangeAction } from "./version-switcher";
 
 test("choosing the page's own version with nothing pending does nothing", () => {
   assert.equal(versionChangeAction("latest", "latest", null), "none");
@@ -29,4 +29,12 @@ test("after navigating Back, a lapsed pending switch no longer blocks a click", 
   // On /orm/v6/models the reader chose v7, then pressed Back. The switcher
   // drops the pending entry on navigation, so choosing v7 again switches.
   assert.equal(versionChangeAction("v7", "v6", null), "switch");
+});
+
+test("cancelling a switch keeps the page's query and fragment", () => {
+  assert.equal(
+    stayHref("/orm/v6", "?db=mongodb", "#getting-started"),
+    "/orm/v6?db=mongodb#getting-started",
+  );
+  assert.equal(stayHref("/orm/v6", "", ""), "/orm/v6");
 });
