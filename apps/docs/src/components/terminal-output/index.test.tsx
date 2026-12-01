@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { renderToStaticMarkup } from "react-dom/server";
+import { isValidElement, type ReactNode } from "react";
 import { TerminalOutput } from "./index";
 import { stripAnsi } from "./ansi";
 import { captures } from "./captures";
 
+function text(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(text).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return text(node.props.children);
+  return "";
+}
+
 test("the rendered text is the capture's text, line for line, so copying it keeps the lines", () => {
-  const html = renderToStaticMarkup(<TerminalOutput capture="migration-graph-worked-example" />);
-  const code = /<code>([\s\S]*)<\/code>/.exec(html)?.[1] ?? "";
-  const text = code
-    .replace(/<[^>]+>/g, "")
-    .replace(/&gt;/g, ">")
-    .replace(/&lt;/g, "<")
-    .replace(/&amp;/g, "&");
-  assert.equal(text, stripAnsi(captures["migration-graph-worked-example"]));
+  assert.equal(
+    text(TerminalOutput({ capture: "migration-graph-worked-example" })),
+    stripAnsi(captures["migration-graph-worked-example"]),
+  );
 });

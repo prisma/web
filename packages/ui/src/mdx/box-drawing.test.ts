@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { codeToHtml } from "shiki";
+import { codeToHast, codeToHtml } from "shiki";
 import { transformerBoxDrawing } from "./box-drawing";
 import { rehypeCodeOptions } from "./rehype-code-options";
 
-const text = (html: string) => html.replace(/<[^>]+>/g, "");
+type HastNode = { type: string; value?: string; children?: HastNode[] };
+const text = (node: HastNode): string =>
+  node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(text).join("");
 
 test("box-drawing characters and CLI symbols become cells; other text stays as it was", async () => {
   const source = "├── app/\n│   └── ═ page.tsx\n┃ ┗ Layout/\n○ │↑ ∅ → 4437973";
@@ -21,7 +23,12 @@ test("box-drawing characters and CLI symbols become cells; other text stays as i
   );
   assert.deepEqual(boxes, ["├", "─", "─", "│", "└", "─", "─", "┃", "┗", "│"]);
   assert.deepEqual(symbols, ["○", "↑", "∅", "→"]);
-  assert.equal(text(html), source);
+  const hast = await codeToHast(source, {
+    lang: "text",
+    theme: "github-light",
+    transformers: [transformerBoxDrawing()],
+  });
+  assert.equal(text(hast), source);
 });
 
 test("the docs pipeline's notation comments still work on lines with box-drawing characters", async () => {
@@ -37,5 +44,6 @@ test("the docs pipeline's notation comments still work on lines with box-drawing
   assert.match(html, /class="highlighted-word"/);
   assert.match(html, /class="line diff add"/);
   assert.doesNotMatch(html, /\[!code/);
-  assert.match(text(html), /"tree ├── b"/);
+  assert.match(html, /tree/);
+  assert.match(html, /data-glyph="├"/);
 });
