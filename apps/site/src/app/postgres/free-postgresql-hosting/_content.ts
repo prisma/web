@@ -26,11 +26,11 @@ export const FREE_POSTGRES_DESCRIPTION =
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Same copy as the hero subtitle, with the three allowances in bold. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
