@@ -63,7 +63,7 @@ await db.transaction(async (tx) => {
 await db.orm.User.upsert({ create: { email, name }, update: { name }, conflictOn: { email } });
 ```
 
-If the table also has `username String @unique`, every `upsert` on it is refused, whichever field `conflictOn` names, because the new row could also match on the other one. A primary key that the ORM fills in, such as `String @id @default(uuid())`, is refused the same way: the ORM generates the key and puts it in the row it inserts, so the key is one more value the new row could collide on.
+If the table also has `username String @unique`, every `upsert` on it is refused, whichever field `conflictOn` names, because the new row could also match on the other one. A primary key that the ORM fills in, such as `String @id @onCreate(uuid())`, is refused the same way: the ORM generates the key and puts it in the row it inserts, so the key is one more value the new row could collide on.
 
 Declare every unique index of the table in the contract, with `@unique` or `@@unique`, so the ORM can check for it. When the new row matches an existing row on an index the contract does not declare:
 
@@ -78,7 +78,7 @@ These features are not available on MySQL, and are refused with an error:
 - [`distinctOn()`](/orm/reference/orm-client#distincton), in the ORM and the SQL builder, and `outerFullJoin()` in the SQL builder, because MySQL has no `DISTINCT ON` or `FULL JOIN`.
 - `.returning(...)` in the SQL builder, because MySQL has no `RETURNING`. To get back the rows a write changed, use the ORM's `create`, `update`, `upsert` or `delete`, which return them.
 - An `UPDATE` or `DELETE` whose filter or values read the table it writes, for example through a subquery on the same table. Prisma ORM refuses it before sending it, with `RUNTIME.AST_UNSUPPORTED`, because MySQL would refuse it with its error 1093.
-- `onConflict: 'skip'` on `createAll()`, `createAndCount()` and nested creates, which skips rows that collide with a unique constraint. To insert rows that may already exist, call `upsert` for each one.
+- `onConflict: 'skip'` on `createAll()`, `createAndCount()` and nested creates, which skips rows that collide with a unique constraint. To insert rows that may already exist, call `upsert` for each one on a table where `upsert` is allowed, as described above. On any other table, look each row up by its unique fields first, and create it only when it is missing.
 - Creating rows of a [variant stored in its own table](/orm/data-modeling/relational-databases#polymorphic-relations), with `create()`, `createAll()` or a nested create. These fail with `ORM.CAPABILITY_MISSING`.
 
 After a write, the ORM reads the written rows again by their key, so it also refuses, with `ORM.CAPABILITY_MISSING`, a write whose key it cannot know:
