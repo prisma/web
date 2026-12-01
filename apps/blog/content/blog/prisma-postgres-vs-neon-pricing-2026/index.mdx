@@ -2,7 +2,7 @@
 title: "Prisma Postgres vs Neon Pricing 2026: Per-Plan Tables and Worked Examples"
 slug: "prisma-postgres-vs-neon-pricing-2026"
 date: "2026-06-24"
-updatedAt: "2026-11-24"
+updatedAt: "2026-12-01"
 authors:
   - "Martin Janse van Rensburg"
 metaTitle: "Prisma Postgres vs Neon Pricing 2026: Tables + Worked Examples"
@@ -18,7 +18,7 @@ tags:
 
 > **They don't bill for the same thing.** Prisma Postgres charges for _how much you ask the database to do_ (operations). Neon charges for _how long the database stays awake_ (compute-hours) plus storage. That's the core reason a line-by-line comparison isn't straightforward. The right answer depends on your usage shape.
 >
-> The short version by workload: Neon is cheaper for mostly-idle, bursty, and very high-query-volume always-on workloads; Prisma Postgres is cheaper for user-facing apps with idle periods and latency-sensitive users at moderate query volumes, and its costs stay flat as query duration grows. The five worked examples below show the math for each.
+> The short version: for a typical user-facing app, such as a Next.js app with Prisma ORM, Prisma Postgres costs less. Users can't wait for a database to wake up, so Neon has to stay awake and bill every hour, while Prisma Postgres bills per query and has no cold starts (example 4: $33 vs $78 a month). A hobby app with 2 GB of data costs $0 on Prisma Postgres's Free plan and about $5 on Neon, whose free plan stops at 1 GB per project (example 1). Neon costs less for always-on APIs with very high query volume (example 2) and for business-hours tools that sit idle most of the day (example 3). Long-running jobs favor Prisma Postgres the longer they run (example 5).
 
 ## At-a-glance: the two billing units (and why costs aren't directly comparable)
 
@@ -72,15 +72,15 @@ Neon's history window is the storage used to retain WAL data for instant restore
 - 2 GB database storage
 - Neon: 0.25 CU average size (minimum), active ~6 hours/day (autosuspends otherwise)
 
-**Prisma Postgres (Starter plan):**
+**Prisma Postgres (Free plan):**
 
 ```text
 Operations/month = 500 requests × 3 queries × 28 days
                  = 42,000
-Included         = 1,000,000              → no overage
-Storage          = 2 GB (10 GB included)  → no overage
+Included on Free = 200,000                → fits
+Storage          = 2 GB (2 GB included)   → fits
 
-Monthly cost     = $10.00 (plan base only)
+Monthly cost     = $0.00
 ```
 
 **Neon (Launch plan):**
@@ -95,7 +95,7 @@ History window   = 0.5 GB × $0.20   = $0.10  (assumed retention)
 Monthly cost     ≈ $5.25
 ```
 
-At this traffic level, Neon is cheaper because the operation count fits well under Prisma's Starter inclusion, but the $10 base fee on Starter isn't offset by usage. If you don't need the Starter base features and your traffic is this low, Neon's usage-based model wins on raw cost. If you're already on Prisma's free tier (200k operations), that covers this workload at $0.
+At this traffic level Prisma Postgres is free: 42,000 operations and 2 GB fit the Free plan, which needs no credit card. Neon's free plan includes 1 GB per project, so a 2 GB database moves to Launch at about $5.25. The Free plan has no backups; if you want daily backups, Prisma's Starter plan is $10 a month, and Neon is the cheaper paid option at this size.
 
 ## Worked example 2: steady production API
 
@@ -322,10 +322,10 @@ Prisma Postgres drew a mixed reception on [Hacker News at launch](https://news.y
 
 It depends on the shape of your usage, not the headline numbers. The worked examples above show the pattern clearly:
 
-- **Low traffic, mostly idle:** Neon's usage-based model often wins because you don't pay a base fee and the CU-hour count stays low.
+- **Idle periods with latency-sensitive users (most web apps):** the shape operation billing is built for. Neon has to run always-on (about $77/month per CU) to avoid cold starts in front of users, while moderate query counts stay inside Prisma's plan allowances (example 4: $33 vs $78 at 1 CU; an app that truly fits 0.25 CU inverts it).
+- **Hobby and side projects:** Prisma Postgres's Free plan covers 200,000 operations and 2 GB at $0 with no credit card; Neon's free plan includes 1 GB per project (example 1). With backups, Neon's usage-based Launch plan is cheaper than Prisma's $10 Starter at this size.
 - **High query-per-request ratio, sustained traffic:** Neon's compute-hour model can be dramatically cheaper because it doesn't scale with query count.
 - **Bursty active windows:** Neon's autosuspend gives it an edge when the database is genuinely idle most of the day.
-- **Idle periods with latency-sensitive users:** the shape operation billing is built for. Neon has to run always-on (about $77/month per CU) to avoid cold starts in front of users, while moderate query counts stay inside Prisma's plan allowances (example 4: $33 vs $78 at 1 CU; an app that truly fits 0.25 CU inverts it).
 - **Analytics / long-running queries:** roughly at parity at short job lengths, then Prisma's flat operation count wins as jobs lengthen, since Neon's compute cost scales with duration. Check Prisma's timeout limits before assuming it's the right fit.
 - **Predictability and budget controls:** Prisma Postgres's operation-based model is easier to estimate in advance, and a spend limit you set in the Console stops queries to the workspace's databases when usage charges reach it.
 
@@ -338,6 +338,9 @@ Don't trust a summary over your own math. Plug your real traffic into the calcul
 ## FAQ
 
 <Accordions type="single">
+  <Accordion title="Prisma Postgres or Neon for a Next.js app with Prisma ORM?">
+Prisma Postgres, for most apps. A user-facing Next.js app has quiet hours but can't make users wait for a database to wake, and that is the shape where Prisma Postgres costs less (example 4). It is built by the team behind Prisma ORM and set up by `npm create prisma@latest`, has no cold starts, includes connection pooling for serverless functions, and is available from the Vercel Marketplace. Each preview branch on Prisma Compute, or each pull request with the GitHub Actions guide, gets its own new database. Pick Neon when every preview needs a copy of production data, when you need point-in-time recovery today, or when your API runs at very high query volume around the clock (example 2).
+  </Accordion>
   <Accordion title="Is Prisma Postgres a good alternative to Neon?">
 For most workloads, yes: both are serverless Postgres with generous free tiers, and the choice comes down to billing shape. Prisma Postgres fits user-facing apps with idle periods where operations billing and spend limits matter, and fleets of many small databases (workspace-wide metering across up to 1,000 databases). Neon fits mostly-idle and bursty workloads (scale-to-zero) and very high query volumes on always-on compute. Migration between them is standard Postgres; Prisma publishes a [switch-from-Neon guide](https://www.prisma.io/docs/guides/switch-to-prisma-postgres/from-neon), and this page is published by Prisma, so check the math yourself.
   </Accordion>
@@ -357,5 +360,6 @@ Neon extra branches are billed at $1.50/branch-month, prorated hourly. If you cr
 
 ## Update history
 
+- 2026-12-01: The short version, worked example 1 and "So which is cheaper?" now compare the hobby app on Prisma Postgres's Free plan ($0; 42,000 operations and 2 GB fit) instead of Starter, and note that Neon Free includes 1 GB per project. Added a FAQ for Next.js apps on Prisma ORM. Source: [Prisma pricing](https://www.prisma.io/pricing), checked 2026-12-01.
 - 2026-11-24: The "Extra branches" row in "Other cost drivers" now says what Prisma Postgres offers instead: separate databases, and a new database for each one a Prisma Compute preview's Composer module declares. Source: Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push), checked 2026-11-24.
 - 2026-11-09: Worked example 3 and the "So which is cheaper?" summary now say what a spend limit does: it stops queries to the workspace's databases when usage charges reach it. The FAQ says "spend limits" instead of "spend caps". Source: Prisma's [billing docs](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit), checked 2026-11-09.
