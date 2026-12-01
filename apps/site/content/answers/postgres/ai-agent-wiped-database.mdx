@@ -5,7 +5,7 @@ summary: "Stop the agent before it runs another fix, and read its transcript to 
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-11-30"
+updatedAt: "2026-12-01"
 readingTime: "10 min read"
 faq:
   - question: "Can I undo a DROP TABLE or TRUNCATE in Postgres without a backup?"
@@ -171,7 +171,7 @@ Check that your provider's backups are on and how long they are kept, and take y
 
 [Prisma Compute](/docs/compute) hosts TypeScript apps in the same project as the database, and it doesn't require Prisma ORM or Prisma Postgres:
 
-- **Production secrets stay on the host.** [Environment variable](/docs/compute/environment-variables) values are write-only: once saved, no CLI command, API or Console page returns them, so there is nothing to pull into a local `.env`.
+- **Production secrets stay on the host.** [Environment variable](/docs/compute/environment-variables) values are not returned by any CLI command or by the API once saved, so there is nothing to pull into a local `.env`. Only workspace Admins and Developers with access to the project can reveal a value in the Console.
 - **Previews get their own database.** With [deploy on push](/docs/compute/deploy-on-push), every pushed branch other than the default one gets a preview with its own services and, for databases declared in the [Prisma Composer](/docs/composer) module, its own new database. Production data is not copied. An app that reads `DATABASE_URL` instead is only as separate as that value, so give previews a preview-scoped `DATABASE_URL`.
 - **Agents can get their own Prisma credential.** An [enrolled agent](/docs/prisma-compute/agent-enrollment) by default works freely on preview branches and asks you before it changes production or deletes anything through the Prisma API. The policy covers those API requests only. It doesn't cover a `DATABASE_URL` the agent can read in `.env`, a Prisma CLI session you are signed in to, or a push to the default branch that deploys production.
 
