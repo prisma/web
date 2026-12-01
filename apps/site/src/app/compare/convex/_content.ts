@@ -56,7 +56,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "TypeScript query and mutation functions. The overview says there is no SQL to write and no ORM is required. A mutation runs as a transaction.",
     prisma:
-      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is a release candidate. Models live in contract.prisma.",
+      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is the current version. Models live in contract.prisma.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/orm",
@@ -130,7 +130,7 @@ export const APART = [
   {
     id: "optional-orm",
     title: "A contract-based ORM, when you want one",
-    body: "Prisma ORM 8 is a release candidate. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
+    body: "Prisma ORM 8 is the current version. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
   },
   {
     id: "http-hosting",
@@ -161,8 +161,10 @@ export const PRICING: readonly {
   },
   {
     label: "Paid plans",
-    convex: "Professional is $25 per developer per month. Business and Enterprise have a $2,500 monthly minimum.",
-    prisma: "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
+    convex:
+      "Professional is $25 per developer per month. Business and Enterprise have a $2,500 monthly minimum.",
+    prisma:
+      "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
     sources: {
       convex: "https://www.convex.dev/pricing",
       prisma: "https://www.prisma.io/pricing",
@@ -170,7 +172,8 @@ export const PRICING: readonly {
   },
   {
     label: "Developer seats",
-    convex: "$25 per developer per month on Professional. The [enterprise pricing page](https://www.convex.dev/enterprise/pricing) lists Business with no per-developer fee.",
+    convex:
+      "$25 per developer per month on Professional. The [enterprise pricing page](https://www.convex.dev/enterprise/pricing) lists Business with no per-developer fee.",
     prisma: "None. The pricing page does not list a per-developer fee.",
     sources: {
       convex: "https://www.convex.dev/pricing",
