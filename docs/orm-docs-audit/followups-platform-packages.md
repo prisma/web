@@ -1,5 +1,7 @@
 # Follow-ups from reader round 3 (older text, not changed in this work)
 
+**Done 2026-12-01** in prisma/web#8982, which also corrects false or incomplete statements the source checks found on the same two pages.
+
 Paths are relative to `apps/docs/content/docs/`, at the third fix-round commit.
 
 - `orm/supported-databases.mdx` 164: "postcheck" and "precheck" are not defined, and the paragraph does not say what to run after a MySQL migration fails part-way.
