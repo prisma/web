@@ -86,8 +86,6 @@ With `--json`, `db sign` prints one JSON object per line, as every command does 
 
 When a space fails verification, the `--json` output has a diagnostic with the code `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and its `meta.schemaIssues` lists the differences. [Schema differences in JSON output](/cli/db-verify#schema-differences-in-json-output) describes each field.
 
-Since `8.0.0-rc.15`, the document has this shape. Before, it was `{ ok, summary, contract, target, marker }` for the application's space only.
-
 ## Example
 
 ```npm
@@ -116,12 +114,6 @@ Use `db sign` only after you believe the live database already matches the emitt
 - a database restore that you need to mark as matching the current contract
 - a Prisma ORM upgrade that changes your contract's storage hash but not the database
 
-When you upgrade from a release before `8.0.0-rc.19` and emit the contract again, the contract's storage hash can change even though the database does not. The storage hash is the `storageHash` value in `contract.json`, and `db sign` records it in the database. It changes for these contracts:
-
-- a SQLite contract with a datetime or JSON column
-- a PostgreSQL contract whose defaults `contract emit` now writes in another form
-- a contract that used `@noCheck`, which this release removes
-
-Until you sign, the database still holds the old hash, so `db migrate` fails with `MIGRATION.MARKER_MISMATCH` and `db verify` fails with `CONTRACT.MARKER_MISMATCH`. So after you emit the new contract, run `db sign` against every database that Prisma ORM 8 has already signed or migrated, which usually means development, staging, and production. Add `--no-advance-ref` for every database other than your development database.
+When an upgrade changes your contract's storage hash, the database still holds the old hash until you sign, so `db migrate` fails with `MIGRATION.MARKER_MISMATCH` and `db verify` fails with `CONTRACT.MARKER_MISMATCH`. So after you emit the new contract, run `db sign` against every database that Prisma ORM 8 has already signed or migrated, which usually means development, staging, and production. Add `--no-advance-ref` for every database other than your development database.
 
 Do not use `db sign` to hide drift. If verification fails for a contract space, `db sign` does not sign that space, and it offers two ways out. One changes the database: run `prisma db update` to make the database match the contract, then sign again. The other leaves the database as it is: change the contract source to describe the database, run `contract emit` again, then sign again.
