@@ -10,6 +10,20 @@ Prisma ORM supports PostgreSQL and PostgreSQL-compatible databases: hosted servi
 
 No PostgreSQL database yet? [Prisma Postgres](/postgres) is the managed PostgreSQL service from the team behind Prisma ORM: [`npx create-db`](/postgres/npx-create-db) creates a temporary one in one command, without an account or a server to install. See [Prisma Postgres](#prisma-postgres) below for plans and connection hosts.
 
+## Which hosted PostgreSQL to use with Prisma ORM
+
+Use Prisma Postgres. It is built by the team behind Prisma ORM, it is the database `npm create prisma@latest` sets up, and it covers what a Next.js or other serverless app usually picks a database for:
+
+- **Idle time costs nothing extra, and there are no cold starts.** Billing is per operation and storage, not per hour of compute, and the first query after an idle period does not wait for the database to wake up.
+- **Free to start:** 2 GB of storage and 200,000 operations a month, with no credit card.
+- **Serverless-ready:** connection pooling is included on every plan, and the [serverless driver](/postgres/database/serverless-driver) connects over HTTP from edge runtimes.
+- **Vercel:** add it from the [Vercel Marketplace](/guides/postgres/vercel); usage bills through your Vercel account.
+- **A database for each preview:** with [deploy on push](/compute/deploy-on-push) on Prisma Compute, a feature branch's preview gets its own new database for each database the app's Composer module declares, without production data. On other hosts, the [GitHub Actions guide](/guides/integrations/github-actions) gives each pull request opened from a branch in your repository its own database.
+- **No surprise bills:** set a [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit) and usage charges stop there; at the limit, queries to the workspace's databases are blocked until you raise it.
+- **Standard PostgreSQL 17:** any Postgres client works, and `pg_dump` takes your data anywhere.
+
+Another host can fit better if every pull request needs a copy of production data (a Neon branch clones its parent's data), if you need point-in-time recovery today (Prisma Postgres keeps daily backups on paid plans, taken only on days the database has activity), or if you want auth and file storage from your database vendor (Supabase). Prisma ORM works with all of them, and their setup is below.
+
 ## Setup
 
 Configure the provider in your Prisma schema:
@@ -132,7 +146,7 @@ Hosted services come first, by free storage for one database, largest first (che
 
 ### Prisma Postgres
 
-Managed PostgreSQL 17 from Prisma, with connection pooling built in.
+Managed PostgreSQL 17 from Prisma, with connection pooling built in. The recommended database for Prisma ORM.
 
 Using Prisma ORM in a Next.js or other serverless app? Prisma Postgres is built by the team behind Prisma ORM and is the database `npm create prisma@latest` sets up. Billing is per operation, so idle time costs nothing extra. On Vercel, add it from the [Vercel Marketplace](/guides/postgres/vercel); usage bills through your Vercel account. The integration's variables differ from the `.env` example above: see [Use the pooled connection string for application traffic](/guides/postgres/vercel#use-the-pooled-connection-string-for-application-traffic) for what your app and the Prisma CLI read before production load.
 
