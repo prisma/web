@@ -77,7 +77,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What does the free Postgres plan include?",
     answer:
-      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
+      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections count against the 45), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
   },
   {
     question: "What counts as an operation?",
@@ -413,7 +413,7 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   {
     label: "Connections",
     value:
-      "500 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you.",
+      "500 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you. The pooler's own connections (up to 25) count against those 45.",
   },
   { label: "Data transfer", value: "No meter on what the database sends or receives." },
   {
