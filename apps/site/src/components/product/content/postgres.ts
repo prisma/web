@@ -49,6 +49,7 @@ export const postgresContent: ProductPageContent = {
       "Free to start: 200,000 operations a month and 2 GB of storage",
       "Autoscaling: no instance to size or upgrade",
       "Built for agents: create databases and run SQL through the Prisma MCP server",
+      "The recommended database for Prisma ORM: no cold starts, pooling included, and npm create prisma@latest sets it up",
     ],
     primaryCta: { label: "Get started free", href: CONSOLE },
     secondaryCta: { label: "See pricing", href: PRICING },

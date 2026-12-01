@@ -119,7 +119,8 @@ export const COST_CONTROLS: [CostControl, CostControl, CostControl] = [
   {
     title: "Cap your spending",
     body:
-      "Set a spending limit on any paid plan. It caps usage charges, not the plan fee. Your team " +
+      "No surprise bills: set a spending limit on any paid plan and usage charges never go past it. " +
+      "It caps usage charges, not the plan fee. Your team " +
       "gets an email at 75%, and at 100% database queries are blocked until you raise the limit. " +
       "No data is deleted.",
     link: {
