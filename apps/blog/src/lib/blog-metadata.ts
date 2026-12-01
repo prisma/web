@@ -20,6 +20,16 @@ export function blogListingTitle(label: string): string {
   return `${label}${BLOG_TITLE_SUFFIX}`;
 }
 
+/**
+ * Title for a series page: `<searchTitle or title> | Prisma Blog`. The page
+ * heading keeps the series `title`; `searchTitle` only shortens the <title>
+ * and the og/twitter titles of series whose name would run past 70
+ * characters with the suffix.
+ */
+export function blogSeriesTitle(series: { title: string; searchTitle?: string }): string {
+  return blogListingTitle(series.searchTitle ?? series.title);
+}
+
 /** Title for a paginated listing page. */
 export function blogPageTitle(page: number): string {
   return blogListingTitle(`Page ${page}`);
