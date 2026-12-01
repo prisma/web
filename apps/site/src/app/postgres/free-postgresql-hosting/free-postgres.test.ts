@@ -456,7 +456,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(!markdown.includes("What happens when a database reaches 2 GB"));
 
   const sections = readFileSync(new URL("./_sections.tsx", import.meta.url), "utf8");
-  assert.match(sections, /one\s+query each/);
+  assert.match(sections, /one\s+SQL\s+statement each/);
   assert.match(sections, /checks=\{FREE_POSTGRES_HERO_CHECKS\}/);
   assert.ok(!sections.includes("Instant databases are deleted in 24 hours unless claimed."));
   assert.ok(
