@@ -58,11 +58,11 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
   assert.equal(
     FREE_POSTGRES_SUBHEADLINE,
-    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.",
+    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.",
   );
   assert.equal(
     FREE_POSTGRES_MARKDOWN_SUBHEADLINE,
-    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.",
+    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.",
   );
   assert.deepEqual(
     [...FREE_POSTGRES_HERO_CHECKS],
