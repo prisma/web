@@ -92,7 +92,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Does a free Postgres database pause when it is idle?",
     answer:
-      "Idle databases scale to zero and cost nothing on the Free plan. You never have to wake one by hand: the next query wakes it, and databases that were used recently resume in milliseconds.",
+      "Idle time costs nothing on the Free plan, and there are no cold starts: the first query after an idle period does not wait for the database to wake up.",
   },
   {
     question: "Can I get a free Postgres database without signing up?",
@@ -327,7 +327,7 @@ export const FREE_POSTGRES_LIMIT = {
   dayLabel: "queries a day",
   idleNotBilled: "Idle time is not billed.",
   idleTitle: "Idle databases scale to zero",
-  idleBody: "The next query wakes them. You do not wake one by hand.",
+  idleBody: "The first query after idle does not wait for a wake-up.",
   capTitle: "Queries stop at the monthly limit",
   capBody: "Until the 1st of the next month, or until you upgrade.",
   restoreTitle: "A 24 hour restore, once",
