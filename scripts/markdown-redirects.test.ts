@@ -35,8 +35,11 @@ import {
 } from "./redirect-tables.ts";
 // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
 import { parseNextRedirects } from "./fix-internal-links.ts";
-// @ts-expect-error Node's TypeScript test runner requires the explicit extension.
-import { redirectedDocsPages } from "../apps/docs/src/lib/sitemap-policy.ts";
+import {
+  isSelfCanonicalDocsPage,
+  redirectedDocsPages,
+  // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
+} from "../apps/docs/src/lib/sitemap-policy.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const nextRequire = createRequire(path.join(repoRoot, "apps/docs/package.json"));
@@ -341,6 +344,8 @@ const PROBES: Array<
   ["/docs/cli/dev/start.md", [[308, "/docs/cli/v7/dev/start.md"]], 200],
   ["/docs/cli/dev.md", [], 200],
   ["/docs/orm/reference.md", [], 200],
+  ["/docs/guides/deployment/vercel.md", [], 200],
+  ["/docs/guides/v8/deployment/vercel.md", [[308, "/docs/guides/deployment/vercel.md"]], 200],
   ["/docs/about/prisma-docs/whats-new-in-prisma-docs.md", [], 404],
   ["/docs/orm/more/foo-bar.md", [[308, "/docs/orm/v7/more/foo-bar.md"]], 404],
   ["/docs/CLI/generate.md", [], 404],
@@ -358,7 +363,7 @@ test("the tables, the fixture, the pages and the samples were loaded", (t) => {
   assert.ok(pages.size > 700, `expected the docs pages, got ${pages.size}`);
   assert.ok(committedDocsVercel.length > 1000, `docs vercel.json: ${committedDocsVercel.length}`);
   assert.ok(rawDocsNext.length > 200, `docs next.config.mjs: ${rawDocsNext.length}`);
-  assert.equal(stubs.length, 3);
+  assert.equal(stubs.length, 2);
   const kinds: Record<string, number> = {};
   for (const kind of samples.values()) kinds[kind] = (kinds[kind] ?? 0) + 1;
   t.diagnostic(`samples: ${JSON.stringify(kinds)}`);
@@ -731,6 +736,24 @@ test("the named URLs get exactly the expected redirects", () => {
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
+/**
+ * Every redirect that answers `page` or its `.md` copy: each deployed table on
+ * its own with Next's matcher, so a rule a later table holds is not hidden by
+ * an earlier one, and the docs tables as Vercel compiles them.
+ */
+function redirectsAnswering(page: string, vercelHop = createVercelResolver(deployed)): string[] {
+  const answered: string[] = [];
+  for (const url of [page, md(page)]) {
+    for (const zone of deployed) {
+      const result = createRedirectResolver([zone])(url);
+      if (result) answered.push(`${url}: ${zone.file} -> ${result.status} ${result.location}`);
+    }
+    const onVercel = vercelHop(url);
+    if (onVercel) answered.push(`${url}: on Vercel -> ${onVercel.status} ${onVercel.location}`);
+  }
+  return answered;
+}
+
 test("the current /cli/dev and /orm/reference pages answer at their own URLs", () => {
   // Older permanent redirects sent both URLs to Prisma 7 pages: /cli/dev to the
   // Prisma 7 `prisma dev` command (an exact entry next to /cli/dev/:path+ in
@@ -742,14 +765,7 @@ test("the current /cli/dev and /orm/reference pages answer at their own URLs", (
   for (const page of ["/docs/cli/dev", "/docs/orm/reference"]) {
     assert.ok(pages.has(page), `${page}: not a docs page`);
     assert.ok(!stubs.includes(page), `${page}: listed as a compatibility stub`);
-    for (const url of [page, md(page)]) {
-      for (const zone of deployed) {
-        const result = createRedirectResolver([zone])(url);
-        if (result) answered.push(`${url}: ${zone.file} -> ${result.status} ${result.location}`);
-      }
-      const onVercel = vercelHop(url);
-      if (onVercel) answered.push(`${url}: on Vercel -> ${onVercel.status} ${onVercel.location}`);
-    }
+    answered.push(...redirectsAnswering(page, vercelHop));
   }
   assert.deepEqual(answered, [], answered.join("\n"));
 
@@ -765,4 +781,56 @@ test("the current /cli/dev and /orm/reference pages answer at their own URLs", (
     });
     assert.deepEqual(vercelHop(from), { status: 308, location: to }, `${from} on Vercel`);
   }
+});
+
+test("the current Vercel deployment guide answers at its own URL and is in the sitemap", () => {
+  // A redirect added in #7519, when the URL was a 404, sent
+  // /guides/deployment/vercel to /guides/integrations/vercel-deployment, the
+  // guide to deploying apps through Vercel's API on behalf of your users. Since
+  // #8646 the URL holds the guide to deploying your own Next.js app with Prisma
+  // ORM to Vercel, a different topic, so no table may answer it, in either form,
+  // with Next's matcher or on Vercel, and the docs sitemap lists it.
+  const page = "/docs/guides/deployment/vercel";
+  const vercelHop = createVercelResolver(deployed);
+  assert.ok(pages.has(page), `${page}: not a docs page`);
+  const answered = redirectsAnswering(page, vercelHop);
+  assert.deepEqual(answered, [], answered.join("\n"));
+
+  // The filters in apps/docs/src/app/(docs)/sitemap.ts: not a compatibility
+  // stub, not noindex, and its own canonical.
+  assert.ok(!stubs.includes(page), `${page}: listed as a compatibility stub`);
+  const mdx = readFileSync(path.join(repoRoot, "apps/docs/content", `${page}.mdx`), "utf8");
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(mdx)?.[1] ?? "";
+  assert.doesNotMatch(frontmatter, /^noindex:\s*true\b/m, `${page}: noindex`);
+  const canonical = /^canonical:\s*["']?([^"'\n]*)/m.exec(frontmatter)?.[1];
+  assert.ok(
+    isSelfCanonicalDocsPage(
+      { url: page.slice("/docs".length), data: { canonical } },
+      "https://www.prisma.io",
+    ),
+    `${page}: canonical points at another URL`,
+  );
+
+  // Its version aliases reach it in one permanent redirect, in both forms.
+  for (const alias of [
+    "/docs/guides/v8/deployment/vercel",
+    "/docs/guides/next/deployment/vercel",
+  ]) {
+    for (const [from, to] of [
+      [alias, page],
+      [md(alias), md(page)],
+    ]) {
+      assert.deepEqual(
+        resolve(from),
+        { hops: [{ status: 308, location: to }], final: to, status: 200 },
+        from,
+      );
+      assert.deepEqual(vercelHop(from), { status: 308, location: to }, `${from} on Vercel`);
+    }
+  }
+
+  // The Vercel app deployment guide keeps its own URL too.
+  const integration = "/docs/guides/integrations/vercel-deployment";
+  assert.ok(pages.has(integration), `${integration}: not a docs page`);
+  assert.deepEqual(redirectsAnswering(integration, vercelHop), []);
 });

@@ -3,11 +3,7 @@ import { withDocsBasePath } from "./urls";
 
 // Source pages retained as compatibility stubs; public redirects win before
 // rendering them. Their destination pages already have their own entries.
-export const redirectedDocsPages = new Set([
-  "/docs/guides/deployment/vercel",
-  "/docs/postgres/iac/alchemy",
-  "/docs/prisma-orm",
-]);
+export const redirectedDocsPages = new Set(["/docs/postgres/iac/alchemy", "/docs/prisma-orm"]);
 
 /**
  * Whether a docs page is its own canonical. A page whose `canonical`
