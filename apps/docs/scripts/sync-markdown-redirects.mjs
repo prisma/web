@@ -89,31 +89,56 @@ function check() {
   return false;
 }
 
-/** Where each redirect object and its two strings sit in the file text. */
+/** The index of the quote that closes the JSON string opening at `i`. */
+function stringEnd(text, i) {
+  for (i++; text[i] !== '"'; i++) if (text[i] === "\\") i++;
+  return i;
+}
+
+/** Where a value's string sits in the object text `[start, end)`. */
+function locateString(text, start, end, key) {
+  const match = new RegExp(String.raw`"${key}"\s*:\s*(${STRING})`).exec(text.slice(start, end));
+  if (!match) throw new Error(`no "${key}" in the redirect at offset ${start}`);
+  const at = start + match.index + match[0].length - match[1].length;
+  return { start: at, end: at + match[1].length };
+}
+
+/**
+ * Where each redirect object and its two strings sit in the file text. The
+ * objects are found by scanning the "redirects" array with strings skipped, so
+ * a brace or bracket inside a route string (`:id(\\d{2})`) is not a boundary.
+ */
 function locateRules(text, redirects) {
-  const sourceRe = new RegExp(String.raw`"source"\s*:\s*(${STRING})`, "g");
-  const destinationRe = new RegExp(String.raw`"destination"\s*:\s*(${STRING})`, "y");
   const located = [];
-  for (let match = sourceRe.exec(text); match; match = sourceRe.exec(text)) {
-    const start = text.lastIndexOf("{", match.index);
-    const end = text.indexOf("}", match.index) + 1;
-    const literal = { start: match.index + match[0].length - match[1].length };
-    literal.end = literal.start + match[1].length;
-    const at = text.indexOf('"destination"', literal.end);
-    destinationRe.lastIndex = at;
-    const destination = at !== -1 && at < end ? destinationRe.exec(text) : null;
-    if (!destination) throw new Error(`no "destination" in the object for ${match[1]}`);
-    const destinationStart = at + destination[0].length - destination[1].length;
-    located.push({
-      start,
-      end,
-      source: literal,
-      destination: { start: destinationStart, end: destinationStart + destination[1].length },
-      value: { source: JSON.parse(match[1]), destination: JSON.parse(destination[1]) },
-    });
+  let depth = 0;
+  let start = -1;
+  const array = text.indexOf("[", text.search(/"redirects"\s*:/));
+  for (let i = array; i !== -1 && i < text.length; i++) {
+    const char = text[i];
+    if (char === '"') i = stringEnd(text, i);
+    else if (char === "{" || char === "[") {
+      if (depth++ === 1) start = i;
+    } else if (char === "}" || char === "]") {
+      if (--depth === 1) {
+        const end = i + 1;
+        const source = locateString(text, start, end, "source");
+        const destination = locateString(text, start, end, "destination");
+        located.push({
+          start,
+          end,
+          source,
+          destination,
+          value: {
+            source: JSON.parse(text.slice(source.start, source.end)),
+            destination: JSON.parse(text.slice(destination.start, destination.end)),
+          },
+        });
+      }
+      if (depth === 0) break;
+    }
   }
   if (located.length !== redirects.length)
-    throw new Error(`found ${located.length} "source" keys for ${redirects.length} redirects`);
+    throw new Error(`found ${located.length} objects for ${redirects.length} redirects`);
   located.forEach((rule, i) => {
     if (
       rule.value.source !== redirects[i].source ||
@@ -145,6 +170,10 @@ function write() {
   const { redirects } = JSON.parse(text);
   const located = locateRules(text, redirects);
   const edits = [];
+  // Runs of adjacent rules to delete, as [first, last] indexes. A run is
+  // deleted as one span, so it takes one separating comma: two spans of
+  // adjacent last entries would both claim the comma between them.
+  const removals = [];
 
   redirects.forEach((rule, i) => {
     const where = located[i];
@@ -153,8 +182,9 @@ function write() {
       rule.source.endsWith(MARKDOWN_ONLY_SUFFIX) ||
       HAND_WRITTEN_MARKDOWN_SOURCES.has(rule.source)
     ) {
-      const [start, end] = objectSpan(text, where);
-      edits.push({ start, end, text: "" });
+      const run = removals.at(-1);
+      if (run && run[1] === i - 1) run[1] = i;
+      else removals.push([i, i]);
       return;
     }
     const [plain] = stripMarkdownSuffixes([rule]);
@@ -174,6 +204,11 @@ function write() {
       });
     }
   });
+
+  for (const [first, last] of removals) {
+    const [start, end] = objectSpan(text, { start: located[first].start, end: located[last].end });
+    edits.push({ start, end, text: "" });
+  }
 
   let next = text;
   for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {

@@ -122,7 +122,7 @@ function resolve(pathname: string, resolver: (pathname: string) => Hop | null = 
     if (!next) break;
     hops.push({ status: next.status, location: next.location });
     if (isAbsolute(next.location)) return { hops, final: next.location, status: "elsewhere" };
-    current = next.location.split("#")[0];
+    current = next.location.split(/[?#]/)[0];
     if (!inDocs(current)) return { hops, final: next.location, status: "elsewhere" };
   }
   const page = current.endsWith(".md")
@@ -469,7 +469,8 @@ test("every sample's .md copy ends where its HTML ends, in the same hops", (t) =
 const relative = (location: string) => {
   const url = new URL(location, "https://www.prisma.io");
   const origin = url.host === "www.prisma.io" ? "" : url.origin;
-  return `${origin}${decodeURIComponent(url.pathname)}${url.hash}`;
+  const query = url.searchParams.toString();
+  return `${origin}${decodeURIComponent(url.pathname)}${query && `?${query}`}${url.hash}`;
 };
 
 /**
@@ -510,8 +511,7 @@ function createVercelResolver(zones: Zone[]) {
         if (!match) continue;
         const location = route.location
           .replace(/\$(\d+)/g, (_: string, n: string) => match[Number(n)] ?? "")
-          .replace(/\$([A-Za-z_]\w*)/g, (_: string, name: string) => match.groups?.[name] ?? "")
-          .replace(/\?[^#]*/, "");
+          .replace(/\$([A-Za-z_]\w*)/g, (_: string, name: string) => match.groups?.[name] ?? "");
         return { status: route.status, location: relative(location) };
       }
     }
@@ -527,6 +527,7 @@ test("Vercel's route converter agrees with the resolver on every sample", (t) =>
   const vercelHop = createVercelResolver(deployed);
   const disagreements: string[] = [];
   let compared = 0;
+  let withQuery = 0;
   for (const url of samples.keys()) {
     for (const candidate of [url, md(url)]) {
       if (answeredBySite(candidate)) continue;
@@ -534,13 +535,16 @@ test("Vercel's route converter agrees with the resolver on every sample", (t) =>
       const expected = first(candidate);
       const actual = vercelHop(candidate);
       const normalised = expected && { ...expected, location: relative(expected.location) };
+      if (normalised?.location.includes("?")) withQuery++;
       if (!isDeepStrictEqual(actual, normalised))
         disagreements.push(
           `${candidate}: vercel ${JSON.stringify(actual)}, next ${JSON.stringify(normalised)}`,
         );
     }
   }
-  t.diagnostic(`compared ${compared} first hops`);
+  t.diagnostic(`compared ${compared} first hops, ${withQuery} with a query in the destination`);
+  // The destination's own query is compared too (GitHub new-issue URLs).
+  assert.ok(withQuery > 0, "no sample has a destination with a query");
   assert.deepEqual(disagreements, [], disagreements.slice(0, 20).join("\n"));
 });
 
@@ -599,8 +603,9 @@ test("on Vercel, HTML redirects change only by dropping a bare prefix's trailing
   assert.deepEqual(before("/docs/orm/latest"), after("/docs/orm/latest"));
 });
 
-test("Next accepts the transformed docs redirects", () => {
-  const transformed = withMarkdownSuffixes(rawDocsNext, { basePath: "/docs" }).map((rule) => ({
+/** Problems Next's own validator reports for `rules` as docs redirects. */
+function nextErrors(rules: OrderedRule[]): string[] {
+  const transformed = withMarkdownSuffixes(rules, { basePath: "/docs" }).map((rule) => ({
     ...rule,
     permanent: !!rule.permanent,
   }));
@@ -618,7 +623,63 @@ test("Next accepts the transformed docs redirects", () => {
     process.exit = exit;
     console.error = error;
   }
-  assert.deepEqual(errors, []);
+  return errors;
+}
+
+test("Next accepts the transformed docs redirects", () => {
+  assert.deepEqual(nextErrors(rawDocsNext), []);
+});
+
+test("shapes the tables do not use yet: off-site carried tails and a root with a query", () => {
+  // Written once for vercel.json (no basePath) and once for next.config.mjs.
+  const shapes = (prefix: string, root: string): OrderedRule[] => [
+    {
+      source: `${prefix}/off/:slug`,
+      destination: "https://example.com/help/:slug",
+      permanent: true,
+    },
+    {
+      source: `${prefix}/off-any/:path*`,
+      destination: "https://example.com/any/:path*",
+      permanent: true,
+    },
+    {
+      source: `${prefix}/off-opt/:slug?`,
+      destination: "https://example.com/opt/:slug?",
+      permanent: false,
+    },
+    {
+      source: `${prefix}/off-id/:id(\\d+)`,
+      destination: "https://example.com/id/:id",
+      permanent: true,
+    },
+    { source: `${prefix}/old-root`, destination: `${root}?ref=legacy#intro`, permanent: true },
+  ];
+  const expected: Array<[url: string, status: number, location: string]> = [
+    ["/docs/off/guide.md", 308, "https://example.com/help/guide"],
+    ["/docs/off-any/a/b.md", 308, "https://example.com/any/a/b"],
+    ["/docs/off-opt/x.md", 307, "https://example.com/opt/x"],
+    ["/docs/off-id/12.md", 308, "https://example.com/id/12"],
+    ["/docs/old-root.md", 308, "/docs/index.md?ref=legacy#intro"],
+  ];
+  assert.deepEqual(nextErrors(shapes("", "/")), []);
+  for (const zone of [
+    { file: "apps/docs/vercel.json", base: "", rules: shapes("/docs", "/docs") },
+    { file: "apps/docs/next.config.mjs", base: "/docs", rules: shapes("", "/") },
+  ] satisfies Zone[]) {
+    const deployedZone = {
+      ...zone,
+      rules: withMarkdownSuffixes(zone.rules, { basePath: zone.base }),
+    };
+    const nextHop = createRedirectResolver([deployedZone]);
+    const vercelHop = createVercelResolver([deployedZone]);
+    for (const [url, status, location] of expected) {
+      const fromNext = nextHop(url);
+      const actual = fromNext && { status: fromNext.status, location: relative(fromNext.location) };
+      assert.deepEqual(actual, { status, location }, `${zone.file}: ${url}`);
+      assert.deepEqual(vercelHop(url), actual, `${zone.file}: ${url} on Vercel`);
+    }
+  }
 });
 
 test("the tables follow the convention", () => {

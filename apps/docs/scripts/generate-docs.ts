@@ -4,7 +4,11 @@ import { openapi } from "@/lib/openapi";
 import { readdir, readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
 import fg from "fast-glob";
-import { MARKDOWN_SUFFIX, withMarkdownSuffix } from "../markdown-redirects.mjs";
+import {
+  MARKDOWN_ONLY_SUFFIX,
+  MARKDOWN_SUFFIX,
+  withMarkdownSuffix,
+} from "../markdown-redirects.mjs";
 
 const OUTPUT_DIR = "content/docs/rest-api/endpoints";
 
@@ -29,20 +33,28 @@ function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Remove compact single-line redirect entries by source without touching the rest of the file.
-// A source matches as written or with the `.md` suffix vercel.json carries
-// (see ../markdown-redirects.mjs). Returns the modified string and the count
-// of lines actually removed.
+const JSON_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+const JSON_SCALAR = String.raw`(?:${JSON_STRING}|true|false|-?\d+)`;
+
+// Remove redirect entries by source without touching the rest of the file. An
+// entry matches on one line, as written below, or across several, as oxfmt
+// formats a long one (`pnpm redirects:md` runs it), and with its source as
+// written or with the `.md` suffix or twin vercel.json carries (see
+// ../markdown-redirects.mjs). Returns the modified string and the count of
+// sources actually removed.
 function removeRedirectLines(
   raw: string,
   sources: Set<string>,
 ): { result: string; removed: number } {
   let removed = 0;
   for (const source of sources) {
-    const literals = [source, `${source}${MARKDOWN_SUFFIX}`]
+    const literals = [source, `${source}${MARKDOWN_SUFFIX}`, `${source}${MARKDOWN_ONLY_SUFFIX}`]
       .map((value) => escapeRegExp(JSON.stringify(value)))
       .join("|");
-    const pattern = new RegExp(`[ \\t]*\\{ "source": (?:${literals}),[^\\n]+\\},?\\n?`, "g");
+    const pattern = new RegExp(
+      String.raw`[ \t]*\{\s*"source"\s*:\s*(?:${literals})(?:\s*,\s*${JSON_STRING}\s*:\s*${JSON_SCALAR})*\s*\},?[ \t]*\n?`,
+      "g",
+    );
     const next = raw.replace(pattern, "");
     if (next !== raw) removed++;
     raw = next;

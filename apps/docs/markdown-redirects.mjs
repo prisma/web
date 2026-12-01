@@ -20,7 +20,8 @@
  * `.md` inside the one parameter, a carried tail with its own pattern is
  * widened to accept `.md`, and a destination that ends in another parameter
  * gets a separate `:md(\.md)` rule placed before its HTML rule. The docs root
- * gets one too: its Markdown copy is /docs/index.md, not /docs.md.
+ * gets one too: its Markdown copy is /docs/index.md, not /docs.md. So does a
+ * tail carried to another host or a non-docs path, so `.md` is not carried there.
  *
  * Used by apps/docs/next.config.mjs (at config time),
  * apps/docs/scripts/sync-markdown-redirects.mjs (which writes vercel.json),
@@ -70,7 +71,9 @@ function splitDestination(destination) {
  * The rule, rewritten so it also answers its `.md` form, plus a twin placed
  * before it where one rule cannot express both. Rules outside /docs, rules
  * with `has`/`missing` or `basePath: false`, and file-like or fragment sources
- * are returned as they were written.
+ * are returned as they were written. So are trailing-slash sources: their `.md`
+ * form would be the URL without the slash, and www.prisma.io strips a trailing
+ * slash (308) before these rules run, so such a rule only ever answers HTML.
  */
 export function withMarkdownSuffix(rule, { basePath = "" } = {}) {
   const { source, destination } = rule;
@@ -94,8 +97,9 @@ export function withMarkdownSuffix(rule, { basePath = "" } = {}) {
   const carried = tail !== null && new RegExp(`:${tail.name}[*+?]?$`).test(path);
 
   if (carried) {
-    // Never turn a parameter carried to another host or a file into `.md`.
-    if (!isDocsPage) return [rule];
+    // Never carry `.md` to another host or a file: the twin answers `x.md`
+    // with the HTML destination of `x`, as for a destination without a parameter.
+    if (!isDocsPage) return [{ ...rule, source: `${source}${MARKDOWN_ONLY_SUFFIX}` }, rule];
     const { name, pattern, modifier, start } = tail;
     if (
       pattern === null &&
@@ -136,7 +140,7 @@ export function withMarkdownSuffix(rule, { basePath = "" } = {}) {
       {
         ...rule,
         source: `${source}${MARKDOWN_ONLY_SUFFIX}`,
-        destination: basePath === DOCS ? "/index.md" : `${DOCS}/index.md`,
+        destination: `${basePath === DOCS ? "" : DOCS}/index.md${rest}`,
       },
       rule,
     ];

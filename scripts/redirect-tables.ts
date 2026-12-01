@@ -162,7 +162,10 @@ export function loadRequestOrderedTables({ markdown }: { markdown: boolean }): Z
 }
 
 export interface Hop {
-  /** Path and fragment, with the origin only when the destination is another host. */
+  /**
+   * Path, the destination's own query (normalised by URLSearchParams) and
+   * fragment, with the origin only when the destination is another host.
+   */
   location: string;
   status: 307 | 308;
   rule: OrderedRule;
@@ -203,8 +206,9 @@ export function createRedirectResolver(zones: Zone[]): (pathname: string) => Hop
         const origin = parsedDestination.hostname
           ? `${parsedDestination.protocol}//${parsedDestination.hostname}`
           : "";
+        const query = new URLSearchParams(parsedDestination.query).toString();
         return {
-          location: `${origin}${parsedDestination.pathname}${parsedDestination.hash ?? ""}`,
+          location: `${origin}${parsedDestination.pathname}${query && `?${query}`}${parsedDestination.hash ?? ""}`,
           status: rule.permanent ? 308 : 307,
           rule,
         };
