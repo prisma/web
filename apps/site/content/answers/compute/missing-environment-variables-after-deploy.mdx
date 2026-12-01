@@ -5,13 +5,13 @@ summary: "Locally, your API key comes from a `.env` file that Git ignores, so th
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-01"
 readingTime: "10 min read"
 faq:
   - question: "Should I commit .env.production so the deployment gets the key?"
     answer: "No. Anyone who can read the repository, its forks or its history can then use the key. Next.js's `create-next-app` adds `.env` files to `.gitignore` for that reason. Set the value in the host's environment settings, and keep the source copy in a password manager or secret manager. A `.env.example` file with names and placeholder values is the part to commit."
   - question: "Do I need a secret manager, or are my host's environment variables enough?"
-    answer: "For one app on one host, the host's variables are usually enough, and hosts such as Vercel and Fly.io document that they encrypt stored values. You still need a copy somewhere else, because several hosts never show a value again after you save it: Vercel's Secret type, Fly.io secrets and Prisma Compute variables are all write-only. A secret manager earns its place when several apps, hosts or CI jobs share the same credentials, or when you rotate them often."
+    answer: "For one app on one host, the host's variables are usually enough, and hosts such as Vercel and Fly.io document that they encrypt stored values. You still need a copy somewhere else, because several hosts do not hand a saved value back to your tools: Vercel's Secret type and Fly.io secrets are write-only, and the Prisma CLI and API never return a Prisma Compute variable's value. A secret manager earns its place when several apps, hosts or CI jobs share the same credentials, or when you rotate them often."
   - question: "What do I do if the key was committed or shipped in a browser bundle?"
     answer: "Treat it as exposed. Create a new key with the provider, put it in the host's settings, redeploy, then revoke the old key. GitHub's guide to removing sensitive data says to revoke or rotate the secret as the first step, because rewriting Git history doesn't remove copies in clones, forks or caches. A key inlined into JavaScript through `NEXT_PUBLIC_` or `VITE_` is readable by anyone who loads the page, so move the call that needs it to server code."
   - question: "Does the same fix apply when DATABASE_URL is missing?"
@@ -25,7 +25,7 @@ related:
     href: "/docs/compute/environment-variables"
 cta:
   title: "Set production and preview secrets on Prisma Compute"
-  description: "Store each key per environment with the Prisma CLI, keep values write-only, and deploy to apply them."
+  description: "Store each key per environment with the Prisma CLI, keep your own copy of each value, and deploy to apply them."
   label: "Read the environment variables guide"
   href: "/docs/compute/environment-variables"
 ---
@@ -170,8 +170,8 @@ Two details matter for Next.js. `deploy` doesn't build for you: you run the buil
 
 Know the limits before you rely on it:
 
-- Values are write-only. The CLI, the API and the Console never return them, and there is no command to pull them into a local `.env`, so keep the source copy in a secret manager.
-- You set values with the CLI, or a deploy copies missing ones from the deploying shell. The Console lists variable names, never values.
+- The CLI and the API never return a saved value, and there is no command to pull values into a local `.env`, so keep the source copy in a secret manager.
+- You set values with the CLI, or a deploy copies missing ones from the deploying shell. The Console lists variable names with their values hidden; workspace Admins and Developers with access to the project can [reveal a value](/docs/console/workspace-access).
 - Keys must match `[A-Z_][A-Z0-9_]*`, and each value can be up to 8 KB. A larger credential, such as a long certificate chain, needs another delivery method, such as fetching it from a secret manager at startup.
 - A changed value needs a new deployment. Prisma Compute has no documented integration that reads values from an external secret manager while the app runs.
 
