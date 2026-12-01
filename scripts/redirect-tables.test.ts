@@ -53,7 +53,7 @@ test("no redirect points at its own source (no loops)", () => {
   assert.deepEqual(
     loops,
     [],
-    `Next.js matches redirect sources case-insensitively, so a rule that differs from its own destination only in case redirects forever:\n${loops.join("\n")}`,
+    `Vercel matches redirect sources case-sensitively (/docs/CLI/generate is a 404), but \`next start\` matches them case-insensitively, so there a rule that differs from its own destination only in case redirects forever:\n${loops.join("\n")}`,
   );
 });
 

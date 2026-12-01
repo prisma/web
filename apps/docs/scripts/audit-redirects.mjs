@@ -1,6 +1,7 @@
 import { readFile, readdir, access } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripMarkdownSuffixes } from "../markdown-redirects.mjs";
 
 const cwd = path.dirname(fileURLToPath(import.meta.url));
 const docsRoot = path.resolve(cwd, "..");
@@ -155,7 +156,10 @@ async function main() {
   const missing = [];
   const broad = [];
 
-  for (const rule of vercelConfig.redirects) {
+  // The HTML rules: vercel.json carries each one with its `.md` suffix.
+  const redirects = stripMarkdownSuffixes(vercelConfig.redirects);
+
+  for (const rule of redirects) {
     if (!rule.source.startsWith("/docs") || !rule.destination.startsWith("/docs")) continue;
     if (hasPattern(rule.destination)) continue;
 
@@ -171,9 +175,7 @@ async function main() {
     }
   }
 
-  console.log(
-    `Checked ${vercelConfig.redirects.length} redirects against ${routes.size} docs routes.`,
-  );
+  console.log(`Checked ${redirects.length} redirects against ${routes.size} docs routes.`);
 
   if (missing.length > 0) {
     console.log("\nMissing redirect destinations:");

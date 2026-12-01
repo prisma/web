@@ -1,4 +1,5 @@
 import { securityHeaders } from "../../packages/ui/security-headers.mjs";
+import { withMarkdownSuffixes } from "./markdown-redirects.mjs";
 import {
   composerBuild,
   composerNextConfig,
@@ -43,7 +44,7 @@ const config = {
   poweredByHeader: false,
   ...composerNextConfig,
   async redirects() {
-    return [
+    const redirects = [
       {
         source: "/",
         destination: "/docs",
@@ -1311,6 +1312,9 @@ const config = {
       { source: "/cli/console/:path+", destination: "/cli/v7/console/:path+", permanent: true },
       // ───────────────────────────────────────────────────────────────────────
     ];
+    // Each rule also answers its own `.md` form (see markdown-redirects.mjs).
+    // The helper skips the two `basePath: false` rules.
+    return withMarkdownSuffixes(redirects, { basePath: "/docs" });
   },
   async rewrites() {
     return [
@@ -1322,6 +1326,8 @@ const config = {
         source: "/:path*.mdx",
         destination: "/llms.mdx/:path*",
       },
+      // Redirects run before this rewrite and never see its result, so each
+      // redirect above answers its own `.md` form; see markdown-redirects.mjs.
       {
         source: "/:path*.md",
         destination: "/llms.mdx/:path*",
