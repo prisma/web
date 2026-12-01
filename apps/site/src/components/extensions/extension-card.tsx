@@ -47,6 +47,7 @@ export function ExtensionCard({ entry }: { entry: ExtensionEntry }) {
             <a
               href={badge.href}
               title={badge.title}
+              aria-label={`${entry.name}: ${badge.label}, what this maturity level means`}
               className={`relative z-10 hover:underline ${MATURITY_CHIP}`}
             >
               {badge.label}

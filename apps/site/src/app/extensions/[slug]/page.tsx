@@ -11,7 +11,7 @@ import {
   isDatabase,
   isMiddleware,
   getMaturityLabel,
-  EXTENSION_SOURCE_LABELS,
+  EXTENSION_MAINTAINERS,
   MATURITY_LEVELS_URL,
 } from "@prisma-docs/ui/data/extensions";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
 
   const facts: { label: string; value: React.ReactNode }[] = [
     { label: "Package", value: <code className={MONO}>{entry.package}</code> },
-    { label: "Maintainer", value: EXTENSION_SOURCE_LABELS[entry.source] },
+    { label: "Maintainer", value: EXTENSION_MAINTAINERS[entry.source] },
     {
       label: "Maturity level",
       value: (

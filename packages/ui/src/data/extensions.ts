@@ -78,6 +78,11 @@ export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   community: "Community",
 };
 
+export const EXTENSION_MAINTAINERS: Record<ExtensionSource, string> = {
+  official: "Prisma",
+  community: "Its author, not Prisma",
+};
+
 export const EXTENSION_SOURCE_DESCRIPTIONS: Record<ExtensionSource, string> = {
   official: "Maintained by Prisma.",
   community: "Maintained by its author, not by Prisma. Its author sets its maturity level.",
@@ -105,11 +110,16 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
   preview: "Preview",
   "early-access": "Early Access",
 };
-export const NO_MATURITY_LEVEL_LABEL = "No maturity level";
+const NO_MATURITY_LEVEL_LABELS: Record<ExtensionSource, string> = {
+  official: "No maturity level",
+  community: "Not given by its author",
+};
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
 export function getMaturityLabel(entry: ExtensionEntry): string {
-  return entry.level === null ? NO_MATURITY_LEVEL_LABEL : MATURITY_LEVEL_LABELS[entry.level];
+  return entry.level === null
+    ? NO_MATURITY_LEVEL_LABELS[entry.source]
+    : MATURITY_LEVEL_LABELS[entry.level];
 }
 
 /**

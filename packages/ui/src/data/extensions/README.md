@@ -39,7 +39,7 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 | `name`        | yes      | Display name.                                                                    |
 | `package`     | yes      | npm package name. Must be published.                                             |
 | `source`      | yes      | `official` or `community`.                                                       |
-| `level`       | yes      | The package's [maturity level](https://www.prisma.io/docs/versioning-and-support#maturity-levels): `ga`, `release-candidate`, `preview`, or `early-access`, or `null` for none. For an official entry, copy it from prisma/orm's `packages/0-shared/publish-surface/src/levels.ts`; `null` is for a package that keeps its own version numbers. For a community entry, the author picks it on the submission form. |
+| `level`       | yes      | The package's [maturity level](https://www.prisma.io/docs/versioning-and-support#maturity-levels): `ga`, `release-candidate`, `preview`, or `early-access`, or `null` for none. For an official entry, copy it from prisma/orm's `packages/0-shared/publish-surface/src/levels.ts`; `null` is for a package that keeps its own version numbers. For a community entry, the author picks it, on the submission form or in the entry they add by hand; `null` if they have not. |
 | `tldr`        | yes      | One sentence, max 140 characters. Shown on cards and in the docs table.          |
 | `description` | yes      | One paragraph, max 600 characters. Shown on the detail page.                     |
 | `databases`   | yes      | Lowercase slugs the extension works with (`postgresql`, `mongodb`, ...). An extension that adds a database names the database it adds. |

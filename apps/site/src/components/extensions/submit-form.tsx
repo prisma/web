@@ -327,20 +327,27 @@ export function SubmitExtensionForm() {
           aria-labelledby="level-label"
           className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2"
           value={form.level}
-          onValueChange={(value) => update("level", value as MaturityLevel)}
-          aria-invalid={Boolean(issues.level)}
+          onValueChange={(value) => {
+            const level = MATURITY_LEVELS.find((candidate) => candidate === value);
+            if (level) update("level", level);
+          }}
+          aria-describedby="level-hint"
+          aria-required
         >
           {MATURITY_LEVELS.map((level) => (
             <label
               key={level}
               className="flex cursor-pointer items-center gap-2 text-sm text-primary"
             >
-              <RadioGroupItem value={level} />
+              <RadioGroupItem value={level} aria-invalid={Boolean(issues.level)} />
               {MATURITY_LEVEL_LABELS[level]}
             </label>
           ))}
         </RadioGroup>
-        <p className={issues.level ? "text-xs text-destructive" : "text-xs text-foreground"}>
+        <p
+          id="level-hint"
+          className={issues.level ? "text-xs text-destructive" : "text-xs text-foreground"}
+        >
           {issues.level ?? (
             <>
               How far users can rely on it.{" "}
