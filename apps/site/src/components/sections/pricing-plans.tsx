@@ -36,7 +36,8 @@ const NO_USAGE_BILLING = "No usage billing";
 // `note` is one line under every plan's price, so the four headers have the
 // same rhythm (client, 2026-11-24: with a line under Free only, the header
 // "looks very unbalanced"). The paid lines are cut down from the approved V2
-// plan blurbs.
+// plan blurbs. Free runs production apps within its limits and Starter's step
+// up is backups (2026-12-01), so no line says production starts on a paid plan.
 type Plan = {
   name: string;
   price: string;
@@ -60,7 +61,7 @@ export const PLANS: Plan[] = [
   {
     name: "Free",
     price: "$0",
-    note: "Free forever. No credit card required.",
+    note: "For production apps within its limits. No credit card.",
     cta: "Start for free",
     popular: false,
     requests: "1M",
@@ -76,7 +77,7 @@ export const PLANS: Plan[] = [
   {
     name: "Starter",
     price: "$10",
-    note: "For your first production app.",
+    note: "For apps that need backups.",
     cta: "Start on Starter",
     popular: true,
     requests: "5M",

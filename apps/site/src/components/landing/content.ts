@@ -550,7 +550,7 @@ export const providersLanding: LandingContent = {
   },
   plans: {
     headline: "Starter or Pro?",
-    body: "Starter fits a first production app: 1M database operations, 10 GB of storage and 5M app requests a month. Pro fits real traffic: ten times the operations, 50 GB of storage, 20M requests and lower overage rates. Both include 1,000 databases, daily backups and a spend limit.",
+    body: "Starter fits an app that needs backups or has outgrown Free: 1M database operations, 10 GB of storage and 5M app requests a month. Pro fits real traffic: ten times the operations, 50 GB of storage, 20M requests and lower overage rates. Both include 1,000 databases, daily backups and a spend limit.",
     highlight: "Starter",
     include: ["Starter", "Pro"],
   },

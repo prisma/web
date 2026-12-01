@@ -35,6 +35,14 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "It depends on how busy your app is, but you never pay for idle time: an app that isn't serving traffic scales to zero and costs nothing. A typical web app with about 570,000 requests a month comes to about $11.25 on Starter, the $10 plan plus about $1.25 of Compute usage. [Estimate your own app](/pricing/calculator).",
   },
   {
+    // Added 2026-12-01: the Free plan runs production apps within its limits.
+    // Limits and backups from the plans and spec tables on this page; what
+    // happens at the operations limit from docs postgres/faq.
+    question: "Can I run a production app on the Free plan?",
+    answer:
+      "Yes. The Free plan runs production apps within its limits: 200,000 database operations a month, 2 GB of storage and 50 databases, plus the Prisma Compute allowances in the plans table, with no credit card. It has no backups; daily backups start on Starter and are kept 7 days. When a workspace uses all 200,000 operations, its databases stop accepting queries until the next calendar month or an upgrade, and no data is deleted. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
+  },
+  {
     // Moved here from the Free plan card (client, 2026-11-22), where "Or skip
     // sign-up" read as a property of the Free plan. Facts from docs
     // postgres/npx-create-db: no account or card, deleted after 72 hours
