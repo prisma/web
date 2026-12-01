@@ -183,7 +183,7 @@ const MOVED_DOCS_PAGES: Array<[from: string, to: string]> = [
   ["/docs/ai/tools/server", "/docs/ai/tools/mcp-server"],
   ["/docs/quickstart", "/docs/getting-started"],
   ["/docs/prisma-postgres", "/docs/postgres"],
-  ["/docs/console/features/api-keys", "/docs/rest-api/authentication"],
+  ["/docs/console/features/api-keys", "/docs/postgres/database/connecting-to-your-database"],
   ["/docs/orm/more/upgrades/to-v7", "/docs/guides/upgrade-prisma-orm/v7"],
   ["/docs/orm/v7/more/upgrades/to-v7", "/docs/guides/upgrade-prisma-orm/v7"],
   [
