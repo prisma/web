@@ -4,6 +4,7 @@ import { openapi } from "@/lib/openapi";
 import { readdir, readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
 import fg from "fast-glob";
+import { MARKDOWN_SUFFIX, withMarkdownSuffix } from "../markdown-redirects.mjs";
 
 const OUTPUT_DIR = "content/docs/rest-api/endpoints";
 
@@ -29,17 +30,19 @@ function escapeRegExp(s: string) {
 }
 
 // Remove compact single-line redirect entries by source without touching the rest of the file.
-// Returns the modified string and the count of lines actually removed.
+// A source matches as written or with the `.md` suffix vercel.json carries
+// (see ../markdown-redirects.mjs). Returns the modified string and the count
+// of lines actually removed.
 function removeRedirectLines(
   raw: string,
   sources: Set<string>,
 ): { result: string; removed: number } {
   let removed = 0;
   for (const source of sources) {
-    const pattern = new RegExp(
-      `[ \\t]*\\{ "source": "${escapeRegExp(source)}",[^\\n]+\\},?\\n?`,
-      "g",
-    );
+    const literals = [source, `${source}${MARKDOWN_SUFFIX}`]
+      .map((value) => escapeRegExp(JSON.stringify(value)))
+      .join("|");
+    const pattern = new RegExp(`[ \\t]*\\{ "source": (?:${literals}),[^\\n]+\\},?\\n?`, "g");
     const next = raw.replace(pattern, "");
     if (next !== raw) removed++;
     raw = next;
@@ -250,12 +253,16 @@ async function main() {
     raw = cleaned;
     if (removed > 0) console.log(`Removed ${removed} stale/restored redirects from vercel.json`);
 
-    // Prepend new entries for removed endpoints, compact single-line format
+    // Prepend new entries for removed endpoints, compact single-line format,
+    // in the form that also answers each URL's `.md` copy.
     if (toAdd.length > 0) {
       const lines = toAdd
+        .flatMap((r) =>
+          withMarkdownSuffix({ source: r.source, destination: r.destination, permanent: true }),
+        )
         .map(
           (r) =>
-            `    { "source": "${r.source}", "destination": "${r.destination}", "permanent": true },`,
+            `    { "source": ${JSON.stringify(r.source)}, "destination": ${JSON.stringify(r.destination)}, "permanent": true },`,
         )
         .join("\n");
       raw = raw.replace(/("redirects"\s*:\s*\[)/, `$1\n${lines}`);

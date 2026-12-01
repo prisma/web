@@ -13,86 +13,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fixture from "./retired-docs-redirects.fixture.json" with { type: "json" };
 // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
-import { parseNextRedirects } from "./fix-internal-links.ts";
+import { createRedirectResolver, loadRequestOrderedTables } from "./redirect-tables.ts";
 // @ts-expect-error Node's TypeScript test runner requires the explicit extension.
 import { redirectedDocsPages } from "../apps/docs/src/lib/sitemap-policy.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const require = createRequire(path.join(repoRoot, "apps/docs/package.json"));
-const { getPathMatch } = require("next/dist/shared/lib/router/utils/path-match");
-const { prepareDestination } = require("next/dist/shared/lib/router/utils/prepare-destination");
 
-interface Rule {
-  source: string;
-  destination: string;
-  permanent?: boolean;
-}
-
-function vercelRules(file: string): Rule[] {
-  return JSON.parse(readFileSync(path.join(repoRoot, file), "utf8")).redirects ?? [];
-}
-
-function nextRules(file: string): Rule[] {
-  const text = readFileSync(path.join(repoRoot, file), "utf8");
-  return (parseNextRedirects(text) as Rule[]).map((rule) => ({
-    ...rule,
-    permanent: isPermanentInNextConfig(text, rule.source),
-  }));
-}
-
-/** `parseNextRedirects` drops `permanent`; read it back from the entry's text. */
-function isPermanentInNextConfig(text: string, source: string): boolean {
-  const at = text.indexOf(`"${source}"`);
-  const entry = text.slice(at, text.indexOf("}", at));
-  return /\bpermanent:\s*true\b/.test(entry);
-}
-
-// The order a www.prisma.io request meets the tables. The docs app's own
-// redirects() apply under its basePath only. `min` sits a little below each
-// table's size, so a parser change that empties a table fails the suite.
-const zones = [
-  { file: "apps/site/vercel.json", base: "", min: 20 },
-  { file: "apps/site/next.config.mjs", base: "", min: 80 },
-  { file: "apps/docs/vercel.json", base: "", min: 1000 },
-  { file: "apps/docs/next.config.mjs", base: "/docs", min: 200 },
-].map(({ file, base, min }) => ({
-  file,
-  base,
-  min,
-  rules: (file.endsWith(".json") ? vercelRules(file) : nextRules(file)).map((rule) => ({
-    rule,
-    match: getPathMatch(`${base}${rule.source}`),
-  })),
-}));
+// The tables as deployed, in the order a www.prisma.io request meets them. The
+// docs app's own redirects() apply under its basePath only. `min` sits a
+// little below each table's size, so a parser change that empties a table
+// fails the suite.
+const MIN_RULES: Record<string, number> = {
+  "apps/site/vercel.json": 20,
+  "apps/site/next.config.mjs": 80,
+  "apps/docs/vercel.json": 1000,
+  "apps/docs/next.config.mjs": 200,
+};
+const zones = loadRequestOrderedTables({ markdown: true });
+const hop = createRedirectResolver(zones);
 
 /** The first redirect a request for `pathname` gets, or null if none applies. */
 function redirectFor(pathname: string): { destination: string; permanent: boolean } | null {
-  for (const zone of zones) {
-    if (zone.base && pathname !== zone.base && !pathname.startsWith(`${zone.base}/`)) continue;
-    for (const { rule, match } of zone.rules) {
-      const params = match(pathname);
-      if (!params) continue;
-      const destination = rule.destination.startsWith("http")
-        ? rule.destination
-        : `${zone.base}${rule.destination}`;
-      const { parsedDestination } = prepareDestination({
-        appendParamsToQuery: false,
-        destination,
-        params,
-        query: {},
-      });
-      const target = parsedDestination.hostname
-        ? `${parsedDestination.protocol}//${parsedDestination.hostname}${parsedDestination.pathname}`
-        : parsedDestination.pathname;
-      return { destination: target, permanent: rule.permanent === true };
-    }
-  }
-  return null;
+  const first = hop(pathname);
+  return first && { destination: first.location, permanent: first.status === 308 };
 }
 
 /** The docs pages the sitemap lists (apps/docs/src/app/(docs)/sitemap.ts). */
@@ -129,9 +76,10 @@ const redirects = Object.entries(fixture.redirects as Record<string, string>);
 test("the fixture, the docs pages and the redirect tables were loaded", () => {
   assert.ok(redirects.length > 400, `expected the full fixture, got ${redirects.length} URLs`);
   assert.ok(pages.size > 500, `expected the docs pages, got ${pages.size}`);
+  assert.equal(zones.length, Object.keys(MIN_RULES).length);
   for (const zone of zones) {
     assert.ok(
-      zone.rules.length >= zone.min,
+      zone.rules.length >= MIN_RULES[zone.file],
       `expected the full ${zone.file} table, got ${zone.rules.length} rules`,
     );
   }
