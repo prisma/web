@@ -1,0 +1,91 @@
+/* Box-drawing characters in code blocks, drawn as lines one character wide and
+   one line tall; see src/mdx/box-drawing.ts. --up, --down, --left and --right
+   say which arms of the character are drawn. */
+.box-glyph {
+  --stroke: 1.5px;
+  --arm: calc(50% - var(--stroke) / 2);
+  display: inline-block;
+  position: relative;
+  width: 1ch;
+  height: 1lh;
+  vertical-align: top;
+  -webkit-text-fill-color: transparent;
+}
+
+.box-glyph::before,
+.box-glyph::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+
+.box-glyph::before {
+  display: var(--vertical, none);
+  left: var(--arm);
+  width: var(--stroke);
+  top: var(--up, var(--arm));
+  bottom: var(--down, var(--arm));
+}
+
+.box-glyph::after {
+  display: var(--horizontal, none);
+  top: var(--arm);
+  height: var(--stroke);
+  left: var(--left, var(--arm));
+  right: var(--right, var(--arm));
+}
+
+.box-glyph:is([data-glyph="│"], [data-glyph="├"], [data-glyph="┤"], [data-glyph="┼"]) {
+  --vertical: block;
+  --up: 0;
+  --down: 0;
+}
+.box-glyph:is([data-glyph="└"], [data-glyph="┘"], [data-glyph="┴"]) {
+  --vertical: block;
+  --up: 0;
+}
+.box-glyph:is([data-glyph="┌"], [data-glyph="┐"], [data-glyph="┬"]) {
+  --vertical: block;
+  --down: 0;
+}
+.box-glyph:is([data-glyph="─"], [data-glyph="┬"], [data-glyph="┴"], [data-glyph="┼"]) {
+  --horizontal: block;
+  --left: 0;
+  --right: 0;
+}
+.box-glyph:is([data-glyph="├"], [data-glyph="└"], [data-glyph="┌"]) {
+  --horizontal: block;
+  --right: 0;
+}
+.box-glyph:is([data-glyph="┤"], [data-glyph="┘"], [data-glyph="┐"]) {
+  --horizontal: block;
+  --left: 0;
+}
+
+/* The rounded corners are one curved border. */
+.box-glyph:is([data-glyph="╭"], [data-glyph="╮"], [data-glyph="╯"], [data-glyph="╰"])::before {
+  display: block;
+  width: auto;
+  background: none;
+  border: 0 solid currentColor;
+}
+.box-glyph[data-glyph="╭"]::before {
+  inset: var(--arm) 0 0 var(--arm);
+  border-width: var(--stroke) 0 0 var(--stroke);
+  border-top-left-radius: 0.5ch;
+}
+.box-glyph[data-glyph="╮"]::before {
+  inset: var(--arm) var(--arm) 0 0;
+  border-width: var(--stroke) var(--stroke) 0 0;
+  border-top-right-radius: 0.5ch;
+}
+.box-glyph[data-glyph="╯"]::before {
+  inset: 0 var(--arm) var(--arm) 0;
+  border-width: 0 var(--stroke) var(--stroke) 0;
+  border-bottom-right-radius: 0.5ch;
+}
+.box-glyph[data-glyph="╰"]::before {
+  inset: 0 0 var(--arm) var(--arm);
+  border-width: 0 0 var(--stroke) var(--stroke);
+  border-bottom-left-radius: 0.5ch;
+}
