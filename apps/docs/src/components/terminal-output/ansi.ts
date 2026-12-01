@@ -1,4 +1,4 @@
-export type AnsiColor = "default" | "white" | "cyan" | "yellow" | "blue" | "magenta" | "green";
+export type AnsiColor = "default" | "cyan" | "yellow" | "blue" | "magenta" | "green";
 
 export interface AnsiStyle {
   readonly color: AnsiColor;
@@ -16,19 +16,20 @@ const SGR = new RegExp(`${ESCAPE}\\[([0-9;]*)m`, "g");
 
 const PLAIN: AnsiStyle = { color: "default", dim: false, bold: false };
 
+/** White is the terminal's own text colour, so it renders as the page's. */
 const FOREGROUND: Readonly<Record<number, AnsiColor>> = {
   32: "green",
   33: "yellow",
   34: "blue",
   35: "magenta",
   36: "cyan",
-  37: "white",
+  37: "default",
   92: "green",
   93: "yellow",
   94: "blue",
   95: "magenta",
   96: "cyan",
-  97: "white",
+  97: "default",
 };
 
 function applyCode(style: AnsiStyle, code: number): AnsiStyle {

@@ -1,42 +1,55 @@
 import type { ShikiTransformer } from "shiki";
 
-type Element = Parameters<NonNullable<ShikiTransformer["span"]>>[0];
+type Element = Parameters<NonNullable<ShikiTransformer["code"]>>[0];
 type ElementContent = Element["children"][number];
 
 /**
- * Box-drawing characters in code blocks (file trees, `prisma migration graph`
- * and other CLI output) as their own cells.
+ * Box-drawing characters and the CLI's symbols in code blocks (file trees,
+ * `prisma migration graph` and other CLI output) as cells one character wide.
  *
- * The code font has none of these characters, so the browser takes them from a
- * fallback font, which draws them wider than the other characters: the columns
- * of a tree drift apart, and the line height leaves gaps between rows. Each
- * character `styles/box-drawing.css` can draw becomes a `box-glyph` span, drawn
- * as lines exactly one character wide and one line tall. The character stays
- * in the text, so copying and screen readers are unaffected.
+ * The code font has none of the box-drawing characters and draws some of the
+ * symbols at another width, so the browser's fallback fonts push the columns
+ * of a tree or a graph apart, and the line height leaves gaps between rows.
+ * Each box-drawing character `styles/box-drawing.css` can draw becomes a
+ * `box-glyph` span, drawn as lines one character wide and one line tall, and
+ * each symbol becomes a `fixed-glyph` span exactly one character wide. The
+ * characters stay in the text, so copying and screen readers are unaffected.
+ *
+ * It runs after the other transformers, because the notation transformers
+ * (line highlight, word highlight, diff, focus) read a token's text as one
+ * piece.
  */
 const BOX_DRAWING = /[│─├┤└┘┌┐┬┴┼╭╮╯╰]/u;
+const SYMBOLS = /[○◂↑↓→∅⟲✓⧗⊘]/u;
+const ANY = /[│─├┤└┘┌┐┬┴┼╭╮╯╰○◂↑↓→∅⟲✓⧗⊘]/u;
 
-export function isBoxDrawing(char: string): boolean {
-  return BOX_DRAWING.test(char);
+export function glyphClass(char: string): "box-glyph" | "fixed-glyph" | undefined {
+  if (BOX_DRAWING.test(char)) return "box-glyph";
+  if (SYMBOLS.test(char)) return "fixed-glyph";
+  return undefined;
 }
 
-function boxGlyph(char: string): Element {
+function cell(char: string, className: "box-glyph" | "fixed-glyph"): Element {
   return {
     type: "element",
     tagName: "span",
-    properties: { className: ["box-glyph"], dataGlyph: char },
+    properties:
+      className === "box-glyph"
+        ? { className: [className], dataGlyph: char }
+        : { className: [className] },
     children: [{ type: "text", value: char }],
   };
 }
 
-function splitBoxDrawing(text: string): ElementContent[] {
+function splitGlyphs(text: string): ElementContent[] {
   const parts: ElementContent[] = [];
   let run = "";
   for (const char of text) {
-    if (BOX_DRAWING.test(char)) {
+    const className = glyphClass(char);
+    if (className) {
       if (run) parts.push({ type: "text", value: run });
       run = "";
-      parts.push(boxGlyph(char));
+      parts.push(cell(char, className));
     } else {
       run += char;
     }
@@ -45,15 +58,20 @@ function splitBoxDrawing(text: string): ElementContent[] {
   return parts;
 }
 
+function visit(node: Element) {
+  node.children = node.children.flatMap((child) => {
+    if (child.type === "text") return ANY.test(child.value) ? splitGlyphs(child.value) : [child];
+    if (child.type === "element") visit(child);
+    return [child];
+  });
+}
+
 export function transformerBoxDrawing(): ShikiTransformer {
   return {
     name: "prisma:box-drawing",
-    span(node) {
-      node.children = node.children.flatMap((child) =>
-        child.type === "text" && BOX_DRAWING.test(child.value)
-          ? splitBoxDrawing(child.value)
-          : [child],
-      );
+    enforce: "post",
+    code(node) {
+      visit(node);
     },
   };
 }

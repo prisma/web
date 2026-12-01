@@ -1,6 +1,7 @@
 import { CodeBlock, Pre } from "@prisma/eclipse";
 import { cn } from "@prisma-docs/ui/lib/cn";
-import { isBoxDrawing } from "@prisma-docs/ui/mdx/box-drawing";
+import { glyphClass } from "@prisma-docs/ui/mdx/box-drawing";
+import { Fragment } from "react";
 import { parseAnsi, type AnsiStyle } from "./ansi";
 import { captures, type CaptureName } from "./captures";
 
@@ -14,21 +15,17 @@ function styleClass(style: AnsiStyle) {
 
 function renderText(text: string, key: string) {
   return Array.from(text).map((char, index) => {
-    if (isBoxDrawing(char)) {
-      return (
-        <span key={`${key}-${index}`} className="box-glyph" data-glyph={char}>
-          {char}
-        </span>
-      );
-    }
-    if (char.codePointAt(0)! > 0x7f) {
-      return (
-        <span key={`${key}-${index}`} className="terminal-glyph">
-          {char}
-        </span>
-      );
-    }
-    return char;
+    const className = glyphClass(char);
+    if (!className) return char;
+    return (
+      <span
+        key={`${key}-${index}`}
+        className={className}
+        data-glyph={className === "box-glyph" ? char : undefined}
+      >
+        {char}
+      </span>
+    );
   });
 }
 
@@ -40,13 +37,16 @@ export function TerminalOutput({ capture }: { capture: CaptureName }) {
       <Pre>
         <code>
           {lines.map((segments, lineIndex) => (
-            <span key={lineIndex} className="line">
-              {segments.map((segment, segmentIndex) => (
-                <span key={segmentIndex} className={styleClass(segment.style)}>
-                  {renderText(segment.text, `${lineIndex}-${segmentIndex}`)}
-                </span>
-              ))}
-            </span>
+            <Fragment key={lineIndex}>
+              {lineIndex > 0 && "\n"}
+              <span className="line">
+                {segments.map((segment, segmentIndex) => (
+                  <span key={segmentIndex} className={styleClass(segment.style)}>
+                    {renderText(segment.text, `${lineIndex}-${segmentIndex}`)}
+                  </span>
+                ))}
+              </span>
+            </Fragment>
           ))}
         </code>
       </Pre>

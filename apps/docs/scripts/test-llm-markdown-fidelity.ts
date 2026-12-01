@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { normalizeProcessedMarkdown } from "../src/lib/llm-markdown";
 
 const rawComponentPattern =
-  /<(?:APIPage|CodeBlockTabs|CodeBlockTab|Tabs|Tab|Cards|Card|Accordions|Accordion|Youtube|Button|SharedContent|Steps|Step|DeployCallout|CommandRows|CommandRow|SetupTabs|SetupPath|SetupPrompt|DocsIndex|IndexLink)\b/;
+  /<(?:APIPage|CodeBlockTabs|CodeBlockTab|Tabs|Tab|Cards|Card|Accordions|Accordion|Youtube|Button|SharedContent|Steps|Step|DeployCallout|CommandRows|CommandRow|SetupTabs|SetupPath|SetupPrompt|DocsIndex|IndexLink|TerminalOutput)\b/;
 
 type SnapshotCase = {
   name: string;
