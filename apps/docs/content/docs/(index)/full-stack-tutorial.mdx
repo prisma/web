@@ -34,17 +34,17 @@ Prisma ORM is optional on both products: Prisma Postgres works with any PostgreS
 
 ### Prisma Postgres
 
-| Limit              | Free plan       |
-| ------------------ | --------------- |
-| Operations         | 200,000 a month |
-| Storage            | 2 GB         |
-| Databases          | 50              |
-| Data transfer      | Unlimited       |
-| Pooled connections | 10              |
-| Direct connections | 10              |
-| Automated backups  | None            |
+| Limit                            | Free plan                   |
+| -------------------------------- | --------------------------- |
+| Operations                       | 200,000 a month (workspace) |
+| Storage                          | 2 GB (workspace)            |
+| Databases                        | 50                          |
+| Data transfer                    | Unlimited                   |
+| Pooled connections, per database | 1,000                       |
+| Direct connections, per database | 45                          |
+| Automated backups                | None                        |
 
-Each SQL statement your app sends is one operation, whether it reads or writes, and `BEGIN` and `COMMIT` count too. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open, and 5 of the 10 are reserved for platform operations; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and Prisma Postgres cannot yet restore a database to an earlier point in time, so keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
+Each SQL statement your app sends is one operation, whether it reads or writes, and `BEGIN` and `COMMIT` count too. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open. On Free, each database allows 45 of them alongside 1,000 pooled connections: each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access. Connection limits are per database, not shared across the workspace; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and Prisma Postgres cannot yet restore a database to an earlier point in time, so keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
 
 ### Prisma Compute
 

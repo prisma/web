@@ -64,6 +64,14 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "Overage rates kick in automatically at the per-million rate shown on your plan. You can set a spend limit on any paid plan: it counts usage charges in a billing cycle, and queries to your workspace's databases stop when it is reached.",
   },
   {
+    // Added 2026-12-01 from the Metal team's confirmed limits (2026-11-25):
+    // every database is its own Postgres instance with its own pooler.
+    // Figures match the "Managed connection pool" rows in pricing-spec-table.
+    question: "Are connection limits per database or per workspace?",
+    answer:
+      "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 1,000 pooled connections on Free and Starter, 5,000 on Pro and 10,000 on Business, plus 45, 45, 245 and 495 direct connections. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
+  },
+  {
     question: "Are there egress fees?",
     answer:
       "Not for your database. Unlimited data transfer is included with Prisma Postgres on all plans. Prisma Compute includes 10 GB of outbound bandwidth per month on Free. Paid plans bill outbound bandwidth at $0.025 per GB.",

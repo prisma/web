@@ -243,8 +243,9 @@ a database only.
      Prisma Postgres is standard PostgreSQL 17 that any Postgres client can reach, with or without
      Prisma ORM, with PgBouncer pooling included. The app connects over the pooled connection string,
      and migrations use the direct one, as does any worker that needs `LISTEN`/`NOTIFY` or queries
-     longer than 10 minutes, within the limit of 10 direct connections on Starter, 5 of them reserved
-     for platform operations. Pooling runs in transaction mode, so
+     longer than 10 minutes, within each database's limit of 45 direct connections on Starter (each
+     database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so
+     45 are available to you). Pooling runs in transaction mode, so
      [session state such as prepared statements](https://www.prisma.io/docs/postgres/database/connection-pooling)
      doesn't carry across transactions. Render and Prisma Postgres both have regions in Virginia,
      Frankfurt and Singapore, so put the app and the database in the same one.
@@ -352,7 +353,7 @@ with what it usually means and what to do first.
 
 | Signal | What it usually means | Response |
 | --- | --- | --- |
-| Connection errors under normal load | A client created per request, or app traffic on the direct string | Create one client per process and send app traffic through the pooled string; count every process's pool against Prisma Postgres's limit of 100 pooled connections on Starter or 500 on Pro |
+| Connection errors under normal load | A client created per request, or app traffic on the direct string | Create one client per process and send app traffic through the pooled string; count every process's pool against Prisma Postgres's per-database limit of 1,000 pooled connections on Starter or 5,000 on Pro |
 | Operations growing faster than users | A loop, or a job that polls the database | Find the query in [Query Insights](https://www.prisma.io/docs/query-insights) on Prisma Postgres, then fix the loop or poll less often |
 | One slow endpoint | A missing index or a query inside a loop | Find the query with `pg_stat_statements`, or Query Insights on Prisma Postgres; add the index or fix the loop before you spend on anything else |
 | Queries slow across the whole app as traffic grows | On an instance-based database, the instance is at capacity | On Prisma Postgres there is no instance to size or upgrade, so check Query Insights for the query; on Neon, widen the range it scales within; on Render or Supabase, pick a larger size |
@@ -537,6 +538,11 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-01: Prisma Postgres connection limits are per database and now match the confirmed
+  figures: 45 direct connections on Starter (50 per database, 5 reserved for Prisma's internal admin
+  access), and 1,000 pooled connections on Starter or 5,000 on Pro, up from the 10 direct and 100 or
+  500 pooled this guide gave before. Source: Prisma Postgres connection limits docs, checked
+  2026-12-01.
 - 2026-12-01: the database line now counts SQL statements instead of queries: Prisma Postgres
   bills one operation per statement sent to the database, including `BEGIN` and `COMMIT`. The
   figures are unchanged. Source: [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation),

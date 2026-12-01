@@ -77,7 +77,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What does the free Postgres plan include?",
     answer:
-      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 10 pooled and 10 direct connections (5 direct reserved for platform operations), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
+      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 1,000 pooled and 45 direct connections per database (each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
   },
   {
     question: "What counts as an operation?",
@@ -147,7 +147,8 @@ export const FREE_PLAN_FACTS = [
   },
   {
     label: "Connections",
-    value: "10 pooled and 10 direct per database, 5 direct reserved for the platform",
+    value:
+      "1,000 pooled and 45 direct per database (50 Postgres connections, 5 reserved for Prisma admin access)",
   },
   {
     label: "Data transfer",
@@ -209,7 +210,7 @@ export const UPGRADE_POINTS = [
   },
   {
     plan: "Pro, $49 a month",
-    body: "10 million operations, 50 GB of storage, and 500 pooled connections.",
+    body: "10 million operations, 50 GB of storage, and 5,000 pooled connections per database.",
   },
   {
     plan: "Business, $129 a month",
@@ -412,7 +413,7 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   {
     label: "Connections",
     value:
-      "10 pooled for the app, and 10 direct for migrations, Studio, and pg_dump, per database. 5 of those direct connections are reserved for the platform.",
+      "1,000 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you.",
   },
   { label: "Data transfer", value: "No meter on what the database sends or receives." },
   {

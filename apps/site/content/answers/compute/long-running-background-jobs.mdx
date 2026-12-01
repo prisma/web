@@ -5,7 +5,7 @@ summary: "Serverless platforms stop the work an invocation started when it reach
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-10-29"
+updatedAt: "2026-12-01"
 readingTime: "10 min read"
 faq:
   - question: "Can I raise the function timeout instead?"
@@ -192,7 +192,7 @@ Know the limits before you rely on it:
 - Compute focuses on HTTP services and has no built-in cron scheduler today ([Known limitations](/docs/compute/limitations#runtime)); native cron is planned for early 2027. A job that has to run when no request arrives needs an external scheduler that calls your service, or a worker on another host.
 - An instance kept awake is running, so it bills provisioned memory for the whole time, even while the job mostly waits ([Compute pricing](/docs/compute/pricing)).
 - Compute runs TypeScript on Bun and doesn't run Python, Go or Docker images ([Compute FAQ](/docs/compute/faq)). A job that needs one of those belongs on a container host or in Cloud Run jobs.
-- Pooled Prisma Postgres connections end any single query after 10 minutes. Long queries and `LISTEN` go over the direct connection, which allows 10 connections on Free and Starter, 50 on Pro and 100 on Business, with 5 reserved for platform operations ([Connection pooling](/docs/postgres/database/connection-pooling)).
+- Pooled Prisma Postgres connections end any single query after 10 minutes. Long queries and `LISTEN` go over the direct connection, which allows 45 connections per database on Free and Starter, 245 on Pro and 495 on Business. Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you. ([Connection limits](/docs/postgres/database/connection-pooling#connection-limits))
 
 If the job must not be lost and runs for an hour or more, or must start at fixed times, keep the queue in Prisma Postgres if you like, and run the worker on Railway, Render or Fly.io, or hand the job to a durable workflow service.
 

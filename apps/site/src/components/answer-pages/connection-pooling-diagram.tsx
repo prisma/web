@@ -308,7 +308,7 @@ export function ConnectionPoolingDiagram() {
       <figcaption className="mx-auto mt-6 max-w-xl border-t border-[#EDEDED] pt-5 text-[12.5px] leading-5 text-[#6B6B6B] @min-[760px]:max-w-none">
         <b className="font-semibold text-foreground">Five functions, two connections.</b> PgBouncer
         lends each transaction a free database connection, then takes it back. The numbers are an
-        illustration: your plan sets the pooled connection limit.
+        illustration: your plan sets each database's pooled connection limit.
       </figcaption>
     </figure>
   );

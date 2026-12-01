@@ -10,14 +10,25 @@ Prisma Postgres routes application traffic through a tenant-isolated PgBouncer i
 
 ## Connection limits
 
-|                        | Free | Starter | Pro  | Business |
-| ---------------------- | ---- | ------- | ---- | -------- |
-| **Pooled connections** | 10   | 100     | 500  | 1,000    |
-| **Direct connections** | 10   | 10      | 50   | 100      |
+Connection limits apply **per database**. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits. Nothing is shared or capped across a workspace, so a second database on the same plan has its own 1,000 pooled connections on Free, not a share of them. Operations, storage, and the number of databases are counted per workspace; connection limits are not.
 
-These are concurrent connection limits per plan. 5 direct connections are reserved for platform operations (maintenance, monitoring) and are not available to your workload.
+| Per database                | Free       | Starter    | Pro        | Business   |
+| --------------------------- | ---------- | ---------- | ---------- | ---------- |
+| **Pooled connections**      | 1,000      | 1,000      | 5,000      | 10,000     |
+| **Direct connections**      | 45         | 45         | 245        | 495        |
+| **Pooled query timeout**    | 10 minutes | 10 minutes | 10 minutes | 10 minutes |
+| **Direct query timeout**    | None       | None       | None       | None       |
+| **Idle connection timeout** | 60 minutes | 60 minutes | 60 minutes | 60 minutes |
 
-Idle pooled connections are closed after 60 minutes. Compare plans on the [Prisma pricing page](https://www.prisma.io/pricing).
+Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you.
+
+Direct and pooled connections share that capacity. The pooler keeps up to 25 / 25 / 125 / 250 of its own connections to Postgres open, and those count against the direct number. On Pro, for example, a busy pooler holds 125 connections, which leaves 120 for direct connections.
+
+Any connection, pooled or direct, closes after 60 minutes without traffic. The pooler runs in transaction mode, so session state does not carry over between transactions (see [How the pooler works](#how-the-pooler-works)). Compare plans on the [Prisma pricing page](https://www.prisma.io/pricing).
+
+:::note
+Pooled connection limits may change when the new built-in pooler replaces PgBouncer.
+:::
 
 ## How the pooler works
 
@@ -54,11 +65,11 @@ Getting this wrong has asymmetric failure modes. Running migrations through the 
 
 ### "Too many connections" or connection limit errors
 
-Your application is exceeding the pooled connection limit for your plan. Common causes:
+Your application is exceeding the pooled connection limit for its database on your plan. Common causes:
 
 1. **Creating a new database client per request.** Prisma Client should be instantiated once and reused across requests. In serverless environments, instantiate the client outside the handler function so it persists across warm invocations.
-2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to 200 instances and your plan allows 100 pooled connections, you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
-3. **Using the direct hostname for application traffic.** Direct connection limits are much lower (10–100 depending on plan). Switch application traffic to `pooled.db.prisma.io`.
+2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to more instances than your plan's pooled limit for one database allows (1,000 on Free and Starter), you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
+3. **Using the direct hostname for application traffic.** Direct connection limits are much lower ([45 to 495 per database, depending on plan](#connection-limits)), and the pooler's own connections count against them. Switch application traffic to `pooled.db.prisma.io`.
 
 ### Migration fails with lock, session, or prepared statement errors
 
