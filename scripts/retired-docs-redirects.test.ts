@@ -135,7 +135,9 @@ test("no redirect answers a docs page, apart from the compatibility stubs", () =
 
 /**
  * Every source in the "Prisma 7 URL cutover" block apart from the
- * /cli/{migrate,dev,db,console} entries, with the page it reaches. An old URL
+ * /cli/{migrate,dev,db,console} entries (seven: an exact entry and a `:path+`
+ * wildcard for each, except /cli/dev, which is the current `dev` page and has
+ * only the wildcard), with the page it reaches. An old URL
  * goes to the Prisma 8 page only where that page covers the same single topic;
  * otherwise it goes to its /v7 twin. For a wildcard, one URL under its prefix
  * stands in here, and the "pre-v7 URL of every Prisma 7 page" test below
@@ -289,7 +291,8 @@ test("every entry in the Prisma 7 cutover block is permanent and pinned above", 
     (source) =>
       !pinned.some((from) => getPathMatch(`/docs${source}`, { sensitive: true })(from)) &&
       // The /cli/{migrate,dev,db,console} entries, which redirect-tables.test.ts
-      // covers.
+      // covers. /cli/dev has only its `:path+` wildcard: the bare URL is the
+      // current `dev` page, which the docs-page tests above keep unredirected.
       !/^\/cli\/(?:migrate|dev|db|console)(?:\/|$)/.test(source),
   );
   assert.deepEqual(unpinned, [], `no PRISMA_7_CUTOVER entry exercises: ${unpinned.join(", ")}`);

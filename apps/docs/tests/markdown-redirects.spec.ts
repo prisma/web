@@ -23,6 +23,7 @@ const redirects: Array<[from: string, status: number, to: string]> = [
   ],
   ["/docs/orm/latest.md", 308, "/docs/orm.md"],
   ["/docs/cli/generate.md?x=1", 308, "/docs/cli/v7/generate.md?x=1"],
+  ["/docs/cli/dev/start.md", 308, "/docs/cli/v7/dev/start.md"],
 ];
 
 for (const [from, status, to] of redirects) {
@@ -46,6 +47,14 @@ test("a current page's Markdown copy is not redirected", async ({ request }) => 
   const response = await request.get("/docs/orm/v7/reference/prisma-client-reference.md", {
     maxRedirects: 0,
   });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["location"]).toBeUndefined();
+});
+
+test("the current dev page's Markdown copy is not redirected to the Prisma 7 command", async ({
+  request,
+}) => {
+  const response = await request.get("/docs/cli/dev.md", { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   expect(response.headers()["location"]).toBeUndefined();
 });
