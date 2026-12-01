@@ -281,19 +281,23 @@ const PROBES: Array<
   ["/docs/orm/more/ai-tools/chatgpt.md", [[308, "/docs/ai/tools/chatgpt.md"]], 200],
   [
     "/docs/orm/prisma-client/queries/crud.md",
-    [[307, "/docs/orm/fundamentals/reading-data.md"]],
+    [[308, "/docs/orm/v7/prisma-client/queries/crud.md"]],
     200,
   ],
-  ["/docs/cli/generate.md", [[307, "/docs/cli/v7/generate.md"]], 200],
+  ["/docs/cli/generate.md", [[308, "/docs/cli/v7/generate.md"]], 200],
   [
     "/docs/prisma-orm/quickstart/prisma-postgres.md",
-    [[307, "/docs/prisma-postgres/quickstart/prisma-orm.md"]],
+    [[308, "/docs/prisma-postgres/quickstart/prisma-orm.md"]],
     200,
   ],
-  ["/docs/orm/prisma-schema/data-model/models.md", [[307, "/docs/orm/data-modeling.md"]], 200],
+  [
+    "/docs/orm/prisma-schema/data-model/models.md",
+    [[308, "/docs/orm/v7/prisma-schema/data-model/models.md"]],
+    200,
+  ],
   [
     "/docs/orm/more/troubleshooting/typescript-performance.md",
-    [[307, "/docs/orm/v7/more/troubleshooting/typescript-performance.md"]],
+    [[308, "/docs/orm/v7/more/troubleshooting/typescript-performance.md"]],
     200,
   ],
   ["/docs/about/docs-components.md", [[308, "/docs/guides/making-guides.md#common-patterns"]], 200],
@@ -304,7 +308,7 @@ const PROBES: Array<
     200,
   ],
   ["/docs/guide.md", [[308, "/docs/guides.md"]], 200],
-  ["/docs/orm/reference/errors.md", [[307, "/docs/orm/v7/reference/errors.md"]], 200],
+  ["/docs/orm/reference/errors.md", [[308, "/docs/orm/v7/reference/errors.md"]], 200],
   [
     "/docs/v8/add-to-existing-project.md",
     [[308, "/docs/prisma-orm/add-to-existing-project.md"]],
@@ -336,7 +340,7 @@ const PROBES: Array<
   ["/docs/orm/v7/reference/prisma-client-reference.md", [], 200],
   ["/docs/cli/dev.md", [[308, "/docs/cli/v7/dev.md"]], 200],
   ["/docs/about/prisma-docs/whats-new-in-prisma-docs.md", [], 404],
-  ["/docs/orm/more/foo-bar.md", [[307, "/docs/orm/v7/more/foo-bar.md"]], 404],
+  ["/docs/orm/more/foo-bar.md", [[308, "/docs/orm/v7/more/foo-bar.md"]], 404],
   ["/docs/CLI/generate.md", [], 404],
   // The HTML side: a bare `/a` of `/a/:p*` lands on the page itself.
   ["/docs/guide", [[308, "/docs/guides"]], 200],
@@ -583,14 +587,6 @@ test("on Vercel, HTML redirects change only by dropping a bare prefix's trailing
   // On main (production, 2026-12-01) each of these gave the destination plus `/`.
   assert.deepEqual(before("/docs/guide"), { status: 308, location: "/docs/guides/" });
   assert.deepEqual(after("/docs/guide"), { status: 308, location: "/docs/guides" });
-  assert.deepEqual(before("/docs/orm/reference/errors"), {
-    status: 307,
-    location: "/docs/orm/v7/reference/errors/",
-  });
-  assert.deepEqual(after("/docs/orm/reference/errors"), {
-    status: 307,
-    location: "/docs/orm/v7/reference/errors",
-  });
   assert.deepEqual(after("/docs/next/prisma-postgres"), {
     status: 308,
     location: "/docs/prisma-postgres",
@@ -601,6 +597,11 @@ test("on Vercel, HTML redirects change only by dropping a bare prefix's trailing
   });
   // A bare prefix with its own exact rule was never affected.
   assert.deepEqual(before("/docs/orm/latest"), after("/docs/orm/latest"));
+  assert.deepEqual(after("/docs/orm/reference/errors"), {
+    status: 308,
+    location: "/docs/orm/v7/reference/errors",
+  });
+  assert.deepEqual(before("/docs/orm/reference/errors"), after("/docs/orm/reference/errors"));
 });
 
 /** Problems Next's own validator reports for `rules` as docs redirects. */

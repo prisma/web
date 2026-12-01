@@ -10,7 +10,7 @@ const redirects: Array<[from: string, status: number, to: string]> = [
     308,
     "/docs/orm/v7/reference/prisma-client-reference.md",
   ],
-  ["/docs/cli/generate.md", 307, "/docs/cli/v7/generate.md"],
+  ["/docs/cli/generate.md", 308, "/docs/cli/v7/generate.md"],
   [
     "/docs/orm/prisma-client/deployment/traditional.md",
     308,
@@ -22,7 +22,7 @@ const redirects: Array<[from: string, status: number, to: string]> = [
     "/docs/orm/v7/more/comparisons/prisma-and-drizzle.md",
   ],
   ["/docs/orm/latest.md", 308, "/docs/orm.md"],
-  ["/docs/cli/generate.md?x=1", 307, "/docs/cli/v7/generate.md?x=1"],
+  ["/docs/cli/generate.md?x=1", 308, "/docs/cli/v7/generate.md?x=1"],
 ];
 
 for (const [from, status, to] of redirects) {
