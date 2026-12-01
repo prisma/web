@@ -19,13 +19,13 @@ type ElementContent = Element["children"][number];
  * (line highlight, word highlight, diff, focus) read a token's text as one
  * piece.
  */
-const BOX_DRAWING = /[│─├┤└┘┌┐┬┴┼╭╮╯╰┃━┣┫┗┛┏┓┳┻╋]/u;
-const SYMBOLS = /[○◂↑↓→∅⟲✓⧗⊘]/u;
-const ANY = /[│─├┤└┘┌┐┬┴┼╭╮╯╰┃━┣┫┗┛┏┓┳┻╋○◂↑↓→∅⟲✓⧗⊘]/u;
+const BOX_DRAWING = "│─├┤└┘┌┐┬┴┼╭╮╯╰┃━┣┫┗┛┏┓┳┻╋";
+const SYMBOLS = "○◂↑↓→∅⟲✓⧗⊘";
+const ANY = new RegExp(`[${BOX_DRAWING}${SYMBOLS}]`, "u");
 
 export function glyphClass(char: string): "box-glyph" | "fixed-glyph" | undefined {
-  if (BOX_DRAWING.test(char)) return "box-glyph";
-  if (SYMBOLS.test(char)) return "fixed-glyph";
+  if (BOX_DRAWING.includes(char)) return "box-glyph";
+  if (SYMBOLS.includes(char)) return "fixed-glyph";
   return undefined;
 }
 

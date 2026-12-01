@@ -57,3 +57,7 @@ test("agents get a capture as a plain text block", () => {
   assert.ok(!markdown.includes("TerminalOutput"));
   assert.ok(!markdown.includes("\u001b"));
 });
+
+test("an unknown capture name fails instead of leaving a gap in the agents' Markdown", () => {
+  assert.throws(() => normalizeProcessedMarkdown('<TerminalOutput capture="no-such-capture" />'));
+});

@@ -246,7 +246,8 @@ function formatSectionComponent(attrs: string, content: string, fallbackTitle: s
 function formatTerminalOutput(attrs: string) {
   const name = getAttribute(attrs, "capture");
   const capture = name ? captures[name as keyof typeof captures] : undefined;
-  return capture === undefined ? "" : `\`\`\`text\n${stripAnsi(capture)}\n\`\`\``;
+  if (capture === undefined) throw new Error(`<TerminalOutput> names no known capture: ${name}`);
+  return `\`\`\`text\n${stripAnsi(capture)}\n\`\`\``;
 }
 
 function formatYoutube(attrs: string) {
