@@ -300,7 +300,7 @@ export const comparisonSections: Array<{
     title: "Managed Connection Pool",
     rows: [
       ["Direct connections (per database)", "45", "45", "245", "495"],
-      ["Pooled connections (per database)", "1,000", "1,000", "5,000", "10,000"],
+      ["Pooled connections (per database)", "500", "1,000", "5,000", "10,000"],
       ["Connection idle timeout", "60 minutes", "60 minutes", "60 minutes", "60 minutes"],
       ["Pool mode", "transaction", "transaction", "transaction", "transaction"],
       ["Operation response size", "unlimited", "unlimited", "unlimited", "unlimited"],

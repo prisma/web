@@ -5,7 +5,7 @@ summary: "node-postgres throws `Connection terminated unexpectedly` when the soc
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-10-30"
+updatedAt: "2026-12-01"
 readingTime: "9 min read"
 faq:
   - question: "Should the pool's max be 1 on Vercel?"
@@ -52,7 +52,7 @@ Vercel adds a reason for connections to close. A function instance is suspended 
 | --- | --- | --- |
 | AWS RDS Proxy | A client connection idle for 30 minutes (`IdleClientTimeout`, adjustable) | [AWS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-connections.html) |
 | Neon | The compute suspends after 5 minutes without activity by default, ending the connections it holds; paid plans can turn this off | [Neon](https://neon.com/docs/connect/connection-errors) |
-| Prisma Postgres | Idle pooled connections after 60 minutes | [Prisma docs](/docs/postgres/database/connection-pooling) |
+| Prisma Postgres | Idle connections, pooled or direct, after 60 minutes | [Prisma docs](/docs/postgres/database/connection-pooling) |
 | Self-hosted PgBouncer | `client_idle_timeout`, off by default | [PgBouncer](https://www.pgbouncer.org/config.html) |
 | A NAT in the path | Its own idle timeout, which the client can't see | [Supabase](https://supabase.com/docs/guides/troubleshooting/troubleshooting-connect_timeout-or-hanging-queries-in-vercel-serverless-functions-775f92) |
 
@@ -196,7 +196,7 @@ The [Vercel Marketplace integration](/docs/guides/postgres/vercel) creates the d
 Know the limits before you rely on them:
 
 - `DATABASE_URL` and `POSTGRES_URL` hold the direct connection string, and only `DATABASE_URL_POOLED` holds the pooled one. On some older databases, `PRISMA_DATABASE_URL` holds a different URL, so use `DATABASE_URL` for migrations and admin tools. Direct connections are capped at 10 on Free and Starter, and 5 of them are reserved for platform operations, so [point your functions at the pooled string](/docs/guides/postgres/vercel#use-the-pooled-connection-string-for-application-traffic). The integration sets `DATABASE_URL_POOLED` for databases created since October 29, 2026; if a database created earlier has no `DATABASE_URL_POOLED`, add the pooled string yourself under that name. Neon's integration sets the pooled string in `DATABASE_URL` from the start.
-- Pooled connections are capped at 10 on Free, 100 on Starter, 500 on Pro and 1,000 on Business, per the [pooling docs](/docs/postgres/database/connection-pooling) and [pricing](/pricing). On Free, two instances with a pool of 5 use all 10.
+- Pooled connections are capped per database at 500 on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business, per the [connection limits docs](/docs/postgres/database/connection-pooling#connection-limits) and [pricing](/pricing). On Free, 100 instances with a pool of 5 use all 500.
 - The pooler runs in transaction mode, so session features go over the direct host, and queries through the pooler stop after 10 minutes.
 - If your database already runs on Neon, Supabase or AWS, fix the pool where it is. The steps above are the same, and moving a database is a migration.
 - Hosting the app on [Prisma Compute](/docs/compute) instead of Vercel doesn't remove the need for the pool `error` listener, short idle timeout and retry: Compute scales idle instances to zero, and its [deploying docs](/docs/composer/deploying#production-behavior) recommend a small pool that reconnects when a connection drops.

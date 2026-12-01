@@ -148,7 +148,7 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
 test("the plan table states per-database connection limits, with the reserved-connections note", () => {
   assert.deepEqual(
     specRow("Managed connection pool", "Pooled connections (per database)")?.values,
-    ["1,000", "1,000", "5,000", "10,000"],
+    ["500", "1,000", "5,000", "10,000"],
   );
   const direct = specRow("Managed connection pool", "Direct connections (per database)");
   assert.deepEqual(direct?.values, ["45", "45", "245", "495"]);
@@ -158,7 +158,7 @@ test("the plan table states per-database connection limits, with the reserved-co
   const markdown = renderPricingMarkdown();
   assert.match(
     markdown,
-    /\| Pooled connections \(per database\) \| 1,000 \| 1,000 \| 5,000 \| 10,000 \|/,
+    /\| Pooled connections \(per database\) \| 500 \| 1,000 \| 5,000 \| 10,000 \|/,
   );
   assert.match(markdown, /\| Direct connections \(per database\) \| 45 \| 45 \| 245 \| 495 \|/);
   assert.ok(markdown.includes(direct?.note ?? "missing note"));
@@ -167,6 +167,7 @@ test("the plan table states per-database connection limits, with the reserved-co
   const faq = PRICING_FAQS.find((f) => f.question.includes("per database or per workspace"));
   assert.ok(faq);
   assert.match(faq.answer, /^Per database\./);
+  assert.match(faq.answer, /500 pooled connections on Free, 1,000 on Starter/);
 });
 
 test("Prisma's spend limit is one you set, never described as on by default", () => {

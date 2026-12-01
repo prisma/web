@@ -192,11 +192,12 @@ export const GROUPS: Group[] = [
       // (confirmed by the Metal team, 2026-11-25). The direct figure is what
       // customers can use: 5 of each database's Postgres connections are
       // reserved for Prisma's admin access, and the pooler's own connections
-      // count against it.
+      // count against it. Free's pooled limit is published as 500 (product
+      // decision, 2026-12-01).
       // Canonical table: docs postgres/database/connection-pooling#connection-limits.
       {
         label: "Pooled connections (per database)",
-        values: ["1,000", "1,000", "5,000", "10,000"],
+        values: ["500", "1,000", "5,000", "10,000"],
       },
       {
         label: "Direct connections (per database)",

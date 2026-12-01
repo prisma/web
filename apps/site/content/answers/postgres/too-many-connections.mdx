@@ -183,7 +183,7 @@ A pooler such as [PgBouncer](https://www.pgbouncer.org/features.html) accepts ma
 | --- | --- | --- | --- |
 | AWS RDS and Aurora | [RDS Proxy](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html) | Create a proxy for the database and connect to its endpoint | A separate AWS resource, billed separately. It queues or throttles connections it can't serve right away and rejects those beyond the limits you set |
 | Neon | [PgBouncer, transaction mode](https://neon.com/docs/connect/connection-pooling) | Add `-pooler` to the endpoint ID in the hostname | Up to 10,000 client connections. Each user-and-database pool holds up to 90% of `max_connections` |
-| Prisma Postgres | [PgBouncer, transaction mode](/docs/postgres/database/connection-pooling) | Use the pooled host `pooled.db.prisma.io` | 1,000, 1,000, 5,000 or 10,000 pooled connections per database, by plan. The direct host is `db.prisma.io` |
+| Prisma Postgres | [PgBouncer, transaction mode](/docs/postgres/database/connection-pooling) | Use the pooled host `pooled.db.prisma.io` | 500, 1,000, 5,000 or 10,000 pooled connections per database, by plan. The direct host is `db.prisma.io` |
 | Railway | [PgBouncer](https://docs.railway.com/databases/postgresql-pgbouncer) | Add it under **Database**, **Config**, **Connection Pooling**, or with [`railway postgres pgbouncer add`](https://docs.railway.com/cli/postgres) | Transaction mode by default. `DATABASE_URL` moves to PgBouncer and `DATABASE_UNPOOLED_URL` stays direct |
 | Render | [Integrated PgBouncer, transaction mode](https://render.com/docs/postgresql-connection-pooling) | Enable the connection pool on the database, then use its pool URL on port 6432 | Not available for free databases. Enabling it restarts the database, or fails over on HA |
 | Supabase | [Shared pooler (Supavisor), plus a dedicated PgBouncer on paid plans](https://supabase.com/docs/guides/database/connecting-to-postgres) | Use transaction mode on port 6543 for serverless functions | Turn off prepared statements in your client for transaction mode |
@@ -213,7 +213,7 @@ Transaction mode returns the database connection to the pool after every transac
 
 | Plan | Price per month | Pooled connections, per database | Direct connections, per database |
 | --- | --- | --- | --- |
-| Free | $0 | 1,000 | 45 |
+| Free | $0 | 500 | 45 |
 | Starter | $10 | 1,000 | 45 |
 | Pro | $49 | 5,000 | 245 |
 | Business | $129 | 10,000 | 495 |
@@ -224,6 +224,6 @@ If you also want to host the app, [Prisma Compute](/docs/compute) runs TypeScrip
 
 Know the limits before you rely on them:
 
-- The pooled limit is per database: 1,000 on Free and Starter. With the default pool of 10 per instance, 100 instances reach it, so size `max` for your peak instance count or move to Pro.
+- The pooled limit is per database: 500 on Free and 1,000 on Starter. With the default pool of 10 per instance, 50 instances reach it on Free and 100 on Starter, so size `max` for your peak instance count or move up a plan.
 - The pooler runs in transaction mode. Session features go over the direct host, whose limit is 45 connections per database on Free and Starter, and the pooler's own connections count against it.
 - Queries through the pooler are stopped after 10 minutes. Run longer jobs over the direct connection.

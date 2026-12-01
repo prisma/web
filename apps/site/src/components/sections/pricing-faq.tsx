@@ -69,7 +69,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     // Figures match the "Managed connection pool" rows in pricing-spec-table.
     question: "Are connection limits per database or per workspace?",
     answer:
-      "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 1,000 pooled connections on Free and Starter, 5,000 on Pro and 10,000 on Business, plus 45, 45, 245 and 495 direct connections. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
+      "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 500 pooled connections on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business, plus 45, 45, 245 and 495 direct connections. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
   },
   {
     question: "Are there egress fees?",
