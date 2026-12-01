@@ -10,6 +10,8 @@ import {
   SAVINGS_MULTIPLE,
   WIDEST,
 } from "@/components/sections/pricing-comparison";
+import { PRICING_FAQS } from "@/components/sections/pricing-faq";
+import { FREE_COMPUTE_ALLOWANCES, PLANS } from "@/components/sections/pricing-plans";
 import { GROUPS } from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
@@ -179,4 +181,48 @@ test("Prisma's spend limit is one you set, never described as on by default", ()
   ]) {
     assert.doesNotMatch(text, onByDefault);
   }
+});
+
+// The Free plan production FAQ restates the Free plan's limits and the backup
+// retention in prose. Pin every figure to the plans table, so a change to the
+// plan data fails here until the FAQ is updated too.
+test("the Free plan production FAQ quotes the plans table's figures", () => {
+  const faq = PRICING_FAQS.find(
+    (item) => item.question === "Can I run a production app on the Free plan?",
+  );
+  assert.ok(faq);
+  const plan = (name: string) => {
+    const found = PLANS.find((p) => p.name === name);
+    assert.ok(found, name);
+    return found;
+  };
+  const free = plan("Free");
+
+  // The table writes operations as "200k"; the FAQ spells the number out.
+  assert.match(free.ops, /^\d+k$/);
+  const ops = (Number.parseInt(free.ops, 10) * 1000).toLocaleString("en-US");
+  const [memory, cpu, bandwidth] = FREE_COMPUTE_ALLOWANCES;
+  assert.equal(FREE_COMPUTE_ALLOWANCES.length, 3);
+
+  // Free has no backups; paid retention is "Daily, N-day retention".
+  assert.equal(free.backups, null);
+  const retentionDays = (name: string) => plan(name).backups?.match(/(\d+)-day retention/)?.[1];
+  assert.equal(retentionDays("Starter"), retentionDays("Pro"));
+
+  for (const phrase of [
+    `${ops} database operations a month`,
+    `${free.storage} of storage per workspace`,
+    `up to ${free.databases} databases`,
+    `${free.requests} requests`,
+    `${memory} of memory`,
+    // The FAQ names the meter that bills: active CPU time.
+    cpu.replace(" vCPU", " active vCPU"),
+    `${bandwidth} of outbound bandwidth`,
+    "It has no backups",
+    `kept ${retentionDays("Starter")} days on Starter and Pro and ${retentionDays("Business")} on Business`,
+    `all ${ops} operations`,
+  ]) {
+    assert.ok(faq.answer.includes(phrase), phrase);
+  }
+  assert.ok(renderPricingMarkdown().includes(faq.answer));
 });

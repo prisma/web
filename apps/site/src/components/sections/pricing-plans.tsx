@@ -136,7 +136,7 @@ export const COMPUTE_USAGE_RATES = [
 export const FREE_COMPUTE_NOTE = "360 GB-hours, 4 vCPU-hours and 10 GB included. No usage billing.";
 /** The same note as the desktop table sets it: allowances, then the rule. */
 /** Free's Compute allowances, as the desktop table sets them. */
-const FREE_COMPUTE_ALLOWANCES = ["360 GB-hours", "4 vCPU-hours", "10 GB"];
+export const FREE_COMPUTE_ALLOWANCES = ["360 GB-hours", "4 vCPU-hours", "10 GB"];
 
 export const PLAN_SECTIONS = {
   compute: {
