@@ -98,9 +98,11 @@ export function VersionSwitcher({
 
     if (action === "stay") {
       // Back to the version this page is on before the switch finished:
-      // navigating to the page itself supersedes the pending switch.
+      // navigating to the page itself supersedes the pending switch. Keep
+      // its query and #fragment (usePathname has neither), so the reader
+      // stays where they were on the page.
       pendingRef.current = null;
-      router.push(pathname);
+      router.push(`${pathname}${window.location.search}${window.location.hash}`);
       return;
     }
 
