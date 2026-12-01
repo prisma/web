@@ -19,9 +19,9 @@ type ElementContent = Element["children"][number];
  * (line highlight, word highlight, diff, focus) read a token's text as one
  * piece.
  */
-const BOX_DRAWING = /[│─├┤└┘┌┐┬┴┼╭╮╯╰]/u;
+const BOX_DRAWING = /[│─├┤└┘┌┐┬┴┼╭╮╯╰┃━┣┫┗┛┏┓┳┻╋]/u;
 const SYMBOLS = /[○◂↑↓→∅⟲✓⧗⊘]/u;
-const ANY = /[│─├┤└┘┌┐┬┴┼╭╮╯╰○◂↑↓→∅⟲✓⧗⊘]/u;
+const ANY = /[│─├┤└┘┌┐┬┴┼╭╮╯╰┃━┣┫┗┛┏┓┳┻╋○◂↑↓→∅⟲✓⧗⊘]/u;
 
 export function glyphClass(char: string): "box-glyph" | "fixed-glyph" | undefined {
   if (BOX_DRAWING.test(char)) return "box-glyph";

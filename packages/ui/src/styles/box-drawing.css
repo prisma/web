@@ -3,10 +3,12 @@
    src/mdx/box-drawing.ts. --up, --down, --left and --right say which arms of a
    box-drawing character are drawn. Lines are borders, not backgrounds, so they
    print and keep their colour in forced-colors mode. */
+/* A flex box, not text-align, so a fallback glyph wider than 1ch overflows on
+   both sides equally instead of into the next cell. */
 .fixed-glyph {
-  display: inline-block;
+  display: inline-flex;
+  justify-content: center;
   width: 1ch;
-  text-align: center;
 }
 
 .box-glyph {
@@ -18,6 +20,23 @@
   height: 1lh;
   vertical-align: top;
   -webkit-text-fill-color: transparent;
+  forced-color-adjust: none;
+}
+
+.box-glyph:is(
+  [data-glyph="┃"],
+  [data-glyph="━"],
+  [data-glyph="┣"],
+  [data-glyph="┫"],
+  [data-glyph="┗"],
+  [data-glyph="┛"],
+  [data-glyph="┏"],
+  [data-glyph="┓"],
+  [data-glyph="┳"],
+  [data-glyph="┻"],
+  [data-glyph="╋"]
+) {
+  --stroke: 2.5px;
 }
 
 .box-glyph::before,
@@ -43,29 +62,75 @@
   right: var(--right, var(--arm));
 }
 
-.box-glyph:is([data-glyph="│"], [data-glyph="├"], [data-glyph="┤"], [data-glyph="┼"]) {
+.box-glyph:is(
+  [data-glyph="│"],
+  [data-glyph="┃"],
+  [data-glyph="├"],
+  [data-glyph="┣"],
+  [data-glyph="┤"],
+  [data-glyph="┫"],
+  [data-glyph="┼"],
+  [data-glyph="╋"]
+) {
   --vertical: block;
   --up: 0;
   --down: 0;
 }
-.box-glyph:is([data-glyph="└"], [data-glyph="┘"], [data-glyph="┴"]) {
+.box-glyph:is(
+  [data-glyph="└"],
+  [data-glyph="┗"],
+  [data-glyph="┘"],
+  [data-glyph="┛"],
+  [data-glyph="┴"],
+  [data-glyph="┻"]
+) {
   --vertical: block;
   --up: 0;
 }
-.box-glyph:is([data-glyph="┌"], [data-glyph="┐"], [data-glyph="┬"]) {
+.box-glyph:is(
+  [data-glyph="┌"],
+  [data-glyph="┏"],
+  [data-glyph="┐"],
+  [data-glyph="┓"],
+  [data-glyph="┬"],
+  [data-glyph="┳"]
+) {
   --vertical: block;
   --down: 0;
 }
-.box-glyph:is([data-glyph="─"], [data-glyph="┬"], [data-glyph="┴"], [data-glyph="┼"]) {
+.box-glyph:is(
+  [data-glyph="─"],
+  [data-glyph="━"],
+  [data-glyph="┬"],
+  [data-glyph="┳"],
+  [data-glyph="┴"],
+  [data-glyph="┻"],
+  [data-glyph="┼"],
+  [data-glyph="╋"]
+) {
   --horizontal: block;
   --left: 0;
   --right: 0;
 }
-.box-glyph:is([data-glyph="├"], [data-glyph="└"], [data-glyph="┌"]) {
+.box-glyph:is(
+  [data-glyph="├"],
+  [data-glyph="┣"],
+  [data-glyph="└"],
+  [data-glyph="┗"],
+  [data-glyph="┌"],
+  [data-glyph="┏"]
+) {
   --horizontal: block;
   --right: 0;
 }
-.box-glyph:is([data-glyph="┤"], [data-glyph="┘"], [data-glyph="┐"]) {
+.box-glyph:is(
+  [data-glyph="┤"],
+  [data-glyph="┫"],
+  [data-glyph="┘"],
+  [data-glyph="┛"],
+  [data-glyph="┐"],
+  [data-glyph="┓"]
+) {
   --horizontal: block;
   --left: 0;
 }

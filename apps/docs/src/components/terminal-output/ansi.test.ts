@@ -21,6 +21,18 @@ test("parseAnsi carries a style across runs and resets it", () => {
   );
 });
 
+test("extended colour codes are skipped with their parameters, not read as bold or dim", () => {
+  const [line] = parseAnsi("\u001b[38;5;2mA\u001b[0m\u001b[38;2;1;2;3;91mB\u001b[90mC");
+  assert.deepEqual(
+    line.map(({ text, style }) => [text, style.color, style.dim, style.bold]),
+    [
+      ["A", "default", false, false],
+      ["B", "red", false, false],
+      ["C", "grey", false, false],
+    ],
+  );
+});
+
 test("a style continues onto the next line", () => {
   const lines = parseAnsi("\u001b[36ma\nb\u001b[39m c");
   assert.equal(lines[1][0].style.color, "cyan");
