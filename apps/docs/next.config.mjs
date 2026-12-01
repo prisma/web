@@ -773,6 +773,16 @@ const config = {
         destination: "/orm/reference/error-reference#:code",
         permanent: false,
       },
+      // Temporary on purpose, so browsers do not cache it: prisma/orm#31151
+      // links the Prisma 7 CLI's update notice here, and a dedicated v8
+      // upgrade page may take this URL later. prisma/web#8889 adds the same
+      // redirect to vercel.json, which answers first; once it merges, this
+      // entry can go. Drop both when a v8 page ships.
+      {
+        source: "/guides/upgrade-prisma-orm/v8",
+        destination: "/guides/upgrade-prisma-orm",
+        permanent: false,
+      },
       {
         source: "/prisma-postgres/quickstart/prisma-next",
         destination: "/prisma-postgres/quickstart/prisma-orm",
@@ -990,6 +1000,14 @@ const config = {
         destination: "/guides/upgrade-prisma-orm/v7",
         permanent: true,
       },
+      // The pre-v7 URL of the same page, which the /orm/core-concepts/:path+
+      // wildcard below would otherwise send to the /orm/v7 URL above, one hop
+      // short of the page.
+      {
+        source: "/orm/core-concepts/supported-databases/cockroachdb",
+        destination: "/v7/prisma-orm/quickstart/cockroachdb",
+        permanent: true,
+      },
       {
         source: "/orm/v7/core-concepts/supported-databases/cockroachdb",
         destination: "/v7/prisma-orm/quickstart/cockroachdb",
@@ -1006,143 +1024,153 @@ const config = {
       { source: "/compute/cli-reference", destination: "/cli", permanent: true },
       // ── Prisma 7 URL cutover (DR-8687) ────────────────────────────────────
       // The Prisma 7 tree moved to /orm/v7 (and /v7, /cli/v7, /guides/v7).
-      // Pages with a Prisma 8 equivalent redirect to it (section owners'
-      // maps: DR-8681 Fundamentals, DR-8680 Contract authoring, DR-8679 Data
-      // modeling, PR #8025 Migrations, DR-8689 Guides). Every other page
-      // redirects page-to-page to its /v7 twin. Pages that exist in both trees
-      // (/orm, /orm/reference/error-reference, /cli, /cli/init, /getting-started,
+      // Each old URL goes to the page on its own topic: the Prisma 8 page
+      // where one covers that same single topic, otherwise its /v7 twin. A
+      // Prisma 8 page that merges several old pages (Reading data covers CRUD,
+      // select, filtering, sorting and pagination), covers only part of an old
+      // page's topic, or describes a rebuilt feature (Prisma 8 migrations in
+      // place of Prisma Migrate) is not a match, so those old URLs keep their
+      // Prisma 7 content at /v7. /orm/prisma-schema has no /v7 page of its own
+      // and goes to the first page of that folder. Every entry in this block
+      // is permanent and reaches its page in one hop, and
+      // scripts/retired-docs-redirects.test.ts pins each destination apart
+      // from /cli/{migrate,dev,db,console}.
+      // Pages that exist in both trees (/orm, /orm/reference/error-reference,
+      // /cli, /cli/init, /getting-started,
       // /prisma-orm/quickstart/{postgresql,mongodb}, the converted framework
       // and runtime guides) keep their URL and now serve Prisma 8.
       {
         source: "/orm/prisma-client",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/crud",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/queries/crud",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/select-fields",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/queries/select-fields",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/filtering-and-sorting",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/queries/filtering-and-sorting",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/pagination",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/queries/pagination",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/aggregation-grouping-summarizing",
-        destination: "/orm/fundamentals/reading-data",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/queries/aggregation-grouping-summarizing",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/relation-queries",
         destination: "/orm/fundamentals/relations-and-joins",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/queries/transactions",
         destination: "/orm/fundamentals/transactions",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/using-raw-sql",
-        destination: "/orm/fundamentals/advanced-queries",
-        permanent: false,
+        destination: "/orm/v7/prisma-client/using-raw-sql",
+        permanent: true,
       },
       {
         source: "/orm/prisma-client/type-safety",
-        destination: "/orm/contract-authoring/the-data-contract",
-        permanent: false,
+        destination: "/orm/fundamentals/types",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema",
-        destination: "/orm/contract-authoring/the-data-contract",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/overview",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema/overview",
-        destination: "/orm/contract-authoring/psl-syntax",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/overview",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema/overview/data-sources",
-        destination: "/orm/contract-authoring/psl-syntax",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/overview/data-sources",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema/overview/location",
-        destination: "/orm/contract-authoring/psl-syntax",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/overview/location",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema/data-model/models",
-        destination: "/orm/data-modeling",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/data-model/models",
+        permanent: true,
       },
       {
         source: "/orm/prisma-schema/data-model/relations",
-        destination: "/orm/data-modeling/relational-databases",
-        permanent: false,
+        destination: "/orm/v7/prisma-schema/data-model/relations",
+        permanent: true,
       },
       {
         source: "/orm/prisma-migrate",
-        destination: "/orm/migrations/how-migrations-work",
-        permanent: false,
+        destination: "/orm/v7/prisma-migrate",
+        permanent: true,
       },
       {
         source: "/orm/prisma-migrate/getting-started",
-        destination: "/orm/migrations/how-migrations-work",
-        permanent: false,
+        destination: "/orm/v7/prisma-migrate/getting-started",
+        permanent: true,
       },
       {
         source: "/orm/prisma-migrate/understanding-prisma-migrate/mental-model",
-        destination: "/orm/migrations/the-migration-graph",
-        permanent: false,
+        destination: "/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
+        permanent: true,
       },
       {
         source: "/orm/prisma-migrate/workflows/development-and-production",
-        destination: "/orm/migrations/applying-a-migration",
-        permanent: false,
+        destination: "/orm/v7/prisma-migrate/workflows/development-and-production",
+        permanent: true,
       },
       {
         source: "/orm/prisma-migrate/workflows/customizing-migrations",
-        destination: "/orm/migrations/editing-a-migration",
-        permanent: false,
+        destination: "/orm/v7/prisma-migrate/workflows/customizing-migrations",
+        permanent: true,
       },
       {
         source: "/prisma-orm/quickstart/prisma-postgres",
         destination: "/prisma-postgres/quickstart/prisma-orm",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/prisma-postgres",
         destination: "/prisma-orm/add-to-existing-project/postgresql",
-        permanent: false,
+        permanent: true,
       },
-      // Page-to-page: the rest of the Prisma 7 ORM tree.
+      // Page-to-page: the rest of the Prisma 7 ORM tree. The wildcards in this
+      // block take `:path+`, which needs at least one segment, so none of them
+      // answers its bare prefix: an exact entry here or in vercel.json does.
       {
-        source: "/orm/prisma-client/:path*",
-        destination: "/orm/v7/prisma-client/:path*",
-        permanent: false,
-      },
-      {
-        source: "/orm/prisma-schema/:path*",
-        destination: "/orm/v7/prisma-schema/:path*",
-        permanent: false,
+        source: "/orm/prisma-client/:path+",
+        destination: "/orm/v7/prisma-client/:path+",
+        permanent: true,
       },
       {
-        source: "/orm/prisma-migrate/:path*",
-        destination: "/orm/v7/prisma-migrate/:path*",
-        permanent: false,
+        source: "/orm/prisma-schema/:path+",
+        destination: "/orm/v7/prisma-schema/:path+",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/:path+",
+        destination: "/orm/v7/prisma-migrate/:path+",
+        permanent: true,
       },
       // Nested Prisma 7 core-concepts pages only. `:path*` also matched the
       // Prisma 8 hub at /orm/core-concepts (core-concepts.mdx) and sent it to
@@ -1150,75 +1178,71 @@ const config = {
       {
         source: "/orm/core-concepts/:path+",
         destination: "/orm/v7/core-concepts/:path+",
-        permanent: false,
+        permanent: true,
       },
       // The v7 tree has no upgrading-to-prisma-8 page, so the catch-all below
-      // sent this URL to a 404. The ORM 8 upgrade guide is
-      // /orm/coming-from-prisma-orm-7; /guides/upgrade-prisma-orm/v8 is the URL
-      // the v3-v7 upgrade guides' pattern suggests.
+      // sent this URL to a 404. The Prisma 8 upgrade guide is the hub at
+      // /guides/upgrade-prisma-orm, as the upgrading-to-prisma-6 and -7 URLs go
+      // to /guides/upgrade-prisma-orm/v6 and /v7.
       {
         source: "/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-8",
-        destination: "/orm/coming-from-prisma-orm-7",
-        permanent: false,
+        destination: "/guides/upgrade-prisma-orm",
+        permanent: true,
       },
-      {
-        source: "/guides/upgrade-prisma-orm/v8",
-        destination: "/orm/coming-from-prisma-orm-7",
-        permanent: false,
-      },
-      { source: "/orm/more/:path*", destination: "/orm/v7/more/:path*", permanent: false },
+      { source: "/orm/more/:path+", destination: "/orm/v7/more/:path+", permanent: true },
       // Prisma 7 folders that never had an index page. Their bare URLs 404, so
-      // send them to the first page in each folder's meta.json.
+      // send each to the first page its meta.json lists. /orm/v7/more lists
+      // "..." (every page, alphabetically) and goes to its releases page.
       {
         source: "/orm/v7/core-concepts",
         destination: "/orm/v7/core-concepts/data-modeling",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/v7/prisma-schema",
         destination: "/orm/v7/prisma-schema/overview",
-        permanent: false,
+        permanent: true,
       },
-      { source: "/orm/v7/more", destination: "/orm/v7/more/releases", permanent: false },
+      { source: "/orm/v7/more", destination: "/orm/v7/more/releases", permanent: true },
       {
         source: "/orm/v7/reference/preview-features",
         destination: "/orm/v7/reference/preview-features/client-preview-features",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/prisma-cli-reference",
         destination: "/orm/v7/reference/prisma-cli-reference",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/prisma-client-reference",
         destination: "/orm/v7/reference/prisma-client-reference",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/prisma-schema-reference",
         destination: "/orm/v7/reference/prisma-schema-reference",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/prisma-config-reference",
         destination: "/orm/v7/reference/prisma-config-reference",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/connection-urls",
         destination: "/orm/v7/reference/connection-urls",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/environment-variables-reference",
         destination: "/orm/v7/reference/environment-variables-reference",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/database-features",
         destination: "/orm/v7/reference/database-features",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/orm/reference/supported-databases",
@@ -1228,76 +1252,76 @@ const config = {
       {
         source: "/orm/reference/system-requirements",
         destination: "/orm/v7/reference/system-requirements",
-        permanent: false,
+        permanent: true,
       },
       {
-        source: "/orm/reference/errors/:path*",
-        destination: "/orm/v7/reference/errors/:path*",
-        permanent: false,
+        source: "/orm/reference/errors",
+        destination: "/orm/v7/reference/errors",
+        permanent: true,
       },
       {
-        source: "/orm/reference/preview-features/:path*",
-        destination: "/orm/v7/reference/preview-features/:path*",
-        permanent: false,
+        source: "/orm/reference/preview-features/:path+",
+        destination: "/orm/v7/reference/preview-features/:path+",
+        permanent: true,
       },
       // Page-to-page: Prisma 7 getting-started pages with no Prisma 8 equivalent.
       {
         source: "/prisma-orm/quickstart/cockroachdb",
         destination: "/v7/prisma-orm/quickstart/cockroachdb",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/quickstart/mysql",
         destination: "/v7/prisma-orm/quickstart/mysql",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/quickstart/planetscale",
         destination: "/v7/prisma-orm/quickstart/planetscale",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/quickstart/sql-server",
         destination: "/v7/prisma-orm/quickstart/sql-server",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/quickstart/sqlite",
         destination: "/v7/prisma-orm/quickstart/sqlite",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/cockroachdb",
         destination: "/v7/prisma-orm/add-to-existing-project/cockroachdb",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/mysql",
         destination: "/v7/prisma-orm/add-to-existing-project/mysql",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/planetscale",
         destination: "/v7/prisma-orm/add-to-existing-project/planetscale",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/sql-server",
         destination: "/v7/prisma-orm/add-to-existing-project/sql-server",
-        permanent: false,
+        permanent: true,
       },
       {
         source: "/prisma-orm/add-to-existing-project/sqlite",
         destination: "/v7/prisma-orm/add-to-existing-project/sqlite",
-        permanent: false,
+        permanent: true,
       },
       // Page-to-page: the classic prisma CLI (Prisma 7).
-      { source: "/cli/generate", destination: "/cli/v7/generate", permanent: false },
-      { source: "/cli/validate", destination: "/cli/v7/validate", permanent: false },
-      { source: "/cli/format", destination: "/cli/v7/format", permanent: false },
-      { source: "/cli/studio", destination: "/cli/v7/studio", permanent: false },
-      { source: "/cli/debug", destination: "/cli/v7/debug", permanent: false },
-      { source: "/cli/version", destination: "/cli/v7/version", permanent: false },
+      { source: "/cli/generate", destination: "/cli/v7/generate", permanent: true },
+      { source: "/cli/validate", destination: "/cli/v7/validate", permanent: true },
+      { source: "/cli/format", destination: "/cli/v7/format", permanent: true },
+      { source: "/cli/studio", destination: "/cli/v7/studio", permanent: true },
+      { source: "/cli/debug", destination: "/cli/v7/debug", permanent: true },
+      { source: "/cli/version", destination: "/cli/v7/version", permanent: true },
       // `:path*` also matches the empty string, so `/cli/dev` used to rewrite to
       // `/cli/v7/dev/` and pick up a second 308 for the trailing slash. Exact
       // entries answer the bare prefix in one hop; `:path+` requires at least
