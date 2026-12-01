@@ -82,7 +82,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What counts as an operation?",
     answer:
-      "One query is one operation, whether it is a simple read, a write or a query that joins several tables. 200,000 operations a month is about 6,600 queries a day. Idle time is never billed, so a database nobody is using costs nothing.",
+      "One SQL statement is one operation, whether it is a simple read, a write or a query that joins several tables. BEGIN and COMMIT count too. 200,000 operations a month is about 6,600 statements a day. Idle time is never billed, so a database nobody is using costs nothing.",
   },
   {
     question: "What happens when I reach the free limit?",
@@ -135,7 +135,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
 export const FREE_PLAN_FACTS = [
   {
     label: "Operations",
-    value: "200,000 a month (one query is one operation)",
+    value: "200,000 a month (one SQL statement is one operation)",
   },
   {
     label: "Storage",
@@ -320,11 +320,11 @@ export const FREE_POSTGRES_PROBLEM_HEADLINE = "How the free limit works";
 // 2 GB of storage.
 export const FREE_POSTGRES_LIMIT = {
   countsTitle: "What counts",
-  countsLead: "One query is one operation: a simple read, a write, or a join.",
+  countsLead: "One SQL statement is one operation: a read, a write, a join, even BEGIN and COMMIT.",
   monthFigure: "200,000",
   monthLabel: "operations a month",
   dayFigure: "about 6,600",
-  dayLabel: "queries a day",
+  dayLabel: "statements a day",
   idleNotBilled: "Idle time is not billed.",
   idleTitle: "Idle databases scale to zero",
   idleBody: "The first query after idle does not wait for a wake-up.",
@@ -344,7 +344,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A personal blog",
     body: "One person writes a few posts a week. A visit loads the list of posts, then the post.",
-    count: "about 40 queries a day",
+    count: "about 40 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -354,7 +354,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A feedback board",
     body: "One product collects ideas. A visit reads the list, opens one idea, and sometimes leaves a vote.",
-    count: "about 400 queries a day",
+    count: "about 400 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -364,7 +364,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A team chat",
     body: "About 200 people keep a channel open through the workday. Each check loads the channel list and the latest messages.",
-    count: "about 20,000 queries a day",
+    count: "about 20,000 statements a day",
     plan: "Needs Starter at $10 a month",
     href: "/pricing",
     linkLabel: "See pricing",
@@ -394,7 +394,7 @@ export const FREE_POSTGRES_INCLUDED_CARDS: readonly FreePostgresIncludedCard[] =
   },
   {
     title: "200,000",
-    detail: `[operations](${DOCS_OPERATION}) a month. One query is one operation.`,
+    detail: `[operations](${DOCS_OPERATION}) a month. One SQL statement is one operation.`,
     note: 1,
   },
   {

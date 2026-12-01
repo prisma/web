@@ -121,7 +121,7 @@ test("title, meta and H1 match the brief", () => {
     ...FREE_POSTGRES_INCLUDED_NOTES.map((note) => note.text),
   ].join("\n");
   assert.ok(!DASHES.test(includedCopy));
-  assert.match(includedCopy, /One query is one operation/);
+  assert.match(includedCopy, /One SQL statement is one operation/);
   assert.match(includedCopy, /Shows which queries are slow and why/);
   assert.match(includedCopy, /A data browser for viewing and editing rows/);
   assert.match(includedCopy, /pooled for the app/);
@@ -401,9 +401,13 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.equal(markdown.split("Queries stop").length - 1, 3);
   assert.ok(markdown.includes("**200,000**<sup>1</sup>."));
   assert.ok(markdown.includes("### What counts"));
-  assert.ok(markdown.includes("One query is one operation: a simple read, a write, or a join."));
+  assert.ok(
+    markdown.includes(
+      "One SQL statement is one operation: a read, a write, a join, even BEGIN and COMMIT.",
+    ),
+  );
   assert.ok(markdown.includes("200,000 operations a month"));
-  assert.ok(markdown.includes("about 6,600 queries a day"));
+  assert.ok(markdown.includes("about 6,600 statements a day"));
   assert.ok(markdown.includes("Idle time is not billed."));
   assert.ok(!markdown.includes("divided by 30"));
   assert.ok(markdown.includes("### Idle databases scale to zero"));
@@ -416,13 +420,13 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(!markdown.includes("never stop"));
   assert.ok(markdown.includes("### A personal blog"));
   assert.ok(markdown.includes("A visit loads the list of posts, then the post."));
-  assert.ok(markdown.includes("about 40 queries a day. Stays on Free."));
+  assert.ok(markdown.includes("about 40 statements a day. Stays on Free."));
   assert.ok(markdown.includes("### A feedback board"));
-  assert.ok(markdown.includes("about 400 queries a day. Stays on Free."));
+  assert.ok(markdown.includes("about 400 statements a day. Stays on Free."));
   assert.ok(markdown.includes("### A team chat"));
   assert.ok(markdown.includes("[Needs Starter at $10 a month](/pricing)"));
   assert.ok(markdown.includes("[See pricing](/pricing)"));
-  assert.ok(markdown.includes("about 20,000 queries a day."));
+  assert.ok(markdown.includes("about 20,000 statements a day."));
   assert.ok(markdown.includes("1 GB for 15 days"));
   assert.ok(markdown.includes("4 hours of one CPU while the app is working"));
   assert.ok(!markdown.includes("Built to work with the rest of Prisma"));

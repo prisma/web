@@ -320,10 +320,11 @@ storage, connection limits and price.
 The database line and the metered Compute line are shown separately; add them only with your own
 numbers.
 
-**The database line.** Prisma Postgres counts one operation per query, and the
-[pricing FAQ](https://www.prisma.io/docs/postgres/faq) estimates a month as
-`users x operations_per_user_per_day x 30`. Assume 20 operations per user per day, for example four
-page views that run five queries each, with storage inside each plan's allowance.
+**The database line.** Prisma Postgres counts one operation per SQL statement sent to the database,
+including `BEGIN` and `COMMIT`, and the [pricing FAQ](https://www.prisma.io/docs/postgres/faq)
+estimates a month as `users x operations_per_user_per_day x 30`. Assume 20 operations per user per
+day, for example four page views that send five SQL statements each, with storage inside each plan's
+allowance.
 
 | Users | Operations a month | Database plan | Database line |
 | --- | --- | --- | --- |
@@ -335,7 +336,7 @@ page views that run five queries each, with storage inside each plan's allowance
 Starter's 1M included operations divided by 600 a user a month is about 1,700 users, so the line
 is the base fee until then; past it, each extra million costs $8, so 3M operations are $26. Starter
 reaches Pro's flat $49 at 5.875M operations a month, about 9,800 users, and Pro's 10M allowance
-covers the 10,000-user row. Your own queries per page move these thresholds a long way, so rerun the
+covers the 10,000-user row. Your own statements per page move these thresholds a long way, so rerun the
 formula with your numbers.
 
 **The Compute line, as an example.** Requests and operations are different counts: one page view
@@ -536,6 +537,10 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-01: the database line now counts SQL statements instead of queries: Prisma Postgres
+  bills one operation per statement sent to the database, including `BEGIN` and `COMMIT`. The
+  figures are unchanged. Source: [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation),
+  checked 2026-12-01.
 - 2026-12-01: the FAQ on keeping paying users on the Free plan now says the Free plan runs production apps within its limits (200,000 operations a month and 2 GB of storage per workspace, 50 databases), and that it has no backups and stops accepting queries when the operations run out. Source: Prisma's pricing page and Prisma Postgres FAQ, checked 2026-12-01.
 - 2026-11-30: point-in-time recovery for Prisma Postgres no longer has a date: each line that gave November 2026 as its date now says it is coming soon; until then, paid plans keep daily snapshots. No other facts changed.
 - 2026-11-25: the quick recommendation adds picks for a team with no DevOps hire and for a database needed right now ([`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db)). Checked against Prisma's create-db docs and pricing on 2026-11-25.

@@ -310,7 +310,7 @@ export const postgresLanding: LandingContent = {
     {
       question: "Is Prisma Postgres free to use?",
       answer:
-        "Yes. The Free plan costs $0, needs no credit card and includes 200,000 operations a month across up to 50 databases. An operation is one query, read or write, and usage resets at the start of each calendar month. Idle databases cost nothing, and the next query wakes one. Backups and spend limits start on the Starter plan at $10 a month.",
+        "Yes. The Free plan costs $0, needs no credit card and includes 200,000 operations a month across up to 50 databases. An operation is one SQL statement, read or write, BEGIN and COMMIT included, and usage resets at the start of each calendar month. Idle databases cost nothing, and the next query wakes one. Backups and spend limits start on the Starter plan at $10 a month.",
     },
     {
       question: "What happens when I reach the Free plan limit?",

@@ -122,7 +122,7 @@ It doesn't. Prisma Postgres counts SQL statements, not ORM calls, so the same ru
 
 A single Prisma ORM query can send more than one SQL statement. A nested create or an upsert can produce several statements, and so can an include in Prisma ORM 7. Each statement counts as its own operation. For example, a nested create that inserts a user and two posts with three `INSERT` statements counts as three operations, and as five if it runs inside a transaction, because `BEGIN` and `COMMIT` count too.
 
-If you use the node-postgres `pg.Pool`, the pool or your setup code can also send statements of its own, for example a `SET` or `set_config(...)` call when a client is checked out or created. Those count as operations too.
+If you create the Prisma ORM client from your own node-postgres `pg.Pool`, the driver sends a `set_config(...)` statement after each transaction, so each transaction counts one more operation. Statements your own setup code sends, such as a `SET`, count too.
 
 ### Do read and write queries cost the same?
 
