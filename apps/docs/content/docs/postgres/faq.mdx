@@ -108,6 +108,8 @@ These count as operations:
 
 Opening a connection is free, and so are the Parse, Bind, and Sync steps of the PostgreSQL protocol.
 
+Precisely, the proxy doesn't parse SQL: it counts one operation for each `Query` or `Execute` protocol message, and a statement is normally one of those. Several statements sent together in one `Query` message, such as `SELECT 1; SELECT 2`, count as one operation. A client that reads a statement's rows in batches, for example with a cursor, sends one `Execute` message per batch, so each batch counts as an operation.
+
 For example, a transaction that inserts a user and two posts sends five statements (`BEGIN`, three `INSERT` statements, and `COMMIT`), so it counts as five operations.
 
 ### Does query execution time affect pricing in Prisma Postgres?
@@ -122,7 +124,7 @@ It doesn't. Prisma Postgres counts SQL statements, not ORM calls, so the same ru
 
 A single Prisma ORM query can send more than one SQL statement. A nested create or an upsert can produce several statements, and so can an include in Prisma ORM 7. Each statement counts as its own operation. For example, a nested create that inserts a user and two posts with three `INSERT` statements counts as three operations, and as five if it runs inside a transaction, because `BEGIN` and `COMMIT` count too.
 
-If you use the node-postgres `pg.Pool`, the pool or your setup code can also send statements of its own, for example a `SET` or `set_config(...)` call when a client is checked out or created. Those count as operations too.
+If you create the Prisma ORM client from your own node-postgres `pg.Pool`, the driver sends a `set_config(...)` statement after each transaction, so each transaction counts one more operation. Statements your own setup code sends, such as a `SET`, count too.
 
 ### Do read and write queries cost the same?
 
