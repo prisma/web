@@ -36,15 +36,13 @@ h6 {
   letter-spacing: normal;
 }
 
-/* Body text matches the blog's finer reading text: Inter's variable axis at
-   380 with grayscale antialiasing (the blog sets `antialiased` on <body>).
-   `@prisma/eclipse` already sets 380 in @layer base, but
-   `fumadocs-ui/css/preset.css` also writes `body` in that layer, so the docs
-   restate it unlayered here. */
+/* Body weight for the docs. `@prisma/eclipse` sets 380 in @layer base (Inter
+   reads darker than SF at 400 in UI), and `fumadocs-ui/css/preset.css` also
+   writes `body` in that layer, so the docs restate it unlayered here. The docs
+   use the regular 400: long-form reading at 380 looked faint, worst in dark
+   mode, and readers found it hard to read. */
 body {
-  font-weight: 380;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-weight: 400;
 }
 
 /* `.stretch-display` (from `@prisma-docs/ui`, out of scope for this rebrand)
@@ -572,10 +570,15 @@ body {
   --shell-ground: lab(96.508% -0.079751 -1.09795); /* Eclipse --canvas */
   --shell-card: #ffffff; /* Eclipse --background */
   --shell-card-edge: #e4e4de; /* Eclipse --border-weak, as the Console's card edge */
-  /* Selected segment of the navbar theme toggle: white, lifted by a whisper
-     of shadow. */
-  --segment-selected: #ffffff;
-  --segment-selected-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
+  /* Eclipse's colours, copied by value until prisma/eclipse#16 ships them.
+     The sidebar, the version toggle and the concept animations all read
+     these. */
+  --eclipse-foreground: #1a1a19;
+  --eclipse-muted-foreground: #5d5d58;
+  --eclipse-secondary: lab(93.3532% -0.267059 0.984192);
+  --eclipse-accent: #e4e4e1;
+  --eclipse-border: #d4d4ce;
+  --eclipse-border-weak: #e4e4de;
 }
 
 .dark {
@@ -584,11 +587,12 @@ body {
   --shell-ground: #141414;
   --shell-card: #171717; /* Eclipse --card */
   --shell-card-edge: #34343a; /* Eclipse --border */
-  /* On near-black a drop shadow does not read, so the segment is a lift in
-     ink with a faint inner hairline for its edge. */
-  --segment-selected: color-mix(in srgb, var(--color-fd-foreground) 18%, transparent);
-  --segment-selected-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-fd-foreground) 10%, transparent);
+  --eclipse-foreground: lab(93.04% 0 0);
+  --eclipse-muted-foreground: #9fa0a6;
+  --eclipse-secondary: #262626;
+  --eclipse-accent: #262626;
+  --eclipse-border: #34343a;
+  --eclipse-border-weak: #29292d;
 }
 
 /* `isolation: isolate` keeps the frame's z-index local to the layout. The
@@ -709,27 +713,13 @@ body {
 --------------------------------------------------------------------------- */
 #nd-sidebar,
 #nd-sidebar-mobile {
-  --nav-foreground: #1a1a19; /* Eclipse --foreground */
-  --nav-muted: #5d5d58; /* Eclipse --muted-foreground */
-  --nav-current: lab(93.3532% -0.267059 0.984192); /* Eclipse --secondary */
-  --nav-hover: #e4e4e1; /* Eclipse --accent */
-  --nav-guide: #e4e4de; /* Eclipse --border-weak: the open section's hairline */
   font-family: var(--font-dm-sans), var(--font-sans);
-}
-
-.dark #nd-sidebar,
-.dark #nd-sidebar-mobile {
-  --nav-foreground: lab(93.04% 0 0);
-  --nav-muted: #9fa0a6;
-  --nav-current: #262626;
-  --nav-hover: #262626;
-  --nav-guide: #29292d;
 }
 
 a.sidebar-prism-item,
 button.sidebar-prism-item {
   font-weight: 400;
-  color: var(--nav-muted);
+  color: var(--eclipse-muted-foreground);
   background-image: none;
   background-clip: border-box;
   -webkit-background-clip: border-box;
@@ -751,8 +741,8 @@ button.sidebar-prism-item svg {
 
 a.sidebar-prism-item:hover,
 button.sidebar-prism-item:hover {
-  color: var(--nav-foreground);
-  background-color: var(--nav-hover);
+  color: var(--eclipse-foreground);
+  background-color: var(--eclipse-accent);
   transition: none;
 }
 
@@ -765,8 +755,8 @@ button.sidebar-prism-item::after {
 
 a.sidebar-prism-item[data-active="true"] {
   font-weight: 500;
-  color: var(--nav-foreground);
-  background-color: var(--nav-current);
+  color: var(--eclipse-foreground);
+  background-color: var(--eclipse-secondary);
 }
 
 /* The same quiet, crisp hover for the header and page-action controls:
@@ -1232,30 +1222,22 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
    items stay concentric) — 30px in all.
 --------------------------------------------------------------------------- */
 .eclipse-toggle-group {
-  --tg-border: #d4d4ce;
   --tg-muted: #f0f0ed;
-  --tg-muted-foreground: #5d5d58;
   --tg-background: #ffffff;
-  --tg-foreground: #1a1a19;
-  --tg-accent: #e4e4e1;
   --tg-shadow: rgb(0 0 0 / 0.05);
   display: flex;
   width: fit-content;
   align-items: center;
   padding: 2px;
-  border: 1px solid color-mix(in srgb, var(--tg-border) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--eclipse-border) 70%, transparent);
   border-radius: 8px;
   background-color: color-mix(in srgb, var(--tg-muted) 40%, transparent);
   box-shadow: 0 1px 2px 0 var(--tg-shadow);
 }
 
 .dark .eclipse-toggle-group {
-  --tg-border: #34343a;
   --tg-muted: #262626;
-  --tg-muted-foreground: #9fa0a6;
   --tg-background: #0e0e0e;
-  --tg-foreground: lab(93.04% 0 0);
-  --tg-accent: #262626;
   --tg-shadow: rgb(0 0 0 / 0.4);
 }
 
@@ -1272,7 +1254,7 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
   line-height: 20px;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--tg-muted-foreground);
+  color: var(--eclipse-muted-foreground);
   cursor: pointer;
   outline: none;
   transition:
@@ -1282,12 +1264,12 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
 
 .eclipse-toggle-group > button:hover {
   background-color: color-mix(in srgb, var(--tg-background) 80%, transparent);
-  color: var(--tg-foreground);
+  color: var(--eclipse-foreground);
 }
 
 .eclipse-toggle-group > button[aria-checked="true"] {
-  background-color: var(--tg-accent);
-  color: var(--tg-foreground);
+  background-color: var(--eclipse-accent);
+  color: var(--eclipse-foreground);
   box-shadow: 0 1px 2px 0 var(--tg-shadow);
 }
 

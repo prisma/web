@@ -365,7 +365,7 @@ function Node({
         width={node.w - 1.5}
         height={node.h - 1.5}
         rx={9.25}
-        className="fill-[lab(93.3532%_-0.267059_0.984192)] transition-opacity duration-[450ms] motion-reduce:transition-none dark:fill-black"
+        className="fill-(--eclipse-secondary) transition-opacity duration-[450ms] motion-reduce:transition-none dark:fill-black"
         style={{ opacity: emphasized ? 1 : 0 }}
       />
       {/* The role's colour: a thin prism stripe inside the left edge. */}

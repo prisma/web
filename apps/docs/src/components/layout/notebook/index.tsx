@@ -52,6 +52,9 @@ const navIconPill = "quiet-hover rounded-full hover:bg-transparent";
 // 14px icons, so they sit level with the status text instead of outweighing
 // it, and leave it room for one line.
 const footerIcon = "size-6 [&_svg]:size-3.5";
+// Ask AI in the header (phones, and pages without a sidebar): a bare icon
+// like its neighbours instead of the sidebar's bordered circle.
+const headerAskAI = cn("size-auto border-0 bg-transparent p-2 text-fd-foreground", navIconPill);
 
 export interface DocsLayoutProps extends BaseLayoutProps {
   tree: PageTree.Root;
@@ -344,12 +347,7 @@ function DocsNavbar({
               {searchToggle.enabled !== false && (
                 <SearchToggle hideIfDisabled className={cn("p-2", navIconPill)} />
               )}
-              <AskAIButton
-                className={cn(
-                  "size-auto border-0 bg-transparent p-2 text-fd-foreground",
-                  navIconPill,
-                )}
-              />
+              <AskAIButton className={headerAskAI} />
               {themeSwitch.enabled !== false && (
                 <ThemeCycleToggle className={cn("p-2", navIconPill)} />
               )}
@@ -360,12 +358,7 @@ function DocsNavbar({
                 (searchToggle.components?.sm ?? (
                   <SearchToggle hideIfDisabled className={cn("p-2", navIconPill)} />
                 ))}
-              <AskAIButton
-                className={cn(
-                  "size-auto border-0 bg-transparent p-2 text-fd-foreground",
-                  navIconPill,
-                )}
-              />
+              <AskAIButton className={headerAskAI} />
               <SidebarTrigger
                 className={cn(
                   buttonVariants({

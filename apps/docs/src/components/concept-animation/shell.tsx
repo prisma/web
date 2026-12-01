@@ -68,7 +68,7 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
  * (the `--ring`, Prisma cyan at 50%). No coloured hover.
  */
 const iconButton =
-  "flex size-6 shrink-0 items-center justify-center rounded-full border border-[#d4d4ce] text-fd-foreground outline-none transition-colors duration-150 hover:bg-[lab(93.3532%_-0.267059_0.984192)] focus-visible:ring-2 focus-visible:ring-fd-primary/50 dark:border-[#34343a] dark:hover:bg-[#262626]";
+  "flex size-6 shrink-0 items-center justify-center rounded-full border border-(--eclipse-border) text-fd-foreground outline-none transition-colors duration-150 hover:bg-(--eclipse-secondary) focus-visible:ring-2 focus-visible:ring-fd-primary/50";
 
 export function PlayerShell({
   label,
@@ -131,10 +131,10 @@ export function PlayerShell({
           diagram is advancing on its own and that more steps are coming. A
           quiet hairline in Eclipse greys: --muted-foreground filling a
           --border-weak track. */}
-      <div className="h-px w-full bg-[#e4e4de] dark:bg-[#29292d]">
+      <div className="h-px w-full bg-(--eclipse-border-weak)">
         <div
           key={active}
-          className="h-full origin-left bg-[#5d5d58] dark:bg-[#9fa0a6]"
+          className="h-full origin-left bg-(--eclipse-muted-foreground)"
           style={{
             animationName: autoplay ? "concept-progress" : "none",
             animationDuration: `${duration}ms`,
@@ -211,7 +211,7 @@ export function PlayerShell({
                     ? // The current step: the quiet fill of the sidebar's current
                       // page, not a solid brand pill.
                       "border-transparent bg-fd-foreground/[0.08] font-medium text-fd-foreground"
-                    : "border-stroke-neutral text-fd-muted-foreground hover:bg-[lab(93.3532%_-0.267059_0.984192)] hover:text-fd-foreground dark:hover:bg-[#262626]",
+                    : "border-stroke-neutral text-fd-muted-foreground hover:bg-(--eclipse-secondary) hover:text-fd-foreground",
                 )}
               >
                 {step.title}

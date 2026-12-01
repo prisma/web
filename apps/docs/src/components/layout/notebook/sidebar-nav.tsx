@@ -47,6 +47,12 @@ export function SidebarNav({
     setFolded(null);
   }
 
+  // The pages a plain Start link points at stay on that link, so the Getting
+  // Started tree does not open around them as well.
+  const isPlainLinkPage = sidebarSectionGroups.some((g) =>
+    g.sections.some((s) => s.title && s.url === pathname),
+  );
+
   return (
     <div className="flex flex-col">
       {sidebarSectionGroups.map((group, i) => (
@@ -77,11 +83,6 @@ export function SidebarNav({
               return null;
             }
 
-            // The pages a plain Start link points at stay on that link, so the
-            // Getting Started tree does not open around them as well.
-            const isPlainLinkPage = sidebarSectionGroups.some((g) =>
-              g.sections.some((s) => s.title && s.url === pathname),
-            );
             const isCurrent = current?.url === tab.url && pathname !== "/" && !isPlainLinkPage;
             const open = isCurrent && folded !== tab.url;
 
@@ -118,7 +119,7 @@ export function SidebarNav({
                     // The current section reads as the heading of its pages:
                     // full ink at medium weight, without the current page's
                     // fill, whether open or folded.
-                    "data-section-current:font-medium data-section-current:text-(--nav-foreground)",
+                    "data-section-current:font-medium data-section-current:text-(--eclipse-foreground)",
                   )}
                 >
                   {tab.icon}
@@ -128,7 +129,7 @@ export function SidebarNav({
                   // Indented on a hairline under the row's icon, so its pages
                   // read as the row's children and their labels line up with
                   // the section's own.
-                  <div className="ms-[18px] mt-[3px] mb-2 flex flex-col border-s border-(--nav-guide) ps-[5px]">
+                  <div className="ms-[18px] mt-[3px] mb-2 flex flex-col border-s border-(--eclipse-border-weak) ps-[5px]">
                     {banner && <div className="py-1.5 ps-1">{banner}</div>}
                     <SidebarPageTree {...components} />
                   </div>

@@ -156,7 +156,7 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
         // The Prisma Console's group label: DM Mono at 11.66px on a 16px line,
         // uppercase, normal tracking, in --muted-foreground, 2px left of the
         // row labels and 8px above the first row.
-        "mb-2 font-(family-name:--font-dm-mono) font-normal text-[11.66px] leading-4 uppercase text-(--nav-muted) [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "mb-2 font-(family-name:--font-dm-mono) font-normal text-[11.66px] leading-4 uppercase text-(--eclipse-muted-foreground) [&_svg]:size-3.5 [&_svg]:shrink-0",
         className,
       )}
       style={{
