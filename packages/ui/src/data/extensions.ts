@@ -11,9 +11,8 @@ import communityEntries from "./extensions/community.json";
 import officialEntries from "./extensions/official.json";
 
 export const EXTENSION_SOURCES = ["official", "community"] as const;
-/** Maturity levels of Prisma's versioning policy, which covers official entries only. */
+/** Maturity levels of Prisma's versioning policy. A community author picks one for their own package. */
 export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
-/** What a community author says about their own package. Not a Prisma maturity level. */
 /**
  * Databases Prisma 8 ships or plans today. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
@@ -25,6 +24,11 @@ export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
 
 type BaseExtensionEntry = {
+  /**
+   * The package's maturity level, or `null` for none. Prisma sets it for an
+   * official entry; the author sets it for a community entry.
+   */
+  level: MaturityLevel | null;
   /** URL segment on prisma.io/extensions/<slug>. Lowercase letters, digits, and dashes. */
   slug: string;
   /** Display name. */
@@ -61,8 +65,6 @@ type BaseExtensionEntry = {
 
 export type OfficialExtensionEntry = BaseExtensionEntry & {
   source: "official";
-  /** The package's maturity level, or `null` for a package that keeps its own version numbers. */
-  level: MaturityLevel | null;
 };
 
 export type CommunityExtensionEntry = BaseExtensionEntry & {
@@ -74,6 +76,11 @@ export type ExtensionEntry = OfficialExtensionEntry | CommunityExtensionEntry;
 export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   official: "By Prisma",
   community: "Community",
+};
+
+export const EXTENSION_SOURCE_DESCRIPTIONS: Record<ExtensionSource, string> = {
+  official: "Maintained by Prisma.",
+  community: "Maintained by its author, not by Prisma. Its author sets its maturity level.",
 };
 
 const DATABASE_LABELS: Record<string, string> = {
@@ -101,24 +108,24 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
 export const NO_MATURITY_LEVEL_LABEL = "No maturity level";
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
-export function getMaturityLabel(entry: OfficialExtensionEntry): string {
+export function getMaturityLabel(entry: ExtensionEntry): string {
   return entry.level === null ? NO_MATURITY_LEVEL_LABEL : MATURITY_LEVEL_LABELS[entry.level];
 }
 
 /**
  * The badge a card or detail page shows next to the name, or `null` for none.
- * Only an official entry below GA has one: a community entry has no maturity level.
+ * Only a level below GA has one, for official and community entries alike.
  */
 export function getMaturityBadge(
   entry: ExtensionEntry,
-): { label: string; title: string; href?: string } | null {
-  if (entry.source === "community" || entry.level === "ga") return null;
+): { label: string; title: string; href: string } | null {
+  if (entry.level === null || entry.level === "ga") return null;
   return {
-    label: getMaturityLabel(entry),
+    label: MATURITY_LEVEL_LABELS[entry.level],
     title:
-      entry.level === null
-        ? "Keeps its own version numbers, so Prisma's versioning policy does not cover it"
-        : "Maturity level under Prisma's versioning policy",
+      entry.source === "official"
+        ? "Maturity level under Prisma's versioning policy"
+        : "Maturity level set by its author",
     href: MATURITY_LEVELS_URL,
   };
 }
@@ -173,12 +180,8 @@ export function validateExtensionEntry(input: unknown): string[] {
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
     problems.push(`source must be one of ${EXTENSION_SOURCES.join(", ")}`);
   }
-  if (entry.source === "official") {
-    if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
-      problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
-    }
-  } else if (entry.source === "community") {
-    if (entry.level !== undefined) problems.push("level is for official entries only");
+  if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
+    problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
   if (!isNonEmptyString(entry.description, 600)) {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   extensions,
   hiddenExtensions,
+  MATURITY_LEVELS,
   validateExtensionEntry,
   type CommunityExtensionEntry,
   type ExtensionEntry,
@@ -44,6 +45,7 @@ export const submissionSchema = z.object({
     )
     .min(1, "Name at least one database")
     .max(6),
+  level: z.enum(MATURITY_LEVELS, { message: "Pick the level that fits your package" }),
   authorName: z.string().trim().min(1).max(80),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
@@ -82,6 +84,7 @@ export function toRegistryEntry(input: SubmissionInput, addedAt: string): Commun
     name: slug,
     package: input.package,
     source: "community",
+    level: input.level,
     tldr: input.tldr,
     description: input.description,
     // The form can name a database twice (checkbox plus the free-form field).
@@ -312,6 +315,7 @@ export async function openPullRequest(
     "",
     `> ${entry.tldr}`,
     "",
+    `- Maturity level: ${entry.level}`,
     `- Databases: ${entry.databases.join(", ")}`,
     `- Source: ${entry.repo}`,
     `- Author: [${entry.author.name}](${entry.author.url})`,

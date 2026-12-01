@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { CheckBold, Database } from "@/components/icons/forma";
 import {
+  EXTENSION_SOURCE_DESCRIPTIONS,
   EXTENSION_SOURCE_LABELS,
   getDatabaseLabel,
   getMaturityBadge,
@@ -10,14 +11,22 @@ import {
 export function SourceBadge({ source }: { source: ExtensionEntry["source"] }) {
   if (source === "official") {
     return (
-      <Badge variant="secondary" className="bg-prism-cyan-900 text-white">
+      <Badge
+        variant="secondary"
+        className="bg-prism-cyan-900 text-white"
+        title={EXTENSION_SOURCE_DESCRIPTIONS.official}
+      >
         <CheckBold aria-hidden />
         {EXTENSION_SOURCE_LABELS.official}
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="border-black/[0.25] text-primary">
+    <Badge
+      variant="outline"
+      className="border-black/[0.25] text-primary"
+      title={EXTENSION_SOURCE_DESCRIPTIONS.community}
+    >
       {EXTENSION_SOURCE_LABELS.community}
     </Badge>
   );
@@ -28,13 +37,6 @@ const MATURITY_BADGE = "border-prism-yellow-700/40 bg-prism-yellow-50 text-prism
 export function MaturityBadge({ entry }: { entry: ExtensionEntry }) {
   const badge = getMaturityBadge(entry);
   if (!badge) return null;
-  if (!badge.href) {
-    return (
-      <Badge variant="outline" className={MATURITY_BADGE} title={badge.title}>
-        {badge.label}
-      </Badge>
-    );
-  }
   return (
     <Badge
       asChild

@@ -1,11 +1,21 @@
 import Link from "next/link";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { CheckBold } from "@/components/icons/forma";
-import { getDatabaseLabel, getMaturityBadge } from "@prisma-docs/ui/data/extensions";
+import {
+  EXTENSION_SOURCE_DESCRIPTIONS,
+  EXTENSION_SOURCE_LABELS,
+  getDatabaseLabel,
+  getMaturityBadge,
+} from "@prisma-docs/ui/data/extensions";
 import { MONO } from "./copy-command";
 
-const MATURITY_BADGE =
-  "shrink-0 rounded-full border border-prism-yellow-700/40 bg-prism-yellow-50 px-1.5 py-px text-[11px] font-medium text-prism-yellow-700";
+const CHIP =
+  "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-px text-[11px] font-medium";
+const SOURCE_CHIP = {
+  official: `${CHIP} border-prism-cyan-900 bg-prism-cyan-900 text-white`,
+  community: `${CHIP} border-black/[0.25] text-primary`,
+};
+const MATURITY_CHIP = `${CHIP} border-prism-yellow-700/40 bg-prism-yellow-50 text-prism-yellow-700`;
 
 /**
  * One cell of the directory grid: name, package, what it adds, and where it
@@ -25,29 +35,31 @@ export function ExtensionCard({ entry }: { entry: ExtensionEntry }) {
             {entry.name}
           </Link>
         </h3>
-        {badge?.href ? (
-          <a
-            href={badge.href}
-            title={badge.title}
-            className={`relative z-10 hover:underline ${MATURITY_BADGE}`}
+        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+          <span
+            className={`relative z-10 ${SOURCE_CHIP[entry.source]}`}
+            title={EXTENSION_SOURCE_DESCRIPTIONS[entry.source]}
           >
-            {badge.label}
-          </a>
-        ) : badge ? (
-          <span className={MATURITY_BADGE} title={badge.title}>
-            {badge.label}
+            {entry.source === "official" ? <CheckBold aria-hidden className="size-2.5" /> : null}
+            {EXTENSION_SOURCE_LABELS[entry.source]}
           </span>
-        ) : null}
+          {badge ? (
+            <a
+              href={badge.href}
+              title={badge.title}
+              className={`relative z-10 hover:underline ${MATURITY_CHIP}`}
+            >
+              {badge.label}
+            </a>
+          ) : null}
+        </div>
       </div>
       <p className={`truncate text-xs text-muted-foreground ${MONO}`} title={entry.package}>
         {entry.package}
       </p>
       <p className="line-clamp-2 text-[13px] leading-relaxed text-foreground">{entry.tldr}</p>
       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1 text-primary">
-          {entry.source === "official" ? <CheckBold aria-hidden className="size-3" /> : null}
-          {entry.source === "official" ? "Prisma" : entry.author.name}
-        </span>
+        <span className="text-primary">{entry.author.name}</span>
         <span aria-hidden>·</span>
         <span>{entry.databases.map(getDatabaseLabel).join(", ")}</span>
       </div>

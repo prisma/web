@@ -5,9 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, CheckCircle, Github } from "@/components/icons/forma";
-import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
+import {
+  KNOWN_DATABASES,
+  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVELS,
+  MATURITY_LEVELS_URL,
+  getDatabaseLabel,
+  type MaturityLevel,
+} from "@prisma-docs/ui/data/extensions";
 import { slugFromPackage, submissionSchema } from "@/lib/extensions/submission";
 
 type FormState = {
@@ -18,6 +26,7 @@ type FormState = {
   databases: string[];
   /** Databases outside KNOWN_DATABASES, comma separated, for an extension that adds one. */
   otherDatabases: string;
+  level: MaturityLevel | "";
   authorName: string;
   website: string;
 };
@@ -29,6 +38,7 @@ const initialState: FormState = {
   description: "",
   databases: ["postgresql"],
   otherDatabases: "",
+  level: "",
   authorName: "",
   website: "",
 };
@@ -94,6 +104,7 @@ export function SubmitExtensionForm() {
           .filter(Boolean),
       ]),
     ],
+    level: form.level,
     authorName: form.authorName,
     website: form.website,
   });
@@ -305,6 +316,40 @@ export function SubmitExtensionForm() {
         />
         <p className={issues.databases ? "text-xs text-destructive" : "text-xs text-foreground"}>
           {issues.databases ?? "The databases it works with, or the database it adds to Prisma 8."}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span id="level-label" className="text-sm font-medium text-primary">
+          Maturity level
+        </span>
+        <RadioGroup
+          aria-labelledby="level-label"
+          className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2"
+          value={form.level}
+          onValueChange={(value) => update("level", value as MaturityLevel)}
+          aria-invalid={Boolean(issues.level)}
+        >
+          {MATURITY_LEVELS.map((level) => (
+            <label
+              key={level}
+              className="flex cursor-pointer items-center gap-2 text-sm text-primary"
+            >
+              <RadioGroupItem value={level} />
+              {MATURITY_LEVEL_LABELS[level]}
+            </label>
+          ))}
+        </RadioGroup>
+        <p className={issues.level ? "text-xs text-destructive" : "text-xs text-foreground"}>
+          {issues.level ?? (
+            <>
+              How far users can rely on it.{" "}
+              <a href={MATURITY_LEVELS_URL} className="underline underline-offset-4">
+                What each level means
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
 

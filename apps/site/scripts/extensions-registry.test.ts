@@ -43,6 +43,7 @@ const validInput = {
   databases: ["postgresql"],
   authorName: "Someone",
   website: "",
+  level: "early-access",
 };
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
@@ -93,7 +94,7 @@ test("validateExtensionEntry rejects malformed entries", () => {
   assert.deepEqual(validateExtensionEntry(null), ["entry must be an object"]);
 });
 
-test("official entries carry a maturity level and community entries carry neither level nor status", () => {
+test("every entry carries a maturity level or null, and no status", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
   const problem = (base: object, patch: Record<string, unknown>) =>
@@ -104,11 +105,13 @@ test("official entries carry a maturity level and community entries carry neithe
   assert.deepEqual(validateExtensionEntry(community), []);
   assert.match(problem(official, { status: "stable" }), /^status is no longer used/);
   assert.match(problem(community, { status: "experimental" }), /^status is no longer used/);
-  assert.match(problem(community, { level: "ga" }), /^level is for official/);
-  assert.match(problem(community, { level: null }), /^level is for official/);
+  assert.deepEqual(validateExtensionEntry({ ...community, level: "preview" }), []);
+  assert.deepEqual(validateExtensionEntry({ ...community, level: null }), []);
+  assert.match(problem(community, { level: "experimental" }), /^level/);
+  assert.match(problem(community, { level: undefined }), /^level/);
 });
 
-test("badges show an official level below GA, or no level, and nothing for a community entry", () => {
+test("badges show a level below GA, for official and community entries alike", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
   assert.equal(getMaturityBadge({ ...official, source: "official", level: "ga" }), null);
@@ -117,11 +120,14 @@ test("badges show an official level below GA, or no level, and nothing for a com
     title: "Maturity level under Prisma's versioning policy",
     href: "/docs/versioning-and-support#maturity-levels",
   });
-  assert.equal(
-    getMaturityBadge({ ...official, source: "official", level: null })?.label,
-    "No maturity level",
-  );
-  assert.equal(getMaturityBadge({ ...community, source: "community" }), null);
+  assert.equal(getMaturityBadge({ ...official, source: "official", level: null }), null);
+  assert.deepEqual(getMaturityBadge({ ...community, source: "community", level: "preview" }), {
+    label: "Preview",
+    title: "Maturity level set by its author",
+    href: "/docs/versioning-and-support#maturity-levels",
+  });
+  assert.equal(getMaturityBadge({ ...community, source: "community", level: "ga" }), null);
+  assert.equal(getMaturityBadge({ ...community, source: "community", level: null }), null);
 });
 
 test("formatRegistry reproduces both registry files byte for byte", () => {
@@ -146,6 +152,7 @@ test("toRegistryEntry derives slug, name, and author link and drops repeated dat
   assert.equal(entry.slug, "my-thing");
   assert.equal(entry.name, "my-thing");
   assert.equal("status" in entry, false);
+  assert.equal(entry.level, "early-access");
   assert.equal(entry.author.url, "https://github.com/someone");
   assert.deepEqual(entry.databases, ["postgresql", "cockroachdb"]);
   assert.deepEqual(entry.tags, []);
@@ -159,6 +166,8 @@ test("submissionSchema rejects what the registry would reject", () => {
   assert.equal(submissionSchema.safeParse({ ...validInput, databases: [] }).success, false);
   assert.equal(submissionSchema.safeParse({ ...validInput, repo: "http://x.dev" }).success, false);
   assert.equal(submissionSchema.safeParse({ ...validInput, tldr: "short" }).success, false);
+  assert.equal(submissionSchema.safeParse({ ...validInput, level: undefined }).success, false);
+  assert.equal(submissionSchema.safeParse({ ...validInput, level: "experimental" }).success, false);
 });
 
 test("assertPublishedOnNpm maps upstream failures to SubmissionError statuses", async () => {
