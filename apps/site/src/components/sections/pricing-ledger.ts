@@ -121,7 +121,7 @@ export const COST_CONTROLS: [CostControl, CostControl, CostControl] = [
     body:
       "No surprise bills: set a spending limit on any paid plan. It caps usage charges, not the plan fee. Your team " +
       "gets an email at 75%, and at 100% database queries are blocked until you raise the limit. " +
-      "No data is deleted.",
+      "It doesn't reduce charges already incurred, and no data is deleted.",
     link: {
       label: "How spending limits work",
       href: "/docs/console/more/billing#cap-usage-charges-with-a-spending-limit",
