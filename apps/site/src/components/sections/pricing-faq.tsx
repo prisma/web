@@ -22,7 +22,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "What counts as an operation?",
     answer:
-      "An operation is a single action against your Prisma Postgres database: a create, read, update, or delete. A simple write and a complex query with multiple joins each count as one operation.",
+      "An operation is one SQL statement sent to your Prisma Postgres database: a create, read, update, or delete. A simple write and a complex query with multiple joins each count as one operation. BEGIN, COMMIT and ROLLBACK count too, so a transaction with three inserts is five operations.",
   },
   {
     question: "How does Prisma pricing compare with Netlify, Supabase and Railway?",

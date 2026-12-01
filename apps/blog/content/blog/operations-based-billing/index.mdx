@@ -2,6 +2,7 @@
 title: "Operations-Based Billing: A Simpler Pricing Model for Modern Databases"
 slug: "operations-based-billing"
 date: "2025-05-15"
+updatedAt: "2026-12-01"
 authors:
   - "Petra Donka"
 metaTitle: "Operations-Based Billing: A Simpler Pricing Model for Modern Databases"
@@ -24,13 +25,13 @@ Let’s dive into how operations-based pricing works and how to calculate your c
 
 ### What is an operation?
 
-At it’s core, an operation is an action you perform against your Prisma Postgres database, whether that’s a create, a read, an update or a delete, or even a cached read. 
+At its core, an operation is one SQL statement sent to your Prisma Postgres database, whether that statement is a create, a read, an update or a delete.
 
-We count these as the [queries](https://www.prisma.io/docs/orm/fundamentals/reading-data) you issue via the Prisma ORM (a “Prisma Query” for short), as the Prisma ORM is the primary client you use to interact with your database. This is similar to how other database providers provide their own clients, though the Prisma ORM goes a few steps further with a superior, type-safe developer experience and additional features, like migrations, to simplify working with your database. In short, it’s a big part of what gives you a great DX when working with Prisma Postgres, and every query you run through it counts as an operation.
+We count operations at the proxy in front of the database, so the rule is the same for every client: [Prisma ORM](https://www.prisma.io/docs/orm/fundamentals/reading-data), Drizzle, `pg` or `psql`, over a pooled or a direct connection. `BEGIN`, `COMMIT` and `ROLLBACK` are statements too, so each one counts as an operation, and so does a statement that fails. Opening a connection is free, and so are the Parse, Bind and Sync steps of the PostgreSQL protocol.
 
-The reason we chose this approach is because it’s so simple. Behind the scenes, a complex Prisma Query may result in multiple SQL statements, but for billing purposes, it remains one operation, so you never have to think about it. A simple create and a complex read with multiple JOINs may also take different durations to complete, but that’s another thing you don’t have to reason about, nor the data transfer bandwidth they use.
+The reason we chose this approach is because it’s so simple. A simple insert and a complex read with multiple JOINs may take different durations to complete, but each is one statement, so each is one operation. That’s another thing you don’t have to reason about, nor the data transfer bandwidth they use.
 
-Let’s take a look at a single operation through an example. The following Prisma Query is billed as one operation, yet it translates to several (8, in the case of the example below) SQL statements.
+One thing to keep in mind: a single ORM query can send more than one SQL statement, and each statement counts. Let’s look at an example. The following Prisma Client query, written for Prisma ORM 6 (the current version when this post was first published), sends 10 SQL statements, including `BEGIN` and `COMMIT`, so it’s billed as 10 operations. The trace below assumes neither post exists yet, so `connectOrCreate` creates both. When a post already exists, it is linked instead of created, and the statement count changes with it.
 
 
 
@@ -85,6 +86,8 @@ WHERE t0."id"=$1 LIMIT $2;                        -- fetch user
 COMMIT;                                           -- commit transaction
 ```
 
+Counting the statements above gives 10 operations: `BEGIN`, eight statements that read and write the data, and `COMMIT`.
+
 
 ### Why is an operations-based pricing model better?
 
@@ -92,7 +95,7 @@ In practice, this shifts your mental model, and we think it does so in a good wa
 
 Basing pricing on operations means:
 
-- You don't have to spend hours thinking about the compute required for your database operation, whether it’s a simple write to the database, or a complex query involving multiple JOINs, it’s just one operation.
+- You don't have to spend hours thinking about the compute required for your database operation, whether it’s a simple write to the database, or a complex query involving multiple JOINs, one statement is just one operation.
 - You don’t pay more for write-heavy workloads, writes and reads are simply billed equally.
 - Data transfer has no impact on your bill, so queries with small or large egress cost the same.
 - Cached queries simply count as operations and also benefit from much lower latency and predictable pricing.
@@ -130,3 +133,7 @@ We hope this explanation is helpful for you in clarifying any questions you may 
 An app's customer credits are a different measure from database operations. The [AI usage-credit hosting guide](https://www.prisma.io/compute/ai-usage-credits) covers saved request identifiers, balance reservations and settlement alongside infrastructure costs.
 
 In the meantime, [give Prisma Postgres a try](http://console.prisma.io), we can’t wait to see what you build with it!
+
+## Update history
+
+- 2026-12-01: "What is an operation?" now describes operations as SQL statements: Prisma Postgres bills one operation per statement sent to the database, for every client and for pooled and direct connections alike. `BEGIN`, `COMMIT`, `ROLLBACK` and failed statements count too. The example query is now billed as the 10 statements it sends instead of as one operation. The earlier rule, one Prisma ORM query as one operation, came from Prisma Accelerate and does not apply to Prisma Postgres.

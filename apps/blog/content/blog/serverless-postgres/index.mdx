@@ -2,7 +2,7 @@
 title: "Serverless Postgres compared (2026): Neon, Supabase, Amazon RDS/Aurora and Prisma Postgres"
 slug: "serverless-postgres"
 date: "2026-07-09"
-updatedAt: "2026-11-30"
+updatedAt: "2026-12-01"
 authors:
   - "Martin Janse van Rensburg"
 tags:
@@ -29,7 +29,7 @@ Rows in alphabetical order; checked 2026-10-12, and the Prisma Postgres idle and
 | **Amazon RDS for PostgreSQL** (provisioned, not serverless) | Instance hours + storage | No: the instance bills while it runs | Not applicable (provisioned instance) | AWS Free plan credits (new accounts): db.t3.micro or db.t4g.micro | db.t4g.micro $0.016/hour (~$11.68/month) + $0.115/GB-month, US East |
 | **Neon** | CU-hours | After 5 min idle; fixed on Free | A few hundred ms | 100 CU-hours and 1 GB per project, 100 projects, 20 GB total | Launch: pay as you go, no monthly minimum, $0.106/CU-hour |
 | **PlanetScale Postgres** | Cluster size + storage, backups, egress | Not documented | Not documented | None listed | $5/month single node |
-| **Prisma Postgres** | Operations (queries) | Not needed: billed per operation, so idle time adds nothing to the bill | None: the first query after idle does not wait for a wake-up | 200k operations, 2 GB, 50 databases | $10/month (1M operations, 10 GB) |
+| **Prisma Postgres** | Operations (SQL statements) | Not needed: billed per operation, so idle time adds nothing to the bill | None: the first query after idle does not wait for a wake-up | 200k operations, 2 GB, 50 databases | $10/month (1M operations, 10 GB) |
 | **Supabase** | Plan + compute billed hourly per project | Free projects pause after 1 week idle; paid never pause | None on paid; a paused Free project must be restored from the dashboard | 2 active projects, 500 MB | $25/month Pro, with $10 compute credits |
 
 Want to try one now? [`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db) prints a Prisma Postgres connection string in seconds, with no account and no credit card; claim it with a free Prisma account to keep it.
@@ -75,7 +75,7 @@ The category has three billing models, and the model matters more than any singl
 | Model | Who uses it | You pay for | Favors |
 |---|---|---|---|
 | Compute-time | Neon, Aurora Serverless v2 | Hours or seconds of compute, sized to load, plus storage | Bursty or idle-heavy workloads that scale to zero |
-| Operations | Prisma Postgres | Each query, regardless of compute time, plus storage | A bill that tracks traffic, not clock time |
+| Operations | Prisma Postgres | Each SQL statement, regardless of compute time, plus storage | A bill that tracks traffic, not clock time |
 | Instances | PlanetScale, Supabase | A dedicated instance, prorated by the time it runs | Sustained load where dedicated capacity beats metering |
 
 - **Compute-time rewards idleness.** A database that sleeps 20 hours a day costs a fraction of an always-on one. A workload that never idles loses the whole advantage.
@@ -108,7 +108,7 @@ Same attributes for each, so you can scan across them.
 [Managed Postgres](https://www.prisma.io/postgres) on unikernels in microVMs. (Disclosure: Prisma publishes this guide.)
 
 - **Best for:** apps that want the bill to track query traffic, and fleets of many small databases.
-- **Bills for:** operations, the one per-query model among the [serverless Postgres](https://www.prisma.io/postgres/serverless) options here. The [pricing page](https://www.prisma.io/pricing) counts one operation per create, read, update or delete, whether it is a simple write or a query with several joins. The [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation) adds that query duration does not change the price, and that with Prisma ORM each Prisma Client query is one operation, while with another client each SQL query over the direct connection is one (checked 2026-10-21).
+- **Bills for:** operations, the one per-query model among the [serverless Postgres](https://www.prisma.io/postgres/serverless) options here. The [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation) counts one operation per SQL statement sent to the database, whether it is a simple write or a query with several joins, from any client and over pooled or direct connections. `BEGIN`, `COMMIT`, `ROLLBACK` and failed statements count too, so a transaction with three inserts is five operations, and query duration does not change the price (checked 2026-12-01).
 - **Idle behaviour:** no cold starts: the first query after an idle period does not wait for the database to wake up, and idle time adds nothing to the bill because billing is per operation ([Prisma Postgres docs](https://www.prisma.io/docs/postgres), checked 2026-11-25).
 - **Free / entry:** 200,000 operations, 2 GB, and 50 databases, no card; paid from $10/mo (1M operations, 10 GB, then $0.008 per 1,000) to $129/mo (50M operations). Allowances are account-wide, not per database.
 - **Watch out for:** no copy-on-write database copies (separate databases are the substitute: on Prisma Compute, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Prisma Composer module, its own new database; production data is not copied); less operational track record than Aurora or Supabase; at sustained high query volume the per-operation math can exceed always-on billing (see the [cost comparison](#the-cost-crossover)).
@@ -155,7 +155,7 @@ Long a MySQL/Vitess platform; it entered Postgres in 2025 and takes a different 
 
 ## The cost crossover
 
-The operations-versus-compute question has a crossover point, and it's worth doing the arithmetic once. Take an app running 30M queries a month:
+The operations-versus-compute question has a crossover point, and it's worth doing the arithmetic once. Take an app sending 30M SQL statements a month:
 
 - **Operations (Prisma Postgres):** about **$89** on the $49 plan (10M operations included, 20M overage at $0.002 per 1,000).
 - **Compute (Neon):** about **$77/mo** for a dedicated, always-on 1-CU compute ($0.106 × 730 hours), with no per-query component.
