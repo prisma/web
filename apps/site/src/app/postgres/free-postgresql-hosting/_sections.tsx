@@ -120,8 +120,8 @@ function FreePostgresSubtitle() {
       A free PostgreSQL database with{" "}
       <strong className="font-semibold text-foreground">2 GB</strong> of storage,{" "}
       <strong className="font-semibold text-foreground">200,000 operations</strong> a month (one
-      query each), and <strong className="font-semibold text-foreground">50 databases</strong>.
-      Prisma Postgres works with any Postgres client.
+      query each), and <strong className="font-semibold text-foreground">50 databases</strong>, with
+      no cold starts. Prisma Postgres works with any Postgres client.
     </>
   );
 }
