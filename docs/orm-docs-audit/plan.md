@@ -25,7 +25,8 @@ The next action today is the Accelerate and early access pages under "Out of dat
 Release 8.0 is published as version 8.0.1; that is the general availability release. Its date is not set.
 
 - Merge prisma/web#8961. From 8.0.1, an app must list in its own `package.json` the shared Prisma packages its database package is built from (the "platform packages"); the pull request adds them to every install step and sample. Run the checks in `release-day-platform-packages.md` first. The agent session actaeon-80 owns it.
-- Remove the notes for readers coming from an earlier release candidate, such as "if you upgrade from a release before rc.19, run `contract emit` again". Nobody starting on 8.0.1 needs them. They are on 28 pages, listed in section 3 of `workarounds-inventory.md`.
+
+The notes for readers coming from an earlier release candidate are already gone: prisma/web#8981 removed them from 40 pages on 1 December.
 
 ### After each release of any of our tools
 
