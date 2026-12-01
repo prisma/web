@@ -96,10 +96,13 @@ test("no same-site destination ends in a slash", () => {
   assert.deepEqual(offenders, [], offenders.join("\n"));
 });
 
-test("every /cli/* wildcard has an exact entry for its bare prefix", () => {
-  // `:path*` matches the empty string, so `/cli/dev` used to land on
-  // `/cli/v7/dev/` and pick up a trailing-slash redirect. `:path+` fixes that
-  // but stops answering the bare prefix, so an exact entry must cover it.
+test("every /cli/* wildcard has an exact entry for its bare prefix, or the prefix is a current page", () => {
+  // `:path*` matches the empty string, so `/cli/migrate` used to land on
+  // `/cli/v7/migrate/` and pick up a trailing-slash redirect. `:path+` fixes
+  // that but stops answering the bare prefix, so an exact entry must cover it.
+  // `/cli/dev` is the exception: it is the current `dev` page (the Prisma
+  // Composer command), so only its sub-paths go to the Prisma 7 command, and
+  // no rule may answer the page itself.
   const docsConfig = readFileSync(path.join(repoRoot, "apps/docs/next.config.mjs"), "utf8");
   const docsRules = parseNextRedirects(docsConfig) as Array<{ source: string; destination: string }>;
   const exact = new Set(docsRules.filter((rule) => !isPattern(rule.source)).map((rule) => rule.source));
@@ -107,10 +110,20 @@ test("every /cli/* wildcard has an exact entry for its bare prefix", () => {
   const wildcards = docsRules.filter((rule) => /^\/cli\/[^:]+\/:path[*+]$/.test(rule.source));
   assert.ok(wildcards.length >= 4, `expected the /cli/* wildcards, found ${wildcards.length}`);
 
-  const missing = wildcards
-    .map((rule) => rule.source.replace(/\/:path[*+]$/, ""))
-    .filter((prefix) => !exact.has(prefix));
+  const prefixes = wildcards.map((rule) => rule.source.replace(/\/:path[*+]$/, ""));
+  const currentPages = prefixes.filter(
+    (prefix) => !exact.has(prefix) && docsPageExists(`/docs${prefix}`),
+  );
+  assert.deepEqual(currentPages, ["/cli/dev"], "bare /cli/* prefixes that are current pages");
 
+  const ordered = rules.map((rule) => ({ ...rule, prefix: "" }));
+  const shadowed = currentPages
+    .map((prefix) => [prefix, applyRules(`/docs${prefix}`, ordered)] as const)
+    .filter(([, destination]) => destination !== null)
+    .map(([prefix, destination]) => `/docs${prefix} -> ${destination}`);
+  assert.deepEqual(shadowed, [], `a redirect hides these current pages: ${shadowed.join(", ")}`);
+
+  const missing = prefixes.filter((prefix) => !exact.has(prefix) && !currentPages.includes(prefix));
   assert.deepEqual(missing, [], `no exact redirect answers these bare prefixes: ${missing.join(", ")}`);
 });
 

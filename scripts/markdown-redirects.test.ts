@@ -338,7 +338,9 @@ const PROBES: Array<
   ["/docs/1.34/x.md", [[308, "https://v1.prisma.io/docs/1.34/x.md"]], "elsewhere"],
   ["/docs/llm-full.txt.md", [], 404],
   ["/docs/orm/v7/reference/prisma-client-reference.md", [], 200],
-  ["/docs/cli/dev.md", [[308, "/docs/cli/v7/dev.md"]], 200],
+  ["/docs/cli/dev/start.md", [[308, "/docs/cli/v7/dev/start.md"]], 200],
+  ["/docs/cli/dev.md", [], 200],
+  ["/docs/orm/reference.md", [], 200],
   ["/docs/about/prisma-docs/whats-new-in-prisma-docs.md", [], 404],
   ["/docs/orm/more/foo-bar.md", [[308, "/docs/orm/v7/more/foo-bar.md"]], 404],
   ["/docs/CLI/generate.md", [], 404],
@@ -356,7 +358,7 @@ test("the tables, the fixture, the pages and the samples were loaded", (t) => {
   assert.ok(pages.size > 700, `expected the docs pages, got ${pages.size}`);
   assert.ok(committedDocsVercel.length > 1000, `docs vercel.json: ${committedDocsVercel.length}`);
   assert.ok(rawDocsNext.length > 200, `docs next.config.mjs: ${rawDocsNext.length}`);
-  assert.equal(stubs.length, 5);
+  assert.equal(stubs.length, 3);
   const kinds: Record<string, number> = {};
   for (const kind of samples.values()) kinds[kind] = (kinds[kind] ?? 0) + 1;
   t.diagnostic(`samples: ${JSON.stringify(kinds)}`);
@@ -727,4 +729,40 @@ test("the named URLs get exactly the expected redirects", () => {
       );
   }
   assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("the current /cli/dev and /orm/reference pages answer at their own URLs", () => {
+  // Older permanent redirects sent both URLs to Prisma 7 pages: /cli/dev to the
+  // Prisma 7 `prisma dev` command (an exact entry next to /cli/dev/:path+ in
+  // next.config.mjs) and /orm/reference to the Prisma 7 CLI reference
+  // (vercel.json). Each URL now holds a current page, so no table may answer
+  // it, in either form, with Next's matcher or on Vercel.
+  const vercelHop = createVercelResolver(deployed);
+  const answered: string[] = [];
+  for (const page of ["/docs/cli/dev", "/docs/orm/reference"]) {
+    assert.ok(pages.has(page), `${page}: not a docs page`);
+    assert.ok(!stubs.includes(page), `${page}: listed as a compatibility stub`);
+    for (const url of [page, md(page)]) {
+      for (const zone of deployed) {
+        const result = createRedirectResolver([zone])(url);
+        if (result) answered.push(`${url}: ${zone.file} -> ${result.status} ${result.location}`);
+      }
+      const onVercel = vercelHop(url);
+      if (onVercel) answered.push(`${url}: on Vercel -> ${onVercel.status} ${onVercel.location}`);
+    }
+  }
+  assert.deepEqual(answered, [], answered.join("\n"));
+
+  // The Prisma 7 `prisma dev` subcommands keep their own pages under /cli/v7/dev.
+  for (const [from, to] of [
+    ["/docs/cli/dev/start", "/docs/cli/v7/dev/start"],
+    ["/docs/cli/dev/start.md", "/docs/cli/v7/dev/start.md"],
+  ]) {
+    assert.deepEqual(resolve(from), {
+      hops: [{ status: 308, location: to }],
+      final: to,
+      status: 200,
+    });
+    assert.deepEqual(vercelHop(from), { status: 308, location: to }, `${from} on Vercel`);
+  }
 });

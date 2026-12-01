@@ -1322,13 +1322,15 @@ const config = {
       { source: "/cli/studio", destination: "/cli/v7/studio", permanent: true },
       { source: "/cli/debug", destination: "/cli/v7/debug", permanent: true },
       { source: "/cli/version", destination: "/cli/v7/version", permanent: true },
-      // `:path*` also matches the empty string, so `/cli/dev` used to rewrite to
-      // `/cli/v7/dev/` and pick up a second 308 for the trailing slash. Exact
-      // entries answer the bare prefix in one hop; `:path+` requires at least
-      // one segment, so the wildcards only handle real sub-paths.
+      // `:path*` also matches the empty string, so `/cli/migrate` used to
+      // rewrite to `/cli/v7/migrate/` and pick up a second 308 for the trailing
+      // slash. Exact entries answer the bare prefix in one hop; `:path+`
+      // requires at least one segment, so the wildcards only handle real
+      // sub-paths. `/cli/dev` itself is the current `dev` page (the Prisma
+      // Composer command), so it has no exact entry: only its sub-paths, which
+      // are Prisma 7 `prisma dev` subcommands, go to /cli/v7/dev.
       { source: "/cli/migrate", destination: "/cli/v7/migrate", permanent: true },
       { source: "/cli/migrate/:path+", destination: "/cli/v7/migrate/:path+", permanent: true },
-      { source: "/cli/dev", destination: "/cli/v7/dev", permanent: true },
       { source: "/cli/dev/:path+", destination: "/cli/v7/dev/:path+", permanent: true },
       { source: "/cli/db", destination: "/cli/v7/db", permanent: true },
       { source: "/cli/db/:path+", destination: "/cli/v7/db/:path+", permanent: true },
