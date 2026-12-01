@@ -282,6 +282,15 @@ async function main() {
     }
 
     if (raw !== cleaned || removed > 0) {
+      // Removing the last entry (or prepending into an empty array) can leave
+      // a comma before the closing bracket; drop it, then refuse to write
+      // anything that is not valid JSON.
+      raw = raw.replace(/\}(\s*),(\s*)\]/g, "}$1$2]");
+      try {
+        JSON.parse(raw);
+      } catch (error) {
+        throw new Error(`vercel.json would not be valid JSON after the redirect update: ${error}`);
+      }
       await writeFile(vercelJsonPath, raw, "utf-8");
     }
   }
