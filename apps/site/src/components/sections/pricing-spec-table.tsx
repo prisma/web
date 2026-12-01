@@ -189,10 +189,10 @@ export const GROUPS: Group[] = [
     rows: [
       // Connection limits are per database: every database is its own Postgres
       // instance with its own pooler, and each gets the plan's full limits
-      // (Metal team, 2026-11-25, checked against ppg-conductor, the TCP proxy
-      // and the PgBouncer image). The direct figure is what customers can use:
-      // 5 of each database's Postgres connections are reserved for Prisma's
-      // admin access, and the pooler's own connections count against it.
+      // (confirmed by the Metal team, 2026-11-25). The direct figure is what
+      // customers can use: 5 of each database's Postgres connections are
+      // reserved for Prisma's admin access, and the pooler's own connections
+      // count against it.
       // Canonical table: docs postgres/database/connection-pooling#connection-limits.
       {
         label: "Pooled connections (per database)",
