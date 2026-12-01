@@ -616,6 +616,20 @@ const config = {
         destination: "/orm/v7/core-concepts/:path+",
         permanent: false,
       },
+      // The v7 tree has no upgrading-to-prisma-8 page, so the catch-all below
+      // sent this URL to a 404. The ORM 8 upgrade guide is
+      // /orm/coming-from-prisma-orm-7; /guides/upgrade-prisma-orm/v8 is the URL
+      // the v3-v7 upgrade guides' pattern suggests.
+      {
+        source: "/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-8",
+        destination: "/orm/coming-from-prisma-orm-7",
+        permanent: false,
+      },
+      {
+        source: "/guides/upgrade-prisma-orm/v8",
+        destination: "/orm/coming-from-prisma-orm-7",
+        permanent: false,
+      },
       { source: "/orm/more/:path*", destination: "/orm/v7/more/:path*", permanent: false },
       // Prisma 7 folders that never had an index page. Their bare URLs 404, so
       // send them to the first page in each folder's meta.json.
