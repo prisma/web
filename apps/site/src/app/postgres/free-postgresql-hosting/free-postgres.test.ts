@@ -58,11 +58,11 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
   assert.equal(
     FREE_POSTGRES_SUBHEADLINE,
-    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.",
+    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.",
   );
   assert.equal(
     FREE_POSTGRES_MARKDOWN_SUBHEADLINE,
-    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.",
+    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.",
   );
   assert.deepEqual(
     [...FREE_POSTGRES_HERO_CHECKS],
@@ -382,7 +382,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(markdown.includes("Idle time is not billed."));
   assert.ok(!markdown.includes("divided by 30"));
   assert.ok(markdown.includes("### Idle databases scale to zero"));
-  assert.ok(markdown.includes("The next query wakes them. You do not wake one by hand."));
+  assert.ok(markdown.includes("The first query after idle does not wait for a wake-up."));
   assert.ok(markdown.includes("### Queries stop at the monthly limit"));
   assert.ok(markdown.includes("Until the 1st of the next month, or until you upgrade."));
   assert.ok(markdown.includes("### A 24 hour restore, once"));

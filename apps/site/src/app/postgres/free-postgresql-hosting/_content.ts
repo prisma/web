@@ -26,11 +26,11 @@ export const FREE_POSTGRES_DESCRIPTION =
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Same copy as the hero subtitle, with the three allowances in bold. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
@@ -38,7 +38,7 @@ export const FREE_POSTGRES_HERO_CHECKS = [
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-11-24";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-01";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
@@ -92,7 +92,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Does a free Postgres database pause when it is idle?",
     answer:
-      "Idle databases scale to zero and cost nothing on the Free plan. You never have to wake one by hand: the next query wakes it, and databases that were used recently resume in milliseconds.",
+      "There is nothing to pause or resume yourself: idle time costs nothing on the Free plan, and there are no cold starts, so the first query after an idle period does not wait for the database to wake up.",
   },
   {
     question: "Can I get a free Postgres database without signing up?",
@@ -327,7 +327,7 @@ export const FREE_POSTGRES_LIMIT = {
   dayLabel: "queries a day",
   idleNotBilled: "Idle time is not billed.",
   idleTitle: "Idle databases scale to zero",
-  idleBody: "The next query wakes them. You do not wake one by hand.",
+  idleBody: "The first query after idle does not wait for a wake-up.",
   capTitle: "Queries stop at the monthly limit",
   capBody: "Until the 1st of the next month, or until you upgrade.",
   restoreTitle: "A 24 hour restore, once",
