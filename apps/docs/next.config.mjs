@@ -63,6 +63,540 @@ const config = {
         permanent: false,
         basePath: false,
       },
+      // ── Docs pages removed in earlier versions of the docs ────────────────
+      // These entries answer URLs that were docs pages at some point between
+      // 2020 and 2026 (this repository's history) and returned 404 until now.
+      // Each goes in one permanent hop to the page that covers the same topic
+      // today. scripts/retired-docs-redirects.fixture.json lists every such
+      // URL with its destination, and scripts/retired-docs-redirects.test.ts
+      // checks each one, checks that every destination is a docs page in the
+      // sitemap, and checks that no entry answers a current page. The patterns
+      // stay inside the retired sections, so outside them URLs that never
+      // existed keep returning 404. These entries sit above the Prisma 7
+      // wildcards further down, which would otherwise send the
+      // /orm/prisma-client/* and /orm/prisma-migrate/* URLs below to v7 pages
+      // that do not exist.
+      // vercel.json runs first, so a URL it already redirects never reaches
+      // these entries.
+      //
+      // Getting-started tutorials (2020 to 2025): one entry per database and
+      // tutorial, covering the tutorial's index, its step pages and both the
+      // TypeScript and Node.js variants, which all end in the database name.
+      // PostgreSQL and MongoDB go to the Prisma ORM 8 guides, the other
+      // databases to their Prisma ORM 7 guides.
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-prisma[Pp]ostgres)",
+        destination: "/prisma-postgres/quickstart/prisma-orm",
+        permanent: true,
+      },
+      {
+        source:
+          "/getting-started/setup-prisma/:path(start-from-scratch(?:/mongodb/next-steps|[a-z/-]*-mongodb))",
+        destination: "/prisma-orm/quickstart/mongodb",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-postgres(?:ql)?)",
+        destination: "/prisma-orm/quickstart/postgresql",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-mysql)",
+        destination: "/v7/prisma-orm/quickstart/mysql",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-sqlserver)",
+        destination: "/v7/prisma-orm/quickstart/sql-server",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-cockroachdb)",
+        destination: "/v7/prisma-orm/quickstart/cockroachdb",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(start-from-scratch[a-z/-]*-planetscale)",
+        destination: "/v7/prisma-orm/quickstart/planetscale",
+        permanent: true,
+      },
+      {
+        source:
+          "/getting-started/setup-prisma/:path(add-to-existing-project(?:/mongodb/next-steps|[a-z/-]*-mongodb))",
+        destination: "/prisma-orm/add-to-existing-project/mongodb",
+        permanent: true,
+      },
+      {
+        source:
+          "/getting-started/setup-prisma/:path(add-to-existing-project[a-z/-]*-postgres(?:ql)?)",
+        destination: "/prisma-orm/add-to-existing-project/postgresql",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(add-to-existing-project[a-z/-]*-mysql)",
+        destination: "/v7/prisma-orm/add-to-existing-project/mysql",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(add-to-existing-project[a-z/-]*-sqlserver)",
+        destination: "/v7/prisma-orm/add-to-existing-project/sql-server",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(add-to-existing-project[a-z/-]*-cockroachdb)",
+        destination: "/v7/prisma-orm/add-to-existing-project/cockroachdb",
+        permanent: true,
+      },
+      {
+        source: "/getting-started/setup-prisma/:path(add-to-existing-project[a-z/-]*-planetscale)",
+        destination: "/v7/prisma-orm/add-to-existing-project/planetscale",
+        permanent: true,
+      },
+      {
+        source:
+          "/getting-started/setup-prisma/add-to-existing-project/relational-databases/next-steps",
+        destination: "/getting-started",
+        permanent: true,
+      },
+      // Prisma 7 pages with no page of the same name in /orm/v7: the Prisma 7
+      // or Prisma 6 page on the same topic, or the Prisma ORM 8 page on the
+      // same task.
+      {
+        source: "/orm/prisma-client/client-extensions/middleware/logging-middleware",
+        destination: "/orm/middleware/authoring-custom-middleware",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/debugging-and-troubleshooting",
+        destination: "/orm/v7/prisma-client/debugging-and-troubleshooting/debugging",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-client/debugging-and-troubleshooting/troubleshooting-binary-size-issues",
+        destination:
+          "/orm/v6/prisma-client/debugging-and-troubleshooting/troubleshooting-binary-size-issues",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/deployment/traditional",
+        destination: "/orm/v6/prisma-client/deployment/traditional",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/special-fields-and-types/working-with-geometry-fields",
+        destination: "/orm/extensions/postgis",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/understanding-prisma-migrate/legacy-migrate",
+        destination: "/orm/v6/prisma-migrate/understanding-prisma-migrate/legacy-migrate",
+        permanent: true,
+      },
+      // Prisma Pulse (2023 to 2025) was retired. Its pages go to the Prisma
+      // Postgres overview, as the Pulse entries in vercel.json already do.
+      { source: "/pulse/:path+", destination: "/postgres", permanent: true },
+      { source: "/data-platform/pulse/:path+", destination: "/postgres", permanent: true },
+      { source: "/postgres/real-time-events", destination: "/postgres", permanent: true },
+      // Prisma Data Platform, its classic projects and the first Platform
+      // Console docs (2022 to 2024) were retired. Their pages go to the Console
+      // page on the same topic, or the Console overview; Data Proxy pages go to
+      // Prisma Postgres connection pooling.
+      {
+        source: "/data-platform/data-proxy/:path+",
+        destination: "/postgres/database/connection-pooling",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/classic-projects/data-proxy/:path*",
+        destination: "/postgres/database/connection-pooling",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/classic-projects/platform/billing/:path+",
+        destination: "/console/more/billing",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(data-platform|platform)/classic-projects/platform/members/:page(roles-permissions|change-role)",
+        destination: "/console/workspace-access",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/classic-projects/platform/members/:path*",
+        destination: "/console/more/workspaces",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(data-platform/classic-projects|data-platform/platform-console|platform/platform-console)/support",
+        destination: "/console/more/support",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/platform-console/maturity-levels",
+        destination: "/console/more/feature-maturity",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/platform-console/concepts/:path*",
+        destination: "/console/concepts",
+        permanent: true,
+      },
+      {
+        source: "/:area(data-platform|platform)/:section(classic-projects|platform-console)/:path*",
+        destination: "/console",
+        permanent: true,
+      },
+      {
+        source: "/data-platform/projects/add-project/:path*",
+        destination: "/console/getting-started",
+        permanent: true,
+      },
+      { source: "/concepts/data-platform/:path*", destination: "/console", permanent: true },
+      { source: "/platform/limits", destination: "/console", permanent: true },
+      // Single pages that moved.
+      {
+        source: "/getting-started/prisma-postgres/upgrade-from-early-access",
+        destination: "/postgres/migrate-from-ea-to-ga",
+        permanent: true,
+      },
+      { source: "/composer/cli-reference", destination: "/cli", permanent: true },
+      // Guides, concepts and reference pages from 2020 to 2023, page to page.
+      // Where the page has a Prisma ORM 8 equivalent it goes there, otherwise
+      // to the Prisma 7 page of the same name, otherwise to the Prisma 6 one.
+      {
+        source: "/guides/deployment/:page(patching-production|production-troubleshooting)",
+        destination: "/orm/v7/prisma-migrate/workflows/patching-and-hotfixing",
+        permanent: true,
+      },
+      {
+        source: "/guides/deployment/deploying-to-:host(azure-functions|netlify|vercel)",
+        destination: "/orm/v7/prisma-client/deployment/serverless/deploy-to-:host",
+        permanent: true,
+      },
+      {
+        source: "/guides/deployment/deploying-to-heroku",
+        destination: "/orm/v7/prisma-client/deployment/traditional/deploy-to-heroku",
+        permanent: true,
+      },
+      {
+        source: "/guides/prisma-guides/prisma-client-transactions-guide",
+        destination: "/orm/fundamentals/transactions",
+        permanent: true,
+      },
+      {
+        source: "/guides/prisma-guides/query-optimization-performance",
+        destination: "/orm/v7/prisma-client/queries/advanced/query-optimization-performance",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/:area(application-lifecycle|prisma-guides)/add-prisma-migrate-to-a-project",
+        destination: "/orm/v7/prisma-migrate/getting-started",
+        permanent: true,
+      },
+      {
+        source: "/guides/:area(application-lifecycle|prisma-guides)/seed-database",
+        destination: "/orm/v7/prisma-migrate/workflows/seeding",
+        permanent: true,
+      },
+      {
+        source: "/guides/:area(application-lifecycle|database)/developing-with-prisma-migrate",
+        destination: "/orm/migrations/how-migrations-work",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/application-lifecycle/developing-with-prisma-migrate/advanced-migrate-scenarios",
+        destination: "/orm/migrations/editing-a-migration",
+        permanent: true,
+      },
+      {
+        source: "/guides/application-lifecycle/developing-with-prisma-migrate/team-development",
+        destination: "/orm/v6/prisma-migrate/workflows/team-development",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/application-lifecycle/developing-with-prisma-migrate/troubleshooting-development",
+        destination: "/orm/v7/prisma-migrate/workflows/troubleshooting",
+        permanent: true,
+      },
+      {
+        source: "/guides/application-lifecycle/prototyping-schema-db-push",
+        destination: "/orm/v7/prisma-migrate/workflows/prototyping-your-schema",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/database/developing-with-prisma-migrate/include-unsupported-database-features",
+        destination: "/orm/v7/prisma-migrate/workflows/unsupported-database-features",
+        permanent: true,
+      },
+      {
+        source: "/guides/database/developing-with-prisma-migrate/enable-native-database-functions",
+        destination: "/orm/v7/prisma-migrate/workflows/native-database-functions",
+        permanent: true,
+      },
+      {
+        source: "/guides/database/using-prisma-with-:db(planetscale|cockroachdb)",
+        destination: "/orm/v6/overview/databases/:db",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/:area(database-workflows|general-guides/database-workflows|database/advanced-database-tasks)/cascading-deletes/:db(mysql|postgresql|sqlite)?",
+        destination: "/orm/v7/prisma-schema/data-model/relations/referential-actions",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/:area(database-workflows|general-guides/database-workflows|database/advanced-database-tasks|other/advanced-database-tasks)/data-validation/:db(postgresql)?",
+        destination: "/orm/v7/more/troubleshooting/check-constraints",
+        permanent: true,
+      },
+      {
+        source: "/guides/database-workflows/foreign-keys/:db(mysql|postgresql|sqlite)?",
+        destination: "/orm/data-modeling/relational-databases",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/:area(database-workflows|general-guides/database-workflows)/unique-constraints-and-indexes/:db(mysql|postgresql|sqlite)?",
+        destination: "/orm/v7/prisma-schema/data-model/indexes",
+        permanent: true,
+      },
+      {
+        source: "/guides/database-workflows/sql-views-:db(mysql|postgres)",
+        destination: "/orm/v7/prisma-schema/data-model/views",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(guides/database/troubleshooting-orm|guides/other/troubleshooting-orm|support)/help-articles/:page(working-with-many-to-many-relations|implicit-to-explicit-conversion)",
+        destination: "/orm/v7/more/troubleshooting/many-to-many-relations",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(guides/database/troubleshooting-orm|guides/other/troubleshooting-orm|support)/help-articles/comparing-columns-through-raw-queries",
+        destination: "/orm/v7/more/troubleshooting/raw-sql-comparisons",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(guides/database/troubleshooting-orm|guides/other/troubleshooting-orm|support)/help-articles/finding-entities-based-on-relation",
+        destination: "/orm/fundamentals/relations-and-joins",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/:area(database|other)/troubleshooting-orm/help-articles/autocompletion-in-graphql-resolvers-with-js",
+        destination: "/orm/v7/more/troubleshooting/graphql-autocompletion",
+        permanent: true,
+      },
+      {
+        source: "/guides/:area(database|other)/troubleshooting-orm/help-articles/pkg-issue",
+        destination: "/orm/v7/more/troubleshooting/bundler-issues",
+        permanent: true,
+      },
+      {
+        source: "/guides/database/troubleshooting-orm/help-articles/nextjs-prisma-client-monorepo",
+        destination: "/orm/v7/more/troubleshooting/nextjs",
+        permanent: true,
+      },
+      {
+        source: "/guides/migrate-to-prisma/migrate-from-mongoose",
+        destination: "/guides/switch-to-prisma-orm/from-mongoose",
+        permanent: true,
+      },
+      {
+        source: "/guides/migrate-to-prisma/:page(migrate-from-sequelize)?",
+        destination: "/guides/switch-to-prisma-orm/from-sql-orms",
+        permanent: true,
+      },
+      {
+        source: "/guides/upgrade-guides/upgrade-from-prisma-1/:path*",
+        destination: "/guides/upgrade-prisma-orm/v1",
+        permanent: true,
+      },
+      {
+        source: "/guides/upgrade-guides/upgrade-from-graphcool",
+        destination: "/guides/upgrade-prisma-orm/v1",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/upgrade-guides/upgrading-to-use-preview-features/:page(enabling-named-constraints)?",
+        destination: "/guides/upgrade-prisma-orm/v3",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/upgrade-guides/upgrading-versions/upgrading-to-prisma-3/referential-actions",
+        destination: "/guides/upgrade-prisma-orm/v3",
+        permanent: true,
+      },
+      {
+        source:
+          "/guides/upgrade-guides/upgrading-versions/upgrading-to-prisma-5/:page(jsonprotocol-changes|rejectonnotfound-changes)?",
+        destination: "/guides/upgrade-prisma-orm/v5",
+        permanent: true,
+      },
+      {
+        source: "/guides/upgrade-guides/:page(upgrading-to-latest|upgrading-versions)",
+        destination: "/guides/upgrade-prisma-orm",
+        permanent: true,
+      },
+      {
+        source: "/guides/:page(prisma-guides|general-guides|other)",
+        destination: "/guides",
+        permanent: true,
+      },
+      {
+        source: "/concepts/more/comparisons/prisma-and-:orm(drizzle|mongoose|sequelize)",
+        destination: "/orm/v7/more/comparisons/prisma-and-:orm",
+        permanent: true,
+      },
+      {
+        source:
+          "/:area(concepts/overview/why-prisma|understand-prisma)/api-comparisons/prisma-and-:orm(mongoose|sequelize|typeorm)",
+        destination: "/orm/v7/more/comparisons/prisma-and-:orm",
+        permanent: true,
+      },
+      {
+        source: "/:area(concepts/overview/why-prisma|understand-prisma)/api-comparisons",
+        destination: "/guides/switch-to-prisma-orm/from-sql-orms",
+        permanent: true,
+      },
+      {
+        source:
+          "/concepts/components/preview-features/sql-server/sql-server-start-from-scratch-node",
+        destination: "/v7/prisma-orm/quickstart/sql-server",
+        permanent: true,
+      },
+      {
+        source: "/reference/database-connectors",
+        destination: "/orm/supported-databases",
+        permanent: true,
+      },
+      {
+        source: "/reference/database-connectors/sqlite",
+        destination: "/orm/v7/core-concepts/supported-databases/sqlite",
+        permanent: true,
+      },
+      {
+        source: "/reference/more/editor-setup",
+        destination: "/orm/v7/more/dev-environment/editor-setup",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-cli",
+        destination: "/orm/v7/reference/prisma-cli-reference",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-studio",
+        destination: "/studio/getting-started",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/configuring-the-prisma-client-api",
+        destination: "/orm/v7/prisma-client/setup-and-configuration/custom-model-and-field-names",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/connection-management",
+        destination:
+          "/orm/v7/prisma-client/setup-and-configuration/databases-connections/connection-management",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/constructor",
+        destination: "/orm/v7/reference/prisma-client-reference",
+        permanent: true,
+      },
+      {
+        source:
+          "/reference/tools-and-interfaces/prisma-client/:page(database-polyfills|error-formatting)",
+        destination: "/orm/v7/prisma-client/setup-and-configuration/:page",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/debugging",
+        destination: "/orm/v7/prisma-client/debugging-and-troubleshooting/debugging",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/:page(field-selection|sorting)",
+        destination: "/orm/fundamentals/reading-data",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/logging",
+        destination: "/orm/v7/prisma-client/observability-and-logging/logging",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/middleware/logging-middleware",
+        destination: "/orm/middleware/authoring-custom-middleware",
+        permanent: true,
+      },
+      {
+        source:
+          "/reference/tools-and-interfaces/prisma-client/middleware/:page(session-data-middleware|soft-delete-middleware)",
+        destination: "/orm/middleware/how-middleware-works",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/module-bundlers",
+        destination: "/orm/v6/prisma-client/deployment/module-bundlers",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/null-and-undefined",
+        destination: "/orm/v7/prisma-client/special-fields-and-types/null-and-undefined",
+        permanent: true,
+      },
+      {
+        source: "/reference/tools-and-interfaces/prisma-client/working-with-json",
+        destination: "/orm/v7/prisma-client/special-fields-and-types/working-with-json-fields",
+        permanent: true,
+      },
+      {
+        source: "/understand-prisma",
+        destination: "/orm/v6/overview/introduction/what-is-prisma",
+        permanent: true,
+      },
+      {
+        source: "/understand-prisma/prisma-in-your-stack",
+        destination: "/orm/v6/overview/prisma-in-your-stack/is-prisma-an-orm",
+        permanent: true,
+      },
+      {
+        source: "/understand-prisma/under-the-hood",
+        destination: "/orm/v6/more/internals/engines",
+        permanent: true,
+      },
+      // The docs' own contributor guide (2020 to 2024): now "Writing guides".
+      {
+        source: "/about/prisma-docs/:page(about-the-docs|template|style-guide|docs-components)",
+        destination: "/guides/making-guides",
+        permanent: true,
+      },
+      {
+        source: "/about/prisma-docs/:section(style-guide|docs-components)/:page+",
+        destination: "/guides/making-guides",
+        permanent: true,
+      },
+      {
+        source: "/more/:page(about-the-docs|style-guide|style-guide/mdx-examples)",
+        destination: "/guides/making-guides",
+        permanent: true,
+      },
+      // ── End of docs pages removed in earlier versions of the docs ─────────
       {
         source: "/orm/latest",
         destination: "/orm",
