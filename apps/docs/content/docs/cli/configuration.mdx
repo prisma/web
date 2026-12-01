@@ -29,8 +29,6 @@ export default definePrismaConfig({
 
 For MongoDB projects, import the section helper from `@prisma/orm-mongo/config` instead. Both packages export this helper as `defineConfig`, and the examples on this page rename it to `ormConfig` when they import it.
 
-This paragraph is only for a config written for a Prisma ORM 8 release candidate before `8.0.0-rc.12`. Such a config may import `defineConfig` from `@prisma/cli-engine`. That import no longer exists, so the config fails to load. Replace it with `definePrismaConfig` from `prisma/config`, and rename the call to match: it is the same function under its new name. Leave the `defineConfig` import from `@prisma/orm-postgres/config` or `@prisma/orm-mongo/config` as it is. That one is the helper for the `orm` section, and its name has not changed.
-
 [`orm init`](/cli/orm-init) writes this file for you. Without `--config`, the CLI looks for `prisma.config.ts` in the directory you run the command from and in the directories above it, as [How the CLI finds the config](#how-the-cli-finds-the-config) explains. Pass `--config` to use a config file in another place, such as a subdirectory:
 
 ```npm
@@ -189,8 +187,6 @@ Each index keeps the name Prisma ORM 6 gave it: the name its `map:` sets (or `na
 
 The indexes are kept as Prisma ORM 6 wrote them, and none are merged. Two indexes of one model with the same fields and the same sort, such as `@unique` and `@@unique` on one field, are refused with `PSL.PRISMA6_MONGO_INDEX_ALREADY_EXISTS`, as Prisma ORM 6 refuses them. Remove one of them, and when only one is unique, keep that one. A unique and a plain index on the same field that Prisma ORM 6 accepts, such as `@unique` beside `@@index([email(sort: Asc)])`, are both kept. Two indexes of one model with one name are refused with `PSL.PRISMA6_MONGO_INDEX_NAME_DUPLICATE`, and an empty `map:` or one longer than 127 bytes with `PSL.PRISMA6_MONGO_INDEX_NAME_INVALID`.
 
-After you upgrade from a release before `8.0.0-rc.23`, a contract emitted from a schema with indexes gets a new storage hash. Run `npx prisma contract emit`, then `npx prisma db verify` and `npx prisma db sign` against each database. The database does not change; `db sign` only updates the storage hash it records.
-
 `contract emit` fails on any part of the schema that Prisma ORM 8 cannot represent exactly, with an error code that starts with `PSL.PRISMA6_MONGO_`. The [error reference](/orm/reference/error-reference) lists each code and what to change.
 
 ## Write your own contract source
@@ -277,8 +273,6 @@ export default definePrismaConfig({
 | `newline` | The line ending to write: `"LF"`, which macOS and Linux use, or `"CRLF"`, which Windows uses. Without it, the command writes the line ending of the operating system it runs on. |
 
 Set `newline` when anyone works on the project from Windows; `"LF"` is the usual choice. Without it, on Windows `contract format` writes `CRLF` but the [Prisma editor extension](/orm/contract-authoring/editor-support) writes `LF`. Each one rewrites every line the other wrote, so Git shows the whole file as changed. The editor extension reads `formatter` from `prisma.config.ts` too, so once `newline` is set, the command and the editor write the same line endings on every machine.
-
-`@prisma/orm-postgres` and `@prisma/orm-mongo` read `formatter` since `8.0.0-rc.24`. An earlier release ignores the setting without an error, and `contract format` still indents with two spaces. `npm ls @prisma/orm-postgres`, or the same command with `@prisma/orm-mongo`, prints the release you have.
 
 If `indent` or `newline` has a value the table does not allow, every command that reads the config fails with the error code `CLI.CONFIG_SECTION_INVALID`, which says the `orm` section is invalid. A second message under it, with the code `CLI.CONFIG_FIELD_INVALID`, names the field, as in `formatter.indent must be at least 1 (was 0)`. With `--json`, the first code is in `envelope.error.code` and the second is an entry in `envelope.diagnostics`.
 
