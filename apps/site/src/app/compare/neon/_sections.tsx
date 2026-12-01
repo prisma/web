@@ -166,9 +166,9 @@ function buildNeonPage(minutes: number) {
         <strong>Short answer for a Next.js app with Prisma ORM: Prisma Postgres.</strong> Users
         never wait on a database wake-up, idle time costs nothing extra because billing is per
         operation, it is in the Vercel Marketplace, the Free plan has 2 GB of storage (Neon Free: 1
-        GB per project), and a spend limit caps usage charges. Neon is the better pick when previews
-        need a copy of production data, when you need instant restore today, or when you want
-        Neon&apos;s Functions, Auth and Object Storage next to the database.
+        GB per project), and paid plans have a hard spend limit you set in the Console. Neon is the
+        better pick when previews need a copy of production data, when you need instant restore
+        today, or when you want Neon&apos;s Functions, Auth and Object Storage next to the database.
       </p>
     </div>,
     <div key="body" className={BODY}>
