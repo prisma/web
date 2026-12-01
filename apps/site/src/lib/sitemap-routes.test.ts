@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
-import { collectPageRoutes, isNoindexPageSource } from "./sitemap-routes";
+import { collectPageRoutes, isNoindexPageSource, readNoindexFlag } from "./sitemap-routes";
 
 const APP_DIRECTORY = path.join(process.cwd(), "src", "app");
 
@@ -41,4 +41,10 @@ test("noindex pages in the app tree are flagged, indexable ones are not", async 
   for (const pathname of ["/", "/pricing", "/brand", "/demo", "/legal/baa", "/newsletter"]) {
     assert.equal(byPath.get(pathname)?.noindex, false, `${pathname} should be indexable`);
   }
+});
+
+test("readNoindexFlag counts a page it cannot read as indexable and logs it", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  assert.equal(await readNoindexFlag(path.join(APP_DIRECTORY, "no-such-route", "page.tsx")), false);
+  assert.equal(logged.mock.callCount(), 1);
 });

@@ -61,6 +61,19 @@ export function isNoindexPageSource(source: string): boolean {
   return NOINDEX_ROBOTS_PATTERN.test(source);
 }
 
+/**
+ * Whether the page at `filePath` is noindex. A page that cannot be read is
+ * logged and counted as indexable, so it never fails the sitemap build.
+ */
+export async function readNoindexFlag(filePath: string): Promise<boolean> {
+  try {
+    return isNoindexPageSource(await readFile(filePath, "utf8"));
+  } catch (error) {
+    console.error(`Failed to read page source for sitemap: ${filePath}`, error);
+    return false;
+  }
+}
+
 /** Recursively collect public page routes from the App Router tree. */
 export async function collectPageRoutes(
   directory: string,
@@ -103,7 +116,7 @@ export async function collectPageRoutes(
         {
           pathname: routeSegments.length === 0 ? "/" : `/${routeSegments.join("/")}`,
           filePath: entryPath,
-          noindex: isNoindexPageSource(await readFile(entryPath, "utf8")),
+          noindex: await readNoindexFlag(entryPath),
         },
       ];
     }),

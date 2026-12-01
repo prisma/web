@@ -5,6 +5,7 @@ import { isLandingPath } from "@/lib/landing-routes";
 import { extensions } from "@prisma-docs/ui/data/extensions";
 import { loadTemplates } from "@/app/apps/_lib/manifest";
 import { getAnswerEntries } from "./answer-page-content";
+import { getDataguideSitemapPaths } from "./sitemap-dataguide";
 import { getGitFileDates, getRouteLastModified } from "./sitemap-lastmod";
 import { collectPageRoutes } from "./sitemap-routes";
 
@@ -15,15 +16,7 @@ type SitemapEntry = {
   priority?: number;
 };
 
-const HOST_SITEMAPS = [
-  "/sitemap-site.xml",
-  "/docs/sitemap.xml",
-  "/blog/sitemap.xml",
-  // The Data Guide's own index (/dataguide/sitemap/sitemap-index.xml) lists
-  // this one file. A sitemap index may not list another index, so the child
-  // sitemap goes here; one file holds up to 50,000 URLs.
-  "/dataguide/sitemap/sitemap-0.xml",
-];
+const HOST_SITEMAPS = ["/sitemap-site.xml", "/docs/sitemap.xml", "/blog/sitemap.xml"];
 const SRC_DIRECTORY = path.join(process.cwd(), "src");
 const APP_DIRECTORY = path.join(SRC_DIRECTORY, "app");
 
@@ -38,8 +31,11 @@ function escapeXml(value: string): string {
 }
 
 /** Build absolute URLs for the top-level sitemap index. */
-export function getHostSitemapUrls(baseUrl = getBaseUrl()): string[] {
-  return HOST_SITEMAPS.map((pathname) => new URL(pathname, baseUrl).toString());
+export async function getHostSitemapUrls(baseUrl = getBaseUrl()): Promise<string[]> {
+  // A sitemap index may not list another index, so the Data Guide's child
+  // sitemaps go here, read from its own index (see `@/lib/sitemap-dataguide`).
+  const pathnames = [...HOST_SITEMAPS, ...(await getDataguideSitemapPaths())];
+  return pathnames.map((pathname) => new URL(pathname, baseUrl).toString());
 }
 
 /** Assign default sitemap metadata for a public pathname. */
