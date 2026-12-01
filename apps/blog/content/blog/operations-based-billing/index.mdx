@@ -31,7 +31,7 @@ We count operations at the proxy in front of the database, so the rule is the sa
 
 The reason we chose this approach is because it’s so simple. A simple insert and a complex read with multiple JOINs may take different durations to complete, but each is one statement, so each is one operation. That’s another thing you don’t have to reason about, nor the data transfer bandwidth they use.
 
-One thing to keep in mind: a single ORM query can send more than one SQL statement, and each statement counts. Let’s look at an example. The following Prisma Client query sends 10 SQL statements, including `BEGIN` and `COMMIT`, so it’s billed as 10 operations.
+One thing to keep in mind: a single ORM query can send more than one SQL statement, and each statement counts. Let’s look at an example. The following Prisma Client query, written for Prisma ORM 6 (the current version when this post was first published), sends 10 SQL statements, including `BEGIN` and `COMMIT`, so it’s billed as 10 operations. The trace below assumes neither post exists yet, so `connectOrCreate` creates both. When a post already exists, it is linked instead of created, and the statement count changes with it.
 
 
 
