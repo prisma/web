@@ -104,7 +104,7 @@ export const postgresContent: ProductPageContent = {
       {
         name: "Branching: a database per Git branch",
         description:
-          "With deploy on push, every branch except the default gets a preview with its own new database, migrated if declared with postgres() and deleted with the branch unless pinned. Production data is not copied.",
+          "With deploy on push, every branch except the default gets a preview with a new database for each one the Composer module declares, migrated if declared with postgres() and deleted with the branch unless pinned. Production data is not copied.",
         illustration: "isolatedBranches",
       },
       {
