@@ -21,7 +21,7 @@ You install Prisma ORM 8 next to Prisma ORM 6 in the same app. Prisma ORM 8 read
 
 :::info
 
-Install the `latest` version of `@prisma/orm-mongo`, which is what step 1.2 does. This guide was written as of `8.0.0-rc.25`, and MongoDB support in Prisma ORM 8 still changes between release candidates, so a newer version may behave differently from what this guide shows. To see which version you have, run `npm ls @prisma/orm-mongo`.
+Install the `latest` version of `@prisma/orm-mongo`, which is what step 1.2 does. This guide was written as of `8.0.0-rc.26`, and MongoDB support in Prisma ORM 8 still changes between release candidates, so a newer version may behave differently from what this guide shows. To see which version you have, run `npm ls @prisma/orm-mongo`.
 
 :::
 
@@ -166,11 +166,11 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install @prisma/orm-mongo dotenv mongodb
+npm install @prisma/orm-mongo @prisma/orm-framework @prisma/orm-family-mongo @prisma/orm-target-mongo @prisma/orm-toolchain dotenv mongodb
 npm install --save-dev prisma@latest
 ```
 
-`@prisma/orm-mongo` is the MongoDB runtime your code imports, and `mongodb` is the driver it uses. With Yarn, or npm with `legacy-peer-deps`, also install `temporal-polyfill`, which `@prisma/orm-mongo` needs. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
+`@prisma/orm-mongo` is the MongoDB runtime your code imports, and `mongodb` is the driver it uses. `@prisma/orm-mongo` names the platform packages `@prisma/orm-framework`, `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo` and `@prisma/orm-toolchain` as peer dependencies, so your app lists them too, at the same version as `@prisma/orm-mongo`. With Yarn, or npm with `legacy-peer-deps`, also install `temporal-polyfill`, which `@prisma/orm-mongo` needs. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
 
 ```npm
 npm run prisma6 -- db push
@@ -237,7 +237,7 @@ npx prisma db sign
 │  contract:  src/prisma/contract.json
 │  database:  mongodb://localhost:27017/my-app-db?directConnection=true
 
-✔ app: signed 1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834 (no marker before)
+✔ app: signed 1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834 (no contract signature before)
 
 ✔ Database signed
 ✔ Advanced ref "db" → 1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834
@@ -636,13 +636,13 @@ npx prisma db verify
 App space
 ├─ Add validator on posts
 ├─ Add validator on users
-└─ marker 5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
+└─ signed with contract 5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
 
 ✔ Advanced ref "db" → 5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
 → Check every space against the database: prisma migration status
 ```
 
-`db migrate` skips the baseline, because the database already holds it, and applies the validators. `db verify` then prints `Database marker and schema match contract`.
+`db migrate` skips the baseline, because the database already holds it, and applies the validators. `db verify` then prints `The database's contract signature and schema match the contract`.
 
 Before it adds each validator, `db migrate` checks every document already in the collection. If one does not fit, for example a long in a field you typed `Int`, or a field the contract does not declare, it stops with `MIGRATION.PRECHECK_FAILED` before it changes that collection. The message names one such document by its `_id`, says why it does not fit, and prints the `mongosh` query that finds all of them. If you fix the documents, run `db migrate` again. If you change the contract instead, the migration `migration plan` already wrote still holds the old validator, so delete the migration folders it wrote under `migrations/app/`, run `contract emit` and `migration plan` again, and then `db migrate`. Either way, validators it already added stay, and it skips them.
 

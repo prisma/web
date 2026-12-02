@@ -108,16 +108,19 @@ model Post {
 
 ## Point the config at the schema
 
-The config's `contract` path names the file Prisma ORM reads. If the path ends in `.prisma`, Prisma ORM reads it as PSL, and if it ends in `.ts`, as TypeScript. The `db` key holds the connection URL:
+The config's `contract` path names the file Prisma ORM reads. If the path ends in `.prisma`, Prisma ORM reads it as PSL, and if it ends in `.ts`, as TypeScript. On PostgreSQL, the contract entry also lists the [capabilities the contract requires](/orm/contract-authoring/capabilities). The `db` key holds the connection URL:
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -125,7 +128,7 @@ export default definePrismaConfig({
 });
 ```
 
-`npx prisma orm init` writes a config like this, `DATABASE_URL` included, except that it imports `definePrismaConfig` from `@prisma/cli-engine`. Both imports work, so keep the one your project has. The import chooses the database: `@prisma/orm-postgres/config` makes it a PostgreSQL project, and `@prisma/orm-mongo/config` a MongoDB one. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7#schema) lists the other keys.
+`npx prisma orm init` writes a config like this, `DATABASE_URL` included. The import chooses the database: `@prisma/orm-postgres/config` makes it a PostgreSQL project, and `@prisma/orm-mongo/config` a MongoDB one. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7#schema) lists the other keys.
 
 ### Split the contract across several files
 

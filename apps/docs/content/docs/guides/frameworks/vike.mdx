@@ -68,13 +68,12 @@ installed
 ├─ @prisma/orm-postgres
 ├─ dotenv
 ├─ pg
-├─ prisma@latest (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+└─ prisma@latest (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
 
-The command installs the runtime and writes three files you work with in this guide:
+The command installs the runtime, with the platform packages `@prisma/orm-postgres` names as peer dependencies, and writes three files you work with in this guide:
 
 - `src/prisma/contract.prisma`: the contract, which is where you declare your models
 - `src/prisma/db.ts`: the Prisma ORM client, created once and imported wherever you query
@@ -127,7 +126,7 @@ npx prisma db init
 
 App space
 ├─ Create table "Todo"
-└─ marker cd4525243c064488efe7404892f3dca2b0d95d32e4a9d71f39f151422f86604c
+└─ signed with contract cd4525243c064488efe7404892f3dca2b0d95d32e4a9d71f39f151422f86604c
 ```
 
 If `db init` stops with a connection error, the new database is still starting, so wait a few seconds and run it again.
@@ -265,15 +264,18 @@ Add a `composer` section to the config that `orm init` wrote. The `region` appli
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -464,7 +466,7 @@ npx prisma db migrate
 
 App space
 ├─ Add column "done" to "Todo"
-└─ marker ebb14be41316dbaa7b98dd70161199a72a33c7291592b8b3eb0d0b190815d421
+└─ signed with contract ebb14be41316dbaa7b98dd70161199a72a33c7291592b8b3eb0d0b190815d421
 ```
 
 Then build and deploy again. The deploy applies the new migration to the production database before it starts the new version of the app:

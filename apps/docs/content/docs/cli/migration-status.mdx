@@ -6,7 +6,7 @@ metaTitle: migration status | Prisma ORM CLI
 metaDescription: Learn how to inspect the Prisma ORM migration path and pending migrations.
 ---
 
-The database stores a marker, a row that says which version of your contract it currently matches. `migration status` compares that marker with a target version and lists the migrations in between. The target is the contract you last ran `contract emit` on, unless `--to` names another.
+The database stores a contract signature, a row that says which version of your contract it currently matches. `migration status` compares that contract signature with a target version and lists the migrations in between. The target is the contract you last ran `contract emit` on, unless `--to` names another.
 
 Use it before and after [`db migrate`](/cli/db-migrate), and when debugging why an environment is not at the expected contract state.
 
@@ -23,7 +23,7 @@ npx prisma migration status --db "$DATABASE_URL"
 | `--db <url>` | Connects to the database. |
 | `--space <id>` | Narrows output to a single [contract space](#contract-spaces), named by its directory under `migrations/`. |
 | `--to <contract>` | Sets the target contract state. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
-| `--from <contract>` | Sets the origin contract state, and accepts the same forms as `--to`. With `--from`, the command computes the path offline and does not need a database. It needs one when `--from` or `--to` is `@db`, because it then reads the marker from the database. |
+| `--from <contract>` | Sets the origin contract state, and accepts the same forms as `--to`. With `--from`, the command computes the path offline and does not need a database. It needs one when `--from` or `--to` is `@db`, because it then reads the contract signature from the database. |
 | `--legend` | Prints a key to the symbols in the rows (`○`, the arrows, `✓`, `⧗`, `∅`) and to the labels. |
 | `--ascii` | Uses ASCII glyphs (pipe-friendly). |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
@@ -35,7 +35,7 @@ Prisma ORM keeps one migration history for your own models, called the `app` spa
 
 ### Contract references [#contract-references]
 
-A ref name is a name you gave a contract state with [`migration ref set`](/cli/migration-ref), such as `prod`. `<dir>^` is a migration directory name followed by `^`, and it names the contract state before that migration, while the directory name alone names the state after it. `@contract` names the contract in `contract.json`, which `contract emit` writes. `@db` names the contract state that the database's marker records. `@empty` names the empty database, before any migration. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists the forms for every command.
+A ref name is a name you gave a contract state with [`migration ref set`](/cli/migration-ref), such as `prod`. `<dir>^` is a migration directory name followed by `^`, and it names the contract state before that migration, while the directory name alone names the state after it. `@contract` names the contract in `contract.json`, which `contract emit` writes. `@db` names the contract state that the database's contract signature records. `@empty` names the empty database, before any migration. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists the forms for every command.
 
 ## Examples
 
@@ -65,15 +65,17 @@ When you do not pass `--db`, the command connects to `db.connection` in `prisma.
 ⚠ 1 pending — run `prisma db migrate --to a4c3fa7fc3b2`
 ```
 
-Read the drawing from the bottom up, because the earliest state is the bottom row. `∅` is the empty database, before any migration. `@contract` marks the contract in `contract.json`. `@db` marks the contract state that the database's marker records. `(db)` is the `db` [ref](/cli/migration-ref), the file `migrations/app/refs/db.json`, which records the contract state your development database is at. [`db init`](/cli/db-init) writes that file, and so does `db migrate`. In this output `@db` and `(db)` are on the same row, because the marker and the `db` ref name the same state. [Check before, preview, then apply](/orm/migrations/applying-a-migration#check-before-preview-then-apply) explains each row and each label in more detail.
+Read the drawing from the bottom up, because the earliest state is the bottom row. `∅` is the empty database, before any migration. `@contract` marks the contract in `contract.json`. `@db` marks the contract state that the database's contract signature records. `(db)` is the `db` [ref](/cli/migration-ref), the file `migrations/app/refs/db.json`, which records the contract state your development database is at. [`db init`](/cli/db-init) writes that file, and so does `db migrate`. In this output `@db` and `(db)` are on the same row, because the contract signature and the `db` ref name the same state. [Check before, preview, then apply](/orm/migrations/applying-a-migration#check-before-preview-then-apply) explains each row and each label in more detail.
 
 The last line suggests the command to run next. It names the pending state by the first 12 characters of its hash, `a4c3fa7fc3b2`, which is the same hash the drawing shortens to 7 characters, `a4c3fa7`.
 
-With `--db`, status reads the marker from the database and compares it with the target. With `--from`, it starts from the state you name instead. It then needs no database, unless `--from` or `--to` is `@db`.
+With `--db`, status reads the contract signature from the database and compares it with the target. With `--from`, it starts from the state you name instead. It then needs no database, unless `--from` or `--to` is `@db`.
 
 ### Warnings
 
-When the command warns with `MIGRATION.MARKER_NOT_IN_HISTORY`, the marker in the database records a contract state that is not in your migration history. This is one kind of drift, and the next `db migrate` on that database fails with `MIGRATION.MARKER_MISMATCH`. To fix it, see [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it).
+When the command warns with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the contract signature in the database records a contract state that is not in your migration history. This is one kind of drift, and the next `db migrate` on that database fails with the same code as an error. The warning's `meta.spaceId` names the contract space. To fix it, see [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it).
+
+On PostgreSQL, `migration status` reads the database's policies from `prisma.config`. When the role it runs as cannot read that table, it warns with `CONTRACT.DATABASE_POLICIES_READ_FAILED` and still gives its report. When the tables Prisma keeps for itself are not up to date with the installed release of Prisma, it stops with `CONTRACT.PRISMA_SPACE_BEHIND`, because it only reads the database; run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first.
 
 ### Data lines
 
@@ -89,7 +91,7 @@ With `--json`, the command prints one `"kind": "result"` line. Inside its `envel
 
 - `result.summary` is the sentence the human output ends with, such as `Up to date` or a count of pending migrations.
 - `result.spaces[].migrations[]` lists each migration on disk with a `status`: `pending` (on the way to the target, not yet applied), `applied` (on the way to the target, already applied), or `null` (not on the way to the target).
-- `diagnostics[]`, beside `result` rather than inside it, lists each problem found. Each entry has a `code`, for example `MIGRATION.MARKER_NOT_IN_HISTORY`, a `summary`, and a `severity`, which this command always sets to `warn`.
+- `diagnostics[]`, beside `result` rather than inside it, lists each problem found. Each entry has a `code`, for example `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, a `summary`, and a `severity`, which this command always sets to `warn`.
 
 The exit code is 0 even when `diagnostics` is not empty. A non-zero exit code means the command itself failed, for example with `MIGRATION.REF_NOT_FOUND` when `--to` names a ref that does not exist.
 

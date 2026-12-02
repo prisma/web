@@ -51,12 +51,12 @@ In this step you add Prisma ORM to the project, define the data model, create th
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-This writes `prisma.config.ts`, `src/prisma/contract.prisma`, `src/prisma/db.ts`, `.env.example`, `tsconfig.json`, and `prisma-8.md`, installs `@prisma/orm-postgres`, `dotenv` and `pg` plus the `prisma`, `@types/node`, and `@prisma/cli-engine` dev dependencies, and emits `src/prisma/contract.json` and `src/prisma/contract.d.ts`. `@prisma/cli-engine` provides `definePrismaConfig`, which the generated `prisma.config.ts` imports.
+This writes `prisma.config.ts`, `src/prisma/contract.prisma`, `src/prisma/db.ts`, `.env.example`, `tsconfig.json`, and `prisma-8.md`, installs `@prisma/orm-postgres`, the platform packages it names as peer dependencies, `dotenv` and `pg` plus the `prisma` and `@types/node` dev dependencies, and emits `src/prisma/contract.json` and `src/prisma/contract.d.ts`. The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`.
 
 From now on, every `prisma` command you run on your machine ends with this line:
 
 ```text no-copy
-Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.25, synced none). Run: prisma skills sync
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.26, synced none). Run: prisma skills sync
 ```
 
 Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this project yet. Run `npx prisma@latest init` once to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and the CLI does not print it in GitHub Actions. [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
@@ -180,7 +180,7 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 2e4f9dab69b51f86d48e823fa1727d7cf174bdf8bd37c3f48c92d968d2922fb7
+└─ signed with contract 2e4f9dab69b51f86d48e823fa1727d7cf174bdf8bd37c3f48c92d968d2922fb7
 
 ✔ Advanced ref "db" → 2e4f9dab69b51f86d48e823fa1727d7cf174bdf8bd37c3f48c92d968d2922fb7
 → Check every space against the database: prisma migration status
@@ -368,7 +368,7 @@ DATABASE_URL="$PREVIEW_URL" npm run seed
 
 ```text no-copy
 ✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 Seeded alice@prisma.io with 2 posts
 Seeded bob@prisma.io with 1 posts
 ```
@@ -692,9 +692,9 @@ You can test the setup in two ways.
 
 ## 8. Migrate a shared database from a workflow [#migrate-a-shared-database]
 
-The preview job creates a new database per pull request. A database other people share, such as staging, is migrated by a job that runs on every push to `main`, and that job is one command: `db migrate`. It is safe to run unattended. Before any operation runs, it reads the database's marker and refuses with `MIGRATION.MARKER_MISMATCH` if that marker names a state that no migration in your files starts or ends at, which is what a `db update` run against the database, a migration from a branch that never merged, or a migration that was planned again after a rebase leaves behind. Each operation then checks that the database is in the state it expects before it runs, and a successful run writes the new marker.
+The preview job creates a new database per pull request. A database other people share, such as staging, is migrated by a job that runs on every push to `main`, and that job is one command: `db migrate`. It is safe to run unattended. Before any operation runs, it reads the database's contract signature and refuses with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` if that signature names a state that no migration in your files starts or ends at, which is what a `db update` run against the database, a migration from a branch that never merged, or a migration that was planned again after a rebase leaves behind. Each operation then checks that the database is in the state it expects before it runs, and a successful run writes the new contract signature.
 
-Three terms come up in this section, so here is what they mean. `contract emit` prints a `storageHash`, and that hash identifies one version of your contract. Prisma ORM calls that version a contract state. The database records which state it matches in a marker, a row Prisma ORM keeps in the database. A ref is a name you give a state, like a Git tag. The job applies migrations only up to the state a ref called `staging` points at, so a migration merged after that point waits until you point the ref at it. [Name important states with refs](/orm/migrations/the-migration-graph#name-important-states-with-refs) has the details.
+Three terms come up in this section, so here is what they mean. `contract emit` prints a `storageHash`, and that hash identifies one version of your contract. Prisma ORM calls that version a contract state. The database records which state it matches in its contract signature, a row Prisma ORM keeps in the database. A ref is a name you give a state, like a Git tag. The job applies migrations only up to the state a ref called `staging` points at, so a migration merged after that point waits until you point the ref at it. [Name important states with refs](/orm/migrations/the-migration-graph#name-important-states-with-refs) has the details.
 
 Create the `staging` ref in the pull request that adds the migration. `migration ref set` takes the migration directory's bare name, `20260910T1549_init` from the path `migration plan` printed in step 2.4. It points the ref at the state after that migration and writes `migrations/app/refs/staging.json`. Commit that file with the migration:
 
@@ -728,7 +728,7 @@ jobs:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
 ```
 
-When the job fails with `MIGRATION.MARKER_MISMATCH`, [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do. To see what the job would apply before you push, run `npx prisma migration status --to staging --db "$STAGING_DATABASE_URL"` from your machine; it changes nothing.
+When the job fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do. To see what the job would apply before you push, run `npx prisma migration status --to staging --db "$STAGING_DATABASE_URL"` from your machine; it changes nothing.
 
 The workflow has no `db verify` step. `db verify` compares the database with the contract you last emitted, so if you point the `staging` ref at an earlier state on purpose, `db verify` would fail even though nothing is wrong.
 

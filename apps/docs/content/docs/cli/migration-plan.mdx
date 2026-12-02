@@ -17,9 +17,8 @@ With neither, what happens depends on the migrations already on disk:
 
 Keep the `db` ref current and you never see the refusal. When you work against your development database with the connection from `prisma.config.ts`, the commands that change it keep the ref current for you. The exceptions are listed per command:
 
-- [`db init`](/cli/db-init) and [`db update`](/cli/db-update) update it unless you pass `--db`. With `--db`, add `--advance-ref db`.
+- [`db init`](/cli/db-init), [`db update`](/cli/db-update) and [`db migrate`](/cli/db-migrate) update it unless you pass `--db` or they run in CI. Add `--advance-ref db` to update it there too.
 - [`db sign`](/cli/db-sign) updates it every time it signs, with or without `--db`, unless you pass `--no-advance-ref`.
-- [`db migrate`](/cli/db-migrate) updates it unless you pass `--db` or it runs in CI. Add `--advance-ref db` to update it there too.
 
 ### The automatic baseline
 
@@ -29,7 +28,7 @@ Say `migrations/app/` has no migrations yet, the `db` ref is set, and `migration
 
 The baseline only creates things, because it is planned from an empty database, so it never removes data. The second migration can remove data, and `migration plan` asks about it before it writes either one, as [Renames and data loss](#renames-and-data-loss) describes.
 
-If a migration already starts from the contract the `db` ref points at, `migration plan` writes a second migration that starts from the same contract, so the [migration history](/orm/migrations/the-migration-graph) splits into two branches. This happens, for example, after `db migrate --db <url>` or `db migrate` in CI, which apply migrations but leave the `db` ref where it was. `migration plan` still writes the migration and prints a warning. A database that has already run the existing migration then has no migration leading to your new contract, so `db migrate` on that database fails with `MIGRATION.PATH_UNREACHABLE`. To build on what that database has applied instead, delete the directory this run wrote and plan again with `--from` set to the state the database is at. `npx prisma migration status` prints that state's hash next to the `@db` label.
+If a migration already starts from the contract the `db` ref points at, `migration plan` writes a second migration that starts from the same contract, so the [migration history](/orm/migrations/the-migration-graph) splits into two branches. This happens, for example, after `db migrate --db <url>`, or `db migrate`, `db init` or `db update` in CI, which change the database but leave the `db` ref where it was. `migration plan` still writes the migration and prints a warning. A database that has already run the existing migration then has no migration leading to your new contract, so `db migrate` on that database fails with `MIGRATION.PATH_UNREACHABLE`. To build on what that database has applied instead, delete the directory this run wrote and plan again with `--from` set to the state the database is at. `npx prisma migration status` prints that state's hash next to the `@db` label.
 
 The command is offline, so it does not need a database connection.
 
@@ -75,7 +74,7 @@ Dropping an index, a unique or foreign-key constraint, a check, a default or a n
 
 ### A changed stored name [#a-changed-stored-name]
 
-On PostgreSQL and SQLite, a model, field or enum member keeps its identity as long as it keeps its name in the contract, even when the name it is stored under changes. So when you change only a model's `@@map`, a field's `@map`, or the value an enum member stores, the migration keeps the data and asks nothing:
+On PostgreSQL, SQLite and MongoDB, a model, field or enum member keeps its identity as long as it keeps its name in the contract, even when the name it is stored under changes. So when you change only a model's `@@map`, a field's `@map`, or the value an enum member stores, the migration keeps the data and asks nothing:
 
 ```prisma title="contract.prisma"
 model User {
@@ -85,7 +84,7 @@ model User {
 }
 ```
 
-The migration renames the table `users` to `accounts` and the column `email` to `email_address`, together with the constraints and indexes named after them. For an enum member that keeps its name but stores a new value, the migration replaces the old value in the rows. A table or column is renamed only when its [control policy](/orm/contract-authoring/psl-syntax#control-policy) is `managed` in both contracts.
+The migration renames the table `users` to `accounts` and the column `email` to `email_address`, together with the constraints and indexes named after them. For an enum member that keeps its name but stores a new value, the migration replaces the old value in the rows. A table or column is renamed only when its [control policy](/orm/contract-authoring/psl-syntax#control-policy) is `managed` in both contracts. On MongoDB, the migration renames the collection or the field in every document, and replaces an enum member's stored value in the documents that hold it.
 
 Because nothing is asked, a `--delete` for such a change fails with `CLI.CONSENT_UNUSED`. If you want an empty table under the new name instead, make two changes, each planned and applied before the next: remove the model and answer `--delete`, then add it back with its new `@@map`.
 

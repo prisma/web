@@ -172,7 +172,7 @@ Call `.as(alias)` on a `SELECT` chain before `build()` to use that query as a su
 
 These methods build and refine a `SELECT`. They chain, and you resolve the query with [`build()`](#build) followed by `db.query(...)`. Chain the methods in any order, with two exceptions: a join must come before any call that names the joined table's columns, and the columns you pass to `distinctOn()` must be the first sort keys in `orderBy()`. `SelectQuery` in the tables below is the type they return.
 
-The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it.
+The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it. A column name that more than one table in scope has, such as `id`, is not a top-level field: write it with its table, as `f.user.id`. The string forms, such as `select('id')`, throw an error whose `code` is `ORM.COLUMN_AMBIGUOUS` for such a name.
 
 The `where()`, `select()`, `orderBy()`, `update()`, and other callback forms receive two arguments. The first is `f`, which has one property per column in scope. After a join, every column is on `f` under its table name, such as `f.user.email` or `f.post.id`. A column name that only one table has is also on `f` directly. The second is `fns`, an object of [expression helpers](#expressions-and-functions) such as `fns.eq()` and `fns.raw`. For an enum column you pass the value stored in the database, which is the string after `=`, so `High = "high"` is matched by `fns.eq(f.priority, 'high')`. A member with no `=`, such as `admin` in `user_type`, is matched by its own name, `fns.eq(f.kind, 'admin')`.
 
@@ -523,7 +523,7 @@ Lock the rows a `SELECT` reads, so another transaction cannot change them, or lo
 - PostgreSQL only. SQLite has no row locks, so the methods do not exist on a SQLite builder. MySQL does not support row locks yet.
 - A lock cannot be combined with `distinct()`, `distinctOn()`, `groupBy()`, `having()`, or an aggregate in `select()`, such as `fns.count(...)`, and a locked query cannot be used as a subquery. TypeScript accepts some of these combinations, but the query throws an error whose `code` is `ORM.LOCK_INCOMPATIBLE` before anything is sent to the database.
 - A lock lasts until the transaction ends, so run the query inside `db.transaction(...)`. Outside a transaction the lock ends as soon as the statement does.
-- The methods exist only when the contract records that your database supports them. See [supported database features](/orm/contract-authoring/capabilities).
+- The methods exist only when the contract requires the capability each one needs. See [required capabilities](/orm/contract-authoring/capabilities).
 
 #### Options
 

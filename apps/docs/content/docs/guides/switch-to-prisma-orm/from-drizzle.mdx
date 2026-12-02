@@ -153,12 +153,11 @@ Run `orm init` in the root of the Drizzle project. It preselects PostgreSQL and 
 npx prisma@latest orm init --target postgres
 ```
 
-Choose `PSL` as the authoring style and keep the default schema path, `src/prisma/contract.prisma`. The command installs the runtime and CLI packages, writes the Prisma ORM files, and emits a starter contract:
+Choose `PSL` as the authoring style and keep the default schema path, `src/prisma/contract.prisma`. The command installs the runtime and CLI packages, with the platform packages `@prisma/orm-postgres` names as peer dependencies, writes the Prisma ORM files, and emits a starter contract:
 
 ```text no-copy
 ✔ npm add @prisma/orm-postgres dotenv pg
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.10.4
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -182,12 +181,15 @@ Three files matter for the migration. `prisma.config.ts` tells the CLI where the
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -423,7 +425,7 @@ npx prisma db sign
 │  contract:  src/prisma/contract.json
 │  database:  postgres://****:****@localhost:5432/drizzle_app
 
-✔ app: signed 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833 (no marker before)
+✔ app: signed 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833 (no contract signature before)
 
 ✔ Database signed
 ✔ Advanced ref "db" → 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
@@ -436,7 +438,7 @@ npx prisma db verify
 ```
 
 ```text no-copy
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 
 storageHash:  619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
 profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
@@ -791,7 +793,7 @@ await db.orm.public.Post.where({ id: postId }).update({
 
 :::warning
 
-If you edit the contract after signing, `db verify` fails with `CONTRACT.MARKER_MISMATCH` (`Contract storageHash does not match database marker`). When the database still matches the new contract, as with a type change from `DateTime(precision: 6)` to `DateTime(as: string, precision: 6)`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
+If you edit the contract after signing, `db verify` fails with `CONTRACT.SIGNATURE_MISMATCH` (`The database is signed with a different contract`). When the database still matches the new contract, as with a type change from `DateTime(precision: 6)` to `DateTime(as: string, precision: 6)`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
 
 :::
 

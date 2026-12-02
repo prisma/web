@@ -39,15 +39,15 @@ npm pkg set type=module
 Install the runtime library, the command-line tool, and the tooling to run a TypeScript file:
 
 ```npm
-npm install @prisma/orm-postgres pg dotenv
+npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg dotenv
 npm install --save-dev prisma tsx typescript @types/pg
 ```
 
-`@prisma/orm-postgres` is the library your code imports, and `prisma` is the command-line tool. `pg` is the PostgreSQL driver, a peer dependency of `@prisma/orm-postgres`, and `@types/pg` gives TypeScript its types. `dotenv` loads `.env`, `tsx` runs `index.ts` without a build step, and `typescript` 5.9 or newer is a peer dependency of `@prisma/orm-postgres`.
+`@prisma/orm-postgres` is the library your code imports, and `prisma` is the command-line tool. `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the platform packages `@prisma/orm-postgres` names as peer dependencies. Your code never imports them, but your app lists them at the same version as `@prisma/orm-postgres`, so every package manager installs one copy of each. `pg` is the PostgreSQL driver, a peer dependency of `@prisma/orm-postgres`, and `@types/pg` gives TypeScript its types. `dotenv` loads `.env`, `tsx` runs `index.ts` without a build step, and `typescript` 5.9 or newer is a peer dependency of `@prisma/orm-postgres`.
 
 `temporal-polyfill` is a peer dependency of `@prisma/orm-postgres` too. It adds `Temporal`, the newer JavaScript date and time API, to runtimes such as Node.js 24 that do not have it built in. npm installs it for you, but with Yarn you add it yourself.
 
-The two Prisma packages have different version numbers, for example `prisma` 8.0.0-rc.36 and `@prisma/orm-postgres` 8.0.0-rc.25. That is normal, and any two `latest` versions work together.
+The two Prisma packages have different version numbers, for example `prisma` 8.0.0-rc.36 and `@prisma/orm-postgres` 8.0.0-rc.26. That is normal, and any two `latest` versions work together.
 
 ## 2. Create the config file and `.env`
 
@@ -56,11 +56,14 @@ The command-line tool reads `prisma.config.ts` from the project root to find you
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -71,7 +74,7 @@ export default definePrismaConfig({
 });
 ```
 
-`contract` is the path to the model file you write in the next step, and `db.connection` is the connection string the database commands use. The `skills` block turns off the notice that every command otherwise prints about installing agent skill files; remove it if you want those files. Every setting is documented on [Configuration](/cli/configuration).
+`contract` holds the path to the model file you write in the next step and the [capabilities](/orm/contract-authoring/capabilities) the contract requires: those of PostgreSQL 18 and of the driver. Use `postgres15`, `postgres16` or `postgres17` in place of `postgres18` if your database runs an older version. `db.connection` is the connection string the database commands use. The `skills` block turns off the notice that every command otherwise prints about installing agent skill files; remove it if you want those files. Every setting is documented on [Configuration](/cli/configuration).
 
 Put the connection string in `.env`, which the first line of the config file loads:
 
@@ -130,13 +133,13 @@ npx prisma db init
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
+└─ signed with contract a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
 ✔ Advanced ref "db" → a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
 ```
 
 `1 contract space` and `App space` in the output both refer to the migration history for your own models, which is in `migrations/app/` and is called the `app` [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page).
 
-The `marker` line in the output is the record that signing stores in the database, and the long hexadecimal string is the hash that identifies the version of the contract the database now matches.
+The `signed with contract` line in the output is the contract signature, the record that signing stores in the database, and the long hexadecimal string is the hash that identifies the version of the contract the database now matches.
 
 `db init` also writes two things into your project. The first is `migrations/app/refs/db.json`, called the `db` ref, which the `Advanced ref "db"` line reports. It records which contract version your development database is at, and `migration plan` in step 6 starts from there. The second is a copy of the contract as it is now, under `migrations/snapshots/`, which the migrations you plan in step 6 use. Commit both.
 
@@ -263,7 +266,7 @@ npx prisma db migrate
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 App space
 ├─ Add column "phone" to "User"
-└─ marker ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
+└─ signed with contract ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
 ✔ Advanced ref "db" → ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
 ```
 

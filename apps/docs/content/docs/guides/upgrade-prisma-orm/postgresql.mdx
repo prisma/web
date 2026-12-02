@@ -60,14 +60,14 @@ Remove the Prisma ORM 6 or 7 CLI and install the Prisma 8 CLI and its PostgreSQL
 ```npm
 npm uninstall prisma
 npm install --save-dev --save-exact prisma@8.0.0-rc.36
-npm install --save-exact @prisma/orm-postgres@8.0.0-rc.25
+npm install --save-exact @prisma/orm-postgres@8.0.0-rc.26 @prisma/orm-framework@8.0.0-rc.26 @prisma/orm-family-sql@8.0.0-rc.26 @prisma/orm-target-postgres@8.0.0-rc.26 @prisma/orm-toolchain@8.0.0-rc.26
 npm install pg dotenv
 npm install --save-dev @types/pg
 ```
 
 `prisma` is the Prisma 8 CLI, and `@prisma/orm-postgres` is the PostgreSQL runtime your code imports. The two packages have separate version numbers. `@prisma/orm-postgres` does not include the PostgreSQL driver, so install `pg` 8.22 or newer yourself, and `@types/pg` 8.20 or newer for TypeScript. `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.
 
-This guide is written for these versions. Installing them exactly also keeps the app ready for [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app): the Console's setup keeps the versions your `package.json` declares, and it requires `@prisma/orm-postgres` `8.0.0-rc.25` exactly.
+`@prisma/orm-postgres` names four platform packages as peer dependencies, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, so your app lists them at the same version. This guide is written for these versions. To deploy on Prisma Compute afterwards, check the versions that [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app#prerequisites) requires first.
 
 Leave `@prisma/client`, a driver adapter such as `@prisma/adapter-pg`, and the generated client in place for now. Step 6 removes them.
 
@@ -113,11 +113,13 @@ Create `prisma.config.ts` in the project root. In a Prisma ORM 7 app, replace th
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig, prisma7Schema } from "@prisma/orm-postgres/config";
+import { defineConfig, postgres18, postgresDriver, prisma7Schema } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: defineConfig({
-    contract: prisma7Schema("prisma/schema.prisma"),
+    contract: prisma7Schema("prisma/schema.prisma", {
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    }),
     output: "src/prisma",
     db: {
       connection: process.env["DATABASE_URL"],
@@ -160,7 +162,7 @@ Your database already has every table the contract describes. Record that in the
 npx prisma db sign
 ```
 
-[`db sign`](/cli/db-sign) checks that the tables match the contract, then writes a marker in the database that names the contract it matches. It does not change your tables. It also writes a snapshot of the contract under `migrations/snapshots/` and a ref named `db` in `migrations/app/refs/db.json`, which step 3 plans from.
+[`db sign`](/cli/db-sign) checks that the tables match the contract, then writes a contract signature in the database, in the table `prisma.signatures`, that names the contract it matches. It does not change your tables. It also writes a snapshot of the contract under `migrations/snapshots/` and a ref named `db` in `migrations/app/refs/db.json`, which step 3 plans from.
 
 **Expected result:** the command prints `Database signed` and `Advanced ref "db"`. If you keep using other existing databases, such as a staging database, run `db sign` once against each of them with `DATABASE_URL` pointing at it. A new, empty database does not need it, because `db migrate` in step 3 creates its tables.
 
@@ -174,7 +176,7 @@ From here on, Prisma 8 plans and applies schema changes, and you stop running `p
 npx prisma migration plan --name init
 ```
 
-**Expected result:** `Planned baseline (12 operation(s)) + 0 operation(s)`, with your own number of operations, and a folder `migrations/app/<timestamp>_baseline`. On a signed database, the first `migration plan` always names that folder `baseline` and ignores `--name`. The baseline creates every table, index and foreign key in the contract, so a new, empty database ends up with your schema. Your existing database skips it, because its marker already names that contract:
+**Expected result:** `Planned baseline (12 operation(s)) + 0 operation(s)`, with your own number of operations, and a folder `migrations/app/<timestamp>_baseline`. On a signed database, the first `migration plan` always names that folder `baseline` and ignores `--name`. The baseline creates every table, index and foreign key in the contract, so a new, empty database ends up with your schema. Your existing database skips it, because its contract signature already names that contract:
 
 ```npm
 npx prisma db migrate

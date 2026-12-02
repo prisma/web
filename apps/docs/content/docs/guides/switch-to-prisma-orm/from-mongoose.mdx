@@ -125,12 +125,11 @@ Run `orm init` in the project root. It adds Prisma ORM to the existing app; it d
 npx prisma@latest orm init --target mongodb
 ```
 
-Choose `PSL` when asked for the contract authoring style and keep the default schema path. The command installs the packages, writes the Prisma ORM files, and emits a starter contract:
+Choose `PSL` when asked for the contract authoring style and keep the default schema path. The command installs the packages, with the platform packages `@prisma/orm-mongo` names as peer dependencies, writes the Prisma ORM files, and emits a starter contract:
 
 ```text no-copy
 ✔ npm add @prisma/orm-mongo dotenv mongodb
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.10.4
 ✔ Emit the contract
 │  target:     mongodb
 │  authoring:  psl
@@ -149,8 +148,7 @@ installed
 ├─ @prisma/orm-mongo
 ├─ dotenv
 ├─ mongodb
-├─ prisma@latest (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+└─ prisma@latest (dev)
 ✔ Done. Open prisma-8.md to get started.
 ```
 
@@ -172,7 +170,7 @@ If a later CLI command reports that the skills are out of date, run `npx prisma 
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
+import { definePrismaConfig } from 'prisma/config';
 import { defineConfig as ormConfig } from '@prisma/orm-mongo/config';
 
 export default definePrismaConfig({
@@ -558,7 +556,7 @@ npx prisma db verify
 ```
 
 ```text no-copy
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 ```
 
 From here on, schema changes go through the contract: edit `contract.prisma`, run `contract emit`, then `db update` for a direct development update or [`migration plan`](/cli/migration-plan) followed by `db migrate` for a checked-in migration.

@@ -10,13 +10,15 @@ Prisma ORM 8 ships one library per database, and installing the one that matches
 
 | Database | Level at release 8.0 | Library | Install |
 | --- | --- | --- | --- |
-| PostgreSQL, including Prisma Postgres | Generally Available | `@prisma/orm-postgres` | `npm install @prisma/orm-postgres pg` |
-| MongoDB | Early Access | `@prisma/orm-mongo` | `npm install @prisma/orm-mongo` |
-| MySQL | Early Access | `@prisma/orm-mysql` | `npm install @prisma/orm-mysql` |
-| MariaDB | Early Access | `@prisma/orm-mariadb` | `npm install @prisma/orm-mariadb` |
-| SQLite | Early Access | `@prisma/orm-sqlite` | `npm install @prisma/orm-sqlite` |
+| PostgreSQL, including Prisma Postgres | Generally Available | `@prisma/orm-postgres` | `npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg` |
+| MongoDB | Early Access | `@prisma/orm-mongo` | `npm install @prisma/orm-mongo @prisma/orm-framework @prisma/orm-family-mongo @prisma/orm-target-mongo @prisma/orm-toolchain` |
+| MySQL | Early Access | `@prisma/orm-mysql` | `npm install @prisma/orm-mysql @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-mysql @prisma/orm-toolchain` |
+| MariaDB | Early Access | `@prisma/orm-mariadb` | `npm install @prisma/orm-mariadb @prisma/orm-mysql @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-mariadb @prisma/orm-target-mysql @prisma/orm-toolchain` |
+| SQLite | Early Access | `@prisma/orm-sqlite` | `npm install @prisma/orm-sqlite @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-sqlite @prisma/orm-toolchain` |
 | Microsoft SQL Server | Coming soon | | |
 | CockroachDB | Coming soon | | |
+
+Your app imports only the database library. The other `@prisma/orm-*` packages in each command are the platform packages the library names as peer dependencies: your app lists them at the same version as the library, so every package manager installs one copy of each. [`prisma orm init`](/cli/orm-init) adds them for you.
 
 `@prisma/orm-postgres` takes the `pg` driver as a peer dependency, so your app declares `pg` itself, and `@types/pg` as a dev dependency for TypeScript.
 
@@ -36,7 +38,7 @@ Prisma ORM 8 ships one library per database, and installing the one that matches
 
 **MySQL.** MySQL is at Early Access from release 8.0, and is published as `@prisma/orm-mysql` so you can try it. It works with MySQL 8.4.
 
-On a MySQL 8.4 server with its default settings, a URL such as `mysql://root:password@localhost:3306/app` fails with a message that MySQL sign-in needs the server's public key. This happens when the account signs in with `caching_sha2_password`, MySQL 8.4's default, and the connection does not use TLS. The `npx prisma` commands report it as `DRIVER.CONNECTION_FAILED`, and your app's first query as [`CONTRACT.MARKER_READ_FAILED`](/orm/reference/error-reference#CONTRACT.MARKER_READ_FAILED). A URL without a fix can work for a while, because the server remembers an earlier successful sign-in, and then fail after the server restarts. To fix it, do one of the following:
+On a MySQL 8.4 server with its default settings, a URL such as `mysql://root:password@localhost:3306/app` fails with a message that MySQL sign-in needs the server's public key. This happens when the account signs in with `caching_sha2_password`, MySQL 8.4's default, and the connection does not use TLS. The `npx prisma` commands report it as `DRIVER.CONNECTION_FAILED`, and your app's first query fails with the driver's connection error. A URL without a fix can work for a while, because the server remembers an earlier successful sign-in, and then fail after the server restarts. To fix it, do one of the following:
 
 - Connect over TLS, by adding `?sslmode=verify-full&sslrootcert=./ca.pem` to the URL, where `ca.pem` is the certificate that signed the server's certificate. The server's certificate must name the host in your URL. The certificate MySQL 8.4 generates for itself does not, so give the server a certificate of your own first.
 - For a server on your own machine or network, add `allowPublicKeyRetrieval=true`, as in `mysql://root:password@localhost:3306/app?allowPublicKeyRetrieval=true`. The key is then fetched without TLS, so a machine between your app and the server could read the password.
@@ -95,7 +97,7 @@ Raw SQL, and the stored procedures and triggers it runs, must leave the connecti
 - Do not change `character_set_results` from utf8mb4, or the text you read back is garbled, with no error.
 - Keep `NO_AUTO_VALUE_ON_ZERO` in `sql_mode`, or an ORM `create` that writes 0 to an auto-increment key fails with `ORM.MUTATION_ROW_MISSING`.
 
-Put a space after an interpolated value (`${...}`) in a raw SQL template when a quote, `#`, `/*` or `--` follows it. The [driver's environment requirements](https://github.com/prisma/orm/blob/v8.0.0-rc.25/packages/3-targets/mysql/1-mysql/3-driver/README.md#environment-requirements) give the details.
+Put a space after an interpolated value (`${...}`) in a raw SQL template when a quote, `#`, `/*` or `--` follows it. The [driver's environment requirements](https://github.com/prisma/orm/blob/v8.0.0-rc.26/packages/3-targets/mysql/1-mysql/3-driver/README.md#environment-requirements) give the details.
 
 `DateTime`, `Date`, `Time` and `Duration` work as on PostgreSQL, and the `storage:` argument chooses the column, such as `DateTime(storage: timestamp)`; [Models and fields](/orm/contract-authoring/psl-syntax#models-and-fields) lists the arguments. A `DateTime` field refuses to write a value outside its column's range, with `RUNTIME.ENCODE_FAILED`. It drops the digits of a second that its column does not hold, so a column without fractions of a second stores a value without its milliseconds. A `datetime` column holds the years 1000 to 9999, and a `timestamp` column holds 1970-01-01T00:00:01Z to 2038-01-19T03:14:07.999999Z. A duration is stored as written, so a filter on `PT60M` does not match a row written as `PT1H`. A field written with `as: temporal`, which your code reads as a `Temporal` value, needs a global `Temporal` in your app, as on SQLite. `@prisma/orm-mysql` declares `temporal-polyfill` as a peer dependency, so with Yarn, or with pnpm when its `autoInstallPeers` setting is `false`, add it to your dependencies yourself.
 

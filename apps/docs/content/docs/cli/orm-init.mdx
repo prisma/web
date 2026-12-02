@@ -35,7 +35,7 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 | `--write-env` | Writes `.env` from `.env.example` (gitignored). |
 | `--probe-db` | Connects to `DATABASE_URL` once and checks the server version. |
 | `--strict-probe` | Treats a failed database probe as fatal. |
-| `--skip-install` | Skips dependency installation and contract emission. The command writes the project from the target package, such as `@prisma/orm-postgres`, so install that package first; without it, the command stops with `CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED` and changes nothing. |
+| `--skip-install` | Skips dependency installation and contract emission. The command writes the project from the target package, such as `@prisma/orm-postgres`, so install that package and the platform packages it names as peer dependencies first; without the package, the command stops with `CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED`, and without a required peer, with `CLI.INIT_REQUIRED_PEERS_NOT_INSTALLED`, and changes nothing. |
 | `--keep-previous-facade` | Keeps the previous target package in `package.json` when switching targets. |
 
 ## What it creates
@@ -52,11 +52,11 @@ The exact files depend on the target and authoring style, but a Postgres PSL set
 - `.gitattributes`, which marks the emitted contract files and the contract snapshots under `migrations/` as generated, so GitHub collapses them in pull request diffs
 - `prisma-8.md`, a short quick reference for writing your first typed query
 
-The install step adds the target package and `dotenv` to `dependencies`. It adds `prisma@latest`, `@types/node`, and the matching `@prisma/cli-engine` to `devDependencies`.
+The install step adds the target package and `dotenv` to `dependencies`, together with the platform packages the target package names as peer dependencies, at the same version: `@prisma/orm-framework`, the family (`@prisma/orm-family-sql` or `@prisma/orm-family-mongo`), the target (such as `@prisma/orm-target-postgres`) and `@prisma/orm-toolchain`, and its other required peers, such as `temporal-polyfill`. It adds `prisma@latest` and `@types/node` to `devDependencies`.
 
 `orm init` can also change the `module` settings in `tsconfig.json` and add `"type": "module"` to `package.json`. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
 
-The generated `prisma.config.ts` imports `definePrismaConfig` from `@prisma/cli-engine`, while projects created by `create-prisma` (and the examples in [Configuration](/cli/configuration)) import it from `prisma/config`. Both work; keep the import your project already has when you copy a config example.
+The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`. On PostgreSQL, its contract entry lists the capabilities the contract requires, `[...postgres18, ...postgresDriver]`, imported from `@prisma/orm-postgres/config`. See [Required capabilities](/orm/contract-authoring/capabilities).
 
 ## In a CommonJS project
 
@@ -119,7 +119,7 @@ npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
 
 A plain `orm init` offers the same setup when it finds a Prisma ORM 7 config, or a `prisma/schema.prisma` with a `datasource` block. The database target comes from the schema's `datasource` provider, and a `--target` that disagrees with it fails with `CLI.INIT_PRISMA7_TARGET_MISMATCH`.
 
-First, `orm init` installs `@prisma/orm-postgres`, `dotenv` and `pg`, adding them to `package.json` if they are not there yet, and then checks that Prisma ORM 8 can read the schema. Apart from that install, it changes nothing until the check passes. A schema it cannot read, for example one with a `view` block, stops the command with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`, which lists each problem with its line and the Prisma ORM 7 edit that removes it, and gives the command that removes the packages it just added.
+First, `orm init` installs `@prisma/orm-postgres`, the platform packages it names as peer dependencies, `dotenv` and `pg`, adding them to `package.json` if they are not there yet, and then checks that Prisma ORM 8 can read the schema. Apart from that install, it changes nothing until the check passes. A schema it cannot read, for example one with a `view` block, stops the command with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`, which lists each problem with its line and the Prisma ORM 7 edit that removes it, and gives the command that removes the packages it just added.
 
 When the check passes, `orm init` asks you to confirm by typing the name of the directory you run it in. In a script, where nobody can type, pass that name with `--confirm`, and add `--no-interactive` so that every other question takes its default answer. [Run `orm init` in a script or CI](#run-in-a-script) explains how `--confirm`, `--no-interactive` and `--yes` differ. For a project in a directory named `my-app`:
 
@@ -132,11 +132,11 @@ After you confirm, `orm init`:
 - renames the Prisma ORM 7 config to `prisma7.config.ts` and points its import at `@prisma/prisma7/config`
 - changes every `package.json` script that runs `prisma` to run `prisma7`
 - installs the latest Prisma ORM 7 release as `@prisma/prisma7`, next to `prisma@latest`
-- writes `prisma.config.ts` with `contract: prisma7Schema("<schema path>")`, plus `src/prisma/db.ts` and `prisma-8.md`
+- writes `prisma.config.ts` with `contract: prisma7Schema("<schema path>", { requiredCapabilities: [...postgres18, ...postgresDriver] })`, plus `src/prisma/db.ts` and `prisma-8.md`
 
 It does not write a starter contract, and it changes nothing in `prisma/` or in the database. Prisma ORM 7 keeps owning the schema and its migrations. From now on, `prisma` runs Prisma ORM 8 and `prisma7` runs Prisma ORM 7, so a Prisma ORM 7 command such as `migrate dev` becomes `npx prisma7 migrate dev`. Your application keeps using the Prisma ORM 7 client until you move its routes, one at a time, to the Prisma ORM 8 client in `src/prisma/db.ts`. If the project still uses a Prisma ORM version before 7, so that your `package.json` lists `@prisma/client` below version 7, `orm init` upgrades `@prisma/client` to version 7, because the Prisma ORM 7 CLI it installs needs a client of the same major version. Run `npx prisma7 generate` afterwards to generate the upgraded client.
 
-To finish, set `DATABASE_URL` and run `npx prisma db sign` once. [`db sign`](/cli/db-sign) checks that the database matches the contract and then writes the marker, a row that records which contract the database matches. The row goes in the table `prisma_contract.marker`, which the first `db sign` creates in a PostgreSQL schema of its own named `prisma_contract`, so your own tables do not change. After each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, run `npx prisma contract emit` and then `npx prisma db sign` again. [Configuration](/cli/configuration#use-a-prisma-orm-7-schema) explains `prisma7Schema`, and [the upgrade guide](/guides/upgrade-prisma-orm) covers the rest of the move.
+To finish, set `DATABASE_URL` and run `npx prisma db sign` once. [`db sign`](/cli/db-sign) checks that the database matches the contract and then writes the contract signature, a row that records which contract the database matches. The row goes in the table `prisma.signatures`, which the first `db sign` creates in a PostgreSQL schema of its own named `prisma`, so your own tables do not change. Your contract therefore cannot declare a namespace named `prisma`. After each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, run `npx prisma contract emit` and then `npx prisma db sign` again. [Configuration](/cli/configuration#use-a-prisma-orm-7-schema) explains `prisma7Schema`, and [the upgrade guide](/guides/upgrade-prisma-orm) covers the rest of the move.
 
 ## On a Prisma ORM 6 MongoDB project
 
@@ -199,7 +199,7 @@ npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma --no-inter
 
 ## Exit codes
 
-The exit code says how far `orm init` got. It installs the target package, with `dotenv` and, on PostgreSQL, `pg`, before it writes any file, and its other dependencies after the files are written. Then it emits the contract: it runs `prisma contract emit`, which writes `contract.json` and `contract.d.ts` from your contract source (see [`contract emit`](/cli/contract-emit)).
+The exit code says how far `orm init` got. It installs the target package and the platform packages it names as peer dependencies, with `dotenv` and, on PostgreSQL, `pg`, before it writes any file, and its other dependencies after the files are written. Then it emits the contract: it runs `prisma contract emit`, which writes `contract.json` and `contract.d.ts` from your contract source (see [`contract emit`](/cli/contract-emit)).
 
 | Code | What happened | What to do |
 | --- | --- | --- |
