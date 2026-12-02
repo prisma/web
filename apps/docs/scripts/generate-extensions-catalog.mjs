@@ -97,7 +97,7 @@ function renderTable(options) {
     // Release candidate is the baseline for Prisma 8 today, so only flag the
     // entries whose surface is still moving.
     const status = MATURITY_AT_8_0[entry.package]
-      ? ` ([${MATURITY_AT_8_0[entry.package]}](/orm/versioning-and-support#maturity-levels) from release 8.0)`
+      ? ` ([${MATURITY_AT_8_0[entry.package]}](/versioning-and-support#maturity-levels) from release 8.0)`
       : entry.status === "experimental"
         ? ` (${STATUS_LABELS[entry.status].toLowerCase()})`
         : "";

@@ -59,9 +59,12 @@ Remove the Prisma ORM 6 or 7 CLI and install the Prisma 8 CLI and its PostgreSQL
 
 ```npm
 npm uninstall prisma
-npm install --save-dev prisma
-npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @prisma/orm-target-postgres @prisma/orm-toolchain pg @types/pg temporal-polyfill dotenv
+npm install --save-dev --save-exact prisma@8.0.0-rc.36
+npm install --save-exact @prisma/orm-postgres@8.0.0-rc.26 @prisma/orm-framework@8.0.0-rc.26 @prisma/orm-family-sql@8.0.0-rc.26 @prisma/orm-target-postgres@8.0.0-rc.26 @prisma/orm-toolchain@8.0.0-rc.26
+npm install pg @types/pg temporal-polyfill dotenv
 ```
+
+This guide is written for these versions. Every `@prisma/orm-*` package is at the same version, because `@prisma/orm-postgres` names its platform packages at its own exact version.
 
 What each package is for:
 
@@ -238,7 +241,7 @@ Replace the file that creates `PrismaClient`. The Prisma 8 client reads `DATABAS
 import "dotenv/config";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./prisma/contract.d";
+import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json";
 
 export const db = postgres({

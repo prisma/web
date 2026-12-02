@@ -350,7 +350,11 @@ function FooterItem({ item, index }: { item: Item; index: 0 | 1 }) {
   );
 }
 
-export type BreadcrumbProps = BreadcrumbOptions & ComponentProps<"div">;
+export type BreadcrumbProps = BreadcrumbOptions &
+  ComponentProps<"div"> & {
+    /** A last crumb after the path, e.g. the page's database switcher. */
+    trailing?: ReactNode;
+  };
 
 function breadcrumbLabel(name: ReactNode) {
   const label = formatBreadcrumbName(name);
@@ -361,6 +365,7 @@ export function PageBreadcrumb({
   includeRoot,
   includeSeparator,
   includePage,
+  trailing,
   ...props
 }: BreadcrumbProps) {
   const path = useTreePath();
@@ -378,7 +383,11 @@ export function PageBreadcrumb({
   return (
     <div
       {...props}
-      className={cn("flex items-center gap-1.5 text-sm text-fd-muted-foreground", props.className)}
+      className={cn(
+        // Wraps on narrow screens rather than running off the edge.
+        "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-fd-muted-foreground",
+        props.className,
+      )}
     >
       {items.map((item, i) => {
         // The path above the title (Supabase-style): quiet links with
@@ -404,6 +413,7 @@ export function PageBreadcrumb({
           </Fragment>
         );
       })}
+      {trailing}
     </div>
   );
 }

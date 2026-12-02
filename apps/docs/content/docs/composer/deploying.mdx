@@ -200,6 +200,8 @@ If you deployed under a different name with `--name`, pass the same `name` here 
 
 Destroying any environment other than production removes its resources, then deletes its branch along with the environment's deploy state. Destroying production removes the resources and, if the project is empty afterwards, deletes the project too, so empty projects do not pile up in your workspace. A project still holding another environment's resources stays in place. Tearing down an environment that was never deployed fails with "nothing deployed". It does not provision one first.
 
+If the project has [Delete Protection](/console/delete-protection) on, deletes of protected resources are refused. Turn it off in the project's settings in Console before you destroy a protected environment.
+
 ## CI
 
 On GitHub, connect the repository and add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead of scripting the deploy yourself. The action derives the target from the branch: the default branch deploys production, and every other branch deploys an environment named after it. Connected repositories authenticate through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through the setup.

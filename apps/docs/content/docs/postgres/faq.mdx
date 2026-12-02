@@ -98,12 +98,19 @@ If you need to export your data or need more time before upgrading, you can acti
 
 ### What is an operation?
 
-An operation is counted each time you interact with your database. A read or a write, simple or complex, counts as one operation.
+An operation is one SQL statement sent to your database. A read or a write, simple or complex, counts as one operation per statement. Operations are counted at the proxy in front of the database, so the rule is the same for every client (Prisma ORM, Drizzle, `pg`, `psql`) and for both the pooled and the [direct connection](/postgres/database/connecting-to-your-database) URL.
 
-An operation can be:
+These count as operations:
 
-- a Prisma ORM query (when using Prisma ORM)
-- a SQL query (when using a [direct connection](/postgres/database/connecting-to-your-database))
+- every `SELECT`, `INSERT`, `UPDATE`, `DELETE`, or other statement, including a statement that fails
+- the transaction statements `BEGIN`, `COMMIT`, and `ROLLBACK`
+- calls such as `SELECT set_config(...)` that a client or library sends to set up a session
+
+Opening a connection is free, and so are the Parse, Bind, and Sync steps of the PostgreSQL protocol.
+
+Precisely, the proxy doesn't parse SQL: it counts one operation for each `Query` or `Execute` protocol message, and a statement is normally one of those. Several statements sent together in one `Query` message, such as `SELECT 1; SELECT 2`, count as one operation. A client that reads a statement's rows in batches, for example with a cursor, sends one `Execute` message per batch, so each batch counts as an operation.
+
+For example, a transaction that inserts a user and two posts sends five statements (`BEGIN`, three `INSERT` statements, and `COMMIT`), so it counts as five operations.
 
 ### Does query execution time affect pricing in Prisma Postgres?
 
@@ -113,12 +120,11 @@ Whether a query takes 10ms or 10sec to execute, its pricing impact remains the s
 
 ### How does pricing differ between using Prisma ORM and direct TCP connections?
 
-The fundamental principle of operations-based pricing remains the same for Prisma ORM and [direct connections](/postgres/database/connecting-to-your-database). However, depending on whether you use Prisma ORM or direct SQL to interact with your database, an operation is something different:
+It doesn't. Prisma Postgres counts SQL statements, not ORM calls, so the same rule applies whether you use Prisma ORM, another ORM, a driver such as `pg`, or `psql`, over the pooled or the [direct connection](/postgres/database/connecting-to-your-database) URL.
 
-- when using Prisma ORM: a query sent with Prisma Client (e.g. `prisma.user.findMany()`)
-- when using another tool: a SQL query sent via the direct connection (e.g. `SELECT * from "User"`)
+A single Prisma ORM query can send more than one SQL statement. A nested create or an upsert can produce several statements, and so can an include in Prisma ORM 7. Each statement counts as its own operation. For example, a nested create that inserts a user and two posts with three `INSERT` statements counts as three operations, and as five if it runs inside a transaction, because `BEGIN` and `COMMIT` count too.
 
-Note that a single Prisma ORM query may translate into multiple SQL queries which may make using Prisma ORM more economical than direct SQL.
+If you create the Prisma ORM client from your own node-postgres `pg.Pool`, the driver sends a `set_config(...)` statement after each transaction, so each transaction counts one more operation. Statements your own setup code sends, such as a `SET`, count too.
 
 ### Do read and write queries cost the same?
 
@@ -134,51 +140,36 @@ You can estimate your operation usage in Prisma ORM by integrating an applicatio
 
 ### What strategies can I use to optimize cost per operation?
 
-Prisma Postgres bills by operation, so the more you can perform using a single operation, the lower your bill. Some tips to reduce the number of operations:
+Prisma Postgres bills one operation per SQL statement, so the fewer statements your app sends, the lower your bill. Some tips to reduce the number of operations:
 
-- [**Batch your writes**](/orm/v7/prisma-client/queries/transactions#bulk-operations) with `createMany`, `updateMany`, or `deleteMany` instead of looping over single-row calls.
-
-  ```ts
-  // One operation, three users
-  await prisma.user.createMany({
-    data: [{ name: "Alice" }, { name: "Bob" }, { name: "Carol" }],
-  });
-  ```
-
-- **Use nested-relation helpers** such as [`connectOrCreate`](/orm/v7/reference/prisma-client-reference#connectorcreate) or [`set`](/orm/v7/reference/prisma-client-reference#set) to create or link related records in a single operation.
+- **Batch your writes** with [`createAll`](/orm/reference/orm-client#createall), `updateAll`, or `deleteAll` instead of looping over single-row calls. On PostgreSQL, `createAll` inserts every row with one statement.
 
   ```ts
-  // Post and (if needed) its author, all in one request
-  await prisma.post.create({
-    data: {
-      title: "Hello World",
-      author: {
-        connectOrCreate: {
-          where: { email: "alice@example.com" },
-          create: { name: "Alice", email: "alice@example.com" },
-        },
-      },
-    },
-  });
-  ```
-
-- **Prefer regular (array) [transactions](/orm/v7/prisma-client/queries/transactions#transaction-api) over [interactive transactions](/orm/v7/prisma-client/queries/transactions#interactive-transactions)** when the individual queries don't depend on each other.
-
-  ```ts
-  // Interactive transaction: counted as 2 operations
-  await prisma.$transaction(async (tx) => {
-    await tx.user.create({ data: { name: "Alice" } });
-    await tx.post.create({ data: { title: "Hello", authorId: 1 } });
-  });
-
-  // Array transaction: counted as 1 operation
-  await prisma.$transaction([
-    prisma.user.create({ data: { name: "Alice" } }),
-    prisma.post.create({ data: { title: "Hello", authorId: 1 } }),
+  // One INSERT statement for three users: one operation
+  await db.orm.public.User.createAll([
+    { email: "alice@prisma.io", name: "Alice" },
+    { email: "bob@prisma.io", name: "Bob" },
+    { email: "carol@prisma.io", name: "Carol" },
   ]);
   ```
 
-If a later query needs the result of an earlier one (for example, you need the user ID you just created), stick with an interactive transaction for correctness. Otherwise, batching and array transactions let you collapse multiple queries into a single billed operation, keeping both your operation count, and your cost down.
+  Inserting the same three users one at a time sends three statements, so it counts as three operations.
+
+- **Load related records with [`.include(...)`](/orm/fundamentals/relations-and-joins)** instead of a separate query per parent record. In Prisma ORM 8, `.include(...)` reads the relation in the same SQL statement as the parent.
+
+- **Use a [transaction](/orm/fundamentals/transactions) only when the writes must succeed or fail together.** `BEGIN` and `COMMIT` (or `ROLLBACK`) are statements too, and Prisma ORM 8 sends them as separate statements, so a transaction costs two operations more than the statements inside it.
+
+  ```ts
+  // Transaction with two creates: counted as 4 operations (BEGIN, create, create, COMMIT)
+  await db.transaction(async (tx) => {
+    const user = await tx.orm.public.User.create({ email: "alice@prisma.io", name: "Alice" });
+    await tx.orm.public.Post.create({ title: "Hello", published: false, authorId: user.id });
+  });
+  ```
+
+  A transaction with three inserts counts as five operations: `BEGIN`, three `INSERT` statements, and `COMMIT`.
+
+If the writes must succeed or fail together (for example, a user and their first post), keep the transaction for correctness: it is worth the two extra operations. Otherwise, batching lets you collapse multiple rows into a single statement, keeping both your operation count, and your cost down.
 
 ### Is there a sample workload to estimate my expected charges?
 
@@ -201,6 +192,8 @@ total_monthly_cost   = ops_cost + storage_cost + base_plan_fee
 
 You can use your own MAU count, activity level, and storage used to project costs on any plan using the equations above.
 
+In these equations an action is one SQL statement. If a user action in your app sends several statements, such as a transaction with `BEGIN` and `COMMIT`, count each statement.
+
 :::
 
 We will associate each workload with a paid plan and its corresponding pricing details, for example, the **Starter plan** for the small workload, the **Pro plan** for the medium workload, and the **Business plan** for the large workload. Then we will apply the equations to the example workloads to generate a rough estimate of a monthly bill. For example:
@@ -222,7 +215,7 @@ Here are the details for each pricing plan:
   - Included operations - 50,000,000
   - Storage - 100 GB free then \$1.00 per additional GB
 
-We also have a Free plan, but we are leaving it out in the following calculations because it's intended for evaluation only and is not meant for production workloads. You can also learn more about the pricing details for each plan on the [pricing page](https://www.prisma.io/pricing?utm_source=docs).
+The Free plan runs production apps within its limits: 200,000 operations a month and 2 GB of storage per workspace, shared by up to 50 databases, with no credit card. It has no backups; daily backups start on the Starter plan. It has no usage billing, so it is left out of the calculations below: the small workload (150,000 operations and 0.5 GB) also fits the Free plan at \$0 a month, without backups. You can also learn more about the pricing details for each plan on the [pricing page](https://www.prisma.io/pricing?utm_source=docs).
 
 :::
 

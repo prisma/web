@@ -5,21 +5,40 @@ export const BLOG_HOME_TITLE = "Prisma Blog | Articles & Updates | Prisma, ORMs,
 export const BLOG_HOME_DESCRIPTION =
   "Stay up to date with the latest from Prisma. Guides, announcements, and articles about Prisma, ORMs, databases, and the data access layer.";
 
+/** Suffix for every blog listing title except /blog itself. */
+export const BLOG_TITLE_SUFFIX = " | Prisma Blog";
+
 /**
- * Title for a paginated listing page.
+ * Title for a blog listing route (paginated archive, tag, author, series and
+ * the series index): `<label> | Prisma Blog`.
  *
- * `<label> — <BLOG_HOME_TITLE>` is the convention every other listing route in
- * this app already uses (author, series, series index), so the archive reads
- * consistently in a result list.
+ * /blog keeps BLOG_HOME_TITLE. The listings used to append that whole home
+ * title, which pushed most of them past 70 characters, so search results cut
+ * them off before the label ended.
  */
+export function blogListingTitle(label: string): string {
+  return `${label}${BLOG_TITLE_SUFFIX}`;
+}
+
+/**
+ * Title for a series page: `<searchTitle or title> | Prisma Blog`. The page
+ * heading keeps the series `title`; `searchTitle` only shortens the <title>
+ * and the og/twitter titles of series whose name would run past 70
+ * characters with the suffix.
+ */
+export function blogSeriesTitle(series: { title: string; searchTitle?: string }): string {
+  return blogListingTitle(series.searchTitle ?? series.title);
+}
+
+/** Title for a paginated listing page. */
 export function blogPageTitle(page: number): string {
-  return `Page ${page} — ${BLOG_HOME_TITLE}`;
+  return blogListingTitle(`Page ${page}`);
 }
 
 /** Title for a tag listing, optionally a page of one. */
 export function blogTagTitle(tag: string, page = 1): string {
   const label = `${formatTag(tag)} posts`;
-  return page > 1 ? `${label}, page ${page} — ${BLOG_HOME_TITLE}` : `${label} — ${BLOG_HOME_TITLE}`;
+  return blogListingTitle(page > 1 ? `${label}, page ${page}` : label);
 }
 
 /** Description for a tag listing. */

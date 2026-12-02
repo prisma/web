@@ -2,6 +2,7 @@ import { securityHeaders } from "../../packages/ui/security-headers.mjs";
 import { composerBuild, composerNextConfig } from "../../composer/next-config.mjs";
 import { createMDX } from "fumadocs-mdx/next";
 import { fileURLToPath } from "node:url";
+import { mcpOAuthDiscoveryRewrites } from "./src/lib/mcp-oauth-discovery.mjs";
 
 const withMDX = createMDX();
 
@@ -232,6 +233,12 @@ const config = {
       // Search Console 404s: published docs URLs missing the /docs base path.
       // Exact mappings preserve the /orm marketing page and unknown-path 404s.
       { source: "/ai/mcp-tools", destination: "/docs/ai/mcp-tools", permanent: true },
+      { source: "/composer", destination: "/docs/composer", permanent: true },
+      {
+        source: "/postgres/npx-create-db",
+        destination: "/docs/postgres/npx-create-db",
+        permanent: true,
+      },
       {
         source: "/orm/v6/prisma-client/queries/pagination",
         destination: "/docs/orm/v6/prisma-client/queries/pagination",
@@ -835,6 +842,9 @@ const config = {
           has: [{ type: "header", key: "mcp-session-id" }],
           destination: "https://mcp.prisma.io/mcp",
         },
+        // OAuth metadata for MCP clients configured with www.prisma.io/mcp,
+        // which look for it on this origin (see src/lib/mcp-oauth-discovery.mjs).
+        ...mcpOAuthDiscoveryRewrites,
         // subdomains
         {
           source: "/:path*",

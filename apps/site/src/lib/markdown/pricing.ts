@@ -345,7 +345,7 @@ export function renderPricingMarkdown(): string {
     ),
     bulletList([
       "Requests per month (not used for Database only)",
-      "Database operations per month (1 query = 1 operation)",
+      "Database operations per month (1 SQL statement = 1 operation)",
       "Database storage in gigabytes",
     ]),
     heading(3, "4. Your estimated bill"),

@@ -19,9 +19,7 @@ One command brings your whole app up on your machine, every service, its databas
 | See everything running on this machine | `npx prisma emulator list` |
 | Watch the app's logs | the `log` operation (see [Logs](#logs)) |
 
-`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`. `deploy` loads the same file. No `PRISMA_*` variables are needed. Local dev never talks to the platform. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
-
-`prisma dev url`, `prisma dev stop`, `--detach`, and `prisma emulator list` are in `prisma` since `8.0.0-rc.24`. Check your version with `npx prisma --version`.
+`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`. `deploy` loads the same file. Local dev never talks to the platform, so no `PRISMA_*` variables are needed. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
 
 ## Bring it up
 
@@ -137,6 +135,25 @@ npx prisma dev --fresh
 
 Run with `--fresh` too if `dev` fails after you upgrade Composer with an error such as `No provider is registered for resource type 'PrismaComposer.Database'`. Local state from an older Composer version is not converted for the new one.
 
+## Databases and migrations
+
+Each database in the app runs as a local Postgres server. What `dev` puts in it depends on how the database is declared:
+
+- **A `postgres()` database:** `dev` applies the migrations in the app's `migrations/` directory to it each time `dev` starts, the same migrations a deploy applies. Your rows stay from one start to the next.
+- **A `rawPostgres()` database:** it starts empty, and `dev` never creates or changes its tables. Run your own migration tool against it.
+
+To reach a database from your own tools, such as a migration tool, a seed script, or `psql`, ask `dev url` for its connection string while `dev` runs. For the app in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table):
+
+```npm
+npx prisma dev url quotes-app.database
+```
+
+```text no-copy
+✔ The database quotes-app.database is running at postgres://postgres:postgres@localhost:51302/template1?sslmode=disable
+```
+
+When `dev` stops, its databases stop too, and `dev url` fails with `DEV.NOT_RUNNING`.
+
 ## See everything on this machine
 
 An emulator is the program on your machine that stands in for Prisma Compute, Prisma Postgres, or a bucket, and holds one instance for each service, database, or bucket that `dev` started. The emulators are shared by every directory on the machine. `emulator list` shows each emulator, whether it is running, and every instance it holds, with the address and directory it belongs to. It works from any directory:
@@ -179,7 +196,7 @@ for await (const { service, line } of result.value.lines) {
 [quotes] serving a quote
 ```
 
-It follows live, like `tail -f`. It only reads the running app. It never builds, provisions, starts, or stops anything, so you can start and stop it freely alongside a running `dev`.
+It follows live, like `tail -f`, and only reads the running app. It never builds, provisions, starts, or stops anything, so you can start and stop it freely alongside a running `dev`.
 
 - **One service:** pass its full address, for example `address: 'my-app.cron.runner'`, exactly as the startup output prints it.
 - **Another environment:** pass `environment`, for example `environment: 'test'`. The default is `dev`.

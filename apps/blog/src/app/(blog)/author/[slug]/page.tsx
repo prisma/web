@@ -11,7 +11,7 @@ import { getBaseUrl, withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib
 import { AuthorSocialLinks } from "@/components/AuthorBio";
 import { BlogGrid, type BlogCardItem } from "@/components/BlogGrid";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
-import { BLOG_HOME_TITLE } from "@/lib/blog-metadata";
+import { blogListingTitle } from "@/lib/blog-metadata";
 
 export const revalidate = false;
 
@@ -141,7 +141,7 @@ export async function generateMetadata({
   if (!profile) return {};
 
   const bio = getAuthorBioBySlug(slug);
-  const title = `${profile.name} — ${BLOG_HOME_TITLE}`;
+  const title = blogListingTitle(profile.name);
   const description = bio?.bio ?? `Posts by ${profile.name} on the Prisma blog.`;
 
   return {

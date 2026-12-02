@@ -57,11 +57,13 @@ export type ProductPageContent = {
      */
     subheadline: string;
     /**
-     * Exactly three specific benefits. Sit under the CTA, not above it.
-     * Omit them when a custom visual already shows those steps. Pages that
-     * pass the three still render the same list.
+     * Three specific benefits, or four when a page needs one for a named
+     * audience (/postgres adds one for Prisma ORM users). Sit under the CTA,
+     * not above it. Omit them when a custom visual already shows those steps.
+     * Pages that pass them still render the same list. They render below
+     * the CTA, so a fourth does not push it down.
      */
-    benefits?: [string, string, string];
+    benefits?: [string, string, string] | [string, string, string, string];
     primaryCta: Cta;
     secondaryCta: Cta;
     /** Reassurance directly under the CTA — price, licence or reach. */
