@@ -219,7 +219,7 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Are backups included?",
       answer:
-        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Pro, Business and Enterprise also include point-in-time recovery, 7 and 30 days back, which restores into a new database. To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
+        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Pro (up to 7 days back) and Business and Enterprise (up to 30 days) also include point-in-time recovery, to 10 minutes ago, which restores into a new database. To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
     },
     {
       question: "Which regions can I choose?",
