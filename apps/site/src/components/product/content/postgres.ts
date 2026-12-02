@@ -184,7 +184,7 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Do I need Prisma ORM to use Prisma Postgres?",
       answer:
-        "No. Prisma Postgres is standard PostgreSQL 17 behind a connection string, so Drizzle, Kysely, `node-postgres`, `psql` and any other Postgres client connect to it the same way they connect to any other Postgres host, and the built-in connection pooling works for all of them. Teams pick it for no cold starts, idle time that costs nothing extra, and a free plan with 2 GB and no credit card; Prisma ORM is an option, not a requirement.",
+        "No. Prisma Postgres is standard PostgreSQL 17 behind a connection string, so Drizzle, Kysely, `node-postgres`, `psql` and any other Postgres client connect to it the same way they connect to any other Postgres host, and the built-in connection pooling works for ordinary queries from all of them (a workload that needs session state, such as `LISTEN`, uses the [direct connection](/docs/postgres/database/connection-pooling)). Teams pick it for no cold starts, idle time that costs nothing extra, and a free plan with 2 GB and no credit card; Prisma ORM is an option, not a requirement.",
     },
     {
       question: "Can I use PostgreSQL online without installing anything?",
