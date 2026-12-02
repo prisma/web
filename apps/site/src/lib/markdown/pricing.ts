@@ -27,6 +27,7 @@ import {
   PLANS as PRICING_PLANS,
 } from "@/components/sections/pricing-plans";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
+import { DIRECT_CONNECTIONS_NOTE } from "@/components/sections/pricing-spec-table";
 import { renderCompareLinksMarkdown } from "./compare-links";
 import { renderTestimonialsMarkdown } from "./testimonials";
 
@@ -176,6 +177,7 @@ const SPEC_GROUPS: {
   label: string;
   rows: [string, string, string, string, string][];
   note?: { label: string; href: string };
+  footnote?: string;
 }[] = [
   {
     label: "Prisma Postgres",
@@ -220,9 +222,11 @@ const SPEC_GROUPS: {
   },
   {
     label: "Managed connection pool",
+    // The direct row's footnote in the HTML table.
+    footnote: DIRECT_CONNECTIONS_NOTE,
     rows: [
-      ["Connection limit (pooled)", "10", "100", "500", "1,000"],
-      ["Connection limit (direct)", "10", "10", "50", "100"],
+      ["Pooled connections (per database)", "500", "1,000", "5,000", "10,000"],
+      ["Direct connections (per database)", "45", "45", "245", "495"],
       ["Connection idle timeout", "60 minutes", "60 minutes", "60 minutes", "60 minutes"],
       ["Pool mode", "Transaction", "Transaction", "Transaction", "Transaction"],
       ["Operation response size", "Unlimited", "Unlimited", "Unlimited", "Unlimited"],
@@ -381,6 +385,7 @@ export function renderPricingMarkdown(): string {
       heading(3, group.label),
       group.note ? paragraphs(link(group.note)) : undefined,
       table(["Feature", ...SPEC_COLUMNS], group.rows),
+      group.footnote ? paragraphs(`Direct connections: ${group.footnote}`) : undefined,
     ]),
 
     // TestimonialsReveal, with the default heading /pricing renders it with.

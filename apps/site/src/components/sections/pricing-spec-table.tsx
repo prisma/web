@@ -50,6 +50,14 @@ const YES = "yes";
 //  - NOT_AVAILABLE: the feature isn't on that plan (Free backups, cache tag
 //    invalidations on Free and Starter).
 const HARD_LIMIT = "No usage billing";
+
+// Footnote on the direct-connections row. Exported so the Markdown rendition
+// (lib/markdown/pricing.ts) prints the same sentence.
+export const DIRECT_CONNECTIONS_NOTE =
+  "Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's " +
+  "internal admin access, so 45 / 45 / 245 / 495 are available to you. The pooler's own " +
+  "connections to Postgres (up to 25 / 25 / 125 / 250) count against this number, so on Pro " +
+  "a busy pooler leaves 120 direct connections.";
 const NOT_AVAILABLE = "Not available";
 const QUIET_VALUES = new Set([HARD_LIMIT, NOT_AVAILABLE, "—"]);
 
@@ -61,6 +69,9 @@ type Row = {
       (0-3), each entry splices a next/link in for the first match of each
       token inside the plain cell string. */
   cellLinks?: Partial<Record<0 | 1 | 2 | 3, CellLink[]>>;
+  /** Optional footnote shown in small type under the row label, for a figure
+      that needs one sentence of context to read correctly. */
+  note?: string;
 };
 
 type Group = {
@@ -176,11 +187,23 @@ export const GROUPS: Group[] = [
     icon: Server,
     color: "text-prism-red-500",
     rows: [
+      // Connection limits are per database: every database is its own Postgres
+      // instance with its own pooler, and each gets the plan's full limits
+      // (confirmed by the Metal team, 2026-11-25). The direct figure is what
+      // customers can use: 5 of each database's Postgres connections are
+      // reserved for Prisma's admin access, and the pooler's own connections
+      // count against it. Free's pooled limit is published as 500 (product
+      // decision, 2026-12-01).
+      // Canonical table: docs postgres/database/connection-pooling#connection-limits.
       {
-        label: "Connection limit (pooled)",
-        values: ["10", "100", "500", "1,000"],
+        label: "Pooled connections (per database)",
+        values: ["500", "1,000", "5,000", "10,000"],
       },
-      { label: "Connection limit (direct)", values: ["10", "10", "50", "100"] },
+      {
+        label: "Direct connections (per database)",
+        values: ["45", "45", "245", "495"],
+        note: DIRECT_CONNECTIONS_NOTE,
+      },
       {
         label: "Connection idle timeout",
         values: ["60 minutes", "60 minutes", "60 minutes", "60 minutes"],
@@ -366,6 +389,13 @@ function renderCellWithLinks(value: string, links: CellLink[]) {
   return <>{nodes}</>;
 }
 
+// A row's footnote on the mobile pivot, in small type under its label, in the
+// muted ink (the same pairing as the group header links).
+function RowNote({ note }: { note?: string }) {
+  if (!note) return null;
+  return <span className="mt-1 block text-xs leading-snug">{note}</span>;
+}
+
 // One row of the mobile feature-first pivot — uniform rows collapse to a
 // single line, differing rows fan out into the 2x2 plan grid (see the layout
 // note in PricingSpecTable). Shared by the group rows and the hoisted
@@ -376,14 +406,20 @@ function MobileRow({ row }: { row: Row }) {
     <div className="border-t border-black/[0.06] py-3.5 first:border-t-0">
       {uniform ? (
         <div className="flex items-start justify-between gap-4">
-          <dt className="text-sm leading-relaxed text-muted-foreground">{row.label}</dt>
+          <dt className="text-sm leading-relaxed text-muted-foreground">
+            {row.label}
+            <RowNote note={row.note} />
+          </dt>
           <dd className="shrink-0 text-right">
             <Cell value={row.values[0]} links={row.cellLinks?.[0]} />
           </dd>
         </div>
       ) : (
         <>
-          <dt className="text-sm leading-relaxed text-muted-foreground">{row.label}</dt>
+          <dt className="text-sm leading-relaxed text-muted-foreground">
+            {row.label}
+            <RowNote note={row.note} />
+          </dt>
           <dd className="mt-2.5 grid grid-cols-2 gap-2">
             {row.values.map((v, i) => (
               <div key={PLAN_NAMES[i]} className="rounded-lg bg-foreground/[0.03] px-3 py-2">
@@ -403,21 +439,33 @@ function MobileRow({ row }: { row: Row }) {
 }
 
 // One row of the desktop table, same sharing rationale as MobileRow.
+// A row's footnote spans the four plan columns on a line of its own, so a
+// long note doesn't stack into a narrow column under the label.
 function DesktopRow({ row }: { row: Row }) {
   return (
-    <tr className="border-t border-black/[0.06]">
-      <th
-        scope="row"
-        className="py-3.5 pr-5 text-sm font-normal leading-relaxed text-muted-foreground"
-      >
-        {row.label}
-      </th>
-      {row.values.map((v, i) => (
-        <td key={i} className="px-5 py-3.5 align-top">
-          <Cell value={v} links={row.cellLinks?.[i as 0 | 1 | 2 | 3]} />
-        </td>
-      ))}
-    </tr>
+    <>
+      <tr className="border-t border-black/[0.06]">
+        <th
+          scope="row"
+          className="py-3.5 pr-5 text-sm font-normal leading-relaxed text-muted-foreground"
+        >
+          {row.label}
+        </th>
+        {row.values.map((v, i) => (
+          <td key={i} className={cn("px-5 align-top", row.note ? "pt-3.5 pb-1" : "py-3.5")}>
+            <Cell value={v} links={row.cellLinks?.[i as 0 | 1 | 2 | 3]} />
+          </td>
+        ))}
+      </tr>
+      {row.note && (
+        <tr>
+          <td aria-hidden />
+          <td colSpan={4} className="px-5 pb-3.5 text-xs leading-snug text-muted-foreground">
+            {row.note}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
