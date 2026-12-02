@@ -59,5 +59,10 @@ test("agents get a capture as a plain text block", () => {
 });
 
 test("an unknown capture name fails instead of leaving a gap in the agents' Markdown", () => {
-  assert.throws(() => normalizeProcessedMarkdown('<TerminalOutput capture="no-such-capture" />'));
+  for (const name of ["no-such-capture", "toString"]) {
+    assert.throws(
+      () => normalizeProcessedMarkdown(`<TerminalOutput capture="${name}" />`),
+      /names no known capture/,
+    );
+  }
 });

@@ -245,7 +245,10 @@ function formatSectionComponent(attrs: string, content: string, fallbackTitle: s
 
 function formatTerminalOutput(attrs: string) {
   const name = getAttribute(attrs, "capture");
-  const capture = name ? captures[name as keyof typeof captures] : undefined;
+  const capture =
+    name !== undefined && Object.hasOwn(captures, name)
+      ? captures[name as keyof typeof captures]
+      : undefined;
   if (capture === undefined) throw new Error(`<TerminalOutput> names no known capture: ${name}`);
   return `\`\`\`text\n${stripAnsi(capture)}\n\`\`\``;
 }

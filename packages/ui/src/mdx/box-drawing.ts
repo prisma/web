@@ -24,6 +24,7 @@ const SYMBOLS = "○◂↑↓→∅⟲✓⧗⊘";
 const ANY = new RegExp(`[${BOX_DRAWING}${SYMBOLS}]`, "u");
 
 export function glyphClass(char: string): "box-glyph" | "fixed-glyph" | undefined {
+  if (char === "") return undefined;
   if (BOX_DRAWING.includes(char)) return "box-glyph";
   if (SYMBOLS.includes(char)) return "fixed-glyph";
   return undefined;
