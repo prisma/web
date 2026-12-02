@@ -16,15 +16,17 @@ The restore always creates a new database. The original database is not changed,
 
 ## Which plans have PITR, and how far back can you restore
 
-Point-in-time recovery is available on the Pro, Business, and Enterprise plans. The restore window is how far back you can go:
+Point-in-time recovery is available on the Pro, Business, and Enterprise plans. On those plans, the restore window is how far back you can go. Free and Starter do not have point-in-time recovery:
 
-| Plan       | Restore window                                    |
-| ---------- | ------------------------------------------------- |
-| Pro        | Up to 7 days, from your earliest retained backup  |
-| Business   | Up to 30 days, from your earliest retained backup |
-| Enterprise | Up to 30 days, from your earliest retained backup |
+| Plan       | Point-in-time recovery | What you can restore                                                                                                                                              |
+| ---------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free       | No                     | Nothing. The Free plan has no backups.                                                                                                                            |
+| Starter    | No                     | A [daily backup](/postgres/database/backups), kept 7 days and taken on days the database has activity. You restore to a daily snapshot, not to a time you choose. |
+| Pro        | Yes                    | Any time in the last 7 days, from your earliest retained backup                                                                                                   |
+| Business   | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
+| Enterprise | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
 
-The newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
+On Pro, Business, and Enterprise, the newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
 
 - A new database can be restored only after its first backup has finished.
 - After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
