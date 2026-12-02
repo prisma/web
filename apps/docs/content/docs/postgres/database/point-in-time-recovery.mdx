@@ -1,36 +1,36 @@
 ---
-title: Point in time recovery
-description: Restore a Prisma Postgres database to a new database, as it was at a time you choose, in Console, the REST API, or MCP tools.
-metaTitle: Point in time recovery | Prisma Postgres
-metaDescription: Restore a Prisma Postgres database to any time in its restore window. See the window for each plan, how to restore in Console, the REST API, and MCP tools, and what happens while the restore runs.
+title: Point-in-time recovery (PITR)
+description: "Point-in-time recovery (PITR) for Prisma Postgres: restore to a timestamp in the last 7 days on Pro or 30 days on Business and Enterprise, into a new database."
+metaTitle: "Point-in-time recovery (PITR) for Prisma Postgres: 7 or 30 days"
+metaDescription: Prisma Postgres point-in-time recovery (PITR) restores a database to any timestamp in the last 7 days (Pro) or 30 days (Business, Enterprise), into a new database. Not on Free or Starter. Console, REST API and MCP.
 url: /postgres/database/point-in-time-recovery
 ---
 
-Point in time recovery (PITR) restores the data of a Prisma Postgres database to a new database, as it was at a time you choose. Use it to get back rows that were deleted or changed by mistake. Unlike a [backup](/postgres/database/backups), it is not limited to the times of daily snapshots.
+Prisma Postgres supports point-in-time recovery (PITR) on Pro (7 days) and on Business and Enterprise (30 days). It is not available on Free or Starter.
+
+Point-in-time recovery (PITR) restores a Prisma Postgres database to a timestamp you choose, into a new database. Use it to get back rows that were deleted or changed by mistake. Unlike a [backup](/postgres/database/backups), it is not limited to the times of daily snapshots.
 
 For example, if a migration deleted a column at 14:05, restore the database as it was at 14:04. Then copy the data you need back into the original database.
 
 The restore always creates a new database. The original database is not changed, and your app keeps using it while the restore runs.
 
-## Plans and restore window
+## Which plans have PITR, and how far back can you restore
 
-Point in time recovery is available on the Pro, Business, and Enterprise plans. The restore window is how far back you can go:
+Point-in-time recovery is available on the Pro, Business, and Enterprise plans. The restore window is how far back you can go:
 
-| Plan       | Restore window |
-| ---------- | -------------- |
-| Pro        | Last 7 days    |
-| Business   | Last 30 days   |
-| Enterprise | Last 30 days   |
+| Plan       | Restore window                                    |
+| ---------- | ------------------------------------------------- |
+| Pro        | Up to 7 days, from your earliest retained backup  |
+| Business   | Up to 30 days, from your earliest retained backup |
+| Enterprise | Up to 30 days, from your earliest retained backup |
 
-The newest time you can choose is 10 minutes ago. The oldest time can be later than the start of the window:
+The newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
 
 - A new database can be restored only after its first backup has finished.
 - After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
-- Some older databases do not support point in time recovery. Console says so on the database's **Point in time** page.
+- Some older databases do not support point-in-time recovery. Console says so on the database's **Point in time** page.
 
-Remote databases do not support point in time recovery.
-
-## Restore a database in Console
+## Restore to a point in time in Console
 
 To restore a database, you need the Admin role, or the Developer role with access to the project. See [Workspace roles and project access](/console/workspace-access).
 
@@ -52,7 +52,7 @@ A restore can take several hours for a large database. While it runs:
 - The sidebar shows only **Dashboard** and **Settings** for the new database. You cannot open Studio, Queries, or connection strings until the restore finishes.
 - On **Settings**, you cannot rename the database. For the first few minutes, you cannot delete it either. Console shows **This restore is still starting** until the delete is possible.
 
-When the restore finishes, Prisma sends an email to the Admins and Developers who can access the project. If the restore fails, the email says so and links to the **Point in time** page, where you can try again. A restore that has not finished after 24 hours is marked as failed.
+When the restore finishes, Prisma sends an email to the Admins and Developers who can access the project. If the restore fails, the email says so and links to the **Point in time** page, where you can try again. A failed restore can leave the new database incomplete. Open it from the email to keep or delete it. A restore that has not finished after 24 hours is marked as failed.
 
 ## Use the restored data
 
@@ -71,7 +71,7 @@ The REST API and [MCP tools](/ai/mcp-tools) use the same restore window as Conso
 
 **REST API**
 
-1. Call [`GET /v1/databases/{databaseId}/backups/pitr`](/rest-api/endpoints/database-backups/get-databases-by-database-id-backups-pitr) to read the oldest and newest times you can restore to. `window` is `null` when no time is available, and `meta.availableOnPlan` is `false` when your plan does not include point in time recovery.
+1. Call [`GET /v1/databases/{databaseId}/backups/pitr`](/rest-api/endpoints/database-backups/get-databases-by-database-id-backups-pitr) to read the oldest and newest times you can restore to. `window` is `null` when no time is available, and `meta.availableOnPlan` is `false` when your plan does not include point-in-time recovery.
 2. Call [`POST /v1/projects/{projectId}/databases`](/rest-api/endpoints/databases/post-projects-by-project-id-databases) with a `source` of type `pitr`:
 
    ```json
