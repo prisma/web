@@ -2,7 +2,7 @@
 title: "Prisma Postgres vs Neon Pricing 2026: Per-Plan Tables and Worked Examples"
 slug: "prisma-postgres-vs-neon-pricing-2026"
 date: "2026-06-24"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-02"
 authors:
   - "Martin Janse van Rensburg"
 metaTitle: "Prisma Postgres vs Neon Pricing 2026: Tables + Worked Examples"
@@ -341,7 +341,7 @@ Don't trust a summary over your own math. Plug your real traffic into the calcul
 
 <Accordions type="single">
   <Accordion title="Prisma Postgres or Neon for a Next.js app with Prisma ORM?">
-Prisma Postgres, for most apps. A user-facing Next.js app has quiet hours but can't make users wait for a database to wake, and that is the shape where Prisma Postgres costs less (example 4: $33 vs $78 a month at 1 CU; if the app truly fits Neon's 0.25 CU minimum, Neon costs about $21). It is built by the team behind Prisma ORM and set up by `npm create prisma@latest`, has no cold starts, includes connection pooling for serverless functions, and is available from the Vercel Marketplace. On Prisma Compute, each preview branch gets its own new database for each database the app's Composer module declares ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push)); with the [GitHub Actions guide](https://www.prisma.io/docs/guides/integrations/github-actions), each pull request gets its own database. Pick Neon when every preview needs a copy of production data, when you need point-in-time recovery today, or when your API runs at very high query volume around the clock (example 2).
+Prisma Postgres, for most apps. A user-facing Next.js app has quiet hours but can't make users wait for a database to wake, and that is the shape where Prisma Postgres costs less (example 4: $33 vs $78 a month at 1 CU; if the app truly fits Neon's 0.25 CU minimum, Neon costs about $21). It is built by the team behind Prisma ORM and set up by `npm create prisma@latest`, has no cold starts, includes connection pooling for serverless functions, and is available from the Vercel Marketplace. On Prisma Compute, each preview branch gets its own new database for each database the app's Composer module declares ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push)); with the [GitHub Actions guide](https://www.prisma.io/docs/guides/integrations/github-actions), each pull request gets its own database. Pick Neon when every preview needs a copy of production data, when you need point-in-time recovery on a plan below Prisma Postgres Pro (Pro has 7 days, Business and Enterprise 30), or when your API runs at very high query volume around the clock (example 2).
   </Accordion>
   <Accordion title="Is Prisma Postgres a good alternative to Neon?">
 For most workloads, yes: both are serverless Postgres with generous free tiers, and the choice comes down to billing shape. Prisma Postgres fits user-facing apps with idle periods where operations billing and spend limits matter, and fleets of many small databases (workspace-wide metering across up to 1,000 databases). Neon fits mostly-idle and bursty workloads (scale-to-zero) and very high query volumes on always-on compute. Migration between them is standard Postgres; Prisma publishes a [switch-from-Neon guide](https://www.prisma.io/docs/guides/switch-to-prisma-postgres/from-neon), and this page is published by Prisma, so check the math yourself.
@@ -362,6 +362,7 @@ Neon extra branches are billed at $1.50/branch-month, prorated hourly. If you cr
 
 ## Update history
 
+- 2026-12-02: point-in-time recovery for Prisma Postgres is live on Pro (7 days), Business and Enterprise (30 days), so the line on when to pick Neon now says that holds on a plan below Pro.
 - 2026-12-01: Operations are now described as SQL statements, not Prisma ORM queries: Prisma Postgres bills one operation per statement sent to the database, and `BEGIN`, `COMMIT` and `ROLLBACK` count too. The worked examples count statements per request instead of ORM queries per request; their figures and conclusions are unchanged. The quote attributed to the pricing page, which counted ORM queries instead of SQL statements, is removed. Source: [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation), checked 2026-12-01.
 - 2026-12-01: The short version, worked example 1 and "So which is cheaper?" now compare the hobby app on Prisma Postgres's Free plan ($0; 42,000 operations and 2 GB fit) instead of Starter, and note that Neon Free includes 1 GB per project. Added a FAQ for Next.js apps on Prisma ORM. Source: [Prisma pricing](https://www.prisma.io/pricing), checked 2026-12-01.
 - 2026-11-24: The "Extra branches" row in "Other cost drivers" now says what Prisma Postgres offers instead: separate databases, and a new database for each one a Prisma Compute preview's Composer module declares. Source: Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push), checked 2026-11-24.
