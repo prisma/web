@@ -40,7 +40,7 @@ Counted as entries in `workarounds-inventory.md`; one entry is one defect, which
 
 | Tool | Entries | State |
 | --- | --- | --- |
-| Prisma ORM (prisma/orm) | 46 | 6 fixed and released, 2 partly. hypnos-20 fixed three before its session ended on 2 December; nobody is fixing the rest. New on 2 December: `orm init` writes caret ranges under npm (`^8.0.0-rc.26`), because `formatAddArgs` and `formatAddDevArgs` in `cli/src/commands/init/detect-package-manager.ts` pass no exact-save flag, while the versioning policy lists release candidates exactly; due for rc.27 unless the rc.26 release takes it |
+| Prisma ORM (prisma/orm) | 46 | 6 fixed and released, 2 partly. The agent session hypnos-20 is fixing the rest, one pull request at a time, and records each in the inventory. New on 2 December: `orm init` writes caret ranges under npm (`^8.0.0-rc.26`), because `formatAddArgs` and `formatAddDevArgs` in `cli/src/commands/init/detect-package-manager.ts` pass no exact-save flag, while the versioning policy lists release candidates exactly; hypnos-20 fixes it for rc.27 |
 | The `prisma` command-line tool (prisma/prisma-cli) | 14 | Not started. The largest: it has no `studio` command, so about ten pages send readers to the Prisma ORM 7 tool |
 | Composer | 12 | Not started. Five are filed as prisma/composer#467 to #471 |
 | create-prisma | 9 | Not started |
