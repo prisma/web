@@ -179,7 +179,7 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Is Prisma Postgres managed PostgreSQL hosting (Postgres as a service)?",
       answer:
-        "Yes. Prisma Postgres is fully managed PostgreSQL hosting: it runs, scales and secures the database, with daily [automatic backups](/docs/postgres/database/backups) on paid plans, so you never manage servers or connection pooling. It works with the ORM or driver you already use: Drizzle, Kysely, node-postgres or Prisma ORM. Prisma Compute lets you deploy your app right next to your database, so your data, your queries and your app all live on one platform. You can start on the free plan, or create a temporary database in seconds with [`npx create-db`](/docs/postgres/npx-create-db), no account needed.",
+        "Yes. Prisma Postgres is fully managed PostgreSQL hosting: it runs, scales and secures the database, with daily [automatic backups](/docs/postgres/database/backups) on paid plans, so you never manage servers or connection pooling. It works with the ORM or driver you already use: Drizzle, Kysely, `node-postgres` or Prisma ORM. Prisma Compute lets you deploy your app right next to your database, so your data, your queries and your app all live on one platform. You can start on the free plan, or create a temporary database in seconds with [`npx create-db`](/docs/postgres/npx-create-db), no account needed.",
     },
     {
       question: "Do I need Prisma ORM to use Prisma Postgres?",
