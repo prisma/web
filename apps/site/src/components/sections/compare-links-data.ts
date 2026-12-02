@@ -28,7 +28,7 @@ export const COMPARE_PRISMA_LINKS: CompareLink[] = [
     label: "App hosting platforms with managed Postgres compared (2026)",
     href: "/blog/app-hosting-platforms-with-managed-postgres-2026",
     description:
-      "Prisma Compute, Railway, Render, Fly.io, Supabase, Neon and Vercel compared for an app next to managed Postgres.",
+      "Prisma Compute, Railway, Render, Fly.io, Sevalla, Supabase, Neon and Vercel compared for an app next to managed Postgres.",
   },
   {
     label: "Where to host a TypeScript frontend, a Node API and Postgres",
