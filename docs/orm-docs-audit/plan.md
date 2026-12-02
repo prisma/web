@@ -20,11 +20,9 @@ Updated 2026-12-01. The other files in this folder (`docs/orm-docs-audit/` on th
 
 The next action today is the Accelerate and early access pages under "Out of date with the calendar" below. Everything else waits on a release, on a tool fix, or on someone else.
 
-### On the day Prisma ORM 8.0.1 is published
+### On the day the `prisma` CLI release that carries ORM 8.0.0-rc.26 is published
 
-Release 8.0 is published as version 8.0.1; that is the general availability release. Its date is not set.
-
-- Merge prisma/web#8961. From 8.0.1, an app must list in its own `package.json` the shared Prisma packages its database package is built from (the "platform packages"); the pull request adds them to every install step and sample. Run the checks in `release-day-platform-packages.md` first. The agent session actaeon-80 owns it.
+From ORM `8.0.0-rc.26`, an app lists in its own `package.json` the shared Prisma packages its database package is built from (the "platform packages"), because each database package names them as exact peer dependencies (prisma/orm#31204). prisma/web#8961 adds them to every install step, sample and `orm init` description; it was written for 8.0.1 and was retargeted to rc.26 on 2 December. `orm init` runs on the CLI's own toolchain, so the pages are only true once the CLI release that carries rc.26 is out. The coordinated release order (blackwell-57 coordinates) is: ORM, Composer, CLI, ParadeDB, then #8961, then odin-65's rc.26 docs sync. Pin the new CLI version in #8961 when it is cut, and run the checks in `release-day-platform-packages.md` first. The agent session actaeon-80 owns it.
 
 The notes for readers coming from an earlier release candidate are already gone: prisma/web#8981 removed them from 40 pages on 1 December.
 
@@ -42,7 +40,7 @@ Counted as entries in `workarounds-inventory.md`; one entry is one defect, which
 
 | Tool | Entries | State |
 | --- | --- | --- |
-| Prisma ORM (prisma/orm) | 45 | 6 fixed and released, 2 partly. The agent session hypnos-20 is fixing the rest, one pull request at a time, and records each in the inventory |
+| Prisma ORM (prisma/orm) | 46 | 6 fixed and released, 2 partly. hypnos-20 fixed three before its session ended on 2 December; nobody is fixing the rest. New on 2 December: `orm init` writes caret ranges under npm (`^8.0.0-rc.26`), because `formatAddArgs` and `formatAddDevArgs` in `cli/src/commands/init/detect-package-manager.ts` pass no exact-save flag, while the versioning policy lists release candidates exactly; due for rc.27 unless the rc.26 release takes it |
 | The `prisma` command-line tool (prisma/prisma-cli) | 14 | Not started. The largest: it has no `studio` command, so about ten pages send readers to the Prisma ORM 7 tool |
 | Composer | 12 | Not started. Five are filed as prisma/composer#467 to #471 |
 | create-prisma | 9 | Not started |
