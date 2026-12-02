@@ -1,0 +1,99 @@
+---
+title: Point in time recovery
+description: Restore a Prisma Postgres database to a new database, as it was at a time you choose, in Console, the REST API, or MCP tools.
+metaTitle: Point in time recovery | Prisma Postgres
+metaDescription: Restore a Prisma Postgres database to any time in its restore window. See the window for each plan, how to restore in Console, the REST API, and MCP tools, and what happens while the restore runs.
+url: /postgres/database/point-in-time-recovery
+---
+
+Point in time recovery (PITR) restores the data of a Prisma Postgres database to a new database, as it was at a time you choose. Use it to get back rows that were deleted or changed by mistake. Unlike a [backup](/postgres/database/backups), it is not limited to the times of daily snapshots.
+
+For example, if a migration deleted a column at 14:05, restore the database as it was at 14:04. Then copy the data you need back into the original database.
+
+The restore always creates a new database. The original database is not changed, and your app keeps using it while the restore runs.
+
+## Plans and restore window
+
+Point in time recovery is available on the Pro, Business, and Enterprise plans. The restore window is how far back you can go:
+
+| Plan       | Restore window |
+| ---------- | -------------- |
+| Pro        | Last 7 days    |
+| Business   | Last 30 days   |
+| Enterprise | Last 30 days   |
+
+The newest time you can choose is 10 minutes ago. The oldest time can be later than the start of the window:
+
+- A new database can be restored only after its first backup has finished.
+- After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
+- Some older databases do not support point in time recovery. Console says so on the database's **Point in time** page.
+
+Remote databases do not support point in time recovery.
+
+## Restore a database in Console
+
+To restore a database, you need the Admin role, or the Developer role with access to the project. See [Workspace roles and project access](/console/workspace-access).
+
+1. Open the database in the [Prisma Console](https://console.prisma.io) and select **Point in time** in the sidebar.
+2. Under **Choose Point in Time**, choose the date and time to restore to. The description under the label shows the oldest and newest times you can choose.
+3. Optional: choose a different time zone in the list next to the date. Times are shown in your local time zone by default. The time zone changes only how the times are shown.
+4. Under **Choose Database Name**, enter a name for the new database.
+5. Click **Restore to new database**.
+
+Console opens the new database's **Dashboard**, which shows that the database is being restored.
+
+The new database is created in the same project, on the same branch, and in the same region as the original. It counts toward the database limit of your plan.
+
+## While the restore runs
+
+A restore can take several hours for a large database. While it runs:
+
+- The new database's **Dashboard** shows the progress, and updates when the restore finishes. You can leave the page and come back later.
+- The sidebar shows only **Dashboard** and **Settings** for the new database. You cannot open Studio, Queries, or connection strings until the restore finishes.
+- On **Settings**, you cannot rename the database. For the first few minutes, you cannot delete it either. Console shows **This restore is still starting** until the delete is possible.
+
+When the restore finishes, Prisma sends an email to the Admins and Developers who can access the project. If the restore fails, the email says so and links to the **Point in time** page, where you can try again. A restore that has not finished after 24 hours is marked as failed.
+
+## Use the restored data
+
+The new database has its own connection strings. The connection strings of the original database do not reach it.
+
+1. [Generate a connection string](/postgres/database/connecting-to-your-database#get-your-connection-strings) for the new database.
+2. Copy the rows you need back into the original database, or point your app at the new database.
+
+[Recover deleted records from a hosted Postgres database](https://www.prisma.io/postgres/recover-deleted-records) walks through copying rows back.
+
+When you no longer need the new database, delete it from its **Settings** page. If the database is on a branch that [Delete Protection](/console/delete-protection) covers, turn off **Data** first.
+
+## Restore with the REST API or MCP tools
+
+The REST API and [MCP tools](/ai/mcp-tools) use the same restore window as Console.
+
+**REST API**
+
+1. Call [`GET /v1/databases/{databaseId}/backups/pitr`](/rest-api/endpoints/database-backups/get-databases-by-database-id-backups-pitr) to read the oldest and newest times you can restore to. `window` is `null` when no time is available, and `meta.availableOnPlan` is `false` when your plan does not include point in time recovery.
+2. Call [`POST /v1/projects/{projectId}/databases`](/rest-api/endpoints/databases/post-projects-by-project-id-databases) with a `source` of type `pitr`:
+
+   ```json
+   {
+     "name": "orders-restored",
+     "source": {
+       "type": "pitr",
+       "databaseId": "db_123",
+       "targetTime": "2026-12-01T14:04:00Z"
+     }
+   }
+   ```
+
+   `targetTime` is an ISO 8601 date and time inside the window.
+
+**MCP tools**
+
+- `get_prisma_postgres_pitr_window` returns the window of a database.
+- `create_prisma_postgres_recovery` with a `targetTime` restores the database to a new database.
+
+## Next steps
+
+- [Backups](/postgres/database/backups): restore a daily snapshot, or restore a database in place.
+- [Connecting to your database](/postgres/database/connecting-to-your-database): get connection strings for the restored database.
+- [Delete Protection](/console/delete-protection): stop the original database from being deleted by mistake.
