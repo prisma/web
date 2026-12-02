@@ -102,9 +102,9 @@ export const postgresContent: ProductPageContent = {
       // out (branch names, the config file, the spend cap, the compliance
       // list, the pg_dump path).
       {
-        name: "A database per preview",
+        name: "Branching: a database per Git branch",
         description:
-          "With deploy on push, every feature branch (any branch except the default) gets a preview with its own services and, for databases declared in the Composer module, its own new database. Production data is not copied.",
+          "With deploy on push, every branch except the default gets a preview with a new database for each one the Composer module declares, migrated if declared with postgres() and deleted with the branch unless pinned. Production data is not copied.",
         illustration: "isolatedBranches",
       },
       {
