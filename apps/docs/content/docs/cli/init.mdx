@@ -6,7 +6,7 @@ metaTitle: init | Prisma CLI
 metaDescription: Learn how prisma init prepares a repository for Prisma development with a skills-sync postinstall hook, a prisma dev dependency, and a scaffolded prisma.config.ts.
 ---
 
-`init` prepares the current directory for Prisma development. It runs locally and calls no platform API. It does not scaffold the ORM: use [`orm init`](/cli/orm-init) to add the Prisma ORM config, contract, and runtime files to a project.
+`init` prepares the current directory for Prisma development. Without `--db`, it runs locally and calls no platform API. It does not scaffold the ORM: use [`orm init`](/cli/orm-init) to add the Prisma ORM config, contract, and runtime files to a project.
 
 In a project's own directory, `init` makes the changes below. In a package of a monorepo whose root already has a `prisma.config.ts`, it only writes `prisma.config.ts`; see [In a monorepo package](#in-a-monorepo-package).
 
@@ -15,7 +15,7 @@ In a project's own directory, `init` makes the changes below. In a package of a 
 3. Scaffolds a `prisma.config.ts` recording which agents to install skills for, in the [`skills` config section](/cli/configuration#agent-skills).
 4. Runs [`skills sync`](/cli/skills) once.
 
-It never prompts and is safe to rerun: each step reports what is already done. A step that cannot run, such as one that needs a `package.json` the directory does not have, prints a warning with an `INIT.*` code, and `init` still exits 0. `init` exits 2 in two cases: an option is invalid, such as `--skills` naming an agent the CLI does not know (`CLI.INVALID_ARGUMENTS`), or a `prisma.config.ts` already exists and cannot be used. A Prisma ORM 7 config, which has no `definePrismaConfig`, fails that way, with `CLI.CONFIG_MISSING_MARKER`. A `prisma.config.ts`, `postinstall` script, or `prisma` entry that already exists is never edited. If `package.json` already has a different `postinstall` script, `init` leaves `package.json` alone: it reports the script, tells you what to append, and does not add `prisma` to `devDependencies` either, so add that yourself.
+Without `--db`, it never prompts. It is safe to rerun: each step reports what is already done. A step that cannot run, such as one that needs a `package.json` the directory does not have, prints a warning with an `INIT.*` code, and `init` still exits 0. `init` exits 2 in two cases: an option is invalid, such as `--skills` naming an agent the CLI does not know (`CLI.INVALID_ARGUMENTS`), or a `prisma.config.ts` already exists and cannot be used. A Prisma ORM 7 config, which has no `definePrismaConfig`, fails that way, with `CLI.CONFIG_MISSING_MARKER`. A `prisma.config.ts`, `postinstall` script, or `prisma` entry that already exists is never edited. If `package.json` already has a different `postinstall` script, `init` leaves `package.json` alone: it reports the script, tells you what to append, and does not add `prisma` to `devDependencies` either, so add that yourself.
 
 ## Usage
 
@@ -25,6 +25,20 @@ npm install
 ```
 
 If `init` added `prisma`, run the install straight after, so the package is in `node_modules`.
+
+### With a database
+
+`--db` also gives the app a [Prisma Postgres](/postgres) database, after the steps above:
+
+```npm
+npx prisma@latest init --db --name my-app-db
+```
+
+1. If you are not signed in, it opens your browser to sign in, as [`auth login`](/cli/auth) does. In CI or another run that cannot open a browser, it fails with `CLI.CREDENTIALS_REQUIRED` instead: sign in first, or set `PRISMA_SERVICE_TOKEN`.
+2. It creates a project and links the current directory to it, as [`project create`](/cli/project) does. If the directory is already linked to a project, it uses that project instead of creating another one.
+3. It creates a database in that project, as [`postgres create`](/cli/postgres) does, and prints its connection string once. Nothing writes it to a `.env` file, so save it now.
+
+`--name` names the project and the database. Without it, both take the name of the current directory.
 
 ### In a monorepo package
 
@@ -38,6 +52,9 @@ npx prisma@latest init --postinstall --skills=claude,cursor
 
 | Option | What it does |
 | --- | --- |
+| `--db` | Also create a Prisma Postgres database: sign in if needed, create and link a project, create the database, and print its connection string once. See [With a database](#with-a-database). |
+| `--name <name>` | With `--db`: the name of the new project and database. Default: the current directory's name. |
+| `--region <region>` | With `--db`: the database's Prisma Postgres region, such as `eu-central-1`. |
 | `--skills <agents>` | Agents to install skills for, comma-separated: `claude`, `cursor`, `agents`, `devin`. Pass `none` to record that no agent skills are wanted. Default: all of them. |
 | `--postinstall`/`--no-postinstall` | Add the skills-sync `postinstall` hook and the `prisma` dev dependency. `--no-postinstall` skips both. Default: on, except in a monorepo package (see [In a monorepo package](#in-a-monorepo-package)). |
 
@@ -45,6 +62,7 @@ npx prisma@latest init --postinstall --skills=claude,cursor
 
 ```npm
 npx prisma@latest init
+npx prisma@latest init --db --name my-app-db
 npx prisma@latest init --skills=claude,cursor
 npx prisma@latest init --skills=none
 npx prisma@latest init --no-postinstall
