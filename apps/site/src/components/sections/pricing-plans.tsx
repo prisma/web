@@ -52,6 +52,9 @@ type Plan = {
   databases: string;
   /** null: Free has no backups (spec table: "Not available"). */
   backups: string | null;
+  /** Point-in-time recovery window; null on Free and Starter, which have
+   *  none (Starter's daily backups are snapshots). Live since 2026-12-02. */
+  pitr: string | null;
   spendLimit: string;
   /** Markdown-style links allowed: rendered through renderFaqAnswer. */
   compliance: string;
@@ -71,6 +74,7 @@ export const PLANS: Plan[] = [
     storageRate: null,
     databases: "50",
     backups: null,
+    pitr: null,
     spendLimit: "Fixed at $0",
     compliance: "GDPR",
   },
@@ -87,6 +91,7 @@ export const PLANS: Plan[] = [
     storageRate: "$2.00 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
+    pitr: null,
     spendLimit: "Included",
     compliance: "GDPR",
   },
@@ -103,6 +108,7 @@ export const PLANS: Plan[] = [
     storageRate: "$1.50 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
+    pitr: "7 days",
     spendLimit: "Included",
     compliance: "GDPR",
   },
@@ -119,6 +125,7 @@ export const PLANS: Plan[] = [
     storageRate: "$1.00 per GB",
     databases: "1,000",
     backups: "Daily, 30-day retention",
+    pitr: "30 days",
     spendLimit: "Included",
     compliance: "GDPR, [HIPAA with a BAA](/postgres/hipaa), SOC 2, ISO 27001",
   },
@@ -463,6 +470,12 @@ function PlansTable() {
               plan.backups ?? <span className="text-muted-foreground">{NOT_AVAILABLE}</span>
             }
           />
+          <PlanRow
+            label="Point-in-time recovery"
+            cell={(plan) =>
+              plan.pitr ?? <span className="text-muted-foreground">—</span>
+            }
+          />
         </TableSection>
 
         {/* Databases, backups, spend limits and compliance were on the cards
@@ -701,9 +714,13 @@ function PlansStacked() {
           </tbody>
         </table>
         <MiniTable
-          caption="Prisma Postgres databases and backups per plan"
-          columns={["Databases", "Backups"]}
-          cells={(plan) => [plan.databases, plan.backups ?? NOT_AVAILABLE]}
+          caption="Prisma Postgres databases, backups and point-in-time recovery per plan"
+          columns={["Databases", "Backups", "Point-in-time recovery"]}
+          cells={(plan) => [
+            plan.databases,
+            plan.backups ?? NOT_AVAILABLE,
+            plan.pitr ?? "—",
+          ]}
         />
       </Panel>
 

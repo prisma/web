@@ -310,8 +310,9 @@ export const GROUPS: Group[] = [
       // restore always creates a new database. Starter's daily backups are
       // snapshots, not PITR.
       {
-        label: "Point-in-time recovery (PITR)",
-        values: [NOT_AVAILABLE, NOT_AVAILABLE, "7-day window", "30-day window"],
+        label: "Point-in-time recovery",
+        values: ["—", "—", "7 days", "30 days"],
+        note: "Restore to any moment from your earliest backup up to 10 minutes ago, into a new database.",
       },
     ],
   },

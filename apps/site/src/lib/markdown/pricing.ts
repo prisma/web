@@ -92,6 +92,7 @@ function planBlocks(): string[] {
         "Extra storage",
         "Databases",
         "Backups",
+        "Point-in-time recovery",
       ],
       PRICING_PLANS.map((plan) => [
         plan.name,
@@ -101,6 +102,7 @@ function planBlocks(): string[] {
         plan.storageRate ?? "No usage billing",
         plan.databases,
         plan.backups ?? "Not available",
+        plan.pitr ?? "—",
       ]),
     ),
     heading(3, PLAN_SECTIONS.platform.title),
@@ -282,7 +284,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
-      ["Point-in-time recovery (PITR)", "Not available", "Not available", "7-day window", "30-day window"],
+      ["Point-in-time recovery", "—", "—", "7 days", "30 days"],
     ],
   },
   {
