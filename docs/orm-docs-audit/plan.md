@@ -1,6 +1,6 @@
 # Prisma ORM 8 docs audit: plan
 
-Updated 2026-12-01. The other files in this folder (`docs/orm-docs-audit/` on the prisma/web branch `docs/orm8-docs-audit-design`) hold the detail and the history.
+Updated 2026-12-04. The other files in this folder (`docs/orm-docs-audit/` on the prisma/web branch `docs/orm8-docs-audit-design`) hold the detail and the history.
 
 ## What the project is for
 
@@ -18,13 +18,22 @@ Updated 2026-12-01. The other files in this folder (`docs/orm-docs-audit/` on th
 
 ## What is left
 
-The next action today is the Accelerate and early access pages under "Out of date with the calendar" below. Everything else waits on a release, on a tool fix, or on someone else.
+The next actions are the CLI colour work, the out-of-date `prisma deploy` output, and the Accelerate and early access pages under "Out of date with the calendar" below (these wait on Will confirming what happened on 1 November and 1 December). Everything else waits on a release, on a tool fix, or on someone else.
 
-### On the day the `prisma` CLI release that carries ORM 8.0.0-rc.26 is published
+### Done since 2 December
 
-From ORM `8.0.0-rc.26`, an app lists in its own `package.json` the shared Prisma packages its database package is built from (the "platform packages"), because each database package names them as exact peer dependencies (prisma/orm#31204). prisma/web#8961 adds them to every install step, sample and `orm init` description; it was written for 8.0.1 and was retargeted to rc.26 on 2 December. `orm init` runs on the CLI's own toolchain, so the pages are only true once the CLI release that carries rc.26 is out. The coordinated release order (blackwell-57 coordinates) is: ORM, Composer, CLI, ParadeDB, then #8961, then odin-65's rc.26 docs sync. Pin the new CLI version in #8961 when it is cut, and run the checks in `release-day-platform-packages.md` first. The agent session actaeon-80 owns it.
+- prisma/web#9009 merged on 3 December: box-drawing characters line up in every code block on four sites, and the migration graph page shows the CLI's colours.
+- prisma/web#8961 merged on 3 December, retargeted to ORM `8.0.0-rc.28` and `prisma` `8.0.0-rc.39`: every install step and sample lists the platform packages.
 
-The notes for readers coming from an earlier release candidate are already gone: prisma/web#8981 removed them from 40 pages on 1 December.
+### Colour every block of `prisma` CLI output (balto-40, in progress)
+
+Will, 2 December: "all cli output should be colored. and dark mode responsive". Branch `balto-40/cli-colours`: a `prisma-output` fence language, coloured at build time by the CLI's own colour rules, tested against real captures from `prisma` 8.0.0-rc.39. 137 blocks on 44 pages.
+
+### `prisma deploy` output on 17 pages is out of date
+
+Found on 4 December while colouring CLI output. These pages show `prisma deploy` printing a tree, but every Composer release since at least 0.34.0 prints a summary line and an Address/Deployed table instead (Composer's `deploy.ts`). Each needs the real output of the version the page describes (Composer 0.40.0 for the Compute pages, 0.41.2 for `composer/deploying.mdx`), as a `prisma-output` block:
+
+`(index)/full-stack-tutorial.mdx:218`, `(index)/prisma-compute/deploy.mdx:222`, `compute/deploy-on-push.mdx:147`, `composer/deploying.mdx:172`, `guides/authentication/clerk/nextjs.mdx:521`, `guides/compute/astro-marketing-site.mdx:294` and `:330`, and `guides/frameworks/` `astro.mdx:111`, `elysia.mdx:105`, `hono.mdx:135`, `nestjs.mdx:111`, `nextjs.mdx:100`, `nuxt.mdx:122`, `remix.mdx:372`, `sveltekit.mdx:109`, `tanstack-start.mdx:100`, and `guides/runtimes/bun.mdx:168` (paths under `apps/docs/content/docs/`; line numbers as of main `2f8f184d7`).
 
 ### After each release of any of our tools
 
