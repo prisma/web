@@ -75,11 +75,11 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     // Added 2026-12-03 for the point-in-time recovery launch. Facts from docs
     // postgres/database/point-in-time-recovery: Pro 7 days, Business and
     // Enterprise 30 days, from the earliest retained backup up to 10 minutes
-    // ago, always into a new database in the same project and region. No docs
-    // link yet: the docs page comes from #9014; add it once that is live.
+    // ago, always into a new database in the same project and region.
+    // Absolute docs URL: /docs is another zone.
     question: "Which plans include point-in-time recovery?",
     answer:
-      "Pro (7-day window), Business and Enterprise (30-day window). Restore to any point from your earliest retained backup up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Free has no backups, and Starter keeps daily backups for 7 days.",
+      "Pro (7-day window), Business and Enterprise (30-day window). Restore to any point from your earliest retained backup up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Free has no backups, and Starter keeps daily backups for 7 days. See [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) in the docs.",
   },
   {
     question: "Are there egress fees?",

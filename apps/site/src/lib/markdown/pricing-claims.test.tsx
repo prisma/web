@@ -190,6 +190,9 @@ test("point-in-time recovery agrees across the plan table, the comparison row, t
   assert.match(faq.answer, /^Pro \(7-day window\), Business and Enterprise \(30-day window\)\./);
   assert.match(faq.answer, /new database in the same project and region/);
   assert.match(faq.answer, /Free has no backups, and Starter keeps daily backups for 7 days\./);
+  assert.ok(
+    faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
+  );
 });
 
 test("Prisma's spend limit is one you set, never described as on by default", () => {
