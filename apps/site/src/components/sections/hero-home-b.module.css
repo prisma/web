@@ -25,6 +25,18 @@
   /* Paper, easing into the white of the sections below. */
   background: linear-gradient(to bottom, #f9faf5 0%, #f9faf5 78%, #ffffff 100%);
   color: #151515;
+  /* One screen tall, content centred in it, like a full-screen frame. The top
+     padding clears the site header, which overlays the page. Capped on very
+     tall screens, where a full-height frame would leave a void; content that
+     needs more room than one screen simply makes it taller. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(100vh, 1120px);
+  min-height: min(100svh, 1120px);
+  padding-top: clamp(112px, 14vh, 140px);
+  padding-bottom: clamp(40px, 7vh, 80px);
+  box-sizing: border-box;
 }
 
 /* ---- bloom ---------------------------------------------------------------- */
@@ -162,14 +174,19 @@
 .wrap {
   position: relative;
   box-sizing: border-box;
-  max-width: 1264px;
+  /* The site's section width (--container-site), so the hero lines up with the
+     header above and the sections below. */
+  width: 100%;
+  max-width: var(--container-site, 87.5rem);
   margin: 0 auto;
   padding: 0 32px;
 }
 
+/* Sizes and gaps follow the window's height, so on a laptop the headline,
+   both CTAs and the proof line all fit in the frame; taller screens get the
+   full sizes. */
 .heroSection {
-  padding-top: 168px;
-  padding-bottom: 96px;
+  padding-bottom: clamp(28px, 5vh, 56px);
 }
 
 .hero {
@@ -183,7 +200,9 @@
   margin: 0;
   font-family: var(--font-sora), Inter, sans-serif;
   font-weight: 685;
-  font-size: clamp(52px, 8.4vw, 124px);
+  /* The smaller of the window's width and height decides, so the hero fills the
+     first screen on any display without pushing the CTAs or proof below it. */
+  font-size: clamp(52px, min(7.6vw, 12.4vh), 140px);
   line-height: 0.98;
   letter-spacing: -0.045em;
   color: #151515;
@@ -329,7 +348,7 @@ a:hover .arrow {
 /* ---- product card --------------------------------------------------------- */
 
 .cardSection {
-  padding-bottom: 96px;
+  padding-bottom: 0;
 }
 
 .card {
@@ -380,14 +399,14 @@ a:hover .arrow {
 
 .tileArt {
   display: flex;
-  height: 360px;
+  height: clamp(176px, 24vh, 340px);
   align-items: center;
   justify-content: center;
 }
 
 .tileArt img {
-  width: 260px;
-  height: 260px;
+  width: clamp(150px, 21vh, 280px);
+  height: clamp(150px, 21vh, 280px);
   object-fit: contain;
 }
 
@@ -493,7 +512,7 @@ a:hover .arrow {
   justify-content: center;
   column-gap: 18px;
   row-gap: 8px;
-  margin: 48px 0 0;
+  margin: clamp(20px, 3.5vh, 48px) 0 0;
   font-size: 15px;
   color: #3a3b3c;
 }
@@ -532,9 +551,12 @@ a:hover .arrow {
 }
 
 @media (max-width: 960px) {
-  .heroSection {
+  .root {
     padding-top: 128px;
-    padding-bottom: 64px;
+  }
+
+  .heroSection {
+    padding-bottom: 48px;
   }
 
   .hero {
@@ -554,13 +576,19 @@ a:hover .arrow {
     padding: 0 16px;
   }
 
-  .heroSection {
+  /* Phones scroll the hero; no full-screen frame. */
+  .root {
+    min-height: 0;
     padding-top: 112px;
+    padding-bottom: 64px;
+  }
+
+  .heroSection {
     padding-bottom: 48px;
   }
 
   .cardSection {
-    padding-bottom: 64px;
+    padding-bottom: 0;
   }
 
   .tiles {

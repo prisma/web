@@ -133,7 +133,7 @@ export function HeroHomeB() {
                   </span>
                 </div>
                 <div className={styles.tileArt}>
-                  <Image src={product.image} alt="" width={260} height={260} loading="eager" />
+                  <Image src={product.image} alt="" width={280} height={280} loading="eager" />
                 </div>
                 <div className={styles.tileFoot}>
                   <HeroCta
