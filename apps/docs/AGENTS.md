@@ -47,12 +47,12 @@ Use `prisma-output` for the output of a `prisma` command: results starting `✔`
 
 Use `text` for everything else: other tools' output (npm, Next.js, Docker, create-* scaffolders), `prisma` output that another tool prefixed or reflowed (turbo, `bun run --filter`, docker compose), output that is only the deploy engine's, and output an older release printed in a shape the CLI no longer prints. The CLI's rules would colour those wrongly.
 
-Put the command the reader runs in its own block before the output: an `npm` block when it starts with `npx` or `npm` (the site offers it for pnpm, yarn and bun too), otherwise `bash`. When you copy a terminal session with `$` prompts, split it into that command block and a `prisma-output` block, unless another tool printed the `$` lines (as pnpm and bun do when they run a script), in which case it is that tool's output and stays `text`.
+Put the command the reader runs in its own block before the output: an `npm` block when it starts with `npx` or `npm` (the site offers it for pnpm, yarn and bun too), otherwise `bash`. When you copy a terminal session with `$` prompts, split it into that command block and an output block, in the language the command's tool calls for: `prisma-output` only when the command is `prisma`. When pnpm or bun echoes a `$ …` line for a script whose command is already in the block before, drop the echo line and keep the rest as `prisma-output`. A block in which another tool prefixes every line stays `text`.
 
-`src/lib/prisma-output-colors.test.ts` snapshots the colours of every `prisma-output` block. If a block loses its colour or the test fails, check the fence is named `prisma-output`, and whether a newer `prisma` release printed the output in a different shape; if so, copy it again from the current release, or make it `text`. Run the test from `apps/docs` through the machine's shared lock, because other sessions build and test on the same machine:
+`src/lib/prisma-output-colors.test.ts` snapshots the colours of every `prisma-output` block. If a block loses its colour or the test fails, check the fence is named `prisma-output`, and whether a newer `prisma` release printed the output in a different shape; if so, copy it again from the current release, or make it `text`. Run the test from `apps/docs`:
 
 ```bash
-lockf -t 3600 /Users/Shared/claude-shared/heavy-command.lock node --import tsx --import ./test/register-hooks.mjs --test src/lib/prisma-output-colors.test.ts
+node --import tsx --import ./test/register-hooks.mjs --test src/lib/prisma-output-colors.test.ts
 ```
 
 When the new colours in its diff are right, accept them by running the same command with `UPDATE_PRISMA_OUTPUT_SNAPSHOT=1` in front.
