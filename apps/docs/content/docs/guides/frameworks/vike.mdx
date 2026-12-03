@@ -266,12 +266,13 @@ export default appRoot("my-vike-app", ({ provision }) => {
 });
 ```
 
-Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards:
+Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards. Prisma Postgres runs PostgreSQL 17, so the contract requires `postgres17` in place of the `postgres18` that `orm init` wrote:
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config'; // [!code --]
+import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config'; // [!code ++]
 import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
@@ -280,7 +281,8 @@ export default definePrismaConfig({
   orm: ormConfig({
     contract: {
       path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
+      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
+      requiredCapabilities: [...postgres17, ...postgresDriver], // [!code ++]
     },
     db: {
       connection: process.env['DATABASE_URL']!,
