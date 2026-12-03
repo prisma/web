@@ -26,7 +26,7 @@ npx prisma migration plan \
 
 The rollback drops a column, so `migration plan` asks before it writes anything. `--delete User.displayName` answers that question in advance and lets the data go.
 
-```text
+```terminal
 ✔ Planned 1 operation(s)
 
 migrations/app/20260707T1010_rollback_display_name
@@ -59,7 +59,7 @@ Undoing several migrations at once works the same way. Plan one migration with `
 
 `<last-applied-migration-dir>` is the migration that ends at the state the database is in. To find it, run `npx prisma migration status` against that database and note the short hash of the state labelled `@db`, which is `9e8b4fc` in the output below. The migration you want is the one whose row ends at that hash, after the `→`. Here that is `20260707T1006_add_user_phone`:
 
-```text
+```terminal
 ○   9e8b4fc  @contract @db
 │↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops  ✓ applied
 ```
@@ -70,7 +70,7 @@ Do not pick the directory by its date, because the latest one is not always the 
 
 The first migration you plan after a rollback prints a warning when you do not pass `--from`, even though applying the rollback updated the `db` ref:
 
-```text
+```terminal
 ⚠ The default origin ref 'db' points at 9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30, which already has a migration leading to dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d. Planning from it forks the migration graph; pass --from to choose the origin explicitly.
 ```
 
@@ -86,7 +86,7 @@ Once you apply this migration, the `db` ref names a state that no migration star
 
 When a migration fails, `db migrate` stops at the operation that failed rather than carrying on, and it tells you which operation it was and why. Suppose `add_nickname` added `nickname` to `User` as an optional field, three rows were saved without one, and the next migration, `require_nickname`, makes the field required. Applying `require_nickname` fails:
 
-```text
+```terminal
 ✘ [MIGRATION.PRECHECK_FAILED] 3 rows of "user" hold NULL in "nickname", so it cannot become required.
   why: Operation alterNullability.setNotNull.user.nickname failed during precheck: ensure no NULL values in "nickname". The failed apply changed nothing.
 → Set a value in those 3 rows and re-run `prisma db migrate`
@@ -110,7 +110,7 @@ In the first kind, the contract signature records a contract state that no migra
 
 The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the ways back, and the first of them says which databases it is for:
 
-```text
+```terminal
 $ npx prisma db migrate --db "$DATABASE_URL"
 ✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
   why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
