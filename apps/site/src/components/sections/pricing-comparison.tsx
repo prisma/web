@@ -2,7 +2,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { CostBar } from "./pricing-cost-bar";
 
 // V2 copy verbatim, with "No connection limits" removed — Gregory confirmed
-// pooled limits do exist (10/100/500/1000).
+// pooled limits do exist (per database: 500 / 1,000 / 5,000 / 10,000).
 //
 // Figure provenance, checked 2026-10-22. Basis for every column: ~50K MAU,
 // 10M requests, 10-20M database operations, 40 GB database, database compute

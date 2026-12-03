@@ -143,6 +143,33 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
   assert.match(markdown, /\| Spend limits \| Fixed at \$0, no card required \| Included \|/);
 });
 
+// Confirmed by the Metal team (2026-11-25): limits are per database, and the
+// direct figure is what customers can use after 5 reserved admin connections.
+test("the plan table states per-database connection limits, with the reserved-connections note", () => {
+  assert.deepEqual(
+    specRow("Managed connection pool", "Pooled connections (per database)")?.values,
+    ["500", "1,000", "5,000", "10,000"],
+  );
+  const direct = specRow("Managed connection pool", "Direct connections (per database)");
+  assert.deepEqual(direct?.values, ["45", "45", "245", "495"]);
+  assert.match(direct?.note ?? "", /50 \/ 50 \/ 250 \/ 500 Postgres connections/);
+  assert.match(direct?.note ?? "", /5 are reserved/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(
+    markdown,
+    /\| Pooled connections \(per database\) \| 500 \| 1,000 \| 5,000 \| 10,000 \|/,
+  );
+  assert.match(markdown, /\| Direct connections \(per database\) \| 45 \| 45 \| 245 \| 495 \|/);
+  assert.ok(markdown.includes(direct?.note ?? "missing note"));
+  assert.doesNotMatch(markdown, /Connection limit \((pooled|direct)\)/);
+
+  const faq = PRICING_FAQS.find((f) => f.question.includes("per database or per workspace"));
+  assert.ok(faq);
+  assert.match(faq.answer, /^Per database\./);
+  assert.match(faq.answer, /500 pooled connections on Free, 1,000 on Starter/);
+});
+
 test("Prisma's spend limit is one you set, never described as on by default", () => {
   // A paid workspace has no spend limit until someone sets one in the Console
   // (docs: /console/more/billing), so no pricing surface may say it is on by

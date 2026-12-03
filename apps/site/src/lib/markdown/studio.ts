@@ -53,7 +53,12 @@ export function renderStudioMarkdown(): string {
     heading(2, STUDIO_COMPARISON.title),
     paragraphs(STUDIO_COMPARISON.intro),
     table(
-      [STUDIO_COMPARISON.corner, ...STUDIO_COMPARISON.columns],
+      [
+        STUDIO_COMPARISON.corner,
+        ...STUDIO_COMPARISON.columns.map(
+          (column, i) => `[${column}](${STUDIO_COMPARISON.columnLinks[i]})`,
+        ),
+      ],
       STUDIO_COMPARISON.rows.map((row) => [row.label, ...row.cells]),
     ),
     paragraphs(
