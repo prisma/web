@@ -25,6 +25,7 @@ import {
 } from "@/components/getting-started";
 import { BucketIcon } from "@/components/icons/bucket";
 import { Steps } from "@/components/steps";
+import { TerminalOutput } from "@/components/terminal-output";
 import { withDocsBasePath } from "@/lib/urls";
 import { cn } from "@prisma-docs/ui/lib/cn";
 
@@ -148,6 +149,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     SetupTabs,
     Steps,
     TechIcon,
+    TerminalOutput,
     WorkflowGrid,
     WorkflowHero,
     WorkflowLink,
