@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Github } from "@/components/icons/forma";
 import { siteConfig } from "@/lib/config";
 import { CommandCopy, HeroCta } from "./hero-home-b-client";
+import { LogoList } from "./logo-cloud";
 import styles from "./hero-home-b.module.css";
 
 const SIGN_UP = "https://console.prisma.io/sign-up";
@@ -173,6 +174,10 @@ export function HeroHomeB() {
             <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
           </span>
         </p>
+
+        {/* The customer logos, above the fold here; version B leaves out the
+            separate logo section below the hero (see home-page.tsx). */}
+        <LogoList className={styles.logos} />
       </section>
     </div>
   );

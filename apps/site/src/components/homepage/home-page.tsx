@@ -28,7 +28,8 @@ export function HomePage({ variant }: { variant: Variant }) {
   return (
     <>
       {variant === "test" ? <HeroHomeB /> : <HeroHome />}
-      <LogoCloud />
+      {/* Version B shows the customer logos inside its hero instead. */}
+      {variant === "test" ? null : <LogoCloud />}
       <Comparison />
       <HowItWorks />
       <StackBento />
