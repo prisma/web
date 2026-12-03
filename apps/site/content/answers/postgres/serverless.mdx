@@ -71,7 +71,7 @@ To your app it is ordinary Postgres. Prisma ORM, `node-postgres`, `psql` and oth
 
 Application traffic goes to the pooled host, `pooled.db.prisma.io`. It routes through a tenant-isolated PgBouncer instance in transaction mode: a real database connection is assigned for one transaction, then returned to the pool. Many short-lived functions share those connections instead of opening one each.
 
-Pooled connection limits depend on the plan: 10 on Free, 100 on Starter, 500 on Pro and 1,000 on Business. The [connection pooling docs](/docs/postgres/database/connection-pooling) cover the pooler in detail.
+Pooled connection limits are per database and depend on the plan: 500 on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business. Every database gets the full limit, so a second database doesn't share the first one's connections. The [connection pooling docs](/docs/postgres/database/connection-pooling) cover the pooler and the [connection limits](/docs/postgres/database/connection-pooling#connection-limits) in detail.
 
 ### Direct connections for migrations and tools
 
@@ -186,4 +186,4 @@ In [Scope's November 2026 benchmark](https://www.tryscope.com/leaderboard/databa
 - **Custom database roles.** Prisma Postgres doesn't support `CREATE ROLE`, so per-role access rules have to live in your app.
 - **Moving between regions.** A database's region is fixed when you create it. Moving means a new database and a copy with `pg_dump` and `pg_restore`.
 
-Every Prisma Postgres plan includes connection pooling. The Free plan includes 200,000 operations a month, 2 GB of storage and up to 50 databases, with no credit card. Paid plans add daily backups, more pooled connections and spend limits. Compare them on the [pricing page](/pricing).
+Every Prisma Postgres plan includes connection pooling. The Free plan includes 200,000 operations a month, 2 GB of storage and up to 50 databases, with no credit card. Paid plans add daily backups and spend limits, and raise each database's pooled connection limit. Compare them on the [pricing page](/pricing).

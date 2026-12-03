@@ -2,7 +2,7 @@
 title: "Serverless Postgres compared (2026): Neon, Supabase, Amazon RDS/Aurora and Prisma Postgres"
 slug: "serverless-postgres"
 date: "2026-07-09"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-02"
 authors:
   - "Martin Janse van Rensburg"
 tags:
@@ -32,6 +32,8 @@ Rows in alphabetical order; checked 2026-10-12, and the Prisma Postgres idle and
 | **Prisma Postgres** | Operations (SQL statements) | Not needed: billed per operation, so idle time adds nothing to the bill | None: the first query after idle does not wait for a wake-up | 200k operations, 2 GB, 50 databases | $10/month (1M operations, 10 GB) |
 | **Supabase** | Plan + compute billed hourly per project | Free projects pause after 1 week idle; paid never pause | None on paid; a paused Free project must be restored from the dashboard | 2 active projects, 500 MB | $25/month Pro, with $10 compute credits |
 
+Every provider in the table is standard PostgreSQL behind a connection string, so each works with Drizzle, Kysely, node-postgres or Prisma ORM; none of them requires a particular ORM, Prisma Postgres included.
+
 Want to try one now? [`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db) prints a Prisma Postgres connection string in seconds, with no account and no credit card; claim it with a free Prisma account to keep it.
 
 For the operational side of this choice, see [choosing managed Postgres for a small team](https://www.prisma.io/postgres/postgres-for-small-teams), including ownership, development access and recovery handoff.
@@ -48,7 +50,7 @@ Rows in alphabetical order; checked 2026-10-12; we make Prisma Postgres.
 | **Amazon RDS for PostgreSQL** | Free plan credits for new AWS accounts on db.t3.micro or db.t4g.micro; no idle pause, the instance bills while it runs | db.t4g.micro $0.016/hour, Single-AZ; automated backups kept up to 35 days (7 by default in the console); pooling through RDS Proxy ($0.015 per vCPU-hour, 2-vCPU minimum) | Restore to any point in retention (logs every 5 min); asynchronous read replicas; Multi-AZ with one or two standbys |
 | **Neon** | Free: 100 CU-hours and 1 GB per project; scales to zero after 5 min, fixed on Free | Launch: pay as you go, no monthly minimum, $0.106/CU-hour; restore window up to 7 days; pooling on every plan | Scale: restore window up to 30 days; read replicas on every plan, billed as CU-hours; multi-AZ storage on every plan, uptime SLA on Scale |
 | **PlanetScale Postgres** | No free plan; its docs don't describe scale-to-zero, and a cluster bills for the time it runs | Single node from $5/month (1/16 vCPU, 512 MiB, 10 GB storage included); backups every 12 hours, kept 2 days, with backup storage of 2x disk size included; local PgBouncer on every database, dedicated PgBouncer billed separately | Point-in-time recovery within backup retention (2 days by default; longer with custom backups, which can cost extra); high availability from $15/month: 1 primary + 2 replicas across 3 AZs with automatic failover; extra and dedicated read replicas billed separately |
-| **Prisma Postgres** | Free: 200k operations, 2 GB, 50 databases, no backups | Starter $10: 1M operations, 10 GB, PgBouncer pooling, daily snapshots kept 7 days; Pro $49: 10M operations, 50 GB, snapshots kept 7 days | Business: snapshots kept 30 days. Point-in-time recovery is not available yet; it is coming soon. Prisma Postgres docs list neither read replicas nor high availability (checked 2026-10-12) |
+| **Prisma Postgres** | Free: 200k operations, 2 GB, 50 databases, no backups | Starter $10: 1M operations, 10 GB, PgBouncer pooling, daily snapshots kept 7 days; Pro $49: 10M operations, 50 GB, snapshots kept 7 days | Business: snapshots kept 30 days. [Point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, into a new database. Prisma Postgres docs list neither read replicas nor high availability (checked 2026-10-12) |
 | **Supabase** | Free: 2 active projects, 500 MB; paused after 1 week of inactivity | Pro from $25 (8 GB disk, $10 compute credits); daily backups kept 7 days; shared pooler on every plan, dedicated pooler on paid plans | PITR add-on, $100/month per 7 days; asynchronous read replicas; high availability not listed on the pricing page, uptime SLAs on Enterprise only |
 
 ## Choose by workload
@@ -62,7 +64,7 @@ Walk the tree, or read the guidance beneath it.
 - **User-facing apps that go idle but have latency-sensitive users:** this is where cold starts hurt. Either disable auto-suspend on Neon, or run a small instance on PlanetScale ($5 single node; its docs don't describe scale-to-zero) or paid Supabase ($25; paid projects never pause). Prisma Postgres bills per query instead, and idle time adds nothing to its bill. The [cost comparison](#the-cost-crossover) below shows how to pick between them.
 - **Steady, high-throughput production:** dedicated capacity wins on price-per-query at sustained load. PlanetScale (from $5 single node, $50 Metal), or Aurora sized for the load.
 - **Many small databases (per-tenant, per-user, per-AI-agent):** account-level metering across a fleet beats per-database pricing. Prisma Postgres meters operations across all databases in a workspace; Neon's per-project free allowance also stretches far.
-- **You want more than a database:** for auth, storage, and realtime out of the box, Supabase. For app hosting alongside the database, Prisma pairs Prisma Postgres with [Prisma Compute](https://www.prisma.io/docs/compute) (TypeScript app hosting), S3-compatible [object storage](https://www.prisma.io/docs/compute/object-storage) and the ORM as one platform.
+- **You want more than a database:** for auth, storage, and realtime out of the box, Supabase. For app hosting alongside the database, Prisma pairs Prisma Postgres with [Prisma Compute](https://www.prisma.io/docs/compute) (TypeScript app hosting) and S3-compatible [object storage](https://www.prisma.io/docs/compute/object-storage) in one project; Prisma ORM is optional.
 
 ## The two decisions that matter
 
@@ -107,11 +109,13 @@ Same attributes for each, so you can scan across them.
 
 [Managed Postgres](https://www.prisma.io/postgres) on unikernels in microVMs. (Disclosure: Prisma publishes this guide.)
 
-- **Best for:** apps that want the bill to track query traffic, and fleets of many small databases.
+- **Best for:** apps that want the bill to track query traffic, and fleets of many small databases, whichever ORM or driver they use.
+- **Works with:** any Postgres client or ORM through a standard connection string: Drizzle, Kysely, node-postgres or Prisma ORM, or `psql`. You don't need Prisma ORM to use it.
 - **Bills for:** operations, the one per-query model among the [serverless Postgres](https://www.prisma.io/postgres/serverless) options here. The [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation) counts one operation per SQL statement sent to the database, whether it is a simple write or a query with several joins, from any client and over pooled or direct connections. `BEGIN`, `COMMIT`, `ROLLBACK` and failed statements count too, so a transaction with three inserts is five operations, and query duration does not change the price (checked 2026-12-01).
 - **Idle behaviour:** no cold starts: the first query after an idle period does not wait for the database to wake up, and idle time adds nothing to the bill because billing is per operation ([Prisma Postgres docs](https://www.prisma.io/docs/postgres), checked 2026-11-25).
 - **Free / entry:** 200,000 operations, 2 GB, and 50 databases, no card; paid from $10/mo (1M operations, 10 GB, then $0.008 per 1,000) to $129/mo (50M operations). Allowances are account-wide, not per database.
-- **Watch out for:** no copy-on-write database copies (separate databases are the substitute: on Prisma Compute, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Prisma Composer module, its own new database; production data is not copied); less operational track record than Aurora or Supabase; at sustained high query volume the per-operation math can exceed always-on billing (see the [cost comparison](#the-cost-crossover)).
+- **Branching:** per Git branch. With deploy on push on Prisma Compute, every branch you push other than the default one gets its own services and a new Prisma Postgres database for each database the Prisma Composer module declares, with your migrations applied for a `postgres()` database, and deleting the branch deletes it unless you [pin the preview](https://www.prisma.io/docs/compute/branching#cleaning-up). There is no per-branch fee, and production data is not copied. Without Compute, a [GitHub Actions workflow](https://www.prisma.io/docs/guides/integrations/github-actions) gives each pull request its own database.
+- **Watch out for:** a branch starts with no production data, from your migrations for a `postgres()` database or empty for a `rawPostgres()` one; less operational track record than Aurora or Supabase; at sustained high query volume the per-operation math can exceed always-on billing (see the [cost comparison](#the-cost-crossover)).
 
 ### Neon
 
@@ -166,7 +170,7 @@ Below that crossover, operation billing keeps you off always-on costs; above it,
 
 Beyond billing and idle behavior, a production choice touches a few more things. They rarely decide the shortlist, but they can break a tie:
 
-- **Branching.** Copy-on-write storage lets several providers fork a database like a Git branch for previews or migration tests. Neon includes 10 branches per project free; Supabase bills $0.01344 per branch-hour; PlanetScale runs each branch as its own billed cluster. For Prisma Postgres, a [GitHub Actions workflow in the Prisma docs](https://www.prisma.io/docs/guides/integrations/github-actions) gives each pull request its own new database to test against, with your schema and seed data, and deletes it when the pull request closes; these are new databases, not copy-on-write copies (checked 2026-11-26). Free includes 50 databases, paid plans 1,000.
+- **Branching.** Neon's copy-on-write branches start with the parent's data, with 10 branches per project free. Supabase branches are data-less by default, built from your migrations (a seed file or the "Include data" option adds data), and bill $0.01344 per branch-hour; PlanetScale runs each branch as its own billed cluster. Prisma Postgres branches per Git branch: with deploy on push on Prisma Compute, every pushed branch other than the default one gets a new database for each one the Prisma Composer module declares, with your migrations applied (for a `postgres()` database), deleted with the branch unless pinned, at no per-branch fee (checked 2026-12-01). Pick copy-on-write when previews need production data, and per-branch databases when they should start clean. On any host, a [GitHub Actions workflow in the Prisma docs](https://www.prisma.io/docs/guides/integrations/github-actions) gives each pull request its own new database to test against, with your schema and seed data, and deletes it when the pull request closes; these are new databases, not copy-on-write copies (checked 2026-11-26). Free includes 50 databases, paid plans 1,000.
 - **Connection pooling.** Serverless functions open connections fast, and Postgres tolerates a limited number. Prisma Postgres, Neon, and Supabase build in a pooler. On Aurora the answer is RDS Proxy, a separately billed service that holds connections open and, as a result, prevents auto-pause from ever engaging.
 - **Ecosystem.** Aurora buys into the full AWS stack; Supabase bundles auth, storage, and realtime; PlanetScale brings its Vitess and Metal operational heritage.
 
@@ -209,6 +213,9 @@ Mostly no. DigitalOcean, Render, Heroku, Cloud SQL, and Azure Flexible Server se
   <Accordion title="What is the difference between scale-to-zero and no cold starts?">
 Scale-to-zero means compute suspends when idle so you stop paying for it; the cost is a cold start when traffic returns. No cold starts means the first query after an idle period does not wait for compute to wake up; on an instance that never pauses, such as paid Supabase, you achieve it by paying for idle time. Operation-based billing moves the question instead of splitting it: you pay per query rather than for compute time in either state, which makes total query volume the number to watch.
   </Accordion>
+  <Accordion title="Do I need Prisma ORM to use Prisma Postgres?">
+No. Prisma Postgres is standard PostgreSQL 17 behind a connection string, so Drizzle, Kysely, `node-postgres`, `psql` and any other Postgres client connect to it the same way they connect to any other Postgres host, and the built-in connection pooling works for ordinary queries from all of them (a workload that needs session state, such as `LISTEN`, uses the [direct connection](https://www.prisma.io/docs/postgres/database/connection-pooling)). Teams pick it for no cold starts, idle time that costs nothing extra, and a free plan with 2 GB and no credit card; Prisma ORM is an option, not a requirement.
+  </Accordion>
 </Accordions>
 
 ## The bottom line
@@ -222,3 +229,8 @@ Pick by the shape of your workload:
 - **Want costs tied to query traffic?** Prisma Postgres.
 
 To try the operation-based model, spin up a [Prisma Postgres](https://www.prisma.io/docs/postgres) database in seconds with [`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db) (no account, no credit card; claim it with a free Prisma account to keep it), or use `npx prisma dev` for a local instance. For the money side in depth, a companion post breaks Prisma Postgres and Neon pricing down line by line.
+
+## Update history
+
+- 2026-12-02: point-in-time recovery for Prisma Postgres is live, so its profile row now gives the plans: Pro, 7 days, and Business, 30 days, restoring into a new database.
+- 2026-12-02: Prisma Postgres's profile now has a Branching line: with deploy on push on Prisma Compute, every pushed branch other than the default one gets its own services and a new database for each database the Prisma Composer module declares, with migrations applied for a `postgres()` database, deleted with the branch unless the preview is pinned, at no per-branch fee. Secondary considerations now compares copy-on-write branches with per-branch databases. Checked against Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push) on 2026-12-01.

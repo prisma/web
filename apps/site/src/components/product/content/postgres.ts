@@ -102,9 +102,9 @@ export const postgresContent: ProductPageContent = {
       // out (branch names, the config file, the spend cap, the compliance
       // list, the pg_dump path).
       {
-        name: "A database per preview",
+        name: "Branching: a database per Git branch",
         description:
-          "With deploy on push, every feature branch (any branch except the default) gets a preview with its own services and, for databases declared in the Composer module, its own new database. Production data is not copied.",
+          "With deploy on push, every branch except the default gets a preview with a new database for each one the Composer module declares, migrated if declared with postgres() and deleted with the branch unless pinned. Production data is not copied.",
         illustration: "isolatedBranches",
       },
       {
@@ -144,7 +144,7 @@ export const postgresContent: ProductPageContent = {
     ],
   },
   platform: {
-    body: "Prisma Postgres runs on the same platform as Compute, and the schema you define in Prisma ORM drives your migrations and your typed client. The more of the stack you use, the less there is to wire together.",
+    body: "Prisma Postgres runs on the same platform as Compute. If you use Prisma ORM, your schema drives your migrations and your typed client; with Drizzle, Kysely or plain SQL, the database, pooling and backups work the same. The more of the stack you use, the less there is to wire together.",
   },
   // Added 2026-09-30 (not in V4): the shared "Compare Prisma" reading list and
   // a visible FAQ in the words people ask answer engines.
@@ -169,7 +169,7 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Is Prisma Postgres a cloud Postgres database?",
       answer:
-        "Yes. Prisma Postgres is a fully managed cloud PostgreSQL database: there are no servers to run, databases are provisioned instantly, connection pooling is built in, and the Free plan includes 2 GB of storage. It works with any Postgres client and is built to pair with Prisma ORM for type-safe queries and Prisma Compute for deploying your app next to your database, so you get one cloud platform for the database, the ORM and app hosting.",
+        "Yes. Prisma Postgres is a fully managed cloud PostgreSQL database: there are no servers to run, databases are provisioned instantly, connection pooling is built in, and the Free plan includes 2 GB of storage. It works with any Postgres client or ORM (Drizzle, Kysely, `node-postgres` or Prisma ORM); Prisma ORM is optional. Add Prisma Compute to deploy your app next to your database.",
     },
     {
       question: "My Next.js app is already on Vercel. Can I use Prisma Postgres?",
@@ -179,7 +179,12 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Is Prisma Postgres managed PostgreSQL hosting (Postgres as a service)?",
       answer:
-        "Yes. Prisma Postgres is fully managed PostgreSQL hosting: it runs, scales and secures the database, with daily [automatic backups](/docs/postgres/database/backups) on paid plans, so you never manage servers or connection pooling. It's built to work with the rest of your stack. Prisma ORM gives you type-safe queries and migrations out of the box, and Prisma Compute lets you deploy your app right next to your database, so your data, your queries and your app all live on one platform. You can start on the free plan, or create a temporary database in seconds with [`npx create-db`](/docs/postgres/npx-create-db), no account needed.",
+        "Yes. Prisma Postgres is fully managed PostgreSQL hosting: it runs, scales and secures the database, with daily [automatic backups](/docs/postgres/database/backups) on paid plans, so you never manage servers or connection pooling. It works with the ORM or driver you already use: Drizzle, Kysely, `node-postgres` or Prisma ORM. Prisma Compute lets you deploy your app right next to your database, so your data, your queries and your app all live on one platform. You can start on the free plan, or create a temporary database in seconds with [`npx create-db`](/docs/postgres/npx-create-db), no account needed.",
+    },
+    {
+      question: "Do I need Prisma ORM to use Prisma Postgres?",
+      answer:
+        "No. Prisma Postgres is standard PostgreSQL 17 behind a connection string, so Drizzle, Kysely, `node-postgres`, `psql` and any other Postgres client connect to it the same way they connect to any other Postgres host, and the built-in connection pooling works for ordinary queries from all of them (a workload that needs session state, such as `LISTEN`, uses the [direct connection](/docs/postgres/database/connection-pooling)). Teams pick it for no cold starts, idle time that costs nothing extra, and a free plan with 2 GB and no credit card; Prisma ORM is an option, not a requirement.",
     },
     {
       question: "Can I use PostgreSQL online without installing anything?",
@@ -214,7 +219,7 @@ export const postgresContent: ProductPageContent = {
     {
       question: "Are backups included?",
       answer:
-        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Point-in-time restore is coming soon. To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
+        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Pro (up to 7 days back) and Business and Enterprise (up to 30 days) also include [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago, which restores into a new database; see [how point-in-time recovery compares across Postgres hosts](/postgres/point-in-time-recovery). To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
     },
     {
       question: "Which regions can I choose?",
