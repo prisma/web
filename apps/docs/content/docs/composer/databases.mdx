@@ -54,12 +54,23 @@ export default appRoot('my-app', ({ provision }) => {
 
 If you want typed queries and managed migrations, make the database a [Prisma ORM](/prisma-orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
 
-To set up the database's tables, use the [Prisma ORM CLI commands](/cli):
+The app lists the Prisma ORM packages in its own `package.json`, all at the exact version Composer names: `@prisma/orm-postgres`, which the app imports, and the four packages it is built from, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, plus `pg`, `@types/pg` and `temporal-polyfill`. The Prisma ORM packages name each other as peer dependencies, so the app's list is where the one installed copy of each comes from. [`orm init`](/cli/orm-init) writes these lines. In `prisma.config.ts`, the contract entry lists the database capabilities it requires. Prisma Postgres runs PostgreSQL 17:
+
+```ts title="prisma.config.ts"
+import { defineConfig as orm, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
+
+orm({
+  contract: { path: './contract.prisma', requiredCapabilities: [...postgres17, ...postgresDriver] },
+});
+```
+
+To set up the database's tables, use the [Prisma ORM CLI commands](/cli), once per schema change:
 
 1. Edit `contract.prisma`, your schema.
 2. Run `contract emit` to regenerate `contract.json` and `contract.d.ts` from it.
-3. Run `migration plan` to write the migration into `migrations/`.
-4. Run `prisma dev` or deploy. Both apply `migrations/` before the service starts. There is no `CREATE TABLE IF NOT EXISTS` anywhere in app code.
+3. Run `migration plan` to write the migration into `migrations/`. On a new project, this first migration creates your schema from an empty database.
+4. Run [`migration ref set`](/cli/migration-ref) for each environment the change should reach, naming the newest migration directory, for example `npx prisma migration ref set production 20260711T1921_init`. It writes `migrations/app/refs/<environment>.json`, the ref that environment's deploy migrates the database to. Commit `migrations/` with the change.
+5. Run `prisma dev` or deploy. Both migrate the database before the service starts. There is no `CREATE TABLE IF NOT EXISTS` anywhere in app code. Every service that uses the database waits for its migration: if the migration fails, the new service code does not ship. The old code keeps running against the new schema until the new deployment is live, so a migration must not break the code it replaces.
 
 In your app, wrap the emitted contract once. Both the resource and every service that queries it reference that one value:
 
@@ -77,15 +88,24 @@ You call `postgres()` on both sides of the wiring, and what you pass it tells th
 deps: { db: postgres(catalogData) }
 ```
 
-Passing an options object declares the resource. The module that owns the database provisions it, naming the `prisma.config.ts` whose `orm` section names the contract, so the deploy can reload the emitted `contract.json` and find `migrations/`:
+Passing an options object declares the resource. The module that owns the database provisions it. It names the `prisma.config.ts` whose `orm` section names the contract, so the deploy can reload the emitted `contract.json` and find `migrations/`, and the ref that every deploy migrates the database to:
 
 ```ts
 const db = provision(
-  postgres({ name: 'database', contract: catalogData, config: './prisma.config.ts' }),
+  postgres({
+    name: 'database',
+    contract: catalogData,
+    config: './prisma.config.ts',
+    targetRef: resolve([environment.name], ([name]) => (name === 'dev' ? '@contract' : name)),
+  }),
 );
 ```
 
-Because both ends share the contract value, the deploy refuses to wire a service against a database whose schema does not match. Deploy state records only the contract's identity; the full emitted contract is reloaded through `prisma.config.ts` at deploy time, and if `contract.json` is missing, unreadable, or no longer matches the declared contract, the deploy fails before touching the database.
+`targetRef` is required. It takes the name of a ref in `migrations/app/refs/`, or `@contract`, the Prisma ORM name for the contract this commit emits. The example above takes `environment` from the module body and `resolve` from `@prisma/composer`. It migrates each deployed environment to the ref named after it, and `prisma dev`, whose environment is `dev`, to the contract you just emitted. `@empty`, `@db`, a contract hash, and a migration directory name are refused: when the node is declared, or, for a value computed at deploy, when the deploy runs. Your `prisma.config.ts` names no database, because the deploy passes Prisma ORM the database it provisioned.
+
+A Module that provisions its own Prisma ORM database targets `'@contract'`. Its migrations ship inside its package, so the app that uses it cannot commit ref files for it. A Module that copies the app's `resolve([environment.name], …)` pattern makes the app's first deploy to `production` fail with `MIGRATION.UNKNOWN_REF`, because the Module's package has no `production` ref.
+
+Because both ends share the contract value, the deploy refuses to wire a service against a database whose schema does not match. Deploy state records only the contract's identity; the full emitted contract is reloaded through `prisma.config.ts` at deploy time. Before Prisma ORM runs, Composer checks that the emitted `contract.json` can be read, that it has a storage hash, and that the hash matches the contract the database was declared with. If one of these checks fails, the deploy fails before touching the database.
 
 For larger working versions, see [`examples/orm-demo`](https://github.com/prisma/composer/tree/main/examples/orm-demo) (one service, one typed database) and [`examples/store`](https://github.com/prisma/composer/tree/main/examples/store) (the full pattern inside a reusable Module) in the Composer repository.
 
@@ -97,10 +117,11 @@ You need the [prerequisites of Getting started](/composer/getting-started#prereq
 
 ### 1. Set up the project
 
-Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.40.0 needs `@prisma/orm-postgres` at exactly `8.0.0-rc.25`, and `pg` 8.22 or a later 8.x release:
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.41.2 needs `@prisma/orm-postgres` and the four packages it is built from at exactly `8.0.0-rc.28`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
 
 ```npm
-npm install @prisma/orm-postgres@8.0.0-rc.25 pg
+npm install --save-exact @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
+npm install pg temporal-polyfill
 npm install -D @types/pg
 ```
 
@@ -133,13 +154,13 @@ model Quote {
 }
 ```
 
-`prisma.config.ts` has two sections: the `composer` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
+`prisma.config.ts` has two sections: the `composer` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is and which database capabilities it requires: Prisma Postgres runs PostgreSQL 17. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
 
 ```ts title="prisma.config.ts"
 import { defineConfig as composer } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
-import { defineConfig as orm } from '@prisma/orm-postgres/config';
+import { defineConfig as orm, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
@@ -149,7 +170,10 @@ export default definePrismaConfig({
     state: prismaState(),
   }),
   orm: orm({
-    contract: './contract.prisma',
+    contract: {
+      path: './contract.prisma',
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+    },
   }),
 });
 ```
@@ -171,6 +195,14 @@ CREATE TABLE "public"."Quote" (
   PRIMARY KEY ("id")
 );
 ```
+
+`prisma dev` migrates the local database to the contract you just emitted. A deploy migrates each environment's database to the ref named after the environment, as the root module in step 5 sets up. So before the app's first deploy to `production`, point a `production` ref at the migration, using the directory name that `migration plan` wrote under `migrations/app/`:
+
+```npm
+npx prisma migration ref set production <timestamp>_init
+```
+
+It writes `migrations/app/refs/production.json`.
 
 Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. `prisma dev` and `prisma deploy` keep local state in `.prisma-composer/` and `.alchemy/`, and the Prisma CLI keeps its own in `.prisma/`. Add all three to `.gitignore`.
 
@@ -240,18 +272,23 @@ Bun.serve({ port, fetch: handle });
 
 ### 5. Compose the app
 
-The root module provisions the database and wires it into the service. It also declares a public URL named `site`, which makes the deployed service reachable from the internet at a `prisma.build` address. Today the platform gives every service such an address even without a public URL, but [Make a service public](/composer/deploying#make-a-service-public) explains why you declare one anyway. Under `prisma dev`, the service answers on its local URL instead:
+The root module provisions the database and wires it into the service. `targetRef` migrates the database to the contract you emitted under `prisma dev`, and to the ref named after the environment on a deploy, `production` here. It also declares a public URL named `site`, which makes the deployed service reachable from the internet at a `prisma.build` address. Today the platform gives every service such an address even without a public URL, but [Make a service public](/composer/deploying#make-a-service-public) explains why you declare one anyway. Under `prisma dev`, the service answers on its local URL instead:
 
 ```ts title="module.ts"
-import { appRoot } from '@prisma/composer';
+import { appRoot, resolve } from '@prisma/composer';
 import { publicUrl } from '@prisma/composer-prisma-cloud';
 import { postgres } from '@prisma/composer-prisma-cloud/orm';
 import { quotesData } from './src/data.ts';
 import quotesService from './src/service.ts';
 
-export default appRoot('quotes-app', ({ provision }) => {
+export default appRoot('quotes-app', ({ environment, provision }) => {
   const db = provision(
-    postgres({ name: 'database', contract: quotesData, config: './prisma.config.ts' }),
+    postgres({
+      name: 'database',
+      contract: quotesData,
+      config: './prisma.config.ts',
+      targetRef: resolve([environment.name], ([name]) => (name === 'dev' ? '@contract' : name)),
+    }),
   );
   const quotes = provision(quotesService, { deps: { db } });
   provision(publicUrl({ id: 'site', url: publicUrl.prismaBuild(), target: quotes.http }));
@@ -278,7 +315,7 @@ npm run build
 npx prisma dev
 ```
 
-`prisma dev` starts a local Postgres, applies `migrations/`, starts the service, and prints its URL:
+`prisma dev` starts a local Postgres, applies your migration to it, starts the service, and prints its URL:
 
 ```text no-copy
 dev: ready
@@ -304,10 +341,27 @@ The row stays in the local database when you stop and start `prisma dev` again, 
 
 ### A `postgres()` database
 
-Composer applies the migrations in `migrations/` to a `postgres()` database for you, so you do not run `prisma db migrate`, the command that applies migrations in a Prisma ORM app without Composer:
+Composer migrates a `postgres()` database for you, so you do not run [`prisma db migrate`](/cli/db-migrate), the command that applies migrations in a Prisma ORM app without Composer. Every deploy, and every time `prisma dev` starts or applies a rebuild, runs the equivalent of `prisma db migrate --to <targetRef>` against the database Composer provisioned, whether or not anything in your repository changed:
 
-- **`prisma dev`** applies them to the local database each time it starts.
-- **`prisma deploy`** applies them to the environment's database before the services that use it start. If a migration fails, the new service code does not ship.
+- **`prisma dev`** migrates the local database to its `targetRef`, which is `@contract` in the examples on this page.
+- **`prisma deploy`** migrates the environment's database to its `targetRef` before the services that use it start. If a migration fails, the new service code does not ship.
+
+Prisma ORM works out what is pending. When nothing is, it applies nothing, and the deploy redeploys no service because of it. When it applies something, the deploy prints the Prisma ORM summary on a line that names the migration step, such as `shop.database.migration: Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)`. The deploy only migrates: it never runs `db update`, `db init` or `db sign`, and it never creates schema from the contract. A new database is brought up by applying the committed migrations from empty.
+
+A deploy moves the database to its ref, not to the contract your code was built against. A ref may trail that contract, which Prisma ORM allows on purpose, and the deploy does not compare the two. Moving the ref is your job, in the pull request that changes the contract.
+
+A failed migration fails the deploy with the Prisma ORM error. Composer prints one line naming the database and the command it ran, and the error under it: its code and summary, its `why`, one `→` line per next action, and its docs link. For example:
+
+```text no-copy
+shop.database: Composer ran prisma db migrate --to production on this database.
+  [MIGRATION.POLICY_MISMATCH] The ref's policies differ from the database's
+    why: production declares change: migrate; the database has change: migrate, reconcile.
+  → Make the ref match the database, or have whoever owns the database apply the ref's policies.
+```
+
+Follow the advice in the error. Composer adds no advice of its own for a migration failure. The commands the error suggests repeat `--to <targetRef>`, so running one as printed acts on the same ref.
+
+A ref can declare [policies](/orm/migrations/database-policies) for its database. A database whose ref declares policies the database does not have is refused this way, and so is a new database whose ref declares policies other than the Prisma ORM defaults, on its first deploy. Applying a ref's policies is a decision for whoever administers the database, made by hand; see [When a deploy refuses a ref's policies](/composer/deploying#when-a-deploy-refuses-a-refs-policies).
 
 ### A `rawPostgres()` database
 
