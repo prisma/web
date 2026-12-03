@@ -530,3 +530,20 @@ test("the experiment runs on / only", async () => {
     assert.equal(response.headers.get("x-prisma-home-variant"), null, pathname);
   }
 });
+
+test("a Composer build serves the current homepage, cacheable, with no cookie", async () => {
+  // The Composer gateway caches HTML by URL and never caches a response that
+  // sets a cookie, so the experiment stays off there (see homepageExperiment).
+  process.env.COMPOSER_BUILD = "1";
+  try {
+    for (const cookie of ["", "prisma_home_hero=test"]) {
+      const response = await proxy(request("/", { ...BROWSER, cookie }), event);
+      assert.equal(rewrittenTo(response), null, cookie);
+      assert.equal(response.headers.get("set-cookie"), null, cookie);
+      assert.equal(response.headers.get("x-prisma-home-variant"), null, cookie);
+      assert.equal(response.headers.get("x-middleware-next"), "1", cookie);
+    }
+  } finally {
+    delete process.env.COMPOSER_BUILD;
+  }
+});

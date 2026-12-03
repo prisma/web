@@ -180,8 +180,17 @@ function agentMarkdown(request: NextRequest) {
  * `test` is rewritten to the second static build at `TEST_PATH`. Both stay
  * cacheable: the proxy runs in front of the CDN cache and picks which cached
  * page to serve, so no page reads the cookie and neither turns dynamic.
+ *
+ * Off in a Composer build (`COMPOSER_BUILD=1`, inlined by
+ * composer/next-config.mjs): the Composer gateway caches HTML by URL alone
+ * and never caches a response that sets a cookie (composer/gateway/cache.ts),
+ * so there `/` stays the current homepage, cacheable, with no cookie. Moving
+ * homepage traffic to Composer during the test needs a cache key on the
+ * cookie first.
  */
 function homepageExperiment(request: NextRequest) {
+  if (process.env.COMPOSER_BUILD === "1") return passThrough(request);
+
   const assignment = assignVariant({
     cookie: request.cookies.get(COOKIE_NAME)?.value,
     qa: request.nextUrl.searchParams.get(QA_PARAM),
