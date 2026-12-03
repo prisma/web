@@ -40,7 +40,7 @@ const companies: CompanyLogo[] = [
 
 /* The row is rendered twice per track (and the track twice) so the strip is
    wider than any viewport and the -50% marquee loop is seamless. */
-function Track({ hidden = false }: { hidden?: boolean }) {
+function Track({ hidden = false, scale = 1 }: { hidden?: boolean; scale?: number }) {
   return (
     <div
       className="flex shrink-0 items-center gap-x-14 pr-14 lg:gap-x-20 lg:pr-20"
@@ -54,7 +54,7 @@ function Track({ hidden = false }: { hidden?: boolean }) {
             src={company.src}
             alt={hidden || copy === 1 ? "" : company.name}
             className="w-auto shrink-0"
-            style={{ height: company.height }}
+            style={{ height: Math.round(company.height * scale) }}
             // Eager, not lazy: in a moving strip the browser only fetches a
             // lazy image once it's nearly on screen, so logos slid in as
             // blank gaps (client, 2026-11-22: "missing logos"). They're 17
@@ -65,6 +65,29 @@ function Track({ hidden = false }: { hidden?: boolean }) {
           />
         )),
       )}
+    </div>
+  );
+}
+
+/**
+ * The moving strip on its own, for a hero that shows the logos above the fold
+ * (version B of the homepage hero test). The edges fade with a mask rather than
+ * the white overlays below, so it works on any background, and the logos are a
+ * little smaller.
+ */
+export function LogoStrip({ className }: { className?: string }) {
+  const fade = "linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)";
+  return (
+    <div
+      role="group"
+      aria-label="Trusted by leading companies"
+      className={`group relative overflow-hidden motion-reduce:overflow-x-auto ${className ?? ""}`}
+      style={{ WebkitMaskImage: fade, maskImage: fade }}
+    >
+      <div className="flex w-max animate-logo-marquee items-center hover:[animation-play-state:paused] motion-reduce:animate-none">
+        <Track scale={0.8} />
+        <Track hidden scale={0.8} />
+      </div>
     </div>
   );
 }
