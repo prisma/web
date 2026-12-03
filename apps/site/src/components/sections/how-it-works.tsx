@@ -25,7 +25,7 @@ export function HowItWorks() {
           <h2 className="max-w-[24ch] text-balance text-[clamp(2.125rem,3.5vw,3rem)] leading-[1.1]">
             Ship a production TypeScript app in three steps
           </h2>
-          <PrismButtonOutline href="https://console.prisma.io/sign-up">
+          <PrismButtonOutline href="https://console.prisma.io/sign-up" ctaLocation="how_it_works">
             Get started free
           </PrismButtonOutline>
         </Reveal>

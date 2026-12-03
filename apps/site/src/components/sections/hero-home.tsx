@@ -80,7 +80,9 @@ export async function HeroHome() {
               ))}
             </ul>
             <div className="mt-10 flex flex-wrap items-center justify-start gap-4 md:justify-center">
-              <PrismButton href="https://console.prisma.io/sign-up">Get started free</PrismButton>
+              <PrismButton href="https://console.prisma.io/sign-up" ctaLocation="hero">
+                Get started free
+              </PrismButton>
               <PrismButtonOutline href="/pricing">See pricing</PrismButtonOutline>
             </div>
             {/* social proof stays above the fold, right under the CTAs */}
