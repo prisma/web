@@ -1,98 +1,179 @@
 ---
-title: Supported database features
-description: 'The contract records which database features your packages support, so Prisma ORM can reject an unsupported one early with a clear error.'
-metaTitle: Supported database features in Prisma ORM
-metaDescription: 'How a Prisma ORM contract records which database features you can use, where the list comes from, what each key controls, and what happens when one is missing.'
+title: Required capabilities
+description: 'A contract lists the database and connection features it requires, so Prisma ORM can refuse a database that lacks one and reject an unsupported query early.'
+metaTitle: Required capabilities in Prisma ORM contracts
+metaDescription: 'How a Prisma ORM contract lists the capabilities it requires, where you write the list for PostgreSQL, what each key controls, and what happens when one is missing.'
 url: /orm/contract-authoring/capabilities
 ---
 
-Your [contract](/orm/contract-authoring/the-data-contract), the `contract.prisma` file that replaced `schema.prisma`, describes your data. [`npx prisma contract emit`](/cli/contract-emit) writes `contract.json` and `contract.d.ts` beside it. The `capabilities` section of `contract.json` lists the database features you can use, under keys such as `sql.lateral`. Prisma ORM writes that section, and you never edit it. If you use a feature that is not listed, Prisma ORM raises an error instead of sending the query to the database.
+A capability is a feature that a database version or a connection provides, such as `RETURNING` clauses or interactive transactions. Your [contract](/orm/contract-authoring/the-data-contract) lists every capability it requires. [`npx prisma contract emit`](/cli/contract-emit) writes that list into `contract.json` as `requiredCapabilities`, and Prisma ORM uses it in two ways:
 
-## Where the `capabilities` section comes from [#where-capabilities-come-from]
+- The client offers exactly the features the list names. If you call a method that needs a capability the contract does not require, Prisma ORM raises an error instead of sending the query.
+- `prisma db sign`, `prisma db verify` and the migration commands refuse a database that does not provide every capability the contract requires.
 
-The keys come from your database package (`@prisma/orm-postgres`, `@prisma/orm-sqlite`, or `@prisma/orm-mongo`) and any extension packages listed in `prisma.config.ts`. `npx prisma contract emit` never connects to your database: it reads those packages and writes what they report, in groups:
+## Capability keys [#capability-keys]
+
+Each key starts with who provides the capability:
+
+- `db.` for the database, such as `db.returning` or `db.lateral`.
+- `conn.` for the connection, which the driver provides. Its only key is `conn.interactiveTransactions`.
+
+`contract.json` stores the keys as a list, sorted and without duplicates:
 
 ```json title="src/prisma/contract.json (excerpt)"
 {
-  "capabilities": {
-    "postgres": { "distinctOn": true, "pgvector.cosine": true },
-    "sql": { "lateral": true, "scalarList": true }
-  }
+  "requiredCapabilities": ["conn.interactiveTransactions", "db.distinctOn", "db.lateral", "db.returning"]
 }
 ```
 
-Error messages and the table below name a key group first, `postgres.pgvector.cosine`. The `sql` group holds keys that more than one SQL database may support, and SQLite reports `false` for some of them. Keys under `postgres` belong to PostgreSQL only. Extension packages add keys of their own, and `pgvector.cosine` comes from the pgvector package. Install it with `npm install @prisma/orm-extension-pgvector`, list it in `prisma.config.ts`, and run `npx prisma contract emit` again:
+Prisma ORM writes this field when you emit the contract, and you never edit it. Extension packages, such as pgvector, add no capabilities.
+
+## Listing the capabilities on PostgreSQL [#postgresql]
+
+On PostgreSQL, you write the list where the contract is written. `@prisma/orm-postgres/config` and `@prisma/orm-postgres/contract-builder` export one list for each supported PostgreSQL version, `postgres15`, `postgres16`, `postgres17` and `postgres18`, and `postgresDriver`, what a connection of the PostgreSQL driver provides. Spread the list of the oldest PostgreSQL version your contract must run on, and the driver's:
+
+```typescript
+requiredCapabilities: [...postgres18, ...postgresDriver],
+```
+
+If production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than 18 provides what 18 provides. Today all four versions provide the same capabilities, so the version you choose does not change the emitted contract. It will matter when a later release adds a version with new features.
+
+To leave a capability out, filter it out of the list, or write the keys yourself:
+
+```typescript
+requiredCapabilities: [
+  ...postgres18.filter((capability) => capability !== "db.insertOnConflictTarget"),
+  ...postgresDriver,
+],
+```
+
+The list must not be empty, and each entry must be a string. Only `db.` keys are checked against the database and only `conn.` keys against the connection, so write each key with its prefix.
+
+### A contract in the Prisma schema language [#psl-contract]
+
+A `.prisma` contract lists its capabilities in the contract entry of `prisma.config.ts`. The entry is an object with the contract's `path` and its `requiredCapabilities`. This is what [`npx prisma orm init`](/cli/orm-init) writes:
 
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 import { definePrismaConfig } from "prisma/config";
-import pgvector from "@prisma/orm-extension-pgvector/control";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
-    extensions: [pgvector],
-    db: { connection: process.env['DATABASE_URL']! },
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
+    db: { connection: process.env["DATABASE_URL"]! },
   }),
 });
 ```
 
-pgvector is also a PostgreSQL server extension, and the package ships a migration that installs it. Apply it with `npx prisma db migrate`, see [Using extensions](/orm/extensions/using-extensions). Run `npx prisma contract emit` after every change to the contract or to the extension list.
+### A contract in TypeScript [#typescript-contract]
 
-## What the `capabilities` section controls [#what-capabilities-gate]
+A [TypeScript contract](/orm/contract-authoring/typescript-schema-builder) lists its capabilities in the first argument of `defineContract`, with the lists imported from `@prisma/orm-postgres/contract-builder`:
 
-**When the contract is built.** If your contract uses a feature your database package does not support, `npx prisma contract emit` fails. SQLite has no `scalarList` key, so a list field such as `tags String[]` fails on SQLite:
+```typescript title="src/prisma/contract.ts"
+import { defineContract, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
 
-```text
-Field "User.tags" is a scalar list, but target "sqlite" does not support
-scalar lists (the adapter does not report the "scalarList" capability).
-Remove the list or author it against a target that supports scalar lists.
+export const contract = defineContract(
+  { requiredCapabilities: [...postgres18, ...postgresDriver] },
+  ({ field, model }) => ({
+    // ...
+  }),
+);
 ```
 
-In that message, both words mean your database package, and the message's `"scalarList"` is the `sql.scalarList` key. Do one of the two: remove the list field, or move to a database that supports list fields. To move to PostgreSQL, change the `@prisma/orm-sqlite/config` import and the connection string in `prisma.config.ts`, and create the new database.
+The config's contract entry for a `.ts` contract stays a plain path, and the config refuses `requiredCapabilities` beside it.
 
-**When you call a method on the [SQL query builder](/orm/reference/sql-query-builder) or on the ORM client.** A method that needs a feature throws an error whose `code` is `ORM.CAPABILITY_MISSING`, and the message names the method and the key:
+### A Prisma 7 schema [#prisma-7-schema]
 
-```text
-distinctOn() requires capability postgres.distinctOn
+A Prisma 7 schema read with `prisma7Schema` takes the list in a second argument:
+
+```typescript title="prisma.config.ts"
+import { postgres18, postgresDriver, prisma7Schema } from "@prisma/orm-postgres/config";
+
+// inside ormConfig({ ... })
+contract: prisma7Schema("prisma/schema.prisma", {
+  requiredCapabilities: [...postgres18, ...postgresDriver],
+}),
 ```
 
-That message means the method is not available on the database package you chose, so rewrite the query without it, or move to a database that supports the feature. If the key comes from an extension package, install that package and list it in `prisma.config.ts`. You do not have to run the query to get the error, so a test that only builds the query still fails. Your own code can read the same list through `db`, the client you create once in `src/prisma/db.ts`, which `npx prisma orm init` writes. A value such as `db.contract.capabilities.sql?.lateral` is `true` or `false`, or `undefined` if the whole group is missing. For a key with a dot in it, write `db.contract.capabilities.postgres?.["pgvector.cosine"]`:
+### A contract that does not list them [#default]
+
+A PostgreSQL contract that does not list its capabilities requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract source, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to write, with its import. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
+
+### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
+
+[`transaction()`](/orm/reference/transactions-and-runtime) needs the contract to require `conn.interactiveTransactions`. `postgresDriver` lists it, so a contract that spreads `postgresDriver` into its list has it. Without it, the callback passed to `transaction()` is a type error, and calling it throws `ORM.CAPABILITY_MISSING`:
+
+```text
+`transaction()` is unavailable: your contract declares no dependency on `conn.interactiveTransactions`. To enable it, add `conn.interactiveTransactions` to your contract's required capabilities.
+```
+
+### The database must provide what the contract requires [#database-check]
+
+`npx prisma db sign`, `npx prisma db verify`, `npx prisma db migrate`, `npx prisma db update` and `npx prisma db init` read the server's PostgreSQL version and check that it provides every `db.` capability the contract requires. When it does not, nothing is signed and nothing is changed. `prisma db sign` and `prisma db verify` report `CONTRACT.DATABASE_CAPABILITIES_NOT_PROVIDED`, and the migration commands report `MIGRATION.DATABASE_CAPABILITIES_NOT_PROVIDED`.
+
+A server older than PostgreSQL 15 is always refused:
+
+```text
+This release of Prisma requires PostgreSQL 15 or later. This database runs PostgreSQL 14.10. Upgrade the database to PostgreSQL 15 or later.
+```
+
+A `db.` key that no PostgreSQL version provides, such as a mistyped one, makes these commands refuse every database. Remove it from the list.
+
+## SQLite, MySQL and MongoDB [#other-databases]
+
+On SQLite, MySQL and MariaDB you do not write the list: the contract requires what your database package provides, and `npx prisma contract emit` writes it. A MongoDB contract's list is empty, so neither check applies on MongoDB.
+
+## What the list controls [#what-capabilities-gate]
+
+**When the contract is built.** If your contract uses a feature its list does not require, `npx prisma contract emit` fails. SQLite does not provide `db.scalarList`, so a list field such as `tags String[]` fails on SQLite:
+
+```text
+The scalar list field "User.tags" is unavailable: your contract declares no dependency on `db.scalarList`. To enable it, add `db.scalarList` to your contract's required capabilities.
+```
+
+On SQLite, remove the list field or move to a database that supports list fields. On PostgreSQL, every version's list includes `db.scalarList`, so this error means your own list leaves it out.
+
+**When you call a method on the [SQL query builder](/orm/reference/sql-query-builder) or on the ORM client.** A method that needs a capability the contract does not require throws an error whose `code` is `ORM.CAPABILITY_MISSING`, and the message names the method and the key:
+
+```text
+`distinctOn()` is unavailable: your contract declares no dependency on `db.distinctOn`. To enable it, add `db.distinctOn` to your contract's required capabilities.
+```
+
+You do not have to run the query to get the error, so a test that only builds the query still fails. Your own code can read the same list through `db`, the client you create once in `src/prisma/db.ts`, which `npx prisma orm init` writes:
 
 ```typescript
-if (db.contract.capabilities.sql?.lateral) {
+if (db.contract.requiredCapabilities.includes("db.lateral")) {
   // run the lateral join here, or fall back to a second query
 }
 ```
 
 ## Example keys [#example-capabilities]
 
-A few of the keys your database package and extension packages supply:
+A few of the keys a contract can require:
 
 | Key | What it covers |
 | --- | --- |
-| `sql.lateral` | Lateral joins (`lateralJoin()`) |
-| `sql.returning` | `RETURNING` clauses on writes |
-| `sql.scalarList` | List fields such as `tags String[]` |
-| `postgres.distinctOn` | `DISTINCT ON` queries (`distinctOn()`) |
-| `sql.forUpdate` | Row locks with `forUpdate()` on a SQL query builder `SELECT`; `sql.forShare`, `postgres.forNoKeyUpdate`, and `postgres.forKeyShare` enable the other [row-locking](/orm/reference/sql-query-builder#row-locking) methods. ORM collections also need `sql.lockOf` for their [row-locking](/orm/reference/orm-client#row-locking) methods |
-| `postgres.pgvector.cosine` | Cosine distance from the pgvector package |
+| `db.lateral` | Lateral joins (`lateralJoin()`) |
+| `db.returning` | `RETURNING` clauses on writes, such as a `create()` that reads back a key the database generates |
+| `db.scalarList` | List fields such as `tags String[]` |
+| `db.distinctOn` | `DISTINCT ON` queries (`distinctOn()`) |
+| `db.forUpdate` | Row locks with `forUpdate()` on a SQL query builder `SELECT`; `db.forShare`, `db.forNoKeyUpdate`, and `db.forKeyShare` enable the other [row-locking](/orm/reference/sql-query-builder#row-locking) methods. ORM collections also need `db.lockOf` for their [row-locking](/orm/reference/orm-client#row-locking) methods |
+| `conn.interactiveTransactions` | Interactive transactions with `transaction()` |
 
-PostgreSQL reports `true` for all three `sql` keys above, while SQLite reports `false` for `sql.lateral`, `true` for `sql.returning`, and has no `sql.scalarList` key at all. This table is a sample, not the full list, so open `src/prisma/contract.json` in your project to see every key you have. The MongoDB packages report no keys, so neither check applies on MongoDB. The [ORM reference](/orm/reference) lists the methods each database has.
-
-## The `capabilities` section and `prisma db verify` [#capabilities-and-verification]
-
-[`npx prisma db verify`](/cli/db-verify) checks the live database against the contract's tables and columns, not against this section: the keys say what your packages support, recorded when you run `npx prisma contract emit`.
+This table is a sample, not the full list, so open `src/prisma/contract.json` in your project to see every key your contract requires. The [ORM reference](/orm/reference) lists the methods each database has.
 
 ## Use with your agent
 
 Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. In an existing project, run `npx prisma skills sync` to add them. The `prisma-8` skill covers this material, so ask your agent to:
 
-- "Which keys in the `capabilities` section does our code rely on, and which package provides each?"
-- "Add pgvector to the project and confirm its key shows up in the emitted contract."
+- "Which required capabilities does our code rely on?"
+- "Set our contract's required capabilities to the oldest PostgreSQL version we run in production."
 
 ## Next steps
 
-- See where the `capabilities` block is, and what `contract.d.ts` holds, in [contract.json and contract.d.ts](/orm/contract-authoring/the-contract-artifact).
-- Add extension packages, and the keys they bring, in the [CLI configuration](/cli/configuration).
+- See where `requiredCapabilities` is, and what `contract.d.ts` holds, in [contract.json and contract.d.ts](/orm/contract-authoring/the-contract-artifact).
+- Write the contract entry and the rest of `prisma.config.ts` in the [CLI configuration](/cli/configuration).

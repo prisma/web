@@ -30,7 +30,8 @@ npx prisma db update --db "$DATABASE_URL"
 | `--convert <Variant>` | On PostgreSQL, SQLite and MongoDB, rewrites the stored discriminator value of a variant whose value changed. Repeatable. |
 | `--allow <Model>` | Lets one operation change who can read or write the model's data. Repeatable. |
 | `--permit-policy-change` | With `--to <ref>`, checks the run against the ref's declared [policies](/orm/migrations/database-policies) and writes them into the database when it succeeds. Without it, a ref whose policies differ from the database's fails with `MIGRATION.POLICY_MISMATCH`. Pass it only when the owner of the database means to apply the ref's policies. |
-| `--advance-ref <name>` | After the update, points the named [ref](/cli/migration-ref) at the contract state the database now matches. Without it, `db update` points the `db` ref there when you leave out `--db`, and changes no ref when you pass `--db`. |
+| `--advance-ref <name>` | After the update, points the named [ref](/cli/migration-ref) at the contract state the database now matches, also with `--db` and in CI. Without it, `db update` points the `db` ref there only when the connection comes from `prisma.config.ts` and the CLI does not detect CI. See [What happens to the db ref](#how-the-db-ref-moves). |
+| `--no-advance-ref` | Points no ref anywhere and writes no snapshot, and silences the notice that CI was detected. Cannot be combined with `--advance-ref`. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
 | `--json` | Prints a machine-readable result. |
 
@@ -42,9 +43,19 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 
 ## What happens to the db ref [#how-the-db-ref-moves]
 
-The [ref](/cli/migration-ref) named `db` records which contract state your development database is at, which is the database `db.connection` in `prisma.config.ts` connects to. So when you run `db update` without `--db`, it uses that connection and points the `db` ref at the contract it just applied. When you pass `--db`, `db update` treats the URL as some other database and leaves the `db` ref alone, even when the URL is the same one the config holds. Pass `--advance-ref db` alongside `--db` to update the ref anyway.
+The [ref](/cli/migration-ref) named `db` records which contract state your development database is at, which is the database `db.connection` in `prisma.config.ts` connects to. So when you run `db update` without `--db`, it uses that connection and points the `db` ref at the contract it just applied, unless the CLI detects CI. When you pass `--db`, `db update` treats the URL as some other database and leaves the `db` ref alone, even when the URL is the same one the config holds. This is the rule [`db migrate`](/cli/db-migrate) follows too.
 
-The `db` ref is what [`migration plan`](/cli/migration-plan) uses as its starting point when you do not pass `--from`. Passing `--db` only leaves the ref unchanged; it never removes a `db` ref that already exists. So if you always pass `--db` without `--advance-ref db`, the ref keeps naming the state it was last set to, and the next `migration plan` starts from that out-of-date contract. If the ref was never created, `migration plan` plans from an empty database while `migrations/app/` is empty, and refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` once migrations exist on disk.
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+
+```text no-copy
+Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```
+
+Pass `--advance-ref <name>` to update that ref in every case, also with `--db` and in CI; a CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. If you see the notice on a development machine, a variable in your shell, or in a `.env` file that `prisma.config.ts` loads, made the CLI detect CI: unset it, or set `CI=false`.
+
+When `db update` cannot write the ref, for example on a read-only filesystem, it reports the warning `MIGRATION.REF_NOT_WRITTEN` and exits 0, because the database has already changed. The warning's next action is the command that writes the ref; run that command, not the original one, because a `db update` with statements fails when you run it again as you typed it.
+
+The `db` ref is what [`migration plan`](/cli/migration-plan) uses as its starting point when you do not pass `--from`. Passing `--db`, or running in CI, only leaves the ref unchanged; it never removes a `db` ref that already exists. So if you always pass `--db` without `--advance-ref db`, the ref keeps naming the state it was last set to, and the next `migration plan` starts from that out-of-date contract. If the ref was never created, `migration plan` plans from an empty database while `migrations/app/` is empty, and refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` once migrations exist on disk.
 
 ## Renames and data loss [#renames-and-data-loss]
 
@@ -65,7 +76,7 @@ Dropping an index, a unique or foreign-key constraint, a check, a default or a n
 
 ### A changed stored name [#a-changed-stored-name]
 
-On PostgreSQL and SQLite, a model, field or enum member keeps its identity as long as it keeps its name in the contract, even when the name it is stored under changes. So when you change only a model's `@@map`, a field's `@map`, or the value an enum member stores, the update keeps the data and asks nothing:
+On PostgreSQL, SQLite and MongoDB, a model, field or enum member keeps its identity as long as it keeps its name in the contract, even when the name it is stored under changes. So when you change only a model's `@@map`, a field's `@map`, or the value an enum member stores, the update keeps the data and asks nothing:
 
 ```prisma title="contract.prisma"
 model User {
@@ -75,7 +86,7 @@ model User {
 }
 ```
 
-The update renames the table `users` to `accounts` and the column `email` to `email_address`, together with the constraints and indexes named after them. For an enum member that keeps its name but stores a new value, the update replaces the old value in the rows. A table or column is renamed only when its [control policy](/orm/contract-authoring/psl-syntax#control-policy) is `managed` in both contracts.
+The update renames the table `users` to `accounts` and the column `email` to `email_address`, together with the constraints and indexes named after them. For an enum member that keeps its name but stores a new value, the update replaces the old value in the rows. A table or column is renamed only when its [control policy](/orm/contract-authoring/psl-syntax#control-policy) is `managed` in both contracts. On MongoDB, the migration renames the collection or the field in every document, and replaces an enum member's stored value in the documents that hold it.
 
 Because nothing is asked, a `--delete` for such a change fails with `CLI.CONSENT_UNUSED`. If you want an empty table under the new name instead, make two changes, each applied before the next: remove the model and answer `--delete`, then add it back with its new `@@map`.
 
@@ -91,9 +102,9 @@ Make each of these changes in two steps, applied one after the other. For a trad
 
 On MySQL, MariaDB and MongoDB, a changed `@@map` is not planned as a rename. It is planned as dropping the table or collection and creating an empty one, which deletes its rows, so the command asks for `--delete` before it does that.
 
-`db update` names each subject by model and field from the contract the database was last updated to, which it stores when it advances a ref. With `--db`, pass `--advance-ref <name>` on every run so that contract is stored for the next run. Without a stored contract, each subject is its storage name, and a run with `--rename` fails with `MIGRATION.STATEMENT_ORIGIN_UNKNOWN`. Adding `--advance-ref` to that run does not help, because the missing contract is the one the database is at before it. To store it, emit the contract the database is at, run `db update --advance-ref db --dry-run` with the same `--db`, and check that it plans no operations. Then run it again without `--dry-run`, which changes nothing in the database and stores the contract. Then emit the new contract and run the rename.
+`db update` names each subject by model and field from the contract the database was last updated to, which it stores when it advances a ref. With `--db` or in CI, pass `--advance-ref <name>` on every run, `db init` included, so that contract is stored for the next run. Without a stored contract, each subject is its storage name, and a run with `--rename` fails with `MIGRATION.STATEMENT_ORIGIN_UNKNOWN`. Adding `--advance-ref` to that run does not help, because the missing contract is the one the database is at before it. To store it, emit the contract the database is at, run `db update --advance-ref db --dry-run` with the same `--db`, and check that it plans no operations. Then run it again without `--dry-run`, which changes nothing in the database and stores the contract. Then emit the new contract and run the rename.
 
-On PostgreSQL, a namespace is renamed, moved or removed with the same flags. `--rename billing:finance` renames the schema, and everything in it stays in it. `--rename public.Invoice:billing.Invoice` moves the model's table to another schema with its rows, constraints, indexes and policies, and creates the schema first when the database does not have it. Namespace renames run before the other renames, whatever order you give them in. `public` and a schema another contract space declares are not renamed.
+On PostgreSQL, a namespace is renamed, moved or removed with the same flags. `--rename billing:finance` renames the schema, and everything in it stays in it. `--rename public.Invoice:billing.Invoice` moves the model's table to another schema with its rows, constraints, indexes and policies, and creates the schema first when the database does not have it. Namespace renames run before the other renames, whatever order you give them in. `public` and a schema another contract space declares are not renamed. The schemas `prisma` and `prisma_contract` are reserved for Prisma's own tables, so a contract that declares a namespace with either name is refused with `MIGRATION.PLANNING_FAILED`.
 
 A namespace is a PostgreSQL schema that your contract declares with a `namespace` block. When you remove that block, the command asks about each model in the namespace, as it asks about any removed model. Answer with the flag that matches what you meant:
 

@@ -182,12 +182,15 @@ Three files matter for the migration. `prisma.config.ts` tells the CLI where the
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -406,8 +409,8 @@ npx prisma contract emit
 ```text no-copy
 ✔ Emitted contract.json and contract.d.ts
 
-storageHash:  619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 Then sign the database, which records that the live schema matches the emitted contract. Signing is the Prisma ORM 8 replacement for the baseline migration you would have created with Prisma ORM 7:
@@ -423,10 +426,10 @@ npx prisma db sign
 │  contract:  src/prisma/contract.json
 │  database:  postgres://****:****@localhost:5432/drizzle_app
 
-✔ app: signed 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833 (no marker before)
+✔ app: signed 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71 (no contract signature before)
 
 ✔ Database signed
-✔ Advanced ref "db" → 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
+✔ Advanced ref "db" → 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
 ```
 
 `db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 4 and signs nothing. It also points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at the contract and writes it, with a copy of the contract, to a new `migrations/` folder. Commit that folder, because the first `migration plan` starts from the `db` ref. Confirm the result with `db verify`:
@@ -436,10 +439,10 @@ npx prisma db verify
 ```
 
 ```text no-copy
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 
-storageHash:  619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 From here on, schema changes go through the contract: edit `contract.prisma`, run `contract emit`, then [`db update`](/cli/db-update) for a direct development update or [`migration plan`](/cli/migration-plan) and [`db migrate`](/cli/db-migrate) for a checked-in migration. You can delete `drizzle.config.ts` and stop running `drizzle-kit` once you no longer want it to own the schema.
@@ -791,7 +794,7 @@ await db.orm.public.Post.where({ id: postId }).update({
 
 :::warning
 
-If you edit the contract after signing, `db verify` fails with `CONTRACT.MARKER_MISMATCH` (`Contract storageHash does not match database marker`). When the database still matches the new contract, as with a type change from `DateTime(precision: 6)` to `DateTime(as: string, precision: 6)`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
+If you edit the contract after signing, `db verify` fails with `CONTRACT.SIGNATURE_MISMATCH` (`The database is signed with a different contract`). When the database still matches the new contract, as with a type change from `DateTime(precision: 6)` to `DateTime(as: string, precision: 6)`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
 
 :::
 
