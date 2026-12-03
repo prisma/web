@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { rehypeCode } from "fumadocs-core/mdx-plugins";
+import { rehypeCodeOptions } from "./rehype-code-options";
+
+type HastNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+};
+
+const text = (node: HastNode): string =>
+  node.type === "text" ? (node.value ?? "") : (node.children ?? []).map(text).join("");
+
+const classes = (node: HastNode): string[] => {
+  const value = node.properties?.className ?? node.properties?.class;
+  return Array.isArray(value)
+    ? value.map(String)
+    : String(value ?? "")
+        .split(" ")
+        .filter(Boolean);
+};
+
+function* elements(node: HastNode): Generator<HastNode> {
+  if (node.type === "element") yield node;
+  for (const child of node.children ?? []) yield* elements(child);
+}
+
+async function highlight(lang: string, code: string): Promise<HastNode> {
+  const tree: HastNode = {
+    type: "root",
+    children: [
+      {
+        type: "element",
+        tagName: "pre",
+        properties: {},
+        children: [
+          {
+            type: "element",
+            tagName: "code",
+            properties: { className: [`language-${lang}`] },
+            children: [{ type: "text", value: code }],
+          },
+        ],
+      },
+    ],
+  };
+  const transform = (
+    rehypeCode as unknown as (options: unknown) => (tree: HastNode) => Promise<void>
+  )(rehypeCodeOptions);
+  await transform(tree);
+  return tree;
+}
+
+const OUTPUT = "│  migrations:  migrations\n\n○     abc1234  @contract\n│─╮\n✔ Up to date";
+
+test("a terminal block keeps its text and colours its runs by tone, with box-drawing cells inside the coloured spans", async () => {
+  const tree = await highlight("terminal", OUTPUT);
+  assert.equal(text(tree), OUTPUT);
+  const toned = [...elements(tree)]
+    .filter((node) => classes(node).some((name) => name.startsWith("terminal-")))
+    .map((node) => [classes(node).join(" "), text(node)]);
+  assert.deepEqual(toned, [
+    ["terminal-structure", "│"],
+    ["terminal-heading", "migrations:"],
+    ["terminal-color-1", "○"],
+    ["terminal-identifier", "abc1234"],
+    ["terminal-ref", "@"],
+    ["terminal-emphasis", "contract"],
+    ["terminal-color-1", "│"],
+    ["terminal-color-2", "─╮"],
+    ["terminal-ok", "✔"],
+  ]);
+  const cells =
+    [...elements(tree)].filter((node) => classes(node).includes("terminal-color-2"))[0].children ??
+    [];
+  assert.deepEqual(
+    cells.map((cell) => [classes(cell).join(" "), cell.properties?.dataGlyph]),
+    [
+      ["box-glyph", "─"],
+      ["box-glyph", "╮"],
+    ],
+  );
+});
+
+test("a text block with the same content is left uncoloured", async () => {
+  const tree = await highlight("text", OUTPUT);
+  assert.equal(text(tree), OUTPUT);
+  assert.ok(
+    ![...elements(tree)].some((node) => classes(node).some((name) => name.startsWith("terminal-"))),
+  );
+});
