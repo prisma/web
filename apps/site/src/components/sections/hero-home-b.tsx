@@ -112,7 +112,7 @@ export function HeroHomeB() {
             </p>
             <Link href="/orm" className={styles.ormLink}>
               Prisma ORM is free and open source
-              <ArrowRight size={16} />
+              <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -133,7 +133,7 @@ export function HeroHomeB() {
                   </span>
                 </div>
                 <div className={styles.tileArt}>
-                  <Image src={product.image} alt="" width={280} height={280} loading="eager" />
+                  <Image src={product.image} alt="" width={252} height={252} loading="eager" />
                 </div>
                 <div className={styles.tileFoot}>
                   <HeroCta
@@ -144,7 +144,7 @@ export function HeroHomeB() {
                   >
                     <span className={styles.ctaTitle}>{product.cta}</span>
                     <span className={styles.ctaCircle}>
-                      <ArrowRight size={20} />
+                      <ArrowRight size={18} />
                     </span>
                   </HeroCta>
                   {product.command && (
@@ -169,7 +169,7 @@ export function HeroHomeB() {
             ·
           </span>
           <span className={styles.proofItem}>
-            <Github width={16} height={16} aria-hidden />
+            <Github width={14} height={14} aria-hidden />
             <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
           </span>
         </p>

@@ -85,8 +85,8 @@ export function CommandCopy({ command, ctaLocation }: { command: string; ctaLoca
       >
         {copied ? (
           <svg
-            width="16"
-            height="16"
+            width="14"
+            height="14"
             viewBox="0 0 24 24"
             fill="none"
             stroke="#009aaa"
@@ -99,8 +99,8 @@ export function CommandCopy({ command, ctaLocation }: { command: string; ctaLoca
           </svg>
         ) : (
           <svg
-            width="16"
-            height="16"
+            width="14"
+            height="14"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
