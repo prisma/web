@@ -35,6 +35,8 @@ Found on 4 December while colouring CLI output. These pages show `prisma deploy`
 
 `(index)/full-stack-tutorial.mdx:218`, `(index)/prisma-compute/deploy.mdx:222`, `compute/deploy-on-push.mdx:147`, `composer/deploying.mdx:172`, `guides/authentication/clerk/nextjs.mdx:521`, `guides/compute/astro-marketing-site.mdx:294` and `:330`, and `guides/frameworks/` `astro.mdx:111`, `elysia.mdx:105`, `hono.mdx:135`, `nestjs.mdx:111`, `nextjs.mdx:100`, `nuxt.mdx:122`, `remix.mdx:372`, `sveltekit.mdx:109`, `tanstack-start.mdx:100`, and `guides/runtimes/bun.mdx:168` (paths under `apps/docs/content/docs/`; line numbers as of main `2f8f184d7`).
 
+Also out of date: the `Deploy failed…` block near `composer/deploying.mdx:124`, which leaves out the `✘ [DEPLOY.PREFLIGHT_FAILED]` line Composer 0.41.2 prints above that message.
+
 ### After each release of any of our tools
 
 Remove the workaround passages whose fixes the release contains. The progress section of `workarounds-inventory.md` lists each fix and the passages it unblocks. Waiting for an ORM release:
