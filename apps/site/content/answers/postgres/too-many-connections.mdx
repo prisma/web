@@ -5,7 +5,7 @@ summary: "Postgres accepts a fixed number of connections, and every running copy
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-10-30"
+updatedAt: "2026-12-01"
 readingTime: "8 min read"
 faq:
   - question: "Should I just raise max_connections?"
@@ -183,7 +183,7 @@ A pooler such as [PgBouncer](https://www.pgbouncer.org/features.html) accepts ma
 | --- | --- | --- | --- |
 | AWS RDS and Aurora | [RDS Proxy](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html) | Create a proxy for the database and connect to its endpoint | A separate AWS resource, billed separately. It queues or throttles connections it can't serve right away and rejects those beyond the limits you set |
 | Neon | [PgBouncer, transaction mode](https://neon.com/docs/connect/connection-pooling) | Add `-pooler` to the endpoint ID in the hostname | Up to 10,000 client connections. Each user-and-database pool holds up to 90% of `max_connections` |
-| Prisma Postgres | [PgBouncer, transaction mode](/docs/postgres/database/connection-pooling) | Use the pooled host `pooled.db.prisma.io` | 10, 100, 500 or 1,000 pooled connections by plan. The direct host is `db.prisma.io` |
+| Prisma Postgres | [PgBouncer, transaction mode](/docs/postgres/database/connection-pooling) | Use the pooled host `pooled.db.prisma.io` | 500, 1,000, 5,000 or 10,000 pooled connections per database, by plan. The direct host is `db.prisma.io` |
 | Railway | [PgBouncer](https://docs.railway.com/databases/postgresql-pgbouncer) | Add it under **Database**, **Config**, **Connection Pooling**, or with [`railway postgres pgbouncer add`](https://docs.railway.com/cli/postgres) | Transaction mode by default. `DATABASE_URL` moves to PgBouncer and `DATABASE_UNPOOLED_URL` stays direct |
 | Render | [Integrated PgBouncer, transaction mode](https://render.com/docs/postgresql-connection-pooling) | Enable the connection pool on the database, then use its pool URL on port 6432 | Not available for free databases. Enabling it restarts the database, or fails over on HA |
 | Supabase | [Shared pooler (Supavisor), plus a dedicated PgBouncer on paid plans](https://supabase.com/docs/guides/database/connecting-to-postgres) | Use transaction mode on port 6543 for serverless functions | Turn off prepared statements in your client for transaction mode |
@@ -209,21 +209,21 @@ Transaction mode returns the database connection to the pool after every transac
 
 ## Where does Prisma Postgres fit?
 
-[Prisma Postgres](/docs/postgres) is managed PostgreSQL 17 with PgBouncer pooling on every plan, including Free. Each database has two connection strings with the same credentials: the pooled one on `pooled.db.prisma.io` for application queries and the direct one on `db.prisma.io` for migrations, introspection, `pg_dump` and admin tools. Your app keeps its Postgres client, whether that is `pg`, Drizzle, Kysely or Prisma ORM; Prisma ORM is optional. The limits, from the [pooling docs](/docs/postgres/database/connection-pooling) and [pricing](/pricing):
+[Prisma Postgres](/docs/postgres) is managed PostgreSQL 17 with PgBouncer pooling on every plan, including Free. Each database has two connection strings with the same credentials: the pooled one on `pooled.db.prisma.io` for application queries and the direct one on `db.prisma.io` for migrations, introspection, `pg_dump` and admin tools. Your app keeps its Postgres client, whether that is `pg`, Drizzle, Kysely or Prisma ORM; Prisma ORM is optional. The limits apply per database, from the [connection limits docs](/docs/postgres/database/connection-pooling#connection-limits) and [pricing](/pricing):
 
-| Plan | Price per month | Pooled connections | Direct connections |
+| Plan | Price per month | Pooled connections, per database | Direct connections, per database |
 | --- | --- | --- | --- |
-| Free | $0 | 10 | 10 |
-| Starter | $10 | 100 | 10 |
-| Pro | $49 | 500 | 50 |
-| Business | $129 | 1,000 | 100 |
+| Free | $0 | 500 | 45 |
+| Starter | $10 | 1,000 | 45 |
+| Pro | $49 | 5,000 | 245 |
+| Business | $129 | 10,000 | 495 |
 
-5 direct connections are reserved for platform operations and are not available to your workload. Idle pooled connections are closed after 60 minutes. For edge and other runtimes without PostgreSQL over TCP, the [serverless driver](/docs/postgres/database/serverless-driver) (`@prisma/ppg`) does not open a TCP connection and uses Prisma Postgres connection pooling by default.
+Every database is its own Postgres instance with its own pooler, so each one gets these limits in full; nothing is shared across a workspace. Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you. The pooler's own connections to Postgres (up to 25, 25, 125 or 250) count against the direct number, so on Pro a busy pooler leaves 120 direct connections. Any connection closes after 60 minutes without traffic. For edge and other runtimes without PostgreSQL over TCP, the [serverless driver](/docs/postgres/database/serverless-driver) (`@prisma/ppg`) does not open a TCP connection and uses Prisma Postgres connection pooling by default.
 
 If you also want to host the app, [Prisma Compute](/docs/compute) runs TypeScript apps in the same Prisma project as the database. Compute scales to zero, and idle database connections get closed, so the [deploying docs](/docs/composer/deploying#production-behavior) recommend a small, reconnect-friendly pool.
 
 Know the limits before you rely on them:
 
-- The pooled limit is per plan. On Free, a single instance with the default pool of 10 can take all 10 pooled connections, so set `max` low or move to Starter.
-- The pooler runs in transaction mode. Session features go over the direct host, whose limit is 10 connections on Free and Starter, and 5 direct connections are reserved for platform operations.
+- The pooled limit is per database: 500 on Free and 1,000 on Starter. With the default pool of 10 per instance, 50 instances reach it on Free and 100 on Starter, so size `max` for your peak instance count or move up a plan.
+- The pooler runs in transaction mode. Session features go over the direct host, whose limit is 45 connections per database on Free and Starter, and the pooler's own connections count against it.
 - Queries through the pooler are stopped after 10 minutes. Run longer jobs over the direct connection.

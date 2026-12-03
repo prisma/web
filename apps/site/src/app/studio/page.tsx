@@ -263,18 +263,35 @@ export default function StudioPage() {
               labelledBy="studio-compare"
               corner={STUDIO_COMPARISON.corner}
               columns={STUDIO_COMPARISON.columns}
-              // Monochrome so five brand colours don't fight the page's one
-              // accent; the names beside them carry the meaning.
-              columnIcons={STUDIO_COMPARISON.columnLogos.map((src) => (
-                <Image
-                  key={src}
-                  src={src}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="size-5 shrink-0 object-contain opacity-85"
-                />
-              ))}
+              columnHrefs={STUDIO_COMPARISON.columnLinks}
+              // Monochrome at rest so five brand colours don't fight the page's
+              // one accent; each mark colours in when its header link is
+              // hovered or focused.
+              columnIcons={STUDIO_COMPARISON.columnLogos.map((src, i) => {
+                const colorSrc = STUDIO_COMPARISON.columnLogosColor[i];
+                return (
+                  <span key={src} className="relative size-5 shrink-0">
+                    <Image
+                      src={src}
+                      alt=""
+                      width={20}
+                      height={20}
+                      className={`size-5 object-contain opacity-85 transition-opacity duration-200 ${
+                        colorSrc ? "group-hover:opacity-0 group-focus-visible:opacity-0" : ""
+                      }`}
+                    />
+                    {colorSrc ? (
+                      <Image
+                        src={colorSrc}
+                        alt=""
+                        width={20}
+                        height={20}
+                        className="absolute inset-0 size-5 object-contain opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      />
+                    ) : null}
+                  </span>
+                );
+              })}
               rows={STUDIO_COMPARISON.rows}
               minWidth="60rem"
             />

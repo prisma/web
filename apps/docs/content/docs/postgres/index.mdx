@@ -1,6 +1,6 @@
 ---
 title: Prisma Postgres
-description: 'Connect to Prisma Postgres from Prisma ORM, serverless runtimes, and PostgreSQL clients.'
+description: 'Connect to Prisma Postgres from any PostgreSQL client or ORM: Drizzle, Kysely, node-postgres, psql or Prisma ORM. Prisma ORM is optional.'
 url: /postgres
 metaTitle: Overview | Prisma Postgres
 metaDescription: 'Prisma Postgres is managed PostgreSQL 17 with PgBouncer pooling on every plan and daily backups on paid plans, taken only on days the database has activity; host the app next to it on Prisma Compute, or connect from any Postgres client.'
@@ -19,6 +19,18 @@ Prisma Postgres
 ```
 
 Any PostgreSQL client works: Prisma ORM, `psql`, Kysely, Drizzle, `node-postgres`, or anything else that speaks Postgres.
+
+### Using Prisma ORM or Next.js?
+
+Prisma Postgres is the database we recommend for Prisma ORM apps, Next.js on Vercel included:
+
+- Idle time costs nothing extra (you pay per operation and storage, not compute hours), and there are no cold starts.
+- Free plan: 2 GB of storage and 200,000 operations a month, no credit card.
+- Pooling on every plan and a [serverless driver](/postgres/database/serverless-driver) for edge runtimes.
+- A new database for each preview branch on Prisma Compute, for each database the app's Composer module declares ([deploy on push](/compute/deploy-on-push)), or for each pull request opened from a branch in your repository with the [GitHub Actions guide](/guides/integrations/github-actions); production data is not copied.
+- A [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit) you set caps usage charges, so there are no surprise bills; at the limit, queries to the workspace's databases are blocked until you raise it.
+
+Using [Prisma Accelerate](/accelerate) in front of Prisma Postgres? Accelerate in front of your own database retires on December 1, 2026, but hosted Accelerate connections to Prisma Postgres keep working after that date, with at least 30 days' notice before any new date. Pooling is built into every Prisma Postgres plan, so new apps don't need Accelerate.
 
 ## Getting started
 
@@ -114,7 +126,8 @@ Each Prisma Postgres database includes the following, with no extra services to 
 
 - **Connection pooling**: a dedicated PgBouncer instance runs alongside your database, with nothing to set up or manage. It also works for serverless and edge deployments. See [Connection pooling](/postgres/database/connection-pooling).
 - **Edge and serverless support**: connect from Cloudflare Workers, Vercel Functions on the Edge runtime, and other edge runtimes via the [serverless driver](/postgres/database/serverless-driver), which uses HTTP instead of TCP.
-- **Automated backups** (Starter, Pro, and Business plans): daily snapshots, taken only on days the database has activity, kept for 7 or 30 days depending on the plan. The Console restores one in place, keeping the connection strings, or into a new database; the Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the MCP server can also restore into a new database. Point-in-time recovery is not available yet. See [Backups](/postgres/database/backups).
+- **Automated backups** (Starter, Pro, and Business plans): daily snapshots, taken only on days the database has activity, kept for 7 or 30 days depending on the plan. The Console restores one in place, keeping the connection strings, or into a new database; the Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the MCP server can also restore into a new database. See [Backups](/postgres/database/backups).
+- **Point-in-time recovery (PITR)** (Pro, Business, and Enterprise plans): restore a database to a new database, as it was at a time you choose in the last 7 or 30 days. See [Point-in-time recovery](/postgres/database/point-in-time-recovery).
 
 ## Local development
 

@@ -31,7 +31,8 @@
  *
  * Next reads config.matcher from YOUR middleware file only. Add /robots.txt,
  * /llms.txt, /agents.md, /openapi.json, /ask, /ask/, /mcp, /mcp/,
- * /.well-known/:path* and /(.*\\.md) to that matcher.
+ * /.well-known/:path* and /(.*\\.md) to that matcher, and the path of your MCP
+ * server if you saved one in the ora Portal (MCP GATEWAY below).
  *
  * ENVIRONMENT VARIABLES — set them, then redeploy:
  *   ORA_INGEST_KEY  your ora API key, with the scopes `agent-front:write`
@@ -46,10 +47,19 @@
  *
  * The authenticated policy independently enables /ask and /mcp. A cold worker
  * waits for its first policy; if that fetch fails, customer routes pass through.
- * Custom policy hosts also need an ORA_QUERY_ORIGIN deployment pin.
+ * The same policy names your site's public agent address. Hosted requests
+ * use that exact origin without your installation key or visitor credentials. Other custom policy hosts also need an
+ * ORA_QUERY_ORIGIN deployment pin.
  *
  * Query-enabled /ask and /mcp return explicit errors on failures; they never fall
  * through to your app. Other pages retain their normal origin fallback.
+ *
+ * MCP GATEWAY — when you save the path of your own MCP server in the ora Portal
+ * (for example /api/mcp) and turn MCP on, agents' requests to exactly that path are
+ * handed to your agent address like /mcp, and ora calls your server for each one.
+ * On Autopilot those calls carry an x-ora-gateway key and go straight to your
+ * app, unreported. While ora's settings can't be read the path is your app's
+ * again; while your agent address is unreachable it answers 502.
  *
  * AGENT CONTROL — when your settings include it, this file also checks who a
  * bot really is (a Web Bot Auth signature everywhere; its published IP ranges
@@ -78,8 +88,8 @@ function createConfig(env, transmitter) {
   const KEY = env.ORA_INGEST_KEY ?? env.ORA_KEY ?? "";
   const DOMAIN_ID = (env.ORA_DOMAIN_ID ?? "").trim().toLowerCase();
   const SALT = env.ORA_SALT ?? "";
-  const POLICY_URL = env.ORA_POLICY_URL ?? `${trimSlash(env.ORA_EDGE ?? "https://front.agentfront.sh")}/v1/policy`;
-  const INGEST_URL = env.ORA_INGEST_URL ?? `${trimSlash(env.ORA_INGEST ?? "https://ingest.agentfront.sh")}/v1/events`;
+  const POLICY_URL = env.ORA_POLICY_URL ?? `${trimSlash(env.ORA_EDGE ?? "https://edge.ora.ai")}/v1/policy`;
+  const INGEST_URL = env.ORA_INGEST_URL ?? `${trimSlash(env.ORA_INGEST ?? "https://ingest.ora.ai")}/v1/events`;
   const REPORTING_ON = Boolean(KEY);
   const AUTOPILOT_ON = Boolean(KEY && DOMAIN_ID);
   return {
@@ -91,6 +101,7 @@ function createConfig(env, transmitter) {
     REPORTING_ON,
     AUTOPILOT_ON,
     TRANSMITTER: transmitter,
+    /** Deployment pin for a query origin that is not a hosted address. */
     queryOrigin: env.ORA_QUERY_ORIGIN,
   };
 }
@@ -99,6 +110,146 @@ function deadline(ms) {
   const controller = new AbortController();
   setTimeout(() => controller.abort(), ms);
   return controller.signal;
+}
+
+// docs/backlog/agent-front/transmitter-query-security.ts
+var HOSTED_SUFFIXES = [
+  { suffix: "ora.sh", protocols: ["https:"], anyPort: false },
+  { suffix: "staging.ora.sh", protocols: ["https:"], anyPort: false },
+  { suffix: "ora.run", protocols: ["https:"], anyPort: false },
+  { suffix: "staging.ora.run", protocols: ["https:"], anyPort: false },
+  { suffix: "sh.localhost", protocols: ["http:", "https:"], anyPort: true },
+  { suffix: "run.localhost", protocols: ["http:", "https:"], anyPort: true },
+];
+var DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+function isPolicyHostedOrigin(url, grant) {
+  if (url.origin !== grant || url.username || url.password) return false;
+  if (url.hostname.endsWith(".localhost")) {
+    const labels = url.hostname.split(".");
+    return (
+      labels.length === 3 &&
+      labels.every((label) => DNS_LABEL.test(label)) &&
+      (url.protocol === "http:" || url.protocol === "https:")
+    );
+  }
+  return (
+    url.protocol === "https:" &&
+    !url.port &&
+    url.hostname.length <= 253 &&
+    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(url.hostname) &&
+    !/(?:^|\.)(?:local|internal|lan|home|localdomain|test|example|invalid|localhost|home\.arpa)$/.test(url.hostname)
+  );
+}
+function legacyHostedAddress(url) {
+  return HOSTED_SUFFIXES.some(
+    ({ suffix, protocols, anyPort }) =>
+      url.hostname.endsWith(`.${suffix}`) &&
+      DNS_LABEL.test(url.hostname.slice(0, -suffix.length - 1)) &&
+      protocols.includes(url.protocol) &&
+      (anyPort || url.port === ""),
+  );
+}
+function acceptsHostedGrant(grant, policyUrl) {
+  if (grant === void 0) return true;
+  if (typeof grant !== "string") return false;
+  try {
+    const target = new URL(grant);
+    const source = new URL(policyUrl);
+    const local =
+      source.hostname === "localhost" ||
+      source.hostname.endsWith(".localhost") ||
+      source.hostname === "127.0.0.1" ||
+      source.hostname === "[::1]";
+    return (
+      isPolicyHostedOrigin(target, grant) &&
+      (source.protocol === "https:" || (local && source.protocol === "http:")) &&
+      (!target.hostname.endsWith(".localhost") || local)
+    );
+  } catch {
+    return false;
+  }
+}
+function isHostedAddress(value, hostedOrigin) {
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return false;
+    return hostedOrigin === void 0 ? legacyHostedAddress(url) : isPolicyHostedOrigin(url, hostedOrigin);
+  } catch {
+    return false;
+  }
+}
+function routesCanonically(cdn, hostedOrigin) {
+  return isHostedAddress(cdn.baseUrl, hostedOrigin) || cdn.contentRouting === "canonical";
+}
+function queryBackendOrigin(value, surface, domainId, policyUrl, pinned, hostedOrigin) {
+  try {
+    const target = new URL(value);
+    const id = domainId.trim().toLowerCase();
+    const validOrigin = (url) =>
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      url.pathname === "/" &&
+      (url.protocol === "https:" || (url.protocol === "http:" && url.hostname.endsWith(".localhost")));
+    if (!id || !validOrigin(target)) return null;
+    if (hostedOrigin !== void 0) return value === hostedOrigin && isHostedAddress(target, hostedOrigin) ? target : null;
+    if (legacyHostedAddress(target)) return target;
+    if (pinned) {
+      const configured = new URL(pinned);
+      return validOrigin(configured) && configured.origin === target.origin ? target : null;
+    }
+    if (!target.hostname.startsWith(`${id}.${surface}.`)) return null;
+    const anchor = new URL(policyUrl);
+    const policyLabel = ["front.", "edge."].find((label) => anchor.hostname.startsWith(label));
+    if (!policyLabel) return null;
+    const family = anchor.hostname.slice(policyLabel.length);
+    const protocol = family === "localhost" || family.endsWith(".localhost") ? "http:" : "https:";
+    return target.hostname === `${id}.${surface}.${family}` &&
+      target.protocol === protocol &&
+      target.port === anchor.port
+      ? target
+      : null;
+  } catch {
+    return null;
+  }
+}
+async function readServingBody(response) {
+  const maximum = 8 * 1024 * 1024;
+  if (Number(response.headers.get("content-length")) > maximum) throw new Error("ora document exceeds serving limit");
+  if (!response.body) return new ArrayBuffer(0);
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error("ora document body deadline exceeded"));
+      void reader.cancel().catch(() => {});
+    }, 1e4);
+  });
+  try {
+    while (true) {
+      const { done, value } = await Promise.race([reader.read(), timeout]);
+      if (done) break;
+      size += value.byteLength;
+      if (size > maximum) throw new Error("ora document exceeds serving limit");
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes.buffer;
+  } catch (error) {
+    void reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    reader.releaseLock();
+  }
 }
 
 // docs/backlog/agent-front/transmitter-src/policy.ts
@@ -122,10 +273,8 @@ function createPolicyStore(config, fetch) {
       const res = await fetch(`${POLICY_URL}?domainId=${encodeURIComponent(DOMAIN_ID)}`, {
         // The self-report the ingest batch also carries — the policy fetch is
         // where ora records it, so the Portal can show what runs here.
-        headers: {
-          authorization: `Bearer ${KEY}`,
-          "x-ora-transmitter": TRANSMITTER2,
-        },
+        redirect: "manual",
+        headers: { authorization: `Bearer ${KEY}`, "x-ora-transmitter": TRANSMITTER2 },
         cache: "no-store",
         signal: deadline(POLICY_TIMEOUT_MS),
       });
@@ -141,11 +290,12 @@ function createPolicyStore(config, fetch) {
         throw new Error(`policy ${res.status}`);
       }
       const next = await res.json();
-      state.policy = next.schemaVersion === SCHEMA_VERSION ? next : null;
+      state.policy =
+        next.schemaVersion === SCHEMA_VERSION && acceptsHostedGrant(next.hostedOrigin, POLICY_URL) ? next : null;
       state.fetchedAt = Date.now();
       state.consecutiveFailures = 0;
       state.backoffUntil = state.policy ? 0 : Date.now() + 6e4;
-      state.lastError = state.policy ? null : `unsupported schemaVersion ${next?.schemaVersion}`;
+      state.lastError = state.policy ? null : "unsupported policy schema or invalid hosted origin";
     } catch (err) {
       state.consecutiveFailures += 1;
       state.backoffUntil = Date.now() + (state.consecutiveFailures >= 3 ? 6e4 : 15e3);
@@ -549,85 +699,52 @@ function createAccess(detection) {
   return { verificationOf, identify, blocksServeHuman, blocksImpersonator };
 }
 
-// docs/backlog/agent-front/transmitter-query-security.ts
-function queryBackendOrigin(value, surface, domainId, policyUrl, pinned) {
+// docs/backlog/agent-front/transmitter-delivery-reporting.ts
+var MARKERS = /* @__PURE__ */ new Set(["_ora_request", "_ora_v"]);
+var API_PATHS = /* @__PURE__ */ new Set(["/ask", "/mcp", "/feedback"]);
+var deliveries = /* @__PURE__ */ new WeakMap();
+function oraDeliveryRequest(url, version) {
+  const target = new URL(url);
+  const parts = (target.search ? target.search.slice(1).split("&") : []).filter(
+    (part) => !MARKERS.has(new URLSearchParams(part).keys().next().value ?? ""),
+  );
+  const requestId = API_PATHS.has(target.pathname.replace(/\/$/, "")) ? void 0 : crypto.randomUUID();
+  if (requestId) parts.push(`_ora_request=${requestId}`, `_ora_v=${encodeURIComponent(version)}`);
+  target.search = parts.join("&");
+  return { url: target.href, requestId };
+}
+async function dispatchOraDelivery(send, request, requestId) {
+  const settle = (oraDelivery) => {
+    if (request && requestId) deliveries.set(request, { requestId, oraDelivery });
+  };
   try {
-    const target = new URL(value);
-    const id = domainId.trim().toLowerCase();
-    const validOrigin = (url) =>
-      !url.username &&
-      !url.password &&
-      !url.search &&
-      !url.hash &&
-      url.pathname === "/" &&
-      (url.protocol === "https:" || (url.protocol === "http:" && url.hostname.endsWith(".localhost")));
-    if (!id || !validOrigin(target) || !target.hostname.startsWith(`${id}.${surface}.`)) return null;
-    if (pinned) {
-      const configured = new URL(pinned);
-      return validOrigin(configured) && configured.origin === target.origin ? target : null;
-    }
-    const anchor = new URL(policyUrl);
-    if (!anchor.hostname.startsWith("front.")) return null;
-    const family = anchor.hostname.slice("front.".length);
-    const protocol = family === "localhost" || family.endsWith(".localhost") ? "http:" : "https:";
-    return target.hostname === `${id}.${surface}.${family}` &&
-      target.protocol === protocol &&
-      target.port === anchor.port
-      ? target
-      : null;
-  } catch {
-    return null;
+    const response = await send();
+    settle("dispatched");
+    return response;
+  } catch (error) {
+    settle("unreached");
+    throw error;
   }
 }
-async function readServingBody(response) {
-  const maximum = 8 * 1024 * 1024;
-  if (Number(response.headers.get("content-length")) > maximum) throw new Error("ora document exceeds serving limit");
-  if (!response.body) return new ArrayBuffer(0);
-  const reader = response.body.getReader();
-  const chunks = [];
-  let size = 0;
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error("ora document body deadline exceeded"));
-      void reader.cancel().catch(() => {});
-    }, 1e4);
-  });
-  try {
-    while (true) {
-      const { done, value } = await Promise.race([reader.read(), timeout]);
-      if (done) break;
-      size += value.byteLength;
-      if (size > maximum) throw new Error("ora document exceeds serving limit");
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return bytes.buffer;
-  } catch (error) {
-    void reader.cancel().catch(() => {});
-    throw error;
-  } finally {
-    clearTimeout(timer);
-    reader.releaseLock();
-  }
+function oraDeliveryFields(request) {
+  return deliveries.get(request) ?? {};
 }
 
 // docs/backlog/agent-front/transmitter-src/serving.ts
 function createServing(config, policies, fetch, response) {
   const { KEY, TRANSMITTER: TRANSMITTER2 } = config;
   const SERVE_TIMEOUT_MS = 1e4;
-  function servingRequestHeaders(key, request, shared) {
+  function servingRequestHeaders(key, request, shared, canonical) {
     const headers = {
-      authorization: `Bearer ${key}`,
+      ...(canonical ? {} : { authorization: `Bearer ${key}` }),
       "x-ora-transmitter": TRANSMITTER2,
       "user-agent": request?.headers.get("user-agent") ?? "",
       accept: request?.headers.get("accept") ?? "",
     };
+    for (const name of ["accept-language", "sec-fetch-mode", "sec-fetch-dest", "sec-fetch-site"]) {
+      const value = request?.headers.get(name);
+      if (value && value.length <= 128) headers[name] = value;
+    }
     if (shared) {
       for (const name of ["if-none-match", "if-modified-since"]) {
         const value = request?.headers.get(name);
@@ -636,8 +753,8 @@ function createServing(config, policies, fetch, response) {
     }
     return headers;
   }
-  function servingResponseHeaders(upstream, contentType, shared) {
-    const cacheable = shared && (upstream.status === 200 || upstream.status === 304);
+  function servingResponseHeaders(upstream, contentType, shared, hosted) {
+    const cacheable = shared && !hosted && (upstream.status === 200 || upstream.status === 304);
     const headers = new Headers({
       "content-type": upstream.headers.get("content-type") ?? contentType,
       "x-ora-served": "1",
@@ -651,8 +768,10 @@ function createServing(config, policies, fetch, response) {
         if (value) headers.set(name, value);
       }
     }
-    const cacheResult = upstream.headers.get("x-agentfront-cache");
-    if (cacheResult) headers.set("x-agentfront-cache", cacheResult);
+    for (const name of ["link", "x-agentfront-cache"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
     return headers;
   }
   let cdnBackoffUntil = 0;
@@ -663,18 +782,21 @@ function createServing(config, policies, fetch, response) {
   function serveTarget(input) {
     const p = policies.state.policy;
     if (!p?.cdn) return null;
-    const identity = p.cdn.baseUrl + KEY;
+    const identity = p.cdn.baseUrl + (p.cdn.contentRouting ?? "") + KEY;
     if (identity !== cdnIdentity) {
       cdnIdentity = identity;
       cdnBackoffUntil = 0;
     }
     if (Date.now() < cdnBackoffUntil) return null;
     const next = new URL(p.cdn.baseUrl);
+    const hosted = isHostedAddress(next, p.hostedOrigin);
+    if (p.hostedOrigin !== void 0 && (!hosted || p.cdn.baseUrl !== p.hostedOrigin)) return null;
+    const canonical = routesCanonically(p.cdn, p.hostedOrigin);
     next.pathname = input.path;
     next.search = input.search ?? "";
     const page = input.path.replace(/\.md$/, "").replace(/\/+/g, "/").replace(/\/$/, "") || "/";
     const version = input.version ?? `${p.cdn.domainPageConfigVersion}.${p.cdn.editedPaths[page] ?? "generated"}`;
-    return { url: next.toString(), key: KEY, version: `url-v1:${version}` };
+    return { url: next.toString(), key: KEY, canonical, hosted, version: `url-v1:${version}` };
   }
   async function fromOra(input, contentType, shared, req) {
     if (req?.headers.get("x-agentfront-origin-fetch") === "1") return null;
@@ -686,16 +808,28 @@ function createServing(config, policies, fetch, response) {
         new TextEncoder().encode(JSON.stringify([input.category ?? "eligible", target.version])),
       );
       const cacheVariant = Array.from(new Uint8Array(variant), (b) => b.toString(16).padStart(2, "0")).join("");
-      const res = await fetch(target.url, {
-        cache: "no-store",
-        redirect: "manual",
-        headers: {
-          ...servingRequestHeaders(target.key, req, shared),
-          "x-agentfront-version": target.version,
-          "x-agentfront-variant": cacheVariant,
-        },
-        signal: deadline(SERVE_TIMEOUT_MS),
-      });
+      const { url, requestId } = target.hosted
+        ? oraDeliveryRequest(target.url, target.version)
+        : { url: target.url, requestId: void 0 };
+      const res = await dispatchOraDelivery(
+        () =>
+          fetch(url, {
+            method: req?.method === "HEAD" ? "HEAD" : "GET",
+            cache: "no-store",
+            credentials: "omit",
+            redirect: "manual",
+            headers: {
+              ...servingRequestHeaders(target.key, req, shared, target.canonical),
+              ...(target.canonical
+                ? {}
+                : { "x-agentfront-version": target.version, "x-agentfront-variant": cacheVariant }),
+            },
+            signal: deadline(SERVE_TIMEOUT_MS),
+          }),
+        req,
+        requestId,
+      );
+      if (res.headers.get("x-ora-content-fallback") === "original") return null;
       if (res.status !== 200 && res.status !== 428 && res.status !== 304) {
         if (res.status === 401 || res.status === 403 || res.status >= 500) {
           servingFailed();
@@ -704,7 +838,7 @@ function createServing(config, policies, fetch, response) {
         return null;
       }
       if (res.status === 304 && !shared) return null;
-      const headers = servingResponseHeaders(res, contentType, shared);
+      const headers = servingResponseHeaders(res, contentType, shared, target.hosted);
       const body = res.status === 304 || req?.method === "HEAD" ? null : await readServingBody(res);
       return response(body, { status: res.status, headers });
     } catch (error) {
@@ -713,7 +847,7 @@ function createServing(config, policies, fetch, response) {
       return null;
     }
   }
-  return { fromOra, serveTarget };
+  return { fromOra, serveTarget, routesCanonically };
 }
 
 // docs/backlog/agent-front/transmitter-src/questions.ts
@@ -802,7 +936,7 @@ function createReporting(config, policies, access, fetch) {
       return void 0;
     }
   }
-  async function report(req, host, status, startedAt, served, blockedBy) {
+  async function emitReport(req, host, status, startedAt, served, blockedBy) {
     const url = req.parsedUrl;
     const h = req.headers;
     const ua = h.get("user-agent") ?? "";
@@ -816,12 +950,13 @@ function createReporting(config, policies, access, fetch) {
       query: allowedQuery(url, policy),
       method: req.method,
       status,
-      srv: served && [200, 304, 428].includes(status) ? 1 : void 0,
+      srv: served && status !== void 0 && [200, 304, 428].includes(status) ? 1 : void 0,
+      ...(status === void 0 ? { observation: "request" } : {}),
       ua: ua.slice(0, 512),
       referer: refererOrigin(h.get("referer")),
       vh: await visitorHash(ip, ua),
       cc: req.country,
-      durMs: Math.max(0, Date.now() - startedAt),
+      durMs: status === void 0 ? void 0 : Math.max(0, Date.now() - startedAt),
       headers: {
         accept: h.get("accept") ?? void 0,
         "accept-language": h.get("accept-language") ?? void 0,
@@ -832,6 +967,9 @@ function createReporting(config, policies, access, fetch) {
       // Agent Control: the identity verdict and the edge's own 403, when the
       // policy carries verification data. Without it, nothing is added.
       ...(policy && verificationOf(policy) ? identityFields(await identify(req, policy), blockedBy) : {}),
+      // A request sent to ora.run: its `_ora_request` id and whether ora.run answered.
+      // `status` and `srv` above still describe what the visitor received.
+      ...oraDeliveryFields(req),
     };
     try {
       const res = await fetch(INGEST_URL, {
@@ -855,7 +993,14 @@ function createReporting(config, policies, access, fetch) {
       }
     } catch {}
   }
-  return { report, shouldRecord };
+  function report(req, host, status, startedAt, served, blockedBy) {
+    return emitReport(req, host, status, startedAt, served, blockedBy);
+  }
+  async function reportRequest(req, host, startedAt) {
+    if (policies.retainedPolicy()?.reporting?.requestOnly !== true) return;
+    await emitReport(req, host, void 0, startedAt, false);
+  }
+  return { report, reportRequest, shouldRecord };
 }
 
 // docs/backlog/agent-front/transmitter-src/routes.ts
@@ -893,29 +1038,54 @@ function twinEligible(pathname, t) {
   return include.length === 0 || include.some(matches);
 }
 
+// docs/backlog/agent-front/transmitter-mcp-gateway.ts
+var MCP_GATEWAY_KEY_HEADER = "x-ora-gateway";
+function mcpGatewayOf(settings) {
+  const gateway = settings?.query?.gateway;
+  const { path, key } = gateway ?? {};
+  return typeof path === "string" && path.startsWith("/") && typeof key === "string" && key.length >= 16
+    ? { path, key }
+    : void 0;
+}
+function presentsGatewayKey(headers, gateway) {
+  const presented = new TextEncoder().encode(headers.get(MCP_GATEWAY_KEY_HEADER) ?? "");
+  const key = new TextEncoder().encode(gateway.key);
+  let difference = presented.length ^ key.length;
+  for (let i = 0; i < key.length; i++) difference |= key[i] ^ (presented[i] ?? 0);
+  return difference === 0;
+}
+
 // docs/backlog/agent-front/transmitter-query-proxy.ts
 var QUERY_BODY_MAX = 32768;
 var QUERY_TIMEOUT_MS = 5e4;
 var QUERY_BUCKET_MAX = 4096;
 var queryResponses = /* @__PURE__ */ new WeakSet();
 var queryPath = (path) => path.replace(/\/$/, "");
-var QUERY_ROUTES = [
-  { protocol: "ask", path: "/ask", methods: ["GET", "POST"] },
-  { protocol: "mcp", path: "/mcp", methods: ["POST"] },
-];
+var MCP_ROUTE = { protocol: "mcp", path: "/mcp", methods: ["POST"], target: "/mcp" };
+var QUERY_ROUTES = [{ protocol: "ask", path: "/ask", methods: ["GET", "POST"], target: "/ask" }, MCP_ROUTE];
+function queryRouteFor(pathname, settings) {
+  const path = queryPath(pathname);
+  if (mcpGatewayOf(settings)?.path === path) return { ...MCP_ROUTE, protocol: "gateway", path };
+  return QUERY_ROUTES.find((candidate) => candidate.path === path);
+}
+function isOraGatewayCall(request, settings) {
+  const gateway = mcpGatewayOf(settings);
+  return (
+    gateway !== void 0 &&
+    queryPath(new URL(request.url).pathname) === gateway.path &&
+    presentsGatewayKey(request.headers, gateway)
+  );
+}
 function createQueryProxy(ports) {
   const buckets = /* @__PURE__ */ new Map();
   let ownership;
   function remember(settings) {
     const autopilot = settings.mode === "autopilot";
-    ownership = Object.fromEntries(
-      QUERY_ROUTES.map(({ protocol }) => [
-        protocol,
-        autopilot &&
-          (settings.queryAvailability?.[protocol] === "unavailable" ||
-            (Boolean(settings.query) && (settings.query?.enabled?.[protocol] ?? true))),
-      ]),
-    );
+    const owns = (protocol) =>
+      autopilot &&
+      (settings.queryAvailability?.[protocol] === "unavailable" ||
+        (Boolean(settings.query) && (settings.query?.enabled?.[protocol] ?? true)));
+    ownership = { ask: owns("ask"), mcp: owns("mcp"), gateway: autopilot && mcpGatewayOf(settings) !== void 0 };
   }
   function allowVisitor(request, configured) {
     const limit = Number.isFinite(configured) ? Math.min(600, Math.max(1, Math.floor(configured))) : 30;
@@ -937,7 +1107,7 @@ function createQueryProxy(ports) {
   }
   return async (request, readSettings, knownSettings) => {
     const url = new URL(request.url);
-    const route = QUERY_ROUTES.find((candidate) => candidate.path === queryPath(url.pathname));
+    const route = queryRouteFor(url.pathname, knownSettings);
     if (!route || !ports.key || !ports.domainId) return null;
     const reply = (status, code, extra = {}) => {
       const failure = {
@@ -968,40 +1138,63 @@ function createQueryProxy(ports) {
     const ownsRoute = ownership?.[route.protocol] ?? false;
     try {
       const settings = await readSettings(true);
-      if (!settings) return ownsRoute ? reply(503, "QUERY_UNAVAILABLE", { "retry-after": "1" }) : null;
+      if (!settings)
+        return ownsRoute && route.protocol !== "gateway"
+          ? reply(503, "QUERY_UNAVAILABLE", { "retry-after": "1" })
+          : null;
       remember(settings);
-      if (!ownership?.[route.protocol]) return null;
+      const current = queryRouteFor(url.pathname, settings);
+      if (!current || !ownership?.[current.protocol]) return null;
       if (settings.mode === "autopilot") {
-        const decision = ports.decision(request, settings);
+        const decision = ports.decision(
+          request,
+          current.protocol === "gateway" ? { ...settings, routes: [] } : settings,
+        );
         if (decision === "block") return reply(403, "QUERY_FORBIDDEN");
         if (decision === "passthrough") return null;
-        if (settings.queryAvailability?.[route.protocol] === "unavailable") {
+        if (current.protocol !== "gateway" && settings.queryAvailability?.[current.protocol] === "unavailable") {
           return reply(503, "QUERY_UNAVAILABLE", { "retry-after": "1" });
         }
       }
       const query = settings.mode === "autopilot" ? settings.query : void 0;
       if (!query) return null;
       if (query.askPath !== "/ask" || query.mcpPath !== "/mcp") return reply(503, "QUERY_UNAVAILABLE");
-      if (!route.methods.includes(request.method))
-        return reply(405, "METHOD_NOT_ALLOWED", { allow: route.methods.join(", ") });
+      if (!current.methods.includes(request.method))
+        return reply(405, "METHOD_NOT_ALLOWED", { allow: current.methods.join(", ") });
       if (url.search.length > QUERY_BODY_MAX) return reply(414, "QUERY_TOO_LARGE");
-      const retryAfter = allowVisitor(request, query.requestsPerMinute);
+      const retryAfter = current.protocol === "gateway" ? 0 : allowVisitor(request, query.requestsPerMinute);
       if (retryAfter) return reply(429, "QUERY_LIMIT_EXCEEDED", { "retry-after": String(retryAfter) });
-      const target = queryBackendOrigin(query.baseUrl, "api", ports.domainId, ports.policyUrl, ports.queryOrigin);
+      const target = queryBackendOrigin(
+        query.baseUrl,
+        "api",
+        ports.domainId,
+        ports.policyUrl,
+        ports.queryOrigin,
+        settings.hostedOrigin,
+      );
       if (!target) return reply(503, "QUERY_UNAVAILABLE");
-      target.pathname = route.path;
+      target.pathname = current.target;
       target.search = url.search;
       target.hash = "";
-      const response = await proxyQueryRequest(request, target.toString(), ports, reply);
+      const response = await proxyQueryRequest(
+        request,
+        target.toString(),
+        ports,
+        isHostedAddress(target, settings.hostedOrigin),
+        reply,
+      );
       queryResponses.add(response);
       return response;
     } catch {
-      return (ownership?.[route.protocol] ?? ownsRoute) ? reply(503, "QUERY_UNAVAILABLE") : null;
+      return route.protocol !== "gateway" && (ownership?.[route.protocol] ?? ownsRoute)
+        ? reply(503, "QUERY_UNAVAILABLE")
+        : null;
     }
   };
 }
 function queryRequestHeaders(request, key, transmitter) {
-  const headers = new Headers({ authorization: `Bearer ${key}`, "x-ora-transmitter": transmitter });
+  const headers = new Headers({ "x-ora-transmitter": transmitter });
+  if (key) headers.set("authorization", `Bearer ${key}`);
   const allowed = /* @__PURE__ */ new Set([
     "accept",
     "content-type",
@@ -1057,7 +1250,7 @@ async function queryBody(request, signal) {
     reader.releaseLock();
   }
 }
-async function proxyQueryRequest(request, target, ports, reply) {
+async function proxyQueryRequest(request, target, ports, hosted, reply) {
   const controller = new AbortController();
   const abort = () => controller.abort();
   const timer = setTimeout(abort, QUERY_TIMEOUT_MS);
@@ -1072,7 +1265,8 @@ async function proxyQueryRequest(request, target, ports, reply) {
     const upstream = await ports.fetch(target, {
       method: request.method,
       body,
-      headers: queryRequestHeaders(request, ports.key, ports.transmitter),
+      headers: queryRequestHeaders(request, hosted ? void 0 : ports.key, ports.transmitter),
+      credentials: "omit",
       redirect: "manual",
       signal: controller.signal,
     });
@@ -1109,7 +1303,7 @@ async function proxyQueryRequest(request, target, ports, reply) {
 function createLadder(config, policies, detection, access, serving, fetch, response) {
   const { isAgent, isTraditionalBot, isBrowserNavigation, keepHumanPage } = detection;
   const { blocksServeHuman, blocksImpersonator } = access;
-  const { fromOra } = serving;
+  const { fromOra, routesCanonically: routesCanonically2 } = serving;
   const decisions = /* @__PURE__ */ new WeakMap();
   function blocked(req, rule) {
     decisions.set(req, rule);
@@ -1152,19 +1346,24 @@ function createLadder(config, policies, detection, access, serving, fetch, respo
       );
     return /bot|crawler|chatgpt|claude|perplexity/i.test(ua) || request.headers.has("signature-agent");
   }
+  async function passesThrough(req, event) {
+    if (!req.headers.has(MCP_GATEWAY_KEY_HEADER)) return false;
+    const policy = await policies.getPolicy(true, (job) => event.waitUntil(job));
+    return isOraGatewayCall(req, policy ?? policies.state.policy);
+  }
   async function serve(req, event) {
     const url = req.parsedUrl;
     const { pathname } = url;
-    if (QUERY_ROUTES.some((route2) => route2.path === queryPath(pathname))) {
-      const query = await queryProxy(
-        req,
-        (blocking) => policies.getPolicy(blocking, (job) => event.waitUntil(job)),
-        policies.state.policy,
-      );
+    const readPolicy = (blocking) => policies.getPolicy(blocking, (job) => event.waitUntil(job));
+    if (queryRouteFor(pathname, policies.state.policy)) {
+      const query = await queryProxy(req, readPolicy, policies.state.policy);
       if (query) return query;
     }
-    if (req.method !== "GET" && req.method !== "HEAD") return null;
-    const current = await policies.getPolicy(needsPolicyRecovery(req, pathname), (job) => event.waitUntil(job));
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      await readPolicy(false);
+      return null;
+    }
+    const current = await readPolicy(needsPolicyRecovery(req, pathname));
     const p = current ?? (req.headers.get("x-agentfront-origin-fetch") === "1" ? policies.retainedPolicy() : null);
     if (!p || p.mode !== "autopilot") return null;
     const ua = (req.headers.get("user-agent") ?? "").toLowerCase();
@@ -1176,7 +1375,12 @@ function createLadder(config, policies, detection, access, serving, fetch, respo
         return response("Not available to this client.", { status: 403 });
       }
       const served = await fromOra(
-        { path: artifact.path, version: artifact.version, category: "public" },
+        {
+          path: artifact.path,
+          version: artifact.version,
+          category: "public",
+          search: p.cdn && routesCanonically2(p.cdn, p.hostedOrigin) ? url.search : void 0,
+        },
         artifact.contentType,
         true,
         req,
@@ -1239,7 +1443,7 @@ function createLadder(config, policies, detection, access, serving, fetch, respo
     }
     return null;
   }
-  return { serve, decision: (request) => decisions.get(request) };
+  return { serve, passesThrough, decision: (request) => decisions.get(request) };
 }
 
 // docs/backlog/agent-front/transmitter-src/core.ts
@@ -1294,7 +1498,7 @@ function nextRequest(req) {
 }
 
 // docs/backlog/agent-front/transmitter-src/next.ts
-var TRANSMITTER = "nextjs-middleware/4.3.1";
+var TRANSMITTER = "nextjs-middleware/4.8.1";
 var runtime = createAgentFrontRuntime(process.env, TRANSMITTER, void 0, (body, init) => new NextResponse(body, init));
 var pageStatus = (_pathname) => 200;
 var PAGE_DESTINATIONS = /* @__PURE__ */ new Set(["document", "iframe", "frame"]);
@@ -1347,6 +1551,7 @@ async function handleAgentFrontResponse(req, event) {
   let response = null;
   if (config.AUTOPILOT_ON)
     try {
+      if (await runtime.passesThrough(request, event)) return null;
       response = await runtime.serve(request, event);
     } catch (err) {
       const message = `serving failed: ${err instanceof Error ? err.message : String(err)}`;
@@ -1386,4 +1591,3 @@ export const config = {
     "/.well-known/:path*",
   ],
 };
-

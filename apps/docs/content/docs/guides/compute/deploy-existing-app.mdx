@@ -7,6 +7,8 @@ metaTitle: How to deploy an existing Prisma 8 app on Prisma Compute
 metaDescription: 'Step-by-step guide to deploying an existing Prisma 8 PostgreSQL app on Prisma Compute: connect the repository in the Console, finish the setup pull request, take the client from the service, ship runtime files, set environment variables, and check the preview.'
 ---
 
+{/* lint-versions-ignore-file: the versions on this page are the ones the Prisma Console's Compute setup installs and requires, not the latest release. Move them when the Console moves. */}
+
 {/* cspell:ignore feedbackboard */}
 
 :::note[Not for an app on Prisma ORM 6 or 7, or for a new app]
@@ -37,7 +39,7 @@ npx skills add prisma/skills --skill prisma-compute
 
 On Prisma Compute, the app does not read `DATABASE_URL`. The deploy creates a Prisma Postgres database for each branch, applies `migrations/app/` to it, and hands the app a client connected to it. Composer does not set `DATABASE_URL`, so an app that keeps passing it to `postgres({ contract, url })` does not reach the branch's database.
 
-Two more changes follow from that. Compute ships only what your build writes to `dist/`, so the files the server reads at runtime have to be in it. And because the client comes from [Prisma Composer](/composer), the part of Compute that runs your app, `npm start` stops working: locally, the app runs under `prisma dev` instead.
+Two more changes follow from that. Compute ships only what your build writes to `dist/`, so the files the server reads at runtime have to be in it. And because the client comes from [Prisma Composer](/composer), the part of Compute that runs your app, `npm start` stops working: locally, the app runs under `prisma dev` instead. The Console's setup installs Composer 0.40.0, while the [Composer pages](/composer) describe Composer 0.41.2. To move the app to 0.41.2, follow [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes).
 
 ## 1. Connect the repository in the Console
 

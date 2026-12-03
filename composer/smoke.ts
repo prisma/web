@@ -381,9 +381,6 @@ try {
     "/blog/performance-engineering-aeduv0rei0jk",
     "/blog/prisma-studio-3rtf78dg99fe",
     "/blog/prisma-the-complete-orm-inw24qjeawmb",
-    "/docs/cli/dev",
-    "/docs/guides/deployment/vercel",
-    "/docs/orm/reference",
     "/docs/postgres/iac/alchemy",
     "/docs/prisma-orm",
   ];
@@ -408,6 +405,18 @@ try {
   ])
     assert.ok(locations.has(path), `${path}: canonical destination missing from sitemap`);
   console.log("PASS audited sitemap redirects removed and canonical destinations retained");
+  // Older permanent redirects answered these current pages ahead of them.
+  for (const path of ["/docs/cli/dev", "/docs/orm/reference", "/docs/guides/deployment/vercel"]) {
+    assert.ok(locations.has(path), `${path}: current page missing from sitemap`);
+    for (const url of [path, `${path}.md`]) {
+      const response = await get(new URL(url, origin), { redirect: "manual" });
+      assert.equal(response.status, 200, `${url}: must serve the current page, not redirect`);
+      await response.body?.cancel();
+    }
+  }
+  console.log(
+    "PASS current /docs/cli/dev, /docs/orm/reference and /docs/guides/deployment/vercel pages listed and not redirected",
+  );
 
   for (const [path, status] of [
     ["/blog/fullstack-remix-prisma-mongodb-1-7d0bftxbmb6r", 200],

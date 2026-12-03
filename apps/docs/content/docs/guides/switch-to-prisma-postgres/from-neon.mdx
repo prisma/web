@@ -221,7 +221,7 @@ Every path uses the two connection strings from step 3: the pooled URL for appli
 
 ### Already use Prisma ORM 8 [#already-use-prisma-8]
 
-Keep your existing contract, migrations, and application code. The dump copied the `prisma_contract` schema, so the imported database still carries the marker that ties it to your contract.
+Keep your existing contract, migrations, and application code. The dump copied the `prisma` schema, where Prisma ORM keeps its own tables, so the imported database still carries the contract signature that ties it to your contract.
 
 Set the pooled URL for runtime queries and the direct URL for Prisma CLI commands:
 
@@ -238,7 +238,7 @@ Confirm that the imported database still matches your contract:
 npx prisma db verify --db "$DIRECT_URL"
 ```
 
-The command exits with code `0` when the marker and schema match the contract. Exit code `4` means the database does not match. Check that the restore included the `prisma_contract` schema before you change anything else. Do not run `orm init` or `contract infer` against the new database; your existing contract already describes it.
+The command exits with code `0` when the contract signature and schema match the contract. Exit code `4` means the database does not match. Check that the restore included the `prisma` schema before you change anything else. Do not run `orm init` or `contract infer` against the new database; your existing contract already describes it.
 
 ### Use Prisma ORM 7 or earlier [#use-prisma-7-or-earlier]
 

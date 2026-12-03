@@ -799,7 +799,7 @@ Lock the rows a read selects until the transaction ends.
 
 #### Remarks
 
-- PostgreSQL only. Each method exists only when the contract records that your packages support it, under these keys: `sql.forUpdate`, `postgres.forNoKeyUpdate`, `sql.forShare`, or `postgres.forKeyShare`, and also `sql.lockOf`, because the ORM always locks only the model's own table (`FOR UPDATE OF "job"`). A contract emitted before `8.0.0-rc.17` has none of them: run `prisma contract emit` again to get them. See [what your packages support](/orm/contract-authoring/capabilities).
+- PostgreSQL only. Each method exists only when the contract requires its capability: `db.forUpdate`, `db.forNoKeyUpdate`, `db.forShare`, or `db.forKeyShare`, and also `db.lockOf`, because the ORM always locks only the model's own table (`FOR UPDATE OF "job"`). See [required capabilities](/orm/contract-authoring/capabilities).
 - A lock lasts until the transaction ends, so call these methods on `tx.orm` inside `db.transaction(...)`.
 - A lock cannot be combined with `include()`, `groupBy()`, `aggregate()`, `distinct()`, `distinctOn()`, or a write method, and cannot be called inside an `include()` refinement. Each of these throws [`ORM.LOCK_INCOMPATIBLE`](/orm/reference/error-reference#ORM.LOCK_INCOMPATIBLE).
 
@@ -807,8 +807,8 @@ Lock the rows a read selects until the transaction ends.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `nowait` | `boolean` | No | Fail at once when another transaction holds a lock on a selected row. Needs the `sql.lockNowait` key in the contract. |
-| `skipLocked` | `boolean` | No | Leave out rows another transaction has locked. Needs the `sql.lockSkipLocked` key in the contract. Cannot be combined with `nowait`. |
+| `nowait` | `boolean` | No | Fail at once when another transaction holds a lock on a selected row. Needs the contract to require `db.lockNowait`. |
+| `skipLocked` | `boolean` | No | Leave out rows another transaction has locked. Needs the contract to require `db.lockSkipLocked`. Cannot be combined with `nowait`. |
 
 #### Return type
 
@@ -1075,13 +1075,13 @@ A query fragment is a function from a collection to a collection, a piece of a q
 #### Remarks
 
 - PostgreSQL, SQLite, MySQL, and MariaDB. On SQLite, MySQL, and MariaDB, `db.orm` holds the models directly, so a fragment for one model is `db.orm.Post.fragment(body)`.
-- `db.orm.fragment(fields, body)` makes a fragment for every model that has the given fields. Declare each field as `field.column(type.X(...))`, with `field` and `type` from `@prisma/orm-postgres/contract-builder`. The body sees only those fields and may call `where()`, `orderBy()`, `limit()`, and `offset()`. On a model that lacks one of the fields, or has it with another type or nullability, `with` does not compile.
+- `db.fragment(fields, body)` makes a fragment for every model that has the given fields. Declare each field as `field.column(type.X(...))`, with `field` and `type` from `@prisma/orm-postgres/contract-builder`. The body sees only those fields and may call `where()`, `orderBy()`, `limit()`, and `offset()`. On a model that lacks one of the fields, or has it with another type or nullability, `with` does not compile.
 - `db.orm.public.Post.fragment(body)` makes a fragment for one model. The body receives the plain collection of that model and may call any query-building method, such as `select()` and `include()`. Call it on the model's collection itself: on a collection with chained calls, such as `db.orm.public.Post.where(...).fragment(body)`, it throws an error whose `code` is `ORM.ARGUMENT_INVALID`, and a `where()`, `orderBy()` or `include()` before it is a compile error. Put those calls in the body instead.
-- A fragment made by `db.orm.fragment(fields, body)` that filters returns `Filtered<C>`, the receiver's type with its filter recorded, so `update()` and `delete()` compile after it. One that orders returns `Ordered<C>`, so `cursor()` compiles after it. A fragment made by `collection.fragment(body)` returns the type its body returns. A filter or order on the collection before `with()` is not recorded in that type, so `update()`, `delete()` or `cursor()` after `with()` compiles only when the body itself filters or orders.
-- `CollectionRowOf<C>` is the row type a collection returns, including the relations `include()` adds. `CollectionTypeStateOf<C>` is what the collection's type records, such as `hasWhere` and `hasOrderBy`. The types of fragments are `QueryFragment`, for a fragment run with `collection.with(...)`, `DeclaredFieldsFragment`, for what `db.orm.fragment(fields, body)` returns, and `FragmentFacts`. Import these types, `Filtered`, and `Ordered` from `@prisma/orm-postgres/orm-client`.
+- A fragment made by `db.fragment(fields, body)` that filters returns `Filtered<C>`, the receiver's type with its filter recorded, so `update()` and `delete()` compile after it. One that orders returns `Ordered<C>`, so `cursor()` compiles after it. A fragment made by `collection.fragment(body)` returns the type its body returns. A filter or order on the collection before `with()` is not recorded in that type, so `update()`, `delete()` or `cursor()` after `with()` compiles only when the body itself filters or orders.
+- `CollectionRowOf<C>` is the row type a collection returns, including the relations `include()` adds. `CollectionTypeStateOf<C>` is what the collection's type records, such as `hasWhere` and `hasOrderBy`. The types of fragments are `QueryFragment`, for a fragment run with `collection.with(...)`, `DeclaredFieldsFragment`, for what `db.fragment(fields, body)` returns, and `FragmentFacts`. Import these types, `Filtered`, and `Ordered` from `@prisma/orm-postgres/orm-client`.
 - `orderByField(collection, name, direction, allowed)` returns an `orderBy()` selector for a field named in a request. `direction` is `'asc'` or `'desc'`, and `undefined` means `'asc'`. `allowed` lists the fields a request may sort by. It is required, because sorting by any field lets a request learn the value of a secret one from the order of the results. Any other `name` or `direction`, including one that is not a string, throws an error whose `code` is `ORM.ARGUMENT_INVALID` before the query runs.
 - A fragment that needs a value is a function that returns a fragment, as `ownedBy` below shows. A scope for every model with a `deletedAt` field is how you share a soft-delete filter.
-- If your contract has a namespace named `fragment`, `db.orm.fragment` is that namespace, and the client has no method to make a fragment for every model with given fields. Use `collection.fragment(body)` on each model instead.
+- `db.fragment` is a method of the client, and of a transaction as `tx.fragment`, not a member of `db.orm`. `db.orm` holds only your contract's namespaces or models, so one of them may be named `fragment`.
 
 #### Examples
 
@@ -1091,7 +1091,7 @@ A query fragment is a function from a collection to a collection, a piece of a q
 import { field, type } from '@prisma/orm-postgres/contract-builder';
 
 const ownedBy = (userId: string) =>
-  db.orm.fragment({ userId: field.column(type.Uuid()) }, (rows) => rows.where((r) => r.userId.eq(userId)));
+  db.fragment({ userId: field.column(type.Uuid()) }, (rows) => rows.where((r) => r.userId.eq(userId)));
 
 const posts = await db.orm.public.Post.with(ownedBy(userId)).all();
 const tasks = await db.orm.public.Task.with(ownedBy(userId)).all();
@@ -1145,13 +1145,13 @@ Insert a single row and return it.
 - On MongoDB, `create()` returns the document as it is stored, with the `id` the server assigned, and converts its values the same way a read does. It does not query the database again to do this. On PostgreSQL the returned row is read from the database already.
 - On MongoDB, `create()` fails with an error whose `code` is `RUNTIME.ENCODE_FAILED`, before anything is written, when a value does not fit its field: a value of the wrong type, a fraction or an out-of-range number for an `Int32` field, a value that is not one of the field's enum values, or `null` for a field that is not optional. The error names the field.
 - On PostgreSQL, SQLite, MySQL and MariaDB, `create()` can create or link related rows in the same transaction. Nest `create()` on the side that does not hold the foreign key, and `connect()` on the side that does.
-- Since `8.0.0-rc.25`, a nested `create()` takes `{ onConflict, conflictOn? }` as its second argument, for a related row that may already exist:
+- A nested `create()` takes `{ onConflict, conflictOn? }` as its second argument, for a related row that may already exist:
   - `onConflict: 'connect'` inserts the related row when it collides with no existing row, and links the existing row when it does. It works on every kind of relation on PostgreSQL and SQLite. MySQL and MariaDB check every unique key of the table at once, so there `'connect'` works only when the key it checks is the related model's only unique key, apart from an auto-increment id the row leaves out. Otherwise it throws an error whose `code` is `ORM.CAPABILITY_MISSING`. On a many-to-many relation it does not work on MySQL or MariaDB yet: it throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED`.
   - `onConflict: 'skip'` leaves a colliding row as it is. It works on one-to-many relations, on PostgreSQL and SQLite. On MySQL and MariaDB it throws an error whose `code` is `ORM.CAPABILITY_MISSING`.
   - `conflictOn` names the fields of the unique key to check, as in [`createAll()`](#createall). Without it, `'connect'` checks only the primary key, so to link an existing user by email, pass `{ onConflict: 'connect', conflictOn: ['email'] }`. `'skip'` without it checks every unique key.
   - Each related row must give a non-null value for every field of a key the option checks, in the row or generated by the ORM, such as `uuid()`. A value the database fills in, such as an auto-increment id, does not count, so a row without such a value throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is inserted. With `'connect'` on a model whose primary key is an auto-increment id, give the id in the row or name another unique key in `conflictOn`.
   - `onConflict` does not work on a variant stored in its own table, such as `Bug`. Passing it there throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. Create such a row without `onConflict`, and a row that breaks a unique constraint then makes the call fail.
-- When the related model is a polymorphic base model, a nested `create()` names its variant: `tasks.variant('bug').create({ title: 'Crash on login' })`. Leave the discriminator field out of the data. `variant(value)` in a relation callback also has `connect`, `disconnect`, `where`, `updateAll` and `deleteAll`, each limited to rows of that variant. Before `8.0.0-rc.25`, you passed the discriminator in the data of `create()`, which no longer compiles.
+- When the related model is a polymorphic base model, a nested `create()` names its variant: `tasks.variant('bug').create({ title: 'Crash on login' })`. Leave the discriminator field out of the data. `variant(value)` in a relation callback also has `connect`, `disconnect`, `where`, `updateAll` and `deleteAll`, each limited to rows of that variant.
 - Nested `create()` and `connect()` are not available on MongoDB.
 
 #### Options
@@ -1227,8 +1227,7 @@ Insert multiple rows and return them.
 - `onConflict` works on PostgreSQL, and on SQLite through the `@prisma/orm-sqlite` package, which is at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. On MongoDB, `createAll()` takes only the rows, so a second argument is a type error.
 - By default, a row is skipped when it breaks any unique constraint. To check only one constraint, list its fields in `conflictOn`. In the example schema, `Tag.label` is unique, so `conflictOn: ['label']` skips a tag whose label already exists. A row that breaks a different unique constraint is then not skipped: the database rejects it, and the whole insert fails, so no row is written.
 - `onConflict` does not work on a variant stored in its own table, such as `Bug`, which maps to `bug` while its base model `Task` maps to `task`. Passing it there throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. For such a variant, call `createAll()` with only the rows. A row that breaks a unique constraint then makes the call fail instead of being skipped.
-- If your contract was emitted before `8.0.0-rc.12`, run `npx prisma contract emit` again before you use `onConflict`. Otherwise the call throws an error whose `code` is `ORM.CAPABILITY_MISSING`.
-- With `onConflict: 'skip'`, every row must be able to collide with an existing row. A row can collide when it has a non-null value for every field of at least one key the option checks, given in the row or generated by the ORM, such as `uuid()`. A value the database fills in, such as an auto-increment id, does not count. A row that cannot collide throws an error whose `code` is `ORM.ARGUMENT_INVALID` before any statement runs, and so does a table with no primary key or unique key when you leave out `conflictOn`. Insert such rows with a separate call without `onConflict`. Before `8.0.0-rc.25`, they were inserted. `createAndCount()` behaves the same.
+- With `onConflict: 'skip'`, every row must be able to collide with an existing row. A row can collide when it has a non-null value for every field of at least one key the option checks, given in the row or generated by the ORM, such as `uuid()`. A value the database fills in, such as an auto-increment id, does not count. A row that cannot collide throws an error whose `code` is `ORM.ARGUMENT_INVALID` before any statement runs, and so does a table with no primary key or unique key when you leave out `conflictOn`. Insert such rows with a separate call without `onConflict`. `createAndCount()` behaves the same.
 
 #### Options
 
@@ -1334,7 +1333,7 @@ Update the matched row and return it, or `null` if none matches.
   ```
 
 - Take care on PostgreSQL: pass `update()` an object. If the whole argument is a callback, as in the MongoDB form above, `update()` writes nothing, raises no error, and returns the matched row unchanged.
-- `update()` and `delete()` find the row by its primary key, or else by a unique key whose columns are all required. A unique key with a nullable column does not count, because two rows can both hold `NULL` in it. On a table with no other key, `update()`, `delete()`, and a write followed by `.include(...)` throw an error whose `code` is `ORM.ROW_IDENTITY_MISSING`. Give the table a primary key, or make the key's fields required. This rule applies since `8.0.0-rc.25`.
+- `update()` and `delete()` find the row by its primary key, or else by a unique key whose columns are all required. A unique key with a nullable column does not count, because two rows can both hold `NULL` in it. On a table with no other key, `update()`, `delete()`, and a write followed by `.include(...)` throw an error whose `code` is `ORM.ROW_IDENTITY_MISSING`. Give the table a primary key, or make the key's fields required.
 - The discriminator field of a polymorphic model cannot be updated: setting it is a type error, and throws an error whose `code` is `ORM.FIELD_IMMUTABLE`.
 - On PostgreSQL, `update()` changes the row `first()` would return, so `orderBy()`, `offset()`, `cursor()`, `distinct()`, and `distinctOn()` choose it. After `limit(0)` it changes nothing and returns `null`.
 - Returns `null` when no row matches. On PostgreSQL, an empty object changes nothing and returns the matched row.
@@ -1355,12 +1354,12 @@ On PostgreSQL, SQLite, MySQL and MariaDB, the object you pass to `update()` can 
 
 On a many-to-many relation, `disconnect([criteria])` removes the links to the rows that match the criteria and keeps the rows themselves. A bare `disconnect()` there is a type error, and throws an error whose `code` is `ORM.ARGUMENT_INVALID`, because it does not say which links to remove.
 
-`updateAll()`, `deleteAll()`, `update()` and `delete()` change only rows that are already related to the row you are updating. `update()` and `delete()` of one related row are available since `8.0.0-rc.25`. `connect(criteria)` works differently: it links whichever rows match the criteria, so `posts: (p) => p.connect({ id: postId })` moves that post to this user even when it belongs to another user. `where(...)` takes everything the model's own `where()` takes, and chained `where` calls are combined with AND.
+`updateAll()`, `deleteAll()`, `update()` and `delete()` change only rows that are already related to the row you are updating. `connect(criteria)` works differently: it links whichever rows match the criteria, so `posts: (p) => p.connect({ id: postId })` moves that post to this user even when it belongs to another user. `where(...)` takes everything the model's own `where()` takes, and chained `where` calls are combined with AND.
 
 `connect()` and `disconnect()`:
 
 - On a relation whose foreign key is required, `disconnect()` is a type error. At runtime it throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED` with `meta.reason` `'required-foreign-key'` before any statement runs. Use `connect()` to another row, or delete the row.
-- On a many-to-one relation, such as `Post.user`, `disconnect([criteria])` unlinks the row only when the linked row matches the criteria, and `disconnect([])` disconnects nothing. Before `8.0.0-rc.25`, the criteria were ignored on a many-to-one relation, and an empty list acted like `disconnect()`.
+- On a many-to-one relation, such as `Post.user`, `disconnect([criteria])` unlinks the row only when the linked row matches the criteria, and `disconnect([])` disconnects nothing.
 - On a many-to-many relation, `connect()` does not work on MySQL or MariaDB yet: it throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED`.
 - An `update()` that holds a relation callback cannot follow `orderBy()`, `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()`. It throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
 
@@ -1378,7 +1377,7 @@ On a many-to-many relation, `disconnect([criteria])` removes the links to the ro
 
 Rules for every relation callback:
 
-- In `update()`, set a foreign key of the row, such as `userId`, or pass a callback on its relation, such as `user`, but not both. `update()` data that does both throws an error whose `code` is `ORM.ARGUMENT_INVALID` before any statement runs. Before `8.0.0-rc.25` both ran, and a `create`, `connect` or `disconnect` callback overwrote the foreign key.
+- In `update()`, set a foreign key of the row, such as `userId`, or pass a callback on its relation, such as `user`, but not both. `update()` data that does both throws an error whose `code` is `ORM.ARGUMENT_INVALID` before any statement runs.
 - A callback in `create()` or `update()` can return an array of operations, which run in the order you list them. The example under "Update and delete filtered related rows" below returns two.
 - A relation callback in `create()` data takes only `create` and `connect`. The other operations in the table throw an error whose `code` is `ORM.OPERATION_UNSUPPORTED` there.
 - A to-one relation, such as `Post.user`, takes at most one operation. An array of two or more throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED` before any statement runs.
@@ -1472,6 +1471,8 @@ Update every matching row and collect the results.
 
 - Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
+- On PostgreSQL, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the codec it returns, as in ``fns.raw`${p.views} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression of another codec, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. `updateAndCount()` takes the same callback. `update()`, `upsert()` and nested writes take only the object form.
+- A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 - On MongoDB, `updateAll()` is not a single operation, and two things follow. If a document begins matching your filter while the call is running, it is updated but not included in the returned rows. If someone else changes a matched document while the call is running, you get their version back, not yours.
 - Prisma ORM has no `db.transaction()` on MongoDB, so you cannot avoid this from the client. To control it, share one `MongoClient` with the MongoDB driver and group the writes in one of the driver's own sessions, shown under [Transactions on MongoDB](/orm/fundamentals/transactions#transactions-on-mongodb).
@@ -1480,7 +1481,7 @@ Update every matching row and collect the results.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| The changes | Object of field values, or on MongoDB a field-operations callback | Yes | What to set on every matched row, passed as the only argument. There is no `data` wrapper. |
+| The changes | Object of field values; on PostgreSQL also a callback that returns one; on MongoDB a field-operations callback | Yes | What to set on every matched row, passed as the only argument. There is no `data` wrapper. |
 
 #### Return type
 
@@ -1501,6 +1502,17 @@ const updated = await db.orm.users.where({ role: 'author' }).updateAll({ role: '
 // see the remark above: this is not one operation
 ```
 
+##### Set a column from the row's current values (PostgreSQL)
+
+```typescript
+const updated = await db.orm.public.Post.where({ userId: aliceId }).updateAll((p, { fns }) => ({
+  title: 'Edited',
+  views: fns.raw`${p.views} + 1`.returns('pg/int4@1'),
+}));
+```
+
+This runs one statement, `UPDATE ... SET "title" = $1, "views" = "posts"."views" + 1 ...`, so no row is read first.
+
 ### `updateAndCount()`
 
 Update every matching row and return the count.
@@ -1515,7 +1527,7 @@ Update every matching row and return the count.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| The changes | Object of field values, or on MongoDB a field-operations callback | Yes | What to set on every matched row, passed as the only argument. There is no `data` wrapper. |
+| The changes | Object of field values; on PostgreSQL also a callback that returns one; on MongoDB a field-operations callback | Yes | What to set on every matched row, passed as the only argument. There is no `data` wrapper. |
 
 #### Return type
 
@@ -2409,7 +2421,7 @@ await db.orm.users.where({ id: '6650f1c2a1b2c3d4e5f60001' }).update((u) => [u.ta
 - `Shape<M, Spec>` is a row with the fields and relations you choose. In `Spec`, `"+"` names the scalar fields and relations to keep, `"-"` names scalar fields to drop, and any other key is a relation with its own nested spec. If `"+"` names only relations, every scalar field stays. A relation named in `"+"` comes with all of its scalar fields and none of its own relations.
 - `ResultType<typeof query>` is one row of a query you have already written.
 
-Import `Scalars` and `Shape` from `@prisma/orm-postgres/family-contract/types`, or `@prisma/orm-mongo/family-contract` on MongoDB. Import `ResultType` from `@prisma/orm-postgres/components/runtime`. `MutationUpdateInput`, the type `update()` takes, comes from `@prisma/orm-postgres/orm-client`, since `8.0.0-rc.25`. A contract emitted before `8.0.0-rc.10` has no `Models`; run `npx prisma contract emit` again after upgrading.
+Import `Scalars` and `Shape` from `@prisma/orm-postgres/family-contract/types`, or `@prisma/orm-mongo/family-contract` on MongoDB. Import `ResultType` from `@prisma/orm-postgres/components/runtime`. `MutationUpdateInput`, the type `update()` takes, comes from `@prisma/orm-postgres/orm-client`.
 
 ```typescript
 import type { Models } from './contract.d.js';

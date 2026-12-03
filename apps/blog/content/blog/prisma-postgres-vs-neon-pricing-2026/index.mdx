@@ -2,7 +2,7 @@
 title: "Prisma Postgres vs Neon Pricing 2026: Per-Plan Tables and Worked Examples"
 slug: "prisma-postgres-vs-neon-pricing-2026"
 date: "2026-06-24"
-updatedAt: "2026-11-24"
+updatedAt: "2026-12-02"
 authors:
   - "Martin Janse van Rensburg"
 metaTitle: "Prisma Postgres vs Neon Pricing 2026: Tables + Worked Examples"
@@ -18,15 +18,15 @@ tags:
 
 > **They don't bill for the same thing.** Prisma Postgres charges for _how much you ask the database to do_ (operations). Neon charges for _how long the database stays awake_ (compute-hours) plus storage. That's the core reason a line-by-line comparison isn't straightforward. The right answer depends on your usage shape.
 >
-> The short version by workload: Neon is cheaper for mostly-idle, bursty, and very high-query-volume always-on workloads; Prisma Postgres is cheaper for user-facing apps with idle periods and latency-sensitive users at moderate query volumes, and its costs stay flat as query duration grows. The five worked examples below show the math for each.
+> The short version: for a typical user-facing app, such as a Next.js app with Prisma ORM, Prisma Postgres costs less. Users can't wait for a database to wake up, so Neon has to stay awake and bill every hour, while Prisma Postgres bills per query and has no cold starts (example 4: $33 vs $78 a month at 1 CU; an app that truly fits Neon's 0.25 CU minimum pays about $21 on Neon). A hobby app with 2 GB of data costs $0 on Prisma Postgres's Free plan, whose 2 GB covers the whole workspace, and about $5 on Neon, whose free plan stops at 1 GB per project (example 1). Neon costs less for always-on APIs with very high query volume (example 2) and for business-hours tools that sit idle most of the day (example 3). Long-running jobs favor Prisma Postgres the longer they run (example 5).
 
 ## At-a-glance: the two billing units (and why costs aren't directly comparable)
 
-Prisma Postgres uses [operations-based billing](/operations-based-billing): every Prisma ORM query you execute counts as one operation, regardless of how long it takes to run. A single HTTP request that triggers three `prisma.findMany()` calls counts as three operations. The official definition from the [Prisma pricing page](https://www.prisma.io/pricing): _"An operation is each time you interact with your database, no matter the compute time. We count the Prisma ORM queries you make, not the SQL statements you run."_
+Prisma Postgres uses [operations-based billing](/operations-based-billing): every SQL statement your app sends to the database counts as one operation, regardless of how long it takes to run. The rule is the same for every client (Prisma ORM, Drizzle, `pg`, `psql`) and for pooled and direct connections. A single HTTP request that runs three simple reads, one statement each, counts as three operations. One ORM call can send more than one statement, and `BEGIN`, `COMMIT` and `ROLLBACK` count too, so a transaction with three inserts is five operations. See [What is an operation?](https://www.prisma.io/docs/postgres/faq#what-is-an-operation) in the Prisma Postgres FAQ.
 
 Neon bills on compute-hours (CU-hours): the product of how large your compute unit is and how many hours it stays active. A 1 CU database running for 10 hours consumes 10 CU-hours; a 2 CU database running the same 10 hours consumes 20 CU-hours. Neon's compute autosuspends after 5 minutes of inactivity by default on every plan (paid plans can disable it, and Scale can tune the interval from 1 minute to always-on), so idle time doesn't accumulate CU-hours. Storage is a separate line item on both platforms.
 
-The practical implication: your Prisma Postgres bill is determined by how many ORM queries your code issues per month. Your Neon bill is determined by how large your database compute is and how many hours it stays awake. A query-heavy app with a small dataset that runs only a few hours a day looks very different on each model.
+The practical implication: your Prisma Postgres bill is determined by how many SQL statements your code sends per month. Your Neon bill is determined by how large your database compute is and how many hours it stays awake. A query-heavy app with a small dataset that runs only a few hours a day looks very different on each model.
 
 ## Per-plan pricing tables (2026): Prisma Postgres vs Neon
 
@@ -67,20 +67,20 @@ Neon's history window is the storage used to retain WAL data for instant restore
 **Assumptions:**
 
 - 500 requests/day
-- 3 Prisma ORM queries per request
+- 3 SQL statements per request (three simple reads)
 - 28-day month (to keep math clean)
 - 2 GB database storage
 - Neon: 0.25 CU average size (minimum), active ~6 hours/day (autosuspends otherwise)
 
-**Prisma Postgres (Starter plan):**
+**Prisma Postgres (Free plan):**
 
 ```text
-Operations/month = 500 requests × 3 queries × 28 days
+Operations/month = 500 requests × 3 statements × 28 days
                  = 42,000
-Included         = 1,000,000              → no overage
-Storage          = 2 GB (10 GB included)  → no overage
+Included on Free = 200,000                → fits
+Storage          = 2 GB (2 GB included)   → fits
 
-Monthly cost     = $10.00 (plan base only)
+Monthly cost     = $0.00
 ```
 
 **Neon (Launch plan):**
@@ -95,14 +95,14 @@ History window   = 0.5 GB × $0.20   = $0.10  (assumed retention)
 Monthly cost     ≈ $5.25
 ```
 
-At this traffic level, Neon is cheaper because the operation count fits well under Prisma's Starter inclusion, but the $10 base fee on Starter isn't offset by usage. If you don't need the Starter base features and your traffic is this low, Neon's usage-based model wins on raw cost. If you're already on Prisma's free tier (200k operations), that covers this workload at $0.
+At this traffic level Prisma Postgres is free: 42,000 operations and 2 GB fit the Free plan, which needs no credit card. Neon's free plan includes 1 GB per project, so a 2 GB database moves to Launch at about $5.25. The Free plan has no backups; if you want daily backups, Prisma's Starter plan is $10 a month, and Neon is the cheaper paid option at this size.
 
 ## Worked example 2: steady production API
 
 **Assumptions:**
 
 - 50 requests/second sustained (24/7)
-- 4 Prisma ORM queries per request (auth check + 3 data fetches)
+- 4 SQL statements per request (auth check + 3 data fetches, one statement each)
 - 30-day month
 - 20 GB database storage
 - Neon: 1 CU or 2 CU average (database stays awake; no autosuspend benefit)
@@ -110,7 +110,7 @@ At this traffic level, Neon is cheaper because the operation count fits well und
 **Prisma Postgres (Pro plan):**
 
 ```text
-Operations/month = 50 req/s × 4 queries × 86,400 s/day × 30 days
+Operations/month = 50 req/s × 4 statements × 86,400 s/day × 30 days
                  = 518,400,000
 Included on Pro  = 10,000,000
 Overage          = 508,400,000 / 1,000 × $0.0020
@@ -120,13 +120,15 @@ Storage          = 20 GB (50 GB included)  → no overage
 Monthly cost     = $49.00 + $1,016.80 = $1,065.80
 ```
 
-_Sensitivity check: add 1 more query/request (5 queries total):_
+_Sensitivity check: add 1 more statement/request (5 statements total):_
 
 ```text
-Operations/month = 50 req/s × 5 queries × 86,400 s/day × 30 days
+Operations/month = 50 req/s × 5 statements × 86,400 s/day × 30 days
                  = 648,000,000
-Overage          = +$259.20/month vs the 4-query case
+Overage          = +$259.20/month vs the 4-statement case
 ```
+
+Wrapping each request in a transaction adds two statements, `BEGIN` and `COMMIT`, so it would add twice that: +$518.40/month.
 
 **Neon (Launch plan, 1 CU always awake):**
 
@@ -152,21 +154,21 @@ Monthly cost     ≈ $160.64
 
 Note that Neon's compute sizes and autoscaling ranges are plan-dependent; Scale plan compute is $0.222/CU-hour, which roughly doubles those figures.
 
-For a high-throughput, always-on API with many Prisma ORM queries per request, Neon's compute-hour model is dramatically cheaper. Prisma Postgres's [operations-based pricing](/operations-based-billing) becomes expensive when the per-request query count is high and traffic runs continuously. You'd want to look at query batching and reducing per-request ORM call count if you're staying on Prisma Postgres at this scale.
+For a high-throughput, always-on API with many SQL statements per request, Neon's compute-hour model is dramatically cheaper. Prisma Postgres's [operations-based pricing](/operations-based-billing) becomes expensive when the per-request statement count is high and traffic runs continuously. You'd want to look at batching and reducing the number of statements per request if you're staying on Prisma Postgres at this scale.
 
 ## Worked example 3: bursty workload / intermittent usage
 
 **Assumptions:**
 
 - Active 4 hours/day (e.g., business-hours tool), idle the rest
-- During active window: 20 requests/second, 3 Prisma queries/request
+- During active window: 20 requests/second, 3 SQL statements/request
 - 1 CU during active window; autosuspend kicks in when idle
 - 30-day month, 5 GB storage
 
 **Prisma Postgres (Starter plan):**
 
 ```text
-Operations/month = 20 req/s × 3 queries × 14,400 s/day × 30 days
+Operations/month = 20 req/s × 3 statements × 14,400 s/day × 30 days
                  = 25,920,000
 Included         = 1,000,000
 Overage          = 24,920,000 / 1,000 × $0.0080
@@ -188,7 +190,7 @@ History window   = 1 GB × $0.20     = $0.20  (assumed)
 Monthly cost     ≈ $14.67
 ```
 
-This is where Neon's autosuspend model has a clear advantage. Because the database is genuinely idle for 20 hours a day, Neon only charges for the 4 active hours. Prisma Postgres still charges per operation regardless of the time dimension, so the 25.9M monthly operations in the active window accumulate significant overage. If your total monthly operation count were lower (say, lighter traffic during those 4 hours), the Starter plan might work, but at 20 RPS with 3 queries/request the overage adds up fast.
+This is where Neon's autosuspend model has a clear advantage. Because the database is genuinely idle for 20 hours a day, Neon only charges for the 4 active hours. Prisma Postgres still charges per operation regardless of the time dimension, so the 25.9M monthly operations in the active window accumulate significant overage. If your total monthly operation count were lower (say, lighter traffic during those 4 hours), the Starter plan might work, but at 20 RPS with 3 statements/request the overage adds up fast.
 
 From the Prisma perspective: operation-based pricing is predictable in a different direction. You can set a spend limit in the Console that stops queries to the workspace's databases when usage charges reach it, regardless of when those operations happen.
 
@@ -197,14 +199,14 @@ From the Prisma perspective: operation-based pricing is predictable in a differe
 **Assumptions:**
 
 - Consumer web app: traffic clusters in waking hours, quiet overnight
-- ~0.5 requests/second on average across the month, 3 Prisma ORM queries per request
+- ~0.5 requests/second on average across the month, 3 SQL statements per request
 - Users are always waiting on the response, so a cold start in front of a request is not acceptable
 - 30-day month, 5 GB storage
 
 **Prisma Postgres (Starter plan):**
 
 ```text
-Operations/month = 0.5 req/s × 3 queries × 86,400 s/day × 30 days
+Operations/month = 0.5 req/s × 3 statements × 86,400 s/day × 30 days
                  = 3,888,000
 Included         = 1,000,000
 Overage          = 2,888,000 / 1,000 × $0.0080
@@ -235,7 +237,7 @@ Two honesty notes. If your app genuinely fits Neon's 0.25 CU minimum around the 
 **Assumptions:**
 
 - 50 scheduled analytics queries/day (long-running scans, not interactive)
-- Each job: 1 Prisma ORM query (a single `prisma.$queryRaw` or `findMany` with complex filters)
+- Each job: 1 SQL statement (a single raw query or `findMany` with complex filters that compiles to one statement)
 - Jobs run for ~5 minutes each
 - 50 GB database storage
 - Neon: 2 CU during active jobs, otherwise suspended
@@ -273,7 +275,7 @@ Important caveat: Prisma Postgres has [query timeout limits](https://www.prisma.
 ### Inputs to gather
 
 - **Monthly requests** (HTTP requests, cron jobs, background tasks that hit the DB)
-- **Prisma ORM queries per request** (count `prisma.*` calls in a typical request handler; this is your operation-count multiplier)
+- **SQL statements per request** (count the statements a typical request handler sends, including `BEGIN` and `COMMIT` for transactions; this is your operation-count multiplier)
 - **Storage in GB-months** (average GB stored over the month)
 - **For Neon: expected CU size** (0.25, 0.5, 1, 2, or more) and **active hours/day** (hours the DB is awake vs. suspended)
 - **For Neon: branches in use** and whether you're using instant restore (history window size)
@@ -284,7 +286,7 @@ Important caveat: Prisma Postgres has [query timeout limits](https://www.prisma.
 **Prisma Postgres:**
 
 ```text
-Operations/month = monthly_requests × queries_per_request
+Operations/month = monthly_requests × statements_per_request
 Cost = plan_base + max(0, operations - included) / 1000 × overage_rate
      + max(0, storage_GB - included_GB) × storage_rate
 ```
@@ -307,7 +309,7 @@ Cost = CU-hours × compute_rate
 
 ### Sanity checks
 
-- **Prisma:** count Prisma ORM method calls (`.findMany()`, `.create()`, `.update()`, etc.), not raw SQL statements. One `prisma.user.findMany()` is one operation even if it compiles to a complex JOIN.
+- **Prisma:** count SQL statements, not ORM method calls. A `findMany()` that compiles to one statement with a complex JOIN is one operation, a nested create that sends three `INSERT` statements is three, and a transaction adds two more for `BEGIN` and `COMMIT`. Turn on your client's query logging to see the statements a request sends.
 - **Neon:** model _active hours_, not total calendar hours. If your database autosuspends during idle periods, your CU-hour count is much lower than 24 × 30 = 720 per month.
 - **Neon history window:** don't forget this line item. A 20 GB database with a 7-day history window on a write-heavy app can accumulate several GB of WAL history, adding meaningful storage cost at $0.20/GB-month.
 - **Extra branches:** if you use Neon branches for preview environments or CI, each extra branch past the plan's included count is $1.50/branch-month. Ten preview branches add $15/month before compute.
@@ -322,10 +324,10 @@ Prisma Postgres drew a mixed reception on [Hacker News at launch](https://news.y
 
 It depends on the shape of your usage, not the headline numbers. The worked examples above show the pattern clearly:
 
-- **Low traffic, mostly idle:** Neon's usage-based model often wins because you don't pay a base fee and the CU-hour count stays low.
+- **Idle periods with latency-sensitive users (most web apps):** the shape operation billing is built for. Neon has to run always-on (about $77/month per CU) to avoid cold starts in front of users, while moderate query counts stay inside Prisma's plan allowances (example 4: $33 vs $78 at 1 CU; an app that truly fits 0.25 CU inverts it).
+- **Hobby and side projects:** Prisma Postgres's Free plan covers 200,000 operations and 2 GB at $0 with no credit card; Neon's free plan includes 1 GB per project (example 1). With backups, Neon's usage-based Launch plan is cheaper than Prisma's $10 Starter at this size.
 - **High query-per-request ratio, sustained traffic:** Neon's compute-hour model can be dramatically cheaper because it doesn't scale with query count.
 - **Bursty active windows:** Neon's autosuspend gives it an edge when the database is genuinely idle most of the day.
-- **Idle periods with latency-sensitive users:** the shape operation billing is built for. Neon has to run always-on (about $77/month per CU) to avoid cold starts in front of users, while moderate query counts stay inside Prisma's plan allowances (example 4: $33 vs $78 at 1 CU; an app that truly fits 0.25 CU inverts it).
 - **Analytics / long-running queries:** roughly at parity at short job lengths, then Prisma's flat operation count wins as jobs lengthen, since Neon's compute cost scales with duration. Check Prisma's timeout limits before assuming it's the right fit.
 - **Predictability and budget controls:** Prisma Postgres's operation-based model is easier to estimate in advance, and a spend limit you set in the Console stops queries to the workspace's databases when usage charges reach it.
 
@@ -338,11 +340,14 @@ Don't trust a summary over your own math. Plug your real traffic into the calcul
 ## FAQ
 
 <Accordions type="single">
+  <Accordion title="Prisma Postgres or Neon for a Next.js app with Prisma ORM?">
+Prisma Postgres, for most apps. A user-facing Next.js app has quiet hours but can't make users wait for a database to wake, and that is the shape where Prisma Postgres costs less (example 4: $33 vs $78 a month at 1 CU; if the app truly fits Neon's 0.25 CU minimum, Neon costs about $21). It is built by the team behind Prisma ORM and set up by `npm create prisma@latest`, has no cold starts, includes connection pooling for serverless functions, and is available from the Vercel Marketplace. On Prisma Compute, each preview branch gets its own new database for each database the app's Composer module declares ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push)); with the [GitHub Actions guide](https://www.prisma.io/docs/guides/integrations/github-actions), each pull request gets its own database. Pick Neon when every preview needs a copy of production data, when you need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on a plan below Prisma Postgres Pro (Pro has 7 days, Business and Enterprise 30), or when your API runs at very high query volume around the clock (example 2).
+  </Accordion>
   <Accordion title="Is Prisma Postgres a good alternative to Neon?">
 For most workloads, yes: both are serverless Postgres with generous free tiers, and the choice comes down to billing shape. Prisma Postgres fits user-facing apps with idle periods where operations billing and spend limits matter, and fleets of many small databases (workspace-wide metering across up to 1,000 databases). Neon fits mostly-idle and bursty workloads (scale-to-zero) and very high query volumes on always-on compute. Migration between them is standard Postgres; Prisma publishes a [switch-from-Neon guide](https://www.prisma.io/docs/guides/switch-to-prisma-postgres/from-neon), and this page is published by Prisma, so check the math yourself.
   </Accordion>
   <Accordion title="What counts as an operation in Prisma Postgres?">
-An operation is a single Prisma ORM query: one call to a method like `prisma.user.findMany()`, `prisma.post.create()`, or `prisma.$queryRaw()`. The count doesn't increase based on how long the query takes or how many SQL statements Prisma generates internally under the hood. If your request handler calls five Prisma client methods, that's five operations, regardless of compute time. You can find the full definition in the [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq).
+An operation is one SQL statement sent to the database, from any client and over pooled or direct connections. `BEGIN`, `COMMIT`, `ROLLBACK` and failed statements count too; opening a connection does not. The count doesn't increase based on how long a statement takes. One Prisma ORM call can send more than one statement, so if your request handler sends five statements, that's five operations, regardless of compute time. You can find the full definition in the [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation).
   </Accordion>
   <Accordion title="How do CU-hours work and does scale-to-zero reduce my Neon cost?">
 A CU-hour is one compute unit running for one hour. Neon's compute autosuspends after 5 minutes of inactivity by default (paid plans can disable it). This means idle time genuinely doesn't accumulate CU-hours. For a 1 CU database that's active 6 hours/day and idle 18 hours, you pay for 6 × 30 = 180 CU-hours/month, not 720 (scale by CU size for larger computes). Scale-to-zero is most valuable when your usage is genuinely bursty or business-hours-only; for an always-on production API, it provides no benefit and the full 720 CU-hours/month are billed.
@@ -357,5 +362,8 @@ Neon extra branches are billed at $1.50/branch-month, prorated hourly. If you cr
 
 ## Update history
 
+- 2026-12-02: point-in-time recovery for Prisma Postgres is live on Pro (7 days), Business and Enterprise (30 days), so the line on when to pick Neon now says that holds on a plan below Pro.
+- 2026-12-01: Operations are now described as SQL statements, not Prisma ORM queries: Prisma Postgres bills one operation per statement sent to the database, and `BEGIN`, `COMMIT` and `ROLLBACK` count too. The worked examples count statements per request instead of ORM queries per request; their figures and conclusions are unchanged. The quote attributed to the pricing page, which counted ORM queries instead of SQL statements, is removed. Source: [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation), checked 2026-12-01.
+- 2026-12-01: The short version, worked example 1 and "So which is cheaper?" now compare the hobby app on Prisma Postgres's Free plan ($0; 42,000 operations and 2 GB fit) instead of Starter, and note that Neon Free includes 1 GB per project. Added a FAQ for Next.js apps on Prisma ORM. Source: [Prisma pricing](https://www.prisma.io/pricing), checked 2026-12-01.
 - 2026-11-24: The "Extra branches" row in "Other cost drivers" now says what Prisma Postgres offers instead: separate databases, and a new database for each one a Prisma Compute preview's Composer module declares. Source: Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push), checked 2026-11-24.
 - 2026-11-09: Worked example 3 and the "So which is cheaper?" summary now say what a spend limit does: it stops queries to the workspace's databases when usage charges reach it. The FAQ says "spend limits" instead of "spend caps". Source: Prisma's [billing docs](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit), checked 2026-11-09.

@@ -243,15 +243,15 @@ Replace `prisma.config.ts` with the configuration below to deploy to Compute in 
 
 The `config: "./prisma.config.ts"` setting in `module.ts` tells Composer to read this file for the hosted database's migrations. Set `orm.migrations.dir` to the project-root `migrations` directory; step 7.3 generates the files there. Deployment applies them to the new hosted database, while local commands use the connection from your `.env`.
 
-Keep `state: prismaState()` so Composer saves the server and database IDs in the hosted project and updates those resources on future deploys:
+Keep `state: prismaState()` so Composer saves the server and database IDs in the hosted project and updates those resources on future deploys. The contract requires `postgres17` because the hosted database is Prisma Postgres, which runs PostgreSQL 17:
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
 import { defineConfig as composer } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   composer: composer({
@@ -260,7 +260,10 @@ export default definePrismaConfig({
     state: prismaState(),
   }),
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+    },
     migrations: { dir: "./migrations" },
     db: {
       connection: process.env['DATABASE_URL']!,

@@ -22,19 +22,32 @@ npx prisma db init --db "$DATABASE_URL"
 | --- | --- |
 | `--db <url>` | Connects to the database. |
 | `--dry-run` | Shows planned operations without applying them. |
-| `--advance-ref <name>` | Advances the named [ref](/cli/migration-ref) to the post-command contract hash. Without it, `db init` advances `db` when `--db` is omitted, and advances nothing when `--db` is passed. |
+| `--advance-ref <name>` | Advances the named [ref](/cli/migration-ref) to the post-command contract hash, also with `--db` and in CI. Without it, `db init` advances `db` only when the connection comes from `prisma.config.ts` and the CLI does not detect CI. See [How the db ref moves](#how-the-db-ref-moves). |
+| `--no-advance-ref` | Advances no ref and writes no snapshot, and silences the notice that CI was detected. Cannot be combined with `--advance-ref`. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
 | `--json` | Prints a machine-readable result. |
 
 ## Behavior
 
-`db init` is intended for bootstrap work. It creates missing structures needed by the contract and writes the contract marker after the database matches.
+`db init` is intended for bootstrap work. It creates missing structures needed by the contract and writes the contract signature after the database matches.
 
-### How the db ref moves
+Before anything else, `db init` creates or updates the tables Prisma keeps for itself in the database. On PostgreSQL they are in the schema `prisma`, so a contract that declares a namespace named `prisma` or `prisma_contract` is refused with `MIGRATION.PLANNING_FAILED`. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists Prisma's tables on each database.
 
-Run without `--db`, `db init` takes the connection from `db.connection` in `prisma.config.ts` and advances the [ref](/cli/migration-ref) named `db` to the contract it just applied. Pass `--db` and that advancement is suppressed, even when the URL is the same one the config holds. Pass `--advance-ref db` alongside `--db` to get it back.
+### How the db ref moves [#how-the-db-ref-moves]
 
-The `db` ref is what [`migration plan`](/cli/migration-plan) uses as its starting point when you do not pass `--from`. Passing `--db` only suppresses the advancement; it never removes a `db` ref that already exists. So a loop that always passes `--db` without `--advance-ref db` leaves the ref wherever it was last set, and the next `migration plan` starts from that stale contract. If the ref was never created, `migration plan` plans from an empty database while `migrations/app/` is empty, and refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` once migrations exist on disk.
+`db init` follows the same rule as [`db migrate`](/cli/db-migrate). Run without `--db`, it takes the connection from `db.connection` in `prisma.config.ts` and advances the [ref](/cli/migration-ref) named `db` to the contract it just applied, unless the CLI detects CI. Pass `--db` and that advancement is suppressed, even when the URL is the same one the config holds.
+
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+
+```text no-copy
+Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```
+
+Pass `--advance-ref <name>` to advance that ref in every case, also with `--db` and in CI. A CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. A ref is also how `db init` stores a snapshot of the contract it applied, which a later [`db update`](/cli/db-update) with statements such as `--rename` reads, so a pipeline that runs one later passes `--advance-ref <name>` here.
+
+When `db init` cannot write the ref, for example on a read-only filesystem, it reports the warning `MIGRATION.REF_NOT_WRITTEN` and exits 0, because the database has already changed. The warning prints the command that writes the ref.
+
+The `db` ref is what [`migration plan`](/cli/migration-plan) uses as its starting point when you do not pass `--from`. Passing `--db`, or running in CI, only suppresses the advancement; it never removes a `db` ref that already exists. So a loop that always passes `--db` without `--advance-ref db` leaves the ref wherever it was last set, and the next `migration plan` starts from that stale contract. If the ref was never created, `migration plan` plans from an empty database while `migrations/app/` is empty, and refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` once migrations exist on disk.
 
 Run a dry run first when you are not working with a disposable local database:
 
@@ -56,7 +69,7 @@ npx prisma db init --db "$DATABASE_URL" --dry-run --json
 
 ## Data lines
 
-`db init` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran. The planner's warnings are in the result's `plannerWarnings`, a list of objects with `kind`, `summary` and `why`; before `8.0.0-rc.24` they were under `warnings`. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
+`db init` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran. The planner's warnings are in the result's `plannerWarnings`, a list of objects with `kind`, `summary` and `why`. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
 
 ## When to use db update instead
 

@@ -328,7 +328,7 @@ export function PricingCalculator() {
                   />
                   <Slider
                     label="Database operations per month"
-                    hint="1 query = 1 operation"
+                    hint="1 SQL statement = 1 operation"
                     value={fmtOps(ops)}
                     valueText={`${ops.toLocaleString("en-US")} operations a month`}
                     t={opsToT(ops)}

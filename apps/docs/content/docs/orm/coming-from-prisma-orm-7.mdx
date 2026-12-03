@@ -22,15 +22,24 @@ On PostgreSQL, the following command moves Prisma ORM 7 to the `prisma7` command
 npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
 ```
 
-It does not change `prisma/` or the database. [`orm init` on a Prisma ORM 7 project](/cli/orm-init#on-a-prisma-orm-7-project) lists what it changes. Then continue with [step 2.5 of the guide](/guides/upgrade-prisma-orm/postgresql-incremental#25-set-up-tsconfigjson-for-the-prisma-orm-8-client), which checks `tsconfig.json`, and [phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route), moving routes one at a time to the client in `src/prisma/db.ts`. Prisma ORM 7 keeps owning your migrations until the guide's [phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership), where Prisma ORM 8 takes them over and goes on reading the same `schema.prisma`. If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
+It does not change `prisma/` or the database. [`orm init` on a Prisma ORM 7 project](/cli/orm-init#on-a-prisma-orm-7-project) lists what it changes.
 
-To set up Prisma ORM 8 in a new project, install `prisma` and `@prisma/orm-postgres` with the `pg` driver it takes as a peer dependency, then run `orm init`:
+Then continue with the route-by-route guide:
+
+- [Step 2.5](/guides/upgrade-prisma-orm/postgresql-incremental#25-set-up-tsconfigjson-for-the-prisma-orm-8-client) checks `tsconfig.json`.
+- [Phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route) moves routes one at a time to the client in `src/prisma/db.ts`.
+- [Phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) hands your migrations from Prisma ORM 7 to Prisma ORM 8. Until then, Prisma ORM 7 owns them. Prisma ORM 8 reads your existing `schema.prisma` as its contract the whole time, so you do not write a `contract.prisma`.
+
+If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
+
+To set up Prisma ORM 8 in a new project, install `prisma`, then run `orm init`:
 
 ```npm title="Terminal"
-npm install --save-dev prisma @types/pg
-npm install @prisma/orm-postgres pg
+npm install --save-dev prisma
 npx prisma orm init --write-env
 ```
+
+`orm init` installs `@prisma/orm-postgres`, the platform packages it is built from, the `pg` driver and its other peer dependencies, and writes their lines in `package.json`. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says what each line is for.
 
 Without a terminal, `orm init` cannot prompt and stops with `CLI.INIT_MISSING_FLAGS`, so pass `--yes`, `--target` and `--authoring`, as in `npx prisma orm init --yes --target postgres --authoring psl --write-env`.
 
@@ -83,7 +92,7 @@ The biggest visible change is in field types. Where Prisma ORM 7 wrote a Prisma 
 | `@id`, `@unique`, `@default`, `@relation`, `@map`, `@@map`, `@@index`, `@@id`, `@@unique` | unchanged | a model without `@@map` names its table after the model, exactly as written, as in Prisma ORM 7 |
 | `extensions = [citext, pg_trgm]` in the `datasource` block | `extensions: [citext]` in `prisma.config.ts`, with `import citext from "@prisma/orm-postgres-contrib/citext/control"`, for an extension a pack provides, and an `extension pg_trgm {}` block in `contract.prisma` for any other | a pack is a package that adds an extension's column types; `citext`, `vector`, `postgis` and `pg_search` come from packs. A `schema.prisma` read through `prisma7Schema(...)` keeps its `extensions` list and needs only the packs in `prisma.config.ts`; see [Using extensions](/orm/extensions/using-extensions). For the others, see [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs) |
 | `@ignore` on a field, `@@ignore` on a model | not available in `contract.prisma` | `contract emit` rejects both in a Prisma ORM 8 contract file. Delete the attribute. The field or model then appears in the client, and the database does not change. A `schema.prisma` read through `prisma7Schema(...)` can keep `@ignore` and `@@ignore`; see [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) |
-| a required relation field over an optional foreign key, or the reverse | rejected | since `8.0.0-rc.10`, `contract emit` reports `PSL_RELATION_NULLABILITY_MISMATCH`. Give the relation field and its `@relation(fields: [...])` columns the same `?`, or none |
+| a required relation field over an optional foreign key, or the reverse | rejected | `contract emit` reports `PSL_RELATION_NULLABILITY_MISMATCH`. Give the relation field and its `@relation(fields: [...])` columns the same `?`, or none |
 
 :::note[The first line of a contract file]
 
@@ -161,11 +170,14 @@ The config file replaces the `generator` and `datasource` blocks. This one is fo
 ```ts title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env.DATABASE_URL!,
     },
@@ -175,7 +187,7 @@ export default definePrismaConfig({
 
 The `orm` section takes these keys:
 
-- `contract`: the path to your contract file, or a glob for a [contract in several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files). On PostgreSQL it can also be `prisma7Schema("prisma/schema.prisma")`, with `prisma7Schema` imported from `@prisma/orm-postgres/config` next to `defineConfig`. The schema stays in Prisma ORM 7 syntax, so the changes in the table above do not apply to it, and it needs no `// use prisma-8` line. `contract emit` fails on any part of it that Prisma ORM 8 cannot read, such as a `view` block, and the error names the line and suggests a change to the Prisma ORM 7 schema; see [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema).
+- `contract`: the path to your contract file, or a glob for a [contract in several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files). On PostgreSQL it is an object with that `path` and the [capabilities the contract requires](/orm/contract-authoring/capabilities), as above. It can also be `prisma7Schema("prisma/schema.prisma", { requiredCapabilities: [...postgres18, ...postgresDriver] })`, with `prisma7Schema` imported from `@prisma/orm-postgres/config` next to `defineConfig`. The schema stays in Prisma ORM 7 syntax, so the changes in the table above do not apply to it, and it needs no `// use prisma-8` line. `contract emit` fails on any part of it that Prisma ORM 8 cannot read, such as a `view` block, and the error names the line and suggests a change to the Prisma ORM 7 schema; see [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema).
 - `db`: the connection.
 - `output` (optional): where `contract.json` and `contract.d.ts` are written. Default: next to the contract.
 - `extensions` (optional): database extensions, for example `extensions: [pgvector]` with `import pgvector from "@prisma/orm-extension-pgvector/control"`. See [Using extensions](/orm/extensions/using-extensions).
@@ -204,7 +216,7 @@ The Prisma ORM 8 command-line tool groups commands by what they act on: `contrac
 | `prisma format` | `prisma contract format` | |
 | `prisma validate` | none | `prisma contract emit` fails if the contract is invalid, and `prisma db verify` checks it against the database |
 
-If you type a Prisma ORM 7 command in the Prisma ORM 8 tool, such as `prisma generate`, `prisma db push` or `prisma migrate dev`, it exits with code `2` and the error code [`CLI.V7_COMMAND`](/cli/error-reference#CLI.V7_COMMAND). The error names the Prisma ORM 8 commands to run instead, or links the CLI docs when Prisma ORM 8 has no equivalent, and ends with how to install Prisma ORM 7's CLI, `npm install --save-dev @prisma/prisma7@7`, and the `prisma7` command to run. This covers `generate`, `validate`, `format`, `studio`, `db pull`, `db push`, `db seed`, `db execute` and the six `migrate` commands. Before `8.0.0-rc.24`, the six `migrate` commands failed with `CLI.COMMAND_MOVED` instead. Until you hand your migrations to Prisma ORM 8, in [step 4 of the migration guide](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership), keep running `migrate dev`, `migrate deploy` and `migrate status` with the Prisma ORM 7 tool, which the guide installs as `prisma7`: for example, `npx prisma7 migrate dev`.
+If you type a Prisma ORM 7 command in the Prisma ORM 8 tool, such as `prisma generate`, `prisma db push` or `prisma migrate dev`, it exits with code `2` and the error code [`CLI.V7_COMMAND`](/cli/error-reference#CLI.V7_COMMAND). The error names the Prisma ORM 8 commands to run instead, or links the CLI docs when Prisma ORM 8 has no equivalent, and ends with how to install Prisma ORM 7's CLI, `npm install --save-dev @prisma/prisma7@7`, and the `prisma7` command to run. This covers `generate`, `validate`, `format`, `studio`, `db pull`, `db push`, `db seed`, `db execute` and the six `migrate` commands. Until you hand your migrations to Prisma ORM 8, in [step 4 of the migration guide](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership), keep running `migrate dev`, `migrate deploy` and `migrate status` with the Prisma ORM 7 tool, which the guide installs as `prisma7`: for example, `npx prisma7 migrate dev`.
 
 Day to day, the loop that replaces `prisma migrate dev` is: edit the contract, run `prisma contract emit`, then `prisma db update` to apply the change to your development database. `db update --dry-run` shows what it would change, and `db update` asks before it applies an operation that loses data. To rename a model or field and keep its data, pass `--rename <old>:<new>`. When you want a migration file to commit, run `prisma migration plan` instead of `db update`; it writes a folder under `migrations/app/` with a `migration.ts` you can read, edit, and commit. Then `prisma db migrate` applies it. See [Generating a migration](/orm/migrations/generating-a-migration).
 
@@ -390,7 +402,7 @@ Prisma ORM 7 features that have no direct form in Prisma ORM 8, with what to do 
 | Prisma ORM 7 feature | Status | What to do instead |
 | --- | --- | --- |
 | `skipDuplicates` on `createMany` | available in a different form | `.createAll(rows, { onConflict: "skip" })` or `.createAndCount(rows, { onConflict: "skip" })`. See the note below the table |
-| `{ increment: n }` / `{ decrement: n }` in an update | not available | write the arithmetic as raw SQL (see the example above), or read the value and write it back inside `db.transaction(...)` |
+| `{ increment: n }` / `{ decrement: n }` in an update | available in a different form | on PostgreSQL, pass a callback to `updateAll()` or `updateAndCount()` and write the arithmetic with `fns.raw`: ``.updateAll((p, { fns }) => ({ views: fns.raw`${p.views} + 1`.returns('pg/int4@1') }))``. `update()` takes only an object, so filter on the row's id and use `updateAll()` |
 | `findUniqueOrThrow` / `findFirstOrThrow` | `.firstOrThrow()` | `await db.orm.public.User.whereUnique({ id }).firstOrThrow()` or `.where(...).firstOrThrow()`. It reads one row and throws an error with code `RUNTIME.NO_ROWS` when nothing matches |
 | `mode: "insensitive"` | available in a different form | on PostgreSQL, `.ilike("%alice%")` on a text field. You write the `%` wildcards yourself |
 | `contains` / `startsWith` / `endsWith` | available in a different form | `.like("%alice%")`, `.like("alice%")`, `.like("%alice")`; you write the `%` wildcards yourself |
@@ -413,15 +425,15 @@ const created = await db.orm.public.User.createAll(rows, {
 });
 ```
 
-Here `conflictOn` is a list of field names. In `upsert` it is an object of fields and values instead. A contract emitted by a release before `8.0.0-rc.12` makes the call fail with `ORM.CAPABILITY_MISSING`, so if your project used Prisma ORM 8 before that release, run `prisma contract emit` again before you use `onConflict`.
+Here `conflictOn` is a list of field names. In `upsert` it is an object of fields and values instead.
 
 :::
 
 Most of Prisma ORM 7's nested writes have a Prisma ORM 8 form. You write them in a relation callback: a function you pass for the relation field in `create()` or `update()` data, such as `posts: (p) => ...`, whose argument `p` gives the operations:
 
 - Nested `updateMany` and `deleteMany` are `p.where(...).updateAll({ ... })` and `p.where(...).deleteAll()`; see [`update()`](/orm/reference/orm-client#update).
-- Nested `update` and `delete` of one row are `p.where(...).update({ ... })` and `p.where(...).delete()` on a list field, and `p.update({ ... })` and `p.delete()` on a single related row, inside `update()`, since `8.0.0-rc.25`.
-- `connectOrCreate` is a nested `create` with `{ onConflict: 'connect' }` as its second argument, since `8.0.0-rc.25`; see [`create()`](/orm/reference/orm-client#create). It matches an existing row by its primary key, so where your `connectOrCreate` matched on another unique field, name that field in `conflictOn`, as in `{ onConflict: 'connect', conflictOn: ['email'] }`. On a polymorphic variant stored in its own table, `onConflict` throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, so there is no `connectOrCreate` for such a variant: create the row without `onConflict`, and a row that already exists makes the call fail.
+- Nested `update` and `delete` of one row are `p.where(...).update({ ... })` and `p.where(...).delete()` on a list field, and `p.update({ ... })` and `p.delete()` on a single related row, inside `update()`.
+- `connectOrCreate` is a nested `create` with `{ onConflict: 'connect' }` as its second argument; see [`create()`](/orm/reference/orm-client#create). It matches an existing row by its primary key, so where your `connectOrCreate` matched on another unique field, name that field in `conflictOn`, as in `{ onConflict: 'connect', conflictOn: ['email'] }`. On a polymorphic variant stored in its own table, `onConflict` throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, so there is no `connectOrCreate` for such a variant: create the row without `onConflict`, and a row that already exists makes the call fail.
 
 Also not available today:
 
@@ -435,7 +447,7 @@ Also not available today:
     .build();
   const rows = await db.query(query);
   ```
-- The transaction option `maxWait`. `isolationLevel` and `timeout` are available since `8.0.0-rc.24`, and nested transactions, `tx.transaction(...)`, since `8.0.0-rc.25`; see [Transactions](/orm/fundamentals/transactions#options-and-isolation-level).
+- The transaction option `maxWait`. `isolationLevel`, `timeout` and nested transactions, `tx.transaction(...)`, are available; see [Transactions](/orm/fundamentals/transactions#options-and-isolation-level).
 - `omit`, `relationLoadStrategy`, `Prisma.skip`, and the automatic batching of `findUnique` calls.
 - The `P2002` / `P2025` style error codes. Errors carry a `code` such as `RUNTIME.NO_ROWS` instead, and a database error such as a unique-constraint violation carries the standard SQL state code in `error.sqlState` (`23505` for a unique violation, on every database), so catch it with `if (error instanceof Error && "sqlState" in error && error.sqlState === "23505")`. See the [error reference](/orm/reference/error-reference).
 - `Prisma.sql`, `Prisma.join`, `Prisma.raw`, `Prisma.empty`, and TypedSQL. Use `db.raw.sql` (example above); [Raw queries](/orm/reference/raw-queries) covers building a query from pieces.

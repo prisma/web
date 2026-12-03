@@ -2,7 +2,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { CostBar } from "./pricing-cost-bar";
 
 // V2 copy verbatim, with "No connection limits" removed — Gregory confirmed
-// pooled limits do exist (10/100/500/1000).
+// pooled limits do exist (per database: 500 / 1,000 / 5,000 / 10,000).
 //
 // Figure provenance, checked 2026-10-22. Basis for every column: ~50K MAU,
 // 10M requests, 10-20M database operations, 40 GB database, database compute
@@ -44,7 +44,7 @@ import { CostBar } from "./pricing-cost-bar";
 // column above stays in ALTERNATIVES for /lp/providers and the home page,
 // whose copy names Vercel; /pricing renders PRICING_ALTERNATIVES below.
 //
-// Provenance, checked 2026-11-24 against netlify.com/pricing, the Netlify
+// Provenance, checked 2026-11-24 and rechecked 2026-12-03 (every list price still matched) against netlify.com/pricing, the Netlify
 // billing docs (credit-based plans, how credits work, auto recharge) and
 // railway.com/pricing, docs.railway.com (plans, cost control, workspaces).
 // Same basis as above, plus about 250 GB of data out: the bandwidth this
@@ -87,7 +87,7 @@ import { CostBar } from "./pricing-cost-bar";
 export const COMPARISON_BASIS =
   "Estimated at list prices for about 50K monthly active users: 10M requests, 10–20M database " +
   "operations, a 40 GB database, about 250 GB of data out and 1–3 developer seats. Prices " +
-  "checked 24 November 2026.";
+  "checked 3 December 2026.";
 
 // Placeholder marker. Anything using PENDING is awaiting figures from the
 // client — never fill these in with estimates.

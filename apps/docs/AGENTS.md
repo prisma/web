@@ -18,6 +18,7 @@ Classify every docs page as one of three kinds before writing or moving content:
 ## Moving or renaming pages
 
 1. Add a redirect in the live region of `next.config.mjs` `redirects()` (near the `/llms/next.txt` entry). Run `pnpm audit:redirects:strict` after.
+   Every redirect also answers the page's `.md` copy: `next.config.mjs` redirects get their `.md` form automatically (`markdown-redirects.mjs`). After editing `vercel.json` by hand, run `pnpm --filter docs redirects:md`; the root `pnpm test` fails until you do. Never add a separate `.md` rule.
 2. Re-run `npx tsx scripts/add-url-frontmatter.ts` after any file move; the required `url:` frontmatter goes stale silently and no linter catches it.
 3. New top-level sections need an entry in `llmsSections` in `src/lib/llms.ts` (see `.claude/skills/docs-agent-ready`).
 4. Do not rename the `orm/`, `cli/`, or `guides/` folders or their meta.json titles, and keep the `orm/v7`, `cli/v7`, `guides/v7`, and `(index)/v7` meta.json titles exactly `"v7"`: `src/lib/version.ts` path maps and `src/lib/versioned-sidebar-tree.ts` match on those strings and break the version switcher silently.

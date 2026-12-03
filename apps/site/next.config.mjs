@@ -2,6 +2,7 @@ import { securityHeaders } from "../../packages/ui/security-headers.mjs";
 import { composerBuild, composerNextConfig } from "../../composer/next-config.mjs";
 import { createMDX } from "fumadocs-mdx/next";
 import { fileURLToPath } from "node:url";
+import { mcpOAuthDiscoveryRewrites } from "./src/lib/mcp-oauth-discovery.mjs";
 
 const withMDX = createMDX();
 
@@ -841,6 +842,9 @@ const config = {
           has: [{ type: "header", key: "mcp-session-id" }],
           destination: "https://mcp.prisma.io/mcp",
         },
+        // OAuth metadata for MCP clients configured with www.prisma.io/mcp,
+        // which look for it on this origin (see src/lib/mcp-oauth-discovery.mjs).
+        ...mcpOAuthDiscoveryRewrites,
         // subdomains
         {
           source: "/:path*",

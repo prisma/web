@@ -128,7 +128,7 @@ model Feature {
 
 ## Entry points
 
-In Prisma ORM 8 your `schema.prisma` is called `contract.prisma`. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) gets you from a Prisma ORM 7 project to that file, and has the rest of the setup steps. Install the client with `npm install @prisma/orm-postgres`. Run `npx prisma contract emit` to write `contract.json` and `contract.d.ts` beside `contract.prisma`. The examples below assume your own file is in `src/prisma/`, next to those two files, and they write the type import path as `./contract.d.js`, which TypeScript reads as `contract.d.ts`.
+In Prisma ORM 8 your `schema.prisma` is called `contract.prisma`. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) gets you from a Prisma ORM 7 project to that file, and has the rest of the setup steps. `npx prisma orm init` installs the library, `@prisma/orm-postgres`, with the platform packages it is built from; to install them by hand, see [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists). Run `npx prisma contract emit` to write `contract.json` and `contract.d.ts` beside `contract.prisma`. The examples below assume your own file is in `src/prisma/`, next to those two files, and they write the type import path as `./contract.d.js`, which TypeScript reads as `contract.d.ts`.
 
 You build queries from the client's `sql` property. Create a Postgres client with `postgres(...)`, then reach tables through `db.sql.public`. `public` is the PostgreSQL schema your tables are in. To put a model's table in another PostgreSQL schema, such as `auth`, wrap the model in a `namespace auth { ... }` block in your contract, and you then reach its table through `db.sql.auth` instead. See [Namespaces](/orm/contract-authoring/psl-syntax#namespaces).
 
@@ -172,7 +172,7 @@ Call `.as(alias)` on a `SELECT` chain before `build()` to use that query as a su
 
 These methods build and refine a `SELECT`. They chain, and you resolve the query with [`build()`](#build) followed by `db.query(...)`. Chain the methods in any order, with two exceptions: a join must come before any call that names the joined table's columns, and the columns you pass to `distinctOn()` must be the first sort keys in `orderBy()`. `SelectQuery` in the tables below is the type they return.
 
-The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it.
+The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it. A column name that more than one table in scope has, such as `id`, is not a top-level field: write it with its table, as `f.user.id`. The string forms, such as `select('id')`, throw an error whose `code` is `ORM.COLUMN_AMBIGUOUS` for such a name.
 
 The `where()`, `select()`, `orderBy()`, `update()`, and other callback forms receive two arguments. The first is `f`, which has one property per column in scope. After a join, every column is on `f` under its table name, such as `f.user.email` or `f.post.id`. A column name that only one table has is also on `f` directly. The second is `fns`, an object of [expression helpers](#expressions-and-functions) such as `fns.eq()` and `fns.raw`. For an enum column you pass the value stored in the database, which is the string after `=`, so `High = "high"` is matched by `fns.eq(f.priority, 'high')`. A member with no `=`, such as `admin` in `user_type`, is matched by its own name, `fns.eq(f.kind, 'admin')`.
 
@@ -523,7 +523,7 @@ Lock the rows a `SELECT` reads, so another transaction cannot change them, or lo
 - PostgreSQL only. SQLite has no row locks, so the methods do not exist on a SQLite builder. MySQL does not support row locks yet.
 - A lock cannot be combined with `distinct()`, `distinctOn()`, `groupBy()`, `having()`, or an aggregate in `select()`, such as `fns.count(...)`, and a locked query cannot be used as a subquery. TypeScript accepts some of these combinations, but the query throws an error whose `code` is `ORM.LOCK_INCOMPATIBLE` before anything is sent to the database.
 - A lock lasts until the transaction ends, so run the query inside `db.transaction(...)`. Outside a transaction the lock ends as soon as the statement does.
-- The methods exist only when the contract records that your database supports them. A contract emitted before `8.0.0-rc.15` has none of them: run `prisma contract emit` again to get them. See [supported database features](/orm/contract-authoring/capabilities).
+- The methods exist only when the contract requires the capability each one needs. See [required capabilities](/orm/contract-authoring/capabilities).
 
 #### Options
 
@@ -762,7 +762,7 @@ Insert one or more rows in a single statement.
 #### Remarks
 
 - `insert()` always takes an **array**. A single-row insert is a one-element array. There is no separate single-row overload. An empty array throws an error whose `code` is `ORM.MUTATION_DATA_MISSING`.
-- Each row must include every column the database requires: a column that is not nullable, has no `@default(...)` and is not generated on create. Leaving one out is a type error that names the column, such as `Property 'displayName' is missing`. A required column does not accept `undefined` either, so check a value typed `T | undefined` before the insert. Before `8.0.0-rc.20`, such an insert compiled and then failed in the database.
+- Each row must include every column the database requires: a column that is not nullable, has no `@default(...)` and is not generated on create. Leaving one out is a type error that names the column, such as `Property 'displayName' is missing`. A required column does not accept `undefined` either, so check a value typed `T | undefined` before the insert.
 - A column is optional when it is nullable, when it has a `@default(...)` (including `now()` and `autoincrement()`), or when Prisma ORM generates it on create: a field with `@onCreate(...)`, or typed by a named type that sets it, such as `temporal.CreatedAt`. Leave an optional column out and the database fills it from its default, or Prisma ORM generates it. Each row in one call is checked on its own, so rows may set different optional columns. Prisma ORM generates `@onCreate(uuid())` values when you call `build()`, not when the query runs. The built query then holds fixed values, so running it twice inserts the same id twice, which fails on a unique column. Call `.build()` again for each insert.
 - There is no `ON CONFLICT` and no upsert here. For "insert or update", use the ORM client's [`upsert()`](/orm/reference/orm-client#upsert) or write the statement with [`db.raw.sql`](/orm/reference/raw-queries).
 
@@ -969,7 +969,7 @@ For `in()` and `notIn()`, `values` is an array or a subquery. All four of `in()`
 
 A value you compare with a column must have the column's type. For an enum column typed `'human' | 'agent'`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `notIn` accept only those members, so a misspelled member, a plain `string` or a `string[]` is a type error. Narrow the value first, for example by checking it against the enum's members. The same holds for any other column whose TypeScript type allows only some of the values Prisma ORM reads and writes for it.
 
-Old rows can still hold a value the enum no longer lists, such as a member you removed. To match such a value, compare through [`fns.raw`](#fnsraw-and-returns), which takes any value of the type the enum is stored as, such as any `string` for an enum stored as text. Before `8.0.0-rc.25`, the comparison functions also accepted any such value.
+Old rows can still hold a value the enum no longer lists, such as a member you removed. To match such a value, compare through [`fns.raw`](#fnsraw-and-returns), which takes any value of the type the enum is stored as, such as any `string` for an enum stored as text.
 
 ```ts
 const named = db.sql.public.user

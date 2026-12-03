@@ -123,11 +123,8 @@ Vercel runs functions on [Fluid compute](https://vercel.com/docs/fluid-compute),
 Install `@vercel/functions`, and `pg` and `@types/pg` if your `package.json` does not list them yet. `@prisma/orm-postgres` takes `pg` and `@types/pg` as peer dependencies, so the pool you create comes from the same copy of `pg` the client uses:
 
 ```npm
-npm install @vercel/functions pg
-npm install --save-dev @types/pg
+npm install @vercel/functions pg @types/pg
 ```
-
-Before `8.0.0-rc.25`, `@prisma/orm-postgres` installed its own `pg` and `@types/pg`, and a pool from a different `@types/pg` version was refused with `Type 'Pool' is not assignable`.
 
 Then replace the contents of `src/prisma/db.ts` with the version below, which creates the client from the pool. If you changed your `db.ts`, carry those changes over; the template's version also had code for running on Prisma Compute, Prisma's own hosting, which a Vercel deployment does not use.
 

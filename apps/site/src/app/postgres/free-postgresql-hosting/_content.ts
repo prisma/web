@@ -26,11 +26,11 @@ export const FREE_POSTGRES_DESCRIPTION =
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Same copy as the hero subtitle, with the three allowances in bold. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
@@ -38,7 +38,7 @@ export const FREE_POSTGRES_HERO_CHECKS = [
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-11-24";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-01";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
@@ -77,12 +77,12 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What does the free Postgres plan include?",
     answer:
-      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 10 pooled and 10 direct connections (5 direct reserved for platform operations), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
+      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections count against the 45), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
   },
   {
     question: "What counts as an operation?",
     answer:
-      "One query is one operation, whether it is a simple read, a write or a query that joins several tables. 200,000 operations a month is about 6,600 queries a day. Idle time is never billed, so a database nobody is using costs nothing.",
+      "One SQL statement is one operation, whether it is a simple read, a write or a query that joins several tables. BEGIN and COMMIT count too. 200,000 operations a month is about 6,600 statements a day. Idle time is never billed, so a database nobody is using costs nothing.",
   },
   {
     question: "What happens when I reach the free limit?",
@@ -92,7 +92,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Does a free Postgres database pause when it is idle?",
     answer:
-      "Idle databases scale to zero and cost nothing on the Free plan. You never have to wake one by hand: the next query wakes it, and databases that were used recently resume in milliseconds.",
+      "There is nothing to pause or resume yourself: idle time costs nothing on the Free plan, and there are no cold starts, so the first query after an idle period does not wait for the database to wake up.",
   },
   {
     question: "Can I get a free Postgres database without signing up?",
@@ -135,7 +135,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
 export const FREE_PLAN_FACTS = [
   {
     label: "Operations",
-    value: "200,000 a month (one query is one operation)",
+    value: "200,000 a month (one SQL statement is one operation)",
   },
   {
     label: "Storage",
@@ -147,7 +147,8 @@ export const FREE_PLAN_FACTS = [
   },
   {
     label: "Connections",
-    value: "10 pooled and 10 direct per database, 5 direct reserved for the platform",
+    value:
+      "500 pooled and 45 direct per database (50 Postgres connections, 5 reserved for Prisma admin access)",
   },
   {
     label: "Data transfer",
@@ -209,7 +210,7 @@ export const UPGRADE_POINTS = [
   },
   {
     plan: "Pro, $49 a month",
-    body: "10 million operations, 50 GB of storage, and 500 pooled connections.",
+    body: "10 million operations, 50 GB of storage, and 5,000 pooled connections per database.",
   },
   {
     plan: "Business, $129 a month",
@@ -320,14 +321,14 @@ export const FREE_POSTGRES_PROBLEM_HEADLINE = "How the free limit works";
 // 2 GB of storage.
 export const FREE_POSTGRES_LIMIT = {
   countsTitle: "What counts",
-  countsLead: "One query is one operation: a simple read, a write, or a join.",
+  countsLead: "One SQL statement is one operation: a read, a write, a join, even BEGIN and COMMIT.",
   monthFigure: "200,000",
   monthLabel: "operations a month",
   dayFigure: "about 6,600",
-  dayLabel: "queries a day",
+  dayLabel: "statements a day",
   idleNotBilled: "Idle time is not billed.",
   idleTitle: "Idle databases scale to zero",
-  idleBody: "The next query wakes them. You do not wake one by hand.",
+  idleBody: "The first query after idle does not wait for a wake-up.",
   capTitle: "Queries stop at the monthly limit",
   capBody: "Until the 1st of the next month, or until you upgrade.",
   restoreTitle: "A 24 hour restore, once",
@@ -344,7 +345,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A personal blog",
     body: "One person writes a few posts a week. A visit loads the list of posts, then the post.",
-    count: "about 40 queries a day",
+    count: "about 40 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -354,7 +355,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A feedback board",
     body: "One product collects ideas. A visit reads the list, opens one idea, and sometimes leaves a vote.",
-    count: "about 400 queries a day",
+    count: "about 400 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -364,7 +365,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A team chat",
     body: "About 200 people keep a channel open through the workday. Each check loads the channel list and the latest messages.",
-    count: "about 20,000 queries a day",
+    count: "about 20,000 statements a day",
     plan: "Needs Starter at $10 a month",
     href: "/pricing",
     linkLabel: "See pricing",
@@ -394,7 +395,7 @@ export const FREE_POSTGRES_INCLUDED_CARDS: readonly FreePostgresIncludedCard[] =
   },
   {
     title: "200,000",
-    detail: `[operations](${DOCS_OPERATION}) a month. One query is one operation.`,
+    detail: `[operations](${DOCS_OPERATION}) a month. One SQL statement is one operation.`,
     note: 1,
   },
   {
@@ -412,7 +413,7 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   {
     label: "Connections",
     value:
-      "10 pooled for the app, and 10 direct for migrations, Studio, and pg_dump, per database. 5 of those direct connections are reserved for the platform.",
+      "500 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you. The pooler's own connections (up to 25) count against those 45.",
   },
   { label: "Data transfer", value: "No meter on what the database sends or receives." },
   {

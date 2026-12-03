@@ -12,7 +12,7 @@ A database can record [policies](/orm/migrations/database-policies) that limit h
 
 Prisma ORM keeps one migration history for your own models, called the `app` space, in `migrations/app/`, and one for each [extension package](/orm/extensions/using-extensions) that ships its own migrations, such as pgvector. Each of these histories is a [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page).
 
-In development, when you run `npx prisma db migrate`, the command applies your migrations and then points the `db` [ref](/cli/migration-ref) at the contract your database is now at, so your next `migration plan` starts from what you just applied. [The `db` ref](#the-db-ref) lists when it does this. This is the behavior since `8.0.0-rc.25`; before that release, you passed `--advance-ref db` to get it.
+In development, when you run `npx prisma db migrate`, the command applies your migrations and then points the `db` [ref](/cli/migration-ref) at the contract your database is now at, so your next `migration plan` starts from what you just applied. [The `db` ref](#the-db-ref) lists when it does this.
 
 In CI and production, `db migrate` replaces Prisma ORM 7's `migrate deploy`. Run it from your deployment pipeline after the migrations have been reviewed, and pass `--db` or `--no-advance-ref` so that the run changes no file in your repository. Plain `db migrate` applies migrations until the database matches `contract.json`. If you name the state each environment should reach with a ref, such as `prod`, run `db migrate --to prod` instead, as [Applying to a target](#applying-to-a-target) shows.
 
@@ -29,7 +29,7 @@ npx prisma db migrate --db "$DATABASE_URL"
 | `--db <url>` | Connects to the database. |
 | `--to <contract>` | Applies migrations up to a target contract state. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
 | `--advance-ref <name>` | After a successful run, points the named [ref](/cli/migration-ref) at the contract state the database now matches. Works with `--db` and in CI too. See [The `db` ref](#the-db-ref). |
-| `--no-advance-ref` | Changes no ref. Added in `8.0.0-rc.25`. Cannot be combined with `--advance-ref`. |
+| `--no-advance-ref` | Changes no ref. Cannot be combined with `--advance-ref`. |
 | `--show` | Prints the migrations `db migrate` would run, and runs nothing. |
 | `--permit-policy-change` | With `--to <ref>`, checks the run against the ref's declared [policies](/orm/migrations/database-policies) and writes them into the database when it succeeds. Without it, a ref whose policies differ from the database's fails with `MIGRATION.POLICY_MISMATCH`. Pass it only when the owner of the database means to apply the ref's policies. |
 | `--from <contract>` | Use it with `--show`, where it sets the starting state for the preview. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
@@ -63,7 +63,7 @@ If the ref file cannot be written, for example on a read-only filesystem, the co
 
 A ref name is a name you gave a contract state with [`migration ref set`](/cli/migration-ref), such as `prod`. `<dir>^` is a migration directory name followed by `^`, and it names the contract state before that migration, while the directory name alone names the state after it. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists the forms for every command.
 
-`@contract` names the contract in `contract.json`, which `contract emit` writes. The database stores a marker, a row that says which contract state it matches. `@db` names that state, or the empty database when the database has no marker. `@empty` names the empty database, before any migration.
+`@contract` names the contract in `contract.json`, which `contract emit` writes. The database stores a contract signature, a row that says which contract state it matches. `@db` names that state, or the empty database when the database has no contract signature. `@empty` names the empty database, before any migration.
 
 ## Recommended flow
 
@@ -78,9 +78,11 @@ npx prisma db verify --db "$DATABASE_URL"
 
 `migration status` shows which migrations are pending before the run and that none are left after it, and `db verify` checks that the tables match your contract.
 
+Before it applies your migrations, `db migrate` creates or updates the tables Prisma keeps for itself, with migrations of Prisma's own that are not listed with yours. On PostgreSQL these tables are in the schema `prisma`. `db migrate` reads `prisma.signatures` and `prisma.config` and writes Prisma's tables, so run it as the role that owns those tables, which is the role that first created them. A migration whose contract declares a namespace named `prisma` or `prisma_contract` is refused with `MIGRATION.CONTRACT_SPACE_VIOLATION`, because those schemas are reserved for Prisma's own tables. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists Prisma's tables on each database.
+
 ## Previewing the route
 
-`--show` prints the migrations `db migrate` would run, and changes nothing. It still reads the database's marker to find where to start, so it needs a connection, from `prisma.config.ts` or `--db`. It needs none when you pass `--from` and neither `--from` nor `--to` is `@db`, because `@db` is the one reference that is read from the database:
+`--show` prints the migrations `db migrate` would run, and changes nothing. It still reads the database's contract signature to find where to start, so it needs a connection, from `prisma.config.ts` or `--db`. It needs none when you pass `--from` and neither `--from` nor `--to` is `@db`, because `@db` is the one reference that is read from the database:
 
 ```npm
 npx prisma db migrate --show
@@ -99,9 +101,9 @@ npx prisma db migrate --db "$DATABASE_URL" --to prod
 
 Manage refs with [`migration ref`](/cli/migration-ref).
 
-## When the marker is outside your migrations
+## When the contract signature is outside your migrations
 
-Before it runs anything, `db migrate` checks that the database's marker names a contract state that one of your migrations starts or ends at, in every contract space. When it does not, the command fails with `MIGRATION.MARKER_MISMATCH` and changes nothing. The error's `why` says what moved the database there, such as a migration that is no longer on disk or a `db update`. Its next actions give two ways back, and neither resets the database: `db update` for a database whose migration history does not need to be kept, or new migrations for a database that changes only through migrations, such as production. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) walks through both.
+Before it runs anything, `db migrate` checks that the database's contract signature names a contract state that one of your migrations starts or ends at, in every contract space. When it does not, the command fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` and changes nothing. The error's `why` says what moved the database there, such as a migration that is no longer on disk or a `db update`. Its next actions give two ways back, and neither resets the database: `db update` for a database whose migration history does not need to be kept, or new migrations for a database that changes only through migrations, such as production. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) walks through both. Since `8.0.0-rc.28`, when the database's migration history shows that a release before `8.0.0-rc.26`, which computed contract hashes by other rules, migrated it, the error says so, prints no command, and points to the step [Sign every database in that release's deploy](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md#5-sign-every-database-in-that-releases-deploy) of the upgrade instructions that move an application to the hash rules used since `8.0.0-rc.26`, which say whether the database needs signing and how.
 
 ## When no migration reaches the target
 
@@ -174,9 +176,9 @@ Each operation checks the database before and after it runs, as [How migrations 
   why: Before operation table.user runs, it checks: ensure table "user" does not exist. That check failed: the database already has table "user". The failed apply changed nothing.
 ```
 
-Some checks name no object, such as a check about data or a check in a migration planned before `8.0.0-rc.20`. For those, `why` says only "That check failed on this database."
+Some checks name no object, such as a check about data. For those, `why` says only "That check failed on this database."
 
-The `why` ends by saying whether the database changed. On PostgreSQL and SQLite a failed apply is rolled back, so it says "The failed apply changed nothing." MongoDB has no transaction around a migration, so once an operation has written anything it says "The operations that ran before the failure stay applied." Before `8.0.0-rc.20`, `db migrate` said a failed apply on MongoDB changed nothing even when earlier operations stayed applied. When the apply stopped in an extension's [contract space](/cli/migration-status#contract-spaces) rather than your own, the `why` also names it, ending with `The apply stopped in contract space "<id>".`, and `meta.failingSpace` holds its id. After you fix the cause, run `db migrate` again: it skips the migrations that were applied and finishes the rest.
+The `why` ends by saying whether the database changed. On PostgreSQL and SQLite a failed apply is rolled back, so it says "The failed apply changed nothing." MongoDB has no transaction around a migration, so once an operation has written anything it says "The operations that ran before the failure stay applied." When the apply stopped in an extension's [contract space](/cli/migration-status#contract-spaces) rather than your own, the `why` also names it, ending with `The apply stopped in contract space "<id>".`, and `meta.failingSpace` holds its id. After you fix the cause, run `db migrate` again: it skips the migrations that were applied and finishes the rest.
 
 With `--json`, the error's `meta` holds the same facts:
 

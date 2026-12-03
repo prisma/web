@@ -20,6 +20,8 @@ npx prisma@latest init
 
 `init` also adds a `postinstall` hook that keeps the skill matching the installed version; see [`skills`](/cli/skills).
 
+In a monorepo (a pnpm, npm, Yarn or Bun workspace), the hook goes in the `package.json` at the workspace root, not in a workspace package's, with `prisma` as a dev dependency there at the exact version your packages use. If `prisma` warns with `SKILLS.MEMBER_LEFTOVER`, move the hook to the root and delete the other files the warning names, such as a workspace package's old skill copies.
+
 :::
 
 ## Prerequisites
@@ -278,7 +280,7 @@ Make it work, make it right, make it fast.
 
 The first line comes from `dev url`, which says what it found; only the bare URL is passed to `curl`. The second line is the gateway's response, one of the two quotes at random. That response traveled over one typed RPC hop: the gateway received your request, called `quotes.random({})` through its injected client, and returned the result.
 
-`npx prisma dev url my-app.gateway` prints only the gateway's URL, so the command works whichever port the gateway got. If it fails with `DEV.NOT_RUNNING`, the first terminal's `dev` is no longer running; start it again. `dev url` is in `prisma` since `8.0.0-rc.24`. On an older version, call the URL that `dev` printed, for example `curl http://localhost:3001`.
+`npx prisma dev url my-app.gateway` prints only the gateway's URL, so the command works whichever port the gateway got. If it fails with `DEV.NOT_RUNNING`, the first terminal's `dev` is no longer running; start it again.
 
 Now try the quotes service directly, from the same second terminal:
 

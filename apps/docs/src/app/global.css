@@ -157,40 +157,11 @@ body {
   --sidebar-ring: var(--color-prism-cyan-400);
 }
 
-/* The sidebar is the one panel in the shell: a faint ink tint with the
-   brand grain over it (PaperGround, light mode), inset from the edges, so
-   the reading column can sit on the bare ground. The collapsed
-   (hover-to-peek) sidebar keeps its own card styling, without the grain. */
+/* The sidebar sits flat on the shell ground, like the Prisma Console: no
+   panel, tint or texture. The page is the one card (`.docs-card-frame`
+   below). The collapsed (hover-to-peek) sidebar keeps its own card styling. */
 #nd-sidebar {
   background-color: transparent;
-}
-
-#nd-sidebar[data-collapsed="false"] {
-  isolation: isolate;
-  /* Pinned to the sidebar column, not the whole grid area: on screens wider
-     than the layout, the area also spans the empty left gutter. */
-  inset-block: 0.75rem;
-  inset-inline: auto 0.25rem;
-  width: calc(var(--fd-sidebar-width) - 1rem);
-  overflow: hidden;
-  border-radius: 1rem;
-  background-color: color-mix(in srgb, var(--color-fd-foreground) 0.75%, transparent);
-}
-
-#nd-sidebar[data-collapsed="false"] > * {
-  width: 100%;
-}
-
-#nd-sidebar[data-collapsed="true"] > .brand-grain-picture {
-  display: none;
-}
-
-.dark #nd-sidebar[data-collapsed="false"] {
-  background-color: color-mix(in srgb, var(--color-fd-foreground) 4%, transparent);
-}
-
-header &[data-search-full] {
-  @apply rounded-xl;
 }
 
 /* [data-header-tabs], */
@@ -578,57 +549,133 @@ header &[data-search-full] {
 /* chrome overrides (builder B) appended below */
 
 /* ---------------------------------------------------------------------------
-   Chrome — the floating-morph header.
-
-   The morph itself is all classes (see `notebook/client.tsx`): the strip stays
-   sticky in `[grid-area:header]` so `--fd-header-height` keeps describing its
-   real height for the sidebar/TOC sticky math, and the container inside it is
-   what dock/float cross-fades. Only what a class cannot reach from there lives
-   here. `[data-header-body] { border-none }` above is now the right
-   behaviour rather than an override to fight: the docked hairline belongs to the
-   strip and the floating one to the glass panel, so neither row draws its own.
+   Chrome — the header. A solid strip pinned under the banner, the same shape
+   at every scroll position (see `notebook/client.tsx`). The hairline belongs to
+   the strip, so `[data-header-body] { border-none }` above keeps the row from
+   drawing a second one.
 --------------------------------------------------------------------------- */
-
-/* The large search field is now the navbar's pill. An earlier unlayered rule in
-   this file pins `[data-search-full]` to `rounded-xl`; scoping by the header's
-   id outranks it wherever it applies, in either state of the morph. */
-#nd-subnav [data-search-full] {
-  border-radius: var(--radius-circle);
-}
 
 /* ---------------------------------------------------------------------------
-   Shell v2 — the reading ground. The marketing site carries the brand's
-   paper and grain; the docs keep reading surfaces clean instead: the article
-   sits on a plain ground (white, or ink in dark) with no sheet around it, and
-   the sidebar is the only panel.
+   Shell v3 — the Prisma Console layout. The header and sidebar sit on a
+   faint grey ground; the page (article and "On this page") sits on one card
+   with rounded corners and a hairline edge. Its top edge stays under the
+   header; its sides and bottom are as long as the content, so the bottom
+   edge comes into view at the end. The frame is a transparent hole whose spread shadow paints the
+   ground everywhere outside it.
 --------------------------------------------------------------------------- */
 :root {
-  --shell-ground: var(--color-background-default); /* #ffffff */
-  /* Selected segment of the navbar theme toggle: white, lifted by a whisper
-     of shadow. */
-  --segment-selected: #ffffff;
-  --segment-selected-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
+  /* Eclipse surface tokens, as in the Prisma Console: `--canvas` is the
+     surface behind pages and sidebars, `--background` the page surface and
+     `--border` borders and dividers. */
+  --shell-ground: lab(96.508% -0.079751 -1.09795); /* Eclipse --canvas */
+  --shell-card: #ffffff; /* Eclipse --background */
+  --shell-card-edge: #e4e4de; /* Eclipse --border-weak, as the Console's card edge */
+  /* Eclipse's colours, copied by value until prisma/eclipse#16 ships them.
+     The sidebar, the version toggle and the concept animations all read
+     these. */
+  --eclipse-foreground: #1a1a19;
+  --eclipse-muted-foreground: #5d5d58;
+  --eclipse-secondary: lab(93.3532% -0.267059 0.984192);
+  --eclipse-accent: #e4e4e1;
+  --eclipse-border: #d4d4ce;
+  --eclipse-border-weak: #e4e4de;
 }
 
 .dark {
-  --shell-ground: var(--color-background-default); /* #0f0f0f */
-  /* On near-black a drop shadow does not read, so the segment is a lift in
-     ink with a faint inner hairline for its edge. */
-  --segment-selected: color-mix(in srgb, var(--color-fd-foreground) 18%, transparent);
-  --segment-selected-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--color-fd-foreground) 10%, transparent);
+  /* Measured from the Prisma Console in dark mode: a charcoal ground, the
+     page on Eclipse's --card surface one step lighter, and the --border edge. */
+  --shell-ground: #141414;
+  --shell-card: #171717; /* Eclipse --card */
+  --shell-card-edge: #34343a; /* Eclipse --border */
+  --eclipse-foreground: lab(93.04% 0 0);
+  --eclipse-muted-foreground: #9fa0a6;
+  --eclipse-secondary: #262626;
+  --eclipse-accent: #262626;
+  --eclipse-border: #34343a;
+  --eclipse-border-weak: #29292d;
 }
 
-/* `isolation: isolate` keeps any negative-z decoration above
-   this ground fill but under every in-flow surface. */
+/* `isolation: isolate` keeps the frame's z-index local to the layout. The
+   layout itself is card-coloured: the frame paints the ground around it. */
 #nd-notebook-layout {
   position: relative;
   isolation: isolate;
-  background-color: var(--shell-ground);
+  background-color: var(--shell-card);
 }
 
-/* The reading column, on the ground itself: no sheet, border or shadow.
-   Unlayered, so these margins/paddings outrank the component's utility
+/* Spans the main and TOC columns for the full height of the page; its
+   children draw the card's edges. z-10 puts the ground above the page content but
+   under the sidebar (z-20) and header (z-30), which the page scrolls under. */
+.docs-card-frame {
+  grid-row: 2 / 4;
+  grid-column: 3 / 5;
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* The card's sides and bottom: as long as the content, so the bottom edge
+   only comes into view at the end of the page. */
+.docs-card-edge {
+  position: absolute;
+  inset: 0 0.75rem 0.75rem 0;
+  border: 1px solid var(--shell-card-edge);
+  border-top: 0;
+  border-radius: 0 0 0.875rem 0.875rem;
+  box-shadow: 0 0 0 100vmax var(--shell-ground);
+}
+
+/* The card's top edge, stuck under the header so the card always reads as a
+   card while the content scrolls through it. Only the border line and the
+   ground outside the two rounded corners are painted, so text scrolls right
+   up to the border and disappears there. */
+.docs-card-cap {
+  --card-radius: 0.875rem;
+  position: sticky;
+  top: var(--fd-docs-row-2);
+  height: var(--card-radius);
+  margin-inline-end: 0.75rem;
+  background:
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--card-radius) - 0.5px),
+        var(--shell-ground) var(--card-radius)
+      )
+      top left / var(--card-radius) var(--card-radius) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--card-radius) - 0.5px),
+        var(--shell-ground) var(--card-radius)
+      )
+      top right / var(--card-radius) var(--card-radius) no-repeat;
+}
+
+.docs-card-cap::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  border: 1px solid var(--shell-card-edge);
+  border-bottom: 0;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+/* With the sidebar collapsed the card would touch the window's left edge. */
+.docs-card-frame[data-sidebar-collapsed="true"] > .docs-card-edge {
+  inset-inline-start: 0.75rem;
+}
+
+.docs-card-frame[data-sidebar-collapsed="true"] > .docs-card-cap {
+  margin-inline-start: 0.75rem;
+}
+
+/* Phones get no card: the page runs full width under a card-coloured header. */
+@media (max-width: 767px) {
+  .docs-card-frame {
+    display: none;
+  }
+}
+
+/* The reading column inside the card. Unlayered, so these margins/paddings outrank the component's utility
    classes at equal specificity. */
 #nd-page {
   margin: 0.5rem 0.5rem 2rem;
@@ -639,12 +686,6 @@ header &[data-search-full] {
   #nd-page {
     margin: 0.75rem 1.25rem 3rem;
   }
-}
-
-/* Docked header sits on the paper, not on white. Same translucency+blur as
-   before; only the tint follows the ground. */
-#nd-subnav[data-floating="false"][data-transparent="false"] {
-  background-color: color-mix(in srgb, var(--shell-ground) 85%, transparent);
 }
 
 /* The cool-spectrum nav states (.sidebar-prism-item, .spectrum-ring-hover,
@@ -663,9 +704,22 @@ header &[data-search-full] {
 
    The eclipse class also sets `background-clip: text` for its gradient,
    which would clip the tint to the glyphs and hide it, so both go. */
+/* ---------------------------------------------------------------------------
+   Sidebar — Eclipse navigation, spaced as in the Prisma Console. DM Sans rows
+   at 14px on a 20px line, 30px tall, 3px apart; the current row on the
+   --secondary fill in --foreground at medium weight, the others in
+   --muted-foreground; hover on the --accent fill. Group labels are in
+   sidebar.tsx. The page itself keeps the docs' faces.
+--------------------------------------------------------------------------- */
+#nd-sidebar,
+#nd-sidebar-mobile {
+  font-family: var(--font-dm-sans), var(--font-sans);
+}
+
 a.sidebar-prism-item,
 button.sidebar-prism-item {
-  color: color-mix(in srgb, var(--color-fd-foreground) 70%, transparent);
+  font-weight: 400;
+  color: var(--eclipse-muted-foreground);
   background-image: none;
   background-clip: border-box;
   -webkit-background-clip: border-box;
@@ -674,28 +728,26 @@ button.sidebar-prism-item {
     background-color 0.12s ease-out;
 }
 
+/* 3px between consecutive rows; a group label keeps its own 8px. */
+#nd-sidebar .sidebar-prism-item + .sidebar-prism-item,
+#nd-sidebar-mobile .sidebar-prism-item + .sidebar-prism-item {
+  margin-top: 3px;
+}
+
 a.sidebar-prism-item svg,
 button.sidebar-prism-item svg {
   color: inherit;
 }
 
 a.sidebar-prism-item:hover,
-button.sidebar-prism-item:hover,
-a.sidebar-prism-item[data-active="true"] {
-  color: var(--color-fd-foreground);
-}
-
-a.sidebar-prism-item:hover,
 button.sidebar-prism-item:hover {
-  background-color: color-mix(in srgb, var(--color-fd-foreground) 5%, transparent);
+  color: var(--eclipse-foreground);
+  background-color: var(--eclipse-accent);
   transition: none;
 }
 
-/* Current page: full ink at medium weight on a soft, still ink tint (the
-   hover tint, a step stronger), instead of a decorative mark. The eclipse
-   class's ::after (an animated spectrum ring, later a spectrum dot) is
-   switched off so the selection reads through the text and surface alone,
-   the same in light and dark. */
+/* The eclipse class's ::after (an animated spectrum ring) stays off: the
+   current row reads through its fill, colour and weight alone. */
 a.sidebar-prism-item::after,
 button.sidebar-prism-item::after {
   display: none;
@@ -703,7 +755,8 @@ button.sidebar-prism-item::after {
 
 a.sidebar-prism-item[data-active="true"] {
   font-weight: 500;
-  background-color: color-mix(in srgb, var(--color-fd-foreground) 8%, transparent);
+  color: var(--eclipse-foreground);
+  background-color: var(--eclipse-secondary);
 }
 
 /* The same quiet, crisp hover for the header and page-action controls:
@@ -824,6 +877,16 @@ a.sidebar-prism-item[data-active="true"] {
   background-color: var(--color-fd-card);
   border-color: color-mix(in srgb, var(--color-fd-foreground) 20%, transparent);
   color: inherit;
+}
+
+/* Reading measure: running text stops at about 86 characters a line, Polar's
+   docs measure (681px of 16px Inter; Inter averages ~0.49em a character, so
+   42.5em). In em, so it follows each element's own size. Code blocks, tables, tabs and callouts keep the column's
+   full width; a list that holds code does too, with its paragraphs capped. */
+.prose > :is(p, blockquote, dl, h2, h3, h4, h5, h6),
+.prose > :is(ul, ol):not(:has(pre, figure, table, [role="tablist"])),
+.prose li > p {
+  max-width: 42.5em;
 }
 
 .prose > p:not(:where([class~="not-prose"])) {
@@ -1142,4 +1205,115 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
     .skczn2m
   ) {
   --shiki-dark: #8b949e;
+}
+
+/* ---------------------------------------------------------------------------
+   Eclipse Toggle group (design system: components/toggle-group), as shipped:
+   a `--muted`/40 track with a `--border`/70 edge, 12px corners, 4px padding
+   and `shadow-sm`; 32px items with 6px corners, 16px side padding and 500
+   weight in `--muted-foreground`; hover `--background`/80 with `--foreground`;
+   the pressed item on `--accent` with `--foreground` and `shadow-sm`; focus a
+   2px `--ring` at 50%. Used by the sidebar's version toggle.
+
+   One change for the sidebar: Eclipse's smallest group is 42px (32px items),
+   which towers over the 30px sidebar rows, so this compact size keeps every
+   colour, edge, shadow and weight and only scales the box: 24px items with
+   the rows' 10px side padding, 2px track padding, 8px track corners (6px
+   items stay concentric) — 30px in all.
+--------------------------------------------------------------------------- */
+.eclipse-toggle-group {
+  --tg-muted: #f0f0ed;
+  --tg-background: #ffffff;
+  --tg-shadow: rgb(0 0 0 / 0.05);
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--eclipse-border) 70%, transparent);
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--tg-muted) 40%, transparent);
+  box-shadow: 0 1px 2px 0 var(--tg-shadow);
+}
+
+.dark .eclipse-toggle-group {
+  --tg-muted: #262626;
+  --tg-background: #0e0e0e;
+  --tg-shadow: rgb(0 0 0 / 0.4);
+}
+
+.eclipse-toggle-group > button {
+  display: inline-flex;
+  gap: 6px;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--eclipse-muted-foreground);
+  cursor: pointer;
+  outline: none;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.eclipse-toggle-group > button:hover {
+  background-color: color-mix(in srgb, var(--tg-background) 80%, transparent);
+  color: var(--eclipse-foreground);
+}
+
+.eclipse-toggle-group > button[aria-checked="true"] {
+  background-color: var(--eclipse-accent);
+  color: var(--eclipse-foreground);
+  box-shadow: 0 1px 2px 0 var(--tg-shadow);
+}
+
+.eclipse-toggle-group > button:focus-visible {
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fd-primary) 50%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eclipse-toggle-group > button {
+    transition: none;
+  }
+}
+
+/* <TerminalOutput>: CLI output in the colours the CLI prints, through the variables code-block spans read. */
+.terminal-grey {
+  --shiki-light: #6b7280;
+  --shiki-dark: #9ca3af;
+}
+.terminal-red {
+  --shiki-light: #b91c1c;
+  --shiki-dark: #f87171;
+}
+.terminal-cyan {
+  --shiki-light: #0e7490;
+  --shiki-dark: #22d3ee;
+}
+.terminal-yellow {
+  --shiki-light: #a16207;
+  --shiki-dark: #facc15;
+}
+.terminal-blue {
+  --shiki-light: #1d4ed8;
+  --shiki-dark: #60a5fa;
+}
+.terminal-magenta {
+  --shiki-light: #a21caf;
+  --shiki-dark: #e879f9;
+}
+.terminal-green {
+  --shiki-light: #15803d;
+  --shiki-dark: #4ade80;
+}
+.terminal-dim {
+  opacity: 0.6;
 }

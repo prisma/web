@@ -4,6 +4,11 @@ import { openapi } from "@/lib/openapi";
 import { readdir, readFile, writeFile, rm, mkdir } from "node:fs/promises";
 import { join, resolve, dirname } from "node:path";
 import fg from "fast-glob";
+import {
+  MARKDOWN_ONLY_SUFFIX,
+  MARKDOWN_SUFFIX,
+  withMarkdownSuffix,
+} from "../markdown-redirects.mjs";
 
 const OUTPUT_DIR = "content/docs/rest-api/endpoints";
 
@@ -28,16 +33,26 @@ function escapeRegExp(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Remove compact single-line redirect entries by source without touching the rest of the file.
-// Returns the modified string and the count of lines actually removed.
+const JSON_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+const JSON_SCALAR = String.raw`(?:${JSON_STRING}|true|false|-?\d+)`;
+
+// Remove redirect entries by source without touching the rest of the file. An
+// entry matches on one line, as written below, or across several, as oxfmt
+// formats a long one (`pnpm redirects:md` runs it), and with its source as
+// written or with the `.md` suffix or twin vercel.json carries (see
+// ../markdown-redirects.mjs). Returns the modified string and the count of
+// sources actually removed.
 function removeRedirectLines(
   raw: string,
   sources: Set<string>,
 ): { result: string; removed: number } {
   let removed = 0;
   for (const source of sources) {
+    const literals = [source, `${source}${MARKDOWN_SUFFIX}`, `${source}${MARKDOWN_ONLY_SUFFIX}`]
+      .map((value) => escapeRegExp(JSON.stringify(value)))
+      .join("|");
     const pattern = new RegExp(
-      `[ \\t]*\\{ "source": "${escapeRegExp(source)}",[^\\n]+\\},?\\n?`,
+      String.raw`[ \t]*\{\s*"source"\s*:\s*(?:${literals})(?:\s*,\s*${JSON_STRING}\s*:\s*${JSON_SCALAR})*\s*\},?[ \t]*\n?`,
       "g",
     );
     const next = raw.replace(pattern, "");
@@ -250,12 +265,16 @@ async function main() {
     raw = cleaned;
     if (removed > 0) console.log(`Removed ${removed} stale/restored redirects from vercel.json`);
 
-    // Prepend new entries for removed endpoints, compact single-line format
+    // Prepend new entries for removed endpoints, compact single-line format,
+    // in the form that also answers each URL's `.md` copy.
     if (toAdd.length > 0) {
       const lines = toAdd
+        .flatMap((r) =>
+          withMarkdownSuffix({ source: r.source, destination: r.destination, permanent: true }),
+        )
         .map(
           (r) =>
-            `    { "source": "${r.source}", "destination": "${r.destination}", "permanent": true },`,
+            `    { "source": ${JSON.stringify(r.source)}, "destination": ${JSON.stringify(r.destination)}, "permanent": true },`,
         )
         .join("\n");
       raw = raw.replace(/("redirects"\s*:\s*\[)/, `$1\n${lines}`);
@@ -263,6 +282,15 @@ async function main() {
     }
 
     if (raw !== cleaned || removed > 0) {
+      // Removing the last entry (or prepending into an empty array) can leave
+      // a comma before the closing bracket; drop it, then refuse to write
+      // anything that is not valid JSON.
+      raw = raw.replace(/\}(\s*),(\s*)\]/g, "}$1$2]");
+      try {
+        JSON.parse(raw);
+      } catch (error) {
+        throw new Error(`vercel.json would not be valid JSON after the redirect update: ${error}`);
+      }
       await writeFile(vercelJsonPath, raw, "utf-8");
     }
   }

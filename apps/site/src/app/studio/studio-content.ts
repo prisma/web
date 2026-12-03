@@ -213,6 +213,31 @@ export const STUDIO_COMPARISON = {
     "/logos/tableplus.png",
     "/icons/technologies/drizzle_light.svg",
   ],
+  // The same marks in full colour, which fade in over the monochrome ones when
+  // a header link is hovered or focused. Sources: Prisma's brand mark
+  // (public/logos/prisma-logo-mark.svg), pgadmin-org/pgadmin4
+  // (pkg/linux/pgadmin4-128x128.png), dbeaver/dbeaver
+  // (ui.app.standalone/icons/dbeaver256.png, with its white backdrop cut away
+  // and cropped to the monochrome mark's framing), tableplus.com's
+  // apple-icon-180x180.png. Drizzle's light-theme mark is already black, so it
+  // has no colour version.
+  columnLogosColor: [
+    "/logos/prisma-logo-mark.svg",
+    "/logos/pgadmin-color.png",
+    "/logos/dbeaver-mark-color.png",
+    "/logos/tableplus-color.png",
+    null,
+  ],
+  // Where each column header links, in column order: Prisma Studio to its
+  // docs, every other tool to its own site, except Drizzle Studio, which
+  // deliberately links to drizzle the weather.
+  columnLinks: [
+    "https://www.prisma.io/docs/studio",
+    "https://www.pgadmin.org",
+    "https://dbeaver.io",
+    "https://tableplus.com",
+    "https://en.wikipedia.org/wiki/Drizzle",
+  ],
   rows: [
     {
       label: "Price",

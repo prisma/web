@@ -3,12 +3,14 @@ title: db verify
 description: Verify a database against the current Prisma ORM contract.
 url: /cli/db-verify
 metaTitle: db verify | Prisma ORM CLI
-metaDescription: Learn how to verify that a database marker and live schema match the Prisma ORM contract.
+metaDescription: Learn how to verify that a database's contract signature and live schema match the Prisma ORM contract.
 ---
 
-`db verify` checks whether the database marker and live schema match your emitted contract. It verifies the marker first, then checks the schema.
+`db verify` checks whether the database's contract signature and live schema match your emitted contract. The contract signature is the record in the database of which contract it was last signed with. `db verify` checks the signature first, then the schema.
 
-Use it in CI and deployment checks before application code that depends on a contract reaches users.
+Use it in CI and deployment checks before application code that depends on a contract reaches users. The application's own check of the contract signature, on its first use of the database, only logs a warning and runs the query, so `db verify` is the step that stops a deploy when the signature is missing, cannot be read, or names another contract.
+
+On PostgreSQL, the role that runs `db verify` needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, the table that holds the contract signatures.
 
 ## Usage
 
@@ -21,7 +23,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | Option | What it does |
 | --- | --- |
 | `--db <url>` | Connects to the database. |
-| `--marker-only` | Checks only the database marker. |
+| `--signature-only` | Checks only the database's contract signature. |
 | `--schema-only` | Checks only whether the live schema satisfies the contract. |
 | `--strict` | Fails if the database includes schema elements not present in the contract. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
@@ -33,7 +35,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | --- | --- |
 | `0` | The database matches the contract. |
 | `2` | The check could not run: conflicting mode flags, no emitted contract, or unreachable database. |
-| `4` | Drift or a marker finding. |
+| `4` | Drift or a contract signature finding. |
 
 ## Examples
 
@@ -41,7 +43,7 @@ npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL" --strict
 npx prisma db verify --db "$DATABASE_URL" --schema-only
-npx prisma db verify --db "$DATABASE_URL" --marker-only
+npx prisma db verify --db "$DATABASE_URL" --signature-only
 ```
 
 Use JSON output in automation:
@@ -56,9 +58,11 @@ npx prisma db verify --db "$DATABASE_URL" --json
 
 | Failure | Meaning |
 | --- | --- |
-| Marker mismatch | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Contract signature missing (`CONTRACT.SIGNATURE_MISSING`) | The database has never been signed. |
+| Contract signature mismatch (`CONTRACT.SIGNATURE_MISMATCH`) | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Prisma's own tables are behind (`CONTRACT.PRISMA_SPACE_BEHIND`) | The tables Prisma keeps for itself are not up to date with the installed release of Prisma. `db verify` only reads the database, so it does not update them. Run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first, then verify again. |
 | Schema mismatch | The live database does not satisfy the emitted contract. |
-| Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. Before `8.0.0-rc.15` they were reported as `CONTRACT.MARKER_REQUIRED`, which now only means the database has not been signed. |
+| Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. |
 | Extension mismatch | The contract requires an extension pack that is not wired in the config. |
 | Missing PostgreSQL extension | The contract declares a PostgreSQL extension, such as `pg_trgm`, that the database does not have. |
 
@@ -74,8 +78,6 @@ When the live schema does not match the contract, the `--json` output has a diag
 - `explanation`: an optional object with a `text`.
 
 The diagnostic's `why` lists the same differences as text. `db init`, `db update` and `db migrate` report `MIGRATION.SCHEMA_VERIFY_FAILED` with the same `meta.schemaIssues`.
-
-Before `8.0.0-rc.20`, the key was `meta.issues`, a list of strings such as `"missing: public/users/email"`, so update any script that reads it.
 
 ## How column types are compared
 
@@ -99,6 +101,4 @@ Any other default is a SQL expression, which you write in your contract as a `sq
 The database reads this default back as sql`(now() - '1 day'::interval)`; the contract declares sql`now() - interval '1 day'`. The database may store a default expression in its own form, so the two can mean the same. If they do, write the default as sql`(now() - '1 day'::interval)`.
 ```
 
-Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces.
-
-If `db verify` reports a difference in a `timestamptz` value inside a check constraint or a partial index's `WHERE` clause, check whether your contract was inferred before `8.0.0-rc.12` from a server that was not set to UTC. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so a value that your contract has in another time zone no longer matches as text. To fix it, copy the new text from a fresh `npx prisma contract infer --output ./inferred.prisma` into your contract, emit the contract, and run `db sign`.
+Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so write a `timestamptz` value in a check constraint or a partial index's `WHERE` clause in UTC, as `contract infer` writes it.

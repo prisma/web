@@ -10,6 +10,8 @@ import {
   SAVINGS_MULTIPLE,
   WIDEST,
 } from "@/components/sections/pricing-comparison";
+import { PRICING_FAQS } from "@/components/sections/pricing-faq";
+import { FREE_COMPUTE_ALLOWANCES, PLANS } from "@/components/sections/pricing-plans";
 import { GROUPS } from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
@@ -141,6 +143,58 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
   assert.match(markdown, /\| Spend limits \| Fixed at \$0, no card required \| Included \|/);
 });
 
+// Confirmed by the Metal team (2026-11-25): limits are per database, and the
+// direct figure is what customers can use after 5 reserved admin connections.
+test("the plan table states per-database connection limits, with the reserved-connections note", () => {
+  assert.deepEqual(
+    specRow("Managed connection pool", "Pooled connections (per database)")?.values,
+    ["500", "1,000", "5,000", "10,000"],
+  );
+  const direct = specRow("Managed connection pool", "Direct connections (per database)");
+  assert.deepEqual(direct?.values, ["45", "45", "245", "495"]);
+  assert.match(direct?.note ?? "", /50 \/ 50 \/ 250 \/ 500 Postgres connections/);
+  assert.match(direct?.note ?? "", /5 are reserved/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(
+    markdown,
+    /\| Pooled connections \(per database\) \| 500 \| 1,000 \| 5,000 \| 10,000 \|/,
+  );
+  assert.match(markdown, /\| Direct connections \(per database\) \| 45 \| 45 \| 245 \| 495 \|/);
+  assert.ok(markdown.includes(direct?.note ?? "missing note"));
+  assert.doesNotMatch(markdown, /Connection limit \((pooled|direct)\)/);
+
+  const faq = PRICING_FAQS.find((f) => f.question.includes("per database or per workspace"));
+  assert.ok(faq);
+  assert.match(faq.answer, /^Per database\./);
+  assert.match(faq.answer, /500 pooled connections on Free, 1,000 on Starter/);
+});
+
+test("point-in-time recovery agrees across the plan table, the comparison row, the Markdown and the FAQ", () => {
+  assert.deepEqual(
+    PLANS.map((plan) => plan.pitr),
+    [null, null, "7 days", "30 days"],
+  );
+  const row = specRow("Data", "Point-in-time recovery");
+  assert.deepEqual(row?.values, ["—", "—", "7 days", "30 days"]);
+  assert.match(row?.note ?? "", /up to 10 minutes ago, into a new database/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(markdown, /\| Point-in-time recovery \| — \| — \| 7 days \| 30 days \|/);
+  assert.ok(markdown.includes(row?.note ?? "missing note"));
+
+  const faq = PRICING_FAQS.find(
+    (f) => f.question === "Which plans include point-in-time recovery?",
+  );
+  assert.ok(faq);
+  assert.match(faq.answer, /^Pro \(7-day window\), Business and Enterprise \(30-day window\)\./);
+  assert.match(faq.answer, /new database in the same project and region/);
+  assert.match(faq.answer, /Free has no backups, and Starter keeps daily backups for 7 days\./);
+  assert.ok(
+    faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
+  );
+});
+
 test("Prisma's spend limit is one you set, never described as on by default", () => {
   // A paid workspace has no spend limit until someone sets one in the Console
   // (docs: /console/more/billing), so no pricing surface may say it is on by
@@ -179,4 +233,48 @@ test("Prisma's spend limit is one you set, never described as on by default", ()
   ]) {
     assert.doesNotMatch(text, onByDefault);
   }
+});
+
+// The Free plan production FAQ restates the Free plan's limits and the backup
+// retention in prose. Pin every figure to the plans table, so a change to the
+// plan data fails here until the FAQ is updated too.
+test("the Free plan production FAQ quotes the plans table's figures", () => {
+  const faq = PRICING_FAQS.find(
+    (item) => item.question === "Can I run a production app on the Free plan?",
+  );
+  assert.ok(faq);
+  const plan = (name: string) => {
+    const found = PLANS.find((p) => p.name === name);
+    assert.ok(found, name);
+    return found;
+  };
+  const free = plan("Free");
+
+  // The table writes operations as "200k"; the FAQ spells the number out.
+  assert.match(free.ops, /^\d+k$/);
+  const ops = (Number.parseInt(free.ops, 10) * 1000).toLocaleString("en-US");
+  const [memory, cpu, bandwidth] = FREE_COMPUTE_ALLOWANCES;
+  assert.equal(FREE_COMPUTE_ALLOWANCES.length, 3);
+
+  // Free has no backups; paid retention is "Daily, N-day retention".
+  assert.equal(free.backups, null);
+  const retentionDays = (name: string) => plan(name).backups?.match(/(\d+)-day retention/)?.[1];
+  assert.equal(retentionDays("Starter"), retentionDays("Pro"));
+
+  for (const phrase of [
+    `${ops} database operations a month`,
+    `${free.storage} of storage per workspace`,
+    `up to ${free.databases} databases`,
+    `${free.requests} requests`,
+    `${memory} of memory`,
+    // The FAQ names the meter that bills: active CPU time.
+    cpu.replace(" vCPU", " active vCPU"),
+    `${bandwidth} of outbound bandwidth`,
+    "It has no backups",
+    `kept ${retentionDays("Starter")} days on Starter and Pro and ${retentionDays("Business")} on Business`,
+    `all ${ops} operations`,
+  ]) {
+    assert.ok(faq.answer.includes(phrase), phrase);
+  }
+  assert.ok(renderPricingMarkdown().includes(faq.answer));
 });
