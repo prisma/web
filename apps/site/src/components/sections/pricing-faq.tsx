@@ -72,6 +72,16 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 500 pooled connections on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business, plus up to 45, 45, 245 and 495 direct connections, which the pooler's own connections to Postgres count against. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
   },
   {
+    // Added 2026-12-03 for the point-in-time recovery launch. Facts from docs
+    // postgres/database/point-in-time-recovery: Pro 7 days, Business and
+    // Enterprise 30 days, from the earliest retained backup up to 10 minutes
+    // ago, always into a new database, from Console, REST API or MCP. Absolute
+    // docs URL: /docs is another zone.
+    question: "Which plans have point-in-time recovery?",
+    answer:
+      "Pro, Business and Enterprise. [Point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) restores your database as it was at any moment in the last 7 days on Pro, and in the last 30 days on Business and Enterprise, from the earliest retained backup up to 10 minutes ago. A restore always creates a new database and leaves the original unchanged. Starter keeps daily backups for 7 days and restores to a daily snapshot, and Free has no backups. Start a restore in the Console, through the REST API or with the MCP server.",
+  },
+  {
     question: "Are there egress fees?",
     answer:
       "Not for your database. Unlimited data transfer is included with Prisma Postgres on all plans. Prisma Compute includes 10 GB of outbound bandwidth per month on Free. Paid plans bill outbound bandwidth at $0.025 per GB.",

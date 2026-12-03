@@ -282,6 +282,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
+      ["Point-in-time recovery (PITR)", "Not available", "Not available", "7-day window", "30-day window"],
     ],
   },
   {

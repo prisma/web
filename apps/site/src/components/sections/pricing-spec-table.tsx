@@ -304,6 +304,15 @@ export const GROUPS: Group[] = [
           "Daily, 30-day retention",
         ],
       },
+      // Point-in-time recovery shipped 2026-12-02 on Pro, Business and
+      // Enterprise only (docs postgres/database/point-in-time-recovery): the
+      // window is the plan's backup retention, up to 10 minutes ago, and a
+      // restore always creates a new database. Starter's daily backups are
+      // snapshots, not PITR.
+      {
+        label: "Point-in-time recovery (PITR)",
+        values: [NOT_AVAILABLE, NOT_AVAILABLE, "7-day window", "30-day window"],
+      },
     ],
   },
   {
