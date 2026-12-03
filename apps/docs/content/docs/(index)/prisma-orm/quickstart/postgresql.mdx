@@ -55,6 +55,8 @@ npx prisma init --db --name my_app_db
 
 `init --db` opens your browser to sign you in if you are not signed in yet, creates a project and links the directory to it, then creates a Prisma Postgres database in that project and prints its connection string once. `--name` names the new project and the database (if the directory is already linked to a project, the database goes there and that project keeps its name); name them differently from your app, so that the project does not collide with the one a later deploy creates. Mint another connection string later with `npx prisma postgres connection create my_app_db` if you need one. See [`init`](/cli/init) and [`postgres`](/cli/postgres).
 
+`init --db` also sets up the Prisma agent skills, like plain [`init`](/cli/init). If you skipped them during setup (you answered no at the skills prompt or passed `--skills none`), run `npx prisma init --db --name my_app_db --skills=none --no-postinstall` instead, so that `init` adds neither the skills nor the `postinstall` hook that resyncs them.
+
 ### Set the database connection [#2-set-the-database-connection]
 
 Export `DATABASE_URL` in the shell you run the commands from, with the connection string from step 1 as its value. The generated scripts read the variable from the environment, not from `.env`.
