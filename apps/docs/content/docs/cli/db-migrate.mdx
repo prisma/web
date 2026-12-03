@@ -113,7 +113,7 @@ When no sequence of the migrations on disk leads from the state the database is 
 
 You edited the contract, ran `contract emit`, and then ran `db migrate`. The target is your new contract, and no migration ends at it yet. The error gives the state the database is in as a hash, and it calls a migration an edge. These are its first lines:
 
-```terminal
+```prisma-output
 ✘ [MIGRATION.PATH_UNREACHABLE] Current contract has no planned migration path
   why: No migration edge connects "<current hash>" to the target "<target hash>" in contract space "app". The on-disk migration graph does not join the two, and migrate replays existing edges — it never invents one.
 → Plan the missing edge: prisma migration plan --from <current hash>
@@ -171,7 +171,7 @@ With `--json`, the `error` object of the result has a `meta` object that holds `
 
 Each operation checks the database before and after it runs, as [How migrations work](/orm/migrations/how-migrations-work#every-operation-checks-itself) explains. When a check fails, `db migrate` stops and its `why` says which check failed and, when the check names one object, what the database already has or lacks:
 
-```terminal
+```prisma-output
 ✘ [MIGRATION.PRECHECK_FAILED] Operation table.user failed during precheck: ensure table "user" does not exist
   why: Before operation table.user runs, it checks: ensure table "user" does not exist. That check failed: the database already has table "user". The failed apply changed nothing.
 ```

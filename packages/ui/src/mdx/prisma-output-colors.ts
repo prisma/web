@@ -2,18 +2,26 @@
  * The tones the `prisma` CLI paints its human output with, recovered from the
  * plain text of that output.
  *
- * The rules are read from the CLI's source: the engine's block renderers and
- * tones (prisma-cli, `packages/cli-engine/src/execution/rendering.ts` and
- * `palette.ts`), the ORM commands' presentations (prisma/orm,
- * `packages/1-framework/3-tooling/cli/src/orm/`), and the migration drawings
- * (`.../cli/src/utils/formatters/`). A next action's target counts as a command
- * when it starts with one of the programs in `COMMAND`; the engine knows from
- * the action itself, the text does not say. `terminal-colors.test.ts` holds the
- * result against real captures, character by character.
+ * The rules match `prisma` 8.0.0-rc.39 with Prisma ORM 8.0.0-rc.28 and
+ * Composer 0.41.2, and are read from three codebases:
+ * - prisma-cli: the engine's block renderers and tones,
+ *   `packages/cli-engine/src/execution/rendering.ts` and `palette.ts`;
+ * - prisma/orm: the ORM commands' presentations,
+ *   `packages/1-framework/3-tooling/cli/src/orm/`, and the migration drawings,
+ *   `.../cli/src/utils/formatters/`;
+ * - prisma/composer: the `dev`, `deploy` and `emulator` commands,
+ *   `packages/0-framework/3-tooling/cli/src/family/commands/` and
+ *   `packages/9-public/composer-cli/src/family/`.
+ *
+ * A next action's target counts as a command when it starts with one of the
+ * programs in `COMMAND`; the engine knows from the action itself, the text
+ * does not say. `prisma-output-colors.test.ts` holds the result against real
+ * captures, character by character, and `apps/docs` snapshots the colouring of
+ * every `prisma-output` block in the docs.
  */
 
 /** The engine's tones (`Tone` in `@prisma/cli-engine`). */
-export const TERMINAL_TONES = [
+export const CLI_TONES = [
   "ok",
   "warn",
   "error",
@@ -35,24 +43,24 @@ export const TERMINAL_TONES = [
   "color-6",
 ] as const;
 
-export type TerminalTone = (typeof TERMINAL_TONES)[number];
+export type CliTone = (typeof CLI_TONES)[number];
 
-export interface TerminalRun {
+export interface PrismaOutputRun {
   readonly text: string;
-  readonly tone?: TerminalTone;
+  readonly tone?: CliTone;
 }
 
-export type TerminalLine = readonly TerminalRun[];
+export type PrismaOutputLine = readonly PrismaOutputRun[];
 
-type Tone = TerminalTone | undefined;
+type Tone = CliTone | undefined;
 
-const run = (text: string, tone?: TerminalTone): TerminalRun =>
+const run = (text: string, tone?: CliTone): PrismaOutputRun =>
   tone === undefined ? { text } : { text, tone };
 
 /** The migration graph's lane rotation (`TONE_MIGRATION_GRAPH_PALETTE`). */
-const laneTone = (lane: number): TerminalTone => `color-${(lane % 6) + 1}` as TerminalTone;
+const laneTone = (lane: number): CliTone => `color-${(lane % 6) + 1}` as CliTone;
 
-const STATUS_TONE: Readonly<Record<string, TerminalTone>> = {
+const STATUS_TONE: Readonly<Record<string, CliTone>> = {
   "✔": "ok",
   "✘": "error",
   "⚠": "warn",
@@ -97,7 +105,7 @@ const GUTTER = "│─╭╮╯╰↑↓○⟲◂ ";
 const CORNERS = "╭╮╯╰";
 const EDGE_GLYPHS = /[↑↓⟲]/;
 
-function splitHashes(text: string, tone: Tone): TerminalRun[] {
+function splitHashes(text: string, tone: Tone): PrismaOutputRun[] {
   return text
     .split(/([0-9a-f]{64})/)
     .filter((part) => part !== "")
@@ -105,7 +113,7 @@ function splitHashes(text: string, tone: Tone): TerminalRun[] {
 }
 
 /** A label that names a hash, with the muted asides `db sign` prints (`hashSpans`, `spaceNode` in `orm/db/sign.ts`). */
-function hashLabel(text: string, tone: Tone): TerminalRun[] {
+function hashLabel(text: string, tone: Tone): PrismaOutputRun[] {
   const aside = /( \(was )([0-9a-f]{64})(\))$| \(no contract signature before\)$/.exec(text);
   if (!aside) return splitHashes(text, tone);
   const head = splitHashes(text.slice(0, aside.index), tone);
@@ -114,14 +122,14 @@ function hashLabel(text: string, tone: Tone): TerminalRun[] {
 }
 
 /** A tree node with a status: its whole label takes the status's tone (`treeLabel` in `rendering.ts`). */
-function statusNode(glyph: string, label: string): TerminalRun[] {
+function statusNode(glyph: string, label: string): PrismaOutputRun[] {
   const tone = STATUS_TONE[glyph];
   return [run(glyph, tone), run(" "), ...hashLabel(label, tone)];
 }
 
 const SIGN_NODE = /^[\w-]+: (?:signed |unchanged, already signed with |not signed)/;
 
-function summaryText(text: string): TerminalRun[] {
+function summaryText(text: string): PrismaOutputRun[] {
   const advanced =
     /^((?:Advanced|Would advance) ref "[^"]+"(?: of space "[^"]+")? → )([0-9a-f]{64}.*)$/.exec(
       text,
@@ -145,14 +153,14 @@ function summaryText(text: string): TerminalRun[] {
 }
 
 /** A summary block: only the glyph takes the status's tone (`renderBlock` in `rendering.ts`). */
-function summary(glyph: string, text: string): TerminalRun[] {
+function summary(glyph: string, text: string): PrismaOutputRun[] {
   if (SIGN_NODE.test(text)) return statusNode(glyph, text);
   const tone = glyph === "ℹ" && MUTED_INFO.test(text) ? "muted" : STATUS_TONE[glyph];
   return [run(glyph, tone), run(" "), ...summaryText(text)];
 }
 
 /** `renderNextAction`: the arrow, then a command or URL target after the label. */
-function nextAction(label: string): TerminalRun[] {
+function nextAction(label: string): PrismaOutputRun[] {
   const arrow = [run("→", "heading"), run(" ")];
   let at = label.indexOf(": ");
   while (at !== -1) {
@@ -183,7 +191,7 @@ const FIELD = /^([A-Za-z][\w .-]*?:)( *)(  )(\S.*)$/;
  * `writeFields`: the label and its padding in `heading`. A card behind a
  * `structure` rail is the command's header, which echoes its inputs unpainted.
  */
-function field(line: string, plainHashes: boolean): TerminalRun[] | undefined {
+function field(line: string, plainHashes: boolean): PrismaOutputRun[] | undefined {
   const rail = RAIL_FIELD.exec(line);
   const match = rail ?? FIELD.exec(line);
   if (!match) return undefined;
@@ -203,8 +211,8 @@ function field(line: string, plainHashes: boolean): TerminalRun[] | undefined {
 
 const TREE = /^((?:│  | {3})*)(├─|└─) (.*)$/;
 
-function treePrefix(prefix: string): TerminalRun[] {
-  const runs: TerminalRun[] = [];
+function treePrefix(prefix: string): PrismaOutputRun[] {
+  const runs: PrismaOutputRun[] = [];
   for (let at = 0; at < prefix.length; at += 3) {
     const piece = prefix.slice(at, at + 3);
     if (piece.startsWith("│")) runs.push(run("│", "structure"), run("  "));
@@ -228,7 +236,7 @@ const ROOT_TONE: Readonly<Record<RootKind, Tone>> = {
   files: "heading",
 };
 
-function treeChild(label: string, kind: RootKind): TerminalRun[] {
+function treeChild(label: string, kind: RootKind): PrismaOutputRun[] {
   if (kind === "files") return [run(label, "identifier")];
   const status = /^([✔✘⚠ℹ]) (.*)$/.exec(label);
   if (status) return statusNode(status[1], status[2]);
@@ -260,10 +268,10 @@ function tableCells(line: string, starts: readonly number[]): string[] {
   );
 }
 
-const hashTone = (text: string): TerminalTone => (text === "∅" ? "structure" : "identifier");
+const hashTone = (text: string): CliTone => (text === "∅" ? "structure" : "identifier");
 
 /** The styler's `from → to` hash pair (`formatEdgeHashColumn`, `formatHashTransition`), with any padding after it. */
-function hashPair(from: string, to: string, after = "", override?: TerminalTone): TerminalRun[] {
+function hashPair(from: string, to: string, after = "", override?: CliTone): PrismaOutputRun[] {
   return [
     run(from, override ?? hashTone(from)),
     run(" "),
@@ -276,7 +284,7 @@ function hashPair(from: string, to: string, after = "", override?: TerminalTone)
 const HASH_PAIR = /^(∅|[0-9a-f]+) → (∅|[0-9a-f]+)(\s*)$/;
 
 /** A table cell, by the name of its column (`migration log`'s table, `migration ref list`'s grid). */
-function tableCell(cell: string, column: string): TerminalRun[] {
+function tableCell(cell: string, column: string): PrismaOutputRun[] {
   if (cell.trimEnd() === PLACEHOLDER) {
     return [run(PLACEHOLDER, "placeholder"), run(cell.slice(1))];
   }
@@ -296,7 +304,7 @@ function tableCell(cell: string, column: string): TerminalRun[] {
   }
 }
 
-function tableRow(cells: readonly string[], columns: readonly string[]): TerminalRun[] {
+function tableRow(cells: readonly string[], columns: readonly string[]): PrismaOutputRun[] {
   return cells.flatMap((cell, index) => [
     ...(index === 0 ? [] : [run("  ")]),
     ...tableCell(cell, columns[index]),
@@ -367,7 +375,7 @@ interface GraphView {
   readonly arcLanes: ReadonlyMap<string, number>;
 }
 
-function gutterRuns(row: GraphRow, index: number, view: GraphView): TerminalRun[] {
+function gutterRuns(row: GraphRow, index: number, view: GraphView): PrismaOutputRun[] {
   return [...row.gutter].map((char, col) => {
     if (char === " ") return run(char);
     if (!view.highlight)
@@ -377,7 +385,7 @@ function gutterRuns(row: GraphRow, index: number, view: GraphView): TerminalRun[
 }
 
 /** `@labels` and `(refs)` after a node's hash (`createToneMigrationListStyler`). */
-function overlayRuns(text: string): TerminalRun[] {
+function overlayRuns(text: string): PrismaOutputRun[] {
   return text
     .split(/(@\S+|\([^)]*\))/)
     .filter((part) => part !== "")
@@ -390,7 +398,7 @@ function overlayRuns(text: string): TerminalRun[] {
     });
 }
 
-function nodeLabel(label: string, dimmed: boolean): TerminalRun[] {
+function nodeLabel(label: string, dimmed: boolean): PrismaOutputRun[] {
   const match = /^(\S+)(.*)$/.exec(label);
   if (!match) return [run(label)];
   const hash = dimmed ? "muted" : match[1] === "∅" ? "structure" : "identifier";
@@ -398,7 +406,7 @@ function nodeLabel(label: string, dimmed: boolean): TerminalRun[] {
 }
 
 /** The `ops`, `{invariants}` and status suffix (`formatEdgeAnnotationSuffix`); an off-path row wraps it in `muted`, and inner tones win. */
-function annotationRuns(suffix: string, base: Tone): TerminalRun[] {
+function annotationRuns(suffix: string, base: Tone): PrismaOutputRun[] {
   return suffix
     .split(/(\{[^}]*\}|[✓+] applied|[⧗>] pending)/)
     .filter((part) => part !== "")
@@ -410,10 +418,10 @@ function annotationRuns(suffix: string, base: Tone): TerminalRun[] {
     });
 }
 
-function edgeLabel(row: GraphRow, index: number, view: GraphView): TerminalRun[] {
+function edgeLabel(row: GraphRow, index: number, view: GraphView): PrismaOutputRun[] {
   const offPath = view.highlight && !row.onPath;
   const lane = view.arcLanes.get(`${index}:${row.lane * 2}`) ?? row.lane;
-  const name: TerminalTone = view.highlight ? (row.onPath ? "highlight" : "muted") : laneTone(lane);
+  const name: CliTone = view.highlight ? (row.onPath ? "highlight" : "muted") : laneTone(lane);
   const match = /^(\S+)( +)(∅|[0-9a-f]+) → (∅|[0-9a-f]+)(.*)$/.exec(row.label);
   if (!match) {
     const [, head = row.label, rest = ""] = /^(\S+)(.*)$/.exec(row.label) ?? [];
@@ -428,7 +436,7 @@ function edgeLabel(row: GraphRow, index: number, view: GraphView): TerminalRun[]
   ];
 }
 
-function graphLine(row: GraphRow, index: number, view: GraphView): TerminalRun[] {
+function graphLine(row: GraphRow, index: number, view: GraphView): PrismaOutputRun[] {
   const label =
     row.kind === "node"
       ? nodeLabel(row.label, view.highlight && !row.onPath)
@@ -585,11 +593,11 @@ function backArcLanes(rows: ReadonlyMap<number, GraphRow>): Map<string, number> 
 const LEGEND_TOKEN = /(@\S+|^\s*\([^)]*\)|[0-9a-f]{6} → [0-9a-f]{6}|[○↑↓⟲∅✓⧗])/;
 
 /** A `--legend` line (`renderMigrationGraphLegend`): sample glyphs and tokens as the graph draws them, descriptions muted. */
-function legendLine(line: string): TerminalRun[] {
+function legendLine(line: string): PrismaOutputRun[] {
   return line
     .split(LEGEND_TOKEN)
     .filter((part) => part !== "")
-    .flatMap((part): TerminalRun[] => {
+    .flatMap((part): PrismaOutputRun[] => {
       if (part === "✓") return [run(part, "ok")];
       if (part === "⧗") return [run(part, "warn")];
       if (/^[○↑↓⟲∅]$/.test(part)) return [run(part)];
@@ -601,8 +609,8 @@ function legendLine(line: string): TerminalRun[] {
     });
 }
 
-function merged(line: readonly TerminalRun[]): TerminalLine {
-  const runs: TerminalRun[] = [];
+function merged(line: readonly PrismaOutputRun[]): PrismaOutputLine {
+  const runs: PrismaOutputRun[] = [];
   for (const next of line) {
     const last = runs.at(-1);
     if (last && last.tone === next.tone)
@@ -613,11 +621,11 @@ function merged(line: readonly TerminalRun[]): TerminalLine {
 }
 
 /** Styles every line of a block of `prisma` CLI output. Text the rules do not recognise stays plain. */
-export function colorizeTerminalOutput(text: string): TerminalLine[] {
+export function colorizePrismaOutput(text: string): PrismaOutputLine[] {
   return styleLines(text).map(merged);
 }
 
-function styleLines(text: string): TerminalLine[] {
+function styleLines(text: string): PrismaOutputLine[] {
   const lines = text.split("\n");
   const steps = new Set(lines.flatMap((line) => (line.startsWith("▸ ") ? [line.slice(2)] : [])));
   const plainHashes = lines.some((line) => PLAIN_HASH_SUMMARIES.has(line));
@@ -635,7 +643,7 @@ function styleLines(text: string): TerminalLine[] {
   let tree: RootKind | undefined;
   let table: { starts: number[]; columns: string[] } | undefined;
 
-  return lines.map((line, index): TerminalLine => {
+  return lines.map((line, index): PrismaOutputLine => {
     const next = lines[index + 1];
     const startsTree =
       next !== undefined && TREE.test(next) && !next.startsWith("│") && !next.startsWith(" ");

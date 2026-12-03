@@ -14,9 +14,9 @@ type SnapshotCase = {
 
 const snapshots: SnapshotCase[] = [
   {
-    name: "terminal fence",
-    input: "```terminal no-copy\n✔ Up to date\n```\n\n````md\n```terminal\n````",
-    expected: "```text no-copy\n✔ Up to date\n```\n\n````md\n```terminal\n````",
+    name: "prisma-output fence",
+    input: "```prisma-output no-copy\n✔ Up to date\n```\n\n````md\n```prisma-output\n````",
+    expected: "```text no-copy\n✔ Up to date\n```\n\n````md\n```prisma-output\n````",
   },
   {
     name: "APIPage",

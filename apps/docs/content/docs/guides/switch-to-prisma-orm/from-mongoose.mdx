@@ -126,7 +126,7 @@ npx prisma@latest orm init --target mongodb
 
 Choose `PSL` when asked for the contract authoring style and keep the default schema path. The command installs the packages, writes the Prisma ORM files, and emits a starter contract:
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ npm add @prisma/orm-mongo dotenv mongodb
 ✔ npm add @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
@@ -221,7 +221,7 @@ On PostgreSQL, `contract infer` reads the live schema and writes a starter contr
 npx prisma contract infer --output ./src/prisma/contract.prisma
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✘ [CONTRACT.INFER_UNSUPPORTED] contract infer is not supported for this family
   why: The configured family does not implement the PslContractInferCapable capability, so an inferred PSL contract cannot be produced from the live database schema.
 ```
@@ -290,7 +290,7 @@ Turn the contract into the artifacts the runtime and the CLI read:
 npx prisma contract emit
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Resolving contract source...
 ✔ Emitting contract...
 │  contract:  src/prisma/contract.json
@@ -522,7 +522,7 @@ Prisma ORM tracks a database by a signature and, on MongoDB, by a `$jsonSchema` 
 npx prisma db update --dry-run
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 3 operation(s) across 1 contract space
 
 App space
@@ -541,7 +541,7 @@ db.runCommand({ collMod: "users", validator: {"$jsonSchema":{"additionalProperti
 
 A validator applies only to later writes, so adding one loses no data, and `db update` applies it without asking. Before it adds each validator, it checks every document already in the collection. If one does not fit, the command stops before it changes that collection, and it shows one such document, the reason, and the `mongosh` query that finds all of them. Without step 4.2, the `__v` keys stop it:
 
-```terminal no-copy
+```prisma-output no-copy
 ✘ [MIGRATION.PRECHECK_FAILED] Operation validator.categories.add stopped: 2 documents in collection categories do not fit the new validator
   why: This validator change makes "name" required. One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with a dataTransform in migration.ts, or with an update in mongosh. Under db migrate you can instead apply the validator over them: set checkDocuments to false on this operation in that migration.ts, run the file with node, and run db migrate again. db update writes no migration.ts, so there fix the documents first. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. The failed apply changed nothing.
 → Resolve the cause the failure names, then re-run `prisma db update`
@@ -560,7 +560,7 @@ npx prisma db update
 npx prisma db verify
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ The database's contract signature and schema match the contract
 ```
 

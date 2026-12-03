@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { TERMINAL_TONES } from "./terminal-colors";
+import { CLI_TONES } from "./prisma-output-colors";
 
-const css = readFileSync(join(import.meta.dirname, "../styles/terminal-colors.css"), "utf8");
+const css = readFileSync(join(import.meta.dirname, "../styles/cli-tones.css"), "utf8");
 
 const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selectors, body]) => ({
-  classes: [...selectors.matchAll(/\.terminal-([\w-]+)/g)].map((match) => match[1]),
+  classes: [...selectors.matchAll(/\.cli-tone-([\w-]+)/g)].map((match) => match[1]),
   light: /--shiki-light:\s*(#[0-9a-f]{6})/i.exec(body)?.[1],
   dark: /--shiki-dark:\s*(#[0-9a-f]{6})/i.exec(body)?.[1],
   body,
@@ -24,7 +24,7 @@ function luminance(hex: string): number {
 test("every tone the colouriser emits has a class", () => {
   const styled = new Set(rules.flatMap((rule) => rule.classes));
   assert.deepEqual(
-    TERMINAL_TONES.filter((tone) => !styled.has(tone)),
+    CLI_TONES.filter((tone) => !styled.has(tone)),
     [],
   );
 });

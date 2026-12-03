@@ -100,7 +100,7 @@ npx prisma migration plan --name init
 npx prisma db migrate
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
 
 App space
@@ -134,7 +134,7 @@ npx prisma migration status
 
 If nothing changed, you see the whole history marked applied:
 
-```terminal no-copy
+```prisma-output no-copy
 ○   2bcac79  @contract @db (db)
 │↑  20260910T1543_init         ∅ → 2bcac79  6 ops  ✓ applied
 ○   ∅
@@ -208,7 +208,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_favorite_color
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1546_add_favorite_color
@@ -229,7 +229,7 @@ The `from:` line is the `init` state, taken from the `db` ref. She applies and c
 npx prisma db migrate
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
@@ -260,7 +260,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_tag_model
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1547_add_tag_model
@@ -308,7 +308,7 @@ Read the list carefully. `contract.prisma`, the file you author, merged cleanly:
 npx prisma contract emit
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Emitted contract.json and contract.d.ts
 
 storageHash:    937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
@@ -330,7 +330,7 @@ Draw the graph:
 npx prisma migration graph
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ○     937ac0c  @contract
 
 ○     a49a5da  (db)
@@ -351,7 +351,7 @@ Read it bottom-up. From `init` (`2bcac79`) two branches leave: Ania's ends at `a
 npx prisma migration status
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ○     937ac0c  @contract
 
 ○     a49a5da  (db)
@@ -376,7 +376,7 @@ Plan one merge migration from each tip. Each one carries the change its branch i
 npx prisma migration plan --from 20260910T1546_add_favorite_color --name merge_add_tag_model
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1550_merge_add_tag_model
@@ -390,7 +390,7 @@ to:         937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 npx prisma migration plan --from 20260910T1547_add_tag_model --name merge_add_favorite_color
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1550_merge_add_favorite_color
@@ -406,7 +406,7 @@ to:         937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 npx prisma migration graph
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ○     937ac0c  @contract
 │─╮
 │↑│   20260910T1550_merge_add_tag_model       a49a5da → 937ac0c  1 ops
@@ -429,7 +429,7 @@ Your own database is still on `init`, so two migrations are pending for it. Appl
 npx prisma db migrate
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Applied 2 migration(s) (2 operation(s)) across 1 contract space(s)
 
 App space
@@ -455,7 +455,7 @@ Ania pulls `main`. Her database matches `a49a5da`, so only the migration that ad
 npx prisma migration status
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ○     937ac0c  @contract (db)
 │─╮
 │↑│   20260910T1550_merge_add_tag_model       a49a5da → 937ac0c  1 ops  ⧗ pending
@@ -476,7 +476,7 @@ npx prisma migration status
 npx prisma db migrate
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
@@ -526,7 +526,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_best_pacman_score
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1554_add_best_pacman_score
@@ -550,7 +550,7 @@ npx prisma db migrate
 npx prisma migration check
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
@@ -560,7 +560,7 @@ App space
 ✔ Advanced ref "db" → b95dee676f0335dcb0c010bc68e525eafa0b9018ded06ebaf1a1e47a7775267e
 ```
 
-```terminal no-copy
+```prisma-output no-copy
 ✔ All checks passed
 ```
 
@@ -594,7 +594,7 @@ const tag = await db.orm.public.Tag.create({ tagName: "arcade", tagCategory: "ga
 
 `migration plan` fails with `MIGRATION.PLAN_ORIGIN_UNKNOWN` when the project has migrations but no `db` ref and you passed no `--from`. This happens in a fresh clone that has never run `db migrate` against its own database, or after a merge dropped `refs/db.json`. The error says why, and then lists three exits:
 
-```terminal no-copy
+```prisma-output no-copy
 ✘ [MIGRATION.PLAN_ORIGIN_UNKNOWN] Cannot determine the plan origin: migrations exist but no origin is named
   why: Migrations exist on disk, but there is no `db` ref and no --from was given, so the plan origin would silently fall back to an empty database and the resulting migration would recreate everything the existing migrations already create.
 ```

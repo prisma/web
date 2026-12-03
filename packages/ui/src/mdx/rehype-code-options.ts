@@ -1,7 +1,10 @@
 import { rehypeCodeDefaultOptions, type RehypeCodeOptions } from "fumadocs-core/mdx-plugins";
 import { transformerBoxDrawing } from "@prisma-docs/ui/mdx/box-drawing";
 import { transformerShikiTokenClasses } from "@prisma-docs/ui/mdx/shiki-token-classes";
-import { terminalLanguage, transformerTerminalColors } from "@prisma-docs/ui/mdx/terminal-output";
+import {
+  prismaOutputLanguage,
+  transformerPrismaOutputColors,
+} from "@prisma-docs/ui/mdx/prisma-output";
 
 /*
  * The current Prisma mark (apps/docs/public/logo/mark.svg), for code blocks
@@ -21,8 +24,8 @@ export const prismaMark =
 /**
  * `rehypeCodeOptions` for every app whose global CSS imports
  * `@prisma-docs/ui/styles` — docs, blog, eclipse and handbook. It is the fumadocs
- * defaults plus `transformerShikiTokenClasses`, `transformerTerminalColors` and
- * `transformerBoxDrawing` (see those modules for why), and the `terminal` fence
+ * defaults plus `transformerShikiTokenClasses`, `transformerPrismaOutputColors` and
+ * `transformerBoxDrawing` (see those modules for why), and the `prisma-output` fence
  * language for `prisma` CLI output, highlighted as plain text.
  *
  * The defaults are respread by hand because `rehypeCode` merges the caller's
@@ -37,11 +40,11 @@ export const prismaMark =
 export const rehypeCodeOptions: RehypeCodeOptions = {
   ...rehypeCodeDefaultOptions,
   icon: { extend: { prisma: prismaMark } },
-  langs: [terminalLanguage],
+  langs: [prismaOutputLanguage],
   transformers: [
     ...(rehypeCodeDefaultOptions.transformers ?? []),
     transformerShikiTokenClasses(),
-    transformerTerminalColors(),
+    transformerPrismaOutputColors(),
     transformerBoxDrawing(),
   ],
 };

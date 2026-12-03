@@ -18,7 +18,7 @@ Prisma ORM decides what to run by comparing two records: the contract you want, 
 
 When a run succeeds, it shows you what it did: each migration's operations, and then the contract signature it wrote, on the `signed with contract` line:
 
-```terminal
+```prisma-output
 ✔ Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)
 
 App space
@@ -49,7 +49,7 @@ The examples in the rest of this section use a project with two migrations, `ini
 
 `npx prisma migration status --db "$PRODUCTION_DATABASE_URL"` never changes the database, so you can run it against production whenever you want to know which contract state that database matches. It draws your migration history, marks each migration as applied or pending, and shows which contract state the database matches:
 
-```terminal
+```prisma-output
 ○   9e8b4fc  @contract
 │↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops  ⧗ pending
 ○   a79ba15  @db (db)
@@ -67,7 +67,7 @@ When migrations are pending, `migration status` also prints a `db migrate --to <
 
 `db migrate --show` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
 
-```terminal
+```prisma-output
 ○   9e8b4fc  @contract
 │↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  ↑ will run
 ○   a79ba15  @db (db)
@@ -117,7 +117,7 @@ When the state you want is an earlier one than the database already matches, pla
 
 When an operation fails, `db migrate` stops and prints what failed and why:
 
-```terminal
+```prisma-output
 ✘ [MIGRATION.EXECUTION_FAILED] Operation extension.vector failed during execution: create extension "vector"
   why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".
 → Resolve the cause the failure names, then re-run `prisma db migrate`
@@ -177,7 +177,7 @@ If two deployments can run at once, what happens next depends on your database. 
 
 If your project uses a [Prisma ORM extension package](/orm/extensions/using-extensions), such as pgvector support, the output shows more than one **contract space**, which is a separate migration history: your app has one, and so does each extension package that ships migrations. `migration plan` writes an extension's migrations to `migrations/<space>/`, such as `migrations/pgvector/`, and you have to commit that directory, because `db migrate` fails without it. A single run applies every space and reports each one separately, while `--to` applies only to your app. What an extension space ends up matching is decided by what you committed rather than by what is in `node_modules`, because `db migrate` applies the migrations in that committed directory until the database matches the newest state there, not the package version you have installed:
 
-```terminal
+```prisma-output
 ✔ Applied 2 migration(s) (4 operation(s)) across 2 contract space(s)
 
 Extension space: pgvector
