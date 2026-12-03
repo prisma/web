@@ -17,7 +17,7 @@ Every command, file, and response below was run end to end against a live Prisma
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 24.11 or newer
-- [Bun](https://bun.sh) 1.3.14 or newer, for step 6. `prisma dev` runs the built server with Bun, as Prisma Compute does, and with Bun 1.3.13 every page of this app returns an error.
+- [Bun](https://bun.sh) 1.4.5 or newer, for step 6. `prisma dev` runs the built server with Bun, as Prisma Compute does. This guide was tested with Bun 1.4.5; with Bun 1.3.13 every page of this app returns an error.
 - A [Prisma Data Platform account](https://pris.ly/pdp), free to create. You only need it for the deploy step.
 
 ## 1. Scaffold the Vike app
@@ -142,7 +142,7 @@ npx create-db@latest --env .env
 Wrote DATABASE_URL and CLAIM_URL to .env
 ```
 
-The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use a PostgreSQL database you already have, set `DATABASE_URL` in `.env` to its connection string instead.
+The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use an empty PostgreSQL database you already have, set `DATABASE_URL` in `.env` to its connection string instead. The next step creates its tables from a migration, so the database must have none yet.
 
 Plan the first migration, which creates the table the contract declares, then apply it to the database:
 
@@ -540,7 +540,7 @@ Vike exposes only variables prefixed with `PUBLIC_ENV__` to client code, so anyt
 - **`TS5097: An import path can only end with a '.ts' extension`.** `allowImportingTsExtensions` is missing from `tsconfig.json` (step 5).
 - **`migration plan` prints `No changes detected` after you edit the contract.** The emitted contract is stale. Run `npx prisma contract emit` first, then plan again.
 - **The deploy stops with `MIGRATION.UNKNOWN_REF`.** `migrations/app/refs/production.json` is missing. Create it with `npx prisma migration ref set production <migration directory>` (step 5).
-- **Every page shows `An error occurred.` under `prisma dev`, while `npm run dev` works.** Your Bun is older than 1.3.14. Upgrade it (`bun upgrade`, or `brew upgrade bun` if you installed Bun with Homebrew), then run `npx prisma dev` again.
+- **Every page shows `An error occurred.` under `prisma dev`, while `npm run dev` works.** Your Bun is older than this guide needs. Upgrade it to 1.4.5 or newer (`bun upgrade`, or `brew upgrade bun` if you installed Bun with Homebrew), then run `npx prisma dev` again.
 - **`SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'`.** `db migrate` and the dev server print this warning. It comes from the `pg` driver and is harmless. To silence it, change `sslmode=require` to `sslmode=verify-full` in the `DATABASE_URL` in `.env`.
 - **Don't call `db.close()` in a `+data` hook or a route handler.** The client is created once and its connection pool is shared across requests.
 
@@ -557,7 +557,7 @@ Create a Vike app that stores its to-do list in Prisma Postgres through Prisma O
 2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. In `prisma.config.ts`, change `postgres18` to `postgres17` in the import and in `requiredCapabilities`, because Prisma Postgres runs PostgreSQL 17 and the list names the oldest version the contract must run on. Replace the models in `src/prisma/contract.prisma` with the `Todo` model from the guide and run `npx prisma contract emit`.
 3. Create a database with `npx create-db@latest --env .env`, show me the claim URL it writes to `.env`, and run `npx prisma migration plan --name init` followed by `npx prisma db migrate`. Every database the app uses gets its tables from these committed migrations, so apply them with `db migrate`.
 4. Change `pages/todo/+data.ts` to read to-dos with `db.orm.public.Todo` and `server/create-todo-handler.ts` to insert one with `db.orm.public.Todo.create`. Start `npm run dev` in the background, verify `POST /api/todo/create` saves an item and `/todo` lists it, then stop the dev server.
-5. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts` (with its `targetRef`), and update `prisma.config.ts`, `src/prisma/db.ts`, `+server.ts`, `tsconfig.json`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration ref set production <the init migration directory>`. Then run `npm run build` and `npx prisma dev --detach`, open the URL it prints, check the to-do page works, and run `npx prisma dev stop`. `prisma dev` needs Bun 1.3.14 or newer; if every page returns an error, ask me to upgrade Bun.
+5. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts` (with its `targetRef`), and update `prisma.config.ts`, `src/prisma/db.ts`, `+server.ts`, `tsconfig.json`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration ref set production <the init migration directory>`. Then run `npm run build` and `npx prisma dev --detach`, open the URL it prints, check the to-do page works, and run `npx prisma dev stop`. `prisma dev` needs Bun 1.4.5 or newer; if every page returns an error, ask me to upgrade Bun.
 6. Deploy: check `npx prisma auth whoami`. If I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy`, and verify the live URL by creating a to-do and reading `/todo` back. Do not pass the local `DATABASE_URL` to the deploy. If the deploy fails with `HostedStateBootstrapError`, deploy again with `--name <a unique name>`.
 ```
 
