@@ -6,6 +6,8 @@ metaTitle: Databases | Prisma Composer
 metaDescription: Add Prisma Postgres to a Composer service with rawPostgres() for a plain connection, or postgres() for a Prisma ORM-typed client with deploy-time migrations.
 ---
 
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.41.2 pins, and they change when the Composer pages are ported to a new Composer release. */}
+
 A service gets a [Prisma Postgres](/postgres) database in one of two ways, depending on how much you want the framework to do. Both are dependencies: the service declares the need, the module provisions the resource, and your code receives the result from `service.load()`.
 
 :::note[Two kinds of contract]
@@ -54,9 +56,9 @@ export default appRoot('my-app', ({ provision }) => {
 
 If you want typed queries and managed migrations, make the database a [Prisma ORM](/prisma-orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
 
-The app lists the Prisma ORM packages in its own `package.json`, all at the exact version Composer names: `@prisma/orm-postgres`, which the app imports, and the four packages it is built from, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, plus `pg`, `@types/pg` and `temporal-polyfill`. The Prisma ORM packages name each other as peer dependencies, so the app's list is where the one installed copy of each comes from. [`orm init`](/cli/orm-init) writes these lines. In `prisma.config.ts`, the contract entry lists the database capabilities it requires. Prisma Postgres runs PostgreSQL 17:
+The app lists the Prisma ORM packages in its own `package.json`, all at the exact version Composer names: `@prisma/orm-postgres`, the database package the app imports, and the four [platform packages](/versioning-and-support#prisma-orm) it is built on, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, plus `pg`, `@types/pg` and `temporal-polyfill`. The Prisma ORM packages name each other as peer dependencies, so the app's list is where the one installed copy of each comes from. [`orm init`](/cli/orm-init) writes these lines. In `prisma.config.ts`, the contract entry lists the database capabilities it requires. Prisma Postgres runs PostgreSQL 17:
 
-```ts title="prisma.config.ts"
+```ts
 import { defineConfig as orm, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 
 orm({
@@ -101,7 +103,7 @@ const db = provision(
 );
 ```
 
-`targetRef` is required. It takes the name of a ref in `migrations/app/refs/`, or `@contract`, the Prisma ORM name for the contract this commit emits. The example above takes `environment` from the module body and `resolve` from `@prisma/composer`. It migrates each deployed environment to the ref named after it, and `prisma dev`, whose environment is `dev`, to the contract you just emitted. `@empty`, `@db`, a contract hash, and a migration directory name are refused: when the node is declared, or, for a value computed at deploy, when the deploy runs. Your `prisma.config.ts` names no database, because the deploy passes Prisma ORM the database it provisioned.
+`targetRef` is required. It names what every deploy migrates the database to: a ref in `migrations/app/refs/`, or `@contract`, the Prisma ORM name for the contract this commit emits. The [API reference](/composer/api-reference#postgres) lists what it accepts and refuses. The example above takes `environment` from the module body and `resolve` from `@prisma/composer`. It migrates each deployed environment to the ref named after it, and `prisma dev`, whose environment is `dev`, to the contract you just emitted. Your `prisma.config.ts` names no database, because the deploy passes Prisma ORM the database it provisioned.
 
 A Module that provisions its own Prisma ORM database targets `'@contract'`. Its migrations ship inside its package, so the app that uses it cannot commit ref files for it. A Module that copies the app's `resolve([environment.name], …)` pattern makes the app's first deploy to `production` fail with `MIGRATION.UNKNOWN_REF`, because the Module's package has no `production` ref.
 
@@ -117,7 +119,7 @@ You need the [prerequisites of Getting started](/composer/getting-started#prereq
 
 ### 1. Set up the project
 
-Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.41.2 needs `@prisma/orm-postgres` and the four packages it is built from at exactly `8.0.0-rc.28`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.41.2 needs `@prisma/orm-postgres` and its four platform packages at exactly `8.0.0-rc.28`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
 
 ```npm
 npm install --save-exact @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28

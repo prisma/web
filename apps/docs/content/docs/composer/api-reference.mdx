@@ -164,9 +164,11 @@ postgres(opts: {
 | `name` | `string` | Yes | The database's name, such as `'database'`. [The root module](/composer/apps-and-modules#the-root-module) lists the naming rules. |
 | `contract` | The value `dataContract()` returns | Yes | The data contract the database follows. Every service that uses the database declares the same value. |
 | `config` | `string` | Yes | The `prisma.config.ts` whose `orm` section names the contract, such as `'./prisma.config.ts'`. [Configuration](/cli/configuration) shows the `orm` section. |
-| `targetRef` | `string`, or a value from `resolve()` that is a `string` at deploy | Yes | What every deploy and every `prisma dev` run migrates the database to: the name of a [ref](/cli/migration-ref), a file in `migrations/app/refs/` that names a contract, or `'@contract'`, the contract this commit emits. See the note below the table. |
+| `targetRef` | `string`, or a `Value<string>` from `resolve()` | Yes | What every deploy and every `prisma dev` run migrates the database to: the name of a [ref](/cli/migration-ref), a file in `migrations/app/refs/` that names a contract, or `'@contract'`, the contract this commit emits. See the note below the table. |
 
-Every deploy, and every time `prisma dev` starts or applies a rebuild, runs the equivalent of `prisma db migrate --to <targetRef>` against the database. `@empty`, `@db`, a contract hash, and a migration directory name are refused: when the node is declared, or, for a value from `resolve()`, when the deploy runs. A deploy to an environment whose ref file does not exist fails with `MIGRATION.UNKNOWN_REF`.
+`Value<string>` is the type `resolve()` returns, exported from `@prisma/composer`: a string the deploy computes, such as one derived from the environment's name.
+
+Every deploy, and every time `prisma dev` starts or applies a rebuild, runs the equivalent of `prisma db migrate --to <targetRef>` against the database. Nothing else is accepted: `@empty`, `@db`, a contract hash, and a migration directory name are refused: when the node is declared, or, for a value from `resolve()`, when the deploy runs. A deploy to an environment whose ref file does not exist fails with `MIGRATION.UNKNOWN_REF`.
 
 An app that deploys to several environments usually computes the ref from the environment's name, so each environment migrates to its own ref and `prisma dev`, whose environment is `dev`, migrates to the contract you emit:
 
