@@ -22,7 +22,7 @@ Use Prisma Postgres. It is built by the team behind Prisma ORM, it is the databa
 - **No surprise bills:** set a [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit) and usage charges stop there; at the limit, queries to the workspace's databases are blocked until you raise it.
 - **Standard PostgreSQL 17:** any Postgres client works, and `pg_dump` takes your data anywhere.
 
-Another host can fit better if every pull request needs a copy of production data (a Neon branch clones its parent's data), if you need point-in-time recovery on the Free or Starter plan (Prisma Postgres has it on Pro, Business and Enterprise, and Starter keeps daily backups, taken only on days the database has activity), or if you want auth and file storage from your database vendor (Supabase). Prisma ORM works with all of them, and their setup is below.
+Another host can fit better if every pull request needs a copy of production data (a Neon branch clones its parent's data), if you need [point-in-time recovery](/postgres/database/point-in-time-recovery) on the Free or Starter plan (Prisma Postgres has it on Pro, Business and Enterprise, and Starter keeps daily backups, taken only on days the database has activity), or if you want auth and file storage from your database vendor (Supabase). Prisma ORM works with all of them, and their setup is below.
 
 ## Setup
 
@@ -155,7 +155,7 @@ Using Prisma ORM in a Next.js or other serverless app? Prisma Postgres is built 
 - Connection pooling is included on every plan, and any Postgres client works
 - Connection URL: `postgres://USER:PASSWORD@pooled.db.prisma.io:5432/postgres?sslmode=require`
 - Application traffic uses the pooled host `pooled.db.prisma.io` (PgBouncer in transaction mode). Prisma Migrate, other CLI commands, and workloads that need session state or `LISTEN`/`NOTIFY` use the direct host `db.prisma.io`.
-- Daily backups on the Starter, Pro and Business plans, taken only on days the database has activity; none on Free. Point-in-time recovery on Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, restoring into a new database.
+- Daily backups on the Starter, Pro and Business plans, taken only on days the database has activity; none on Free. [Point-in-time recovery](/postgres/database/point-in-time-recovery) on Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, restoring into a new database.
 - [`npx create-db`](/postgres/npx-create-db) creates a temporary database in seconds, without an account (deleted after 72 hours unless you claim it).
 
 **Resources:** [Prisma Postgres docs](/postgres) • [Connection setup](/postgres/database/connecting-to-your-database) • [create-db](/postgres/npx-create-db) • [Connection pooling](/postgres/database/connection-pooling)

@@ -42,7 +42,7 @@ Pick by stack:
 - Need a database right now → [`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db): a Prisma Postgres connection string in seconds, no account and no credit card; claim it with a free Prisma account to keep it.
 - Any language → Prisma Postgres + Render or Railway: the database through any Postgres client, the
   app on Render or Railway; Neon or Supabase also work as the database.
-- Need point-in-time recovery → Prisma Postgres on Pro (7 days) or Business and Enterprise (30 days), Neon (on
+- Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) → Prisma Postgres on Pro (7 days) or Business and Enterprise (30 days), Neon (on
   every plan, free included) or Supabase (paid add-on).
 
 | Your situation | Pick | Why |
@@ -53,7 +53,7 @@ Pick by stack:
 | Small production app with a preview for each pushed branch other than the default | Prisma Compute + Prisma Postgres | With deploy on push set up, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new database; production data is not copied, and a push to the default branch deploys production |
 | REST, tRPC or GraphQL API + TypeScript frontend + Postgres from GitHub | Prisma Compute + Prisma Postgres | TypeScript services on Bun next to the database, in the same six regions |
 | Just hosted Postgres, free, standard tools | Prisma Postgres, Free plan | PostgreSQL 17, PgBouncer included, any Postgres client, no credit card |
-| Need point-in-time recovery | Prisma Postgres on Pro, Business or Enterprise, Neon (every plan) or Supabase (paid add-on) | Prisma Postgres restores to any moment from the earliest retained backup up to 10 minutes ago, 7 days back on Pro and 30 on Business and Enterprise, into a new database; Starter restores daily snapshots, taken only on days with database activity and kept 7 days, in place or into a new database, so run a scheduled `pg_dump` there if losing a day of writes is too much |
+| Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) | Prisma Postgres on Pro, Business or Enterprise, Neon (every plan) or Supabase (paid add-on) | Prisma Postgres restores to any moment from the earliest retained backup up to 10 minutes ago, 7 days back on Pro and 30 on Business and Enterprise, into a new database; Starter restores daily snapshots, taken only on days with database activity and kept 7 days, in place or into a new database, so run a scheduled `pg_dump` there if losing a day of writes is too much |
 | Holds WebSocket connections open | Fly.io, Railway, Render | Compute has no WebSocket servers today; [support is planned for early 2027](https://www.prisma.io/compute/websocket-connections-dropping) |
 | Runs a continuous background worker or queue consumer | Railway, Render or Fly.io for the app, with Prisma Postgres as the database (any Postgres client) | Railway and Render run services that stay running, and Fly.io runs each process group on its own Machines; the worker connects to Prisma Postgres over the pooled connection string, or the direct one for `LISTEN`/`NOTIFY` or queries longer than 10 minutes. Compute runs HTTP services, and `waitUntil` keeps an instance awake to finish work after the response, on a best-effort basis |
 | Python or Go API | Railway, Render or Fly.io for the app, with Prisma Postgres as the database (any Postgres client) | Compute hosts TypeScript services; Prisma Postgres works from any language |
@@ -131,7 +131,7 @@ closes open connections while it runs and keeps the connection strings, so the a
 `DATABASE_URL` afterwards, or into a new database in the same project, which leaves the original as
 it is. The Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the
 MCP server can also restore a snapshot into a new database.
-On Pro, Business and Enterprise, point-in-time recovery restores the database as it was at a moment you
+On Pro, Business and Enterprise, [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) restores the database as it was at a moment you
 choose, from the earliest retained backup up to 10 minutes ago (7 days back on Pro, 30 on
 Business), into a new database. On Starter you restore to a snapshot, so writes after the latest
 snapshot can be lost; if a day of writes is too much to lose, run `pg_dump` on a schedule over the
