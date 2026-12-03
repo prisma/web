@@ -3,7 +3,7 @@ import { UnifiedSearchProvider } from "@prisma-docs/ui/components/unified-search
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type React from "react";
-import { Inter, Sora } from "next/font/google";
+import { Geist_Mono, Inter, Sora } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -37,6 +37,16 @@ const sora = Sora({
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+});
+
+// A true monospace for terminal transcripts (the homepage comparison), where
+// columns have to line up; --font-mono stays Inter for inline code chips.
+// Not preloaded: only pages that render it fetch it.
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-terminal",
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -85,7 +95,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${sora.variable} ${inter.variable}`}
+      className={`${sora.variable} ${inter.variable} ${geistMono.variable}`}
     >
       <head>
         <Script
