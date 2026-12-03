@@ -39,6 +39,14 @@ What follows when a tool does the wrong thing while you write or test a page:
 
 This does not cover three things, which the docs do explain: a limit of software Prisma does not own (PostgreSQL, a MySQL server setting, Node.js, Vercel), behaviour that is designed and intended, and a feature that does not exist yet ("X is not supported yet"). If you cannot tell a defect from intended behaviour, read the tool's source and design docs, then ask.
 
+## Code blocks of command output
+
+A `prisma-output` block shows output the `prisma` CLI printed, and the site colours it the way the CLI colours it in a terminal. The colours come from rules copied from the CLI's source (`packages/ui/src/mdx/prisma-output-colors.ts`), so they only fit text the `prisma` CLI wrote, copied unchanged.
+
+Use `prisma-output` for the output of a `prisma` command: command results (`✔ …`, `✘ [CODE] …`, `→ …`), `│  key:  value` headers, migration graphs and `orm init` summaries. Put the command itself in a `bash` block, not in the output block. Use `text` for everything else: other tools' output (npm, Next.js, Docker, create-* scaffolders), `prisma` output that another tool prefixed or reflowed (turbo, `bun run --filter`, docker compose), and output an older release printed in a shape the CLI no longer prints. The CLI's rules would colour those wrongly.
+
+`src/lib/prisma-output-colors.test.ts` snapshots the colours of every `prisma-output` block. When you add or change one, check the new colours in the snapshot diff, then accept them with `UPDATE_PRISMA_OUTPUT_SNAPSHOT=1`.
+
 ## Generated content
 
 1. `content/docs/rest-api/endpoints/` and `public/prisma-rest-api.postman_collection.json` are generated. Never hand-edit; run `pnpm generate:rest-api-docs`.
