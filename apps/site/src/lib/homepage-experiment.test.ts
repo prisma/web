@@ -6,11 +6,13 @@ import test from "node:test";
 import {
   assignVariant,
   isBot,
+  isExperimentEnabled,
   parseVariant,
   shouldReportExposure,
   TEST_PATH,
   TEST_PATH_PREFIX,
 } from "./homepage-experiment";
+import { homepageVariantProperties, rememberHomepageVariant } from "./homepage-experiment-client";
 import { collectPageRoutes } from "./sitemap-routes";
 
 const CHROME =
@@ -144,5 +146,44 @@ test("a homepage load reports its exposure unless it is a ?ab= QA visit", () => 
   }
   for (const search of ["?ab=b", "?ab=a", "?ab=test", "?ab=", "?ab", "?utm_source=x&ab=control"]) {
     assert.equal(shouldReportExposure(search), false, search);
+  }
+});
+
+test("?ab= accepts only its own four values, never an inherited key", () => {
+  for (const qa of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]) {
+    assert.equal(parseVariant(qa), null, qa);
+    const assignment = assignVariant({ cookie: "control", qa, userAgent: CHROME, random: 0.9 });
+    assert.deepEqual(assignment, { variant: "control", setCookie: false, forced: false }, qa);
+  }
+});
+
+test("the experiment is off in a Composer build and on everywhere else", () => {
+  const before = process.env.COMPOSER_BUILD;
+  try {
+    delete process.env.COMPOSER_BUILD;
+    assert.equal(isExperimentEnabled(), true);
+    process.env.COMPOSER_BUILD = "0";
+    assert.equal(isExperimentEnabled(), true);
+    process.env.COMPOSER_BUILD = "1";
+    assert.equal(isExperimentEnabled(), false);
+  } finally {
+    if (before === undefined) delete process.env.COMPOSER_BUILD;
+    else process.env.COMPOSER_BUILD = before;
+  }
+});
+
+test("the remembered variant is what the consent handler re-registers", () => {
+  const global = globalThis as { window?: unknown };
+  const before = global.window;
+  try {
+    delete global.window;
+    assert.deepEqual(homepageVariantProperties(), {}, "nothing on the server");
+    global.window = {};
+    assert.deepEqual(homepageVariantProperties(), {}, "nothing before the homepage reports");
+    rememberHomepageVariant("test");
+    assert.deepEqual(homepageVariantProperties(), { "$feature/homepage-hero-infra": "test" });
+  } finally {
+    if (before === undefined) delete global.window;
+    else global.window = before;
   }
 });

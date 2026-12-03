@@ -19,6 +19,17 @@
 
 export const FLAG_KEY = "homepage-hero-infra";
 
+/**
+ * Off in a Composer build (`COMPOSER_BUILD=1`, inlined by
+ * composer/next-config.mjs): the Composer gateway caches HTML by URL alone and
+ * never caches a response that sets a cookie (composer/gateway/cache.ts). The
+ * proxy skips assignment and the homepage skips its exposure report on this
+ * one condition, so an unassigned visit is never counted as `control`.
+ */
+export function isExperimentEnabled() {
+  return process.env.COMPOSER_BUILD !== "1";
+}
+
 export const VARIANTS = ["control", "test"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
@@ -72,7 +83,9 @@ export function shouldReportExposure(search: string) {
 
 export function parseVariant(value: string | null | undefined): Variant | null {
   if (!value) return null;
-  return QA_VALUES[value.toLowerCase()] ?? null;
+  const key = value.toLowerCase();
+  // Own keys only: `?ab=__proto__` or `?ab=constructor` must not resolve.
+  return Object.hasOwn(QA_VALUES, key) ? QA_VALUES[key] : null;
 }
 
 export type Assignment = {

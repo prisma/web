@@ -10,7 +10,7 @@ import { LogoCloud } from "@/components/sections/logo-cloud";
 import { PricingScale } from "@/components/sections/pricing-scale";
 import { StackBento } from "@/components/sections/stack-bento";
 import { TestimonialsReveal } from "@/components/sections/testimonials-reveal";
-import type { Variant } from "@/lib/homepage-experiment";
+import { isExperimentEnabled, type Variant } from "@/lib/homepage-experiment";
 import { ExperimentExposure } from "./experiment-exposure";
 
 /**
@@ -37,7 +37,8 @@ export function HomePage({ variant }: { variant: Variant }) {
       <TestimonialsReveal />
       <Faq />
       <CtaBurst ctaLocation="closing" />
-      <ExperimentExposure variant={variant} />
+      {/* Same condition as the proxy's assignment: no assignment, no exposure. */}
+      {isExperimentEnabled() && <ExperimentExposure variant={variant} />}
     </>
   );
 }
