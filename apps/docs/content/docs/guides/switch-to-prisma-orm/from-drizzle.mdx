@@ -409,8 +409,8 @@ npx prisma contract emit
 ```text no-copy
 ✔ Emitted contract.json and contract.d.ts
 
-storageHash:  619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 Then sign the database, which records that the live schema matches the emitted contract. Signing is the Prisma ORM 8 replacement for the baseline migration you would have created with Prisma ORM 7:
@@ -426,10 +426,10 @@ npx prisma db sign
 │  contract:  src/prisma/contract.json
 │  database:  postgres://****:****@localhost:5432/drizzle_app
 
-✔ app: signed 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833 (no contract signature before)
+✔ app: signed 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71 (no contract signature before)
 
 ✔ Database signed
-✔ Advanced ref "db" → 619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
+✔ Advanced ref "db" → 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
 ```
 
 `db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 4 and signs nothing. It also points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at the contract and writes it, with a copy of the contract, to a new `migrations/` folder. Commit that folder, because the first `migration plan` starts from the `db` ref. Confirm the result with `db verify`:
@@ -441,8 +441,8 @@ npx prisma db verify
 ```text no-copy
 ✔ The database's contract signature and schema match the contract
 
-storageHash:  619ae8026e681e04e2bb5e82502a4b600efa744561ed3c0cb8380690ae5d4833
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 From here on, schema changes go through the contract: edit `contract.prisma`, run `contract emit`, then [`db update`](/cli/db-update) for a direct development update or [`migration plan`](/cli/migration-plan) and [`db migrate`](/cli/db-migrate) for a checked-in migration. You can delete `drizzle.config.ts` and stop running `drizzle-kit` once you no longer want it to own the schema.

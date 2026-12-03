@@ -227,10 +227,10 @@ npx prisma db sign
 │  contract:  src/prisma/contract.json
 │  database:  postgresql://****:****@127.0.0.1:55432/legacy
 
-✔ app: signed c34081f3126231f4970f71db3638a3d0e3af1947bab1e405e76eb2f8caf08bdb (no contract signature before)
+✔ app: signed 493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582 (no contract signature before)
 
 ✔ Database signed
-✔ Advanced ref "db" → c34081f3126231f4970f71db3638a3d0e3af1947bab1e405e76eb2f8caf08bdb
+✔ Advanced ref "db" → 493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582
 ```
 
 A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 4. For example, with a `phone` field in the `User` model and no `phone` column in the table:
@@ -376,8 +376,8 @@ migrations/app/20261120T1020_baseline
 migrations/app/20261120T1021_add_user_phone
 └─ Add column "phone" to "user"
 
-from:       c34081f3126231f4970f71db3638a3d0e3af1947bab1e405e76eb2f8caf08bdb
-to:         7d5976dd0655cf4b1603d0126720d50248ab95881db001c8e924291efc61f336
+from:       493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582
+to:         8a7f18da491522a56ea7030923aebebe8ad398b927876ed57bff79acf980514f
 baseline:   migrations/app/20261120T1020_baseline
 app space:  migrations/app/20261120T1021_add_user_phone
 ```
@@ -401,9 +401,9 @@ npx prisma db migrate
 
 App space
 ├─ Add column "phone" to "user"
-└─ signed with contract 7d5976dd0655cf4b1603d0126720d50248ab95881db001c8e924291efc61f336
+└─ signed with contract 8a7f18da491522a56ea7030923aebebe8ad398b927876ed57bff79acf980514f
 
-✔ Advanced ref "db" → 7d5976dd0655cf4b1603d0126720d50248ab95881db001c8e924291efc61f336
+✔ Advanced ref "db" → 8a7f18da491522a56ea7030923aebebe8ad398b927876ed57bff79acf980514f
 ```
 
 `db migrate` runs only the migrations that the database does not have yet. Here it adds the `phone` column, and the rows in your tables stay as they are. `signed with contract` in the output is the contract signature from `db sign`, which now holds the new hash. `db migrate` also points the `db` ref at the new hash, so that the next `migration plan` contains only your next change.

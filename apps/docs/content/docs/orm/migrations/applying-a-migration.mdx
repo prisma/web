@@ -25,7 +25,7 @@ App space
 ├─ Add column "displayName" to "user"
 ├─ Data transform: backfill-user-displayName
 ├─ Set NOT NULL on "user"."displayName"
-└─ signed with contract 866ab885a8a4bd8d9f5adc47784c068be7895a7182c55cc29f9f9967d3019484
+└─ signed with contract dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d
 ```
 
 Each `├─` line under `App space` is an operation, one step of an app migration. A data transform changes existing rows, here filling in `displayName`, and you write its queries in `migration.ts`, as [Editing a migration](/orm/migrations/editing-a-migration) shows. When a migration has a [destructive](/orm/migrations/how-migrations-work#every-operation-checks-itself) operation, one that can lose data, such as dropping a column or changing its type, the output marks that line with `⚠` and ends with `⚠ This migration contains destructive operations that may cause data loss.` This run has none: setting `NOT NULL` loses no data. `db migrate` applies destructive operations without stopping to ask you, so the time to catch one is while you are reviewing the migration: run `npx prisma migration show <dir>` with the migration's directory name in `migrations/app/`.
@@ -50,10 +50,10 @@ The examples in the rest of this section use a project with two migrations, `ini
 `npx prisma migration status --db "$PRODUCTION_DATABASE_URL"` never changes the database, so you can run it against production whenever you want to know which contract state that database matches. It draws your migration history, marks each migration as applied or pending, and shows which contract state the database matches:
 
 ```text
-○   967cb9f  @contract
-│↑  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  1 ops  ⧗ pending
-○   2d2cec8  @db (db)
-│↑  20260707T1005_init                  ∅ → 2d2cec8  2 ops  ✓ applied
+○   9e8b4fc  @contract
+│↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops  ⧗ pending
+○   a79ba15  @db (db)
+│↑  20260707T1005_init                  ∅ → a79ba15  2 ops  ✓ applied
 ○   ∅
 ```
 
@@ -68,15 +68,15 @@ When migrations are pending, `migration status` also prints a `db migrate --to <
 `db migrate --show` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
 
 ```text
-○   967cb9f  @contract
-│↑  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  ↑ will run
-○   2d2cec8  @db (db)
-│↑  20260707T1005_init                  ∅ → 2d2cec8
+○   9e8b4fc  @contract
+│↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  ↑ will run
+○   a79ba15  @db (db)
+│↑  20260707T1005_init                  ∅ → a79ba15
 ○   ∅
 
 ℹ The following 1 migration will run:
 
-  20260707T1006_add_user_phone  2d2cec8 → 967cb9f
+  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc
 ```
 
 `--show` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
@@ -85,8 +85,8 @@ After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows
 
 ```text
 Applied at                  Migration                     Change             Ops
-2026-07-07 10:05:32 +00:00  20260707T1005_init            ∅ → 2d2cec8        2 ops
-2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  1 ops
+2026-07-07 10:05:32 +00:00  20260707T1005_init            ∅ → a79ba15        2 ops
+2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops
 ```
 
 In a pipeline, nobody reads the preview, so the job is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
@@ -183,7 +183,7 @@ If your project uses a [Prisma ORM extension package](/orm/extensions/using-exte
 Extension space: pgvector
 ├─ Create schema "public"
 ├─ Create extension "vector"
-└─ signed with contract e4ab7d4329212a72d8e440fd7bf95a03e5c861e1d304dce1025b0fcaa1910d15
+└─ signed with contract ef0dfdfe01e7b138787218693f30ecd01f3152890ea31a60c5b2d92b7b3f48dd
 App space
 ├─ Create schema "public"
 ├─ Create table "user"

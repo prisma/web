@@ -113,8 +113,8 @@ npx prisma contract emit
 │  contract:  prisma/contract.json
 │  types:     prisma/contract.d.ts
 ✔ Emitted contract.json and contract.d.ts
-storageHash:  a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 `db init` creates the tables the contract declares in your database. Then it signs the database: it stores a record in the database of which version of the contract the database matches, so later migrations know where to start from:
@@ -133,8 +133,8 @@ npx prisma db init
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ signed with contract a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
-✔ Advanced ref "db" → a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
+└─ signed with contract 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+✔ Advanced ref "db" → 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
 ```
 
 `1 contract space` and `App space` in the output both refer to the migration history for your own models, which is in `migrations/app/` and is called the `app` [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page).
@@ -238,8 +238,8 @@ migrations/app/20261120T1014_baseline
 └─ Add unique constraint on "User" (email)
 migrations/app/20261120T1015_add_user_phone
 └─ Add column "phone" to "User"
-from:       a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
-to:         ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
+from:       20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+to:         58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
 baseline:   migrations/app/20261120T1014_baseline
 app space:  migrations/app/20261120T1015_add_user_phone
 ℹ DDL preview
@@ -266,8 +266,8 @@ npx prisma db migrate
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 App space
 ├─ Add column "phone" to "User"
-└─ signed with contract ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
-✔ Advanced ref "db" → ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
+└─ signed with contract 58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
+✔ Advanced ref "db" → 58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
 ```
 
 If you do not want migration files for a throwaway database, [`db update`](/cli/db-update) applies the contract change directly instead of `migration plan` and `db migrate`.
@@ -295,10 +295,10 @@ npx prisma migration status
 ```
 
 ```text
-○   ff182ac  @contract @db (db)
-│↑  20261120T1015_add_user_phone  a62d15a → ff182ac  1 ops  ✓ applied
-○   a62d15a
-│↑  20261120T1014_baseline              ∅ → a62d15a  3 ops
+○   58a4c67  @contract @db (db)
+│↑  20261120T1015_add_user_phone  20f81b5 → 58a4c67  1 ops  ✓ applied
+○   20f81b5
+│↑  20261120T1014_baseline              ∅ → 20f81b5  3 ops
 ○   ∅
 ✔ Up to date
 ```
