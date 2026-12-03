@@ -490,7 +490,7 @@ function createProtector(input: string, label: string) {
  * block is plain text, so it says `text`.
  */
 function withPlainPrismaOutputLanguage(fence: string) {
-  return fence.replace(/^([ \t]*[`~]{3,})prisma-output(?=[ \t\n])/, "$1text");
+  return fence.replace(/^([ \t]*[`~]{3,})prisma-output(?=[ \t\r\n])/, "$1text");
 }
 
 /**
