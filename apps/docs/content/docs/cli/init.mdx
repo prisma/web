@@ -32,8 +32,8 @@ In a package of a monorepo, `init` only writes the `prisma.config.ts` scaffold. 
 
 `init` treats the current directory as a monorepo package when either of these holds:
 
-- A `prisma.config.ts` in a parent directory already applies to it. To run the skipped steps in the package anyway, pass `--postinstall` for the hook and the dev dependency, or `--skills` with your agents for the sync.
-- It is a workspace member: a package that a package-manager workspace lists, in `pnpm-workspace.yaml` or in the `workspaces` field of a `package.json`. A workspace keeps one set of skill copies, at the workspace root, and the root's config names the agents; see [Skills in a workspace](/cli/skills#in-a-workspace). So the scaffold has no `skills` section. `init --skills` with your agents syncs into the workspace root the agents the root's config names; if the flag names other agents, `init` removes no copies and prints the `skills` section to add to the root's `prisma.config.ts`.
+- A `prisma.config.ts` in a parent directory already applies to it. If the directory is not a workspace member, you can run the skipped steps in it anyway: pass `--postinstall` for the hook and the dev dependency, or `--skills` with your agents for the sync.
+- It is a workspace member: a package that a package-manager workspace lists, in `pnpm-workspace.yaml` or in the `workspaces` field of a `package.json`. This applies whether or not a parent config exists. A workspace keeps one set of skill copies, at the workspace root, and the root's config names the agents; see [Skills in a workspace](/cli/skills#in-a-workspace). So the scaffold has no `skills` section. `init --skills` still syncs, but into the workspace root, and for the agents the root's config names, not the ones you pass. If you pass other agents, `init` removes no copies and prints the `skills` section to add to the root's `prisma.config.ts`.
 
 Both checks stop at the Git repository: the CLI looks no higher than the directory that holds `.git`, and outside a Git repository it uses the current directory alone. So outside a Git repository, `init` makes every change in the current directory.
 
@@ -41,7 +41,7 @@ Both checks stop at the Git repository: the CLI looks no higher than the directo
 
 | Option | What it does |
 | --- | --- |
-| `--skills <agents>` | Agents to install skills for, comma-separated: `claude`, `cursor`, `agents`, `devin`. Pass `none` to record that no agent skills are wanted. Default: all of them. In a workspace member, the root's config decides the agents (see [In a monorepo package](#in-a-monorepo-package)). |
+| `--skills <agents>` | Agents to install skills for, comma-separated: `claude`, `cursor`, `agents`, `devin`. Pass `none` to record that no agent skills are wanted. Default: all of them. In a monorepo package the sync is skipped unless you pass the flag, and in a workspace member the root's config decides the agents (see [In a monorepo package](#in-a-monorepo-package)). |
 | `--postinstall`/`--no-postinstall` | Add the skills-sync `postinstall` hook and the `prisma` dev dependency. `--no-postinstall` skips both. Default: on, except in a monorepo package (see [In a monorepo package](#in-a-monorepo-package)). |
 
 ## Examples
