@@ -95,7 +95,7 @@ test("a text block with the same content is left uncoloured", async () => {
   );
 });
 
-test("a prisma-output block whose lines no longer match its source is left uncoloured", () => {
+test("the colours follow the text a transformer before this one left in each line, not the raw source", () => {
   const line = (value: string) => ({
     type: "element" as const,
     tagName: "span",
@@ -108,12 +108,19 @@ test("a prisma-output block whose lines no longer match its source is left uncol
     properties: {},
     children: [line("✔ Up to date")],
   };
-  const context = { options: { lang: "prisma-output" }, source: "✘ Removed\n✔ Up to date" };
+  const context = {
+    options: { lang: "prisma-output" },
+    source: "✔ Up to date // [!code highlight]\n✘ Removed",
+  };
   (transformerPrismaOutputColors().code as (this: unknown, node: unknown) => void).call(
     context,
     code,
   );
-  assert.deepEqual(code.children, [line("✔ Up to date")]);
+  assert.equal(text(code), "✔ Up to date");
+  assert.deepEqual(
+    [...elements(code)].filter((node) => classes(node).includes("cli-tone-ok")).map(text),
+    ["✔"],
+  );
 });
 
 test("pages compiled in parallel share fumadocs' highlighter, which has prisma-output and every fence's language loaded", async () => {

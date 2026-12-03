@@ -20,6 +20,11 @@ export const prismaOutputLanguage: LanguageRegistration = {
   repository: {},
 };
 
+function textOf(node: ElementContent): string {
+  if (node.type === "text") return node.value;
+  return "children" in node ? node.children.map(textOf).join("") : "";
+}
+
 function isLine(node: ElementContent): node is Element {
   if (node.type !== "element") return false;
   const className = node.properties.className ?? node.properties.class;
@@ -32,18 +37,17 @@ function isLine(node: ElementContent): node is Element {
  * Colours ```` ```prisma-output ```` blocks as the `prisma` CLI does: each run of a
  * line becomes a `cli-tone-<tone>` span (`styles/cli-tones.css`), or
  * plain text in the block's own colour. Runs before `transformerBoxDrawing`,
- * whose cells then sit inside the coloured spans. If Shiki's lines no longer
- * match the source's (a notation transformer removed one), the block is left
- * uncoloured rather than coloured a line out of step.
+ * whose cells then sit inside the coloured spans, and after the notation
+ * transformers, so it colours each line's text as they left it, without their
+ * `[!code …]` comments.
  */
 export function transformerPrismaOutputColors(): ShikiTransformer {
   return {
     name: "prisma:prisma-output-colors",
     code(node) {
       if (this.options.lang !== PRISMA_OUTPUT_LANGUAGE) return;
-      const styled = colorizePrismaOutput(this.source);
       const lines = node.children.filter(isLine);
-      if (lines.length !== styled.length) return;
+      const styled = colorizePrismaOutput(lines.map(textOf).join("\n"));
       lines.forEach((line, index) => {
         line.children = (styled[index] ?? []).map((run): ElementContent =>
           run.tone === undefined
