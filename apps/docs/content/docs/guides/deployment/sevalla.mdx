@@ -166,10 +166,15 @@ process.on("SIGTERM", () => {
 
 The server reads `PORT`, which Sevalla sets for the web process. Sevalla sends `SIGTERM` to each instance it replaces during a deployment, and the handler lets open requests finish before it closes the connection pool with `db.close()`.
 
-Start the server and create a product:
+Start the server:
+
+```npm
+npm start
+```
+
+In a second terminal, create a product:
 
 ```bash
-npm start
 curl -X POST http://localhost:3000/products -H "Content-Type: application/json" -d '{"name":"Coffee mug"}'
 ```
 
@@ -240,7 +245,7 @@ App space
 └─ signed with contract 370873316301f665024acc72aaeb5251fdd52c17a53bcd71b9be47fb947584e0
 ```
 
-Commit the contract files and the new folder under `migrations/app/`, then push. On the next deployment, the `Migrate` job applies the migration before the new code starts, and existing rows keep their data. Make each migration work with the code that is still running until the rollout ends: add a column before the code reads it, and drop a column in a later deployment, after no code uses it.
+Commit the contract files and the whole `migrations/` folder, then push. The folder holds the new migration and `migrations/app/refs/db.json`, which `db migrate` updated on your computer and which the next `migration plan` starts from. On the next deployment, the `Migrate` job applies the migration before the new code starts, and existing rows keep their data. Make each migration work with the code that is still running until the rollout ends: add a column before the code reads it, and drop a column in a later deployment, after no code uses it.
 
 ## Common problems
 
