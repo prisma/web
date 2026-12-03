@@ -58,7 +58,7 @@ The install step adds the database library, such as `@prisma/orm-postgres`, `dot
 
 `orm init` can also change the `module` settings in `tsconfig.json`. It adds `"type": "module"` to `package.json` when the file lists no dependencies yet; a project that already has dependencies keeps its module type, and `orm init` prints a warning. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
 
-The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`, an entry point of the `prisma` package, as projects created by `create-prisma` and the examples in [Configuration](/cli/configuration) do.
+The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`, an entry point of the `prisma` package, as projects created by `create-prisma` and the examples in [Configuration](/cli/configuration) do. On PostgreSQL, its contract entry lists the capabilities the contract requires, `[...postgres18, ...postgresDriver]`, imported from `@prisma/orm-postgres/config`. See [Required capabilities](/orm/contract-authoring/capabilities).
 
 ## In a CommonJS project
 
@@ -134,11 +134,11 @@ After you confirm, `orm init`:
 - renames the Prisma ORM 7 config to `prisma7.config.ts` and points its import at `@prisma/prisma7/config`
 - changes every `package.json` script that runs `prisma` to run `prisma7`
 - installs the latest Prisma ORM 7 release as `@prisma/prisma7`, next to `prisma@latest`
-- writes `prisma.config.ts` with `contract: prisma7Schema("<schema path>")`, plus `src/prisma/db.ts` and `prisma-8.md`
+- writes `prisma.config.ts` with `contract: prisma7Schema("<schema path>", { requiredCapabilities: [...postgres18, ...postgresDriver] })`, plus `src/prisma/db.ts` and `prisma-8.md`
 
 It does not write a starter contract, and it changes nothing in `prisma/` or in the database. Prisma ORM 7 keeps owning the schema and its migrations. From now on, `prisma` runs Prisma ORM 8 and `prisma7` runs Prisma ORM 7, so a Prisma ORM 7 command such as `migrate dev` becomes `npx prisma7 migrate dev`. Your application keeps using the Prisma ORM 7 client until you move its routes, one at a time, to the Prisma ORM 8 client in `src/prisma/db.ts`. If the project still uses a Prisma ORM version before 7, so that your `package.json` lists `@prisma/client` below version 7, `orm init` upgrades `@prisma/client` to version 7, because the Prisma ORM 7 CLI it installs needs a client of the same major version. Run `npx prisma7 generate` afterwards to generate the upgraded client.
 
-To finish, set `DATABASE_URL` and run `npx prisma db sign` once. [`db sign`](/cli/db-sign) checks that the database matches the contract and then writes the marker, a row that records which contract the database matches. The row goes in the table `prisma_contract.marker`, which the first `db sign` creates in a PostgreSQL schema of its own named `prisma_contract`, so your own tables do not change. After each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, run `npx prisma contract emit` and then `npx prisma db sign` again. [Configuration](/cli/configuration#use-a-prisma-orm-7-schema) explains `prisma7Schema`, and [the upgrade guide](/guides/upgrade-prisma-orm) covers the rest of the move.
+To finish, set `DATABASE_URL` and run `npx prisma db sign` once. [`db sign`](/cli/db-sign) checks that the database matches the contract and then writes the contract signature, a row that records which contract the database matches. The row goes in the table `prisma.signatures`, which the first `db sign` creates in a PostgreSQL schema of its own named `prisma`, so your own tables do not change. Your contract therefore cannot declare a namespace named `prisma`. After each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, run `npx prisma contract emit` and then `npx prisma db sign` again. [Configuration](/cli/configuration#use-a-prisma-orm-7-schema) explains `prisma7Schema`, and [the upgrade guide](/guides/upgrade-prisma-orm) covers the rest of the move.
 
 ## On a Prisma ORM 6 MongoDB project
 

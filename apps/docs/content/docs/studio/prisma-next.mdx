@@ -183,10 +183,12 @@ Your tables are in the same Studio session under **Tables**. Move between what a
 
 ## How migration history works
 
-Prisma ORM records every apply in two tables in your database:
+On PostgreSQL, Prisma ORM records every apply in two tables in your database, in the schema `prisma`:
 
-- `prisma_contract.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
-- `prisma_contract.contract`: each schema version, stored once and keyed by hash.
+- `prisma.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
+- `prisma.contract`: each schema version, stored once and keyed by hash.
+
+Studio reads these tables from the schema `prisma` from version 0.37.0 of `@prisma/studio-core` on. An earlier Studio shows an empty **Migrations** view for a database that keeps them there.
 
 Studio joins the two to build the timeline and the diffs. Because everything is read from the database, the history of any database you connect to is complete, including migrations you never ran yourself. These table names are also where to look if you inspect the history over SQL.
 
