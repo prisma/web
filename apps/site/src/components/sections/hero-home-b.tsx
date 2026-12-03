@@ -77,7 +77,8 @@ export async function HeroHomeB() {
   // The live GitHub star count, refreshed hourly, as on today's hero (see
   // lib/github-stars.ts); "47,800+" if GitHub can't be reached.
   const proof = await getLiveProof();
-  const stars = proof.find((entry) => entry.id === "github-stars") ?? proof[1];
+  // No stars entry, no caption: never put another stat next to "stars on GitHub".
+  const stars = proof.find((entry) => entry.id === "github-stars");
 
   return (
     <div className={styles.root}>
@@ -170,13 +171,15 @@ export async function HeroHomeB() {
       <div className={`${styles.wrap} ${styles.logosRow}`}>
         {/* The live GitHub star count as the logos' caption, so the two read as one
           sign-off. */}
-        <p className={styles.proof}>
-          <span className={styles.proofItem}>
-            <Github width={13} height={13} aria-hidden />
-            <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
-          </span>
-        </p>
-        <LogoList className={styles.logos} />
+        {stars && (
+          <p className={styles.proof}>
+            <span className={styles.proofItem}>
+              <Github width={13} height={13} aria-hidden />
+              <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
+            </span>
+          </p>
+        )}
+        <LogoList className={styles.logos} label="Companies that use Prisma" />
       </div>
     </div>
   );

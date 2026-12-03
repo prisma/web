@@ -41,10 +41,12 @@ const companies: CompanyLogo[] = [
  * heights from sm. Used by the logo section below and, above the fold, by
  * version B of the homepage hero.
  */
-export function LogoList({ className }: { className?: string }) {
+export function LogoList({ className, label }: { className?: string; label?: string }) {
   return (
     <ul
-      aria-label="Companies that use Prisma"
+      // Named only where the list stands alone; inside LogoCloud the section
+      // already carries the name, and a second one would be announced twice.
+      aria-label={label}
       className={`grid grid-cols-2 items-center justify-items-center gap-x-6 gap-y-10 sm:grid-cols-4 lg:flex lg:justify-between lg:gap-8 ${className ?? ""}`}
     >
       {companies.map((company) => (
