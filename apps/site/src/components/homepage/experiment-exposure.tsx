@@ -3,7 +3,7 @@
 import { onConsentChange } from "@prisma-docs/ui/lib/consent";
 import posthog from "posthog-js";
 import { useEffect } from "react";
-import { FLAG_KEY, QA_PARAM, type Variant } from "@/lib/homepage-experiment";
+import { FLAG_KEY, shouldReportExposure, type Variant } from "@/lib/homepage-experiment";
 
 /** One exposure per page load, however often the homepage remounts. */
 let reported = false;
@@ -22,7 +22,7 @@ let reported = false;
  */
 export function ExperimentExposure({ variant }: { variant: Variant }) {
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has(QA_PARAM)) return;
+    if (!shouldReportExposure(window.location.search)) return;
 
     const register = () => posthog.register({ [`$feature/${FLAG_KEY}`]: variant });
     register();

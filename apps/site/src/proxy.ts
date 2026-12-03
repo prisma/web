@@ -43,7 +43,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // The test build of the homepage is only ever served at `/`.
   if (request.nextUrl.pathname.startsWith(TEST_PATH_PREFIX)) {
-    return NextResponse.redirect(new URL("/", request.url), 308);
+    return NextResponse.redirect(new URL("/", request.nextUrl), 308);
   }
 
   const redirected = blogLinkTagRedirect(request);

@@ -56,10 +56,18 @@ const QA_VALUES: Record<string, Variant> = {
  * what PostHog counts, and those are people.
  */
 const BOT_PATTERN =
-  /bot\b|bot\/|crawl|spider|slurp|mediapartners|facebookexternalhit|embedly|preview|lighthouse|pagespeed|headlesschrome|curl\/|wget\/|python-requests|httpclient|axios\//i;
+  /bot\b|bot\/|crawl|spider|slurp|mediapartners|facebookexternalhit|embedly|preview|whatsapp|lighthouse|pagespeed|headlesschrome|curl\/|wget\/|python-requests|httpclient|axios\//i;
 
 export function isBot(userAgent: string | null | undefined) {
   return !userAgent || BOT_PATTERN.test(userAgent);
+}
+
+/**
+ * Whether a page load should report its exposure to PostHog: every load of
+ * the homepage except a `?ab=` QA visit, whatever its value.
+ */
+export function shouldReportExposure(search: string) {
+  return !new URLSearchParams(search).has(QA_PARAM);
 }
 
 export function parseVariant(value: string | null | undefined): Variant | null {

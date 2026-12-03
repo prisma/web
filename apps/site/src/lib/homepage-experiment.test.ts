@@ -7,6 +7,7 @@ import {
   assignVariant,
   isBot,
   parseVariant,
+  shouldReportExposure,
   TEST_PATH,
   TEST_PATH_PREFIX,
 } from "./homepage-experiment";
@@ -82,6 +83,7 @@ test("crawlers get the current homepage and no cookie, unless forced for QA", ()
     "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0.1938.76 Safari/537.36",
     "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
     "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)",
+    "WhatsApp/2.24.25.79 A",
     "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse",
     "curl/8.7.1",
     "",
@@ -134,4 +136,13 @@ test("the test build is in the app tree but not in the sitemap's routes", async 
     "no /variants route in the sitemap",
   );
   assert.ok(TEST_PATH.startsWith(TEST_PATH_PREFIX));
+});
+
+test("a homepage load reports its exposure unless it is a ?ab= QA visit", () => {
+  for (const search of ["", "?utm_source=newsletter", "?from=docs&ref=x", "?abc=1"]) {
+    assert.equal(shouldReportExposure(search), true, search);
+  }
+  for (const search of ["?ab=b", "?ab=a", "?ab=test", "?ab=", "?ab", "?utm_source=x&ab=control"]) {
+    assert.equal(shouldReportExposure(search), false, search);
+  }
 });
