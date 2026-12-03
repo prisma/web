@@ -1,6 +1,15 @@
 import { siteConfig } from "@/lib/config";
 import { bulletList, ctaList, definitionList, heading, joinBlocks, paragraphs } from "./blocks";
 import { renderTestimonialsMarkdown } from "./testimonials";
+import {
+  COMPARISON_HEADING,
+  COMPARISON_INTRO,
+  COMPARISON_POINTS,
+  PRISMA_TRANSCRIPT,
+  VENDOR_TRANSCRIPT,
+  transcriptText,
+} from "@/components/sections/comparison-content";
+import { STEPS } from "@/components/sections/how-it-works-content";
 
 /**
  * Markdown rendition of the homepage (src/app/page.tsx).
@@ -14,13 +23,12 @@ import { renderTestimonialsMarkdown } from "./testimonials";
  * intro itself; `renderHomeMarkdown()` picks up at the rest of the hero body.
  *
  * What is deliberately left out, per the "skip pure decoration" rule: the
- * hero's ConsoleIllustration / HeroBackdrop / prism monument, the Before and
- * After deploy mock cards in Comparison, the step illustrations in
+ * hero's ConsoleIllustration / HeroBackdrop / prism monument, the step illustrations in
  * HowItWorks, the product illustrations in StackBento, AgentLoop's
  * `aria-hidden` LoopDiagram (the Build/Deploy/Debug/Fix/Redeploy ring chips
  * and the "Your agent — one CLI + API" panel are UI illustration, not copy),
- * the CtaBurst cloud <video>, and the `aria-hidden` duplicate marquee tracks
- * in LogoCloud and TestimonialsReveal.
+ * the CtaBurst cloud <video>, and the `aria-hidden` duplicate marquee track
+ * in TestimonialsReveal.
  */
 
 /** The <h1> in hero-home.tsx, with the <GlassGlide> emphasis span flattened. */
@@ -34,31 +42,23 @@ export const HOME_SUBHEADLINE =
 
 // hero-home.tsx renders the proof line from siteConfig.proof ("Trusted by
 // <stat> <label>" for the first entry, then the rest joined by a middot), so
-// it is derived here too rather than copied — the star count dates fast.
+// it is derived here too rather than copied. The hero swaps in the live star
+// count (lib/github-stars.ts); this synchronous rendition keeps the rounded
+// floor from siteConfig, which stays true as the count grows.
 const proofLine = siteConfig.proof
   .map(({ stat, label }, i) => `${i === 0 ? "Trusted by " : ""}${stat} ${label}`)
   .join(" · ");
 
-// logo-cloud.tsx — the marquee is rendered twice (the second track is
-// aria-hidden); the names are deduped to one list here.
+// The companies in logo-cloud.tsx, in the same order.
 const LOGO_CLOUD_COMPANIES = [
-  "Cursor",
+  "Accenture",
   "Reddit",
+  "ClickHouse",
   "Okta",
   "Lush",
-  "ClickHouse",
-  "Cal.com",
-  "Accenture",
-  "Dub",
-  "Rapha",
-  "Gamma",
-  "Kapa.ai",
-  "Documenso",
+  "Cursor",
   "Elsevier",
-  "Grover",
-  "Formbricks",
-  "Papermark",
-  "Inbox Zero",
+  "Rapha",
 ];
 
 export function renderHomeMarkdown(): string {
@@ -78,47 +78,25 @@ export function renderHomeMarkdown(): string {
     paragraphs(proofLine),
 
     // ---- LogoCloud (logo-cloud.tsx) ----
-    // In the HTML the lead-in is a styled <p>, not an <h2>; promoted to a
-    // heading here so the logo strip has a section of its own in the outline.
-    heading(2, "Trusted by leading companies"),
-    paragraphs(LOGO_CLOUD_COMPANIES.join(", ")),
+    // No visible label in the HTML; the section's aria-label leads the list.
+    paragraphs(`Companies that use Prisma: ${LOGO_CLOUD_COMPANIES.join(", ")}.`),
 
-    // ---- Comparison (comparison.tsx) ----
-    heading(2, "The stack your agent has been waiting for"),
-    heading(3, "Before"),
-    bulletList([
-      "A database from Neon, an ORM from Drizzle, hosting from Vercel",
-      "Your agent writes the code, you wire it up",
-      "Preview databases from one vendor, preview deployments from another",
-      "Bandwidth bills that scale faster than your traffic",
-      "Context-switching between a database dashboard, ORM CLI, hosting console, and data browser",
+    // ---- Comparison (comparison.tsx; copy in comparison-content.ts) ----
+    heading(2, COMPARISON_HEADING),
+    paragraphs(COMPARISON_INTRO),
+    ...[VENDOR_TRANSCRIPT, PRISMA_TRANSCRIPT].flatMap((transcript) => [
+      heading(3, `${transcript.name} (${transcript.meta})`),
+      ["```console", transcriptText(transcript), "```"].join("\n"),
+      paragraphs(transcript.caption),
     ]),
-    heading(3, "After"),
-    bulletList([
-      "Your agent runs the full loop: build, deploy, debug, fix, redeploy",
-      "One platform: hosting, database, and ORM built to work together natively",
-      "A preview database per feature branch, wired to its preview deployment",
-      "App and database on one platform in the same region, so queries stay low-latency and never leave the region",
-      "Spend limits on every paid tier, so your bill stops where you tell it to",
-    ]),
+    bulletList(COMPARISON_POINTS.map(({ lead, rest }) => `**${lead}** ${rest}`)),
 
-    // ---- HowItWorks (how-it-works.tsx) ----
+    // ---- HowItWorks (how-it-works.tsx; copy in how-it-works-content.ts) ----
     heading(2, "Ship a production TypeScript app in three steps"),
-    heading(3, "1. Define"),
-    paragraphs(
-      "Write your data model once in `contract.prisma`, or have your agent write it for you. " +
-        "It's the shared contract your ORM, migrations, and data layer are all built around.",
-    ),
-    heading(3, "2. Deploy"),
-    paragraphs(
-      "Add Prisma Postgres and Compute when you're ready to ship. Your app and database deploy " +
-        "together on one platform, in the same region, in one project.",
-    ),
-    heading(3, "3. Iterate"),
-    paragraphs(
-      "Your agent reads logs, fixes what broke, and redeploys through one CLI. The loop runs " +
-        "for as long as you need it to.",
-    ),
+    ...STEPS.flatMap((step) => [
+      heading(3, `${step.number}. ${step.title}`),
+      paragraphs(step.body),
+    ]),
     ctaList([{ label: "Get started free", href: "https://console.prisma.io/sign-up" }]),
 
     // ---- StackBento (stack-bento.tsx) ----
@@ -147,7 +125,7 @@ export function renderHomeMarkdown(): string {
     ctaList([{ label: "Learn more about Prisma ORM", href: "/orm" }]),
     // <ConnectorStrip> between the product rows: the file that ties the
     // neighbouring products together, plus its caption.
-    paragraphs("`contract.prisma` — The shared contract across your stack"),
+    paragraphs("`contract.prisma`: The shared contract across your stack"),
     heading(3, "Prisma Postgres"),
     paragraphs("*Managed database*"),
     paragraphs(
@@ -162,7 +140,7 @@ export function renderHomeMarkdown(): string {
       "Query Insights built in: spot slow queries and get an agent-ready prompt to fix them",
     ]),
     ctaList([{ label: "Learn more about Prisma Postgres", href: "/postgres" }]),
-    paragraphs("`prisma.config.ts` — One config, both products"),
+    paragraphs("`prisma.config.ts`: One config, both products"),
     heading(3, "Prisma Compute"),
     paragraphs("*App hosting*"),
     paragraphs(
@@ -180,13 +158,13 @@ export function renderHomeMarkdown(): string {
     // block helpers stop at level 3, so the tools are flattened to bold
     // lead-ins with their own paragraph and link below.
     heading(3, "Working across the stack"),
-    paragraphs("**Prisma Studio** — to inspect your data"),
+    paragraphs("**Prisma Studio**: to inspect your data"),
     paragraphs(
       "Visual data browser and editor built into the Console. See what your agent did to your " +
         "database, collaborate with teammates without SQL, embeddable in your own apps.",
     ),
-    ctaList([{ label: "Learn more about Prisma Studio", href: "/postgres" }]),
-    paragraphs("**CLI + Management API** — to stay in the loop"),
+    ctaList([{ label: "Learn more about Prisma Studio", href: "/studio" }]),
+    paragraphs("**CLI + Management API**: to stay in the loop"),
     paragraphs(
       "The agent interface for the full platform. Structured output and `--json` modes " +
         "everywhere, with full parity between CLI and API so anything your agent can run, it " +
@@ -228,7 +206,7 @@ export function renderHomeMarkdown(): string {
       "**Unlimited database data transfer included**, no database egress bill-shock",
       "**Prisma ORM is free, always**",
       "**A preview database per feature branch**, no surcharge",
-      "**SOC2, [HIPAA](/postgres/hipaa), ISO 27001, and GDPR** at the Business tier",
+      "**SOC 2, [HIPAA](/postgres/hipaa), ISO 27001, and GDPR** at the Business tier",
     ]),
     // Both carousel scenarios are included: only one slide is visible at a
     // time in the HTML, and Markdown has no interaction. Figures and basis are

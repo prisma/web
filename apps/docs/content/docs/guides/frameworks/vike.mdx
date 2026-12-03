@@ -17,6 +17,7 @@ Every command, file, and response below was run end to end against a live Prisma
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 24.11 or newer
+- [Bun](https://bun.sh) 1.4.5 or newer, for step 6. `prisma dev` runs the built server with Bun, as Prisma Compute does. This guide was tested with Bun 1.4.5; with Bun 1.3.13 every page of this app returns an error.
 - A [Prisma Data Platform account](https://pris.ly/pdp), free to create. You only need it for the deploy step.
 
 ## 1. Scaffold the Vike app
@@ -85,6 +86,28 @@ The command installs the runtime and writes three files you work with in this gu
 - `src/prisma/db.ts`: the Prisma ORM client, created once and imported wherever you query
 - `prisma.config.ts`: tells the CLI where the contract lives and reads `DATABASE_URL` from `.env`
 
+The contract entry in `prisma.config.ts` lists the [capabilities](/orm/contract-authoring/capabilities) the contract requires, from the oldest PostgreSQL version it must run on. `orm init` lists those of PostgreSQL 18. Prisma Postgres runs PostgreSQL 17, so change both `postgres18` names to `postgres17`. If you use an older PostgreSQL database of your own, use its version's list, such as `postgres16`:
+
+```ts title="prisma.config.ts"
+import 'dotenv/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config'; // [!code --]
+import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config'; // [!code ++]
+import { definePrismaConfig } from 'prisma/config';
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
+      requiredCapabilities: [...postgres17, ...postgresDriver], // [!code ++]
+    },
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+});
+```
+
 Replace the contents of the contract with a single `Todo` model:
 
 ```prisma title="src/prisma/contract.prisma"
@@ -119,23 +142,34 @@ npx create-db@latest --env .env
 Wrote DATABASE_URL and CLAIM_URL to .env
 ```
 
-The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use a PostgreSQL database you already have, set `DATABASE_URL` in `.env` to its connection string instead.
+The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use an empty PostgreSQL database you already have, set `DATABASE_URL` in `.env` to its connection string instead. The next step creates its tables from a migration, so the database must have none yet.
 
-Create the table the contract declares:
+Plan the first migration, which creates the table the contract declares, then apply it to the database:
 
 ```npm
-npx prisma db init
+npx prisma migration plan --name init
+npx prisma db migrate
 ```
 
 ```prisma-output no-copy
-✔ Applied 1 operation(s) across 1 contract space
+✔ Planned 2 operation(s)
+ℹ No db ref set — planning from an empty database. Run db init, db update, or db sign if a database already exists.
+
+migrations/app/20261125T1019_init
+├─ Create schema "public"
+└─ Create table "Todo"
+
+✔ Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
 
 App space
+├─ Create schema "public"
 ├─ Create table "Todo"
 └─ signed with contract 05bfe0252b63360b066aaaecec8e43c7c7aac6093197d9256b227a36a4b484db
+
+✔ Advanced ref "db" → 05bfe0252b63360b066aaaecec8e43c7c7aac6093197d9256b227a36a4b484db
 ```
 
-If `db init` stops with a connection error, the new database is still starting, so wait a few seconds and run it again.
+`migration plan` writes the migration to `migrations/app/`, and `db migrate` applies it. The database `create-db` made is empty, so planning from an empty database is right, and you can ignore the notice about `db init`. Every database this app uses, including the local one `prisma dev` starts and the production one the deploy creates, gets its tables only from these migrations, so commit the `migrations/` directory with the rest of your code. If `db migrate` stops with a connection error, the new database is still starting, so wait a few seconds and run it again.
 
 ## 4. Read and write to-dos
 
@@ -253,26 +287,32 @@ export default compute({
 Declare the app, which is the service plus the Prisma Postgres database it depends on. The module name becomes the project name on Compute:
 
 ```ts title="module.ts"
-import { appRoot } from "@prisma/composer";
+import { appRoot, resolve } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { appContract } from "./src/prisma/composer.ts";
 import web from "./service.ts";
 
-export default appRoot("my-vike-app", ({ provision }) => {
+export default appRoot("my-vike-app", ({ environment, provision }) => {
   const database = provision(
-    postgres({ name: "database", contract: appContract, config: "./prisma.config.ts" }),
+    postgres({
+      name: "database",
+      contract: appContract,
+      config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) => (name === "production" ? "production" : "@contract")),
+    }),
   );
   provision(web, { deps: { database } });
 });
 ```
 
-Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards. Prisma Postgres runs PostgreSQL 17, so the contract requires `postgres17` in place of the `postgres18` that `orm init` wrote:
+`targetRef` names what each run migrates the database to. A production deploy migrates it to the `production` ref, a file in `migrations/app/refs/` that you move forward when you want production to change. Every other environment migrates it to the contract this commit emits, written `@contract`. Under `prisma dev`, that is the contract you last emitted. This rule needs no ref for preview environments, which [deploy on push](/compute/deploy-on-push) names after each Git branch. The [databases page](/composer/databases) shows a rule that gives every environment its own ref, and [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment) compares the two.
+
+Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards:
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
+import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config'; // [!code --]
-import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config'; // [!code ++]
 import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
@@ -281,8 +321,7 @@ export default definePrismaConfig({
   orm: ormConfig({
     contract: {
       path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
-      requiredCapabilities: [...postgres17, ...postgresDriver], // [!code ++]
+      requiredCapabilities: [...postgres17, ...postgresDriver],
     },
     db: {
       connection: process.env['DATABASE_URL']!,
@@ -362,27 +401,17 @@ Composer writes local state to `.alchemy/` and `.prisma-composer/`. Add both to 
 /.prisma-composer
 ```
 
-Last, plan a migration. A deploy changes the production database only by applying the migrations in `migrations/`, so it needs one that creates the `Todo` table:
+Last, create the `production` ref. Point it at the migration you planned in step 3, using the directory name `migration plan` printed:
 
 ```npm
-npx prisma migration plan --name init
+npx prisma migration ref set production 20261125T1019_init
 ```
 
 ```prisma-output no-copy
-baseline:  migrations/app/20261125T1019_baseline
-
-ℹ DDL preview
-
-CREATE SCHEMA IF NOT EXISTS "public";
-CREATE TABLE "public"."Todo" (
-  "createdAt" timestamptz(3) DEFAULT (now()) NOT NULL,
-  "id" SERIAL NOT NULL,
-  "text" text NOT NULL,
-  PRIMARY KEY ("id")
-);
+✔ Set ref "production" → 05bfe0252b63360b066aaaecec8e43c7c7aac6093197d9256b227a36a4b484db
 ```
 
-A first migration is named `baseline` whatever name you pass. You don't need to apply it to your development database, because `db init` already created the table there. Commit the `migrations/` directory with the rest of your code.
+This writes `migrations/app/refs/production.json`. Commit it with the migration. Without it, the deploy stops with `MIGRATION.UNKNOWN_REF`.
 
 ## 6. Run it the way Compute does
 
@@ -398,7 +427,7 @@ dev: ready
 my-vike-app.web: http://localhost:3000
 ```
 
-`prisma dev` starts a local Postgres database, applies `migrations/` to it, and runs the built server with a client connected to that database. The database starts empty and is separate from the one in `.env`. Use the URL that `prisma dev` prints, because the port is often not 3000. Open it, add an item on the to-do page, then stop `dev` with `Ctrl+C`.
+`prisma dev` starts a local Postgres database, applies the migrations in `migrations/` to it, and runs the built server with Bun and a client connected to that database. The database starts empty and is separate from the one in `.env`. Use the URL that `prisma dev` prints, because the port is often not 3000. Open it, add an item on the to-do page, then stop `dev` with `Ctrl+C`.
 
 ## 7. Deploy to Prisma Compute
 
@@ -424,7 +453,7 @@ my-vike-app.database  postgres-database db_abc123
 my-vike-app.web       compute-service cps_abc123
 ```
 
-The first deploy creates a project named `my-vike-app` in your workspace, with its own Prisma Postgres database. It applies your migration to that database before the app starts. If a project with that name already exists and its deploy state cannot be verified, the deploy stops with `HostedStateBootstrapError`, in which case rename the module in `module.ts` or pass `--name <unique-name>` on every deploy.
+The first deploy creates a project named `my-vike-app` in your workspace, with its own Prisma Postgres database. Before the app starts, it migrates that database to the `production` ref, which applies your migration. If a project with that name already exists and its deploy state cannot be verified, the deploy stops with `HostedStateBootstrapError`, in which case rename the module in `module.ts` or pass `--name <unique-name>` on every deploy.
 
 Verify the live app by creating an item and reading the page back, with your own URL in place of the example:
 
@@ -450,7 +479,7 @@ Running `npx prisma deploy` again updates the same project and keeps its URL and
 
 ## Change the schema
 
-Every schema change follows the same four commands. For example, add a `done` field to the model:
+Every schema change follows the same steps. For example, add a `done` field to the model:
 
 ```prisma title="src/prisma/contract.prisma"
 model Todo {
@@ -475,6 +504,12 @@ npx prisma db migrate
 App space
 ├─ Add column "done" to "Todo"
 └─ signed with contract 1cc38709d6f5c7926b2481fd47745867b93e81708a67f48b3e76e673e4bf726f
+```
+
+Move the `production` ref to the new migration, so the next deploy applies it too. Use the directory name `migration plan` printed:
+
+```npm
+npx prisma migration ref set production 20261125T1024_add_todo_done
 ```
 
 Then build and deploy again. The deploy applies the new migration to the production database before it starts the new version of the app:
@@ -504,7 +539,9 @@ Vike exposes only variables prefixed with `PUBLIC_ENV__` to client code, so anyt
 - **Every route returns a 502 after a deploy.** The server crashed while starting. Run `npx prisma service logs my-vike-app.web --project my-vike-app` to read the error. A common cause in a Vike app is a Hono route added above the `vike(app)` call, which fails with `[@vikejs/hono] Wrong installation: GET /api/example was registered before vike(app)`. Register your own routes after `vike(app, ...)` in `server/hono.ts`.
 - **`TS5097: An import path can only end with a '.ts' extension`.** `allowImportingTsExtensions` is missing from `tsconfig.json` (step 5).
 - **`migration plan` prints `No changes detected` after you edit the contract.** The emitted contract is stale. Run `npx prisma contract emit` first, then plan again.
-- **`SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'`.** `db init`, `db migrate`, and the dev server print this warning. It comes from the `pg` driver and is harmless. To silence it, change `sslmode=require` to `sslmode=verify-full` in the `DATABASE_URL` in `.env`.
+- **The deploy stops with `MIGRATION.UNKNOWN_REF`.** `migrations/app/refs/production.json` is missing. Create it with `npx prisma migration ref set production <migration directory>` (step 5).
+- **Every page shows `An error occurred.` under `prisma dev`, while `npm run dev` works.** Your Bun is older than this guide needs. Upgrade it to 1.4.5 or newer (`bun upgrade`, or `brew upgrade bun` if you installed Bun with Homebrew), then run `npx prisma dev` again.
+- **`SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'`.** `db migrate` and the dev server print this warning. It comes from the `pg` driver and is harmless. To silence it, change `sslmode=require` to `sslmode=verify-full` in the `DATABASE_URL` in `.env`.
 - **Don't call `db.close()` in a `+data` hook or a route handler.** The client is created once and its connection pool is shared across requests.
 
 ## Use with your agent
@@ -517,10 +554,10 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Create a Vike app that stores its to-do list in Prisma Postgres through Prisma ORM, and deploy it to Prisma Compute. Follow https://www.prisma.io/docs/guides/frameworks/vike.md.
 
 1. Scaffold: `npm create vike@latest -- --react --hono my-vike-app`, then `cd my-vike-app` and `npm install`.
-2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Replace the models in `src/prisma/contract.prisma` with the `Todo` model from the guide and run `npx prisma contract emit`.
-3. Create a database with `npx create-db@latest --env .env`, show me the claim URL it writes to `.env`, and run `npx prisma db init`.
+2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. In `prisma.config.ts`, change `postgres18` to `postgres17` in the import and in `requiredCapabilities`, because Prisma Postgres runs PostgreSQL 17 and the list names the oldest version the contract must run on. Replace the models in `src/prisma/contract.prisma` with the `Todo` model from the guide and run `npx prisma contract emit`.
+3. Create a database with `npx create-db@latest --env .env`, show me the claim URL it writes to `.env`, and run `npx prisma migration plan --name init` followed by `npx prisma db migrate`. Every database the app uses gets its tables from these committed migrations, so apply them with `db migrate`.
 4. Change `pages/todo/+data.ts` to read to-dos with `db.orm.public.Todo` and `server/create-todo-handler.ts` to insert one with `db.orm.public.Todo.create`. Start `npm run dev` in the background, verify `POST /api/todo/create` saves an item and `/todo` lists it, then stop the dev server.
-5. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts`, and update `prisma.config.ts`, `src/prisma/db.ts`, `+server.ts`, `tsconfig.json`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration plan --name init`.
+5. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts` (with its `targetRef`), and update `prisma.config.ts`, `src/prisma/db.ts`, `+server.ts`, `tsconfig.json`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration ref set production <the init migration directory>`. Then run `npm run build` and `npx prisma dev --detach`, open the URL it prints, check the to-do page works, and run `npx prisma dev stop`. `prisma dev` needs Bun 1.4.5 or newer; if every page returns an error, ask me to upgrade Bun.
 6. Deploy: check `npx prisma auth whoami`. If I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy`, and verify the live URL by creating a to-do and reading `/todo` back. Do not pass the local `DATABASE_URL` to the deploy. If the deploy fails with `HostedStateBootstrapError`, deploy again with `--name <a unique name>`.
 ```
 

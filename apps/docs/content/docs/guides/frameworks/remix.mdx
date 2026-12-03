@@ -15,7 +15,7 @@ In Remix 3, a controller handles requests and passes database results to a compo
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 24.11 or newer
-- A PostgreSQL connection string. Use your own database, or run `npx create-db@latest` to create a [Prisma Postgres](/postgres) database.
+- A PostgreSQL connection string for an empty database. Use your own, or run `npx create-db@latest` to create a [Prisma Postgres](/postgres) database.
 - A [Prisma account](https://console.prisma.io) to deploy to Compute.
 
 ## 1. Create a Remix app
@@ -40,6 +40,8 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 
 The command selects PostgreSQL and writes your schema in Prisma Schema Language (`psl`). It installs Prisma ORM and creates `src/prisma/contract.prisma` for your schema, `src/prisma/db.ts` for the database client, and `prisma.config.ts` for the CLI.
 
+The contract entry in `prisma.config.ts` lists the [capabilities](/orm/contract-authoring/capabilities) your schema requires, from the oldest PostgreSQL version it must run on. `orm init` lists those of PostgreSQL 18. The database you deploy to in step 7 is Prisma Postgres, which runs PostgreSQL 17, so change both `postgres18` names in `prisma.config.ts` to `postgres17`. If your local database is older, use its version's list, such as `postgres16`. Step 7.1 shows the full file.
+
 Create a `.env` file at the project root with your PostgreSQL connection string. If you used `create-db`, copy the connection string it prints, and open its separate claim URL in your browser to save the database in your Prisma account before it expires after 72 hours:
 
 ```bash title=".env"
@@ -62,11 +64,24 @@ model User {
 }
 ```
 
-Generate the TypeScript definitions for checking your queries and a JSON file containing your Prisma model. Then create the database table:
+Generate the TypeScript definitions for checking your queries and a JSON file containing your Prisma model. Then plan the first migration, which creates the `User` table, and apply it to your database:
 
 ```npm
 npx prisma contract emit
-npx prisma db init
+npx prisma migration plan --name init
+npx prisma db migrate
+```
+
+```prisma-output no-copy
+✔ Planned 3 operation(s)
+ℹ No db ref set — planning from an empty database. Run db init, db update, or db sign if a database already exists.
+
+migrations/app/20261203T1211_init
+├─ Create schema "public"
+├─ Create table "User"
+└─ Add unique constraint on "User" (email)
+
+✔ Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)
 ```
 
 `prisma contract emit` generates these files for your queries and deployment:
@@ -74,7 +89,16 @@ npx prisma db init
 - `src/prisma/contract.d.ts` exports `Contract`, a TypeScript type describing your tables and columns for checking queries.
 - `src/prisma/contract.json` stores the same model in Prisma's JSON format for the client and deployment tools to read.
 
-Include both files when you commit your project to Git; the starter's `.gitignore` excludes neither file. Leave `src/prisma/db.ts` as generated: it uses `Contract` to check your queries and reads `contract.json` at runtime. `prisma db init` creates the `User` table with unique emails and saves a description of that schema in your project's `migrations` directory.
+Include both files when you commit your project to Git; the starter's `.gitignore` excludes neither file. Leave `src/prisma/db.ts` as generated: it uses `Contract` to check your queries and reads `contract.json` at runtime. `migration plan` writes the migration to `migrations/app/`, and `prisma db migrate` applies it, creating the `User` table with unique emails. Your database has no tables yet, so planning from an empty database is right, and you can ignore the notice about `db init`. The hosted database the deploy creates in step 7 gets its tables from the same migration, so commit the `migrations` directory with your project.
+
+Prisma ORM reads the files in `migrations`; your app never imports them. They import their contract snapshot without a file extension, which the starter's `"moduleResolution": "NodeNext"` rejects, so keep them out of the app's type check:
+
+```json title="tsconfig.json"
+{
+  "exclude": ["dist"] // [!code --]
+  "exclude": ["dist", "migrations"] // [!code ++]
+}
+```
 
 ## 4. Seed users
 
@@ -228,20 +252,29 @@ export default compute({
 A Composer module groups the server and database into one app. Create `module.ts` to define the app named `my-remix-app`. Use `provision()` to declare the resources the CLI creates or updates when you run `prisma deploy`, and pass the created database to the server through `deps`:
 
 ```ts title="module.ts"
-import { appRoot } from "@prisma/composer";
+import { appRoot, resolve } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { userData } from "./data-contract.ts";
 import web from "./service.ts";
 
-export default appRoot("my-remix-app", ({ provision }) => {
-  const database = provision(postgres({ name: "database", contract: userData, config: "./prisma.config.ts" }));
+export default appRoot("my-remix-app", ({ environment, provision }) => {
+  const database = provision(
+    postgres({
+      name: "database",
+      contract: userData,
+      config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) => (name === "production" ? "production" : "@contract")),
+    }),
+  );
   provision(web, { deps: { database } });
 });
 ```
 
+`targetRef` names what each deploy migrates the database to. A production deploy migrates it to the `production` ref, a file in `migrations/app/refs/` that step 7.3 creates. Any other environment, such as a preview, migrates it to the contract this commit emits, written `@contract`. This rule needs no ref for preview environments, which [deploy on push](/compute/deploy-on-push) names after each Git branch. The [databases page](/composer/databases) shows a rule that gives every environment its own ref, and [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment) compares the two.
+
 Replace `prisma.config.ts` with the configuration below to deploy to Compute in `us-east-1`. The `extensions` array lists the deployment tools: `prismaCloud()` creates the hosted resources, and `nodeBuild()` packages your existing `dist` directory.
 
-The `config: "./prisma.config.ts"` setting in `module.ts` tells Composer to read this file for the hosted database's migrations. Set `orm.migrations.dir` to the project-root `migrations` directory; step 7.3 generates the files there. Deployment applies them to the new hosted database, while local commands use the connection from your `.env`.
+The `config: "./prisma.config.ts"` setting in `module.ts` tells Composer to read this file for the hosted database's migrations. Set `orm.migrations.dir` to the project-root `migrations` directory, where step 3 wrote the migration. Deployment applies them to the new hosted database, while local commands use the connection from your `.env`.
 
 Keep `state: prismaState()` so Composer saves the server and database IDs in the hosted project and updates those resources on future deploys. The contract requires `postgres17` because the hosted database is Prisma Postgres, which runs PostgreSQL 17:
 
@@ -336,16 +369,26 @@ Add a `build` script to the existing scripts in `package.json`. Compute runs on 
 }
 ```
 
-The starter's `.gitignore` excludes `.env`, and the build script does not copy it into `dist`.
+The starter's `.gitignore` excludes `.env`, and the build script does not copy it into `dist`. Composer writes local state to `.alchemy/` and `.prisma-composer/`. Add both to `.gitignore`:
+
+```bash title=".gitignore"
+/.alchemy
+/.prisma-composer
+```
 
 ### 7.3. Build and deploy
 
-The earlier `db init` also saved a description of the schema it created locally in your project's `migrations` directory. `migration plan` uses that description to write a migration that creates the same `User` table in a fresh hosted database.
-
-Generate the migration files, then sign in through the browser. Check which workspace will contain your app; a workspace groups Prisma projects under your account:
+A production deploy migrates the database to the `production` ref, so create that ref and point it at the migration from step 3. Use the directory name `migration plan` printed:
 
 ```npm
-npx prisma migration plan --name init
+npx prisma migration ref set production 20261203T1211_init
+```
+
+This writes `migrations/app/refs/production.json`. Without it, the deploy stops with `MIGRATION.UNKNOWN_REF`.
+
+Then sign in through the browser. Check which workspace will contain your app; a workspace groups Prisma projects under your account:
+
+```npm
 npx prisma auth login
 npx prisma auth whoami
 ```
@@ -367,7 +410,7 @@ npm run build
 npx prisma deploy
 ```
 
-Keep the generated `migrations` directory with your project. Deployment applies these migrations before starting the server.
+Keep the generated `migrations` directory, including its `refs` directory, with your project. Deployment applies these migrations before starting the server.
 
 ```text no-copy
 my-remix-app
@@ -380,6 +423,8 @@ The app name in `module.ts` selects the project in your current workspace. The f
 
 Open the printed URL: the page shows Alice and Bob from the deployed database. In your browser's developer tools, open **Network** and reload the page; requests under `/assets/` should return `200`.
 
+When you change the schema later, run `npx prisma contract emit`, `npx prisma migration plan --name <change>` and `npx prisma db migrate`, then move the ref with `npx prisma migration ref set production <new migration directory>` before you deploy.
+
 For automatic deployments and previews per Git branch, see [Deploy on push](/compute/deploy-on-push).
 
 ## Use with your agent
@@ -389,11 +434,11 @@ For automatic deployments and previews per Git branch, see [Deploy on push](/com
 ```text
 Create a Remix 3 app with Prisma ORM, render database users, and deploy to Prisma Compute, following https://www.prisma.io/docs/guides/frameworks/remix.md.
 
-1. Run `npx remix@latest new my-app`, enter the project, and run `npm install`. Add Prisma ORM with `npx prisma@latest orm init --yes --target postgres --authoring psl`.
+1. Run `npx remix@latest new my-app`, enter the project, and run `npm install`. Add Prisma ORM with `npx prisma@latest orm init --yes --target postgres --authoring psl`. Change `postgres18` to `postgres17` in the import and in `requiredCapabilities` in `prisma.config.ts`, because the deploy uses Prisma Postgres, which runs PostgreSQL 17, and the list names the oldest version the contract must run on.
 2. Use the PostgreSQL connection string I provide, or create a Prisma Postgres database with `npx create-db@latest` and show me its claim URL to open in a browser before the database expires after 72 hours. Set DATABASE_URL in .env to the separate PostgreSQL connection string it prints.
-3. Define the User model and run `npx prisma contract emit`, `npx prisma db init`, and the seed script from the guide.
+3. Define the User model and run `npx prisma contract emit`, `npx prisma migration plan --name init`, `npx prisma db migrate`, and the seed script from the guide. Every database the app uses gets its tables from these committed migrations. Add `migrations` to the `exclude` list in `tsconfig.json`, as the guide shows.
 4. Update the home page component and controller from the guide. Run `npm run typecheck`, start `npm run dev`, and verify http://localhost:44100 renders Alice and Bob. Stop the server after verification.
-5. Follow the deployment section to add the Composer configuration, Compute server startup file, and build script. Plan the initial migration with `npx prisma migration plan --name init`, then run `npm run typecheck`. Check `npx prisma auth whoami`; if I am not signed in, ask me to run `npx prisma auth login`. Run `npm run build` and `npx prisma deploy`, then verify the live page and that its /assets/ requests return 200. In the deployed server, set DATABASE_URL to the connection supplied by service.load().database.url. Keep the local connection string for local commands.
+5. Follow the deployment section to add the Composer configuration, including the `targetRef` in `module.ts`, the Compute server startup file, the build script, and the `.gitignore` entries. Point production at the step 3 migration with `npx prisma migration ref set production <its directory name>`. Check `npx prisma auth whoami`; if I am not signed in, ask me to run `npx prisma auth login`. Run `npm run build` and `npx prisma deploy`, then verify the live page and that its /assets/ requests return 200. In the deployed server, set DATABASE_URL to the connection supplied by service.load().database.url. Keep the local connection string for local commands.
 ```
 
 </AgentPrompt>
