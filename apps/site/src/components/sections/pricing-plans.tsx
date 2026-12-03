@@ -472,9 +472,7 @@ function PlansTable() {
           />
           <PlanRow
             label="Point-in-time recovery"
-            cell={(plan) =>
-              plan.pitr ?? <span className="text-muted-foreground">—</span>
-            }
+            cell={(plan) => plan.pitr ?? <span className="text-muted-foreground">—</span>}
           />
         </TableSection>
 
@@ -539,16 +537,17 @@ function MiniTable({
   cells,
 }: {
   caption: string;
-  columns: [string, string];
-  cells: (plan: Plan) => [React.ReactNode, React.ReactNode];
+  columns: readonly string[];
+  cells: (plan: Plan) => React.ReactNode[];
 }) {
   return (
     <table className="mt-5 w-full table-fixed">
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         <col className="w-[30%]" />
-        <col />
-        <col />
+        {columns.map((c) => (
+          <col key={c} />
+        ))}
       </colgroup>
       <thead>
         <tr>
@@ -714,13 +713,14 @@ function PlansStacked() {
           </tbody>
         </table>
         <MiniTable
-          caption="Prisma Postgres databases, backups and point-in-time recovery per plan"
-          columns={["Databases", "Backups", "Point-in-time recovery"]}
-          cells={(plan) => [
-            plan.databases,
-            plan.backups ?? NOT_AVAILABLE,
-            plan.pitr ?? "—",
-          ]}
+          caption="Prisma Postgres databases and backups per plan"
+          columns={["Databases", "Backups"]}
+          cells={(plan) => [plan.databases, plan.backups ?? NOT_AVAILABLE]}
+        />
+        <MiniTable
+          caption="Prisma Postgres point-in-time recovery per plan"
+          columns={["Point-in-time recovery"]}
+          cells={(plan) => [plan.pitr ?? "—"]}
         />
       </Panel>
 
