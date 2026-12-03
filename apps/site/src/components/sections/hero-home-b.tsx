@@ -19,7 +19,8 @@ type Product = {
   cta: string;
   ctaAriaLabel: string;
   ctaLocation: string;
-  command: string;
+  /** The "or run" command beside the CTA, when there is one. */
+  command?: string;
 };
 
 const PRODUCTS: Product[] = [
@@ -41,7 +42,8 @@ const PRODUCTS: Product[] = [
     cta: "Deploy",
     ctaAriaLabel: "Deploy: sign up for Prisma Compute",
     ctaLocation: "hero_b_compute",
-    command: "npx prisma deploy",
+    // No "or run" command for now: `npx prisma deploy` stays off the hero
+    // until deploying without a region works without a prompt.
   },
 ];
 
@@ -145,10 +147,12 @@ export function HeroHomeB() {
                       <ArrowRight size={20} />
                     </span>
                   </HeroCta>
-                  <div className={styles.alt}>
-                    <span className={styles.altLabel}>or run</span>
-                    <CommandCopy command={product.command} ctaLocation={product.ctaLocation} />
-                  </div>
+                  {product.command && (
+                    <div className={styles.alt}>
+                      <span className={styles.altLabel}>or run</span>
+                      <CommandCopy command={product.command} ctaLocation={product.ctaLocation} />
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
