@@ -169,10 +169,10 @@ On PostgreSQL and SQLite, `prisma.signatures` (or `prisma_signatures`) also has 
 
 Because the schemas `prisma` and `prisma_contract` are reserved for Prisma's own tables, your contract cannot declare a namespace with either name. A schema named `prisma` that holds anything other than Prisma's own tables stops those commands with `MIGRATION.PRECHECK_FAILED`, before they change anything.
 
-On PostgreSQL, the role that owns `prisma.signatures` and `prisma.config`, which is the role that ran the first of those commands, needs no grant. Another role needs:
+On PostgreSQL, Prisma's tables belong to the role that ran the first of those commands. That role needs no grant. For the other roles:
 
-- `SELECT` on `prisma.signatures`, for the application's check on its first use of the database and for `db verify`.
-- `SELECT` on `prisma.signatures` and `prisma.config`, to run `db migrate`, `db update` or `db sign`. Without it, those commands stop with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
+- A role that only reads, for the application's check on its first use of the database and for `db verify`, needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, as in the SQL below.
+- `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
 
 ```sql
 GRANT USAGE ON SCHEMA prisma TO app;
@@ -185,7 +185,7 @@ A script that drops Prisma's tables to reset a database drops the schema `prisma
 
 `npx prisma migration new` writes an empty migration for a change you write yourself, such as a data update. The migration always ends at the contract state in your current `contract.json`. Without `--from`, it starts at the `db` ref, or at an empty database when there are no migrations and no `db` ref yet. When there are migrations but no `db` ref, it stops and asks for `--from`. Unlike `migration plan`, it writes no baseline: when the `db` ref exists but there are no migrations yet, it stops with `MIGRATION.HASH_NOT_IN_GRAPH`, so run `migration plan` first. [`migration new`](/cli/migration-new) lists every case.
 
-Unlike the `--from` of `migration plan`, the `--from` of `migration new` takes only a contract hash that an existing migration ends at, which is the `to` hash in that migration's `migration.json`. You can shorten the hash to its first characters, such as the 7 that `migration graph` shows, as long as they match only one migration's `to` hash. It does not take a ref name, a migration directory name, or an `@` name such as `@db`. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) compares it with the other commands. So to start from `e377d00` in the drawing above, run `npx prisma migration new --name backfill --from e377d00`. Because `e377d00` is also the `@contract` state, that migration starts and ends at the same state, which is what a data-only migration does.
+The `--from` of `migration new` takes what the `--from` of `migration plan` takes, as long as it names a contract some migration records: a hash, the first 6 or more characters of one, such as the 7 that `migration graph` shows, a ref name, a migration directory name, `<dir>^`, or `@empty`. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) says how each command reads a reference. So to start from `e377d00` in the drawing above, run `npx prisma migration new --name backfill --from e377d00`. Because `e377d00` is also the `@contract` state, that migration starts and ends at the same state, which is what a data-only migration does.
 
 ## Release-candidate limitations
 

@@ -64,12 +64,15 @@ To stop a project's config from inheriting anything, add `parent: false` to it. 
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: false,
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
@@ -78,17 +81,20 @@ export default definePrismaConfig({
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: "../shared/prisma.config.ts",
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
 
-A relative path in a config file, such as `contract`, `output`, or `migrations.dir`, resolves from the directory of the config file that sets it, not from the directory you run the command in. So `--config ./config/prisma.config.ts` with `contract: "./prisma/contract.prisma"` reads `./config/prisma/contract.prisma`.
+A relative path in a config file, such as `contract`, `output`, or `migrations.dir`, resolves from the directory of the config file that sets it, not from the directory you run the command in. So `--config ./config/prisma.config.ts` with the contract path `./prisma/contract.prisma` reads `./config/prisma/contract.prisma`.
 
 ## Split the schema across several files
 
@@ -279,11 +285,14 @@ By default the command indents with two spaces. To change the indentation or the
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     formatter: {
       indent: 4,
       newline: "LF",

@@ -130,6 +130,8 @@ Do not reset or drop the database to get past this error. Neither way back needs
 
 When `db update` applied the contract you have now and you want to keep that change, the first migration is all you need: run `npx prisma migration plan --from <newest-migration-dir> --name <name>` before you change the contract again. That migration ends at the state `db update` applied, so the next `db migrate` there has nothing to run.
 
+When the database's migration history shows that a release before `8.0.0-rc.26`, which computed contract hashes by other rules, migrated it, the error from `8.0.0-rc.28` on says so instead, prints no command, and points to the step [Sign every database in that release's deploy](https://github.com/prisma/orm/blob/main/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md#5-sign-every-database-in-that-releases-deploy) of the upgrade instructions from `8.0.0-rc.25` to `8.0.0-rc.26`. Follow those instructions in place of the two ways back above.
+
 When the error names an extension's contract space, its migrations come with the extension package. Install a version of the extension whose migrations include the database's contract state.
 
 In the second kind, only tables or columns changed, for example with a hand-run `ALTER`. The contract signature still records the last contract state applied, so `db migrate` still runs. It skips an operation whose change is already in the database, and it fails if an operation's check fails, or if your contract describes something missing or different once the operations have run.
