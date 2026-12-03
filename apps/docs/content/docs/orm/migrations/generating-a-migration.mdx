@@ -73,7 +73,7 @@ The `No db ref set` line is telling you that nothing in this project records whi
 
 - If Prisma ORM 7 migrated the database, follow the steps in the [upgrade guide](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) first.
 - If the database is empty, you need nothing: `npx prisma db migrate` creates the tables for you, though it does not create the database itself.
-- If every table in the database already matches your contract, run [`npx prisma db sign`](/cli/db-sign) and then read [The automatic baseline](#the-automatic-baseline) below. `db sign` checks the tables against your contract and then writes the [marker](/orm/migrations/the-migration-graph#terms-used-on-this-page), which is the record in the database of which contract state it matches.
+- If every table in the database already matches your contract, run [`npx prisma db sign`](/cli/db-sign) and then read [The automatic baseline](#the-automatic-baseline) below. `db sign` checks the tables against your contract and then writes the [contract signature](/orm/migrations/the-migration-graph#terms-used-on-this-page), which is the record in the database of which contract state it matches.
 - If the database has only some of your tables, run [`npx prisma db init`](/cli/db-init). It adds what is missing and nothing else, and it stops if matching your contract would need a change that could lose data, such as dropping a column.
 - If this is a development or preview database that you want to match your contract without keeping migration files for it, run [`npx prisma db update`](/cli/db-update). Unlike `db init`, it will make changes that could lose data, so it first asks about each model or field whose data it would lose. See [Renames and data loss](/cli/db-update#renames-and-data-loss).
 
@@ -156,7 +156,7 @@ The step that is easy to get out of order is the last one, and the symptom is a 
 
 Commit `migrations/app/refs/db.json` with the migration files. On a fresh clone it then points at the contract state the team's development databases are at, so the first `migration plan` chains from there. Without it, a clone that has migrations but no `db` ref is the last row of the table below, and `migration plan` stops with an error. When a merge conflicts on that file, take the hash your own database is at, which `npx prisma migration status` prints next to its `@db` label, or set the ref afterwards with `npx prisma migration ref set db <dir>`.
 
-`db migrate` is not the only command that updates the `db` ref. When `npx prisma db sign`, `db init`, and `db update` change the database configured in `prisma.config.ts`, they point the `db` ref at the new state as well. `db sign` is the one to watch, because it updates the ref even when you pass `--db` to sign a different database, so add `--no-advance-ref` when you do.
+`db migrate` is not the only command that updates the `db` ref. When `npx prisma db sign`, `db init`, and `db update` change the database configured in `prisma.config.ts`, they point the `db` ref at the new state as well; `db init` and `db update`, like `db migrate`, do not when the CLI detects CI. `db sign` is the one to watch, because it updates the ref even when you pass `--db` to sign a different database, so add `--no-advance-ref` when you do.
 
 When you leave `--from` off, what `migration plan` does depends on whether `migrations/app/` already has migrations in it and whether the `db` ref exists. The combinations are:
 
@@ -171,14 +171,14 @@ That last row is an error because Prisma ORM has migrations but nothing recordin
 
 ### The automatic baseline
 
-If you started from an existing database, `db sign` and `db update` leave you in the second row of that table: you have no migration files yet, but the `db` ref names a contract state. What that means in practice is that you should run `migration plan` before you ever run `db migrate`. Planning writes a baseline migration ending at the state your database already matches, plus a second migration for your own change if `contract.json` has changed since. You need that baseline because `db migrate` fails against the database until one migration's `to:` hash matches the marker, and it never runs the baseline there, since the marker already records that the database matches that state. [Baselines](/orm/migrations/the-migration-graph#baselines) has the full rule.
+If you started from an existing database, `db sign` and `db update` leave you in the second row of that table: you have no migration files yet, but the `db` ref names a contract state. What that means in practice is that you should run `migration plan` before you ever run `db migrate`. Planning writes a baseline migration ending at the state your database already matches, plus a second migration for your own change if `contract.json` has changed since. You need that baseline because `db migrate` fails against the database until one migration's `to:` hash matches the contract signature, and it never runs the baseline there, since the contract signature already records that the database matches that state. [Baselines](/orm/migrations/the-migration-graph#baselines) has the full rule.
 
 There is one situation where that automatic baseline is not the one you want. If a deployed database, such as production, matches an older version of your contract than your development database does, a baseline planned the usual way would end at your development database's contract state, which is not the state production matches. Plan the baseline from the older version instead:
 
 1. Change your contract back to the deployed version, for example with `git show <commit>:<contract path> > <contract path>`.
 2. Run `npx prisma contract emit`.
 3. Run `npx prisma migration plan --name baseline --from @empty`.
-4. Run `npx prisma db sign --db "$PRODUCTION_DATABASE_URL" --no-advance-ref` against the deployed database. It writes the marker there, and `--no-advance-ref` leaves your `db` ref alone.
+4. Run `npx prisma db sign --db "$PRODUCTION_DATABASE_URL" --no-advance-ref` against the deployed database. It writes the contract signature there, and `--no-advance-ref` leaves your `db` ref alone.
 5. Restore your current contract and run `npx prisma contract emit` again.
 6. Plan the change with `npx prisma migration plan --name <name> --from <baseline dir>`, the baseline's directory name.
 

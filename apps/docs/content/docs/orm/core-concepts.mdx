@@ -66,7 +66,7 @@ See [contract.json and contract.d.ts](/orm/contract-authoring/the-contract-artif
 
 Because `contract emit` always writes the same bytes for the same contract, a hash of `contract.json` identifies one exact contract, the way a Git commit hash identifies one exact state of your code. You see these contract hashes throughout the CLI output.
 
-The signature is a small record in the database itself that names the contract hash the database currently matches. On PostgreSQL it is a row in the `prisma_contract.marker` table. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) says where MongoDB keeps it. Error codes such as `MIGRATION.MARKER_MISMATCH` call it the marker.
+The contract signature is a small record in the database itself that names the contract hash the database currently matches. On PostgreSQL it is a row in the `prisma.signatures` table, in a schema named `prisma` that Prisma keeps for its own tables. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) says where the other databases keep it. Error codes such as `CONTRACT.SIGNATURE_MISMATCH` name it too.
 
 You never write the signature by hand, because the commands that change or check the database write it for you:
 
@@ -77,7 +77,7 @@ You never write the signature by hand, because the commands that change or check
 
 [`db verify`](/cli/db-verify) reads the signature and the database's tables and reports drift, which is any disagreement between the contract and the database. It changes nothing.
 
-The signature stops a migration from running against a database it was not written for. `db migrate` reads the signature first, and when the contract hash it names appears nowhere in your migration history, it stops with `MIGRATION.MARKER_MISMATCH` before it changes anything.
+The signature stops a migration from running against a database it was not written for. `db migrate` reads the signature first, and when the contract hash it names appears nowhere in your migration history, it stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it changes anything.
 
 In a deploy pipeline, apply the migrations first and then check the result:
 
@@ -170,9 +170,8 @@ Commands that connect to a database take the connection string from `prisma.conf
 
 | Command | When it updates the `db` ref |
 | --- | --- |
-| `db init`, `db update` | When the connection comes from `prisma.config.ts`. With `--db`, only if you also pass `--advance-ref db`. |
+| `db init`, `db update`, `db migrate` | When the connection comes from `prisma.config.ts` and the command does not detect CI. With `--db` or in CI, only if you also pass `--advance-ref db`. `--no-advance-ref` turns it off, so that a deploy does not change a file in your repository. |
 | `db sign` | After every successful signature, with or without `--db`. `--no-advance-ref` turns it off. |
-| `db migrate` | When the connection comes from `prisma.config.ts` and the command does not detect CI. With `--db` or in CI, only if you also pass `--advance-ref db`. `--no-advance-ref` turns it off, so that a deploy does not change a file in your repository. |
 
 `db sign` updates the ref even with `--db`, because it is normally run against the database you are adopting. Pass `--no-advance-ref` to skip it, for example in a deployment pipeline.
 
@@ -213,7 +212,7 @@ If you run `migration plan` before `db sign` instead, there is no `db` ref and n
 
 `db update` compares the live database with the emitted contract and applies the difference directly, with no migration file. It then signs the database. When the connection comes from `prisma.config.ts`, it also points the `db` ref at the new contract hash. `--dry-run` shows what it would change, and it asks before an operation that would destroy data.
 
-Because no migration ends at the contract `db update` applied, a later `db migrate` on that database stops with `MIGRATION.MARKER_MISMATCH`. Applying a migration from a branch you later abandoned leaves the same problem behind, because the signature then names a contract that no migration on your main branch ends at. After `db update`, a plain `migration plan` also finds no change, because the `db` ref already names the new contract. To turn what `db update` applied into a committed migration, plan from your newest migration instead, as [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) shows:
+Because no migration ends at the contract `db update` applied, a later `db migrate` on that database stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`. Applying a migration from a branch you later abandoned leaves the same problem behind, because the signature then names a contract that no migration on your main branch ends at. After `db update`, a plain `migration plan` also finds no change, because the `db` ref already names the new contract. To turn what `db update` applied into a committed migration, plan from your newest migration instead, as [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) shows:
 
 ```npm
 npx prisma migration plan --from <newest-migration-dir> --name <name>
@@ -259,7 +258,7 @@ The names in this section come up in error messages and in the pages about exten
 
 **The stack behind one package.** One package connects your code to your database. A PostgreSQL project installs `@prisma/orm-postgres`, and its config helper sets up the pieces underneath it: the database family (SQL), the target (PostgreSQL), the adapter that turns a plan into PostgreSQL's dialect of SQL, and the driver that holds the network connection. Error codes such as `CONFIG.DRIVER_REQUIRED` and `CONTRACT.TARGET_MISMATCH` use these names.
 
-**Supported database features.** Your database package and any extension packages list the database features they support, such as `RETURNING` clauses or `DISTINCT ON`, and `contract.json` records that list. If your contract uses a feature your database package does not support, `contract emit` fails. If you call a query method that needs a missing feature, it throws `ORM.CAPABILITY_MISSING` when you build the query, before it runs. See [Supported database features](/orm/contract-authoring/capabilities).
+**Required capabilities.** Your contract lists the capabilities it requires, the database and connection features such as `RETURNING` clauses, `DISTINCT ON` or interactive transactions, and `contract.json` records that list as `requiredCapabilities`. On PostgreSQL you write the list in the config or in `defineContract`. If your contract uses a feature its list does not require, `contract emit` fails. If you call a query method that needs a capability the contract does not require, it throws `ORM.CAPABILITY_MISSING` when you build the query, before it runs. Signing and the migration commands refuse a database that does not provide what the contract requires. See [Required capabilities](/orm/contract-authoring/capabilities).
 
 **How values are stored and read.** Each column type in your contract comes with the code that converts its values between JavaScript and the database, in both directions. The conversion of a `timestamptz` column to a `Date` above is one of these. Extensions bring conversions for the types they add, so a pgvector `Vector(1536)` column comes back as a typed vector, not a string. Error codes such as `RUNTIME.CODEC_DESCRIPTOR_INVALID` refer to this conversion. `fns.raw` fragments and MongoDB raw commands skip the conversion, so you convert those values yourself.
 
@@ -277,7 +276,7 @@ The names in this section come up in error messages and in the pages about exten
 - **Schema**: what the database has right now.
 - **Emit**: build the contract into `contract.json` and `contract.d.ts`.
 - **Hash**: the identifier of one exact contract.
-- **Signature**: the record in the database of which contract hash it matches, called the marker in error codes.
+- **Contract signature**: the record in the database of which contract hash it matches.
 - **Drift**: the contract and the database disagree.
 - **Plan**: a query built as data before it runs. The `migration plan` command is a different use of the word: it writes a migration.
 - **Ref**: a named pointer to a contract hash, such as `db` or `production`.

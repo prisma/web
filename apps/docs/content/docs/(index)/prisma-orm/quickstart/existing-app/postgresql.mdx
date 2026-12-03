@@ -168,14 +168,14 @@ npx prisma db init
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
+└─ signed with contract a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
 
 ✔ Advanced ref "db" → a62d15a094e80be7b342d75e0538935972b9699c76dabb5339940dd50d17a889
 ```
 
 `db init` creates the tables your contract declares. The output names two more things it wrote:
 
-- The `marker` is a record in the database. It holds the hash of your contract, which is the long text in the output, so that later commands can tell which version of the contract the database has.
+- The contract signature, on the `signed with contract` line, is a record in the database. It holds the hash of your contract, which is the long text in the output, so that later commands can tell which version of the contract the database has.
 - The `db` ref is the file `migrations/app/refs/db.json` in your project. It holds the same hash. The line `Advanced ref "db"` means that the command wrote this file. `migration plan` in step 7 reads it to find out which contract your development database has.
 
 You can ignore the word `space` in the output, because all your migrations are in `migrations/app/`.
@@ -282,7 +282,7 @@ npx prisma db migrate
 
 App space
 ├─ Add column "phone" to "User"
-└─ marker ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
+└─ signed with contract ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
 
 ✔ Advanced ref "db" → ff182ac239264ad5c8539c19c350b32d6f1e18e785875e42a0301cde744f70e3
 ```
@@ -295,7 +295,7 @@ To apply the migrations to any other database, such as production, pass its conn
 npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
 ```
 
-`db migrate` runs the migrations that this database does not have yet. An empty database has no marker, so there `db migrate` runs the baseline and then your change.
+`db migrate` runs the migrations that this database does not have yet. An empty database has no contract signature, so there `db migrate` runs the baseline and then your change.
 
 Every later change follows the same four steps, which take the place of `prisma migrate dev`: edit `src/prisma/contract.prisma`, run `npx prisma contract emit`, run `npx prisma migration plan --name <name>`, and run `npx prisma db migrate`.
 

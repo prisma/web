@@ -110,7 +110,7 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
+└─ signed with contract 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
 
 ✔ Advanced ref "db" → 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
 → Check every space against the database: prisma migration status
@@ -234,7 +234,7 @@ npx prisma db migrate
 
 App space
 ├─ Add column "favoriteColor" to "User"
-└─ marker b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
+└─ signed with contract b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
 
 ✔ Advanced ref "db" → b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
 ```
@@ -435,7 +435,7 @@ npx prisma db migrate
 App space
 ├─ Add column "favoriteColor" to "User"
 ├─ Create table "Tag"
-└─ marker 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+└─ signed with contract 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
 
 ✔ Advanced ref "db" → 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
 ```
@@ -481,7 +481,7 @@ npx prisma db migrate
 
 App space
 ├─ Create table "Tag"
-└─ marker 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+└─ signed with contract 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
 ```
 
 Javier does the same, and for him the pending migration is `merge_add_favorite_color`, which adds Ania's column. Nobody re-created anything, and the database's own ledger shows the route each one took:
@@ -555,7 +555,7 @@ npx prisma migration check
 
 App space
 ├─ Add column "bestPacmanScore" to "User"
-└─ marker 4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
+└─ signed with contract 4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
 
 ✔ Advanced ref "db" → 4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
 ```
@@ -566,7 +566,7 @@ App space
 
 `migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. A pipeline does not need it, because `db migrate` refuses such a migration too.
 
-`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's marker or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose marker is outside your history with `MIGRATION.MARKER_MISMATCH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
 
 ### 4.4. Commit
 
@@ -605,7 +605,7 @@ The exits are: point the `db` ref at the contract your database is at, with `mig
 
 :::warning
 
-Never run `db update` against a database that changes only through migrations, such as production. It changes the database to match your contract directly and leaves no migration behind, so when the contract it applied is one no migration starts or ends at, the next `db migrate` there finds a marker the graph does not know. Use `db update` only on a database whose migration history does not need to be kept, and switch to `migration plan` before you open a pull request. A `db update` without `--db` points the `db` ref at the contract it applied, and `migration plan` starts from that ref. So to keep that change in your migration history, plan it from the state before it: `npx prisma migration plan --from <dir>`, where `<dir>` is the migration that ends at the state the database was at before `db update`. That is the migration `migration status` showed next to `@db` before you ran `db update`. It is your newest migration directory only when the history has no branches and the database had every migration applied. If the project has no migrations yet and the database was empty before `db update`, no migration ends at that state: plan with `--from @empty`, which names the empty database. If a shared database such as staging fails with `MIGRATION.MARKER_MISMATCH`, the error's `db update` commands move it back; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains.
+Never run `db update` against a database that changes only through migrations, such as production. It changes the database to match your contract directly and leaves no migration behind, so when the contract it applied is one no migration starts or ends at, the next `db migrate` there finds a contract signature the graph does not know. Use `db update` only on a database whose migration history does not need to be kept, and switch to `migration plan` before you open a pull request. A `db update` without `--db`, outside CI, points the `db` ref at the contract it applied, and `migration plan` starts from that ref. So to keep that change in your migration history, plan it from the state before it: `npx prisma migration plan --from <dir>`, where `<dir>` is the migration that ends at the state the database was at before `db update`. That is the migration `migration status` showed next to `@db` before you ran `db update`. It is your newest migration directory only when the history has no branches and the database had every migration applied. If the project has no migrations yet and the database was empty before `db update`, no migration ends at that state: plan with `--from @empty`, which names the empty database. If a shared database such as staging fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the error's `db update` commands move it back; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains.
 
 :::
 
@@ -646,7 +646,7 @@ Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills
 
 ## Next steps
 
-- [The migration graph](/orm/migrations/the-migration-graph): refs, markers, and how `db migrate` finds a path
+- [The migration graph](/orm/migrations/the-migration-graph): refs, contract signatures, and how `db migrate` finds a path
 - [Applying a migration](/orm/migrations/applying-a-migration): the status, preview, apply rhythm for staging and production
 - [Rollbacks and recovery](/orm/migrations/rollbacks-and-recovery): planning a backwards edge when a merged change has to come out
 - [Editing a migration](/orm/migrations/editing-a-migration): backfills and raw SQL when a schema change needs a data step

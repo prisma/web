@@ -69,11 +69,14 @@ Point it at the users contract, a users-only migrations folder, and a `USERS_DAT
 ```typescript title="prisma.users.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/users/contract.prisma",
+    contract: {
+      path: "./prisma/users/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     migrations: { // [!code ++]
       dir: "./prisma/users/migrations", // [!code ++]
     }, // [!code ++]
@@ -133,11 +136,14 @@ mkdir -p prisma/posts
 ```typescript title="prisma.posts.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/posts/contract.prisma",
+    contract: {
+      path: "./prisma/posts/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     migrations: {
       dir: "./prisma/posts/migrations",
     },
@@ -239,7 +245,7 @@ npm run db:init
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
+└─ signed with contract bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
 
 ✔ Advanced ref "db" → bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
 ...
@@ -250,12 +256,12 @@ App space
 
 App space
 ├─ Create table "Post"
-└─ marker f61d963463e7879d05c4f177ca74cc5acea1c8fef9654db5f89587ca8cab6f38
+└─ signed with contract f61d963463e7879d05c4f177ca74cc5acea1c8fef9654db5f89587ca8cab6f38
 
 ✔ Advanced ref "db" → f61d963463e7879d05c4f177ca74cc5acea1c8fef9654db5f89587ca8cab6f38
 ```
 
-Each database now carries a marker with the hash of the contract it was initialized from. Confirm both match:
+Each database now carries a contract signature with the hash of the contract it was initialized from. Confirm both match:
 
 ```npm
 npm run db:verify
@@ -263,27 +269,27 @@ npm run db:verify
 
 ```text no-copy
 │  contract:  prisma/users/contract.json
-│  mode:      full (marker + schema, tolerant)
+│  mode:      full (signature + schema, tolerant)
 │  database:  postgres://****:****@localhost:5432/users
 
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 ...
 │  contract:  prisma/posts/contract.json
-│  mode:      full (marker + schema, tolerant)
+│  mode:      full (signature + schema, tolerant)
 │  database:  postgres://****:****@localhost:5432/posts
 
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 ```
 
-The marker is also what protects you from crossing the wires. Verifying the users contract against the posts database stops immediately:
+The contract signature is also what protects you from crossing the wires. Verifying the users contract against the posts database stops immediately:
 
 ```npm
 npx prisma db verify --config ./prisma.users.config.ts --db "$POSTS_DATABASE_URL"
 ```
 
 ```text no-copy
-✘ [CONTRACT.MARKER_MISMATCH] Hash mismatch
-  why: Contract storageHash does not match database marker
+✘ [CONTRACT.SIGNATURE_MISMATCH] The database is signed with a different contract
+  why: The database's contract signature records contract f61d963463e7879d05c4f177ca74cc5acea1c8fef9654db5f89587ca8cab6f38, and this contract is bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac: the database has not been brought to this contract, or this contract is older than the database's.
 ```
 
 ## 5. Query both databases from the app
