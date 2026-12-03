@@ -51,6 +51,11 @@ const YES = "yes";
 //    invalidations on Free and Starter).
 const HARD_LIMIT = "No usage billing";
 
+// Footnote on the point-in-time recovery row. Exported, like the
+// direct-connections note below, so the Markdown rendition prints it too.
+export const PITR_NOTE =
+  "Restore to any moment from your earliest backup up to 10 minutes ago, into a new database.";
+
 // Footnote on the direct-connections row. Exported so the Markdown rendition
 // (lib/markdown/pricing.ts) prints the same sentence.
 export const DIRECT_CONNECTIONS_NOTE =
@@ -312,7 +317,7 @@ export const GROUPS: Group[] = [
       {
         label: "Point-in-time recovery",
         values: ["—", "—", "7 days", "30 days"],
-        note: "Restore to any moment from your earliest backup up to 10 minutes ago, into a new database.",
+        note: PITR_NOTE,
       },
     ],
   },
