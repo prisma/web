@@ -28,15 +28,15 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 
 | Option | What it does |
 | --- | --- |
-| `--target <db>` | Sets the database target: `postgres`, `mongodb`, or the name of a target package, such as `@prisma/orm-sqlite` or `@prisma/orm-mysql`. See [Set up another database with a target package](#any-target-package). |
+| `--target <db>` | Sets the database target: `postgres`, `mongodb`, or the name of a database library, such as `@prisma/orm-sqlite` or `@prisma/orm-mysql`. See [Set up another database by its library](#any-target-package). |
 | `--authoring <style>` | Sets the contract authoring style. Use `psl` or `typescript`. |
 | `--schema-path <path>` | Sets where the starter contract is written. |
 | `--from-prisma7-schema <path>` | Uses the Prisma ORM 7 schema at `<path>` as the contract source instead of writing a starter contract. PostgreSQL only. See [On a Prisma ORM 7 project](#on-a-prisma-orm-7-project). |
 | `--write-env` | Writes `.env` from `.env.example` (gitignored). |
 | `--probe-db` | Connects to `DATABASE_URL` once and checks the server version. |
 | `--strict-probe` | Treats a failed database probe as fatal. |
-| `--skip-install` | Skips dependency installation and contract emission. The command writes the project from the target package, such as `@prisma/orm-postgres`, so install that package first; without it, the command stops with `CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED` and changes nothing. |
-| `--keep-previous-facade` | Keeps the previous target package in `package.json` when switching targets. |
+| `--skip-install` | Skips dependency installation and contract emission ([`contract emit`](/cli/contract-emit), which writes `contract.json` and `contract.d.ts` from your contract). The command reads its file templates from the database library, such as `@prisma/orm-postgres`, so install the library and its peer dependencies first, as [Install by hand](/orm/supported-databases#install-by-hand) shows. Without the library, the command stops with `CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED`. Without a peer dependency, or with one at a version the library does not accept, it stops with `CLI.INIT_REQUIRED_PEERS_NOT_INSTALLED` or `CLI.INIT_REQUIRED_PEERS_AT_ANOTHER_VERSION`. In all three cases it changes no file. |
+| `--keep-previous-facade` | When you run `orm init` again for another database, keeps the old database library, such as `@prisma/orm-mongo`, in `package.json` instead of asking whether to remove it. |
 
 ## What it creates
 
@@ -52,11 +52,13 @@ The exact files depend on the target and authoring style, but a Postgres PSL set
 - `.gitattributes`, which marks the emitted contract files and the contract snapshots under `migrations/` as generated, so GitHub collapses them in pull request diffs
 - `prisma-8.md`, a short quick reference for writing your first typed query
 
-The install step adds the target package and `dotenv` to `dependencies`. It adds `prisma@latest`, `@types/node`, and the matching `@prisma/cli-engine` to `devDependencies`.
+The install step adds the database library, such as `@prisma/orm-postgres`, `dotenv`, and the library's peer dependencies to `dependencies`. The peer dependencies are the platform packages the library is built from, such as `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, and its other required peers, such as `pg`, `@types/pg` and `temporal-polyfill`. It adds `prisma@latest` to `devDependencies`, and `@types/node` too unless `package.json` already lists it. It leaves a line that `package.json` already has as it is.
 
-`orm init` can also change the `module` settings in `tsconfig.json` and add `"type": "module"` to `package.json`. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
+`orm init` installs every Prisma ORM package, the `@prisma/orm-*` lines, at the one version the library names its platform packages at, such as `8.0.0-rc.28`. If `package.json` already lists the library, `orm init` keeps that line and installs each platform package at the version the installed library asks for, so it never installs a platform package the library does not accept. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
 
-The generated `prisma.config.ts` imports `definePrismaConfig` from `@prisma/cli-engine`, while projects created by `create-prisma` (and the examples in [Configuration](/cli/configuration)) import it from `prisma/config`. Both work; keep the import your project already has when you copy a config example.
+`orm init` can also change the `module` settings in `tsconfig.json`. It leaves `"type"` in `package.json` as it is, and prints a warning when it is not `"module"`. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
+
+The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`, an entry point of the `prisma` package, as projects created by `create-prisma` and the examples in [Configuration](/cli/configuration) do.
 
 ## In a CommonJS project
 
@@ -119,7 +121,7 @@ npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
 
 A plain `orm init` offers the same setup when it finds a Prisma ORM 7 config, or a `prisma/schema.prisma` with a `datasource` block. The database target comes from the schema's `datasource` provider, and a `--target` that disagrees with it fails with `CLI.INIT_PRISMA7_TARGET_MISMATCH`.
 
-First, `orm init` installs `@prisma/orm-postgres`, `dotenv` and `pg`, adding them to `package.json` if they are not there yet, and then checks that Prisma ORM 8 can read the schema. Apart from that install, it changes nothing until the check passes. A schema it cannot read, for example one with a `view` block, stops the command with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`, which lists each problem with its line and the Prisma ORM 7 edit that removes it, and gives the command that removes the packages it just added.
+First, `orm init` installs the Prisma ORM 8 packages: `@prisma/orm-postgres` with its platform packages and other peer dependencies, and `dotenv`. Then it checks that Prisma ORM 8 can read the schema. Apart from that install, it changes nothing until the check passes. A schema it cannot read, for example one with a `view` block, stops the command with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`, which lists each problem with its line and the Prisma ORM 7 edit that removes it, and gives the command that removes the packages it just added.
 
 When the check passes, `orm init` asks you to confirm by typing the name of the directory you run it in. In a script, where nobody can type, pass that name with `--confirm`, and add `--no-interactive` so that every other question takes its default answer. [Run `orm init` in a script or CI](#run-in-a-script) explains how `--confirm`, `--no-interactive` and `--yes` differ. For a project in a directory named `my-app`:
 
@@ -154,9 +156,9 @@ npx prisma@latest orm init --skip-install
 
 Without `--json`, standard output gets one line per file the command wrote: its path, relative to the working directory. The progress and the summary go to standard error. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
 
-## Set up another database with a target package [#any-target-package]
+## Set up another database by its library [#any-target-package]
 
-Besides the short names `postgres` and `mongodb`, `--target` takes the name of a target package, the Prisma ORM library for a database. Use it to set up a database that has no short name, such as SQLite or MySQL:
+Besides the short names `postgres` and `mongodb`, `--target` takes the name of a database library, the Prisma ORM library for a database. Use it to set up a database that has no short name, such as SQLite or MySQL:
 
 ```npm
 npx prisma@latest orm init --yes --target @prisma/orm-sqlite --authoring psl
@@ -164,9 +166,9 @@ npx prisma@latest orm init --yes --target @prisma/orm-sqlite --authoring psl
 
 `orm init` installs the package and writes the project from what the package provides. Write the full package name: `--target sqlite` names an unrelated package called `sqlite`, which `orm init` refuses. Before it installs a package that has no short name, `orm init` checks that the package lists the `prisma-orm-extension` keyword in its `package.json`, and stops with `CLI.INIT_TARGET_PACKAGE_NOT_VERIFIED` when it does not.
 
-When you run `orm init` without `--target`, the list of databases it shows has an entry "Another target package", which asks for the package name.
+When you run `orm init` without `--target`, the list of databases it shows has an entry "Another package", which asks for the name of a database library.
 
-With `--json`, the result has a `package` field with the name of the target package. Its `target` field is `postgres` or `mongodb` for those two, and the package name for any other package.
+With `--json`, the result has a `package` field with the name of the database library. Its `target` field is `postgres` or `mongodb` for those two, and the package name for any other package.
 
 ## Run `orm init` in a script or CI [#run-in-a-script]
 
@@ -176,7 +178,7 @@ In a script, pass `--yes` with `--target` and `--authoring` (see [Options](#opti
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-For `orm init`, `--yes` and `--no-interactive` do the same thing, so use either one. Each question takes its default answer. A new project needs `--target`, which has no default. It also needs `--authoring` when the target package offers both ways of writing the contract, `psl` and `typescript`; a package that offers one uses it. The run fails with `CLI.INIT_MISSING_FLAGS` when a flag it needs is missing. When standard input is not a terminal, as in most CI systems, `orm init` behaves this way even without `--yes` or `--no-interactive`.
+For `orm init`, `--yes` and `--no-interactive` do the same thing, so use either one. Each question takes its default answer. A new project needs `--target`, which has no default. It also needs `--authoring` when the database library offers both ways of writing the contract, `psl` and `typescript`; a package that offers one uses it. The run fails with `CLI.INIT_MISSING_FLAGS` when a flag it needs is missing. When standard input is not a terminal, as in most CI systems, `orm init` behaves this way even without `--yes` or `--no-interactive`.
 
 `--yes` and `--no-interactive` do not answer questions that ask you to confirm. For those, pass `--confirm <project-directory>`, where `<project-directory>` is the name of the directory you run `orm init` in, exactly as written and without its path, such as `--confirm my-app` in `/home/me/code/my-app`. `orm init` asks you to confirm when it would do either of the following:
 
@@ -199,7 +201,7 @@ npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma --no-inter
 
 ## Exit codes
 
-The exit code says how far `orm init` got. It installs the target package, with `dotenv` and, on PostgreSQL, `pg`, before it writes any file, and its other dependencies after the files are written. Then it emits the contract: it runs `prisma contract emit`, which writes `contract.json` and `contract.d.ts` from your contract source (see [`contract emit`](/cli/contract-emit)).
+The exit code says how far `orm init` got. It installs the database library with `dotenv` and the driver (`pg` on PostgreSQL, `mongodb` on MongoDB), then the library's platform packages and other peer dependencies, all before it writes any file, and its other dependencies after the files are written. Then it emits the contract: it runs `prisma contract emit`, which writes `contract.json` and `contract.d.ts` from your contract source (see [`contract emit`](/cli/contract-emit)).
 
 | Code | What happened | What to do |
 | --- | --- | --- |
@@ -207,8 +209,10 @@ The exit code says how far `orm init` got. It installs the target package, with 
 | `1` | `orm init` hit a bug in Prisma ([`CLI.INTERNAL_ERROR`](/cli/error-reference#CLI.INTERNAL_ERROR)). | Report it on [GitHub](https://github.com/prisma/orm/issues) with the output of the run. |
 | `2` | It stopped because of a problem. The next table lists the common ones and what to do about each. Most are problems you can fix. | Follow the row for the error code. |
 | `3` | You cancelled a prompt, for example with Ctrl-C ([`CLI.PROMPT_CANCELLED`](/cli/error-reference#CLI.PROMPT_CANCELLED)). | Run `orm init` again. In a script, pass the flags from [Run `orm init` in a script or CI](#run-in-a-script) so that it asks nothing. |
-| `4` | Installing the dependencies failed ([`CLI.INIT_INSTALL_FAILED`](/orm/reference/error-reference#CLI.INIT_INSTALL_FAILED)). If the target package failed to install, nothing is written yet. If a later install failed, the files are already written. The error's suggested next step tells you which: running `prisma contract emit` when files were written, or running `prisma orm init` again when none were. | If files were written, run the install command it prints, then `npx prisma contract emit`. If none were, run `orm init` again once the dependencies install. |
+| `4` | Installing the dependencies failed ([`CLI.INIT_INSTALL_FAILED`](/orm/reference/error-reference#CLI.INIT_INSTALL_FAILED)). If the database library failed to install, nothing is written yet. If a later install failed, the files are already written. The error's suggested next step tells you which: running `prisma contract emit` when files were written, or running `prisma orm init` again when none were. | If files were written, run the install command it prints, then `npx prisma contract emit`. If none were, run `orm init` again once the dependencies install. |
 | `5` | It wrote the files and installed the dependencies, but emitting the contract failed ([`CLI.INIT_EMIT_FAILED`](/orm/reference/error-reference#CLI.INIT_EMIT_FAILED)). | Fix the contract source that the message names, then run `npx prisma contract emit`. |
+
+If the library installed but its platform packages or other peer dependencies then failed to install, `orm init` stops with exit code `2` before it writes any file. The error, [`CLI.PACKAGE_MANAGER_FAILED`](/cli/error-reference#CLI.PACKAGE_MANAGER_FAILED), names what it added and gives the command that removes it.
 
 When `orm init` stops after it has written its files, finish the setup with the step in the table, not by running `orm init` again. A second run replaces the files it wrote. The one case where you run it again is a file it could not write, `CLI.INIT_WRITE_FAILED` in the table below.
 
@@ -237,10 +241,12 @@ These are the common causes of exit code `2`:
 | [`CLI.UNEXPECTED`](/orm/reference/error-reference#CLI.UNEXPECTED) | `package.json` or `tsconfig.json` cannot be read, for example because of its file permissions. | None | Make the file readable, then run it again. |
 | [`CLI.INIT_WRITE_FAILED`](/orm/reference/error-reference#CLI.INIT_WRITE_FAILED) | A file could not be written, for example because a directory is in its place or the disk is full. | The ones written before it, which the error lists in `filesWritten`. On a Prisma ORM 7 project, the old `prisma.config.ts` may also be renamed, which the error lists in `filesRenamed`. | Fix what stopped the write, then run `orm init` again. The second run replaces the files the first one wrote, so it asks you to confirm. In a script, pass `--confirm` as described above. |
 | [`CLI.INIT_PROBE_FAILED`](/orm/reference/error-reference#CLI.INIT_PROBE_FAILED) | You passed `--probe-db`, which connects to `DATABASE_URL` once and reads the server's version, and `--strict-probe`, which makes a failed check an error. The check failed, for example because `DATABASE_URL` is not set or the server cannot be reached. Only the PostgreSQL and MongoDB packages can check the server, so with any other package, such as MySQL's, `--strict-probe` always fails this way. | All of them. The dependencies are installed and the contract is emitted, unless you passed `--skip-install`. | Do not run `orm init` again. After `--skip-install`, finish as the `0` row above says. Then set `DATABASE_URL` to a server you can reach, and continue with [After initialization](#after-initialization). With a package that cannot check the server, leave out `--strict-probe`. |
-| [`CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED`](/orm/reference/error-reference#CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED) | The target package, such as `@prisma/orm-postgres`, cannot be found from the project: `--skip-install` was passed and the project does not have it, or the install ran and the package still cannot be found. `orm init` does not support Yarn Plug'n'Play, where the package cannot be found after the install. | None | Run the install command the error prints, then run `orm init` again. In a Yarn project, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` first. |
-| [`CLI.INIT_CONTRIBUTION_UNAVAILABLE`](/orm/reference/error-reference#CLI.INIT_CONTRIBUTION_UNAVAILABLE) | The installed target package does not support `orm init`, or the part of it that `orm init` loads could not be loaded, for example because peer dependencies the package needs are not installed. The error says which. | None; the package stays installed | If peer dependencies are missing, install them with the command the error prints, then run `orm init` again. If the package could not be loaded for another reason, reinstall it and run `orm init` again. If the package does not support `orm init`, write `prisma.config.ts` by hand, as in [Config file](/cli/configuration#config-file), with the `defineConfig` import that the package's README shows. |
+| [`CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED`](/orm/reference/error-reference#CLI.INIT_TARGET_PACKAGE_NOT_INSTALLED) | The database library, such as `@prisma/orm-postgres`, cannot be found from the project: `--skip-install` was passed and the project does not have it, or the install ran and the package still cannot be found. `orm init` does not support Yarn Plug'n'Play, where the package cannot be found after the install. | None | Run the install command the error prints, then run `orm init` again. In a Yarn project, set `nodeLinker: node-modules` in `.yarnrc.yml` and run `yarn install` first. |
+| [`CLI.INIT_CONTRIBUTION_UNAVAILABLE`](/orm/reference/error-reference#CLI.INIT_CONTRIBUTION_UNAVAILABLE) | The installed database library does not support `orm init`, or the part of it that `orm init` loads could not be loaded, for example because peer dependencies the package needs are not installed. The error says which. | None; the package stays installed | If peer dependencies are missing, install them with the command the error prints, then run `orm init` again. If the package could not be loaded for another reason, reinstall it and run `orm init` again. If the package does not support `orm init`, write `prisma.config.ts` by hand, as in [Config file](/cli/configuration#config-file), with the `defineConfig` import that the package's README shows. |
 | [`CLI.INIT_INVALID_OUTPUT_DOCUMENT`](/orm/reference/error-reference#CLI.INIT_INVALID_OUTPUT_DOCUMENT) | A bug in Prisma ORM: `orm init` finished, but its own report of what it did is malformed. | All of them | Report it on [GitHub](https://github.com/prisma/orm/issues) with the output of a run with `-v`. |
-| [`CLI.INIT_AUTHORING_UNSUPPORTED`](/orm/reference/error-reference#CLI.INIT_AUTHORING_UNSUPPORTED) | `--authoring` names a way to write the contract that the target package does not offer. | None; the package stays installed | Run it again with a value the error lists. Each package offers `psl`, `typescript`, or both. |
+| [`CLI.INIT_AUTHORING_UNSUPPORTED`](/orm/reference/error-reference#CLI.INIT_AUTHORING_UNSUPPORTED) | `--authoring` names a way to write the contract that the database library does not offer. | None; the package stays installed | Run it again with a value the error lists. Each package offers `psl`, `typescript`, or both. |
+| `CLI.INIT_REQUIRED_PEERS_NOT_INSTALLED` | With `--skip-install`, a peer dependency of the database library, such as `@prisma/orm-framework`, cannot be found from the project. The error lists the missing ones. | None | Run the command the error gives, which adds the missing ones, then run `orm init` again. |
+| `CLI.INIT_REQUIRED_PEERS_AT_ANOTHER_VERSION` | With `--skip-install`, a required peer dependency of the database library is installed at a version the library does not accept. The error gives the version found and the version required. | None | Install each package at the version the error requires, then run `orm init` again. |
 
 ## After initialization
 
