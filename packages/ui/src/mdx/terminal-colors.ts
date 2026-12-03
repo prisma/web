@@ -90,7 +90,7 @@ const PLAIN_HASH_SUMMARIES = new Set([
 ]);
 
 const HASH = /^[0-9a-f]{64}$/;
-const COMMAND = /^(?:prisma|npx|npm|pnpm|yarn|bun|bunx|deno|node|make) /;
+const COMMAND = /^(?:prisma|npx|npm|pnpm|yarn|bun|bunx|deno|node) /;
 const URL = /^https?:\/\//;
 const PLACEHOLDER = "—";
 const GUTTER = "│─╭╮╯╰↑↓○⟲◂ ";

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { rehypeCode } from "fumadocs-core/mdx-plugins";
 import { rehypeCodeOptions } from "./rehype-code-options";
+import { transformerTerminalColors } from "./terminal-output";
 
 type HastNode = {
   type: string;
@@ -91,4 +92,22 @@ test("a text block with the same content is left uncoloured", async () => {
   assert.ok(
     ![...elements(tree)].some((node) => classes(node).some((name) => name.startsWith("terminal-"))),
   );
+});
+
+test("a terminal block whose lines no longer match its source is left uncoloured", () => {
+  const line = (value: string) => ({
+    type: "element" as const,
+    tagName: "span",
+    properties: { className: ["line"] },
+    children: [{ type: "text" as const, value }],
+  });
+  const code = {
+    type: "element" as const,
+    tagName: "code",
+    properties: {},
+    children: [line("✔ Up to date")],
+  };
+  const context = { options: { lang: "terminal" }, source: "✘ Removed\n✔ Up to date" };
+  (transformerTerminalColors().code as (this: unknown, node: unknown) => void).call(context, code);
+  assert.deepEqual(code.children, [line("✔ Up to date")]);
 });

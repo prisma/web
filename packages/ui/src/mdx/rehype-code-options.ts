@@ -20,7 +20,7 @@ export const prismaMark =
 
 /**
  * `rehypeCodeOptions` for every app whose global CSS imports
- * `@prisma-docs/ui/styles` — docs, blog and eclipse. It is the fumadocs
+ * `@prisma-docs/ui/styles` — docs, blog, eclipse and handbook. It is the fumadocs
  * defaults plus `transformerShikiTokenClasses`, `transformerTerminalColors` and
  * `transformerBoxDrawing` (see those modules for why), and the `terminal` fence
  * language for `prisma` CLI output, highlighted as plain text.

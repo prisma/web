@@ -19,7 +19,9 @@ function isLine(node: ElementContent): node is Element {
  * Colours ```` ```terminal ```` blocks as the `prisma` CLI does: each run of a
  * line becomes a `terminal-<tone>` span (`styles/terminal-colors.css`), or
  * plain text in the block's own colour. Runs before `transformerBoxDrawing`,
- * whose cells then sit inside the coloured spans.
+ * whose cells then sit inside the coloured spans. If Shiki's lines no longer
+ * match the source's (a notation transformer removed one), the block is left
+ * uncoloured rather than coloured a line out of step.
  */
 export function transformerTerminalColors(): ShikiTransformer {
   return {
@@ -28,6 +30,7 @@ export function transformerTerminalColors(): ShikiTransformer {
       if (this.options.lang !== TERMINAL_LANGUAGE) return;
       const styled = colorizeTerminalOutput(this.source);
       const lines = node.children.filter(isLine);
+      if (lines.length !== styled.length) return;
       lines.forEach((line, index) => {
         line.children = (styled[index] ?? []).map((run): ElementContent =>
           run.tone === undefined
