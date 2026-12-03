@@ -14,7 +14,7 @@ Use `skills` commands to keep a project's [Prisma agent skills](/ai/tools/skills
 npx prisma skills sync
 ```
 
-Run [`init`](/cli/init) once to add a `postinstall` hook that reruns the sync on every install and upgrade. In a workspace, the hook goes in the root's `package.json`; see [In a workspace](#in-a-workspace).
+Run [`init`](/cli/init) once to add a `postinstall` hook that reruns the sync on every install and upgrade. In a package-manager workspace, run `init` at the workspace root; see [In a workspace](#in-a-workspace).
 
 ## Commands
 
@@ -61,31 +61,22 @@ Each copy carries the source package's version in its `SKILL.md` frontmatter. Sy
 
 ## In a workspace
 
-In a package that a workspace lists (in `pnpm-workspace.yaml`, or in the `workspaces` field of a `package.json`), the skills commands work on the workspace root, not on the package:
+A package-manager workspace (a `pnpm-workspace.yaml`, or a `package.json` with a `workspaces` field) keeps one set of skill copies, at the workspace root. Inside a workspace member, the skills commands work on the root, not on the member:
 
-- `skills sync` and `skills list` read and write the copies under the workspace root. A sync at the root already collects skills from the installed packages of every workspace member.
+- `skills sync` and `skills list` read and write the copies under the workspace root. A sync collects skills from the installed packages of every workspace member.
 - The staleness check reads the root's copies.
 - `skills sync --disable` and `--enable` record the setting in the root's `.prisma/skills.json`.
-- The `skills` section of the root's `prisma.config.ts` decides the agents. A `skills` section in a package's own `prisma.config.ts` has no effect, and `skills sync` and `skills list` warn about it with `SKILLS.MEMBER_CONFIG_IGNORED`, naming the root config to move it to.
+- The `skills` settings come from the root's `prisma.config.ts` and any config above it. A `skills` section in a member's own `prisma.config.ts` has no effect: `skills sync`, `skills list`, and `init --skills` warn about it with [`SKILLS.MEMBER_CONFIG_IGNORED`](/cli/error-reference#SKILLS.MEMBER_CONFIG_IGNORED) and name the root config to move it to. The section must still be valid, or those commands fail.
 
-The CLI finds the workspace root by walking up from the current directory, without leaving the Git repository, to the first directory with a `pnpm-workspace.yaml` or a `package.json` with `workspaces`. If that workspace lists the current directory, or a directory that contains it, as a package, the root is used. Otherwise the current directory is used.
+To find the root, the CLI walks up from the current directory to the first directory with a `pnpm-workspace.yaml` or a `package.json` with `workspaces`. It uses that directory when the workspace lists the current directory, or a directory that contains it, as a member. Otherwise, and outside a Git repository, it uses the current directory. The walk never leaves the Git repository.
 
-Put the `postinstall` hook in the root's `package.json`, and list `prisma` in the root's `devDependencies` at the same version as the packages:
+Run [`init`](/cli/init) once at the workspace root. It adds the `postinstall` hook to the root's `package.json` and `prisma` to the root's `devDependencies`. The root needs its own `prisma` dependency, at the same exact version as the members' (no `^` or `~`): pnpm runs the root's `postinstall` with only the root's own installed binaries on the path.
 
-```json title="package.json"
-{
-  "scripts": {
-    "postinstall": "prisma skills sync || exit 0"
-  },
-  "devDependencies": {
-    "prisma": "8.0.0-rc.39"
-  }
-}
-```
+Run inside a member, `skills sync` and `skills list` warn with [`SKILLS.MEMBER_LEFTOVER`](/cli/error-reference#SKILLS.MEMBER_LEFTOVER) about skills files in the member that the root setup replaces. Releases before `8.0.0-rc.38` kept them there. The warning names each one, and the commands remove none of them:
 
-The package manager runs the root's `postinstall` with only the root's own installed binaries on the path, so without its own `prisma` dependency the root has no `prisma` to run.
-
-Releases before `8.0.0-rc.38` kept skills in the directory the command ran in. Run in a package, `skills sync` and `skills list` report what they may have left there with `SKILLS.MEMBER_LEFTOVER`: skill copies that nothing updates any more, a `.prisma/skills.json` that is no longer read, and a `postinstall` script that runs `skills sync`. They delete nothing. Each warning names the files; delete them, and move the hook to the root.
+- Skill copies in the member's agent directories, which nothing updates any more. Delete them.
+- A `.prisma/skills.json` in the member, which is no longer read. Delete it, and run `skills sync --disable` at the root if you want the setting.
+- A `postinstall` script in the member's `package.json` that runs `prisma skills sync`. Remove that command from the script; the root's hook replaces it.
 
 ## The staleness check
 
