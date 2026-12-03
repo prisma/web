@@ -170,6 +170,31 @@ test("the plan table states per-database connection limits, with the reserved-co
   assert.match(faq.answer, /500 pooled connections on Free, 1,000 on Starter/);
 });
 
+test("point-in-time recovery agrees across the plan table, the comparison row, the Markdown and the FAQ", () => {
+  assert.deepEqual(
+    PLANS.map((plan) => plan.pitr),
+    [null, null, "7 days", "30 days"],
+  );
+  const row = specRow("Data", "Point-in-time recovery");
+  assert.deepEqual(row?.values, ["—", "—", "7 days", "30 days"]);
+  assert.match(row?.note ?? "", /up to 10 minutes ago, into a new database/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(markdown, /\| Point-in-time recovery \| — \| — \| 7 days \| 30 days \|/);
+  assert.ok(markdown.includes(row?.note ?? "missing note"));
+
+  const faq = PRICING_FAQS.find(
+    (f) => f.question === "Which plans include point-in-time recovery?",
+  );
+  assert.ok(faq);
+  assert.match(faq.answer, /^Pro \(7-day window\), Business and Enterprise \(30-day window\)\./);
+  assert.match(faq.answer, /new database in the same project and region/);
+  assert.match(faq.answer, /Free has no backups, and Starter keeps daily backups for 7 days\./);
+  assert.ok(
+    faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
+  );
+});
+
 test("Prisma's spend limit is one you set, never described as on by default", () => {
   // A paid workspace has no spend limit until someone sets one in the Console
   // (docs: /console/more/billing), so no pricing surface may say it is on by

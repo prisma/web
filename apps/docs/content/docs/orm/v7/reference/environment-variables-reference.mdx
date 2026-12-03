@@ -8,6 +8,24 @@ metaDescription: This page gives an overview of all environment variables availa
 
 This document describes different environment variables and their use cases.
 
+## Database connection
+
+### `DATABASE_URL`
+
+The connection string of your database. Prisma ORM does not read it on its own: the Prisma config file that `prisma init` writes (`prisma7.config.ts` in Prisma ORM 7.10 and later, `prisma.config.ts` before) reads it for the Prisma CLI, and the driver adapter you set up in your app reads it once your app has loaded `.env`, for example with `import "dotenv/config"`. See [Connection URLs](/orm/v7/reference/connection-urls).
+
+:::tip[No database yet?]
+
+If you have no database to point `DATABASE_URL` at yet, any of these gives you one:
+
+- **On your machine:** run `npx prisma dev` to start a local Prisma Postgres, and set `DATABASE_URL` to the connection string it shows. If your Prisma config file reads the URL with `env("DATABASE_URL")`, the CLI stops before `dev` starts while the variable is unset, so use one of the options below instead.
+- **Hosted, without an account:** run [`npx create-db@latest`](/postgres/npx-create-db) for a temporary Prisma Postgres database. It is deleted after 72 hours unless you claim it with a free Prisma account.
+- **Your own server:** set `DATABASE_URL` to the connection string of a database server you already run.
+
+The first two options are PostgreSQL databases, so they need `provider = "postgresql"` in your schema. For another database, use a server of that type.
+
+:::
+
 ## Prisma Client
 
 ### `DEBUG`

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { AGENT_MARKDOWN_PATHS, type AgentMarkdownPath } from "@/lib/agent-markdown";
@@ -348,6 +348,32 @@ test("/studio inherits its copy from the page's own content module", async () =>
   expect(STUDIO_EMBED.facts, "embed facts");
   expect(STUDIO_EMBED.code, "embed snippet");
   expect(`## ${STUDIO_COMPARISON.title}`, "comparison heading");
+  // The header links, logos and colour logos are parallel arrays to
+  // `columns`; a column added, removed or reordered in one but not the others
+  // would ship the wrong link or logo with every other check still green.
+  const columnCount = STUDIO_COMPARISON.columns.length;
+  for (const [name, list] of Object.entries({
+    columnLinks: STUDIO_COMPARISON.columnLinks,
+    columnLogos: STUDIO_COMPARISON.columnLogos,
+    columnLogosColor: STUDIO_COMPARISON.columnLogosColor,
+  })) {
+    assert.equal(list.length, columnCount, `/studio: ${name} must have one entry per column`);
+  }
+  for (const row of STUDIO_COMPARISON.rows) {
+    assert.equal(row.cells.length, columnCount, `/studio: "${row.label}" needs one cell per column`);
+  }
+  for (const src of [...STUDIO_COMPARISON.columnLogos, ...STUDIO_COMPARISON.columnLogosColor]) {
+    if (src) assert.ok(existsSync(join(siteRoot, "public", src)), `/studio: logo missing: ${src}`);
+  }
+  expect(
+    `| ${[
+      STUDIO_COMPARISON.corner,
+      ...STUDIO_COMPARISON.columns.map(
+        (column, i) => `[${column}](${STUDIO_COMPARISON.columnLinks[i]})`,
+      ),
+    ].join(" | ")} |`,
+    "comparison header",
+  );
   for (const row of STUDIO_COMPARISON.rows) {
     expect(`| ${[row.label, ...row.cells].join(" | ")} |`, "comparison row");
   }

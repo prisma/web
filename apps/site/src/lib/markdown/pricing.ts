@@ -27,7 +27,7 @@ import {
   PLANS as PRICING_PLANS,
 } from "@/components/sections/pricing-plans";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
-import { DIRECT_CONNECTIONS_NOTE } from "@/components/sections/pricing-spec-table";
+import { DIRECT_CONNECTIONS_NOTE, PITR_NOTE } from "@/components/sections/pricing-spec-table";
 import { renderCompareLinksMarkdown } from "./compare-links";
 import { renderTestimonialsMarkdown } from "./testimonials";
 
@@ -92,6 +92,7 @@ function planBlocks(): string[] {
         "Extra storage",
         "Databases",
         "Backups",
+        "Point-in-time recovery",
       ],
       PRICING_PLANS.map((plan) => [
         plan.name,
@@ -101,6 +102,7 @@ function planBlocks(): string[] {
         plan.storageRate ?? "No usage billing",
         plan.databases,
         plan.backups ?? "Not available",
+        plan.pitr ?? "—",
       ]),
     ),
     heading(3, PLAN_SECTIONS.platform.title),
@@ -223,7 +225,7 @@ const SPEC_GROUPS: {
   {
     label: "Managed connection pool",
     // The direct row's footnote in the HTML table.
-    footnote: DIRECT_CONNECTIONS_NOTE,
+    footnote: `Direct connections: ${DIRECT_CONNECTIONS_NOTE}`,
     rows: [
       ["Pooled connections (per database)", "500", "1,000", "5,000", "10,000"],
       ["Direct connections (per database)", "45", "45", "245", "495"],
@@ -272,6 +274,8 @@ const SPEC_GROUPS: {
   },
   {
     label: "Data",
+    // The point-in-time recovery row's footnote in the HTML table.
+    footnote: `Point-in-time recovery: ${PITR_NOTE}`,
     rows: [
       ["Query insights", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
       ["View and edit your data", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
@@ -282,6 +286,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
+      ["Point-in-time recovery", "—", "—", "7 days", "30 days"],
     ],
   },
   {
@@ -385,7 +390,7 @@ export function renderPricingMarkdown(): string {
       heading(3, group.label),
       group.note ? paragraphs(link(group.note)) : undefined,
       table(["Feature", ...SPEC_COLUMNS], group.rows),
-      group.footnote ? paragraphs(`Direct connections: ${group.footnote}`) : undefined,
+      group.footnote ? paragraphs(group.footnote) : undefined,
     ]),
 
     // TestimonialsReveal, with the default heading /pricing renders it with.

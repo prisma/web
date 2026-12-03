@@ -5,7 +5,7 @@ summary: "Usually not yet. PostgreSQL high availability is a setup where a stand
 author: "Martin Janse van Rensburg"
 authorUrl: "https://github.com/vanrensbird"
 date: "2026-11-02"
-updatedAt: "2026-11-30"
+updatedAt: "2026-12-02"
 readingTime: "6 min read"
 faq:
   - question: "Does Prisma Postgres offer high availability?"
@@ -83,13 +83,13 @@ The [small production app guide](/postgres/small-production-app-postgres) lists 
 | Takeover | A standby keeps a live copy and takes over if the primary fails. PostgreSQL doesn't detect a failed primary, so a tool or the host promotes the standby. | Doesn't run a standby server or fail over to one. |
 | Unavailability | RDS Multi-AZ clusters: typically under 35 seconds. RDS Multi-AZ instances: typically 60 to 120 seconds. Azure zone-redundant: 60 to 120 seconds, longer on a busy server. The app has to reconnect. | A database that stops responding is restarted. A server that fails for good is rebuilt from backups on another server in the same region. Most of a rebuild is moving data, so a larger database takes longer. |
 | Data a failure can drop | Synchronous: the standby has saved each committed change, and every write waits. Asynchronous: the last changes that hadn't reached the standby. | The most recent changes that hadn't been backed up off the server yet. Backups are on separate storage, and the latest changes are added in small batches. |
-| Mistaken delete | The standby copies it within moments. Azure says you can't use the standby to recover a dropped table or a bad update. Restore from backup. | Daily backups, taken on days with database activity, that you can restore on Starter, Pro and Business. Starter and Pro keep 7 days, Business keeps 30. The Free plan doesn't include backups you can restore yourself. Point-in-time recovery is coming soon. |
+| Mistaken delete | The standby copies it within moments. Azure says you can't use the standby to recover a dropped table or a bad update. Restore from backup. | Daily backups, taken on days with database activity, that you can restore on Starter, Pro and Business. Starter and Pro keep 7 days, Business keeps 30. The Free plan doesn't include backups you can restore yourself. Pro, Business and Enterprise also restore to a moment, from the earliest retained backup, up to 7 or 30 days back, to 10 minutes ago, into a new database. |
 | Bad deploy, bad config, full pool, slow query | The database and its standby can stay healthy while the app is down. | Doesn't run a standby. A restart runs when the database stops responding. |
 | Whole region | On RDS Multi-AZ and Azure, the standby is in the same region, so both stop. | The rebuild is on another server in the same region. |
 | Uptime commitment on this page | Not quoted here. | Pro, Business and Enterprise: at least 99.95% each month, in the SLA. |
 
 - **Backups on separate storage.** Prisma Postgres backs up every database to separate storage, away from the server that runs it. It keeps adding your latest changes to those backups in small batches.
-- **Backups you can restore yourself.** On the Starter, Pro and Business plans, a [daily backup](/docs/postgres/database/backups) is available on each day that your database has activity. Starter and Pro keep the last 7 days, and Business keeps the last 30. You can restore one from the Console or with the Prisma CLI. A restore brings your data back as it was when the backup ran. Point-in-time recovery is coming soon.
+- **Backups you can restore yourself.** On the Starter, Pro and Business plans, a [daily backup](/docs/postgres/database/backups) is available on each day that your database has activity. Starter and Pro keep the last 7 days, and Business keeps the last 30. You can restore one from the Console or with the Prisma CLI. A restore brings your data back as it was when the backup ran. On Pro, Business and Enterprise, [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) restores to a moment you choose, from the earliest retained backup, up to 7 or 30 days back, to 10 minutes ago, into a new database.
 - **Automatic restarts.** If your database stops responding, Prisma Postgres notices and restarts it.
 - **Recovery from a lost server.** If a server fails for good, we rebuild your database from its backups on another server in the same region. Once the rebuild starts, most of its time goes to moving your data, so a larger database takes longer.
 - **An uptime commitment.** On the Pro, Business and Enterprise plans, the [service level agreement](https://www.prisma.io/legal/sla) commits to at least 99.95% uptime each month.

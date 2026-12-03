@@ -5,7 +5,7 @@ summary: "When the app connects but the migration step doesn't, the migration ru
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-02"
 readingTime: "11 min read"
 faq:
   - question: "Why does the migration connect from my laptop but not from CI?"
@@ -196,6 +196,6 @@ Know the limits before you rely on it:
 - If your database already runs in a private network and only the migration step can't reach it, a release or pre-deploy command (step 8) fixes that without moving the database. Moving it is a migration project of its own.
 - The connection docs describe two public hosts, with no private endpoint and no IP allowlist on the database side, so the credentials and TLS control access. If your policy requires a private endpoint or source-IP restrictions, use a database inside your own network.
 - [Direct connections](/docs/postgres/database/connection-pooling#connection-limits) are capped per database at 45 on Free and Starter, 245 on Pro and 495 on Business. Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you. A migration, a database GUI and `pg_dump` all count against that limit, and so do the pooler's own connections to Postgres.
-- [Backups](/docs/postgres/database/backups) are daily snapshots on Starter, Pro and Business, taken only on days the database has activity, kept for 7 days on Starter and Pro and 30 days on Business. The Free plan has no backups, and there is no point-in-time recovery yet (it is coming soon), so take a `pg_dump` over the direct connection before a destructive migration.
+- [Backups](/docs/postgres/database/backups) are daily snapshots on Starter, Pro and Business, taken only on days the database has activity, kept for 7 days on Starter and Pro and 30 days on Business. The Free plan has no backups, and [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on Pro, Business and Enterprise only, so take a `pg_dump` over the direct connection before a destructive migration.
 
 [The Free plan](/postgres/free-postgresql-hosting) includes 2 GB of storage and 200,000 operations a month, with no credit card. See [pricing](/pricing) for the paid plans.

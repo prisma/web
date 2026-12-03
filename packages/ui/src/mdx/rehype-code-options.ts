@@ -1,4 +1,5 @@
 import { rehypeCodeDefaultOptions, type RehypeCodeOptions } from "fumadocs-core/mdx-plugins";
+import { transformerBoxDrawing } from "@prisma-docs/ui/mdx/box-drawing";
 import { transformerShikiTokenClasses } from "@prisma-docs/ui/mdx/shiki-token-classes";
 
 /*
@@ -19,7 +20,8 @@ export const prismaMark =
 /**
  * `rehypeCodeOptions` for every app whose global CSS imports
  * `@prisma-docs/ui/styles` — docs, blog and eclipse. It is the fumadocs
- * defaults plus `transformerShikiTokenClasses` (see that module for why).
+ * defaults plus `transformerShikiTokenClasses` and `transformerBoxDrawing` (see
+ * those modules for why).
  *
  * The defaults are respread by hand because `rehypeCode` merges the caller's
  * options over them shallowly: passing `transformers` alone would drop the four
@@ -33,7 +35,11 @@ export const prismaMark =
 export const rehypeCodeOptions: RehypeCodeOptions = {
   ...rehypeCodeDefaultOptions,
   icon: { extend: { prisma: prismaMark } },
-  transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerShikiTokenClasses()],
+  transformers: [
+    ...(rehypeCodeDefaultOptions.transformers ?? []),
+    transformerShikiTokenClasses(),
+    transformerBoxDrawing(),
+  ],
 };
 
 /**
