@@ -12,7 +12,7 @@ const EXPECTED_PLAIN = new Set<string>([]);
 
 function* pages(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name),
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   )) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) yield* pages(path);
@@ -23,7 +23,7 @@ function* pages(dir: string): Generator<string> {
 function* outputBlocks(source: string): Generator<string> {
   const lines = source.split("\n");
   for (let at = 0; at < lines.length; at++) {
-    const open = /^([ \t]*)(`{3,})prisma-output(?:[ \t]|$)/.exec(lines[at]);
+    const open = /^([ \t]*)(`{3,}|~{3,})prisma-output(?:[ \t]|$)/.exec(lines[at]);
     if (!open) continue;
     const [, indent, fence] = open;
     const body: string[] = [];
