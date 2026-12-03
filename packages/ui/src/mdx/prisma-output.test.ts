@@ -123,6 +123,21 @@ test("the colours follow the text a transformer before this one left in each lin
   );
 });
 
+test("a notation comment in a prisma-output block is handled exactly as in a text block", async () => {
+  const code = "✔ Up to date // [!code highlight]\n✘ Failed # [!code highlight]";
+  const [output, plain] = await Promise.all([
+    highlight("prisma-output", code),
+    highlight("text", code),
+  ]);
+  const lines = (tree: HastNode) =>
+    [...elements(tree)].filter((node) => classes(node).includes("line"));
+  assert.deepEqual(lines(output).map(text), lines(plain).map(text));
+  assert.deepEqual(
+    lines(output).map((line) => classes(line).includes("highlighted")),
+    lines(plain).map((line) => classes(line).includes("highlighted")),
+  );
+});
+
 test("pages compiled in parallel share fumadocs' highlighter, which has prisma-output and every fence's language loaded", async () => {
   assert.ok(
     !("langAlias" in rehypeCodeOptions),
