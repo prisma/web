@@ -15,11 +15,14 @@ The outer `definePrismaConfig` comes from `prisma/config` and marks the file as 
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -28,6 +31,12 @@ export default definePrismaConfig({
 ```
 
 For MongoDB projects, import the section helper from `@prisma/orm-mongo/config` instead. Both packages export this helper as `defineConfig`, and the examples on this page rename it to `ormConfig` when they import it.
+
+## Required capabilities [#required-capabilities]
+
+On PostgreSQL, a `.prisma` contract lists the capabilities it requires, the database and connection features its code may use, in the contract entry: an object with the contract's `path` and its `requiredCapabilities`, as in the example above. `postgres15` to `postgres18` are the lists of what each PostgreSQL version provides, and `postgresDriver` is what the driver's connection provides. Spread the list of the oldest PostgreSQL version your contract must run on, and the driver's. A TypeScript contract lists them in `defineContract` instead, so its entry stays a plain path such as `"./prisma/contract.ts"`.
+
+A `.prisma` path without the list still works, requires the newest version's list and the driver's, and makes `contract emit` warn with `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED`. Prisma 8.0 will require the list. SQLite, MySQL and MongoDB configs take no list. [Required capabilities](/orm/contract-authoring/capabilities) explains each key and what checks the list.
 
 [`orm init`](/cli/orm-init) writes this file for you. Without `--config`, the CLI looks for `prisma.config.ts` in the directory you run the command from and in the directories above it, as [How the CLI finds the config](#how-the-cli-finds-the-config) explains. Pass `--config` to use a config file in another place, such as a subdirectory:
 
@@ -55,12 +64,15 @@ To stop a project's config from inheriting anything, add `parent: false` to it. 
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: false,
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
@@ -69,17 +81,20 @@ export default definePrismaConfig({
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: "../shared/prisma.config.ts",
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
 
-A relative path in a config file, such as `contract`, `output`, or `migrations.dir`, resolves from the directory of the config file that sets it, not from the directory you run the command in. So `--config ./config/prisma.config.ts` with `contract: "./prisma/contract.prisma"` reads `./config/prisma/contract.prisma`.
+A relative path in a config file, such as `contract`, `output`, or `migrations.dir`, resolves from the directory of the config file that sets it, not from the directory you run the command in. So `--config ./config/prisma.config.ts` with the contract path `./prisma/contract.prisma` reads `./config/prisma/contract.prisma`.
 
 ## Split the schema across several files
 
@@ -87,11 +102,14 @@ A relative path in a config file, such as `contract`, `output`, or `migrations.d
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/**/*.prisma",
+    contract: {
+      path: "./prisma/**/*.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
@@ -109,11 +127,18 @@ On PostgreSQL, Prisma ORM 8 can read a Prisma ORM 7 `schema.prisma` directly as 
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, prisma7Schema } from "@prisma/orm-postgres/config";
+import {
+  defineConfig as ormConfig,
+  postgres18,
+  postgresDriver,
+  prisma7Schema,
+} from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: prisma7Schema("prisma/schema.prisma"),
+    contract: prisma7Schema("prisma/schema.prisma", {
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    }),
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -121,7 +146,7 @@ export default definePrismaConfig({
 });
 ```
 
-`prisma7Schema` takes one schema file, or a directory of `.prisma` files as Prisma ORM 7 reads it. `prisma7Schema` reads every `.prisma` file it is given, so these files do not need the `// use prisma-8` first line. `contract emit` writes `contract.json` and `contract.d.ts` into the directory that holds the schema, here `prisma/`, unless you set `output`. Prisma ORM 7 keeps owning the database and its migrations, and you run its commands as `prisma7`, the Prisma ORM 7 CLI that [`orm init --from-prisma7-schema`](/cli/orm-init#on-a-prisma-orm-7-project) installs next to Prisma ORM 8. `orm init --from-prisma7-schema` also writes this config for you.
+`prisma7Schema` takes one schema file, or a directory of `.prisma` files as Prisma ORM 7 reads it, and a second argument with the contract's [required capabilities](#required-capabilities). `prisma7Schema` reads every `.prisma` file it is given, so these files do not need the `// use prisma-8` first line. `contract emit` writes `contract.json` and `contract.d.ts` into the directory that holds the schema, here `prisma/`, unless you set `output`. Prisma ORM 7 keeps owning the database and its migrations, and you run its commands as `prisma7`, the Prisma ORM 7 CLI that [`orm init --from-prisma7-schema`](/cli/orm-init#on-a-prisma-orm-7-project) installs next to Prisma ORM 8. `orm init --from-prisma7-schema` also writes this config for you.
 
 With `prisma7Schema`, each date and time field keeps its column and reads as the type below:
 
@@ -136,7 +161,7 @@ With `prisma7Schema`, each date and time field keeps its column and reads as the
 
 A `Date` holds milliseconds, so a `@db.Timestamptz(6)` or `@db.Timestamp(6)` column with values that use the extra digits reads with them dropped. A `Date` cannot hold `infinity` or `-infinity` either, so a row that stores one fails to read with `RUNTIME.DECODE_FAILED`.
 
-To read other types, such as strings that keep every digit or `Temporal` objects, write a Prisma ORM 8 contract with `npx prisma contract print --output prisma/contract.prisma`. In that file, add `as: string` or `as: temporal` to a `DateTime(...)` field, as in `DateTime(as: string, storage: timestamp)`, and write `Date(as: temporal)` or `Time(as: temporal)` for a date or a time. `Temporal` is the newer JavaScript date and time API. Runtimes without it, such as Node.js 24, need the `temporal-polyfill` package and `import "temporal-polyfill/full/global"` at the top of the file that creates your client, before it reads a `Temporal` field. A column that can hold `infinity` needs `as: string`. Then change `contract` in `prisma.config.ts` from `prisma7Schema("prisma/schema.prisma")` to `"./prisma/contract.prisma"`, so that `contract emit` reads the edited file.
+To read other types, such as strings that keep every digit or `Temporal` objects, write a Prisma ORM 8 contract with `npx prisma contract print --output prisma/contract.prisma`. In that file, add `as: string` or `as: temporal` to a `DateTime(...)` field, as in `DateTime(as: string, storage: timestamp)`, and write `Date(as: temporal)` or `Time(as: temporal)` for a date or a time. `Temporal` is the newer JavaScript date and time API. Runtimes without it, such as Node.js 24, need the `temporal-polyfill` package and `import "temporal-polyfill/full/global"` at the top of the file that creates your client, before it reads a `Temporal` field. A column that can hold `infinity` needs `as: string`. Then change `contract` in `prisma.config.ts` from the `prisma7Schema(...)` call to `{ path: "./prisma/contract.prisma", requiredCapabilities: [...postgres18, ...postgresDriver] }`, so that `contract emit` reads the edited file.
 
 When your code creates or updates a row, Prisma ORM fills each `@updatedAt` field with the time from your application's clock, as a `Date` or as text in the form its type reads, rounded down to the column's precision. This also works on a `@db.Date`, `@db.Time`, or `@db.Timetz` field. A field can have both `@updatedAt` and `@default(now())`, and `@default(now())` stays the column's default in the database. When your code creates a row without a value for a `@default(now())` field, Prisma ORM fills it with the current UTC time, as the Prisma ORM 7 client did, so it reads `@default(now())` as `@default(now()) @onCreate(now())`. An `INSERT` from outside Prisma ORM still gets the column default.
 
@@ -199,11 +224,14 @@ A config that builds `contract.source` itself, as an object with a `load` functi
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
   }),
 });
 ```
@@ -216,12 +244,15 @@ Add extension control descriptors to the `orm` section when your contract uses e
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 import pgvector from "@prisma/orm-extension-pgvector/control";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     extensions: [pgvector],
     db: {
       connection: process.env["DATABASE_URL"]!,
@@ -254,11 +285,14 @@ By default the command indents with two spaces. To change the indentation or the
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/contract.prisma",
+    contract: {
+      path: "./prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     formatter: {
       indent: 4,
       newline: "LF",

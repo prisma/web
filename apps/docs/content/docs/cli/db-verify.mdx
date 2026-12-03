@@ -3,12 +3,14 @@ title: db verify
 description: Verify a database against the current Prisma ORM contract.
 url: /cli/db-verify
 metaTitle: db verify | Prisma ORM CLI
-metaDescription: Learn how to verify that a database marker and live schema match the Prisma ORM contract.
+metaDescription: Learn how to verify that a database's contract signature and live schema match the Prisma ORM contract.
 ---
 
-`db verify` checks whether the database marker and live schema match your emitted contract. It verifies the marker first, then checks the schema.
+`db verify` checks whether the database's contract signature and live schema match your emitted contract. The contract signature is the record in the database of which contract it was last signed with. `db verify` checks the signature first, then the schema.
 
-Use it in CI and deployment checks before application code that depends on a contract reaches users.
+Use it in CI and deployment checks before application code that depends on a contract reaches users. The application's own check of the contract signature, on its first use of the database, only logs a warning and runs the query, so `db verify` is the step that stops a deploy when the signature is missing, cannot be read, or names another contract.
+
+On PostgreSQL, the role that runs `db verify` needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, the table that holds the contract signatures.
 
 ## Usage
 
@@ -21,7 +23,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | Option | What it does |
 | --- | --- |
 | `--db <url>` | Connects to the database. |
-| `--marker-only` | Checks only the database marker. |
+| `--signature-only` | Checks only the database's contract signature. |
 | `--schema-only` | Checks only whether the live schema satisfies the contract. |
 | `--strict` | Fails if the database includes schema elements not present in the contract. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
@@ -33,7 +35,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | --- | --- |
 | `0` | The database matches the contract. |
 | `2` | The check could not run: conflicting mode flags, no emitted contract, or unreachable database. |
-| `4` | Drift or a marker finding. |
+| `4` | Drift or a contract signature finding. |
 
 ## Examples
 
@@ -41,7 +43,7 @@ npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL" --strict
 npx prisma db verify --db "$DATABASE_URL" --schema-only
-npx prisma db verify --db "$DATABASE_URL" --marker-only
+npx prisma db verify --db "$DATABASE_URL" --signature-only
 ```
 
 Use JSON output in automation:
@@ -56,7 +58,9 @@ npx prisma db verify --db "$DATABASE_URL" --json
 
 | Failure | Meaning |
 | --- | --- |
-| Marker mismatch | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Contract signature missing (`CONTRACT.SIGNATURE_MISSING`) | The database has never been signed. |
+| Contract signature mismatch (`CONTRACT.SIGNATURE_MISMATCH`) | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Prisma's own tables are behind (`CONTRACT.PRISMA_SPACE_BEHIND`) | The tables Prisma keeps for itself are not up to date with the installed release of Prisma. `db verify` only reads the database, so it does not update them. Run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first, then verify again. |
 | Schema mismatch | The live database does not satisfy the emitted contract. |
 | Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. |
 | Extension mismatch | The contract requires an extension pack that is not wired in the config. |

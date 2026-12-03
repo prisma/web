@@ -67,14 +67,14 @@ export const db = postgres({
 In the contract, pass the pack to `defineContract` with the key `"arktype-json"`, in quotes because of the hyphen; with any other key, the client fails to start with `RUNTIME.MISSING_EXTENSION_PACK`. Then make the column with `arktypeJson(schema)` from `/column-types`:
 
 ```ts title="src/prisma/contract.ts"
-import { defineContract } from '@prisma/orm-postgres/contract-builder';
+import { defineContract, postgres18, postgresDriver } from '@prisma/orm-postgres/contract-builder';
 import arktypeJsonPack from '@prisma/orm-extension-arktype-json/pack';
 import { arktypeJson } from '@prisma/orm-extension-arktype-json/column-types';
 import { type } from 'arktype';
 
 export const ArticleMeta = type({ tags: 'string[]', 'readingMinutes?': 'number' });
 
-export const contract = defineContract({ extensions: { 'arktype-json': arktypeJsonPack } }, ({ field, model, type: t }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver], extensions: { 'arktype-json': arktypeJsonPack } }, ({ field, model, type: t }) => {
   const Article = model('Article', {
     fields: {
       id: field.column(t.Int()).id(),

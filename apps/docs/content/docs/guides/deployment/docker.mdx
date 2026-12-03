@@ -69,8 +69,8 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 package.json declares "type": "commonjs" — keeping yours, but the scaffolded prisma/db.ts uses an ESM-only import attribute (`with { type: 'json' }`) and will not load under that module type.
 If you want the default, set "type": "module" in package.json.
 ✔ npm add @prisma/orm-postgres dotenv pg
+✔ npm add @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest @types/node
-✔ npm add -D @prisma/cli-engine@0.10.4
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -87,19 +87,24 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres
+├─ @prisma/orm-postgres@8.0.0-rc.28
+├─ @prisma/orm-family-sql@8.0.0-rc.28
+├─ @prisma/orm-framework@8.0.0-rc.28
+├─ @prisma/orm-target-postgres@8.0.0-rc.28
+├─ @prisma/orm-toolchain@8.0.0-rc.28
 ├─ dotenv
+├─ @types/pg@^8.20.0
 ├─ pg
+├─ temporal-polyfill@^1.0.8
 ├─ prisma@latest (dev)
-├─ @types/node (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+└─ @types/node (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 → Set DATABASE_URL in your environment (export it or add it to .env)
 → Edit your schema at src/prisma/contract.prisma, then emit again
 → Open prisma-8.md for a quick reference on writing your first typed query
 → Set up the Prisma agent skills for your coding agent: prisma init
-Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.25, synced none). Run: prisma skills sync
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.28, synced none). Run: prisma skills sync
 ```
 
 The command creates:
@@ -126,19 +131,25 @@ The warning at the top matters: `npm init -y` writes `"type": "commonjs"`, and t
   "type": "commonjs", // [!code --]
   "type": "module", // [!code ++]
   "dependencies": {
-    "@prisma/orm-postgres": "...",
+    "@prisma/orm-family-sql": "^8.0.0-rc.28",
+    "@prisma/orm-framework": "^8.0.0-rc.28",
+    "@prisma/orm-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "^8.0.0-rc.28",
+    "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@types/pg": "...",
     "dotenv": "...",
-    "express": "..."
+    "express": "...",
+    "pg": "...",
+    "temporal-polyfill": "..."
   },
   "devDependencies": {
-    "@prisma/cli-engine": "...",
     "@types/node": "...",
     "prisma": "..."
   }
 }
 ```
 
-There is no `prisma generate` and no `postinstall` hook to add. Node.js runs `src/index.ts` directly, so the `start` script needs no build step either.
+The five `@prisma/orm-*` lines are the library and the platform packages it is built from; [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains them. There is no `prisma generate` and no `postinstall` hook to add. Node.js runs `src/index.ts` directly, so the `start` script needs no build step either.
 
 ### 1.3. Define the data model
 
@@ -164,8 +175,8 @@ npx prisma contract emit
 ```text no-copy
 ✔ Emitted contract.json and contract.d.ts
 
-storageHash:  bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+storageHash:  0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 `contract emit` is offline; it needs no database.
@@ -283,7 +294,7 @@ migrations/app/20261120T1035_init
 └─ Add unique constraint on "User" (email)
 
 from:       (baseline)
-to:         bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
+to:         0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
 app space:  migrations/app/20261120T1035_init
 ```
 
@@ -304,9 +315,9 @@ App space
 ├─ Create schema "public"
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
+└─ signed with contract 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
 
-✔ Advanced ref "db" → bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
+✔ Advanced ref "db" → 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
 → Check every space against the database: prisma migration status
 ```
 
@@ -324,8 +335,8 @@ npx prisma migration status
 │  migrations:  migrations
 │  database:    postgresql://****:****@localhost:5432/postgres
 
-○   bb77d55  @contract @db (db)
-│↑  20261120T1035_init         ∅ → bb77d55  3 ops  ✓ applied
+○   0c954be  @contract @db (db)
+│↑  20261120T1035_init         ∅ → 0c954be  3 ops  ✓ applied
 ○   ∅
 
 ✔ Up to date
@@ -499,7 +510,7 @@ server-1  | App space
 server-1  | ├─ Create schema "public"
 server-1  | ├─ Create table "User"
 server-1  | ├─ Add unique constraint on "User" (email)
-server-1  | └─ marker bb77d554764035d2cba1c2662858382ed1abf746110e7a13a5ee6c97c49aedac
+server-1  | └─ signed with contract 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
 server-1  | ...
 server-1  | > docker-test@1.0.0 start
 server-1  | > node src/index.ts

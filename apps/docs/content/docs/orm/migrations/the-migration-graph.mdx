@@ -39,7 +39,7 @@ In development, that command also updates the `db` ref, a file in your repositor
 | **Hash** | An identifier computed from the database layout your contract describes, not from the text of `contract.prisma`. The graph shows its first seven characters, like `4437973`. |
 | **Node** | A contract state, drawn as a `○` row in `migration graph` output. |
 | **Edge** | A migration, drawn as a `↑`, `↓`, or `⟲` row. Applying it changes the database from one node's state to the other's. |
-| **Marker** | The record in the database of which contract state it matches. |
+| **Contract signature** | The record in the database of which contract state it matches, one for each contract space. `db sign`, `db init`, `db update` and `db migrate` write it. |
 | **Ledger** | The database's own list of every migration applied to it, and when each ran. |
 | **Ref** | A name for a contract state, like `prod`, stored as a file in `migrations/app/refs/`. |
 | **Contract reference** | The text a command accepts to name a contract state, such as a hash prefix or a ref name. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists the forms. |
@@ -52,7 +52,7 @@ A migration on disk is a directory in `migrations/app/`, and what makes it part 
 
 <ConceptAnimation name="migration-graph" />
 
-A database with no **marker** counts as empty, so `db migrate` starts it from the first migration. If the database already has tables but no marker, Prisma ORM still counts it as empty, so `db migrate` would run your first migration against tables that already exist. Read [Baselines](#baselines) before you run anything against such a database.
+A database with no **contract signature** counts as empty, so `db migrate` starts it from the first migration. If the database already has tables but no contract signature, Prisma ORM still counts it as empty, so `db migrate` would run your first migration against tables that already exist. Read [Baselines](#baselines) before you run anything against such a database.
 
 ## A worked example
 
@@ -78,15 +78,15 @@ npx prisma migration plan --name alice_merge --from prod
 
 That is `alice_merge` in the drawing, from `1a76a3c` to the merged contract `e377d00`, and it adds `phone` to a database that already has `avatar`. `migration plan` always ends at whatever is in `contract.json`, which now holds the merged contract. If her old `migration.ts` had operations she wrote by hand, such as a `dataTransform`, she copies them into the new file and recompiles it, because the planner derives the schema changes from the contract but cannot carry over what she wrote.
 
-Her old migration, `alice_add_phone`, can stay on disk or be deleted. Either way it never runs, because `db migrate` follows the path from the database's marker to its target, and `5e1f082` is not on the path from `prod` to `@contract`, so it cannot run out of order. Her own development database is the one database that is at `5e1f082`, and the quickest way to bring it to the merged contract is `npx prisma db update`, which changes a development database directly and points the `db` ref at the new state, so her next plan starts from the right place.
+Her old migration, `alice_add_phone`, can stay on disk or be deleted. Either way it never runs, because `db migrate` follows the path from the database's contract signature to its target, and `5e1f082` is not on the path from `prod` to `@contract`, so it cannot run out of order. Her own development database is the one database that is at `5e1f082`, and the quickest way to bring it to the merged contract is `npx prisma db update`, which changes a development database directly and points the `db` ref at the new state, so her next plan starts from the right place.
 
 ## What happens when you run db migrate
 
-`npx prisma db migrate` works out for itself which migrations your database still needs. It starts from the state in the marker and runs the migrations on the path to its target, which is `contract.json` unless `--to` names a contract state instead. If an operation fails, the run stops there, and [When something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) explains how to re-run while [Recovery](/orm/migrations/rollbacks-and-recovery#recovery-when-a-migration-fails-partway) explains what to do next.
+`npx prisma db migrate` works out for itself which migrations your database still needs. It starts from the state in the contract signature and runs the migrations on the path to its target, which is `contract.json` unless `--to` names a contract state instead. If an operation fails, the run stops there, and [When something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) explains how to re-run while [Recovery](/orm/migrations/rollbacks-and-recovery#recovery-when-a-migration-fails-partway) explains what to do next.
 
-Once your history has branches, more than one path can lead to the target, so `db migrate` has to pick one. It takes the path with the fewest migrations, and on a tie the migration with the earlier `createdAt` in its `migration.json`. A migration whose end state leads nowhere is never run, because no path through it reaches the target: a database at `4437973` runs `bob_add_avatar` and then `alice_merge`, and never `alice_add_phone`. The choice does not change where you end up, because both paths end at the same contract state, and `db migrate` checks the tables against that state before it updates the marker. To see the path it picked before anything runs, use `npx prisma db migrate --show`.
+Once your history has branches, more than one path can lead to the target, so `db migrate` has to pick one. It takes the path with the fewest migrations, and on a tie the migration with the earlier `createdAt` in its `migration.json`. A migration whose end state leads nowhere is never run, because no path through it reaches the target: a database at `4437973` runs `bob_add_avatar` and then `alice_merge`, and never `alice_add_phone`. The choice does not change where you end up, because both paths end at the same contract state, and `db migrate` checks the tables against that state before it updates the contract signature. To see the path it picked before anything runs, use `npx prisma db migrate --show`.
 
-When no chain of migrations leads from the marker to the target, the run fails with an error whose `code` is `MIGRATION.PATH_UNREACHABLE`, and that usually means one of two things. Either `--to` names a state you did not intend, which is worth checking first, or the migration you need has not been planned yet. In the second case, run the `migration plan` command the error prints, adding `--name <name>`. It plans from the end of your migration history, so `db migrate` then applies any migrations the database has not run yet, followed by the new one.
+When no chain of migrations leads from the contract signature to the target, the run fails with an error whose `code` is `MIGRATION.PATH_UNREACHABLE`, and that usually means one of two things. Either `--to` names a state you did not intend, which is worth checking first, or the migration you need has not been planned yet. In the second case, run the `migration plan` command the error prints, adding `--name <name>`. It plans from the end of your migration history, so `db migrate` then applies any migrations the database has not run yet, followed by the new one.
 
 ## Inspecting the graph
 
@@ -110,14 +110,14 @@ npx prisma migration ref list
 npx prisma db migrate --to prod
 ```
 
-A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the marker in the database records that. Point it at the new state when a change merges to `main`, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
+A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the contract signature in the database records that. Point it at the new state when a change merges to `main`, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
 
 `ref set` points a ref at a contract state, and [the CLI reference](/cli/migration-ref#contract-reference-forms) lists the forms it accepts. One of them is `<dir>^`, a migration directory name followed by `^`. It names the contract state before that migration, while the directory name alone names the state after it. Once the ref exists, `db migrate --to prod` applies migrations until the database matches the state `prod` names, and the database it changes is the one `prisma.config.ts` connects to, unless you pass a connection string with `--db`.
 
 Some states you only need to refer to once, so Prisma ORM reserves a few tokens that start with `@`. Each names a contract state without creating a ref:
 
 - `@contract`: the contract in `contract.json`.
-- `@db`: the contract state in the marker of the database you are connected to. This is not the same as the `db` ref, which is a file naming the state you last applied to your development database. The two differ when you connect to another database, such as staging, or when your development database changed without updating the `db` ref, for example after `db migrate --db <url>`.
+- `@db`: the contract state in the contract signature of the database you are connected to. This is not the same as the `db` ref, which is a file naming the state you last applied to your development database. The two differ when you connect to another database, such as staging, or when your development database changed without updating the `db` ref, for example after `db migrate --db <url>`.
 - `@empty`: the empty database, before any migration.
 
 <a id="contract-reference-forms"></a>
@@ -134,9 +134,9 @@ Two branches can plan migrations at the same time without either one knowing abo
 
 ### History you can trust
 
-A migration only ever runs against a database that matches the state it starts `from`. Before any operation runs, `db migrate` checks that the marker is a state in your migration history and stops if it is not. That check reads only the marker, not the tables. `db migrate` checks the tables only after it has run operations, and never when it has nothing to run. To check the tables yourself, run [`npx prisma db verify --schema-only`](/cli/db-verify), which compares the tables with your contract and skips the marker check.
+A migration only ever runs against a database that matches the state it starts `from`. Before any operation runs, `db migrate` checks that the contract signature is a state in your migration history and stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` if it is not. That check reads only the contract signature, not the tables. `db migrate` checks the tables only after it has run operations, and never when it has nothing to run. To check the tables yourself, run [`npx prisma db verify --schema-only`](/cli/db-verify), which compares the tables with your contract and skips the contract signature check.
 
-That marker check is also what you run into after using `npx prisma db update`, which, like Prisma ORM 7's `db push`, changes a database to match the contract without writing a migration. When the contract it applied is one that no migration in your history ends at, your next `db migrate` run stops at the check. In [A worked example](#a-worked-example) that does not happen, because `alice_merge` ends at the state `db update` applied. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains what to do next.
+That contract signature check is also what you run into after using `npx prisma db update`, which, like Prisma ORM 7's `db push`, changes a database to match the contract without writing a migration. When the contract it applied is one that no migration in your history ends at, your next `db migrate` run stops at the check. In [A worked example](#a-worked-example) that does not happen, because `alice_merge` ends at the state `db update` applied. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains what to do next.
 
 ### Rollback as one more migration [#rollback-as-a-normal-move]
 
@@ -154,24 +154,42 @@ The word "baseline" turns up in several different places, and which one you are 
 - **A label in command output.** `(baseline)` in `migration plan` output means the migration starts from an empty database.
 - **A Prisma ORM 7 task.** What Prisma ORM 7 called baselining, marking an existing database as already migrated, is `npx prisma db sign` in Prisma ORM 8.
 
-Reach for [`npx prisma db sign`](/cli/db-sign) when a database has no marker and its tables already match your contract. It checks the tables, writes the marker, and points the `db` ref at the signed contract. Signing alone is not enough to start migrating, though, because `db migrate` refuses a signed database until a migration in your history ends at the signed state. So after you sign, run `npx prisma migration plan --name <name>` and commit what it writes. When `migrations/app/` has no migrations yet, this first plan writes a baseline migration, which creates everything you signed, plus a second migration if your contract has changed since you signed. `db migrate` never runs the baseline against the database you signed, because its marker already records the state the baseline ends at. [The automatic baseline](/orm/migrations/generating-a-migration#the-automatic-baseline) has the details. When `migrations/app/` already has migrations, the plan writes no baseline, and the signed database can migrate only if one of those migrations ends at the signed state. `npx prisma migration status` shows whether one does. For a database Prisma ORM 7 migrated, follow [Transfer migration ownership](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) instead.
+Reach for [`npx prisma db sign`](/cli/db-sign) when a database has no contract signature and its tables already match your contract. It checks the tables, writes the contract signature, and points the `db` ref at the signed contract. Signing alone is not enough to start migrating, though, because `db migrate` refuses a signed database until a migration in your history ends at the signed state. So after you sign, run `npx prisma migration plan --name <name>` and commit what it writes. When `migrations/app/` has no migrations yet, this first plan writes a baseline migration, which creates everything you signed, plus a second migration if your contract has changed since you signed. `db migrate` never runs the baseline against the database you signed, because its contract signature already records the state the baseline ends at. [The automatic baseline](/orm/migrations/generating-a-migration#the-automatic-baseline) has the details. When `migrations/app/` already has migrations, the plan writes no baseline, and the signed database can migrate only if one of those migrations ends at the signed state. `npx prisma migration status` shows whether one does. For a database Prisma ORM 7 migrated, follow [Transfer migration ownership](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) instead.
 
 ## Database-specific details
 
-Nothing above changes with your database, because the graph and the commands are the same on every database that [Prisma ORM 8 supports](/orm/supported-databases). What does differ is where the marker and ledger are stored, and how much of a failed `db migrate` run is left behind, which [When something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) covers.
+Nothing above changes with your database, because the graph and the commands are the same on every database that [Prisma ORM 8 supports](/orm/supported-databases). What does differ is where the contract signatures and the ledger are stored, and how much of a failed `db migrate` run is left behind, which [When something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) covers.
 
-- **PostgreSQL**: the marker is the `prisma_contract.marker` table and the ledger is the `prisma_contract.ledger` table.
-- **MongoDB**: the marker and ledger are documents in a `_prisma_migrations` collection, which is new in Prisma ORM 8 because Prisma ORM 7 had no migrations on MongoDB.
+- **PostgreSQL**: Prisma keeps its own tables in a schema named `prisma`. The contract signatures are rows of `prisma.signatures`, one for each contract space. The database's [policies](/orm/migrations/database-policies) are in `prisma.config`, which has at most one row; no row means the default policies. The ledger is `prisma.ledger`, and the contract of each migration is in `prisma.contract`.
+- **SQLite**: the contract signatures are rows of the table `prisma_signatures`, the policies are in `prisma_config`, and the ledger is `prisma_ledger`.
+- **MySQL**: the contract signatures are rows of the table `_prisma_marker`, and the ledger is `_prisma_ledger`.
+- **MongoDB**: the contract signatures and the ledger are documents in a `_prisma_migrations` collection, which is new in Prisma ORM 8 because Prisma ORM 7 had no migrations on MongoDB.
+
+On PostgreSQL and SQLite, `prisma.signatures` (or `prisma_signatures`) also has a row for the space `_prisma`, the contract space of Prisma's own tables, so a query that lists your contract spaces should leave it out. Prisma creates and updates its own tables with migrations of its own, which the commands that change a database (`db init`, `db update`, `db migrate` and `db sign`) apply before anything else. These migrations are not listed with yours. On PostgreSQL, since `8.0.0-rc.26`, the first of those commands that runs against a database the earlier release candidates set up moves Prisma's tables from the schema `prisma_contract` to `prisma` and keeps every record. Commands that only read the database, such as `db verify` and `migration status`, do not move anything; until one of those commands has run, they stop with `CONTRACT.PRISMA_SPACE_BEHIND`.
+
+Because the schemas `prisma` and `prisma_contract` are reserved for Prisma's own tables, your contract cannot declare a namespace with either name. A schema named `prisma` that holds anything other than Prisma's own tables stops those commands with `MIGRATION.PRECHECK_FAILED`, before they change anything.
+
+On PostgreSQL, Prisma's tables belong to the role that ran the first of those commands. That role needs no grant. For the other roles:
+
+- A role that only reads, for the application's check on its first use of the database and for `db verify`, needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, as in the SQL below.
+- `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
+
+```sql
+GRANT USAGE ON SCHEMA prisma TO app;
+GRANT SELECT ON prisma.signatures TO app;
+```
+
+A script that drops Prisma's tables to reset a database drops the schema `prisma`, for example with `DROP SCHEMA IF EXISTS prisma CASCADE`.
 
 ## Adding a migration you write yourself
 
 `npx prisma migration new` writes an empty migration for a change you write yourself, such as a data update. The migration always ends at the contract state in your current `contract.json`. Without `--from`, it starts at the `db` ref, or at an empty database when there are no migrations and no `db` ref yet. When there are migrations but no `db` ref, it stops and asks for `--from`. Unlike `migration plan`, it writes no baseline: when the `db` ref exists but there are no migrations yet, it stops with `MIGRATION.HASH_NOT_IN_GRAPH`, so run `migration plan` first. [`migration new`](/cli/migration-new) lists every case.
 
-Unlike the `--from` of `migration plan`, the `--from` of `migration new` takes only a contract hash that an existing migration ends at, which is the `to` hash in that migration's `migration.json`. You can shorten the hash to its first characters, such as the 7 that `migration graph` shows, as long as they match only one migration's `to` hash. It does not take a ref name, a migration directory name, or an `@` name such as `@db`. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) compares it with the other commands. So to start from `e377d00` in the drawing above, run `npx prisma migration new --name backfill --from e377d00`. Because `e377d00` is also the `@contract` state, that migration starts and ends at the same state, which is what a data-only migration does.
+The `--from` of `migration new` takes what the `--from` of `migration plan` takes, as long as it names a contract some migration records: a hash, the first 6 or more characters of one, such as the 7 that `migration graph` shows, a ref name, a migration directory name, `<dir>^`, or `@empty`. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) says how each command reads a reference. So to start from `e377d00` in the drawing above, run `npx prisma migration new --name backfill --from e377d00`. Because `e377d00` is also the `@contract` state, that migration starts and ends at the same state, which is what a data-only migration does.
 
 ## Release-candidate limitations
 
-The graph itself, the way `db migrate` chooses which migrations to run, refs, the marker, and the ledger all work today. These are not built yet:
+The graph itself, the way `db migrate` chooses which migrations to run, refs, the contract signature, and the ledger all work today. These are not built yet:
 
 - **No squash.** You cannot yet collapse a long chain of migrations into one.
 - **No split.** You cannot yet break one large migration into smaller ones after the fact.

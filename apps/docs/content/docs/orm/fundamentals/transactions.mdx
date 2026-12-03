@@ -185,10 +185,10 @@ await db.transaction(async (tx) => {
 
 Prisma ORM does not support MongoDB transactions yet: there is no `db.transaction(...)` on the MongoDB client. To run a multi-document transaction today, use the MongoDB driver directly: share one `MongoClient` between Prisma ORM and your code, and group the writes in a driver session.
 MongoDB only runs transactions on a replica set, and a standalone server rejects them. To turn a standalone server into a single-member replica set, follow the MongoDB guide on [converting a standalone to a replica set](https://www.mongodb.com/docs/manual/tutorial/convert-standalone-to-replica-set/).
-Install `@prisma/orm-mongo`, which a MongoDB project already has, together with version 7 of the `mongodb` driver:
+A MongoDB project already lists `@prisma/orm-mongo` and version 7 of the `mongodb` driver, its peer dependency. If `package.json` does not list the driver, add it:
 
 ```npm
-npm install @prisma/orm-mongo mongodb@7
+npm install mongodb@7
 ```
 
 `prisma orm init` writes `src/prisma/db.ts` with a `url` option. Replace that option with a `MongoClient` you create and export yourself, so your driver code and Prisma ORM use the same connection:
