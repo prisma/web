@@ -83,10 +83,15 @@ export async function HeroHomeB() {
   return (
     <div className={styles.root}>
       <div className={styles.bloom} aria-hidden>
-        <div className={styles.wash} />
+        <div className={styles.band} />
+        <div className={styles.silk} />
+        <div className={`${styles.pool} ${styles.poolCyan}`} />
+        <div className={`${styles.pool} ${styles.poolYellow}`} />
+        <div className={`${styles.pool} ${styles.poolCoral}`} />
         <div className={`${styles.beam} ${styles.beamCyan}`} />
         <div className={`${styles.beam} ${styles.beamYellow}`} />
         <div className={`${styles.beam} ${styles.beamRed}`} />
+        <div className={styles.sheen} />
         <div className={styles.fadeTop} />
         <div className={styles.fadeBottom} />
       </div>
