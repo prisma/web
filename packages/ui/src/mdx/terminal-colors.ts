@@ -138,6 +138,8 @@ function summaryText(text: string): TerminalRun[] {
   }
   const path = /^(Contract written to |Formatted )(.+)$/.exec(text);
   if (path) return [run(path[1]), run(path[2], "identifier")];
+  const deployed = /^(Deployed )(\S+)( to .+)$/.exec(text);
+  if (deployed) return [run(deployed[1]), run(deployed[2], "emphasis"), run(deployed[3])];
   if (/^\d{8}T\d{4}_\S+$/.test(text)) return [run(text, "emphasis")];
   return [run(text)];
 }

@@ -229,6 +229,15 @@ describe("rules with no capture, from the CLI's source", () => {
     assert.deepEqual(tones("from:  —")[0].at(-1), ["—", "placeholder"]);
   });
 
+  test("a deploy summary emphasises the app's name (composer `deploy.ts`, `ui.emphasize(summary.app)`)", () => {
+    assert.deepEqual(tones("✔ Deployed my-app to production in 45.1s.")[0], [
+      ["✔", "ok"],
+      [" Deployed ", "plain"],
+      ["my-app", "emphasis"],
+      [" to production in 45.1s.", "plain"],
+    ]);
+  });
+
   test("table cells take their column's tone whatever other columns there are (orm `migration-log-table.ts`, `ref/list.ts`)", () => {
     const [, row] = tones(
       "Applied at  Space  Migration      Change       Ops\n2026-01-01  app    20260101_init  ∅ → abc1234  1 ops",
