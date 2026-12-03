@@ -294,10 +294,10 @@ function TableSection({
     // spacer row: a spacer with column lines left short stubs under the
     // Compute rates cell, which spans the paid columns (client, 2026-11-24).
     <tbody className="[&>tr:last-child>*]:pb-7">
-      {/* The section's name, centred on a light band across the whole
-          table (client, 2026-11-24: "move the Compute and Postgres titles to
-          the middle and create a new section"). Each product reads as its
-          own block; the column lines start again under it. */}
+      {/* The section's name on a light band across the whole table, so each
+          product reads as its own block; the column lines start again under
+          it. Left-aligned with the row labels and set larger than them
+          (Shane, 2026-11-26: centred, the titles were easy to miss). */}
       <tr>
         <th
           scope="rowgroup"
@@ -307,11 +307,11 @@ function TableSection({
             FRAME_L,
             FRAME_R,
             // Opaque: the band now sits on the page's wash, not a white box.
-            "border-b border-b-black/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,white)] px-4 py-3 text-center font-normal",
+            "border-b border-b-black/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,white)] px-4 py-3.5 text-left font-normal xl:px-6",
             first && "rounded-tl-2xl",
           )}
         >
-          <span className="text-sm font-semibold text-foreground">{title}</span>
+          <span className="text-base font-semibold tracking-tight text-foreground">{title}</span>
         </th>
       </tr>
       {children}
