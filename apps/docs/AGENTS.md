@@ -43,9 +43,19 @@ This does not cover three things, which the docs do explain: a limit of software
 
 A `prisma-output` block shows output the `prisma` CLI printed, and the site colours it the way the CLI colours it in a terminal. The colours come from rules copied from the CLI's source (`packages/ui/src/mdx/prisma-output-colors.ts`), so they only fit text the `prisma` CLI wrote, copied unchanged.
 
-Use `prisma-output` for the output of a `prisma` command: command results (`✔ …`, `✘ [CODE] …`, `→ …`), `│  key:  value` headers, migration graphs and `orm init` summaries. Put the command itself in a `bash` block, not in the output block. Use `text` for everything else: other tools' output (npm, Next.js, Docker, create-* scaffolders), `prisma` output that another tool prefixed or reflowed (turbo, `bun run --filter`, docker compose), and output an older release printed in a shape the CLI no longer prints. The CLI's rules would colour those wrongly.
+Use `prisma-output` for the output of a `prisma` command: results starting `✔`, `✓`, `✘ [CODE]`, `⚠`, `ℹ` or `→`, `│  key:  value` headers, tables, migration graphs and `orm init` summaries. `prisma dev` and `prisma deploy` count too: their summaries, their `Address`/`Deployed` table and their `[CODE]` errors are the CLI's own. Lines the deploy engine passes through (Alchemy's messages and plan lines) are not, but a block that mixes them with the CLI's lines is still `prisma-output`, and the engine lines stay plain.
 
-`src/lib/prisma-output-colors.test.ts` snapshots the colours of every `prisma-output` block. When you add or change one, check the new colours in the snapshot diff, then accept them with `UPDATE_PRISMA_OUTPUT_SNAPSHOT=1`.
+Use `text` for everything else: other tools' output (npm, Next.js, Docker, create-* scaffolders), `prisma` output that another tool prefixed or reflowed (turbo, `bun run --filter`, docker compose), output that is only the deploy engine's, and output an older release printed in a shape the CLI no longer prints. The CLI's rules would colour those wrongly.
+
+Put the command the reader runs in its own block before the output: an `npm` block when it starts with `npx` or `npm` (the site offers it for pnpm, yarn and bun too), otherwise `bash`. When you copy a terminal session with `$` prompts, split it into that command block and a `prisma-output` block, unless another tool printed the `$` lines (as pnpm and bun do when they run a script), in which case it is that tool's output and stays `text`.
+
+`src/lib/prisma-output-colors.test.ts` snapshots the colours of every `prisma-output` block. If a block loses its colour or the test fails, check the fence is named `prisma-output`, and whether a newer `prisma` release printed the output in a different shape; if so, copy it again from the current release, or make it `text`. Run the test from `apps/docs` through the machine's shared lock, because other sessions build and test on the same machine:
+
+```bash
+lockf -t 3600 /Users/Shared/claude-shared/heavy-command.lock node --import tsx --import ./test/register-hooks.mjs --test src/lib/prisma-output-colors.test.ts
+```
+
+When the new colours in its diff are right, accept them by running the same command with `UPDATE_PRISMA_OUTPUT_SNAPSHOT=1` in front.
 
 ## Generated content
 
