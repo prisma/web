@@ -1,7 +1,7 @@
 import { rehypeCodeDefaultOptions, type RehypeCodeOptions } from "fumadocs-core/mdx-plugins";
 import { transformerBoxDrawing } from "@prisma-docs/ui/mdx/box-drawing";
 import { transformerShikiTokenClasses } from "@prisma-docs/ui/mdx/shiki-token-classes";
-import { TERMINAL_LANGUAGE, transformerTerminalColors } from "@prisma-docs/ui/mdx/terminal-output";
+import { terminalLanguage, transformerTerminalColors } from "@prisma-docs/ui/mdx/terminal-output";
 
 /*
  * The current Prisma mark (apps/docs/public/logo/mark.svg), for code blocks
@@ -37,7 +37,7 @@ export const prismaMark =
 export const rehypeCodeOptions: RehypeCodeOptions = {
   ...rehypeCodeDefaultOptions,
   icon: { extend: { prisma: prismaMark } },
-  langAlias: { [TERMINAL_LANGUAGE]: "text" },
+  langs: [terminalLanguage],
   transformers: [
     ...(rehypeCodeDefaultOptions.transformers ?? []),
     transformerShikiTokenClasses(),

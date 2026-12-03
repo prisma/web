@@ -111,3 +111,23 @@ test("a terminal block whose lines no longer match its source is left uncoloured
   (transformerTerminalColors().code as (this: unknown, node: unknown) => void).call(context, code);
   assert.deepEqual(code.children, [line("✔ Up to date")]);
 });
+
+test("pages compiled in parallel each highlight bash, ts and terminal fences", async () => {
+  const page = () =>
+    Promise.all([
+      highlight("bash", "npx prisma db migrate"),
+      highlight("ts", "const a = 1;"),
+      highlight("terminal", "✔ Up to date"),
+    ]);
+  for (const [bash, ts, terminal] of await Promise.all(Array.from({ length: 12 }, page))) {
+    for (const [tree, code] of [
+      [bash, "npx prisma db migrate"],
+      [ts, "const a = 1;"],
+    ] as const) {
+      assert.equal(text(tree), code);
+      const line = [...elements(tree)].find((node) => classes(node).includes("line"));
+      assert.ok((line?.children?.length ?? 0) > 1, `${code} was tokenized`);
+    }
+    assert.ok([...elements(terminal)].some((node) => classes(node).includes("terminal-ok")));
+  }
+});
