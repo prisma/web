@@ -1,0 +1,179 @@
+import cpu3DImage from "@prisma-docs/ui/assets/brand/cpu-3d.webp";
+// The database render with its bands reordered to cyan, yellow, coral from
+// the top, so it matches the chip render beside it.
+import database3DImage from "@prisma-docs/ui/assets/brand/database-3d-cyan-top.webp";
+import Image, { type StaticImageData } from "next/image";
+import Link from "next/link";
+import { Github } from "@/components/icons/forma";
+import { siteConfig } from "@/lib/config";
+import { CommandCopy, HeroCta } from "./hero-home-b-client";
+import styles from "./hero-home-b.module.css";
+
+const SIGN_UP = "https://console.prisma.io/sign-up";
+
+type Product = {
+  index: string;
+  kind: string;
+  tag: string;
+  image: StaticImageData;
+  cta: string;
+  ctaAriaLabel: string;
+  ctaLocation: string;
+  /** The "or run" command beside the CTA, when there is one. */
+  command?: string;
+};
+
+const PRODUCTS: Product[] = [
+  {
+    index: "01",
+    kind: "Database",
+    tag: "Postgres",
+    image: database3DImage,
+    cta: "Get a DB",
+    ctaAriaLabel: "Get a database: sign up for Prisma Postgres",
+    ctaLocation: "hero_b_database",
+    command: "npx create-db",
+  },
+  {
+    index: "02",
+    kind: "Compute",
+    tag: "TypeScript",
+    image: cpu3DImage,
+    cta: "Deploy",
+    ctaAriaLabel: "Deploy: sign up for Prisma Compute",
+    ctaLocation: "hero_b_compute",
+    // No "or run" command for now: `npx prisma deploy` stays off the hero
+    // until deploying without a region works without a prompt.
+  },
+];
+
+function ArrowRight({ size }: { size: number }) {
+  return (
+    <svg
+      className={styles.arrow}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+/**
+ * Version B of the homepage hero (see lib/homepage-experiment.ts): what you
+ * can do here, straight away. Get a Postgres database or deploy an app, from
+ * the Console or with one command; the ORM gets a quiet link.
+ */
+export function HeroHomeB() {
+  const [developers, stars] = siteConfig.proof;
+
+  return (
+    <div className={styles.root}>
+      <div className={styles.bloom} aria-hidden>
+        <div className={styles.wash} />
+        <div className={`${styles.beam} ${styles.beamCyan}`} />
+        <div className={`${styles.beam} ${styles.beamYellow}`} />
+        <div className={`${styles.beam} ${styles.beamRed}`} />
+        <div className={styles.fadeTop} />
+        <div className={styles.fadeBottom} />
+      </div>
+
+      <section className={`${styles.wrap} ${styles.heroSection}`}>
+        <div className={styles.hero}>
+          <h1 className={styles.headline} aria-label="Infra for humans and agents">
+            <span aria-hidden>
+              Infra for
+              <br />
+              <span className={styles.flipWrap}>
+                <span className={styles.flip}>
+                  <span className={`${styles.face} ${styles.faceFront}`}>
+                    humans
+                    <span className={styles.square} />
+                  </span>
+                  <span className={`${styles.face} ${styles.faceNext}`}>
+                    agents
+                    <span className={styles.square} />
+                  </span>
+                </span>
+              </span>
+            </span>
+          </h1>
+          <div className={styles.side}>
+            <p className={styles.pitch}>
+              Managed Postgres and app hosting, driven from one CLI by you and your agent.
+            </p>
+            <Link href="/orm" className={styles.ormLink}>
+              Prisma ORM is free and open source
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${styles.wrap} ${styles.cardSection}`}>
+        <div className={styles.card}>
+          <div className={styles.tiles}>
+            {PRODUCTS.map((product) => (
+              <article key={product.kind} className={styles.tile}>
+                <div className={styles.tileHead}>
+                  <span>
+                    {product.index} · {product.kind.toUpperCase()}
+                  </span>
+                  <span className={styles.tag}>
+                    <span className={styles.dot} aria-hidden />
+                    {product.tag}
+                  </span>
+                </div>
+                <div className={styles.tileArt}>
+                  <Image src={product.image} alt="" width={280} height={280} loading="eager" />
+                </div>
+                <div className={styles.tileFoot}>
+                  <HeroCta
+                    href={SIGN_UP}
+                    label={product.cta}
+                    ctaLocation={product.ctaLocation}
+                    ariaLabel={product.ctaAriaLabel}
+                  >
+                    <span className={styles.ctaTitle}>{product.cta}</span>
+                    <span className={styles.ctaCircle}>
+                      <ArrowRight size={20} />
+                    </span>
+                  </HeroCta>
+                  {product.command && (
+                    <div className={styles.alt}>
+                      <span className={styles.altLabel}>or run</span>
+                      <CommandCopy command={product.command} ctaLocation={product.ctaLocation} />
+                    </div>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {/* Company-level proof, under the card so it reads as Prisma's, not one product's. */}
+        <p className={styles.proof}>
+          <span className={styles.proofItem}>
+            <span className={styles.proofStat}>{developers.stat}</span> {developers.label} build
+            with Prisma
+          </span>
+          <span className={styles.proofSep} aria-hidden>
+            ·
+          </span>
+          <span className={styles.proofItem}>
+            <Github width={16} height={16} aria-hidden />
+            <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
+          </span>
+        </p>
+      </section>
+    </div>
+  );
+}
