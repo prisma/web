@@ -5,6 +5,14 @@ import {
   getAgentMarkdownSignal,
   isMcpProtocolRequest,
 } from "@/lib/agent-markdown";
+import {
+  assignVariant,
+  COOKIE_MAX_AGE_SECONDS,
+  COOKIE_NAME,
+  QA_PARAM,
+  TEST_PATH,
+  TEST_PATH_PREFIX,
+} from "@/lib/homepage-experiment";
 import { isMcpOAuthDiscoveryPath } from "@/lib/mcp-oauth-discovery.mjs";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
@@ -28,8 +36,16 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
  * one file sees `/docs/*` and `/blog/*` on their way to the docs and blog
  * zones. That is what lets a single Agent Front install cover all of
  * www.prisma.io, and it is also why the third job needs a boundary.
+ *
+ * On `/` the HTML branch of the third job also runs the homepage hero A/B
+ * test (see `homepageExperiment`).
  */
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  // The test build of the homepage is only ever served at `/`.
+  if (request.nextUrl.pathname.startsWith(TEST_PATH_PREFIX)) {
+    return NextResponse.redirect(new URL("/", request.url), 308);
+  }
+
   const redirected = blogLinkTagRedirect(request);
   if (redirected) return redirected;
 
@@ -116,7 +132,10 @@ function agentMarkdown(request: NextRequest) {
   // the note on the rewrite below). The `Link` header still comes from
   // next.config.mjs.
   const signal = getAgentMarkdownSignal(request.headers);
-  if (!signal) return withVaryAccept(passThrough(request));
+  if (!signal) {
+    if (request.nextUrl.pathname === "/") return withVaryAccept(homepageExperiment(request));
+    return withVaryAccept(passThrough(request));
+  }
 
   const url = request.nextUrl.clone();
   url.pathname = rewritePathname;
@@ -154,6 +173,50 @@ function agentMarkdown(request: NextRequest) {
 }
 
 /**
+ * The homepage hero A/B test (see `lib/homepage-experiment.ts`).
+ *
+ * Runs on `/` only, for the HTML page and the App Router's own fetches of it,
+ * never for its Markdown rendition. `control` carries on to `app/page.tsx`;
+ * `test` is rewritten to the second static build at `TEST_PATH`. Both stay
+ * cacheable: the proxy runs in front of the CDN cache and picks which cached
+ * page to serve, so no page reads the cookie and neither turns dynamic.
+ */
+function homepageExperiment(request: NextRequest) {
+  const assignment = assignVariant({
+    cookie: request.cookies.get(COOKIE_NAME)?.value,
+    qa: request.nextUrl.searchParams.get(QA_PARAM),
+    userAgent: request.headers.get("user-agent"),
+    random: Math.random(),
+  });
+
+  const headers = new Headers(request.headers);
+  for (const name of AGENT_MARKDOWN_REQUEST_HEADERS) headers.delete(name);
+
+  let response: NextResponse;
+  if (assignment.variant === "test") {
+    const url = request.nextUrl.clone();
+    url.pathname = TEST_PATH;
+    response = NextResponse.rewrite(url, { request: { headers } });
+  } else {
+    response = NextResponse.next({ request: { headers } });
+  }
+
+  if (assignment.setCookie) {
+    response.cookies.set(COOKIE_NAME, assignment.variant, {
+      path: "/",
+      maxAge: COOKIE_MAX_AGE_SECONDS,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      httpOnly: true,
+    });
+  }
+  // For QA with curl or devtools; the page itself never reads it.
+  response.headers.set("x-prisma-home-variant", assignment.variant);
+
+  return response;
+}
+
+/**
  * Every page request, and nothing the proxy could not use.
  *
  * Agent Front's own matcher is `/((?!_next/static|_next/image|favicon.ico).*)`.
@@ -174,6 +237,14 @@ function agentMarkdown(request: NextRequest) {
  * (`/robots.txt`, `/llms.txt`, `/agents.md`, `/openapi.json`, `/.well-known/*`,
  * `*.md`) and `/__ora/status`.
  *
+ * The second entry is the one exception to the `rsc` rule: the App Router's
+ * fetch of `/` itself (a soft navigation or `<Link>` prefetch), so the
+ * homepage A/B test gives it the visitor's variant; without it, a click on
+ * the logo would swap the hero. Next strips the `rsc` header before the proxy
+ * sees the request, so it takes the ordinary path: Agent Front does not
+ * report it, as it is not a document request (`isPageView`), and
+ * `homepageExperiment` rewrites it like the page.
+ *
  * Next reads `config` by static analysis, so this has to be an inline literal.
  */
 export const config = {
@@ -182,6 +253,10 @@ export const config = {
       source:
         "/((?!_next/static|_next/image|site-static|docs-static|blog-static|.*\\.(?:js|mjs|css|map|png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2|ttf|otf|eot|mp4|webm|mp3|wav)$).*)",
       missing: [{ type: "header", key: "rsc" }],
+    },
+    {
+      source: "/",
+      has: [{ type: "header", key: "rsc" }],
     },
   ],
 };

@@ -1,0 +1,618 @@
+/*
+ * Homepage hero, version B of the hero A/B test (see lib/homepage-experiment.ts).
+ * Built from the "Final" artboard on the design canvas: Paper ground, a slow
+ * brand bloom behind one product card, and a headline that turns from
+ * "humans" to "agents" once.
+ */
+
+/* The docs' code face, for the card labels and commands. The same file as the
+   comparison pages' (app/compare/kysely). Loaded here rather than with
+   next/font so the homepage stays importable in Node tests. */
+@font-face {
+  font-family: "Mona Sans Mono";
+  src: url("../../app/compare/kysely/mona-sans-mono.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+.root {
+  position: relative;
+  overflow: hidden;
+  /* Paper, easing into the white of the sections below. */
+  background: linear-gradient(to bottom, #f9faf5 0%, #f9faf5 78%, #ffffff 100%);
+  color: #151515;
+}
+
+/* ---- bloom ---------------------------------------------------------------- */
+
+.bloom {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 860px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.wash {
+  position: absolute;
+  inset: 12% -30% -8% -30%;
+  background:
+    radial-gradient(30% 42% at 37% 70%, rgb(1 215 228 / 0.6), rgb(1 215 228 / 0) 72%),
+    radial-gradient(26% 40% at 50% 74%, rgb(243 195 6 / 0.55), rgb(243 195 6 / 0) 72%),
+    radial-gradient(28% 42% at 63% 70%, rgb(243 74 96 / 0.55), rgb(243 74 96 / 0) 72%);
+  animation:
+    wash 60s ease-in-out infinite alternate,
+    breathe 23s ease-in-out infinite alternate;
+}
+
+.beam {
+  position: absolute;
+  transform-origin: bottom center;
+}
+
+.beamCyan {
+  bottom: -220px;
+  left: 24%;
+  width: 150px;
+  height: 900px;
+  transform: rotate(-26deg);
+  background: rgb(1 215 228 / 0.55);
+  filter: blur(60px);
+  animation: beam-cyan 41s ease-in-out infinite alternate;
+}
+
+.beamYellow {
+  bottom: -240px;
+  left: 50%;
+  width: 180px;
+  height: 940px;
+  margin-left: -90px;
+  transform: rotate(4deg);
+  background: rgb(243 195 6 / 0.5);
+  filter: blur(66px);
+  animation: beam-yellow 53s ease-in-out infinite alternate;
+}
+
+.beamRed {
+  bottom: -220px;
+  right: 24%;
+  width: 150px;
+  height: 900px;
+  transform: rotate(26deg);
+  background: rgb(243 74 96 / 0.48);
+  filter: blur(60px);
+  animation: beam-red 47s ease-in-out infinite alternate;
+}
+
+/* The bloom stays behind the card: Paper above it, white below. */
+.fadeTop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 340px;
+  background: linear-gradient(
+    to bottom,
+    #f9faf5 0%,
+    #f9faf5 42%,
+    rgb(249 250 245 / 0.6) 66%,
+    rgb(249 250 245 / 0) 100%
+  );
+}
+
+.fadeBottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 200px;
+  background: linear-gradient(to top, #ffffff 0%, rgb(255 255 255 / 0) 100%);
+}
+
+@keyframes wash {
+  0% {
+    transform: translate3d(-3%, 1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(4%, 1%, 0) scale(1.02);
+  }
+}
+
+@keyframes breathe {
+  0% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes beam-cyan {
+  0% {
+    transform: rotate(-30deg);
+  }
+  100% {
+    transform: rotate(-20deg);
+  }
+}
+
+@keyframes beam-yellow {
+  0% {
+    transform: rotate(7deg);
+  }
+  100% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes beam-red {
+  0% {
+    transform: rotate(21deg);
+  }
+  100% {
+    transform: rotate(31deg);
+  }
+}
+
+/* ---- layout --------------------------------------------------------------- */
+
+.wrap {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 1264px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.heroSection {
+  padding-top: 168px;
+  padding-bottom: 96px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 72px;
+  align-items: end;
+}
+
+.headline {
+  margin: 0;
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 685;
+  font-size: clamp(52px, 8.4vw, 124px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: #151515;
+}
+
+.side {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 460px;
+  padding-bottom: 22px;
+  padding-left: 36px;
+  border-left: 1px solid rgb(21 21 21 / 0.14);
+}
+
+.pitch {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: #3a3b3c;
+}
+
+.ormLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  font-size: 15px;
+  color: #3a3b3c;
+  text-decoration: none;
+}
+
+.ormLink:hover {
+  color: #151515;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.arrow {
+  transition: transform 0.2s ease;
+}
+
+a:hover .arrow {
+  transform: translateX(4px);
+}
+
+/* ---- headline drum ---------------------------------------------------------
+ * A four-sided drum would show slivers of its side faces; this one has two
+ * faces, the one showing and the one turning in, and draws nothing else. The
+ * drum's radius is half the 0.98 line height so the faces meet exactly, and
+ * the flat perspective keeps the letters upright mid-turn. The window fades
+ * the top and bottom of the line so the turning words never crowd the first
+ * line. It turns once, 1.6s after load, and is done within 3s (WCAG 2.2.2).
+ */
+
+.flipWrap {
+  display: inline-block;
+  perspective: 40em;
+  perspective-origin: 50% 50%;
+  padding: 0.22em 0.12em;
+  margin: -0.22em -0.12em;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 0.22em,
+    #000 calc(100% - 0.22em),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 0.22em,
+    #000 calc(100% - 0.22em),
+    transparent 100%
+  );
+}
+
+.flip {
+  display: inline-grid;
+  justify-items: start;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: translateZ(-0.49em);
+  animation: drum-turn 1.3s cubic-bezier(0.45, 0, 0.25, 1) 1.6s 1 both;
+}
+
+.face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.faceFront {
+  transform: rotateX(0deg) translateZ(0.49em);
+  animation: face-out 1.3s linear 1.6s 1 both;
+}
+
+.faceNext {
+  opacity: 0;
+  transform: rotateX(-90deg) translateZ(0.49em);
+  animation: face-in 1.3s linear 1.6s 1 both;
+}
+
+.square {
+  display: inline-block;
+  width: 0.14em;
+  height: 0.14em;
+  margin-left: 0.05em;
+  background: #f34a60;
+}
+
+@keyframes drum-turn {
+  0% {
+    transform: translateZ(-0.49em) rotateX(0deg);
+  }
+  100% {
+    transform: translateZ(-0.49em) rotateX(90deg);
+  }
+}
+
+@keyframes face-out {
+  0%,
+  99.9% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes face-in {
+  0% {
+    opacity: 0;
+  }
+  0.1%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---- product card --------------------------------------------------------- */
+
+.cardSection {
+  padding-bottom: 96px;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid rgb(21 21 21 / 0.08);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 24px 60px -32px rgb(21 21 21 / 0.25);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+}
+
+.tile + .tile {
+  border-left: 1px solid #e2e3dd;
+}
+
+.tileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: "Mona Sans Mono", ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #55565a;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #55565a;
+}
+
+.tileArt {
+  display: flex;
+  height: 360px;
+  align-items: center;
+  justify-content: center;
+}
+
+.tileArt img {
+  width: 260px;
+  height: 260px;
+  object-fit: contain;
+}
+
+.tileFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: nowrap;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  color: #151515;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ctaTitle {
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.ctaCircle {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #151515;
+  color: #f9faf5;
+  transition: background 0.2s ease;
+}
+
+.cta:hover .ctaCircle {
+  background: #3a3b3c;
+}
+
+.alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.altLabel {
+  font-size: 15px;
+  color: #55565a;
+  white-space: nowrap;
+}
+
+.command {
+  display: inline-flex;
+  height: 40px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 14px;
+  border: 1px solid #e2e3dd;
+  border-radius: 999px;
+  background: #f9faf5;
+  font-family: "Mona Sans Mono", ui-monospace, monospace;
+  font-size: 13px;
+  color: #151515;
+}
+
+.prompt {
+  color: #6b6c70;
+}
+
+.commandText {
+  padding-left: 6px;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.copy {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #3a3b3c;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: #ecede7;
+}
+
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 18px;
+  row-gap: 8px;
+  margin: 48px 0 0;
+  font-size: 15px;
+  color: #3a3b3c;
+}
+
+.proofItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.proofStat {
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 600;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  color: #151515;
+}
+
+.proofSep {
+  color: #b8b9b3;
+}
+
+.root a:focus-visible,
+.root button:focus-visible {
+  outline: 2px solid #eaa700;
+  outline-offset: 2px;
+}
+
+/* ---- responsive ----------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .tileFoot {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 960px) {
+  .heroSection {
+    padding-top: 128px;
+    padding-bottom: 64px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .side {
+    justify-self: start;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  .heroSection {
+    padding-top: 112px;
+    padding-bottom: 48px;
+  }
+
+  .cardSection {
+    padding-bottom: 64px;
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile + .tile {
+    border-left: 0;
+    border-top: 1px solid #e2e3dd;
+  }
+
+  .tile {
+    padding: 24px;
+  }
+
+  .tileFoot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Smaller art on phones keeps the first card's CTA above the fold. */
+  .tileArt {
+    height: 200px;
+  }
+
+  .tileArt img {
+    width: 168px;
+    height: 168px;
+  }
+
+  .pitch {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wash,
+  .beamCyan,
+  .beamYellow,
+  .beamRed,
+  .flip,
+  .faceFront,
+  .faceNext {
+    animation: none;
+  }
+
+  /* No turn: the headline rests on "agents". */
+  .flip {
+    transform: translateZ(-0.49em) rotateX(90deg);
+  }
+
+  .faceFront {
+    opacity: 0;
+  }
+
+  .faceNext {
+    opacity: 1;
+  }
+}

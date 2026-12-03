@@ -1,0 +1,105 @@
+/**
+ * The homepage hero A/B test.
+ *
+ * `src/proxy.ts` picks a variant for each visitor to `/` and keeps it in a
+ * first-party cookie. `control` is served by `app/page.tsx` as before; `test`
+ * is a rewrite to `TEST_PATH`, a second static build of the homepage with the
+ * new hero. The URL stays `/` either way, so the variant is fixed before the
+ * first byte and nothing swaps after load.
+ *
+ * The page reports the variant to PostHog as a `$feature_flag_called` event for
+ * `FLAG_KEY` (see `ExperimentExposure`). That is the event PostHog experiments
+ * read, and it is also what `recordExperimentExposure` in
+ * `@prisma-docs/ui/lib/experiments` stores, so Console sign-up links carry
+ * `exp_<FLAG_KEY>=<variant>` and the Console can credit the signup.
+ *
+ * Variant keys match PostHog's defaults (`control`, `test`), so the experiment
+ * created in PostHog needs no renaming.
+ */
+
+export const FLAG_KEY = "homepage-hero-infra";
+
+export const VARIANTS = ["control", "test"] as const;
+export type Variant = (typeof VARIANTS)[number];
+
+/** Holds the variant label only: no identifier, nothing about the visitor. */
+export const COOKIE_NAME = "prisma_home_hero";
+/** Longer than the test will run, so a returning visitor keeps their version. */
+export const COOKIE_MAX_AGE_SECONDS = 60 * 24 * 60 * 60;
+
+/**
+ * Where the `test` homepage is built. It is never a public URL: the proxy
+ * rewrites `/` to it and redirects any direct request for it back to `/`. The
+ * dynamic segment keeps it out of the sitemap (see `lib/sitemap-routes.ts`).
+ */
+export const TEST_PATH = "/variants/homepage-b";
+export const TEST_PATH_PREFIX = "/variants/";
+
+/**
+ * `/?ab=control` or `/?ab=test` (or `a` / `b`) forces a version and stores it,
+ * for QA and reviews. The page does not report an exposure on such a visit.
+ */
+export const QA_PARAM = "ab";
+
+const QA_VALUES: Record<string, Variant> = {
+  a: "control",
+  b: "test",
+  control: "control",
+  test: "test",
+};
+
+/**
+ * Crawlers and link-preview fetchers get the current homepage and no cookie.
+ * The test page shares the homepage's URL and canonical, so this is not about
+ * hiding it: it keeps search snippets stable while the test runs, and keeps
+ * bot traffic out of the split. Visitors who run the page's JavaScript are
+ * what PostHog counts, and those are people.
+ */
+const BOT_PATTERN =
+  /bot\b|bot\/|crawl|spider|slurp|mediapartners|facebookexternalhit|embedly|preview|lighthouse|pagespeed|headlesschrome|curl\/|wget\/|python-requests|httpclient|axios\//i;
+
+export function isBot(userAgent: string | null | undefined) {
+  return !userAgent || BOT_PATTERN.test(userAgent);
+}
+
+export function parseVariant(value: string | null | undefined): Variant | null {
+  if (!value) return null;
+  return QA_VALUES[value.toLowerCase()] ?? null;
+}
+
+export type Assignment = {
+  variant: Variant;
+  /** Write the cookie on this response (first visit, or a QA override). */
+  setCookie: boolean;
+  /** Forced through `?ab=`. */
+  forced: boolean;
+};
+
+/**
+ * Pure so it can be tested: the proxy passes the request's cookie, `?ab=`
+ * value and User-Agent, and a random number in [0, 1).
+ */
+export function assignVariant({
+  cookie,
+  qa,
+  userAgent,
+  random,
+}: {
+  cookie: string | null | undefined;
+  qa: string | null | undefined;
+  userAgent: string | null | undefined;
+  random: number;
+}): Assignment {
+  const forced = parseVariant(qa);
+  if (forced) return { variant: forced, setCookie: forced !== parseVariant(cookie), forced: true };
+
+  if (isBot(userAgent)) return { variant: "control", setCookie: false, forced: false };
+
+  const stored = parseVariant(cookie);
+  // Only the full keys are ever written; a/b are accepted from `?ab=` alone.
+  if (stored && (cookie === "control" || cookie === "test")) {
+    return { variant: stored, setCookie: false, forced: false };
+  }
+
+  return { variant: random < 0.5 ? "control" : "test", setCookie: true, forced: false };
+}
