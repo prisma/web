@@ -49,16 +49,136 @@
   opacity: 0.7;
 }
 
-.wash {
+.band {
   position: absolute;
-  inset: 12% -30% -8% -30%;
-  background:
-    radial-gradient(30% 42% at 37% 70%, rgb(1 215 228 / 0.6), rgb(1 215 228 / 0) 72%),
-    radial-gradient(26% 40% at 50% 74%, rgb(243 195 6 / 0.55), rgb(243 195 6 / 0) 72%),
-    radial-gradient(28% 42% at 63% 70%, rgb(243 74 96 / 0.55), rgb(243 74 96 / 0) 72%);
-  animation:
-    wash 60s ease-in-out infinite alternate,
-    breathe 23s ease-in-out infinite alternate;
+  inset: 8% -6% -6% -6%;
+  /* One continuous spectrum, cyan into yellow into coral, shaped into a soft
+     ellipse behind the card by the mask, so the colours flow rather than
+     sitting as three separate pools. */
+  background: linear-gradient(
+    100deg,
+    rgb(1 215 228 / 0) 2%,
+    rgb(1 215 228 / 0.55) 24%,
+    rgb(243 195 6 / 0.5) 50%,
+    rgb(243 74 96 / 0.5) 76%,
+    rgb(243 74 96 / 0) 98%
+  );
+  background: linear-gradient(
+    100deg in oklch,
+    rgb(1 215 228 / 0) 2%,
+    rgb(1 215 228 / 0.55) 24%,
+    rgb(243 195 6 / 0.5) 50%,
+    rgb(243 74 96 / 0.5) 76%,
+    rgb(243 74 96 / 0) 98%
+  );
+  -webkit-mask-image: radial-gradient(52% 48% at 50% 68%, #000 22%, transparent 74%);
+  mask-image: radial-gradient(52% 48% at 50% 68%, #000 22%, transparent 74%);
+  animation: breathe 29s ease-in-out infinite alternate;
+}
+
+/* A faint swirl of the same colours turning very slowly inside the band: depth
+   and a silky texture, without grain. Squashed into a wide ellipse; the colours
+   rotate inside it. */
+.silk {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  width: 1500px;
+  height: 1500px;
+  margin: -750px 0 0 -750px;
+  background: conic-gradient(
+    from 0deg,
+    rgb(1 215 228 / 0.55),
+    rgb(243 195 6 / 0.5),
+    rgb(243 74 96 / 0.5),
+    rgb(1 215 228 / 0.55)
+  );
+  background: conic-gradient(
+    from 0deg in oklch,
+    rgb(1 215 228 / 0.55),
+    rgb(243 195 6 / 0.5),
+    rgb(243 74 96 / 0.5),
+    rgb(1 215 228 / 0.55)
+  );
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent 100%);
+  opacity: 0.3;
+  transform: scale(1, 0.42);
+  animation: silk 90s linear infinite;
+}
+
+@keyframes silk {
+  0% {
+    transform: scale(1, 0.42) rotate(0deg);
+  }
+  100% {
+    transform: scale(1, 0.42) rotate(360deg);
+  }
+}
+
+.pool {
+  position: absolute;
+  inset: 0;
+}
+
+/* Three pools of colour inside the band, deliberately uneven: different sizes,
+   shapes and heights, each drifting on its own clock, so they read as light
+   rather than a pattern. Blended in OKLCH where supported. */
+.poolCyan {
+  background: radial-gradient(34% 48% at 30% 76%, rgb(1 215 228 / 0.36), rgb(1 215 228 / 0) 72%);
+  background: radial-gradient(
+    34% 48% at 30% 76% in oklch,
+    rgb(1 215 228 / 0.36),
+    rgb(1 215 228 / 0) 72%
+  );
+  animation: drift-cyan 47s ease-in-out infinite alternate;
+}
+
+.poolYellow {
+  background: radial-gradient(19% 30% at 55% 60%, rgb(243 195 6 / 0.32), rgb(243 195 6 / 0) 72%);
+  background: radial-gradient(
+    19% 30% at 55% 60% in oklch,
+    rgb(243 195 6 / 0.32),
+    rgb(243 195 6 / 0) 72%
+  );
+  animation: drift-yellow 61s ease-in-out infinite alternate;
+}
+
+.poolCoral {
+  background: radial-gradient(27% 38% at 72% 80%, rgb(243 74 96 / 0.3), rgb(243 74 96 / 0) 72%);
+  background: radial-gradient(
+    27% 38% at 72% 80% in oklch,
+    rgb(243 74 96 / 0.3),
+    rgb(243 74 96 / 0) 72%
+  );
+  animation: drift-coral 53s ease-in-out infinite alternate;
+}
+
+@keyframes drift-cyan {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes drift-yellow {
+  0% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(0.96);
+  }
+}
+
+@keyframes drift-coral {
+  0% {
+    transform: translate3d(2%, -1%, 0) scale(0.97);
+  }
+  100% {
+    transform: translate3d(-3%, 2%, 0) scale(1.05);
+  }
 }
 
 .beam {
@@ -66,24 +186,26 @@
   transform-origin: bottom center;
 }
 
+/* The beams are uneven on purpose too: different widths, heights and angles,
+   and the yellow one off-centre, so they don't mirror each other. */
 .beamCyan {
-  bottom: -220px;
-  left: 24%;
-  width: 150px;
-  height: 900px;
-  transform: rotate(-26deg);
+  bottom: -240px;
+  left: 17%;
+  width: 190px;
+  height: 960px;
+  transform: rotate(-31deg);
   background: rgb(1 215 228 / 0.55);
   filter: blur(60px);
   animation: beam-cyan 41s ease-in-out infinite alternate;
 }
 
 .beamYellow {
-  bottom: -240px;
-  left: 50%;
-  width: 180px;
-  height: 940px;
-  margin-left: -90px;
-  transform: rotate(4deg);
+  bottom: -260px;
+  left: 57%;
+  width: 130px;
+  height: 820px;
+  margin-left: -65px;
+  transform: rotate(9deg);
   background: rgb(243 195 6 / 0.5);
   filter: blur(66px);
   animation: beam-yellow 53s ease-in-out infinite alternate;
@@ -91,13 +213,37 @@
 
 .beamRed {
   bottom: -220px;
-  right: 24%;
-  width: 150px;
+  right: 15%;
+  width: 165px;
   height: 900px;
-  transform: rotate(26deg);
+  transform: rotate(22deg);
   background: rgb(243 74 96 / 0.48);
   filter: blur(60px);
   animation: beam-red 47s ease-in-out infinite alternate;
+}
+
+/* A soft band of light drifting slowly across the colour, as through a prism.
+   Soft-light only brightens what is already there, so on Paper it is nearly
+   invisible and inside the colour it reads as a sheen. */
+.sheen {
+  position: absolute;
+  inset: 18% -20% -6% -20%;
+  background: radial-gradient(
+    22% 46% at 50% 62%,
+    rgb(255 255 255 / 0.85),
+    rgb(255 255 255 / 0) 70%
+  );
+  mix-blend-mode: soft-light;
+  animation: sheen 38s ease-in-out infinite alternate;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translate3d(-22%, 0, 0) rotate(-6deg);
+  }
+  100% {
+    transform: translate3d(22%, -2%, 0) rotate(6deg);
+  }
 }
 
 /* The bloom stays behind the card: Paper above it, white below. */
@@ -123,18 +269,6 @@
   background: linear-gradient(to top, #ffffff 0%, #ffffff 32%, rgb(255 255 255 / 0) 100%);
 }
 
-@keyframes wash {
-  0% {
-    transform: translate3d(-3%, 1%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(2%, -2%, 0) scale(1.05);
-  }
-  100% {
-    transform: translate3d(4%, 1%, 0) scale(1.02);
-  }
-}
-
 @keyframes breathe {
   0% {
     opacity: 0.82;
@@ -146,28 +280,28 @@
 
 @keyframes beam-cyan {
   0% {
-    transform: rotate(-30deg);
+    transform: rotate(-35deg);
   }
   100% {
-    transform: rotate(-20deg);
+    transform: rotate(-26deg);
   }
 }
 
 @keyframes beam-yellow {
   0% {
-    transform: rotate(7deg);
+    transform: rotate(13deg);
   }
   100% {
-    transform: rotate(-4deg);
+    transform: rotate(4deg);
   }
 }
 
 @keyframes beam-red {
   0% {
-    transform: rotate(21deg);
+    transform: rotate(17deg);
   }
   100% {
-    transform: rotate(31deg);
+    transform: rotate(27deg);
   }
 }
 
@@ -651,10 +785,13 @@ a:hover .arrow {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wash,
+  .pool,
   .beamCyan,
   .beamYellow,
   .beamRed,
+  .band,
+  .silk,
+  .sheen,
   .flip,
   .faceFront,
   .faceNext {
