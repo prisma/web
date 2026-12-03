@@ -35,7 +35,7 @@
   min-height: min(100vh, 1120px);
   min-height: min(100svh, 1120px);
   padding-top: clamp(112px, 14vh, 140px);
-  padding-bottom: clamp(36px, 6.3vh, 72px);
+  padding-bottom: clamp(20px, 3.6vh, 36px);
   box-sizing: border-box;
 }
 
@@ -117,8 +117,10 @@
 .fadeBottom {
   position: absolute;
   inset: auto 0 0 0;
-  height: 200px;
-  background: linear-gradient(to top, #ffffff 0%, rgb(255 255 255 / 0) 100%);
+  /* Plain at the very bottom, where the proof and logos sit, so they read on
+     a calm ground; the glow fades in above them. */
+  height: 260px;
+  background: linear-gradient(to top, #ffffff 0%, #ffffff 32%, rgb(255 255 255 / 0) 100%);
 }
 
 @keyframes wash {
@@ -189,6 +191,7 @@
    both CTAs and the proof line all fit in the frame; taller screens get the
    full sizes. */
 .heroSection {
+  margin-top: auto;
   padding-bottom: clamp(25px, 4.5vh, 50px);
 }
 
@@ -217,7 +220,9 @@
   flex-direction: column;
   gap: 16px;
   max-width: 414px;
-  padding-bottom: 20px;
+  /* Margin, not padding, lifts the text off the headline's baseline, so the
+     rule beside it spans the text and stops with it. */
+  margin-bottom: 20px;
   padding-left: 32px;
   border-left: 1px solid rgb(21 21 21 / 0.14);
 }
@@ -402,14 +407,14 @@ a:hover .arrow {
 
 .tileArt {
   display: flex;
-  height: clamp(158px, 21.6vh, 306px);
+  height: clamp(140px, 18vh, 290px);
   align-items: center;
   justify-content: center;
 }
 
 .tileArt img {
-  width: clamp(135px, 18.9vh, 252px);
-  height: clamp(135px, 18.9vh, 252px);
+  width: clamp(120px, 16vh, 240px);
+  height: clamp(120px, 16vh, 240px);
   object-fit: contain;
 }
 
@@ -510,14 +515,36 @@ a:hover .arrow {
 
 .proof {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  column-gap: 16px;
-  row-gap: 8px;
-  margin: clamp(18px, 3.15vh, 43px) 0 0;
-  font-size: 13.5px;
-  color: #3a3b3c;
+  gap: 20px;
+  margin: 0 0 clamp(16px, 2.6vh, 26px);
+  font-size: 13px;
+  color: #55565a;
+}
+
+/* Hairlines either side of the caption, out to the logos' width: the caption
+   labels the divider between the product and the companies that use it. The
+   same grey as the card's inner border. */
+.proof::before,
+.proof::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e3dd;
+}
+
+/* Pinned to the bottom of the frame, like a sign-off: the auto margins here
+   and on the hero section split the spare height, so the headline, card and
+   proof stay centred and the logos sit near the bottom edge on any screen. */
+.logosRow {
+  margin-top: auto;
+  padding-top: clamp(20px, 3.6vh, 40px);
+}
+
+/* Smaller than in the logo section further down: here they sign off the
+   frame rather than lead a section. */
+.logos img {
+  height: calc(var(--logo-h) * 0.75);
 }
 
 .proofItem {
@@ -530,13 +557,9 @@ a:hover .arrow {
 .proofStat {
   font-family: var(--font-sora), Inter, sans-serif;
   font-weight: 600;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  color: #151515;
-}
-
-.proofSep {
-  color: #b8b9b3;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: #3a3b3c;
 }
 
 .root a:focus-visible,

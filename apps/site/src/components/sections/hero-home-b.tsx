@@ -5,8 +5,9 @@ import database3DImage from "@prisma-docs/ui/assets/brand/database-3d-cyan-top.w
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { Github } from "@/components/icons/forma";
-import { siteConfig } from "@/lib/config";
+import { getLiveProof } from "@/lib/github-stars";
 import { CommandCopy, HeroCta } from "./hero-home-b-client";
+import { LogoList } from "./logo-cloud";
 import styles from "./hero-home-b.module.css";
 
 const SIGN_UP = "https://console.prisma.io/sign-up";
@@ -72,8 +73,12 @@ function ArrowRight({ size }: { size: number }) {
  * can do here, straight away. Get a Postgres database or deploy an app, from
  * the Console or with one command; the ORM gets a quiet link.
  */
-export function HeroHomeB() {
-  const [developers, stars] = siteConfig.proof;
+export async function HeroHomeB() {
+  // The live GitHub star count, refreshed hourly, as on today's hero (see
+  // lib/github-stars.ts); "47,800+" if GitHub can't be reached.
+  const proof = await getLiveProof();
+  // No stars entry, no caption: never put another stat next to "stars on GitHub".
+  const stars = proof.find((entry) => entry.id === "github-stars");
 
   return (
     <div className={styles.root}>
@@ -158,22 +163,24 @@ export function HeroHomeB() {
             ))}
           </div>
         </div>
-
-        {/* Company-level proof, under the card so it reads as Prisma's, not one product's. */}
-        <p className={styles.proof}>
-          <span className={styles.proofItem}>
-            <span className={styles.proofStat}>{developers.stat}</span> {developers.label} build
-            with Prisma
-          </span>
-          <span className={styles.proofSep} aria-hidden>
-            ·
-          </span>
-          <span className={styles.proofItem}>
-            <Github width={14} height={14} aria-hidden />
-            <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
-          </span>
-        </p>
       </section>
+
+      {/* The customer logos, pinned to the bottom of the frame; version B
+          leaves out the separate logo section below the hero (see
+          home-page.tsx). */}
+      <div className={`${styles.wrap} ${styles.logosRow}`}>
+        {/* The live GitHub star count as the logos' caption, so the two read as one
+          sign-off. */}
+        {stars && (
+          <p className={styles.proof}>
+            <span className={styles.proofItem}>
+              <Github width={13} height={13} aria-hidden />
+              <span className={styles.proofStat}>{stars.stat}</span> stars on GitHub
+            </span>
+          </p>
+        )}
+        <LogoList className={styles.logos} label="Companies that use Prisma" />
+      </div>
     </div>
   );
 }

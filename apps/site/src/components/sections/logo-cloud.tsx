@@ -34,31 +34,46 @@ const companies: CompanyLogo[] = [
   { name: "Rapha", src: "/logos/companies/rapha.svg", height: 36 },
 ];
 
-// One still line of logos spread edge to edge across the content width from
-// lg up; below that eight can't share a line, so they sit in a 4×2 grid
-// (2×4 on phones). Logos run a little larger than their base heights from sm.
+/**
+ * The logos on their own: one still line spread edge to edge across the
+ * content width from lg up; below that eight can't share a line, so they sit
+ * in a 4×2 grid (2×4 on phones). Logos run a little larger than their base
+ * heights from sm. Used by the logo section below and, above the fold, by
+ * version B of the homepage hero.
+ */
+export function LogoList({ className, label }: { className?: string; label?: string }) {
+  return (
+    <ul
+      // Named only where the list stands alone; inside LogoCloud the section
+      // already carries the name, and a second one would be announced twice.
+      aria-label={label}
+      className={`grid grid-cols-2 items-center justify-items-center gap-x-6 gap-y-10 sm:grid-cols-4 lg:flex lg:justify-between lg:gap-8 ${className ?? ""}`}
+    >
+      {companies.map((company) => (
+        <li key={company.name} className="flex">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={company.src}
+            alt={company.name}
+            // One shade for every mark: brightness(0) turns each file
+            // into a solid silhouette whatever its brand colours, and 77%
+            // of black over white lands on the body text colour (#3a3b3c).
+            className="h-[calc(var(--logo-h)*0.85)] w-auto opacity-[0.77] brightness-0 sm:h-[calc(var(--logo-h)*1.1)]"
+            style={{ "--logo-h": `${company.height}px` } as React.CSSProperties}
+            decoding="async"
+            draggable={false}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function LogoCloud() {
   return (
     <section aria-label="Companies that use Prisma" className="px-4 py-16 sm:px-8 lg:py-20">
       <Reveal className="mx-auto max-w-site">
-        <ul className="grid grid-cols-2 items-center justify-items-center gap-x-6 gap-y-10 sm:grid-cols-4 lg:flex lg:justify-between lg:gap-8">
-          {companies.map((company) => (
-            <li key={company.name} className="flex">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={company.src}
-                alt={company.name}
-                // One shade for every mark: brightness(0) turns each file
-                // into a solid silhouette whatever its brand colours, and 77%
-                // of black over white lands on the body text colour (#3a3b3c).
-                className="h-[calc(var(--logo-h)*0.85)] w-auto opacity-[0.77] brightness-0 sm:h-[calc(var(--logo-h)*1.1)]"
-                style={{ "--logo-h": `${company.height}px` } as React.CSSProperties}
-                decoding="async"
-                draggable={false}
-              />
-            </li>
-          ))}
-        </ul>
+        <LogoList />
       </Reveal>
     </section>
   );
