@@ -44,7 +44,7 @@ import { CostBar } from "./pricing-cost-bar";
 // column above stays in ALTERNATIVES for /lp/providers and the home page,
 // whose copy names Vercel; /pricing renders PRICING_ALTERNATIVES below.
 //
-// Provenance, checked 2026-11-24 and rechecked 2026-12-03 (all list prices unchanged) against netlify.com/pricing, the Netlify
+// Provenance, checked 2026-11-24 and rechecked 2026-12-03 (every list price still matched) against netlify.com/pricing, the Netlify
 // billing docs (credit-based plans, how credits work, auto recharge) and
 // railway.com/pricing, docs.railway.com (plans, cost control, workspaces).
 // Same basis as above, plus about 250 GB of data out: the bandwidth this
