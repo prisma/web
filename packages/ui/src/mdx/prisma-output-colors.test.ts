@@ -238,6 +238,17 @@ describe("rules with no capture, from the CLI's source", () => {
     ]);
   });
 
+  test("a table row shorter than the header keeps its own text", () => {
+    assert.deepEqual(tones("Ref   Contract\nmain"), [
+      [
+        ["Ref ", "heading"],
+        ["  ", "plain"],
+        ["Contract", "heading"],
+      ],
+      [["main", "ref"]],
+    ]);
+  });
+
   test("table cells take their column's tone whatever other columns there are (orm `migration-log-table.ts`, `ref/list.ts`)", () => {
     const [, row] = tones(
       "Applied at  Space  Migration      Change       Ops\n2026-01-01  app    20260101_init  ∅ → abc1234  1 ops",
@@ -346,4 +357,14 @@ describe("rules with no capture, from the CLI's source", () => {
     assert.deepEqual(verify[2].at(-1), [`  ${H}`, "plain"]);
     assert.deepEqual(emit[2].at(-1), [H, "identifier"]);
   });
+});
+
+test("every capture's runs join back into its text, line for line", () => {
+  for (const name of Object.keys(COMMANDS)) {
+    const plain = readFileSync(join(CAPTURES, `${name}.ansi`), "utf8")
+      .replace(/\n$/, "")
+      .replace(SGR, "");
+    const lines = colorizePrismaOutput(plain).map((line) => line.map((run) => run.text).join(""));
+    assert.deepEqual(lines, plain.split("\n"), name);
+  }
 });

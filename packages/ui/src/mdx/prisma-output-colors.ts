@@ -262,10 +262,27 @@ function tableColumns(line: string, next: string | undefined): number[] | undefi
   return starts;
 }
 
-function tableCells(line: string, starts: readonly number[]): string[] {
-  return starts.map((start, index) =>
-    index === starts.length - 1 ? line.slice(start) : line.slice(start, starts[index + 1] - 2),
-  );
+interface TableSegment {
+  readonly cell: string;
+  readonly gap: string;
+}
+
+/**
+ * A row cut at the header's column starts into each cell and the gap after it.
+ * The segments always join back into the row, however short or misaligned it is.
+ */
+function tableSegments(line: string, starts: readonly number[]): TableSegment[] {
+  let from = 0;
+  return starts.map((_, index) => {
+    const next = starts[index + 1];
+    const cellEnd =
+      next === undefined ? line.length : Math.max(from, Math.min(next - 2, line.length));
+    const gapEnd =
+      next === undefined ? line.length : Math.max(cellEnd, Math.min(next, line.length));
+    const segment = { cell: line.slice(from, cellEnd), gap: line.slice(cellEnd, gapEnd) };
+    from = gapEnd;
+    return segment;
+  });
 }
 
 const hashTone = (text: string): CliTone => (text === "∅" ? "structure" : "identifier");
@@ -304,11 +321,11 @@ function tableCell(cell: string, column: string): PrismaOutputRun[] {
   }
 }
 
-function tableRow(cells: readonly string[], columns: readonly string[]): PrismaOutputRun[] {
-  return cells.flatMap((cell, index) => [
-    ...(index === 0 ? [] : [run("  ")]),
-    ...tableCell(cell, columns[index]),
-  ]);
+function tableRow(
+  segments: readonly TableSegment[],
+  columns: readonly string[],
+): PrismaOutputRun[] {
+  return segments.flatMap(({ cell, gap }, index) => [...tableCell(cell, columns[index]), run(gap)]);
 }
 
 interface GraphRow {
@@ -664,7 +681,7 @@ function styleLines(text: string): PrismaOutputLine[] {
     if (differences && line.startsWith("  ")) return [run(line)];
     differences = false;
 
-    if (table) return tableRow(tableCells(line, table.starts), table.columns);
+    if (table) return tableRow(tableSegments(line, table.starts), table.columns);
 
     const branch = TREE.exec(line);
     if (branch && tree !== undefined) {
@@ -749,12 +766,9 @@ function styleLines(text: string): PrismaOutputLine[] {
 
     const columns = tableColumns(line, next);
     if (columns) {
-      const cells = tableCells(line, columns);
-      table = { starts: columns, columns: cells.map((cell) => cell.trimEnd()) };
-      return cells.flatMap((cell, column) => [
-        ...(column === 0 ? [] : [run("  ")]),
-        run(cell, "heading"),
-      ]);
+      const segments = tableSegments(line, columns);
+      table = { starts: columns, columns: segments.map(({ cell }) => cell.trimEnd()) };
+      return segments.flatMap(({ cell, gap }) => [run(cell, "heading"), run(gap)]);
     }
 
     if (/^\d+ space\(s\), |^\d+ migration\(s\) on disk$/.test(line)) return [run(line, "muted")];
