@@ -1,5 +1,3 @@
-import { stripAnsi } from "@/components/terminal-output/ansi";
-import { captures } from "@/components/terminal-output/captures";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -241,16 +239,6 @@ function formatSectionComponent(attrs: string, content: string, fallbackTitle: s
   const text = trimComponentContent(content);
 
   return text ? `### ${title}\n\n${text}` : `### ${title}`;
-}
-
-function formatTerminalOutput(attrs: string) {
-  const name = getAttribute(attrs, "capture");
-  const capture =
-    name !== undefined && Object.hasOwn(captures, name)
-      ? captures[name as keyof typeof captures]
-      : undefined;
-  if (capture === undefined) throw new Error(`<TerminalOutput> names no known capture: ${name}`);
-  return `\`\`\`text\n${stripAnsi(capture)}\n\`\`\``;
 }
 
 function formatYoutube(attrs: string) {
@@ -498,6 +486,14 @@ function createProtector(input: string, label: string) {
 }
 
 /**
+ * `terminal` marks `prisma` CLI output for the site's colouring; to an agent the
+ * block is plain text, so it says `text`.
+ */
+function withPlainTerminalLanguage(fence: string) {
+  return fence.replace(/^([ \t]*[`~]{3,})terminal(?=[ \t\n])/, "$1text");
+}
+
+/**
  * Replaces every fenced code block with a single-line placeholder token so the
  * component pipeline can never rewrite code samples (e.g. a fenced example that
  * mentions `<AgentPrompt>` or `<Tabs>`). The token keeps the fence's leading
@@ -514,7 +510,7 @@ export function protectFencedCodeBlocks(markdown: string) {
     /^([ \t]*)([`~]{3,})[^\n]*\n[\s\S]*?^\1\2\s*$/gm,
     (match, indent: string) => {
       const token = protector.token(blocks.length);
-      blocks.push({ text: match, indent });
+      blocks.push({ text: withPlainTerminalLanguage(match), indent });
       return indent + token;
     },
   );
@@ -793,10 +789,7 @@ export function normalizeProcessedMarkdown(
           replaceComponentBlocks(componentMarkdown, "Card", formatCard)
             .replace(/<\/?Cards[^>]*>/g, "")
             .replace(/<APIPage\b([\s\S]*?)\/>/g, (match: string) => formatApiPage(match))
-            .replace(/<Youtube\b([\s\S]*?)\/>/g, (_match, attrs: string) => formatYoutube(attrs))
-            .replace(/<TerminalOutput\b([\s\S]*?)\/>/g, (_match, attrs: string) =>
-              formatTerminalOutput(attrs),
-            ),
+            .replace(/<Youtube\b([\s\S]*?)\/>/g, (_match, attrs: string) => formatYoutube(attrs)),
           "WorkflowLink",
           formatWorkflowLink,
         ),

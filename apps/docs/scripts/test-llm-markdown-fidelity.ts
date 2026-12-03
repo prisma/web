@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { normalizeProcessedMarkdown } from "../src/lib/llm-markdown";
 
 const rawComponentPattern =
-  /<(?:APIPage|CodeBlockTabs|CodeBlockTab|Tabs|Tab|Cards|Card|Accordions|Accordion|Youtube|Button|SharedContent|Steps|Step|DeployCallout|CommandRows|CommandRow|SetupTabs|SetupPath|SetupPrompt|DocsIndex|IndexLink|TerminalOutput)\b/;
+  /<(?:APIPage|CodeBlockTabs|CodeBlockTab|Tabs|Tab|Cards|Card|Accordions|Accordion|Youtube|Button|SharedContent|Steps|Step|DeployCallout|CommandRows|CommandRow|SetupTabs|SetupPath|SetupPrompt|DocsIndex|IndexLink)\b/;
 
 type SnapshotCase = {
   name: string;
@@ -13,6 +13,11 @@ type SnapshotCase = {
 };
 
 const snapshots: SnapshotCase[] = [
+  {
+    name: "terminal fence",
+    input: "```terminal no-copy\n✔ Up to date\n```\n\n````md\n```terminal\n````",
+    expected: "```text no-copy\n✔ Up to date\n```\n\n````md\n```terminal\n````",
+  },
   {
     name: "APIPage",
     input: `<APIPage document={"rest-api"} operations={[{"path":"/v1/example","method":"get"}]} />`,
