@@ -12,7 +12,7 @@ metaDescription: Complete reference for the prisma deploy command, including env
 
 By default, the command uses the credentials from your existing `auth login` session. In CI or other headless environments, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead. See [Deploying](/composer/deploying#credentials) for details.
 
-The first deploy of an app creates its project in your workspace, and a new project needs a region. Set it once, either as `prismaCloud({ region: 'us-east-1' })` in your deploy config or as the `PRISMA_REGION` environment variable; without one, the deploy stops with `project "<name>" does not exist yet and no deploy region is configured`. A project that already exists keeps its region and needs neither. The region ids are listed under [Limitations](/compute/limitations).
+The first deploy of an app creates its project in your workspace, and a new project needs a region. Set it either as `prismaCloud({ region: 'us-east-1' })` in your deploy config or as the `PRISMA_REGION` environment variable; without one, the deploy stops with `project "<name>" does not exist yet and no deploy region is configured`. Later deploys do not need a region. When one is set, every deploy creates the app's services and databases in it; when none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region; see [Region](/composer/deploying#region). The region ids are listed under [Limitations](/compute/limitations).
 
 The `deploy` command does not build your application. Run your build command before deploying.
 
@@ -43,7 +43,7 @@ The Prisma CLI's global flags also apply: `--format`, `--json`, `--log-level`, `
 | --- | --- |
 | `PRISMA_SERVICE_TOKEN` | A workspace service token from the [Prisma Console](https://console.prisma.io), for CI and other headless environments. When unset, the command uses your stored `auth login` session |
 | `PRISMA_WORKSPACE_ID` | The workspace ID from the workspace's settings; pair it with the service token |
-| `PRISMA_REGION` | The region for a project this deploy creates; `prismaCloud({ region })` in the deploy config wins when both are set. Ignored once the project exists |
+| `PRISMA_REGION` | The region for the project the first deploy creates, and for every service and database a deploy creates; `prismaCloud({ region })` in the deploy config wins when both are set. Needed only for the first deploy. Do not change it after that: see [Region](/composer/deploying#region) |
 | `PRISMA_COMPOSER_REPORT_FILE` | Path to write the deploy's JSON outcome report; the `--report` flag wins when both are set |
 
 ## `deploy list`

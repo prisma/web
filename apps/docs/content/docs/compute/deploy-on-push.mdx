@@ -26,7 +26,7 @@ When the workflow from this guide runs, each Git branch you push, other than the
 
 No production data is copied into a preview. What each database and bucket starts with depends on how the app gets it:
 
-- **A `postgres()` database your Composer module declares** is created new for the branch, and the deploy applies your committed `migrations/` to it before the service starts. The preview starts with your schema and no production data. See [Databases](/composer/databases#postgres-a-prisma-orm-typed-database).
+- **A `postgres()` database your Composer module declares** is created new for the branch, and the deploy migrates it to the database's `targetRef` with your committed migrations before the service starts. The preview starts with your schema and no production data. Previews are named after their branches, so the `targetRef` needs a rule that fits every branch name; see [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment).
 - **A `rawPostgres()` database** is created new for the branch and starts empty, with no tables. The deploy applies no migrations to it.
 - **A bucket your module declares** is created new for the branch and starts empty.
 - **A database the app reaches through `DATABASE_URL`** or another variable is not created by the deploy, and no migrations run against it. The preview uses whatever database the preview-scoped value points at, so it is only as separate as that value.

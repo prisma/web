@@ -139,7 +139,7 @@ Run with `--fresh` too if `dev` fails after you upgrade Composer with an error s
 
 Each database in the app runs as a local Postgres server. What `dev` puts in it depends on how the database is declared:
 
-- **A `postgres()` database:** `dev` applies the migrations in the app's `migrations/` directory to it each time `dev` starts, the same migrations a deploy applies. Your rows stay from one start to the next.
+- **A `postgres()` database:** each time `dev` starts or applies a rebuild, it migrates the database to its `targetRef` with the migrations in the app's `migrations/` directory, the same migrations a deploy applies. With the `targetRef` in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table), that is the contract you last emitted. Your rows stay from one start to the next.
 - **A `rawPostgres()` database:** it starts empty, and `dev` never creates or changes its tables. Run your own migration tool against it.
 
 To reach a database from your own tools, such as a migration tool, a seed script, or `psql`, ask `dev url` for its connection string while `dev` runs. For the app in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table):
