@@ -22,6 +22,12 @@ type Product = {
   ctaLocation: string;
   /** The "or run" command beside the CTA, when there is one. */
   command?: string;
+  /**
+   * Optical size: the chip's file has empty space above and below it, so at
+   * the same box it reads about 20% smaller than the database, which runs
+   * edge to edge. Scaled so the two carry the same visual weight.
+   */
+  artScale?: number;
 };
 
 const PRODUCTS: Product[] = [
@@ -43,6 +49,7 @@ const PRODUCTS: Product[] = [
     cta: "Deploy",
     ctaAriaLabel: "Deploy: sign up for Prisma Compute",
     ctaLocation: "hero_b_compute",
+    artScale: 1.15,
     // The project starter for now: `npx prisma deploy` stays off the hero
     // until deploying without a region works without a prompt.
     command: "npm create prisma",
@@ -99,27 +106,19 @@ export async function HeroHomeB() {
 
       <section className={`${styles.wrap} ${styles.heroSection}`}>
         <div className={styles.hero}>
-          <h1 className={styles.headline} aria-label="Infra for humans and agents">
-            <span aria-hidden>
-              Infra for
-              <br />
-              <span className={styles.flipWrap}>
-                <span className={styles.flip}>
-                  <span className={`${styles.face} ${styles.faceFront}`}>
-                    humans
-                    <span className={styles.square} />
-                  </span>
-                  <span className={`${styles.face} ${styles.faceNext}`}>
-                    agents
-                    <span className={styles.square} />
-                  </span>
-                </span>
-              </span>
+          {/* Static, as decided by the head of product (2026-12-04): the whole line,
+              no turning drum. The square stays on "agents", which never wraps. */}
+          <h1 className={styles.headline}>
+            Infra for humans <br />
+            and{" "}
+            <span className={styles.lastWord}>
+              agents
+              <span className={styles.square} aria-hidden />
             </span>
           </h1>
           <div className={styles.side}>
             <p className={styles.pitch}>
-              Managed Postgres and app hosting, driven from one CLI by you and your agent.{" "}
+              Managed Postgres and app hosting, driven from one CLI by you and your{"\u00a0"}agent.{" "}
               <span className={styles.free}>Start free, no credit card.</span>
             </p>
             <Link href="/orm" className={styles.ormLink}>
@@ -145,7 +144,14 @@ export async function HeroHomeB() {
                   </span>
                 </div>
                 <div className={styles.tileArt}>
-                  <Image src={product.image} alt="" width={252} height={252} loading="eager" />
+                  <Image
+                    src={product.image}
+                    alt=""
+                    width={252}
+                    height={252}
+                    loading="eager"
+                    style={product.artScale ? { scale: String(product.artScale) } : undefined}
+                  />
                 </div>
                 <div className={styles.tileFoot}>
                   <HeroCta
@@ -175,6 +181,8 @@ export async function HeroHomeB() {
       {/* The customer logos, pinned to the bottom of the frame; version B
           leaves out the separate logo section below the hero (see
           home-page.tsx). */}
+      {/* Takes the frame's spare height, up to the gap above the headline. */}
+      <div className={styles.spacer} aria-hidden />
       <div className={`${styles.wrap} ${styles.logosRow}`}>
         {/* The live GitHub star count as the logos' caption, so the two read as one
           sign-off. */}
