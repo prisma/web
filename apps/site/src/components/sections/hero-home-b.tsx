@@ -99,22 +99,14 @@ export async function HeroHomeB() {
 
       <section className={`${styles.wrap} ${styles.heroSection}`}>
         <div className={styles.hero}>
-          <h1 className={styles.headline} aria-label="Infra for humans and agents">
-            <span aria-hidden>
-              Infra for
-              <br />
-              <span className={styles.flipWrap}>
-                <span className={styles.flip}>
-                  <span className={`${styles.face} ${styles.faceFront}`}>
-                    humans
-                    <span className={styles.square} />
-                  </span>
-                  <span className={`${styles.face} ${styles.faceNext}`}>
-                    agents
-                    <span className={styles.square} />
-                  </span>
-                </span>
-              </span>
+          {/* Static, as decided by the head of product (2026-12-04): the whole line,
+              no turning drum. The square stays on "agents", which never wraps. */}
+          <h1 className={styles.headline}>
+            Infra for humans <br />
+            and{" "}
+            <span className={styles.lastWord}>
+              agents
+              <span className={styles.square} aria-hidden />
             </span>
           </h1>
           <div className={styles.side}>

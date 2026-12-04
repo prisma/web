@@ -1,8 +1,8 @@
 /*
  * Homepage hero, version B of the hero A/B test (see lib/homepage-experiment.ts).
  * Built from the "Final" artboard on the design canvas: Paper ground, a slow
- * brand bloom behind one product card, and a headline that turns from
- * "humans" to "agents" once.
+ * brand bloom behind one product card, and the static two-line headline from
+ * the canvas's "Static headline 1" artboard.
  */
 
 /* The docs' code face, for the card labels and commands. The same file as the
@@ -344,8 +344,10 @@
   font-family: var(--font-sora), Inter, sans-serif;
   font-weight: 685;
   /* The smaller of the window's width and height decides, so the hero fills the
-     first screen on any display without pushing the CTAs or proof below it. */
-  font-size: clamp(47px, min(6.84vw, 11.16vh), 126px);
+     first screen on any display without pushing the CTAs or proof below it.
+     About 80% of the old one-word headline, so "Infra for humans" fits beside
+     the copy on two lines. */
+  font-size: clamp(38px, min(5.47vw, 8.93vh), 100px);
   line-height: 0.98;
   letter-spacing: -0.045em;
   color: #151515;
@@ -373,10 +375,9 @@
 }
 
 /* The free plan, said once, in ink: both products start free with no card.
-   One soft sweep of light crosses it, then it rests as plain ink. It waits
-   for the headline: the drum turns from 1.6 s to 2.9 s (.flip below), and
-   the sweep starts 0.8 s after that, so "agents" has landed and been read
-   before anything else moves. Change one, change the other. */
+   One soft sweep of light crosses it, then it rests as plain ink. It starts
+   1.2 s after load, once the headline has been read; it is the only thing in
+   the hero that moves apart from the bloom. */
 .free {
   display: block;
   width: fit-content;
@@ -400,7 +401,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: free-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) 3.7s both;
+    animation: free-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) 1.2s both;
   }
 }
 
@@ -437,61 +438,11 @@ a:hover .arrow {
   transform: translateX(4px);
 }
 
-/* ---- headline drum ---------------------------------------------------------
- * A four-sided drum would show slivers of its side faces; this one has two
- * faces, the one showing and the one turning in, and draws nothing else. The
- * drum's radius is half the 0.98 line height so the faces meet exactly, and
- * the flat perspective keeps the letters upright mid-turn. The window fades
- * the top and bottom of the line so the turning words never crowd the first
- * line. It turns once, 1.6s after load, and is done within 3s (WCAG 2.2.2).
- */
+/* ---- headline ------------------------------------------------------------ */
 
-.flipWrap {
-  display: inline-block;
-  perspective: 40em;
-  perspective-origin: 50% 50%;
-  padding: 0.22em 0.12em;
-  margin: -0.22em -0.12em;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 0.22em,
-    #000 calc(100% - 0.22em),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 0.22em,
-    #000 calc(100% - 0.22em),
-    transparent 100%
-  );
-}
-
-.flip {
-  display: inline-grid;
-  justify-items: start;
-  transform-style: preserve-3d;
-  will-change: transform;
-  transform: translateZ(-0.49em);
-  animation: drum-turn 1.3s cubic-bezier(0.45, 0, 0.25, 1) 1.6s 1 both;
-}
-
-.face {
-  grid-area: 1 / 1;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.faceFront {
-  transform: rotateX(0deg) translateZ(0.49em);
-  animation: face-out 1.3s linear 1.6s 1 both;
-}
-
-.faceNext {
-  opacity: 0;
-  transform: rotateX(-90deg) translateZ(0.49em);
-  animation: face-in 1.3s linear 1.6s 1 both;
+/* "agents" and the square after it never break apart. */
+.lastWord {
+  white-space: nowrap;
 }
 
 .square {
@@ -500,35 +451,6 @@ a:hover .arrow {
   height: 0.14em;
   margin-left: 0.05em;
   background: #f34a60;
-}
-
-@keyframes drum-turn {
-  0% {
-    transform: translateZ(-0.49em) rotateX(0deg);
-  }
-  100% {
-    transform: translateZ(-0.49em) rotateX(90deg);
-  }
-}
-
-@keyframes face-out {
-  0%,
-  99.9% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes face-in {
-  0% {
-    opacity: 0;
-  }
-  0.1%,
-  100% {
-    opacity: 1;
-  }
 }
 
 /* ---- product card --------------------------------------------------------- */
@@ -879,23 +801,7 @@ a:hover .arrow {
   .beamRed,
   .band,
   .silk,
-  .sheen,
-  .flip,
-  .faceFront,
-  .faceNext {
+  .sheen {
     animation: none;
-  }
-
-  /* No turn: the headline rests on "agents". */
-  .flip {
-    transform: translateZ(-0.49em) rotateX(90deg);
-  }
-
-  .faceFront {
-    opacity: 0;
-  }
-
-  .faceNext {
-    opacity: 1;
   }
 }
