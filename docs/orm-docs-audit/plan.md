@@ -18,16 +18,13 @@ Updated 2026-12-04. The other files in this folder (`docs/orm-docs-audit/` on th
 
 ## What is left
 
-The next actions are the CLI colour work, the out-of-date `prisma deploy` output, and the Accelerate and early access pages under "Out of date with the calendar" below (these wait on Will confirming what happened on 1 November and 1 December). Everything else waits on a release, on a tool fix, or on someone else.
+The next actions are the out-of-date `prisma deploy` output and other printed output, and the Accelerate and early access pages under "Out of date with the calendar" below (these wait on Will confirming what happened on 1 November and 1 December). Everything else waits on a release, on a tool fix, or on someone else.
 
 ### Done since 2 December
 
 - prisma/web#9009 merged on 3 December: box-drawing characters line up in every code block on four sites, and the migration graph page shows the CLI's colours.
+- prisma/web#9038 merged on 4 December: every block of `prisma` CLI output (145 blocks on 50 pages) shows in the CLI's colours, in light and dark mode.
 - prisma/web#8961 merged on 3 December, retargeted to ORM `8.0.0-rc.28` and `prisma` `8.0.0-rc.39`: every install step and sample lists the platform packages.
-
-### Colour every block of `prisma` CLI output (balto-40, in progress)
-
-Will, 2 December: "all cli output should be colored. and dark mode responsive". Branch `balto-40/cli-colours`: a `prisma-output` fence language, coloured at build time by the CLI's own colour rules, tested against real captures from `prisma` 8.0.0-rc.39. 145 blocks on 50 pages, open as prisma/web#9038.
 
 ### `prisma deploy` output on 17 pages is out of date
 
