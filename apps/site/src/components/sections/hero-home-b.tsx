@@ -111,7 +111,7 @@ export async function HeroHomeB() {
           </h1>
           <div className={styles.side}>
             <p className={styles.pitch}>
-              Managed Postgres and app hosting, driven from one CLI by you and your agent.{" "}
+              Managed Postgres and app hosting, driven from one CLI by you and your{"\u00a0"}agent.{" "}
               <span className={styles.free}>Start free, no credit card.</span>
             </p>
             <Link href="/orm" className={styles.ormLink}>
