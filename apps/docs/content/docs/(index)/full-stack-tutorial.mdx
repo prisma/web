@@ -212,7 +212,7 @@ Sign in once (it opens your browser):
 npx prisma auth login
 ```
 
-Deployed databases evolve through the migrations you commit, so the first migration must create your starting schema. The scaffold already planned it for you as `migrations/app/<timestamp>_init`, and pointed the `production` ref at it in `migrations/app/refs/production.json`. Commit both with your code. You will chain the next migration from it in [step 7](#7-evolve-the-data-model).
+Deployed databases evolve through the migrations you commit, so the first migration must create your starting schema. The scaffold already planned it for you as `migrations/app/<timestamp>_init`, and set the `production` ref in `migrations/app/refs/production.json` to the contract that migration ends at. Commit both with your code. You will chain the next migration from it in [step 7](#7-evolve-the-data-model).
 
 Build and deploy the same declaration:
 
@@ -221,13 +221,15 @@ npm run build
 npx prisma deploy
 ```
 
-Composer creates a project named after your module, in the region from the `composer` section of `prisma.config.ts`, provisions the Prisma Postgres database declared in `module.ts`, connects it to the service, and starts the app. There is no environment file to pass, because the deployed database comes from the declaration exactly as the local one did. When everything is up, the deploy prints what it made, each part of your app next to the platform resource it became, along with the public URL:
+Composer creates a project named after your module, in the region from the `composer` section of `prisma.config.ts`, provisions the Prisma Postgres database declared in `module.ts`, connects it to the service, and starts the app. There is no environment file to pass, because the deployed database comes from the declaration exactly as the local one did. When everything is up, the deploy prints the service's public URL, then each part of your app next to the platform resource it became:
 
 ```text no-copy
-my-app
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+my-app.app: https://xyz.ewr.prisma.build
+✔ Deployed my-app to production in 1m 38s.
+
+Address          Deployed
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_xyz
 ```
 
 :::warning[The module name must be unique in your workspace]
@@ -311,7 +313,9 @@ curl https://xyz.ewr.prisma.build/users
 
 ```json no-copy
 [
-  { "id": "1", "email": "alice@prisma.io", "username": "alice", "name": "Alice", "role": "member", "createdAt": "2026-08-24T18:40:06.375Z" }
+  { "id": "1", "email": "alice@prisma.io", "username": "alice", "name": "Alice", "role": "member", "createdAt": "2026-08-24T18:40:06.375Z" },
+  { "id": "2", "email": "bob@prisma.io", "username": "bob", "name": "Bob", "role": "member", "createdAt": "2026-08-24T18:40:06.381Z" },
+  { "id": "3", "email": "carol@prisma.io", "username": "carol", "name": "Carol", "role": "member", "createdAt": "2026-08-24T18:40:06.382Z" }
 ]
 ```
 
