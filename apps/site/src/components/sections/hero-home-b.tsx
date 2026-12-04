@@ -126,7 +126,7 @@ export async function HeroHomeB() {
               <span className={styles.free}>Start free, no credit card.</span>
             </p>
             <Link href="/orm" className={styles.ormLink}>
-              Prisma ORM is free and open source
+              Prisma ORM is open source
               <ArrowRight size={14} />
             </Link>
           </div>
