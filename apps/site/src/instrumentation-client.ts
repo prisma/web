@@ -2,7 +2,7 @@ import { POSTHOG_API_HOST } from "@prisma-docs/ui/lib/posthog-config";
 import { captureBrowserAcquisition } from "@prisma-docs/ui/lib/acquisition.browser";
 import { onCtaClick } from "@prisma-docs/ui/lib/analytics";
 import { recordExperimentExposure } from "@prisma-docs/ui/lib/experiments";
-import { homepageVariantProperties } from "@/lib/homepage-experiment-client";
+import { labelHomepageEvent, readHomepageVariant } from "@/lib/homepage-experiment-client";
 import posthog from "posthog-js";
 import { hasAnalyticsConsent, onAnalyticsConsentChange } from "@prisma-docs/ui/lib/consent";
 import { getPaidPersonProperties, onAttributionChange } from "@prisma-docs/ui/lib/attribution";
@@ -21,12 +21,17 @@ const acquisitionProperties = () => captureBrowserAcquisition("website", hasAnal
 acquisitionProperties();
 
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-  before_send: (event) => {
-    if (event?.event === "$pageview")
+  before_send: (captured) => {
+    // The homepage A/B version comes from the proxy's cookie on every event,
+    // never from posthog-js's own evaluation of the flag; see
+    // lib/homepage-experiment-client.ts. A null drops the event.
+    const event = captured && labelHomepageEvent(captured, readHomepageVariant());
+    if (!event) return null;
+    if (event.event === "$pageview")
       event.properties = { ...event.properties, ...acquisitionProperties() };
     // Remember the experiment variants this visitor saw, so the Console link
     // carries them to signup (see `UtmPersistence`).
-    if (event?.event === "$feature_flag_called") recordExperimentExposure(event.properties);
+    if (event.event === "$feature_flag_called") recordExperimentExposure(event.properties);
     return event;
   },
   api_host: POSTHOG_API_HOST,
@@ -66,10 +71,8 @@ onAnalyticsConsentChange((status) => {
     if (stored) recordPaidTouch(stored);
   } else if (status === "denied") posthog.opt_out_capturing();
   // Both transitions reset the SDK state that held the registered
-  // super-properties, so re-register or later events lose site_name, and the
-  // homepage A/B variant if this page load was shown one.
-  if (status !== "pending")
-    posthog.register({ ...SUPER_PROPERTIES, ...homepageVariantProperties() });
+  // super-properties, so re-register or later events lose site_name.
+  if (status !== "pending") posthog.register(SUPER_PROPERTIES);
 });
 
 // Paid-acquisition attribution.

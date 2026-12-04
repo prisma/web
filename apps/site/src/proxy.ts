@@ -214,10 +214,11 @@ function homepageExperiment(request: NextRequest) {
       maxAge: COOKIE_MAX_AGE_SECONDS,
       sameSite: "lax",
       secure: request.nextUrl.protocol === "https:",
-      httpOnly: true,
+      // Read by the page to label analytics events; see COOKIE_NAME.
+      httpOnly: false,
     });
   }
-  // For QA with curl or devtools; the page itself never reads it.
+  // For QA with curl or devtools; the page reads the cookie, not this.
   response.headers.set("x-prisma-home-variant", assignment.variant);
 
   return response;

@@ -43,8 +43,9 @@ const PRODUCTS: Product[] = [
     cta: "Deploy",
     ctaAriaLabel: "Deploy: sign up for Prisma Compute",
     ctaLocation: "hero_b_compute",
-    // No "or run" command for now: `npx prisma deploy` stays off the hero
+    // The project starter for now: `npx prisma deploy` stays off the hero
     // until deploying without a region works without a prompt.
+    command: "npm create prisma",
   },
 ];
 
@@ -118,10 +119,11 @@ export async function HeroHomeB() {
           </h1>
           <div className={styles.side}>
             <p className={styles.pitch}>
-              Managed Postgres and app hosting, driven from one CLI by you and your agent.
+              Managed Postgres and app hosting, driven from one CLI by you and your agent.{" "}
+              <span className={styles.free}>Start free, no credit card.</span>
             </p>
             <Link href="/orm" className={styles.ormLink}>
-              Prisma ORM is free and open source
+              Prisma ORM is open source
               <ArrowRight size={14} />
             </Link>
           </div>

@@ -47,7 +47,9 @@ const COPIED_MS = 1600;
 
 /**
  * The "or run" command pill. Copying is the other way in, so it is counted
- * as `site:command_copied` next to the CTA clicks.
+ * as `site:command_copied` next to the CTA clicks: on every click, with
+ * `copied: false` when the browser refused the clipboard, since the visitor
+ * meant to copy it either way.
  */
 export function CommandCopy({ command, ctaLocation }: { command: string; ctaLocation: string }) {
   const [copied, setCopied] = useState(false);
@@ -56,19 +58,22 @@ export function CommandCopy({ command, ctaLocation }: { command: string; ctaLoca
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
+    let ok = true;
     try {
       await navigator.clipboard.writeText(command);
     } catch {
-      return;
+      ok = false;
     }
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
     posthog.capture("site:command_copied", {
       command,
+      copied: ok,
       cta_location: ctaLocation,
       page_path: window.location.pathname,
     });
+    if (!ok) return;
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_MS);
   }
 
   return (
