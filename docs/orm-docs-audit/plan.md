@@ -27,7 +27,7 @@ The next actions are the CLI colour work, the out-of-date `prisma deploy` output
 
 ### Colour every block of `prisma` CLI output (balto-40, in progress)
 
-Will, 2 December: "all cli output should be colored. and dark mode responsive". Branch `balto-40/cli-colours`: a `prisma-output` fence language, coloured at build time by the CLI's own colour rules, tested against real captures from `prisma` 8.0.0-rc.39. 137 blocks on 44 pages.
+Will, 2 December: "all cli output should be colored. and dark mode responsive". Branch `balto-40/cli-colours`: a `prisma-output` fence language, coloured at build time by the CLI's own colour rules, tested against real captures from `prisma` 8.0.0-rc.39. 145 blocks on 50 pages, open as prisma/web#9038.
 
 ### `prisma deploy` output on 17 pages is out of date
 
@@ -36,6 +36,17 @@ Found on 4 December while colouring CLI output. These pages show `prisma deploy`
 `(index)/full-stack-tutorial.mdx:218`, `(index)/prisma-compute/deploy.mdx:222`, `compute/deploy-on-push.mdx:147`, `composer/deploying.mdx:172`, `guides/authentication/clerk/nextjs.mdx:521`, `guides/compute/astro-marketing-site.mdx:294` and `:330`, and `guides/frameworks/` `astro.mdx:111`, `elysia.mdx:105`, `hono.mdx:135`, `nestjs.mdx:111`, `nextjs.mdx:100`, `nuxt.mdx:122`, `remix.mdx:372`, `sveltekit.mdx:109`, `tanstack-start.mdx:100`, and `guides/runtimes/bun.mdx:168` (paths under `apps/docs/content/docs/`; line numbers as of main `2f8f184d7`).
 
 Also out of date: the `Deploy failed…` block near `composer/deploying.mdx:124`, which leaves out the `✘ [DEPLOY.PREFLIGHT_FAILED]` line Composer 0.41.2 prints above that message.
+
+### Other printed output that no longer matches the CLI
+
+Found on 4 December while colouring CLI output. Each block needs the real output of the current release:
+
+- `studio/prisma-next.mdx:58` and `composer/service-input.mdx:151`: output from older formats.
+- `cli/db-update.mdx:50` and `cli/db-init.mdx:42`: the CI notice is missing its glyph and code.
+- `compute/domains.mdx:35` and `:134`: the labels are missing their colons.
+- `guides/database/schema-changes.mdx:493`, `guides/database/data-migration.mdx:431` and `orm/migrations/applying-a-migration.mdx:86`: `migration log` output without its `database:` line.
+- `guides/integrations/github-actions.mdx:390`: `postgres list` output without its first summary line.
+- `guides/frameworks/remix.mdx:415`: another `prisma deploy` tree, as in the section above.
 
 ### After each release of any of our tools
 
