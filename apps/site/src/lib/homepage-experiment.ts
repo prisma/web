@@ -33,7 +33,11 @@ export function isExperimentEnabled() {
 export const VARIANTS = ["control", "test"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
-/** Holds the variant label only: no identifier, nothing about the visitor. */
+/**
+ * Holds the variant label only: no identifier, nothing about the visitor. Not
+ * HttpOnly: the page reads it to label analytics events with the version the
+ * visitor was shown (see `labelHomepageEvent`).
+ */
 export const COOKIE_NAME = "prisma_home_hero";
 /** Longer than the test will run, so a returning visitor keeps their version. */
 export const COOKIE_MAX_AGE_SECONDS = 60 * 24 * 60 * 60;
@@ -90,7 +94,11 @@ export function parseVariant(value: string | null | undefined): Variant | null {
 
 export type Assignment = {
   variant: Variant;
-  /** Write the cookie on this response (first visit, or a QA override). */
+  /**
+   * Write the cookie on this response: a first visit, a QA override, or a
+   * returning visitor, whose cookie is re-sent so one set while it was still
+   * HttpOnly becomes readable by `labelHomepageEvent`.
+   */
   setCookie: boolean;
   /** Forced through `?ab=`. */
   forced: boolean;
@@ -119,7 +127,7 @@ export function assignVariant({
   const stored = parseVariant(cookie);
   // Only the full keys are ever written; a/b are accepted from `?ab=` alone.
   if (stored && (cookie === "control" || cookie === "test")) {
-    return { variant: stored, setCookie: false, forced: false };
+    return { variant: stored, setCookie: true, forced: false };
   }
 
   return { variant: random < 0.5 ? "control" : "test", setCookie: true, forced: false };

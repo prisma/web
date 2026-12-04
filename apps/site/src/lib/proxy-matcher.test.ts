@@ -446,7 +446,9 @@ test("the homepage test group is rewritten to the test build, the control group 
   const inTest = await proxy(request("/", { ...BROWSER, cookie: "prisma_home_hero=test" }), event);
   assert.equal(rewrittenTo(inTest), "/variants/homepage-b");
   assert.equal(inTest.headers.get("x-prisma-home-variant"), "test");
-  assert.equal(inTest.headers.get("set-cookie"), null, "a stored variant is not re-sent");
+  const resent = inTest.headers.get("set-cookie") ?? "";
+  assert.match(resent, /^prisma_home_hero=test;/, "a stored variant is re-sent");
+  assert.doesNotMatch(resent, /HttpOnly/i, "so an old HttpOnly cookie becomes readable");
   assert.equal(inTest.headers.get("vary"), "Accept");
 
   const control = await proxy(
@@ -468,7 +470,7 @@ test("a new homepage visitor gets a variant cookie that matches the page they ge
     const cookie = response.headers.get("set-cookie") ?? "";
     assert.match(cookie, new RegExp(`^prisma_home_hero=${variant};`));
     assert.match(cookie, /Max-Age=5184000/);
-    assert.match(cookie, /HttpOnly/i);
+    assert.doesNotMatch(cookie, /HttpOnly/i, "the page reads it to label events");
     assert.match(cookie, /SameSite=lax/i);
     assert.equal(rewrittenTo(response), variant === "test" ? "/variants/homepage-b" : null);
   }

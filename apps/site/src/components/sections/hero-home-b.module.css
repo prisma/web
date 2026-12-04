@@ -369,6 +369,47 @@
   color: #3a3b3c;
 }
 
+/* The free plan, said once, in ink: both products start free with no card.
+   One soft sweep of light crosses it, then it rests as plain ink. It waits
+   for the headline: the drum turns from 1.6 s to 2.9 s (.flip below), and
+   the sweep starts 0.8 s after that, so "agents" has landed and been read
+   before anything else moves. Change one, change the other. */
+.free {
+  display: block;
+  width: fit-content;
+  color: #151515;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .free {
+    background-image: linear-gradient(
+      100deg,
+      #151515 0%,
+      #151515 38%,
+      #a4a5a8 50%,
+      #151515 62%,
+      #151515 100%
+    );
+    background-size: 250% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: free-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) 3.7s both;
+  }
+}
+
+@keyframes free-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
 .ormLink {
   display: inline-flex;
   align-items: center;
@@ -593,6 +634,22 @@ a:hover .arrow {
   background: #3a3b3c;
 }
 
+/* The second CTA's arrow: no circle, in the secondary grey, ink on hover. */
+.ctaPlain,
+.cta:hover .ctaPlain {
+  width: auto;
+  background: none;
+}
+
+.ctaPlain {
+  color: #55565a;
+  transition: color 0.2s ease;
+}
+
+.cta:hover .ctaPlain {
+  color: #151515;
+}
+
 .alt {
   display: inline-flex;
   align-items: center;
@@ -785,6 +842,10 @@ a:hover .arrow {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .free {
+    animation: none;
+  }
+
   .pool,
   .beamCyan,
   .beamYellow,

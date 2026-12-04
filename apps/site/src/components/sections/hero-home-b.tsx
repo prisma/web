@@ -22,6 +22,8 @@ type Product = {
   ctaLocation: string;
   /** The "or run" command beside the CTA, when there is one. */
   command?: string;
+  /** A plain grey arrow instead of the dark circle: the second, quieter CTA. */
+  secondary?: boolean;
 };
 
 const PRODUCTS: Product[] = [
@@ -43,8 +45,10 @@ const PRODUCTS: Product[] = [
     cta: "Deploy",
     ctaAriaLabel: "Deploy: sign up for Prisma Compute",
     ctaLocation: "hero_b_compute",
-    // No "or run" command for now: `npx prisma deploy` stays off the hero
+    // The project starter for now: `npx prisma deploy` stays off the hero
     // until deploying without a region works without a prompt.
+    command: "npm create prisma",
+    secondary: true,
   },
 ];
 
@@ -118,7 +122,8 @@ export async function HeroHomeB() {
           </h1>
           <div className={styles.side}>
             <p className={styles.pitch}>
-              Managed Postgres and app hosting, driven from one CLI by you and your agent.
+              Managed Postgres and app hosting, driven from one CLI by you and your agent.{" "}
+              <span className={styles.free}>Start free, no credit card.</span>
             </p>
             <Link href="/orm" className={styles.ormLink}>
               Prisma ORM is free and open source
@@ -153,7 +158,13 @@ export async function HeroHomeB() {
                     ariaLabel={product.ctaAriaLabel}
                   >
                     <span className={styles.ctaTitle}>{product.cta}</span>
-                    <span className={styles.ctaCircle}>
+                    <span
+                      className={
+                        product.secondary
+                          ? `${styles.ctaCircle} ${styles.ctaPlain}`
+                          : styles.ctaCircle
+                      }
+                    >
                       <ArrowRight size={18} />
                     </span>
                   </HeroCta>

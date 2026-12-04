@@ -12,7 +12,12 @@ import {
   TEST_PATH,
   TEST_PATH_PREFIX,
 } from "./homepage-experiment";
-import { homepageVariantProperties, rememberHomepageVariant } from "./homepage-experiment-client";
+import {
+  labelHomepageEvent,
+  readHomepageVariant,
+  rememberHomepageVariant,
+  variantFromCookies,
+} from "./homepage-experiment-client";
 import { collectPageRoutes } from "./sitemap-routes";
 
 const CHROME =
@@ -33,12 +38,13 @@ test("a new visitor is split by the random number and gets a cookie", () => {
   });
 });
 
-test("a returning visitor keeps their variant and gets no new cookie", () => {
+test("a returning visitor keeps their variant, and the cookie is re-sent", () => {
+  // Re-sent so a cookie set while it was HttpOnly becomes readable by the page.
   for (const variant of ["control", "test"] as const) {
     for (const random of [0, 0.49, 0.5, 0.99]) {
       assert.deepEqual(assignVariant({ cookie: variant, qa: null, userAgent: CHROME, random }), {
         variant,
-        setCookie: false,
+        setCookie: true,
         forced: false,
       });
     }
@@ -153,7 +159,7 @@ test("?ab= accepts only its own four values, never an inherited key", () => {
   for (const qa of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]) {
     assert.equal(parseVariant(qa), null, qa);
     const assignment = assignVariant({ cookie: "control", qa, userAgent: CHROME, random: 0.9 });
-    assert.deepEqual(assignment, { variant: "control", setCookie: false, forced: false }, qa);
+    assert.deepEqual(assignment, { variant: "control", setCookie: true, forced: false }, qa);
   }
 });
 
@@ -172,18 +178,97 @@ test("the experiment is off in a Composer build and on everywhere else", () => {
   }
 });
 
-test("the remembered variant is what the consent handler re-registers", () => {
-  const global = globalThis as { window?: unknown };
-  const before = global.window;
+function withWindow(cookie: string, run: () => void) {
+  const global = globalThis as { window?: unknown; document?: unknown };
+  const before = { window: global.window, document: global.document };
   try {
-    delete global.window;
-    assert.deepEqual(homepageVariantProperties(), {}, "nothing on the server");
     global.window = {};
-    assert.deepEqual(homepageVariantProperties(), {}, "nothing before the homepage reports");
-    rememberHomepageVariant("test");
-    assert.deepEqual(homepageVariantProperties(), { "$feature/homepage-hero-infra": "test" });
+    global.document = { cookie };
+    run();
   } finally {
-    if (before === undefined) delete global.window;
-    else global.window = before;
+    for (const key of ["window", "document"] as const) {
+      if (before[key] === undefined) delete global[key];
+      else global[key] = before[key];
+    }
   }
+}
+
+test("the variant is read from this page load first, then from the cookie", () => {
+  assert.equal(readHomepageVariant(), null, "nothing on the server");
+  withWindow("", () => assert.equal(readHomepageVariant(), null, "no cookie, nothing shown"));
+  withWindow("_ga=1; prisma_home_hero=test", () => {
+    assert.equal(readHomepageVariant(), "test", "the cookie, on any page");
+    rememberHomepageVariant("control");
+    assert.equal(readHomepageVariant(), "control", "what this page load showed wins");
+  });
+});
+
+test("only the cookie values the proxy writes are read", () => {
+  assert.equal(variantFromCookies("prisma_home_hero=control"), "control");
+  assert.equal(variantFromCookies("a=1;  prisma_home_hero=test ; b=2"), "test");
+  for (const cookies of [
+    "prisma_home_hero=b",
+    "prisma_home_hero=",
+    "x_prisma_home_hero=test",
+    "",
+  ]) {
+    assert.equal(variantFromCookies(cookies), null, cookies);
+  }
+});
+
+test("every event carries the proxy's version, not posthog-js's own", () => {
+  // posthog-js stamps its own evaluation of the flag; ours replaces it.
+  const click = {
+    event: "site:cta_clicked",
+    properties: { cta_location: "hero_b_compute", "$feature/homepage-hero-infra": "control" },
+  };
+  assert.deepEqual(labelHomepageEvent(click, "test"), {
+    event: "site:cta_clicked",
+    properties: { cta_location: "hero_b_compute", "$feature/homepage-hero-infra": "test" },
+  });
+  assert.equal(click.properties["$feature/homepage-hero-infra"], "control", "input untouched");
+
+  // No known version: the SDK's guess is removed, not kept.
+  assert.deepEqual(
+    labelHomepageEvent(
+      {
+        event: "$pageview",
+        properties: {
+          "$feature/homepage-hero-infra": "test",
+          "$feature/other-flag": true,
+          $active_feature_flags: ["homepage-hero-infra", "other-flag"],
+        },
+      },
+      null,
+    ),
+    {
+      event: "$pageview",
+      properties: { "$feature/other-flag": true, $active_feature_flags: ["other-flag"] },
+    },
+  );
+
+  // An event without properties still gets the label.
+  assert.deepEqual(labelHomepageEvent({ event: "site:command_copied" }, "control"), {
+    event: "site:command_copied",
+    properties: { "$feature/homepage-hero-infra": "control" },
+  });
+});
+
+test("an exposure for this flag can only carry the proxy's version", () => {
+  const exposure = (response: string) => ({
+    event: "$feature_flag_called",
+    properties: { $feature_flag: "homepage-hero-infra", $feature_flag_response: response },
+  });
+  assert.equal(
+    labelHomepageEvent(exposure("control"), "test")?.properties.$feature_flag_response,
+    "test",
+  );
+  assert.equal(labelHomepageEvent(exposure("test"), null), null, "dropped without a version");
+
+  // Another flag's exposure is left alone.
+  const other = {
+    event: "$feature_flag_called",
+    properties: { $feature_flag: "other-flag", $feature_flag_response: "b" },
+  };
+  assert.equal(labelHomepageEvent(other, null)?.properties.$feature_flag_response, "b");
 });
