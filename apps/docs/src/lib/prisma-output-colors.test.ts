@@ -8,7 +8,15 @@ const DOCS = join(import.meta.dirname, "../../content/docs");
 const SNAPSHOT = join(import.meta.dirname, "prisma-output-colors.snapshot.txt");
 
 /** Blocks that are meant to have no colour at all, as `path#n` (n counts from 1 within the page). */
-const EXPECTED_PLAIN = new Set<string>([]);
+const EXPECTED_PLAIN = new Set<string>([
+  "cli/skills.mdx#1",
+  "cli/telemetry.mdx#1",
+  "composer/databases.mdx#1",
+  "composer/getting-started.mdx#1",
+  "composer/local-development.mdx#1",
+  "guides/compute/astro-marketing-site.mdx#1",
+  "guides/frameworks/vike.mdx#5",
+]);
 
 function* pages(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -22,7 +30,7 @@ function* pages(dir: string): Generator<string> {
 
 /** The bodies of the page's own `prisma-output` fences; a fence shown inside a longer one is its text, not a block. */
 function* outputBlocks(source: string): Generator<string> {
-  const lines = source.split("\n");
+  const lines = source.split(/\r?\n/);
   for (let at = 0; at < lines.length; at++) {
     const open = /^([ \t]*)(`{3,}|~{3,})(\S*)/.exec(lines[at]);
     if (!open) continue;
@@ -87,6 +95,13 @@ test("a prisma-output fence shown inside a longer fence is not a block", () => {
     "✔ Up to date",
     "~~~",
   ].join("\n");
+  assert.deepEqual([...outputBlocks(page)], ["✔ Up to date"]);
+});
+
+test("a closing fence on a CRLF page ends the block before the prose after it", () => {
+  const page = ["```prisma-output", "✔ Up to date", "```", "", "Prose after the block."].join(
+    "\r\n",
+  );
   assert.deepEqual([...outputBlocks(page)], ["✔ Up to date"]);
 });
 

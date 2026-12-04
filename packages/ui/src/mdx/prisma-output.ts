@@ -37,9 +37,12 @@ function isLine(node: ElementContent): node is Element {
  * Colours ```` ```prisma-output ```` blocks as the `prisma` CLI does: each run of a
  * line becomes a `cli-tone-<tone>` span (`styles/cli-tones.css`), or
  * plain text in the block's own colour. Runs before `transformerBoxDrawing`,
- * whose cells then sit inside the coloured spans, and after the notation
- * transformers, so it colours each line's text as they left it, without their
- * `[!code …]` comments.
+ * whose cells then sit inside the coloured spans, and after Shiki's notation
+ * transformers, so it colours each line's text as they left it. With no grammar
+ * rules each line is one token, and those transformers only act on a token that
+ * starts with a comment marker: a `[!code …]` comment after output text stays
+ * literal, while a line that starts with `#`, `//` or `--` loses its `[!code …]`
+ * and applies it to the next line, exactly as in a `text` block.
  */
 export function transformerPrismaOutputColors(): ShikiTransformer {
   return {

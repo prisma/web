@@ -18,11 +18,9 @@ const text = (node: HastNode): string =>
 
 const classes = (node: HastNode): string[] => {
   const value = node.properties?.className ?? node.properties?.class;
-  return Array.isArray(value)
-    ? value.map(String)
-    : String(value ?? "")
-        .split(" ")
-        .filter(Boolean);
+  return (Array.isArray(value) ? value : [value ?? ""])
+    .flatMap((name) => String(name).split(" "))
+    .filter(Boolean);
 };
 
 function* elements(node: HastNode): Generator<HastNode> {
@@ -123,18 +121,29 @@ test("the colours follow the text a transformer before this one left in each lin
   );
 });
 
-test("a notation comment in a prisma-output block is handled exactly as in a text block", async () => {
-  const code = "✔ Up to date // [!code highlight]\n✘ Failed # [!code highlight]";
-  const [output, plain] = await Promise.all([
-    highlight("prisma-output", code),
-    highlight("text", code),
-  ]);
+test("a [!code …] comment in a prisma-output block is handled as in a text block: literal after output, notation for the next line when the line starts with a comment marker", async () => {
+  const code =
+    "✔ Up to date // [!code highlight]\n✘ Failed # [!code highlight]\n# note [!code highlight]\n✔ Next";
   const lines = (tree: HastNode) =>
     [...elements(tree)].filter((node) => classes(node).includes("line"));
-  assert.deepEqual(lines(output).map(text), lines(plain).map(text));
+  for (const lang of ["prisma-output", "text"]) {
+    const rendered = lines(await highlight(lang, code));
+    assert.deepEqual(
+      rendered.map(text),
+      ["✔ Up to date // [!code highlight]", "✘ Failed # [!code highlight]", "# note", "✔ Next"],
+      lang,
+    );
+    assert.deepEqual(
+      rendered.map((line) => classes(line).includes("highlighted")),
+      [false, false, false, true],
+      lang,
+    );
+  }
+  const ts = lines(await highlight("ts", "const a = 1; // [!code highlight]\nconst b = 2;"));
+  assert.deepEqual(ts.map(text), ["const a = 1; ", "const b = 2;"]);
   assert.deepEqual(
-    lines(output).map((line) => classes(line).includes("highlighted")),
-    lines(plain).map((line) => classes(line).includes("highlighted")),
+    ts.map((line) => classes(line).includes("highlighted")),
+    [true, false],
   );
 });
 
