@@ -22,6 +22,12 @@ type Product = {
   ctaLocation: string;
   /** The "or run" command beside the CTA, when there is one. */
   command?: string;
+  /**
+   * Optical size: the chip's file has empty space above and below it, so at
+   * the same box it reads about 20% smaller than the database, which runs
+   * edge to edge. Scaled so the two carry the same visual weight.
+   */
+  artScale?: number;
 };
 
 const PRODUCTS: Product[] = [
@@ -43,6 +49,7 @@ const PRODUCTS: Product[] = [
     cta: "Deploy",
     ctaAriaLabel: "Deploy: sign up for Prisma Compute",
     ctaLocation: "hero_b_compute",
+    artScale: 1.15,
     // The project starter for now: `npx prisma deploy` stays off the hero
     // until deploying without a region works without a prompt.
     command: "npm create prisma",
@@ -137,7 +144,14 @@ export async function HeroHomeB() {
                   </span>
                 </div>
                 <div className={styles.tileArt}>
-                  <Image src={product.image} alt="" width={252} height={252} loading="eager" />
+                  <Image
+                    src={product.image}
+                    alt=""
+                    width={252}
+                    height={252}
+                    loading="eager"
+                    style={product.artScale ? { scale: String(product.artScale) } : undefined}
+                  />
                 </div>
                 <div className={styles.tileFoot}>
                   <HeroCta
@@ -167,6 +181,8 @@ export async function HeroHomeB() {
       {/* The customer logos, pinned to the bottom of the frame; version B
           leaves out the separate logo section below the hero (see
           home-page.tsx). */}
+      {/* Takes the frame's spare height, up to the gap above the headline. */}
+      <div className={styles.spacer} aria-hidden />
       <div className={`${styles.wrap} ${styles.logosRow}`}>
         {/* The live GitHub star count as the logos' caption, so the two read as one
           sign-off. */}

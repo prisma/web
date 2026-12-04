@@ -25,12 +25,14 @@
   /* Paper, easing into the white of the sections below. */
   background: linear-gradient(to bottom, #f9faf5 0%, #f9faf5 78%, #ffffff 100%);
   color: #151515;
-  /* One screen tall, like a full-screen frame. Capped on very tall screens,
-     where a full-height frame would leave a void; content that needs more room
-     than one screen simply makes it taller. */
+  /* One screen tall, like a full-screen frame, capped on very tall screens.
+     Content that needs more room simply makes it taller. The spare height
+     goes to .spacer, between the card and the logos, but only up to the gap
+     above the headline; anything beyond that falls below the logos, so the
+     card stays centred between the headline and the logos on every screen. */
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: min(100vh, 1120px);
   min-height: min(100svh, 1120px);
   /* The headline's size, shared with the gap above it. The smaller of the
@@ -657,11 +659,16 @@ a:hover .arrow {
   background: #e2e3dd;
 }
 
-/* Pinned to the bottom of the frame, like a sign-off: the auto margins here
-   and on the hero section split the spare height, so the headline, card and
-   proof stay centred and the logos sit near the bottom edge on any screen. */
+/* The space between the card and the stars line: the logos row's own padding
+   plus .spacer, which grows into the frame's spare height but never past the
+   gap above the headline (1.2x its size, see .root). */
+.spacer {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: calc(1.2 * var(--headline-size) - clamp(20px, 3.6vh, 40px));
+}
+
 .logosRow {
-  margin-top: auto;
   padding-top: clamp(20px, 3.6vh, 40px);
 }
 
@@ -782,6 +789,10 @@ a:hover .arrow {
 
   .pitch {
     font-size: 17px;
+  }
+
+  .spacer {
+    display: none;
   }
 
   .logosRow {
