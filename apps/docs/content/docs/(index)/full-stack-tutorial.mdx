@@ -292,11 +292,13 @@ const users = await db.orm.public.User.select("id", "email", "username", "name",
 
 This is the Prisma ORM loop: the contract is the source of truth, the emit step regenerates the types, and the compiler points at every query the change touches.
 
-A production deploy migrates the database only as far as the `production` ref, so move the ref to the new migration, using the directory name `migration plan` printed. Commit the contract, the new migration and the ref together:
+A production deploy migrates the database only as far as the `production` ref, so move the ref to the new migration, using the directory name `migration plan` printed:
 
 ```npm
 npx prisma migration ref set production <timestamp>_add_user_role
 ```
+
+Commit the contract and the `migrations/` folder together.
 
 If you want to see the change on your machine first, run `npm run build` and `npx prisma dev` again; the local database applies the new migration on start and `/users` returns the role there too. Then build and deploy again:
 
@@ -342,7 +344,7 @@ Check the Node.js version first: `node --version` must print 22.18 or newer on t
 2. Read `module.ts` and `service.ts` first: the Composer module provisions the database and the service, and it is what `dev` and `deploy` operate on.
 3. Build and run locally: `npm run build`, then `npx prisma dev --detach`, which returns once the app answers and leaves it running. This provisions a local Prisma Postgres database and applies the contract; no DATABASE_URL is needed. Sample users are seeded on the app's first query. Verify that `curl "$(npx prisma dev url my-app.app)/users"` returns the seeded users, then run `npx prisma dev stop`.
 4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login` (it opens a browser). The scaffold already wrote the baseline migration under `migrations/app/` and the `production` ref that points at it; commit `migrations/` with the code. The `composer` section of the scaffold's `prisma.config.ts` already sets the deploy region, so do not add one. Then run `npx prisma deploy` and verify the live URL's /users endpoint with curl. The deploy creates the project and provisions the database from the module declaration; do not pass a DATABASE_URL.
-5. Evolve the schema: add `role String @default("member")` to the User model in `src/prisma/contract.prisma`, run `npx prisma contract emit`, add `"role"` to the typed select and the returned object in `src/prisma/users.ts`, plan the migration with `npx prisma migration plan --name add-user-role --from production`, and point production at it with `npx prisma migration ref set production <the new migration directory>`. Commit the new migration and the ref file. Then run `npm run build` and `npx prisma deploy` again, and verify the live /users now returns `role: "member"` with the same createdAt values as before.
+5. Evolve the schema: add `role String @default("member")` to the User model in `src/prisma/contract.prisma`, run `npx prisma contract emit`, add `"role"` to the typed select and the returned object in `src/prisma/users.ts`, plan the migration with `npx prisma migration plan --name add-user-role --from production`, and point production at it with `npx prisma migration ref set production <the new migration directory>`. Commit the contract and the `migrations/` folder. Then run `npm run build` and `npx prisma deploy` again, and verify the live /users now returns `role: "member"` with the same createdAt values as before.
 ```
 
 </AgentPrompt>
