@@ -2,7 +2,7 @@ import { POSTHOG_API_HOST } from "@prisma-docs/ui/lib/posthog-config";
 import { captureBrowserAcquisition } from "@prisma-docs/ui/lib/acquisition.browser";
 import { onCtaClick } from "@prisma-docs/ui/lib/analytics";
 import { recordExperimentExposure } from "@prisma-docs/ui/lib/experiments";
-import { labelHomepageEvent, readHomepageVariant } from "@/lib/homepage-experiment-client";
+import { labelHomepageEvent } from "@/lib/homepage-experiment-client";
 import posthog from "posthog-js";
 import { hasAnalyticsConsent, onAnalyticsConsentChange } from "@prisma-docs/ui/lib/consent";
 import { getPaidPersonProperties, onAttributionChange } from "@prisma-docs/ui/lib/attribution";
@@ -22,10 +22,12 @@ acquisitionProperties();
 
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
   before_send: (captured) => {
-    // The homepage A/B version comes from the proxy's cookie on every event,
-    // never from posthog-js's own evaluation of the flag; see
-    // lib/homepage-experiment-client.ts. A null drops the event.
-    const event = captured && labelHomepageEvent(captured, readHomepageVariant());
+    // The homepage hero test has ended, so events carry no version: a null
+    // strips posthog-js's own `$feature/homepage-hero-infra` and drops any
+    // `$feature_flag_called` for it, so nothing new reaches the experiment.
+    // While a test runs, pass `readHomepageVariant()` here (see
+    // lib/homepage-experiment-client.ts). A null event is dropped.
+    const event = captured && labelHomepageEvent(captured, null);
     if (!event) return null;
     if (event.event === "$pageview")
       event.properties = { ...event.properties, ...acquisitionProperties() };

@@ -442,39 +442,36 @@ function rewrittenTo(response: Response) {
   return rewrite ? new URL(rewrite, "https://www.prisma.io").pathname : null;
 }
 
-test("the homepage test group is rewritten to the test build, the control group is not", async () => {
-  const inTest = await proxy(request("/", { ...BROWSER, cookie: "prisma_home_hero=test" }), event);
-  assert.equal(rewrittenTo(inTest), "/variants/homepage-b");
-  assert.equal(inTest.headers.get("x-prisma-home-variant"), "test");
-  const resent = inTest.headers.get("set-cookie") ?? "";
-  assert.match(resent, /^prisma_home_hero=test;/, "a stored variant is re-sent");
-  assert.doesNotMatch(resent, /HttpOnly/i, "so an old HttpOnly cookie becomes readable");
-  assert.equal(inTest.headers.get("vary"), "Accept");
+test("the test has ended: a visitor from the test group gets control, cookie overwritten", async () => {
+  const fromTest = await proxy(
+    request("/", { ...BROWSER, cookie: "prisma_home_hero=test" }),
+    event,
+  );
+  assert.equal(rewrittenTo(fromTest), null);
+  assert.equal(fromTest.headers.get("x-middleware-next"), "1");
+  assert.equal(fromTest.headers.get("x-prisma-home-variant"), "control");
+  const cookie = fromTest.headers.get("set-cookie") ?? "";
+  assert.match(cookie, /^prisma_home_hero=control;/, "the test cookie is overwritten");
+  assert.match(cookie, /Max-Age=5184000/);
+  assert.match(cookie, /SameSite=lax/i);
+  assert.equal(fromTest.headers.get("vary"), "Accept");
 
   const control = await proxy(
     request("/", { ...BROWSER, cookie: "prisma_home_hero=control" }),
     event,
   );
   assert.equal(rewrittenTo(control), null);
-  assert.equal(control.headers.get("x-middleware-next"), "1");
   assert.equal(control.headers.get("x-prisma-home-variant"), "control");
+  assert.equal(control.headers.get("set-cookie"), null, "a control cookie is left alone");
 });
 
-test("a new homepage visitor gets a variant cookie that matches the page they get", async () => {
-  const seen = new Set<string>();
-  for (let i = 0; i < 40 && seen.size < 2; i++) {
+test("a new homepage visitor always gets control and no cookie", async () => {
+  for (let i = 0; i < 40; i++) {
     const response = await proxy(request("/", BROWSER), event);
-    const variant = response.headers.get("x-prisma-home-variant");
-    assert.ok(variant === "control" || variant === "test");
-    seen.add(variant);
-    const cookie = response.headers.get("set-cookie") ?? "";
-    assert.match(cookie, new RegExp(`^prisma_home_hero=${variant};`));
-    assert.match(cookie, /Max-Age=5184000/);
-    assert.doesNotMatch(cookie, /HttpOnly/i, "the page reads it to label events");
-    assert.match(cookie, /SameSite=lax/i);
-    assert.equal(rewrittenTo(response), variant === "test" ? "/variants/homepage-b" : null);
+    assert.equal(response.headers.get("x-prisma-home-variant"), "control");
+    assert.equal(rewrittenTo(response), null);
+    assert.equal(response.headers.get("set-cookie"), null);
   }
-  assert.equal(seen.size, 2, "both variants should come up");
 });
 
 test("search crawlers get the current homepage and no cookie", async () => {
@@ -489,20 +486,20 @@ test("search crawlers get the current homepage and no cookie", async () => {
   assert.equal(response.headers.get("set-cookie"), null);
 });
 
-test("?ab= forces a homepage variant for QA and stores it", async () => {
+test("?ab= still shows a version for that visit only, and stores nothing", async () => {
   const forced = await proxy(
     request("/?ab=b", { ...BROWSER, cookie: "prisma_home_hero=control" }),
     event,
   );
   assert.equal(rewrittenTo(forced), "/variants/homepage-b");
-  assert.match(forced.headers.get("set-cookie") ?? "", /^prisma_home_hero=test;/);
+  assert.equal(forced.headers.get("set-cookie"), null);
 
   const back = await proxy(
     request("/?ab=a", { ...BROWSER, cookie: "prisma_home_hero=test" }),
     event,
   );
   assert.equal(rewrittenTo(back), null);
-  assert.match(back.headers.get("set-cookie") ?? "", /^prisma_home_hero=control;/);
+  assert.equal(back.headers.get("set-cookie"), null);
 });
 
 test("the test build is never served at its own address", async () => {
