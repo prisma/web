@@ -113,7 +113,7 @@ Emit the contract again so `contract.json` and the types match:
 npx prisma contract emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Emitted contract.json and contract.d.ts
 
 storageHash:    b59cf9e6c2497912fcba005b6c730d51e75afa41f5c0489961da73a8a239b2df
@@ -139,7 +139,7 @@ The workflow applies migrations that are committed to the repository, so create 
 npx prisma migration plan --name init
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        init
@@ -166,7 +166,7 @@ app space:  migrations/app/20261120T1053_init
 npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    postgres://****:****@localhost:5432/prisma_gha_demo
@@ -319,7 +319,7 @@ This creates the project in your workspace and links the directory to it by writ
 npx prisma project show
 ```
 
-```text no-copy
+```prisma-output no-copy
 ℹ This directory is linked to the following platform project.
 
 local repo:  ~/prisma-gha-demo
@@ -363,12 +363,18 @@ The connection string is shown once, in this result, and never again. In `--json
 export PREVIEW_URL="<the connectionString from above>"
 npx prisma db migrate --db "$PREVIEW_URL"
 npx prisma db verify --db "$PREVIEW_URL"
+```
+
+```prisma-output no-copy
+✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+✔ The database's contract signature and schema match the contract
+```
+
+```bash
 DATABASE_URL="$PREVIEW_URL" npm run seed
 ```
 
 ```text no-copy
-✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
-✔ The database's contract signature and schema match the contract
 Seeded alice@prisma.io with 2 posts
 Seeded bob@prisma.io with 1 posts
 ```

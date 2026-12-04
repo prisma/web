@@ -1,0 +1,36 @@
+▸ Introspecting database schema
+✔ Introspecting database schema
+▸ Planning migration
+✔ Planning migration
+[2m│[22m  [36mcontract:[39m  src/prisma/contract.json
+[2m│[22m  [36mdatabase:[39m  postgresql://****:****@127.0.0.1:54339/dry
+[2m│[22m  [36mmode:    [39m  dry run
+
+[92m✔[39m Planned 3 operation(s) across 1 contract space
+[33m⚠[39m control policy suppressed: namespace "__unbound__" — namespace '__unbound__' has effective control 'external' but declared 'external'
+
+[36mApp space[39m
+[2m├─[22m Create table "Tag"
+[2m├─[22m Create table "User"
+[2m└─[22m Add unique constraint on "User" (email)
+
+[36mdestination:[39m  [36mdf0e22d05c72e1e654e450699069eddb08350aed2227ead0b1f0a79922b941ac[39m
+
+[2mℹ[22m DDL preview
+
+CREATE TABLE "public"."Tag" (
+  "name" text NOT NULL,
+  PRIMARY KEY ("name")
+);
+CREATE TABLE "public"."User" (
+  "avatar" text,
+  "bio" text,
+  "email" text NOT NULL,
+  "id" SERIAL NOT NULL,
+  "phone" text,
+  PRIMARY KEY ("id")
+);
+ALTER TABLE "public"."User" ADD CONSTRAINT "User_email_key" UNIQUE ("email");
+
+[2mℹ[22m This is a dry run. No changes were applied.
+[36m→[39m Apply the planned operations: [36mprisma db update --db <url>[39m

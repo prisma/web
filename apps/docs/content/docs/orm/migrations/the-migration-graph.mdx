@@ -62,7 +62,22 @@ Here is the history from the top of the page as it looks at the end of this exam
 npx prisma migration graph
 ```
 
-<TerminalOutput capture="migration-graph-worked-example" />
+```prisma-output
+│  migrations:  migrations
+
+  ○   e377d00  @contract
+  │↑  20260922T0627_alice_merge      1a76a3c → e377d00  1 ops
+○ │   5e1f082
+│↑│   20260922T0627_alice_add_phone  4437973 → 5e1f082  1 ops
+│ ○   1a76a3c  (prod)
+│ │↑  20260922T0627_bob_add_avatar   4437973 → 1a76a3c  1 ops
+│─╯
+○     4437973
+│↑    20260922T0626_init                   ∅ → 4437973  3 ops
+○     ∅
+
+1 space(s), 5 contract(s), 4 migration(s)
+```
 
 Read it from the bottom up, because the earliest state is the bottom row and every row above it is a later one. Each `↑` row shows a migration's directory name, its start and end hashes, and its operation count. The lines on the left are drawn in columns, one column for each branch of the history. Where a row belongs to one branch, the other branch's column shows a `│`, so you can follow that column up the page. The `│─╯` row shows where the two columns split: Bob's migration, in the right-hand column, and Alice's, in the left-hand column, both start from `4437973`.
 

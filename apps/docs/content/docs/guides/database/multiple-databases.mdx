@@ -218,7 +218,7 @@ Emit the contract artifacts for both databases. This step is offline:
 npm run contract:emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
 │  types:     prisma/users/contract.d.ts
 
@@ -236,7 +236,7 @@ Create the tables in both databases and sign each one with its contract:
 npm run db:init
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
 │  database:  postgres://****:****@localhost:5432/users
 
@@ -267,7 +267,7 @@ Each database now carries a contract signature with the hash of the contract it 
 npm run db:verify
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
 │  mode:      full (signature + schema, tolerant)
 │  database:  postgres://****:****@localhost:5432/users
@@ -287,7 +287,7 @@ The contract signature is also what protects you from crossing the wires. Verify
 npx prisma db verify --config ./prisma.users.config.ts --db "$POSTS_DATABASE_URL"
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✘ [CONTRACT.SIGNATURE_MISMATCH] The database is signed with a different contract
   why: The database's contract signature records contract 7339999f7d83aba6e4f783ddb4c017e952bd3174a31d14caadbc78a474ccbd3a, and this contract is 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a: the database has not been brought to this contract, or this contract is older than the database's.
 ```

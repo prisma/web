@@ -103,7 +103,7 @@ Better:
 > **Initialize Prisma**
 > Set up Prisma in your project. This creates a `prisma/` directory with your schema file and a `.env` file for your database connection string.
 >
-> ```terminal
+> ```npm
 > npx prisma init
 > ```
 >
@@ -115,6 +115,7 @@ Better:
 - Put the requirement or context before the command, never after.
 - Every code block must run or compile as written. No pseudo-code in step-by-step instructions.
 - Label code blocks with the target file path when the reader edits or creates a file.
+- Put a command the reader runs in an `npm` block when it starts with `npx` or `npm`, otherwise in a `bash` block. Put output the `prisma` CLI printed, copied unchanged, in a `prisma-output` block after it: the site colours it the way the CLI does. That includes `prisma dev` and `prisma deploy` output; deploy-engine lines mixed into it stay plain. Put any other tool's output (npm, Next.js, Docker, output that is only the deploy engine's) in a `text` block. `apps/docs/AGENTS.md` has the details.
 - Prefer one complete, real example over an abstract description of options. Show the common case; link to the reference for the rest.
 - State a limitation where the reader will hit it, inline with the relevant step, not in a footnote.
 - Link the first mention of a concept the reader may not know. Don't re-link it every time.
