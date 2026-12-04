@@ -8,7 +8,6 @@ import {
   type PointerEvent,
   type ReactNode,
   use,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -86,76 +85,38 @@ export function LayoutContextProvider({
 }
 
 /**
- * True once the page has been scrolled past the dock threshold. Read by
- * `NavbarMorphContainer`, which is the element that actually morphs.
- */
-const HeaderFloatingContext = createContext(false);
-
-/**
- * The header strip.
- *
- * Docs cannot use the blog's `position: fixed` header: this element lives in
- * the notebook grid (`[grid-area:header]`, sticky under the banner at
- * `--fd-docs-row-1`) and its height is what `--fd-header-height` describes for
- * the sidebar/TOC sticky math (`--fd-docs-row-2/3`). So the strip stays put and
- * keeps a constant height, and the dock -> float morph happens to the container
- * inside it. Threshold (`scrollY > 24`), 500ms `cubic-bezier(0.22,1,0.36,1)`
- * easing and the reduced-motion guard are the blog's, verbatim
- * (`apps/blog/src/components/chrome/Header.tsx`).
+ * The header strip: pinned under the banner, solid, and the same shape at
+ * every scroll position. It lives in the notebook grid (`[grid-area:header]`,
+ * sticky at `--fd-docs-row-1`), and its height is what `--fd-header-height`
+ * describes for the sidebar/TOC sticky math (`--fd-docs-row-2/3`).
  */
 export function LayoutHeader(props: ComponentProps<"header">) {
   const { open } = useSidebar();
   const { isNavTransparent } = use(LayoutContext)!;
-  const [floating, setFloating] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setFloating(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  return (
-    <HeaderFloatingContext value={floating}>
-      <header data-transparent={isNavTransparent && !open} data-floating={floating} {...props}>
-        {props.children}
-      </header>
-    </HeaderFloatingContext>
-  );
+  return <header data-transparent={isNavTransparent && !open} {...props} />;
 }
 
 /**
- * The morphing element: transparent and full-bleed while docked, a floating
- * glass panel once scrolled — the blog pill (`rounded-full`).
- *
- * Nothing here changes the box's outer height: the vertical margins and the
- * 1px border are present in both states, and only max-width / background /
- * border colour / shadow / blur cross-fade. That is what keeps the strip's
- * height — and therefore `--fd-header-height` — constant through the morph.
+ * The row container inside the strip: no margins or border of its own, so the
+ * strip is the 55px body row plus its 1px border-b, the 56px
+ * `--fd-header-height`.
  */
-export function NavbarMorphContainer({ className, ...props }: ComponentProps<"div">) {
-  const floating = use(HeaderFloatingContext);
-
-  return (
-    <div
-      data-floating={floating}
-      className={cn(
-        "pointer-events-auto mx-auto my-2 flex w-full flex-col rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-        floating
-          ? "border-stroke-neutral bg-background-default-075 max-w-[calc(100%-1.5rem)] shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_24px_-8px_rgba(21,21,21,0.16)] backdrop-blur-md sm:max-w-[calc(100%-2.5rem)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_8px_24px_-8px_rgba(0,0,0,0.8)]"
-          : "bg-background-default/0 max-w-full border-transparent shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-none dark:shadow-[0_1px_2px_rgba(0,0,0,0),0_8px_24px_-8px_rgba(0,0,0,0)]",
-        className,
-      )}
-      {...props}
-    />
-  );
+export function NavbarContainer({ className, ...props }: ComponentProps<"div">) {
+  return <div className={cn("mx-auto flex w-full flex-col", className)} {...props} />;
 }
 
+/**
+ * The docs grid. Full width at every size, as in Polar's docs: the sidebar
+ * sits against the left edge and "On this page" against the right, and the
+ * page column takes the space between them, with the article centred in it
+ * (page/index.tsx). Zooming in or out keeps that shape instead of shrinking a
+ * centred box. The outer columns stay (at 0px) so the grid areas keep their
+ * names.
+ */
 export function LayoutBody({ className, style, children, ...props }: ComponentProps<"div">) {
   const { collapsed } = useSidebar();
   const sidebarEnabled = use(SidebarEnabledContext);
-  const pageCol =
-    "calc(var(--fd-layout-width,97rem) - var(--fd-sidebar-col) - var(--fd-toc-width))";
   const sidebarCol = !sidebarEnabled || collapsed ? "0px" : "var(--fd-sidebar-width)";
 
   return (
@@ -169,7 +130,7 @@ export function LayoutBody({ className, style, children, ...props }: ComponentPr
         {
           gridTemplate: `". header header header ."
         "sidebar sidebar toc-popover toc-popover ."
-        "sidebar sidebar main toc ." 1fr / minmax(min-content, 1fr) var(--fd-sidebar-col) minmax(0, ${pageCol}) var(--fd-toc-width) minmax(min-content, 1fr)`,
+        "sidebar sidebar main toc ." 1fr / 0px var(--fd-sidebar-col) minmax(0, 1fr) var(--fd-toc-width) 0px`,
           "--fd-docs-row-1": "var(--fd-banner-height, 0px)",
           "--fd-docs-row-2": "calc(var(--fd-docs-row-1) + var(--fd-header-height))",
           "--fd-docs-row-3": "calc(var(--fd-docs-row-2) + var(--fd-toc-popover-height))",
@@ -180,6 +141,15 @@ export function LayoutBody({ className, style, children, ...props }: ComponentPr
       {...props}
     >
       {children}
+      {/* The page card's edge and the ground around it (global.css). */}
+      <div
+        aria-hidden="true"
+        className="docs-card-frame"
+        data-sidebar-collapsed={!sidebarEnabled || collapsed}
+      >
+        <div className="docs-card-edge" />
+        <div className="docs-card-cap" />
+      </div>
     </div>
   );
 }

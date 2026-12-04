@@ -7,6 +7,10 @@ import docs from "../../apps/docs/vercel.json" with { type: "json" };
 import { createProxy } from "@prisma/proxy";
 import { vercel, type VercelConfig } from "@prisma/proxy/vercel";
 import { gatewaySites } from "./config.ts";
+import {
+  MARKDOWN_ONLY_SUFFIX,
+  stripMarkdownSuffixes,
+} from "../../apps/docs/markdown-redirects.mjs";
 type Redirect = NonNullable<VercelConfig["redirects"]>[number];
 
 // Compare against the framework's real path/condition/destination compiler,
@@ -45,14 +49,31 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
     return { rule, mounted, matches: getPathMatch(mounted.source) };
   });
   let fragments = 0;
+  let markdownForms = 0;
   for (const { rule, mounted, matches } of compiled) {
-    const pathname = mounted.source
+    // The docs rules also answer their `.md` form (apps/docs/markdown-redirects.mjs).
+    // Build the sample from the plain HTML source, then exercise the `.md`
+    // form as well wherever the rule answers it; a separate `.md` rule
+    // answers only that form.
+    const twin = mounted.source.endsWith(MARKDOWN_ONLY_SUFFIX);
+    const [plain] = twin
+      ? [{ ...mounted, source: mounted.source.slice(0, -MARKDOWN_ONLY_SUFFIX.length) }]
+      : stripMarkdownSuffixes([mounted]);
+    const pathname = plain.source
       .replace(/:([A-Za-z0-9_]+)([*+?]?)/g, (_, name: string, modifier: string) =>
         modifier === "*" || modifier === "+" ? "legacy/nested" : name === "page" ? "2" : "legacy",
       )
       .replace("(fullstack)", "fullstack");
-    for (const query of ["", "?ref=one&ref=two&value=a%2Fb&empty="]) {
-      const url = new URL(`https://web.example${pathname}${query}`);
+    const forms = twin
+      ? [`${pathname}.md`]
+      : plain.source !== mounted.source
+        ? [pathname, `${pathname}.md`]
+        : [pathname];
+    markdownForms += forms.filter((form) => form.endsWith(".md")).length;
+    for (const [form, query] of forms.flatMap((form) =>
+      ["", "?ref=one&ref=two&value=a%2Fb&empty="].map((query) => [form, query] as const),
+    )) {
+      const url = new URL(`https://web.example${form}${query}`);
       const params = matches(url.pathname);
       if (mounted.source.includes("#")) {
         // Fragments never reach an HTTP server. Preserve these pre-existing
@@ -65,7 +86,7 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
         assert.equal((await isolated(new Request(url))).status, 200, rule.source);
         continue;
       }
-      assert.ok(params, `fixture must exercise ${rule.source}`);
+      assert.ok(params, `fixture must exercise ${rule.source} with ${form}`);
       const inputQuery = Object.fromEntries(
         [...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key)]),
       );
@@ -123,6 +144,6 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
     if (mounted.source.includes("#")) fragments++;
   }
   console.log(
-    `Verified ${rules.length - fragments} reachable Vercel redirect rules and ${fragments} unreachable fragment sources`,
+    `Verified ${rules.length - fragments} reachable Vercel redirect rules (with ${markdownForms} .md forms) and ${fragments} unreachable fragment sources`,
   );
 });

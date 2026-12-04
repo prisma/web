@@ -184,7 +184,9 @@ test("reads a Next config redirect table without importing it", () => {
     "};",
   ].join("\n");
 
-  assert.deepEqual(parseNextRedirects(config), [{ source: "/a", destination: "/b" }]);
+  assert.deepEqual(parseNextRedirects(config), [
+    { source: "/a", destination: "/b", permanent: true },
+  ]);
 });
 
 test("native anchors keep /blog while router links use the app basePath", () => {

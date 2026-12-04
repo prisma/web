@@ -17,7 +17,7 @@ You run this loop many times a day:
 1. **Change your contract**: edit `contract.prisma`, then run `npx prisma contract emit`.
 2. **Plan a migration**: `migration plan` works out what has to change in the database by comparing your new contract with an earlier contract state, and writes what it finds as a migration directory under `migrations/app/`. A contract state is one version of your contract, named by its hash, so it is how Prisma ORM refers to your contract as it stood at a particular moment. Unless you tell it otherwise, the earlier state it compares against is the `db` ref, the file `migrations/app/refs/db.json` naming the contract state you last applied in development.
 3. **Review it**: before anything touches the database, run `npx prisma migration show <dir>` to see the operations and SQL that `db migrate` will run. If you want the migration to change rows as well, [edit `migration.ts` and recompile it](/orm/migrations/editing-a-migration) by running `node migrations/app/<dir>/migration.ts` from your project root, which rewrites `ops.json`. Nothing extra is needed to run that file, because the Prisma ORM CLI already requires Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer, and all of those run `migration.ts` directly.
-4. **Apply it**: `db migrate` starts by reading the database's marker, the record in the database of which contract state it matches, so it knows how much of your history the database has already seen, and then runs the migrations from that state to your current contract. In development, it also updates the [`db` ref](/orm/migrations/generating-a-migration#the-db-ref-skipping---from), so the next `migration plan` starts from what you just applied.
+4. **Apply it**: `db migrate` starts by reading the database's contract signature, the record in the database of which contract state it matches, so it knows how much of your history the database has already seen, and then runs the migrations from that state to your current contract. In development, it also updates the [`db` ref](/orm/migrations/generating-a-migration#the-db-ref-skipping---from), so the next `migration plan` starts from what you just applied.
 
 This example uses the contract from [Generating a migration](/orm/migrations/generating-a-migration#your-first-migration), whose `User` model is stored in the table `user` because it sets `@@map("user")`. Its first migration is already applied, with `npx prisma db migrate`, and a database connection is set up as in [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql). Add an optional `phone String?` field to `User`, then run:
 
@@ -36,8 +36,8 @@ npx prisma db migrate
 migrations/app/20260707T1006_add_user_phone
 └─ Add column "phone" to "user"
 
-from:       2d2cec8641643159cfc94e499e5eacbd75218e0389d938139b278f68618d6b13
-to:         967cb9f63587c1d90f64716780f04eec22b263424e89f07139233fc2c3d710c4
+from:       a79ba1587f41144495c940a3803ba1116079feb707ddb7a09fc852e135cef3f7
+to:         9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30
 app space:  migrations/app/20260707T1006_add_user_phone
 
 ℹ DDL preview
@@ -107,9 +107,9 @@ Inside `ops.json`, an operation is not only the change itself: it also carries t
 - **Execute**: the statements that make the change, here `ALTER TABLE "public"."user" ADD COLUMN "phone" text`.
 - **Postcheck**: confirms the full change is in the database, here that the `phone` column exists with the type `text`. A postcheck compares the whole definition, such as a column's type and nullability or an index's table and columns, not just a name. Some operations have no postcheck. `db migrate` skips an operation only when its postcheck already passes, so an operation with no postcheck always runs.
 
-The checks are written into `ops.json` when `migration.ts` runs. When `db migrate` reaches an operation, it runs the postcheck first. If the postcheck passes, the change is already in the database, so `db migrate` skips the operation. If it does not pass, `db migrate` runs the precheck, then the statements, then the postcheck again, and it stops the run if either check fails. Once the operations are done, it checks the database against the contract before it updates the marker, which catches a database that satisfied every individual operation but still doesn't match what you declared.
+The checks are written into `ops.json` when `migration.ts` runs. When `db migrate` reaches an operation, it runs the postcheck first. If the postcheck passes, the change is already in the database, so `db migrate` skips the operation. If it does not pass, `db migrate` runs the precheck, then the statements, then the postcheck again, and it stops the run if either check fails. Once the operations are done, it checks the database against the contract before it updates the contract signature, which catches a database that satisfied every individual operation but still doesn't match what you declared.
 
-Say `"user"` already has a `phone` column of another type. The postcheck does not pass, because the type differs, so `db migrate` runs the precheck. The precheck finds a `phone` column, and the run fails with an error whose `code` is `MIGRATION.PRECHECK_FAILED`. To see which columns differ, run [`npx prisma db verify --schema-only`](/cli/db-verify), which compares the tables with your contract and skips the marker check. Then change the column by hand to the type your contract declares, here `text`, with `ALTER TABLE "public"."user" ALTER COLUMN "phone" TYPE text;`, and run `db migrate` again. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) covers other changes made outside a migration.
+Say `"user"` already has a `phone` column of another type. The postcheck does not pass, because the type differs, so `db migrate` runs the precheck. The precheck finds a `phone` column, and the run fails with an error whose `code` is `MIGRATION.PRECHECK_FAILED`. To see which columns differ, run [`npx prisma db verify --schema-only`](/cli/db-verify), which compares the tables with your contract and skips the contract signature check. Then change the column by hand to the type your contract declares, here `text`, with `ALTER TABLE "public"."user" ALTER COLUMN "phone" TYPE text;`, and run `db migrate` again. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) covers other changes made outside a migration.
 
 Each operation also has an `operationClass`, which says what kind of change the operation makes to the database and which you choose yourself when you write a raw SQL operation:
 
@@ -155,7 +155,7 @@ If you used Prisma ORM 7, these commands replace its migrate commands:
 - `migrate deploy` becomes `db migrate`.
 - `migrate reset` has no equivalent, because Prisma ORM 8 never resets a database. On a database whose migration history does not need to be kept, such as a development database, [`npx prisma db update`](/cli/db-update) moves it to your contract and asks before it loses data. A database that changes only through migrations, such as production, is moved with `npx prisma db migrate`. Neither runs a seed script, so run yours afterwards.
 - `migrate diff` becomes `migration show <dir>`, which prints one migration, or `db update --dry-run`, which shows the operations that would make a database match the contract.
-- Baselining, marking an existing database as already migrated, is now [`npx prisma db sign`](/cli/db-sign), which checks that the tables match your contract before it writes the marker. For a database Prisma ORM 7 migrated, follow [Prisma ORM 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership).
+- Baselining, marking an existing database as already migrated, is now [`npx prisma db sign`](/cli/db-sign), which checks that the tables match your contract before it writes the contract signature. For a database Prisma ORM 7 migrated, follow [Prisma ORM 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership).
 
 [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7#commands) has the full table, including `migrate resolve`.
 
@@ -181,7 +181,7 @@ MongoDB itself does not check the documents already in a collection when a valid
 
 In a contract written in TypeScript, you can leave a collection without a validator, for example because other applications write fields your contract does not declare. Give its model `controlPolicy: 'observed'`, which tells Prisma ORM to leave the collection as it is: Prisma ORM then creates and changes nothing in it, not even a validator. The [TypeScript schema builder](/orm/contract-authoring/typescript-schema-builder) page shows the option.
 
-Each database keeps its own [marker and ledger](/orm/migrations/the-migration-graph#terms-used-on-this-page), where the ledger is that database's list of every migration applied to it, and `migration log` is the command that reads it.
+Each database keeps its own [contract signatures and ledger](/orm/migrations/the-migration-graph#terms-used-on-this-page), where the ledger is that database's list of every migration applied to it, and `migration log` is the command that reads it.
 
 :::note[Migrations are early]
 

@@ -1,34 +1,12 @@
-import type { Metadata } from "next";
-import { AgentLoop } from "@/components/sections/agent-loop";
-import { HeroHome } from "@/components/sections/hero-home";
-import { LogoCloud } from "@/components/sections/logo-cloud";
-import { StackBento } from "@/components/sections/stack-bento";
-import { Comparison } from "@/components/sections/comparison";
-import { HowItWorks } from "@/components/sections/how-it-works";
-import { TestimonialsReveal } from "@/components/sections/testimonials-reveal";
-import { PricingScale } from "@/components/sections/pricing-scale";
-import { Faq } from "@/components/sections/faq";
-import { CtaBurst } from "@/components/sections/cta-burst";
+import { HomePage, homePageMetadata } from "@/components/homepage/home-page";
 
-export const metadata: Metadata = {
-  // The homepage's Markdown rendition is /index.md, as in next.config.mjs's
-  // Link header.
-  alternates: { canonical: "/", types: { "text/markdown": "/index.md" } },
-};
+export const metadata = homePageMetadata;
 
-export default function HomePage() {
-  return (
-    <>
-      <HeroHome />
-      <LogoCloud />
-      <Comparison />
-      <HowItWorks />
-      <StackBento />
-      <AgentLoop />
-      <PricingScale />
-      <TestimonialsReveal />
-      <Faq />
-      <CtaBurst />
-    </>
-  );
+/**
+ * The homepage as it is today: version A (`control`) of the hero A/B test.
+ * Version B is `app/variants/[variant]/page.tsx`, served at `/` by the proxy
+ * (see lib/homepage-experiment.ts).
+ */
+export default function Page() {
+  return <HomePage variant="control" />;
 }

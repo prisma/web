@@ -6,6 +6,7 @@ import { cn } from "@prisma-docs/ui/lib/cn";
 import { getBaseUrl } from "@/lib/urls";
 import "./global.css";
 import localFont from "next/font/local";
+import { DM_Mono, DM_Sans } from "next/font/google";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -40,6 +41,22 @@ const monaSansMono = localFont({
   weight: "200 900",
 });
 
+// Eclipse's text and code faces, used by the sidebar only (global.css,
+// "Sidebar — Eclipse navigation"). The page keeps Inter and Mona Sans Mono.
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const dmMono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-dm-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseUrl()),
   title: {
@@ -63,7 +80,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${sora.variable} ${monaSansMono.variable}`}
+      className={`${sora.variable} ${monaSansMono.variable} ${dmSans.variable} ${dmMono.variable}`}
       suppressHydrationWarning
     >
       <head>

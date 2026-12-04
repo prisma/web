@@ -55,14 +55,14 @@ The builder comes from your database's package: `@prisma/orm-postgres/contract-b
 Export the contract under the name `contract`, as below, or as the file's default export, because those are the only two names `prisma contract emit` looks for. Run `npx prisma contract emit` again after every edit to the contract, and commit the contract file together with [`contract.json` and `contract.d.ts`](/orm/contract-authoring/the-contract-artifact).
 
 ```typescript title="src/prisma/contract.ts" tab="PostgreSQL"
-import { defineContract, enumType, member } from "@prisma/orm-postgres/contract-builder";
+import { defineContract, enumType, member, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
 
 // codecId picks how Prisma ORM converts the value between TypeScript and the column, and its @1 is the version of that conversion. The column type comes from the codec.
 const pgText = { codecId: "pg/text@1" } as const;
 
 const Priority = enumType("Priority", pgText, member("Low", "low"), member("High", "high"));
 
-export const contract = defineContract({}, ({ field, model, rel, gen, type }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver] }, ({ field, model, rel, gen, type }) => {
   const User = model("User", {
     fields: {
       id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)),
@@ -127,7 +127,7 @@ export const contract = defineContract({ models: { User, Post } });
 
 ## How `defineContract` works
 
-On PostgreSQL, `defineContract` takes an options object and then a function. You do not set a `provider` anywhere: importing `@prisma/orm-postgres/contract-builder` is what selects PostgreSQL. The options object lists the extension packs you use, and you write `{}` when you use none. The function returns the contract's content: `models`, plus `enums` and `entities` if you have them. There is no `types` key: `defineContract` refuses one with `CONTRACT.TYPES_KEY_REMOVED`. Write a type alias as a constant instead, as [Type aliases](#type-aliases) shows.
+On PostgreSQL, `defineContract` takes an options object and then a function. You do not set a `provider` anywhere: importing `@prisma/orm-postgres/contract-builder` is what selects PostgreSQL. The options object lists, in `requiredCapabilities`, the capabilities the contract requires, and in `extensions`, the extension packs you use. `@prisma/orm-postgres/contract-builder` exports the lists `postgres15` to `postgres18`, what each PostgreSQL version provides, and `postgresDriver`, what the driver's connection provides: spread the list of the oldest version you run and the driver's, as in `[...postgres18, ...postgresDriver]`. Without `requiredCapabilities`, the contract requires the newest version's list and the driver's, and `prisma contract emit` warns with `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED`; Prisma 8.0 will require the list. [Required capabilities](/orm/contract-authoring/capabilities) explains each key. The function returns the contract's content: `models`, plus `enums` and `entities` if you have them. There is no `types` key: `defineContract` refuses one with `CONTRACT.TYPES_KEY_REMOVED`. Write a type alias as a constant instead, as [Type aliases](#type-aliases) shows.
 
 The options object takes four more keys, all optional:
 
@@ -244,9 +244,9 @@ On PostgreSQL, `type.DateTime()`, `type.temporal.CreatedAt()`, and `type.tempora
 A type alias, the `types { ... }` block of PSL, is a constant in TypeScript. Field builders never change once built, so one constant serves every field and model that uses it, and a field can chain more onto it:
 
 ```typescript title="src/prisma/contract.ts"
-import { defineContract, now } from "@prisma/orm-postgres/contract-builder";
+import { defineContract, now, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
 
-export const contract = defineContract({}, ({ field, model, type, gen }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver] }, ({ field, model, type, gen }) => {
   const Slug = field.column(type.String({ storage: "varchar", length: 64 }));
   const UpdatedAt = field.column(type.TimestampString(3)).onCreate(gen.now()).onUpdate(gen.now());
 
@@ -301,11 +301,11 @@ At runtime, `db.enums` holds each member as a query returns it, such as a `bigin
 Members are stored in whatever column type you name here, `text` above. For a real PostgreSQL `enum` type, declare it with `nativeEnum` and type the field with `pg.enum`, both exported by `@prisma/orm-postgres/contract-builder`. The type is created in the database under the name you give it:
 
 ```typescript
-import { defineContract, nativeEnum, pg } from "@prisma/orm-postgres/contract-builder";
+import { defineContract, nativeEnum, pg, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
 
 const Role = nativeEnum("Role", "user", "admin");
 
-export const contract = defineContract({}, ({ field, model }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver] }, ({ field, model }) => {
   const Account = model("Account", { fields: { role: field.column(pg.enum(Role)) } });
   return { models: { Account: Account.sql({ table: "account" }) } };
 });
@@ -416,7 +416,7 @@ That object accepts exactly two keys, `id` and `uniques`. `id` takes one constra
 A model can go in a PostgreSQL schema other than `public`: declare the schema in `defineContract`'s `namespaces` option, then name it on the model. Without the declaration, `npx prisma contract emit` fails and names the missing entry.
 
 ```typescript
-export const contract = defineContract({ namespaces: ["audit"] }, ({ field, model, gen, type }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver], namespaces: ["audit"] }, ({ field, model, gen, type }) => {
   const AuditLog = model("AuditLog", {
     namespace: "audit",
     fields: { id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)), message: field.column(type.String()) },
@@ -449,9 +449,9 @@ AuditLog.sql({ table: "audit_log", control: "observed" })
 The package exports the pieces of PostgreSQL row-level security, and [`migration plan`](/cli/migration-plan) turns them into `ENABLE ROW LEVEL SECURITY` and `CREATE POLICY` statements. `rlsEnabled(Model)` turns row-level security on for the model's table. `policySelect`, `policyInsert`, `policyUpdate`, `policyDelete`, and `policyAll` each declare one policy for one operation, and `role("name")` declares a database role a policy names. Return them all in the `entities` list:
 
 ```typescript
-import { defineContract, policySelect, policyUpdate, rlsEnabled, role, sql } from "@prisma/orm-postgres/contract-builder";
+import { defineContract, policySelect, policyUpdate, postgres18, postgresDriver, rlsEnabled, role, sql } from "@prisma/orm-postgres/contract-builder";
 
-export const contract = defineContract({}, ({ field, model, gen, type }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver] }, ({ field, model, gen, type }) => {
   const User = model("User", { fields: { id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)) } });
   const authenticated = role("authenticated");
 
@@ -475,9 +475,9 @@ An extension pack is an npm package that adds column types to the builder. List 
 
 ```typescript title="src/prisma/contract.ts"
 import pgvector from "@prisma/orm-extension-pgvector/pack";
-import { defineContract } from "@prisma/orm-postgres/contract-builder";
+import { defineContract, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
 
-export const contract = defineContract({ extensions: { pgvector } }, ({ field, model, type, gen }) => {
+export const contract = defineContract({ requiredCapabilities: [...postgres18, ...postgresDriver], extensions: { pgvector } }, ({ field, model, type, gen }) => {
   const Embedding1536 = field.column(type.pgvector.Vector(1536));
   const Post = model("Post", {
     fields: { id: field.column(type.Uuid()).id().onCreate(gen.uuid(7)), embedding: Embedding1536.optional() },

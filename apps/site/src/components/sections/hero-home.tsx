@@ -1,4 +1,4 @@
-import { CheckBold } from "@/components/icons/forma";
+import { CheckBold, Github } from "@/components/icons/forma";
 import { GlassGlide } from "@/components/brand/glass-glide";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
@@ -6,7 +6,7 @@ import { prismBands } from "@/components/brand/prism-ray";
 import { Texture } from "@/components/brand/texture";
 import { ConsoleIllustration } from "@/components/sections/console-illustration";
 import { HeroBackdrop } from "@/components/sections/hero-backdrop";
-import { siteConfig } from "@/lib/config";
+import { getLiveProof } from "@/lib/github-stars";
 import { cn } from "@/lib/utils";
 
 // Spectrum gradient matching the brand CTA glow (see prism-button.tsx).
@@ -24,14 +24,15 @@ const CHECKS = [
   { label: "The ORM is free, always", color: "text-prism-red-500" },
 ];
 
-// Shared with /contact's hero — see siteConfig.proof.
-const PROOF = siteConfig.proof;
-
 // Homepage hero: a wrapped prismatic panel — light enters as the brand's
 // triple-band prism ray, disperses into a spectral wash behind the copy, and
 // recombines into the product below. The page returns to plain white outside
 // the panel.
-export function HeroHome() {
+export async function HeroHome() {
+  // Shared with /contact's hero (siteConfig.proof), with the live GitHub star
+  // count swapped in; see lib/github-stars.ts.
+  const proof = await getLiveProof();
+
   return (
     <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
       <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
@@ -79,13 +80,15 @@ export function HeroHome() {
               ))}
             </ul>
             <div className="mt-10 flex flex-wrap items-center justify-start gap-4 md:justify-center">
-              <PrismButton href="https://console.prisma.io/sign-up">Get started free</PrismButton>
+              <PrismButton href="https://console.prisma.io/sign-up" ctaLocation="hero">
+                Get started free
+              </PrismButton>
               <PrismButtonOutline href="/pricing">See pricing</PrismButtonOutline>
             </div>
             {/* social proof stays above the fold, right under the CTAs */}
             <p className="mt-8 flex flex-wrap items-center justify-start gap-x-2.5 gap-y-1 text-sm leading-relaxed text-muted-foreground md:justify-center">
-              {PROOF.map(({ stat, label }, i) => (
-                <span key={label} className="contents">
+              {proof.map(({ id, stat, label }, i) => (
+                <span key={id} className="contents">
                   {i > 0 && (
                     <span aria-hidden className="text-foreground/20 max-sm:hidden">
                       ·
@@ -93,6 +96,12 @@ export function HeroHome() {
                   )}
                   <span className="whitespace-nowrap">
                     {i === 0 && "Trusted by "}
+                    {id === "github-stars" && (
+                      <Github
+                        className="mr-1.5 inline-block size-[1.15em] align-[-0.22em] text-foreground"
+                        aria-hidden
+                      />
+                    )}
                     <span className="font-semibold text-foreground">{stat}</span> {label}
                   </span>
                 </span>

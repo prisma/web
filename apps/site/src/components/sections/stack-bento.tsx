@@ -15,9 +15,6 @@ import { RoleKicker } from "@/components/brand/role-kicker";
 const SPECTRUM =
   "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 
-// TODO: /orm, /postgres, /compute and /docs are Phase 1 sitemap routes not
-// built yet (see design-ref/sitemap.md).
-
 function Bullet({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-pretty text-sm font-medium leading-relaxed text-foreground/75">
@@ -90,7 +87,9 @@ const HOME_CONTENT: StackBentoContent = {
     body: (
       <>
         The agent interface for the full platform. Structured output and{" "}
-        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8125em]">--json</code>{" "}
+        <code className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8125em]">
+          --json
+        </code>{" "}
         modes everywhere, with full parity between CLI and API so anything your agent can run, it
         can also call programmatically.
       </>
@@ -218,7 +217,7 @@ export function StackBento({
               <p className="mt-3 text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">
                 {studio.body}
               </p>
-              <LearnMore href="/postgres" product="Prisma Studio" />
+              <LearnMore href="/studio" product="Prisma Studio" />
             </div>
             <div>
               <IconTile className="size-14">

@@ -1,0 +1,813 @@
+/*
+ * Homepage hero, version B of the hero A/B test (see lib/homepage-experiment.ts).
+ * Built from the "Final" artboard on the design canvas: Paper ground, a slow
+ * brand bloom behind one product card, and a headline that turns from
+ * "humans" to "agents" once.
+ */
+
+/* The docs' code face, for the card labels and commands. The same file as the
+   comparison pages' (app/compare/kysely). Loaded here rather than with
+   next/font so the homepage stays importable in Node tests. */
+@font-face {
+  font-family: "Mona Sans Mono";
+  src: url("../../app/compare/kysely/mona-sans-mono.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+.root {
+  position: relative;
+  /* `clip`, not just `hidden`: the beams reach below the hero, and a hidden
+     overflow is still a scroll container that find-in-page or scrollIntoView
+     can shift, uncovering their ends. `hidden` stays as the fallback. */
+  overflow: hidden;
+  overflow: clip;
+  /* Paper, easing into the white of the sections below. */
+  background: linear-gradient(to bottom, #f9faf5 0%, #f9faf5 78%, #ffffff 100%);
+  color: #151515;
+  /* One screen tall, content centred in it, like a full-screen frame. The top
+     padding clears the site header, which overlays the page. Capped on very
+     tall screens, where a full-height frame would leave a void; content that
+     needs more room than one screen simply makes it taller. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: min(100vh, 1120px);
+  min-height: min(100svh, 1120px);
+  padding-top: clamp(112px, 14vh, 140px);
+  padding-bottom: clamp(20px, 3.6vh, 36px);
+  box-sizing: border-box;
+}
+
+/* ---- bloom ---------------------------------------------------------------- */
+
+.bloom {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 860px;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.band {
+  position: absolute;
+  inset: 8% -6% -6% -6%;
+  /* One continuous spectrum, cyan into yellow into coral, shaped into a soft
+     ellipse behind the card by the mask, so the colours flow rather than
+     sitting as three separate pools. */
+  background: linear-gradient(
+    100deg,
+    rgb(1 215 228 / 0) 2%,
+    rgb(1 215 228 / 0.55) 24%,
+    rgb(243 195 6 / 0.5) 50%,
+    rgb(243 74 96 / 0.5) 76%,
+    rgb(243 74 96 / 0) 98%
+  );
+  background: linear-gradient(
+    100deg in oklch,
+    rgb(1 215 228 / 0) 2%,
+    rgb(1 215 228 / 0.55) 24%,
+    rgb(243 195 6 / 0.5) 50%,
+    rgb(243 74 96 / 0.5) 76%,
+    rgb(243 74 96 / 0) 98%
+  );
+  -webkit-mask-image: radial-gradient(52% 48% at 50% 68%, #000 22%, transparent 74%);
+  mask-image: radial-gradient(52% 48% at 50% 68%, #000 22%, transparent 74%);
+  animation: breathe 29s ease-in-out infinite alternate;
+}
+
+/* A faint swirl of the same colours turning very slowly inside the band: depth
+   and a silky texture, without grain. Squashed into a wide ellipse; the colours
+   rotate inside it. */
+.silk {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  width: 1500px;
+  height: 1500px;
+  margin: -750px 0 0 -750px;
+  background: conic-gradient(
+    from 0deg,
+    rgb(1 215 228 / 0.55),
+    rgb(243 195 6 / 0.5),
+    rgb(243 74 96 / 0.5),
+    rgb(1 215 228 / 0.55)
+  );
+  background: conic-gradient(
+    from 0deg in oklch,
+    rgb(1 215 228 / 0.55),
+    rgb(243 195 6 / 0.5),
+    rgb(243 74 96 / 0.5),
+    rgb(1 215 228 / 0.55)
+  );
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent 100%);
+  opacity: 0.3;
+  transform: scale(1, 0.42);
+  animation: silk 90s linear infinite;
+}
+
+@keyframes silk {
+  0% {
+    transform: scale(1, 0.42) rotate(0deg);
+  }
+  100% {
+    transform: scale(1, 0.42) rotate(360deg);
+  }
+}
+
+.pool {
+  position: absolute;
+  inset: 0;
+}
+
+/* Three pools of colour inside the band, deliberately uneven: different sizes,
+   shapes and heights, each drifting on its own clock, so they read as light
+   rather than a pattern. Blended in OKLCH where supported. */
+.poolCyan {
+  background: radial-gradient(34% 48% at 30% 76%, rgb(1 215 228 / 0.36), rgb(1 215 228 / 0) 72%);
+  background: radial-gradient(
+    34% 48% at 30% 76% in oklch,
+    rgb(1 215 228 / 0.36),
+    rgb(1 215 228 / 0) 72%
+  );
+  animation: drift-cyan 47s ease-in-out infinite alternate;
+}
+
+.poolYellow {
+  background: radial-gradient(19% 30% at 55% 60%, rgb(243 195 6 / 0.32), rgb(243 195 6 / 0) 72%);
+  background: radial-gradient(
+    19% 30% at 55% 60% in oklch,
+    rgb(243 195 6 / 0.32),
+    rgb(243 195 6 / 0) 72%
+  );
+  animation: drift-yellow 61s ease-in-out infinite alternate;
+}
+
+.poolCoral {
+  background: radial-gradient(27% 38% at 72% 80%, rgb(243 74 96 / 0.3), rgb(243 74 96 / 0) 72%);
+  background: radial-gradient(
+    27% 38% at 72% 80% in oklch,
+    rgb(243 74 96 / 0.3),
+    rgb(243 74 96 / 0) 72%
+  );
+  animation: drift-coral 53s ease-in-out infinite alternate;
+}
+
+@keyframes drift-cyan {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(3%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes drift-yellow {
+  0% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(0.96);
+  }
+}
+
+@keyframes drift-coral {
+  0% {
+    transform: translate3d(2%, -1%, 0) scale(0.97);
+  }
+  100% {
+    transform: translate3d(-3%, 2%, 0) scale(1.05);
+  }
+}
+
+.beam {
+  position: absolute;
+  transform-origin: bottom center;
+}
+
+/* The beams are uneven on purpose too: different widths, heights and angles,
+   and the yellow one off-centre, so they don't mirror each other. */
+.beamCyan {
+  bottom: -240px;
+  left: 17%;
+  width: 190px;
+  height: 960px;
+  transform: rotate(-31deg);
+  background: rgb(1 215 228 / 0.55);
+  filter: blur(60px);
+  animation: beam-cyan 41s ease-in-out infinite alternate;
+}
+
+.beamYellow {
+  bottom: -260px;
+  left: 57%;
+  width: 130px;
+  height: 820px;
+  margin-left: -65px;
+  transform: rotate(9deg);
+  background: rgb(243 195 6 / 0.5);
+  filter: blur(66px);
+  animation: beam-yellow 53s ease-in-out infinite alternate;
+}
+
+.beamRed {
+  bottom: -220px;
+  right: 15%;
+  width: 165px;
+  height: 900px;
+  transform: rotate(22deg);
+  background: rgb(243 74 96 / 0.48);
+  filter: blur(60px);
+  animation: beam-red 47s ease-in-out infinite alternate;
+}
+
+/* A soft band of light drifting slowly across the colour, as through a prism.
+   Soft-light only brightens what is already there, so on Paper it is nearly
+   invisible and inside the colour it reads as a sheen. */
+.sheen {
+  position: absolute;
+  inset: 18% -20% -6% -20%;
+  background: radial-gradient(
+    22% 46% at 50% 62%,
+    rgb(255 255 255 / 0.85),
+    rgb(255 255 255 / 0) 70%
+  );
+  mix-blend-mode: soft-light;
+  animation: sheen 38s ease-in-out infinite alternate;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translate3d(-22%, 0, 0) rotate(-6deg);
+  }
+  100% {
+    transform: translate3d(22%, -2%, 0) rotate(6deg);
+  }
+}
+
+/* The bloom stays behind the card: Paper above it, white below. */
+.fadeTop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 340px;
+  background: linear-gradient(
+    to bottom,
+    #f9faf5 0%,
+    #f9faf5 42%,
+    rgb(249 250 245 / 0.6) 66%,
+    rgb(249 250 245 / 0) 100%
+  );
+}
+
+.fadeBottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  /* Plain at the very bottom, where the proof and logos sit, so they read on
+     a calm ground; the glow fades in above them. */
+  height: 260px;
+  background: linear-gradient(to top, #ffffff 0%, #ffffff 32%, rgb(255 255 255 / 0) 100%);
+}
+
+@keyframes breathe {
+  0% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes beam-cyan {
+  0% {
+    transform: rotate(-35deg);
+  }
+  100% {
+    transform: rotate(-26deg);
+  }
+}
+
+@keyframes beam-yellow {
+  0% {
+    transform: rotate(13deg);
+  }
+  100% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes beam-red {
+  0% {
+    transform: rotate(17deg);
+  }
+  100% {
+    transform: rotate(27deg);
+  }
+}
+
+/* ---- layout ----------------------------------------------------------------
+ * Sizes are 90% of the first build: the design was reviewed at 90% browser
+ * zoom. The content width and the header clearance are not scaled.
+ */
+
+.wrap {
+  position: relative;
+  box-sizing: border-box;
+  /* The site's section width (--container-site), so the hero lines up with the
+     header above and the sections below. */
+  width: 100%;
+  max-width: var(--container-site, 87.5rem);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* Sizes and gaps follow the window's height, so on a laptop the headline,
+   both CTAs and the proof line all fit in the frame; taller screens get the
+   full sizes. */
+.heroSection {
+  margin-top: auto;
+  padding-bottom: clamp(25px, 4.5vh, 50px);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 64px;
+  align-items: end;
+}
+
+.headline {
+  margin: 0;
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 685;
+  /* The smaller of the window's width and height decides, so the hero fills the
+     first screen on any display without pushing the CTAs or proof below it. */
+  font-size: clamp(47px, min(6.84vw, 11.16vh), 126px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: #151515;
+}
+
+.side {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 414px;
+  /* Margin, not padding, lifts the text off the headline's baseline, so the
+     rule beside it spans the text and stops with it. */
+  margin-bottom: 20px;
+  padding-left: 32px;
+  border-left: 1px solid rgb(21 21 21 / 0.14);
+}
+
+.pitch {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: #3a3b3c;
+}
+
+.ormLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  font-size: 13.5px;
+  color: #3a3b3c;
+  text-decoration: none;
+}
+
+.ormLink:hover {
+  color: #151515;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.arrow {
+  transition: transform 0.2s ease;
+}
+
+a:hover .arrow {
+  transform: translateX(4px);
+}
+
+/* ---- headline drum ---------------------------------------------------------
+ * A four-sided drum would show slivers of its side faces; this one has two
+ * faces, the one showing and the one turning in, and draws nothing else. The
+ * drum's radius is half the 0.98 line height so the faces meet exactly, and
+ * the flat perspective keeps the letters upright mid-turn. The window fades
+ * the top and bottom of the line so the turning words never crowd the first
+ * line. It turns once, 1.6s after load, and is done within 3s (WCAG 2.2.2).
+ */
+
+.flipWrap {
+  display: inline-block;
+  perspective: 40em;
+  perspective-origin: 50% 50%;
+  padding: 0.22em 0.12em;
+  margin: -0.22em -0.12em;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 0.22em,
+    #000 calc(100% - 0.22em),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 0.22em,
+    #000 calc(100% - 0.22em),
+    transparent 100%
+  );
+}
+
+.flip {
+  display: inline-grid;
+  justify-items: start;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: translateZ(-0.49em);
+  animation: drum-turn 1.3s cubic-bezier(0.45, 0, 0.25, 1) 1.6s 1 both;
+}
+
+.face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.faceFront {
+  transform: rotateX(0deg) translateZ(0.49em);
+  animation: face-out 1.3s linear 1.6s 1 both;
+}
+
+.faceNext {
+  opacity: 0;
+  transform: rotateX(-90deg) translateZ(0.49em);
+  animation: face-in 1.3s linear 1.6s 1 both;
+}
+
+.square {
+  display: inline-block;
+  width: 0.14em;
+  height: 0.14em;
+  margin-left: 0.05em;
+  background: #f34a60;
+}
+
+@keyframes drum-turn {
+  0% {
+    transform: translateZ(-0.49em) rotateX(0deg);
+  }
+  100% {
+    transform: translateZ(-0.49em) rotateX(90deg);
+  }
+}
+
+@keyframes face-out {
+  0%,
+  99.9% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes face-in {
+  0% {
+    opacity: 0;
+  }
+  0.1%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---- product card --------------------------------------------------------- */
+
+.cardSection {
+  padding-bottom: 0;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid rgb(21 21 21 / 0.08);
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 24px 60px -32px rgb(21 21 21 / 0.25);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: 29px;
+}
+
+.tile + .tile {
+  border-left: 1px solid #e2e3dd;
+}
+
+.tileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: "Mona Sans Mono", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #55565a;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #55565a;
+}
+
+.tileArt {
+  display: flex;
+  height: clamp(140px, 18vh, 290px);
+  align-items: center;
+  justify-content: center;
+}
+
+.tileArt img {
+  width: clamp(120px, 16vh, 240px);
+  height: clamp(120px, 16vh, 240px);
+  object-fit: contain;
+}
+
+.tileFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #151515;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ctaTitle {
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 600;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.ctaCircle {
+  display: inline-flex;
+  width: 43px;
+  height: 43px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #151515;
+  color: #f9faf5;
+  transition: background 0.2s ease;
+}
+
+.cta:hover .ctaCircle {
+  background: #3a3b3c;
+}
+
+.alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.altLabel {
+  font-size: 13.5px;
+  color: #55565a;
+  white-space: nowrap;
+}
+
+.command {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 13px;
+  border: 1px solid #e2e3dd;
+  border-radius: 999px;
+  background: #f9faf5;
+  font-family: "Mona Sans Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: #151515;
+}
+
+.prompt {
+  color: #6b6c70;
+}
+
+.commandText {
+  padding-left: 6px;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.copy {
+  display: inline-flex;
+  width: 29px;
+  height: 29px;
+  margin-left: 4px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #3a3b3c;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: #ecede7;
+}
+
+.proof {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 0 0 clamp(16px, 2.6vh, 26px);
+  font-size: 13px;
+  color: #55565a;
+}
+
+/* Hairlines either side of the caption, out to the logos' width: the caption
+   labels the divider between the product and the companies that use it. The
+   same grey as the card's inner border. */
+.proof::before,
+.proof::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e3dd;
+}
+
+/* Pinned to the bottom of the frame, like a sign-off: the auto margins here
+   and on the hero section split the spare height, so the headline, card and
+   proof stay centred and the logos sit near the bottom edge on any screen. */
+.logosRow {
+  margin-top: auto;
+  padding-top: clamp(20px, 3.6vh, 40px);
+}
+
+/* Smaller than in the logo section further down: here they sign off the
+   frame rather than lead a section. */
+.logos img {
+  height: calc(var(--logo-h) * 0.75);
+}
+
+.proofItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.proofStat {
+  font-family: var(--font-sora), Inter, sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: #3a3b3c;
+}
+
+.root a:focus-visible,
+.root button:focus-visible {
+  outline: 2px solid #eaa700;
+  outline-offset: 2px;
+}
+
+/* ---- responsive ----------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .tileFoot {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 960px) {
+  .root {
+    padding-top: 128px;
+  }
+
+  .heroSection {
+    padding-bottom: 43px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 29px;
+  }
+
+  .side {
+    justify-self: start;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  /* Phones scroll the hero; no full-screen frame. */
+  .root {
+    min-height: 0;
+    padding-top: 112px;
+    padding-bottom: 58px;
+  }
+
+  .heroSection {
+    padding-bottom: 43px;
+  }
+
+  .cardSection {
+    padding-bottom: 0;
+  }
+
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile + .tile {
+    border-left: 0;
+    border-top: 1px solid #e2e3dd;
+  }
+
+  .tile {
+    padding: 22px;
+  }
+
+  .tileFoot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Smaller art on phones keeps the first card's CTA above the fold. */
+  .tileArt {
+    height: 180px;
+  }
+
+  .tileArt img {
+    width: 151px;
+    height: 151px;
+  }
+
+  .pitch {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool,
+  .beamCyan,
+  .beamYellow,
+  .beamRed,
+  .band,
+  .silk,
+  .sheen,
+  .flip,
+  .faceFront,
+  .faceNext {
+    animation: none;
+  }
+
+  /* No turn: the headline rests on "agents". */
+  .flip {
+    transform: translateZ(-0.49em) rotateX(90deg);
+  }
+
+  .faceFront {
+    opacity: 0;
+  }
+
+  .faceNext {
+    opacity: 1;
+  }
+}

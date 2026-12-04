@@ -1,5 +1,3 @@
-import type { Dirent } from "node:fs";
-import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { changelogSource } from "@/lib/changelog-source";
 import { getBaseUrl } from "@/lib/url";
@@ -7,7 +5,9 @@ import { isLandingPath } from "@/lib/landing-routes";
 import { extensions } from "@prisma-docs/ui/data/extensions";
 import { loadTemplates } from "@/app/apps/_lib/manifest";
 import { getAnswerEntries } from "./answer-page-content";
+import { getDataguideSitemapPaths } from "./sitemap-dataguide";
 import { getGitFileDates, getRouteLastModified } from "./sitemap-lastmod";
+import { collectPageRoutes } from "./sitemap-routes";
 
 type SitemapEntry = {
   url: string;
@@ -31,42 +31,11 @@ function escapeXml(value: string): string {
 }
 
 /** Build absolute URLs for the top-level sitemap index. */
-export function getHostSitemapUrls(baseUrl = getBaseUrl()): string[] {
-  return HOST_SITEMAPS.map((pathname) => new URL(pathname, baseUrl).toString());
-}
-
-type SegmentDisposition = "include" | "omit" | "exclude";
-
-const INTERCEPTING_ROUTE_PREFIXES = ["(.)", "(..)", "(...)", "(..)(..)"] as const;
-
-/** Classify app segments for sitemap generation. */
-function getSegmentDisposition(segment: string): SegmentDisposition {
-  if (segment.startsWith("_") || segment.startsWith("@")) {
-    return "exclude";
-  }
-
-  if (segment.startsWith("[") && segment.endsWith("]")) {
-    return "exclude";
-  }
-
-  if (INTERCEPTING_ROUTE_PREFIXES.some((prefix) => segment.startsWith(prefix))) {
-    return "exclude";
-  }
-
-  if (segment.startsWith("(") && segment.endsWith(")")) {
-    return "omit";
-  }
-
-  return "include";
-}
-
-/** Convert an app directory segment into its public URL segment. */
-function toRouteSegment(segment: string): string | null {
-  if (getSegmentDisposition(segment) !== "include") {
-    return null;
-  }
-
-  return segment;
+export async function getHostSitemapUrls(baseUrl = getBaseUrl()): Promise<string[]> {
+  // A sitemap index may not list another index, so the Data Guide's child
+  // sitemaps go here, read from its own index (see `@/lib/sitemap-dataguide`).
+  const pathnames = [...HOST_SITEMAPS, ...(await getDataguideSitemapPaths())];
+  return pathnames.map((pathname) => new URL(pathname, baseUrl).toString());
 }
 
 /** Assign default sitemap metadata for a public pathname. */
@@ -82,58 +51,6 @@ function getEntryMetadata(pathname: string): Omit<SitemapEntry, "url"> {
     changeFrequency: "weekly",
     priority: 0.8,
   };
-}
-
-type PageRoute = {
-  pathname: string;
-  filePath: string;
-};
-
-/** Recursively collect public page routes from the App Router tree. */
-async function collectPageRoutes(directory: string, segments: string[] = []): Promise<PageRoute[]> {
-  let entries: Dirent<string>[];
-
-  try {
-    entries = await readdir(directory, { encoding: "utf8", withFileTypes: true });
-  } catch (error) {
-    console.error(`Failed to read sitemap routes from ${directory}`, error);
-    return [];
-  }
-
-  const routes = await Promise.all(
-    entries.map(async (entry) => {
-      const entryPath = path.join(directory, entry.name);
-
-      if (entry.isDirectory()) {
-        return collectPageRoutes(entryPath, [...segments, entry.name]);
-      }
-
-      if (!entry.isFile() || entry.name !== "page.tsx") {
-        return [];
-      }
-
-      const routeSegments = segments
-        .map(toRouteSegment)
-        .filter((segment): segment is string => Boolean(segment));
-
-      const hasUnsupportedSegment = segments.some(
-        (segment) => getSegmentDisposition(segment) === "exclude",
-      );
-
-      if (hasUnsupportedSegment) {
-        return [];
-      }
-
-      return [
-        {
-          pathname: routeSegments.length === 0 ? "/" : `/${routeSegments.join("/")}`,
-          filePath: entryPath,
-        },
-      ];
-    }),
-  );
-
-  return routes.flat();
 }
 
 /** Generate sitemap entries for all public pages in the site app. */
@@ -179,8 +96,13 @@ export async function getSiteSitemapEntries(baseUrl = getBaseUrl()): Promise<Sit
 
   const allPathnames = [
     ...new Set([
-      // The paid-campaign landing pages are noindex (see lib/landing-routes.ts).
-      ...pageRoutes.map((route) => route.pathname).filter((pathname) => !isLandingPath(pathname)),
+      // A sitemap lists only pages search engines may index: pages whose
+      // metadata sets `robots: { index: false }` stay out (see
+      // lib/sitemap-routes.ts), and so do the paid-campaign landing pages,
+      // which are noindex through a shared helper (see lib/landing-routes.ts).
+      ...pageRoutes
+        .filter((route) => !route.noindex && !isLandingPath(route.pathname))
+        .map((route) => route.pathname),
       ...changelogPages.map((page) => page.url),
       ...extensions.map((entry) => `/extensions/${entry.slug}`),
       ...templates.map((template) => template.pagePath),

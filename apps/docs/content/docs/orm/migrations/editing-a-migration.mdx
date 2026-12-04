@@ -42,8 +42,8 @@ migrations/app/20260707T1008_add_display_name
 Statements applied
 └─ backfill field "User.displayName" (backfill slots written in migration.ts)
 
-from:       967cb9f63587c1d90f64716780f04eec22b263424e89f07139233fc2c3d710c4
-to:         866ab885a8a4bd8d9f5adc47784c068be7895a7182c55cc29f9f9967d3019484
+from:       9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30
+to:         dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d
 app space:  migrations/app/20260707T1008_add_display_name
 
 → Replace each placeholder(...) call in migrations/app/20260707T1008_add_display_name/migration.ts with your query
@@ -76,10 +76,10 @@ A `dataTransform` is where you say what should happen to the rows already in the
 
 ```ts title="migration.ts (filled in)"
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/866ab885a8a4bd8d9f5adc47784c068be7895a7182c55cc29f9f9967d3019484/contract';
-import endContract from '../../snapshots/866ab885a8a4bd8d9f5adc47784c068be7895a7182c55cc29f9f9967d3019484/contract.json' with { type: 'json' };
-import type { Contract as Start } from '../../snapshots/967cb9f63587c1d90f64716780f04eec22b263424e89f07139233fc2c3d710c4/contract';
-import startContract from '../../snapshots/967cb9f63587c1d90f64716780f04eec22b263424e89f07139233fc2c3d710c4/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract';
+import endContract from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract.json' with { type: 'json' };
+import type { Contract as Start } from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract';
+import startContract from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col } from '@prisma/orm-postgres/migration';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
@@ -189,12 +189,16 @@ model User {
 
 Keep `// use prisma-8` as the first line of the copy. `contract emit` skips any `.prisma` file that does not start with it, and because `intermediate.prisma` is the only file in the intermediate contract, emitting it without that line fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
 
-In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there:
+In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there. List the same [required capabilities](/orm/contract-authoring/capabilities) as your project's config too:
 
 ```ts title="intermediate.config.ts"
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
-export default definePrismaConfig({ orm: ormConfig({ contract: './intermediate.prisma' }) });
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: { path: './intermediate.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] },
+  }),
+});
 ```
 
 Emit the intermediate contract with `--config` pointing at that file. Run this from your project root, because the `--config` path starts there. The `./intermediate.prisma` path inside the config resolves from the directory the config file is in, so it names the copy in the migration directory:
@@ -314,7 +318,7 @@ The update is a MongoDB update document, such as `{ $set: { status: 'active' } }
 
 Not every migration comes from a contract change. When you want a data-only migration, which changes rows and leaves your contract state as it is, or a migration you intend to write entirely by hand, run `npx prisma migration new`. It writes an empty `ops.json`, a `migration.json`, and a `migration.ts` that already has the snapshot imports, the class, and an empty `operations` array. Nothing was planned for you, so there is no `placeholder` import to remove, but you do have to add the two `@prisma/orm-postgres` imports and the line that builds `db` and `contract` from the filled-in `displayName` listing.
 
-`migration new` always ends at the contract state in your `contract.json`, and a data-only migration starts there too, so you pass that state's hash with `--from`. `--from` takes the contract hash in the `to` field of an existing migration's `migration.json`, or any start of that hash that matches only one migration's `to` hash.
+`migration new` always ends at the contract state in your `contract.json`, and a data-only migration starts there too, so you pass that state's hash with `--from`. `--from` takes a contract hash that some migration records, such as the `to` hash in an existing migration's `migration.json`, or a prefix of 6 or more characters that matches one contract. It also takes a ref name or a migration directory name; [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists every form.
 
 To find your current contract's hash, run `npx prisma migration graph` and look for the row labelled `@contract`. It shows the first 7 characters of the hash, and you can pass those 7 characters to `--from`. The [`migration new` reference](/cli/migration-new) lists the rest of the options:
 

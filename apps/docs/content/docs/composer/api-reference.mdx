@@ -1,12 +1,12 @@
 ---
 title: API reference
-description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), and dataContract() in @prisma/composer-prisma-cloud 0.40.0.
+description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), and dataContract() in @prisma/composer-prisma-cloud 0.41.2.
 url: /composer/api-reference
 metaTitle: API reference | Prisma Composer
 metaDescription: Every option of compute(), rawPostgres(), postgres(), and dataContract() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
 ---
 
-These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.40.0 types them. `compute()` and `rawPostgres()` come from the package root, and `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`:
+These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.41.2 types them. `compute()` and `rawPostgres()` come from the package root, and `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`:
 
 ```ts
 import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
@@ -146,7 +146,7 @@ export default appRoot('my-app', ({ provision }) => {
 
 ## `postgres()`
 
-A Prisma Postgres database whose tables a Prisma ORM data contract describes. The data contract is your schema, written in `contract.prisma`, plus the `contract.json` and `contract.d.ts` that `npx prisma contract emit` writes from it; see [The data contract](/orm/contract-authoring/the-data-contract). You write migrations with `npx prisma migration plan`, and Composer applies them to the database under `prisma dev` and on deploy. The [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table) goes through each step.
+A Prisma Postgres database whose tables a Prisma ORM data contract describes. The data contract is your schema, written in `contract.prisma`, plus the `contract.json` and `contract.d.ts` that `npx prisma contract emit` writes from it; see [The data contract](/orm/contract-authoring/the-data-contract). You write migrations with `npx prisma migration plan`, and Composer migrates the database to its `targetRef` under `prisma dev` and on every deploy. The [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table) goes through each step.
 
 ### Declare the database
 
@@ -155,7 +155,7 @@ postgres(opts: {
   name: string;
   contract: PostgresContract;
   config: string;
-  targetRef?: string;
+  targetRef: string | Value<string>;
 }): PostgresResourceNode
 ```
 
@@ -164,9 +164,19 @@ postgres(opts: {
 | `name` | `string` | Yes | The database's name, such as `'database'`. [The root module](/composer/apps-and-modules#the-root-module) lists the naming rules. |
 | `contract` | The value `dataContract()` returns | Yes | The data contract the database follows. Every service that uses the database declares the same value. |
 | `config` | `string` | Yes | The `prisma.config.ts` whose `orm` section names the contract, such as `'./prisma.config.ts'`. [Configuration](/cli/configuration) shows the `orm` section. |
-| `targetRef` | `string` | No | The name of a [ref](/cli/migration-ref), a file in `migrations/app/refs/` that names a contract, to migrate the database to. Leave it out unless you name migration targets with refs. See the note below the table. |
+| `targetRef` | `string`, or a `Value<string>` from `resolve()` | Yes | What every deploy and every `prisma dev` run migrates the database to: the name of a [ref](/cli/migration-ref), a file in `migrations/app/refs/` that names a contract, or `'@contract'`, the contract this commit emits. See the note below the table. |
 
-Without `targetRef`, the database is migrated to the contract in `contract.json`. The one exception is an app that has a `migrations/app/refs/head.json`: then the database is migrated to the contract that file names. The database example has none, so it does not apply there. With `targetRef`, the database is migrated to the contract that `migrations/app/refs/<targetRef>.json` names, under `prisma dev` and on deploy alike. A ref that you name can also declare [policies](/orm/migrations/database-policies), rules that limit how the database may change; `head.json` never holds them. Composer does not support a `targetRef` whose ref declares policies yet: it refuses it with `TARGET_REF_POLICIES_UNSUPPORTED`.
+`Value<string>` is the type [`resolve()`](/composer/service-input#values-that-differ-per-environment) returns, exported from `@prisma/composer`: a string the deploy computes, such as one derived from the environment's name.
+
+Every deploy, and every time `prisma dev` starts or applies a rebuild, runs the equivalent of `prisma db migrate --to <targetRef>` against the database. Nothing else is accepted: `@empty`, `@db`, a contract hash, and a migration directory name are refused: when the node is declared, or, for a value from `resolve()`, when the deploy runs. A deploy to an environment whose ref file does not exist fails with `MIGRATION.UNKNOWN_REF`.
+
+An app that deploys to several environments usually computes the ref from the environment's name, so each environment migrates to its own ref and `prisma dev`, whose environment is `dev`, migrates to the contract you emit:
+
+```ts
+targetRef: resolve([environment.name], ([name]) => (name === 'dev' ? '@contract' : name)),
+```
+
+A Module that provisions its own database uses `'@contract'`, because its migrations ship inside its package and the app cannot commit refs for it. A ref can also declare [policies](/orm/migrations/database-policies), rules that limit how the database may change. When they differ from the database's, the deploy fails with `MIGRATION.POLICY_MISMATCH`; see [When a deploy refuses a ref's policies](/composer/deploying#when-a-deploy-refuses-a-refs-policies).
 
 Returns the database, which the root module or a Module provisions with `provision()`.
 
@@ -196,14 +206,19 @@ postgres(contract: PostgresContract): DependencyEnd<PostgresBinding>
 The root module declares the database and wires it into the service from the [`compute()` example](#example):
 
 ```ts title="module.ts"
-import { appRoot } from '@prisma/composer';
+import { appRoot, resolve } from '@prisma/composer';
 import { postgres } from '@prisma/composer-prisma-cloud/orm';
 import { quotesData } from './src/data.ts';
 import quotesService from './src/service.ts';
 
-export default appRoot('quotes-app', ({ provision }) => {
+export default appRoot('quotes-app', ({ environment, provision }) => {
   const db = provision(
-    postgres({ name: 'database', contract: quotesData, config: './prisma.config.ts' }),
+    postgres({
+      name: 'database',
+      contract: quotesData,
+      config: './prisma.config.ts',
+      targetRef: resolve([environment.name], ([name]) => (name === 'dev' ? '@contract' : name)),
+    }),
   );
   provision(quotesService, { deps: { db } });
 });

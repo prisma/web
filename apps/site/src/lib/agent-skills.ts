@@ -55,8 +55,14 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
     description: "List available automated backups for a Prisma Postgres database.",
   },
   {
+    name: "get_prisma_postgres_pitr_window",
+    description:
+      "Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. It needs the Pro, Business or Enterprise plan.",
+  },
+  {
     name: "create_prisma_postgres_recovery",
-    description: "Restore a Prisma Postgres database to a new database with the given backup id.",
+    description:
+      "Restore a Prisma Postgres database into a new database, from a backup id or, with `targetTime`, as it was at a point in time.",
   },
   {
     name: "introspect_database_schema",

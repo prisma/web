@@ -299,8 +299,8 @@ export const comparisonSections: Array<{
   {
     title: "Managed Connection Pool",
     rows: [
-      ["Connection limit (direct)", "10", "10", "50", "100"],
-      ["Connection limit (pooled)", "10", "100", "500", "1000"],
+      ["Direct connections (per database)", "45", "45", "245", "495"],
+      ["Pooled connections (per database)", "500", "1,000", "5,000", "10,000"],
       ["Connection idle timeout", "60 minutes", "60 minutes", "60 minutes", "60 minutes"],
       ["Pool mode", "transaction", "transaction", "transaction", "transaction"],
       ["Operation response size", "unlimited", "unlimited", "unlimited", "unlimited"],
@@ -358,7 +358,7 @@ export const faqs: Array<{ question: string; answer: string }> = [
   {
     question: "What is an operation?",
     answer:
-      '<p>Each action you perform, whether it’s a create, read, update, or delete query against your Prisma Postgres database counts as a single operation. Even if Prisma issues multiple database queries behind the scenes to fulfill your request, it’s still billed as one operation.</p><p>By treating simple lookups and complex queries the same, you can directly correlate your database usage and costs with your product usage and user behavior. There’s no need to track write-heavy workloads or worry about bandwidth per operation: each of them is counted and billed the same, making your usage and budgeting simple and straightforward. You can learn more about <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="https://www.prisma.io/blog/operations-based-billing#what-is-an-operation">our operations-based pricing model</a> in our blog post.</p>',
+      '<p>An operation is one SQL statement sent to your Prisma Postgres database, whether it’s a create, read, update, or delete, from any client and over pooled or direct connections. <code>BEGIN</code>, <code>COMMIT</code>, <code>ROLLBACK</code> and failed statements count too, so a transaction with three inserts is five operations. One ORM query can send several statements, and each one is billed as its own operation.</p><p>By treating simple lookups and complex queries the same, you can directly correlate your database usage and costs with your product usage and user behavior. There’s no need to track write-heavy workloads or worry about bandwidth per operation: each of them is counted and billed the same, making your usage and budgeting simple and straightforward. You can learn more about <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="https://www.prisma.io/blog/operations-based-billing#what-is-an-operation">our operations-based pricing model</a> in our blog post.</p>',
   },
   {
     question: "How many operations do I need for my project?",
@@ -388,7 +388,7 @@ export const faqs: Array<{ question: string; answer: string }> = [
   {
     question: "How is Prisma’s pricing different to others?",
     answer:
-      '<p>Prisma’s pricing is designed to provide maximum flexibility to developers, while aiming to be as intuitive as possible.</p><p>We charge primarily by <em>operation</em>, which is counted each time you invoke the Prisma ORM client to create, read, update or delete a record. Additionally we also charge for <em>storage</em>. All with a very generous free threshold each month.</p><p>We don’t charge by data transfer (bandwidth) or by compute/memory hours, simply because we felt that these metrics are more difficult to grasp as a developer.</p><p>We created a pricing model to more closely match how you use your database as a developer, not how the infrastructure works. You can learn more about our <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="https://www.prisma.io/blog/operations-based-billing#a-simpler-approach-to-database-pricing">approach to an operations-based database pricing model in this blog post</a>.</p>',
+      '<p>Prisma’s pricing is designed to provide maximum flexibility to developers, while aiming to be as intuitive as possible.</p><p>We charge primarily by <em>operation</em>, which is counted for each SQL statement your app sends to the database, including transaction statements such as <code>BEGIN</code> and <code>COMMIT</code>, whether it reads or writes data. Additionally we also charge for <em>storage</em>. All with a very generous free threshold each month.</p><p>We don’t charge by data transfer (bandwidth) or by compute/memory hours, simply because we felt that these metrics are more difficult to grasp as a developer.</p><p>We created a pricing model to more closely match how you use your database as a developer, not how the infrastructure works. You can learn more about our <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="https://www.prisma.io/blog/operations-based-billing#a-simpler-approach-to-database-pricing">approach to an operations-based database pricing model in this blog post</a>.</p>',
   },
   {
     question: "How can I compare Prisma pricing to other providers?",

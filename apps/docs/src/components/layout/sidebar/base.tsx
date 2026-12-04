@@ -230,7 +230,7 @@ export function SidebarViewport({ className, ...props }: ScrollAreaProps) {
       {...props}
     >
       <ScrollViewport
-        className="p-4 overscroll-contain"
+        className="px-3 py-4 overscroll-contain"
         style={
           {
             maskImage:

@@ -12,11 +12,11 @@ Once you have planned migrations with `npx prisma migration plan`, `npx prisma d
 npx prisma db migrate
 ```
 
-Prisma ORM decides what to run by comparing two records: the contract you want, and the contract state the database has. Each version of your contract, the `contract.prisma` file, is a **contract state**, and the database itself stores a [**marker**](/orm/migrations/the-migration-graph#terms-used-on-this-page), which is the record of which contract state that database matches. So when you run `db migrate`, it reads the marker to find the contract state the database already matches, and then runs the migrations from that state to the contract you last emitted with [`npx prisma contract emit`](/cli/contract-emit).
+Prisma ORM decides what to run by comparing two records: the contract you want, and the contract state the database has. Each version of your contract, the `contract.prisma` file, is a **contract state**, and the database itself stores a [**contract signature**](/orm/migrations/the-migration-graph#terms-used-on-this-page), which is the record of which contract state that database matches. So when you run `db migrate`, it reads the contract signature to find the contract state the database already matches, and then runs the migrations from that state to the contract you last emitted with [`npx prisma contract emit`](/cli/contract-emit).
 
 `migration status`, `migration log`, and the `db` commands connect to a database using `db.connection` in `prisma.config.ts`, as [The data contract](/orm/contract-authoring/the-data-contract) shows. When you want to work against a different database, production rather than your own machine for example, pass `--db` with that database's connection string, as in `--db "$PRODUCTION_DATABASE_URL"`.
 
-When a run succeeds, it shows you what it did: each migration's operations, and then the marker it wrote:
+When a run succeeds, it shows you what it did: each migration's operations, and then the contract signature it wrote, on the `signed with contract` line:
 
 ```text
 ✔ Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)
@@ -25,7 +25,7 @@ App space
 ├─ Add column "displayName" to "user"
 ├─ Data transform: backfill-user-displayName
 ├─ Set NOT NULL on "user"."displayName"
-└─ marker 866ab885a8a4bd8d9f5adc47784c068be7895a7182c55cc29f9f9967d3019484
+└─ signed with contract dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d
 ```
 
 Each `├─` line under `App space` is an operation, one step of an app migration. A data transform changes existing rows, here filling in `displayName`, and you write its queries in `migration.ts`, as [Editing a migration](/orm/migrations/editing-a-migration) shows. When a migration has a [destructive](/orm/migrations/how-migrations-work#every-operation-checks-itself) operation, one that can lose data, such as dropping a column or changing its type, the output marks that line with `⚠` and ends with `⚠ This migration contains destructive operations that may cause data loss.` This run has none: setting `NOT NULL` loses no data. `db migrate` applies destructive operations without stopping to ask you, so the time to catch one is while you are reviewing the migration: run `npx prisma migration show <dir>` with the migration's directory name in `migrations/app/`.
@@ -50,17 +50,17 @@ The examples in the rest of this section use a project with two migrations, `ini
 `npx prisma migration status --db "$PRODUCTION_DATABASE_URL"` never changes the database, so you can run it against production whenever you want to know which contract state that database matches. It draws your migration history, marks each migration as applied or pending, and shows which contract state the database matches:
 
 ```text
-○   967cb9f  @contract
-│↑  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  1 ops  ⧗ pending
-○   2d2cec8  @db (db)
-│↑  20260707T1005_init                  ∅ → 2d2cec8  2 ops  ✓ applied
+○   9e8b4fc  @contract
+│↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops  ⧗ pending
+○   a79ba15  @db (db)
+│↑  20260707T1005_init                  ∅ → a79ba15  2 ops  ✓ applied
 ○   ∅
 ```
 
 Read the diagram from the bottom up, because it starts with an empty database and ends with the contract you last emitted: `∅` is an empty database, each `○` line is a contract state shown by the first 7 characters of its hash, and each `│↑` line is a migration from the state below it to the one above. You never have to type a whole hash when you name one of these states, because commands accept any prefix of 6 or more characters that matches one hash. The labels on the right say what points at each state:
 
 - `@contract` is the contract you last emitted.
-- `@db` is the contract state the database's marker records.
+- `@db` is the contract state the database's contract signature records.
 - `(db)` is the `db` [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs), a file in `migrations/app/refs/` that names the contract state you last applied in development.
 
 When migrations are pending, `migration status` also prints a `db migrate --to <hash>` command that you can copy, and if that hash is your `@contract` state you can leave `--to` off, because that is the state `db migrate` runs to anyway.
@@ -68,15 +68,15 @@ When migrations are pending, `migration status` also prints a `db migrate --to <
 `db migrate --show` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
 
 ```text
-○   967cb9f  @contract
-│↑  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  ↑ will run
-○   2d2cec8  @db (db)
-│↑  20260707T1005_init                  ∅ → 2d2cec8
+○   9e8b4fc  @contract
+│↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  ↑ will run
+○   a79ba15  @db (db)
+│↑  20260707T1005_init                  ∅ → a79ba15
 ○   ∅
 
 ℹ The following 1 migration will run:
 
-  20260707T1006_add_user_phone  2d2cec8 → 967cb9f
+  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc
 ```
 
 `--show` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
@@ -85,11 +85,11 @@ After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows
 
 ```text
 Applied at                  Migration                     Change             Ops
-2026-07-07 10:05:32 +00:00  20260707T1005_init            ∅ → 2d2cec8        2 ops
-2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  2d2cec8 → 967cb9f  1 ops
+2026-07-07 10:05:32 +00:00  20260707T1005_init            ∅ → a79ba15        2 ops
+2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops
 ```
 
-In a pipeline, nobody reads the preview, so the job is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the marker before it runs anything and fails with `MIGRATION.MARKER_MISMATCH` when the marker names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+In a pipeline, nobody reads the preview, so the job is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
 
 ### Rehearse on an empty database
 
@@ -101,7 +101,7 @@ npx prisma db migrate --show --db "<connection string printed by create-db>"
 npx prisma db migrate --db "<connection string printed by create-db>"
 ```
 
-The run starts from the first migration, because a new database has no marker. Once your history has branches, that path can differ from the one your production database takes, so compare the `--show` preview, which the block runs before it applies anything, with `npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
+The run starts from the first migration, because a new database has no contract signature. Once your history has branches, that path can differ from the one your production database takes, so compare the `--show` preview, which the block runs before it applies anything, with `npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
 
 ## Choosing a target
 
@@ -130,7 +130,7 @@ On PostgreSQL you can do that without any tidying up first, because a failed run
 
 MongoDB does not give you that clean slate, because a run there is not one transaction. Operations that finished before the failure stay in the database. To recover, fix the cause of the failure and run `npx prisma db migrate` again: as on PostgreSQL, it skips each operation whose change is already in the database and runs the rest. The error says whether the failed run changed anything: its `why` ends with "The failed apply changed nothing." or "The operations that ran before the failure stay applied.", and with `--json` its `meta.databaseUnchanged` is `true` or `false`. See [When an apply fails](/cli/db-migrate#when-an-apply-fails).
 
-`db migrate` also refuses to start when the marker records a contract state that none of your migrations starts or ends at, because it cannot then work out which migrations to run. It fails with an error whose `code` is `MIGRATION.MARKER_MISMATCH`, and no operation runs. You see this when the database's contract state was set by something other than the migrations you have on disk, which happens in the following situations:
+`db migrate` also refuses to start when the contract signature records a contract state that none of your migrations starts or ends at, because it cannot then work out which migrations to run. It fails with an error whose `code` is `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, and no operation runs. You see this when the database's contract state was set by something other than the migrations you have on disk, which happens in the following situations:
 
 - **`npx prisma db update`**, which replaces `prisma db push` and moves a database without a migration.
 - **A migration that was deleted or planned again after the database applied it**, for example a branch deployed to staging and then rebased.
@@ -138,7 +138,7 @@ MongoDB does not give you that clean slate, because a run there is not one trans
 
 The error's `why` says which of these happened, and its next actions give two ways back that do not reset the database: `db update` for a database whose migration history does not need to be kept, and new migrations for a database that changes only through migrations, such as production. Never reset the database. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) walks through both.
 
-A database that already had tables gets its marker from `npx prisma db sign`, so `db migrate` refuses to run against it until a migration in your history ends at the signed state, as [The automatic baseline](/orm/migrations/generating-a-migration#the-automatic-baseline) shows. For a database Prisma ORM 7 migrated, follow [Transfer migration ownership](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) in the upgrade guide.
+A database that already had tables gets its contract signature from `npx prisma db sign`, so `db migrate` refuses to run against it until a migration in your history ends at the signed state, as [The automatic baseline](/orm/migrations/generating-a-migration#the-automatic-baseline) shows. For a database Prisma ORM 7 migrated, follow [Transfer migration ownership](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) in the upgrade guide.
 
 ## Development vs. production
 
@@ -171,7 +171,7 @@ One case needs a different fix. If the error comes back right after you recompil
 
 When a contract snapshot under `migrations/snapshots/` no longer matches the hash in its directory name, `migration check` fails with an error whose `code` is `MIGRATION.CHECK_SNAPSHOT_CONTENT_MISMATCH`. Other commands that read that snapshot, such as `migration plan --from <that state>` or `migration ref set prod <that state>`, fail with a different code, `MIGRATION.CONTRACT_SNAPSHOT_CONTENT_MISMATCH`. Recompiling `migration.ts` fixes neither error, so restore the edited snapshot from Git. MongoDB snapshots are not checked yet.
 
-If two deployments can run at once, what happens next depends on your database. On PostgreSQL, when two `db migrate` runs start against the same database, one of them waits for the other. On MongoDB, if another run updates the marker while yours is running, yours fails with `Marker was modified by another process during migration execution.` When that happens, run `npx prisma migration status` to see which contract state the database matches, and then run `db migrate` again.
+If two deployments can run at once, what happens next depends on your database. On PostgreSQL, when two `db migrate` runs start against the same database, one of them waits for the other. On MongoDB, if another run updates the contract signature while yours is running, yours fails with `MIGRATION.CONCURRENT_CHANGE` and the message `The contract signature was modified by another process during migration execution.` When that happens, run `npx prisma migration status` to see which contract state the database matches, and then run `db migrate` again.
 
 ## Extension spaces
 
@@ -183,11 +183,11 @@ If your project uses a [Prisma ORM extension package](/orm/extensions/using-exte
 Extension space: pgvector
 ├─ Create schema "public"
 ├─ Create extension "vector"
-└─ marker e4ab7d4329212a72d8e440fd7bf95a03e5c861e1d304dce1025b0fcaa1910d15
+└─ signed with contract ef0dfdfe01e7b138787218693f30ecd01f3152890ea31a60c5b2d92b7b3f48dd
 App space
 ├─ Create schema "public"
 ├─ Create table "user"
-└─ marker 11fd955c70ae8085d00c6da43f03db7487ecb1c67b16024d2bde29e788b12167
+└─ signed with contract 11fd955c70ae8085d00c6da43f03db7487ecb1c67b16024d2bde29e788b12167
 ```
 
 :::note[What's early]
@@ -207,6 +207,6 @@ Projects created with `npm create prisma@latest` include the [Prisma ORM skills]
 ## See also
 
 - [Rollbacks and recovery](/orm/migrations/rollbacks-and-recovery): when the database needs an earlier contract state
-- [The migration graph](/orm/migrations/the-migration-graph): markers, refs, and how migrations connect
+- [The migration graph](/orm/migrations/the-migration-graph): contract signatures, refs, and how migrations connect
 - [Generating a migration](/orm/migrations/generating-a-migration): producing what `db migrate` runs
 - [Studio with Prisma ORM](/studio/prisma-next): read the ledger as a visual timeline, with the executed SQL and a schema diff per migration

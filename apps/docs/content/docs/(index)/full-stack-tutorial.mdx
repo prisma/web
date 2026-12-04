@@ -28,23 +28,23 @@ Keep your code and add a small Prisma Composer declaration next to it: a `servic
 
 ## What the Free plan includes
 
-Everything in this tutorial runs on the Free plan: $0 a month, no credit card, no time limit, and no usage billing. The limits below are the ones on the [pricing page](https://www.prisma.io/pricing), which also lists the paid plans. They apply to your whole [workspace](/console/concepts#workspace), the billing unit of your Prisma account that holds all of your projects and databases, so each number is shared across everything in the workspace, not granted to each database.
+Everything in this tutorial runs on the Free plan: $0 a month, no credit card, no time limit, and no usage billing. The limits below are the ones on the [pricing page](https://www.prisma.io/pricing), which also lists the paid plans. Operations, storage, and the database count apply to your whole [workspace](/console/concepts#workspace), the billing unit of your Prisma account that holds all of your projects and databases, so each of those numbers is shared across everything in the workspace, not granted to each database. Connection limits are the exception: they apply per database, so every database gets them in full.
 
 Prisma ORM is optional on both products: Prisma Postgres works with any PostgreSQL client, and Compute runs apps that do not use Prisma ORM. See [Do I need Prisma ORM to use Compute?](/compute/faq#do-i-need-prisma-orm-to-use-compute). The scaffold in this tutorial uses Prisma ORM 8.
 
 ### Prisma Postgres
 
-| Limit              | Free plan       |
-| ------------------ | --------------- |
-| Operations         | 200,000 a month |
-| Storage            | 2 GB         |
-| Databases          | 50              |
-| Data transfer      | Unlimited       |
-| Pooled connections | 10              |
-| Direct connections | 10              |
-| Automated backups  | None            |
+| Limit                            | Free plan                   |
+| -------------------------------- | --------------------------- |
+| Operations                       | 200,000 a month (workspace) |
+| Storage                          | 2 GB (workspace)            |
+| Databases                        | 50                          |
+| Data transfer                    | Unlimited                   |
+| Pooled connections, per database | 500                         |
+| Direct connections, per database | 45                          |
+| Automated backups                | None                        |
 
-Each query is one operation, whether it reads or writes. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open, and 5 of the 10 are reserved for platform operations; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and Prisma Postgres cannot yet restore a database to an earlier point in time, so keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
+Each SQL statement your app sends is one operation, whether it reads or writes, and `BEGIN` and `COMMIT` count too. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open. On Free, each database allows up to 45 of them, plus 500 pooled connections: each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections to Postgres (up to 25) count against the 45, so a busy pooler leaves 20 for direct connections. Connection limits are per database, not shared across the workspace; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and [point-in-time recovery](/postgres/database/point-in-time-recovery) is on the Pro, Business and Enterprise plans only, so on Free keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
 
 ### Prisma Compute
 

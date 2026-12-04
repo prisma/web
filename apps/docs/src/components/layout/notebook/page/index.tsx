@@ -157,7 +157,8 @@ export function DocsPage({
         tabIndex={-1}
         data-full={full}
         className={cn(
-          "flex flex-col [grid-area:main] px-4 py-6 gap-4 outline-none md:px-6 md:pt-8 xl:px-8 xl:pt-14 *:max-w-225",
+          // Every child is centred in the page column at the reading width.
+          "flex flex-col [grid-area:main] px-4 py-6 gap-4 outline-none md:px-6 md:pt-8 xl:px-8 xl:pt-14 *:mx-auto *:w-full *:max-w-225",
           full && "*:max-w-321.25",
           className,
         )}
@@ -243,7 +244,7 @@ export function DocsDescription({ children, className, ...props }: ComponentProp
     <p
       {...props}
       className={cn(
-        "mb-2 text-pretty text-[1.1875rem] leading-[1.55] text-fd-foreground/72",
+        "mb-2 max-w-[42.5em] text-pretty text-[1.1875rem] leading-[1.55] text-fd-foreground/72",
         className,
       )}
     >

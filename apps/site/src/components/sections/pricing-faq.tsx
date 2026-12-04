@@ -22,7 +22,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "What counts as an operation?",
     answer:
-      "An operation is a single action against your Prisma Postgres database: a create, read, update, or delete. A simple write and a complex query with multiple joins each count as one operation.",
+      "An operation is one SQL statement sent to your Prisma Postgres database: a create, read, update, or delete. A simple write and a complex query with multiple joins each count as one operation. BEGIN, COMMIT and ROLLBACK count too, so a transaction with three inserts is five operations.",
   },
   {
     question: "How does Prisma pricing compare with Netlify, Supabase and Railway?",
@@ -33,6 +33,14 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     question: "Is usage-based pricing cheaper than a fixed plan for a small app?",
     answer:
       "It depends on how busy your app is, but you never pay for idle time: an app that isn't serving traffic scales to zero and costs nothing. A typical web app with about 570,000 requests a month comes to about $11.25 on Starter, the $10 plan plus about $1.25 of Compute usage. [Estimate your own app](/pricing/calculator).",
+  },
+  {
+    // Added 2026-12-01: the Free plan runs production apps within its limits.
+    // Limits and backups from the plans and spec tables on this page; what
+    // happens at the operations limit from docs postgres/faq.
+    question: "Can I run a production app on the Free plan?",
+    answer:
+      "Yes. The Free plan runs production apps within its limits, with no credit card: 200,000 database operations a month and 2 GB of storage per workspace, shared by up to 50 databases, and for an app on Prisma Compute, 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month. It has no backups; daily backups start on Starter, kept 7 days on Starter and Pro and 30 on Business. When a workspace uses all 200,000 operations, its databases stop accepting queries until the next calendar month or an upgrade, with a one-time 24-hour grace period, and no data is deleted. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
   },
   {
     // Moved here from the Free plan card (client, 2026-11-22), where "Or skip
@@ -54,6 +62,24 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     question: "What happens if I exceed my plan's operations?",
     answer:
       "Overage rates kick in automatically at the per-million rate shown on your plan. You can set a spend limit on any paid plan: it counts usage charges in a billing cycle, and queries to your workspace's databases stop when it is reached.",
+  },
+  {
+    // Added 2026-12-01 from the Metal team's confirmed limits (2026-11-25):
+    // every database is its own Postgres instance with its own pooler.
+    // Figures match the "Managed connection pool" rows in pricing-spec-table.
+    question: "Are connection limits per database or per workspace?",
+    answer:
+      "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 500 pooled connections on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business, plus up to 45, 45, 245 and 495 direct connections, which the pooler's own connections to Postgres count against. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
+  },
+  {
+    // Added 2026-12-03 for the point-in-time recovery launch. Facts from docs
+    // postgres/database/point-in-time-recovery: Pro 7 days, Business and
+    // Enterprise 30 days, from the earliest retained backup up to 10 minutes
+    // ago, always into a new database in the same project and region.
+    // Absolute docs URL: /docs is another zone.
+    question: "Which plans include point-in-time recovery?",
+    answer:
+      "Pro (7-day window), Business and Enterprise (30-day window). Restore to any point from your earliest retained backup up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Free has no backups, and Starter keeps daily backups for 7 days. See [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) in the docs.",
   },
   {
     question: "Are there egress fees?",

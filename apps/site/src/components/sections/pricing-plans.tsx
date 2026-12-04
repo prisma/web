@@ -36,7 +36,8 @@ const NO_USAGE_BILLING = "No usage billing";
 // `note` is one line under every plan's price, so the four headers have the
 // same rhythm (client, 2026-11-24: with a line under Free only, the header
 // "looks very unbalanced"). The paid lines are cut down from the approved V2
-// plan blurbs.
+// plan blurbs. Free runs production apps within its limits and Starter's step
+// up is backups (2026-12-01), so no line says production starts on a paid plan.
 type Plan = {
   name: string;
   price: string;
@@ -51,6 +52,9 @@ type Plan = {
   databases: string;
   /** null: Free has no backups (spec table: "Not available"). */
   backups: string | null;
+  /** Point-in-time recovery window; null on Free and Starter, which have
+   *  none (Starter's daily backups are snapshots). Live since 2026-12-02. */
+  pitr: string | null;
   spendLimit: string;
   /** Markdown-style links allowed: rendered through renderFaqAnswer. */
   compliance: string;
@@ -60,7 +64,7 @@ export const PLANS: Plan[] = [
   {
     name: "Free",
     price: "$0",
-    note: "Free forever. No credit card required.",
+    note: "Free forever for production apps within its limits. No credit card.",
     cta: "Start for free",
     popular: false,
     requests: "1M",
@@ -70,13 +74,14 @@ export const PLANS: Plan[] = [
     storageRate: null,
     databases: "50",
     backups: null,
+    pitr: null,
     spendLimit: "Fixed at $0",
     compliance: "GDPR",
   },
   {
     name: "Starter",
     price: "$10",
-    note: "For your first production app.",
+    note: "For apps that need backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
     requests: "5M",
@@ -86,6 +91,7 @@ export const PLANS: Plan[] = [
     storageRate: "$2.00 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
+    pitr: null,
     spendLimit: "Included",
     compliance: "GDPR",
   },
@@ -102,6 +108,7 @@ export const PLANS: Plan[] = [
     storageRate: "$1.50 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
+    pitr: "7 days",
     spendLimit: "Included",
     compliance: "GDPR",
   },
@@ -118,6 +125,7 @@ export const PLANS: Plan[] = [
     storageRate: "$1.00 per GB",
     databases: "1,000",
     backups: "Daily, 30-day retention",
+    pitr: "30 days",
     spendLimit: "Included",
     compliance: "GDPR, [HIPAA with a BAA](/postgres/hipaa), SOC 2, ISO 27001",
   },
@@ -135,7 +143,7 @@ export const COMPUTE_USAGE_RATES = [
 export const FREE_COMPUTE_NOTE = "360 GB-hours, 4 vCPU-hours and 10 GB included. No usage billing.";
 /** The same note as the desktop table sets it: allowances, then the rule. */
 /** Free's Compute allowances, as the desktop table sets them. */
-const FREE_COMPUTE_ALLOWANCES = ["360 GB-hours", "4 vCPU-hours", "10 GB"];
+export const FREE_COMPUTE_ALLOWANCES = ["360 GB-hours", "4 vCPU-hours", "10 GB"];
 
 export const PLAN_SECTIONS = {
   compute: {
@@ -462,6 +470,10 @@ function PlansTable() {
               plan.backups ?? <span className="text-muted-foreground">{NOT_AVAILABLE}</span>
             }
           />
+          <PlanRow
+            label="Point-in-time recovery"
+            cell={(plan) => plan.pitr ?? <span className="text-muted-foreground">—</span>}
+          />
         </TableSection>
 
         {/* Databases, backups, spend limits and compliance were on the cards
@@ -525,16 +537,17 @@ function MiniTable({
   cells,
 }: {
   caption: string;
-  columns: [string, string];
-  cells: (plan: Plan) => [React.ReactNode, React.ReactNode];
+  columns: readonly string[];
+  cells: (plan: Plan) => React.ReactNode[];
 }) {
   return (
     <table className="mt-5 w-full table-fixed">
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         <col className="w-[30%]" />
-        <col />
-        <col />
+        {columns.map((c) => (
+          <col key={c} />
+        ))}
       </colgroup>
       <thead>
         <tr>
@@ -703,6 +716,11 @@ function PlansStacked() {
           caption="Prisma Postgres databases and backups per plan"
           columns={["Databases", "Backups"]}
           cells={(plan) => [plan.databases, plan.backups ?? NOT_AVAILABLE]}
+        />
+        <MiniTable
+          caption="Prisma Postgres point-in-time recovery per plan"
+          columns={["Point-in-time recovery"]}
+          cells={(plan) => [plan.pitr ?? "—"]}
         />
       </Panel>
 
