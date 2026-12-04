@@ -25,16 +25,24 @@
   /* Paper, easing into the white of the sections below. */
   background: linear-gradient(to bottom, #f9faf5 0%, #f9faf5 78%, #ffffff 100%);
   color: #151515;
-  /* One screen tall, content centred in it, like a full-screen frame. The top
-     padding clears the site header, which overlays the page. Capped on very
-     tall screens, where a full-height frame would leave a void; content that
-     needs more room than one screen simply makes it taller. */
+  /* One screen tall, like a full-screen frame. Capped on very tall screens,
+     where a full-height frame would leave a void; content that needs more room
+     than one screen simply makes it taller. */
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: min(100vh, 1120px);
   min-height: min(100svh, 1120px);
-  padding-top: clamp(112px, 14vh, 140px);
+  /* The headline's size, shared with the gap above it. The smaller of the
+     window's width and height decides, so the hero fills the first screen on
+     any display without pushing the CTAs or proof below it. */
+  --headline-size: clamp(38px, min(5.47vw, 8.93vh), 100px);
+  /* The site header overlays the page, its bar ending 100px from the top
+     (84px on phones, below). The headline is pinned under it at 1.2x its own
+     size, so it starts at the same distance from the navbar on every screen
+     in proportion to itself; the frame's spare height goes below the card. */
+  --nav-bottom: 100px;
+  padding-top: calc(var(--nav-bottom) + 1.2 * var(--headline-size));
   padding-bottom: clamp(20px, 3.6vh, 36px);
   box-sizing: border-box;
 }
@@ -324,11 +332,9 @@
 /* Sizes and gaps follow the window's height, so on a laptop the headline,
    both CTAs and the proof line all fit in the frame; taller screens get the
    full sizes. */
-/* The gap between the copy and the card. The frame's spare height is shared
-   above the headline and above the logos, so widening this moves the headline
-   up and the card down by half as much each. */
+/* The gap between the copy and the card. The headline is pinned under the
+   navbar (see .root), so the frame's spare height all goes above the logos. */
 .heroSection {
-  margin-top: auto;
   padding-bottom: clamp(36px, 7vh, 78px);
 }
 
@@ -343,11 +349,12 @@
   margin: 0;
   font-family: var(--font-sora), Inter, sans-serif;
   font-weight: 685;
-  /* The smaller of the window's width and height decides, so the hero fills the
-     first screen on any display without pushing the CTAs or proof below it.
-     About 80% of the old one-word headline, so "Infra for humans" fits beside
-     the copy on two lines. */
-  font-size: clamp(38px, min(5.47vw, 8.93vh), 100px);
+  /* Set on .root (--headline-size). About 80% of the old one-word headline,
+     so "Infra for humans" fits beside the copy on two lines. */
+  font-size: var(--headline-size);
+  /* Pinned to the top of the row, so the copy beside it can be the taller of
+     the two (on small laptops) without pushing the headline down. */
+  align-self: start;
   line-height: 0.98;
   letter-spacing: -0.045em;
   color: #151515;
@@ -690,10 +697,6 @@ a:hover .arrow {
 }
 
 @media (max-width: 960px) {
-  .root {
-    padding-top: 128px;
-  }
-
   .heroSection {
     padding-bottom: 43px;
   }
@@ -722,10 +725,11 @@ a:hover .arrow {
     padding-left: 16px;
   }
 
-  /* Phones scroll the hero; no full-screen frame. */
+  /* Phones scroll the hero; no full-screen frame. The header bar is shorter
+     here, so the pinned gap starts higher. */
   .root {
+    --nav-bottom: 84px;
     min-height: 0;
-    padding-top: 112px;
     padding-bottom: 40px;
   }
 
