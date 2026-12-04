@@ -22,8 +22,6 @@ type Product = {
   ctaLocation: string;
   /** The "or run" command beside the CTA, when there is one. */
   command?: string;
-  /** A plain grey arrow instead of the dark circle: the second, quieter CTA. */
-  secondary?: boolean;
 };
 
 const PRODUCTS: Product[] = [
@@ -48,7 +46,6 @@ const PRODUCTS: Product[] = [
     // The project starter for now: `npx prisma deploy` stays off the hero
     // until deploying without a region works without a prompt.
     command: "npm create prisma",
-    secondary: true,
   },
 ];
 
@@ -158,13 +155,7 @@ export async function HeroHomeB() {
                     ariaLabel={product.ctaAriaLabel}
                   >
                     <span className={styles.ctaTitle}>{product.cta}</span>
-                    <span
-                      className={
-                        product.secondary
-                          ? `${styles.ctaCircle} ${styles.ctaPlain}`
-                          : styles.ctaCircle
-                      }
-                    >
+                    <span className={styles.ctaCircle}>
                       <ArrowRight size={18} />
                     </span>
                   </HeroCta>

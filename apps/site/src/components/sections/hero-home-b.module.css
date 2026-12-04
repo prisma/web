@@ -550,7 +550,11 @@ a:hover .arrow {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* The whole tile is the CTA's click target: the link's ::after stretches over
+   it (below), so a click anywhere goes through the one link and its tracking.
+   The "or run" pill sits above that layer, so copying still works. */
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 29px;
@@ -633,27 +637,20 @@ a:hover .arrow {
   transition: background 0.2s ease;
 }
 
-.cta:hover .ctaCircle {
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cta:hover .ctaCircle,
+.tile:hover .ctaCircle {
   background: #3a3b3c;
 }
 
-/* The second CTA's arrow: no circle, in the secondary grey, ink on hover. */
-.ctaPlain,
-.cta:hover .ctaPlain {
-  width: auto;
-  background: none;
-}
-
-.ctaPlain {
-  color: #55565a;
-  transition: color 0.2s ease;
-}
-
-.cta:hover .ctaPlain {
-  color: #151515;
-}
-
 .alt {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 11px;
