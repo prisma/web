@@ -307,8 +307,8 @@ function buildMongoosePage(minutes: number) {
           Which databases do Prisma ORM and Mongoose support?
         </AnchorHeading>
         <p>
-          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 7 is the
-          generally available release. No means no support. The{" "}
+          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 8 is the
+          current version, and Prisma ORM 7 is still supported. No means no support. The{" "}
           <Link href={PRISMA_MONGODB_PAGE} className={INLINE}>
             MongoDB product page
           </Link>{" "}

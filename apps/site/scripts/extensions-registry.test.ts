@@ -14,6 +14,7 @@ import {
   communityExtensions,
   extensions,
   getExtensionBySlug,
+  getMaturityBadge,
   hiddenExtensions,
   officialExtensions,
   validateExtensionEntry,
@@ -42,6 +43,7 @@ const validInput = {
   databases: ["postgresql"],
   authorName: "Someone",
   website: "",
+  level: "early-access",
 };
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
@@ -92,6 +94,42 @@ test("validateExtensionEntry rejects malformed entries", () => {
   assert.deepEqual(validateExtensionEntry(null), ["entry must be an object"]);
 });
 
+test("every entry carries a maturity level or null, and no status", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  const problem = (base: object, patch: Record<string, unknown>) =>
+    validateExtensionEntry({ ...base, ...patch }).join("; ");
+  assert.deepEqual(validateExtensionEntry({ ...official, level: null }), []);
+  assert.match(problem(official, { level: "experimental" }), /^level/);
+  assert.match(problem(official, { level: undefined }), /^level/);
+  assert.deepEqual(validateExtensionEntry(community), []);
+  assert.match(problem(official, { status: "stable" }), /^status is no longer used/);
+  assert.match(problem(community, { status: "experimental" }), /^status is no longer used/);
+  assert.deepEqual(validateExtensionEntry({ ...community, level: "preview" }), []);
+  assert.deepEqual(validateExtensionEntry({ ...community, level: null }), []);
+  assert.match(problem(community, { level: "experimental" }), /^level/);
+  assert.match(problem(community, { level: undefined }), /^level/);
+});
+
+test("badges show a level below GA, for official and community entries alike", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  assert.equal(getMaturityBadge({ ...official, source: "official", level: "ga" }), null);
+  assert.deepEqual(getMaturityBadge({ ...official, source: "official", level: "early-access" }), {
+    label: "Early Access",
+    title: "Maturity level under Prisma's versioning policy",
+    href: "/docs/versioning-and-support#maturity-levels",
+  });
+  assert.equal(getMaturityBadge({ ...official, source: "official", level: null }), null);
+  assert.deepEqual(getMaturityBadge({ ...community, source: "community", level: "preview" }), {
+    label: "Preview",
+    title: "Maturity level set by its author",
+    href: "/docs/versioning-and-support#maturity-levels",
+  });
+  assert.equal(getMaturityBadge({ ...community, source: "community", level: "ga" }), null);
+  assert.equal(getMaturityBadge({ ...community, source: "community", level: null }), null);
+});
+
 test("formatRegistry reproduces both registry files byte for byte", () => {
   for (const file of ["community.json", "official.json"]) {
     const source = readFileSync(path.join(REGISTRY_DIR, file), "utf8");
@@ -108,23 +146,19 @@ test("toRegistryEntry derives slug, name, and author link and drops repeated dat
   const parsed = submissionSchema.parse({
     ...validInput,
     databases: ["postgresql", "PostgreSQL ", "cockroachdb"],
-    experimental: true,
   });
   const entry = toRegistryEntry(parsed, "2026-09-09");
   assert.equal(entry.source, "community");
   assert.equal(entry.slug, "my-thing");
   assert.equal(entry.name, "my-thing");
-  assert.equal(entry.status, "experimental");
+  assert.equal("status" in entry, false);
+  assert.equal(entry.level, "early-access");
   assert.equal(entry.author.url, "https://github.com/someone");
   assert.deepEqual(entry.databases, ["postgresql", "cockroachdb"]);
   assert.deepEqual(entry.tags, []);
   assert.equal(entry.addedAt, "2026-09-09");
   assert.equal("docs" in entry, false);
   assert.deepEqual(validateExtensionEntry(entry), []);
-  assert.equal(
-    toRegistryEntry(submissionSchema.parse(validInput), "2026-09-09").status,
-    "release-candidate",
-  );
 });
 
 test("submissionSchema rejects what the registry would reject", () => {
@@ -132,6 +166,8 @@ test("submissionSchema rejects what the registry would reject", () => {
   assert.equal(submissionSchema.safeParse({ ...validInput, databases: [] }).success, false);
   assert.equal(submissionSchema.safeParse({ ...validInput, repo: "http://x.dev" }).success, false);
   assert.equal(submissionSchema.safeParse({ ...validInput, tldr: "short" }).success, false);
+  assert.equal(submissionSchema.safeParse({ ...validInput, level: undefined }).success, false);
+  assert.equal(submissionSchema.safeParse({ ...validInput, level: "experimental" }).success, false);
 });
 
 test("assertPublishedOnNpm maps upstream failures to SubmissionError statuses", async () => {

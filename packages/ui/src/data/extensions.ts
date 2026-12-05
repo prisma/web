@@ -11,7 +11,8 @@ import communityEntries from "./extensions/community.json";
 import officialEntries from "./extensions/official.json";
 
 export const EXTENSION_SOURCES = ["official", "community"] as const;
-export const EXTENSION_STATUSES = ["stable", "release-candidate", "experimental"] as const;
+/** Maturity levels of Prisma's versioning policy. A community author picks one for their own package. */
+export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
 /**
  * Databases Prisma 8 ships or plans today. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
@@ -20,17 +21,20 @@ export const EXTENSION_STATUSES = ["stable", "release-candidate", "experimental"
 export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as const;
 
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
-export type ExtensionStatus = (typeof EXTENSION_STATUSES)[number];
+export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
 
-export type ExtensionEntry = {
+type BaseExtensionEntry = {
+  /**
+   * The package's maturity level, or `null` for none. Prisma sets it for an
+   * official entry; the author sets it for a community entry.
+   */
+  level: MaturityLevel | null;
   /** URL segment on prisma.io/extensions/<slug>. Lowercase letters, digits, and dashes. */
   slug: string;
   /** Display name. */
   name: string;
   /** npm package name. */
   package: string;
-  source: ExtensionSource;
-  status: ExtensionStatus;
   /** One sentence, shown on cards and in the docs table. */
   tldr: string;
   /** One short paragraph, shown on the detail page. Inline code allowed. */
@@ -59,9 +63,29 @@ export type ExtensionEntry = {
   hidden?: boolean;
 };
 
+export type OfficialExtensionEntry = BaseExtensionEntry & {
+  source: "official";
+};
+
+export type CommunityExtensionEntry = BaseExtensionEntry & {
+  source: "community";
+};
+
+export type ExtensionEntry = OfficialExtensionEntry | CommunityExtensionEntry;
+
 export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   official: "By Prisma",
   community: "Community",
+};
+
+export const EXTENSION_MAINTAINERS: Record<ExtensionSource, string> = {
+  official: "Prisma",
+  community: "Its author, not Prisma",
+};
+
+export const EXTENSION_SOURCE_DESCRIPTIONS: Record<ExtensionSource, string> = {
+  official: "Maintained by Prisma.",
+  community: "Maintained by its author, not by Prisma. Its author sets its maturity level.",
 };
 
 const DATABASE_LABELS: Record<string, string> = {
@@ -80,11 +104,41 @@ export function getDatabaseLabel(slug: string): string {
   return DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
-export const EXTENSION_STATUS_LABELS: Record<ExtensionStatus, string> = {
-  stable: "Stable",
-  "release-candidate": "Release candidate",
-  experimental: "Experimental",
+export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
+  ga: "Generally Available",
+  "release-candidate": "Release Candidate",
+  preview: "Preview",
+  "early-access": "Early Access",
 };
+const NO_MATURITY_LEVEL_LABELS: Record<ExtensionSource, string> = {
+  official: "No maturity level",
+  community: "Not given by its author",
+};
+export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
+
+export function getMaturityLabel(entry: ExtensionEntry): string {
+  return entry.level === null
+    ? NO_MATURITY_LEVEL_LABELS[entry.source]
+    : MATURITY_LEVEL_LABELS[entry.level];
+}
+
+/**
+ * The badge a card or detail page shows next to the name, or `null` for none.
+ * Only a level below GA has one, for official and community entries alike.
+ */
+export function getMaturityBadge(
+  entry: ExtensionEntry,
+): { label: string; title: string; href: string } | null {
+  if (entry.level === null || entry.level === "ga") return null;
+  return {
+    label: MATURITY_LEVEL_LABELS[entry.level],
+    title:
+      entry.source === "official"
+        ? "Maturity level under Prisma's versioning policy"
+        : "Maturity level set by its author",
+    href: MATURITY_LEVELS_URL,
+  };
+}
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATABASE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -132,11 +186,12 @@ export function validateExtensionEntry(input: unknown): string[] {
   if (!isNonEmptyString(entry.package, 214) || !NPM_PACKAGE_PATTERN.test(entry.package)) {
     problems.push("package must be a valid npm package name");
   }
+  if (entry.status !== undefined) problems.push("status is no longer used; remove it");
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
     problems.push(`source must be one of ${EXTENSION_SOURCES.join(", ")}`);
   }
-  if (!isOneOf(EXTENSION_STATUSES, entry.status)) {
-    problems.push(`status must be one of ${EXTENSION_STATUSES.join(", ")}`);
+  if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
+    problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
   if (!isNonEmptyString(entry.description, 600)) {
@@ -188,7 +243,8 @@ export function validateExtensionEntry(input: unknown): string[] {
   return problems;
 }
 
-function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
+function loadRegistry(entries: unknown[], source: ExtensionSource): ExtensionEntry[] {
+  const file = `${source}.json`;
   const seen = new Set<string>();
   return entries.map((entry, index) => {
     const problems = validateExtensionEntry(entry);
@@ -196,6 +252,9 @@ function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
       throw new Error(`Invalid extension entry #${index + 1} in ${file}: ${problems.join("; ")}`);
     }
     const valid = entry as ExtensionEntry;
+    if (valid.source !== source) {
+      throw new Error(`Extension "${valid.slug}" in ${file} must have source "${source}"`);
+    }
     if (seen.has(valid.slug)) {
       throw new Error(`Duplicate extension slug "${valid.slug}" in ${file}`);
     }
@@ -204,8 +263,8 @@ function loadRegistry(entries: unknown[], file: string): ExtensionEntry[] {
   });
 }
 
-const registeredOfficial = loadRegistry(officialEntries, "official.json");
-const registeredCommunity = loadRegistry(communityEntries, "community.json");
+const registeredOfficial = loadRegistry(officialEntries, "official");
+const registeredCommunity = loadRegistry(communityEntries, "community");
 
 /**
  * Entries marked `hidden: true`. They are left out of every list below, so
