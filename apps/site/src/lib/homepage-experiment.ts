@@ -12,11 +12,12 @@
  * new hero. The URL stays `/` either way, so the variant is fixed before the
  * first byte and nothing swaps after load.
  *
- * The page reports the variant to PostHog as a `$feature_flag_called` event for
- * `FLAG_KEY` (see `ExperimentExposure`). That is the event PostHog experiments
- * read, and it is also what `recordExperimentExposure` in
- * `@prisma-docs/ui/lib/experiments` stores, so Console sign-up links carry
- * `exp_<FLAG_KEY>=<variant>` and the Console can credit the signup.
+ * The page reported the variant to PostHog as a `$feature_flag_called` event
+ * for `FLAG_KEY` (see `ExperimentExposure`). That is the event PostHog
+ * experiments read, and it is also what `recordExperimentExposure` in
+ * `@prisma-docs/ui/lib/experiments` stores, so Console sign-up links carried
+ * `exp_<FLAG_KEY>=<variant>` and the Console could credit the signup. With the
+ * test ended, that module lists `FLAG_KEY` as retired and drops it from links.
  *
  * Variant keys match PostHog's defaults (`control`, `test`), so the experiment
  * created in PostHog needs no renaming.
@@ -44,7 +45,10 @@ export type Variant = (typeof VARIANTS)[number];
  * visitor was shown (see `labelHomepageEvent`).
  */
 export const COOKIE_NAME = "prisma_home_hero";
-/** Longer than the test will run, so a returning visitor keeps their version. */
+/**
+ * While the test ran, long enough that a returning visitor kept their version.
+ * Now only used to overwrite a leftover `test` cookie with `control`.
+ */
 export const COOKIE_MAX_AGE_SECONDS = 60 * 24 * 60 * 60;
 
 /**
@@ -56,8 +60,8 @@ export const TEST_PATH = "/variants/homepage-b";
 export const TEST_PATH_PREFIX = "/variants/";
 
 /**
- * `/?ab=control` or `/?ab=test` (or `a` / `b`) forces a version and stores it,
- * for QA and reviews. The page does not report an exposure on such a visit.
+ * `/?ab=control` or `/?ab=test` (or `a` / `b`) forces a version for that visit
+ * only and stores nothing, for QA and reviews. No exposure is reported.
  */
 export const QA_PARAM = "ab";
 

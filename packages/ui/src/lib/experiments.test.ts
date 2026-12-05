@@ -99,6 +99,26 @@ test("forgets experiments seen more than 90 days ago and malformed storage", (t)
   assert.deepEqual(readExperimentVariants(), {});
 });
 
+test("drops a stored variant of an ended experiment and never records it again", (t) => {
+  const storage = installStorage(t);
+  const seenAt = new Date().toISOString();
+  storage.set(
+    EXPERIMENT_STORAGE_KEY,
+    JSON.stringify({
+      "homepage-hero-infra": { variant: "test", seenAt },
+      "postgres-page": { variant: "control", seenAt },
+    }),
+  );
+  assert.deepEqual(readExperimentVariants(), { "postgres-page": "control" });
+
+  recordExperimentExposure(flagCalled("homepage-hero-infra", "control", true));
+  assert.deepEqual(readExperimentVariants(), { "postgres-page": "control" });
+
+  const url = new URL("https://console.prisma.io/sign-up?exp_homepage-hero-infra=test");
+  syncExperimentParams(url, readExperimentVariants());
+  assert.equal(url.searchParams.has("exp_homepage-hero-infra"), false);
+});
+
 test("puts one exp_ param per experiment on a Console link and drops stale ones", () => {
   const url = new URL(
     "https://console.prisma.io/sign-up?utm_source=newsletter&exp_old=test&exp_homepage-hero=control",
