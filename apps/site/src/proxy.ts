@@ -174,7 +174,9 @@ function agentMarkdown(request: NextRequest) {
 }
 
 /**
- * The homepage hero A/B test (see `lib/homepage-experiment.ts`).
+ * The homepage hero A/B test (see `lib/homepage-experiment.ts`). It has
+ * ended: every visitor gets `control`, a leftover `test` cookie is overwritten,
+ * and only `?ab=b` still shows version B, for that visit.
  *
  * Runs on `/` only, for the HTML page and the App Router's own fetches of it,
  * never for its Markdown rendition. `control` carries on to `app/page.tsx`;
@@ -193,7 +195,6 @@ function homepageExperiment(request: NextRequest) {
     cookie: request.cookies.get(COOKIE_NAME)?.value,
     qa: request.nextUrl.searchParams.get(QA_PARAM),
     userAgent: request.headers.get("user-agent"),
-    random: Math.random(),
   });
 
   const headers = new Headers(request.headers);

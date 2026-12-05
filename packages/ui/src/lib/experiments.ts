@@ -14,6 +14,15 @@ const EXPERIMENT_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const EXPERIMENT_MAX_COUNT = 5;
 /** PostHog flag and variant keys: letters, digits, `-` and `_`. */
 const EXPERIMENT_KEY_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * Flags of experiments that have ended. A stored variant for one is dropped on
+ * read and never recorded again, so a returning visitor's Console links stop
+ * crediting a version they no longer see.
+ */
+const RETIRED_EXPERIMENT_FLAGS: ReadonlySet<string> = new Set([
+  // Homepage hero test, ended 2026-12-05 (apps/site/src/lib/homepage-experiment.ts).
+  "homepage-hero-infra",
+]);
 
 export type ExperimentVariants = Record<string, string>;
 type StoredExperiments = Record<string, { variant: string; seenAt: string }>;
@@ -32,6 +41,7 @@ function readStoredExperiments(): StoredExperiments {
       const seenAtMs = Date.parse(typeof seenAt === "string" ? seenAt : "");
       if (
         EXPERIMENT_KEY_PATTERN.test(flag) &&
+        !RETIRED_EXPERIMENT_FLAGS.has(flag) &&
         typeof variant === "string" &&
         EXPERIMENT_KEY_PATTERN.test(variant) &&
         seenAtMs <= now &&
@@ -61,6 +71,7 @@ export function recordExperimentExposure(properties: Record<string, unknown> | u
   if (
     properties.$feature_flag_has_experiment === false ||
     typeof flag !== "string" ||
+    RETIRED_EXPERIMENT_FLAGS.has(flag) ||
     typeof variant !== "string" ||
     !EXPERIMENT_KEY_PATTERN.test(flag) ||
     !EXPERIMENT_KEY_PATTERN.test(variant)

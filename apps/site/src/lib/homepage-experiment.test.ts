@@ -25,41 +25,39 @@ const CHROME =
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
 
-test("a new visitor is split by the random number and gets a cookie", () => {
-  assert.deepEqual(assignVariant({ cookie: null, qa: null, userAgent: CHROME, random: 0.1 }), {
+test("the test has ended: a new visitor gets control and no cookie", () => {
+  for (const userAgent of [CHROME, IPHONE]) {
+    assert.deepEqual(assignVariant({ cookie: null, qa: null, userAgent }), {
+      variant: "control",
+      setCookie: false,
+      forced: false,
+    });
+  }
+});
+
+test("a visitor from the test group gets control, and their cookie is overwritten", () => {
+  assert.deepEqual(assignVariant({ cookie: "test", qa: null, userAgent: CHROME }), {
     variant: "control",
     setCookie: true,
     forced: false,
   });
-  assert.deepEqual(assignVariant({ cookie: null, qa: null, userAgent: IPHONE, random: 0.7 }), {
-    variant: "test",
-    setCookie: true,
+  // A control cookie is already right, so it is left alone.
+  assert.deepEqual(assignVariant({ cookie: "control", qa: null, userAgent: CHROME }), {
+    variant: "control",
+    setCookie: false,
     forced: false,
   });
 });
 
-test("a returning visitor keeps their variant, and the cookie is re-sent", () => {
-  // Re-sent so a cookie set while it was HttpOnly becomes readable by the page.
-  for (const variant of ["control", "test"] as const) {
-    for (const random of [0, 0.49, 0.5, 0.99]) {
-      assert.deepEqual(assignVariant({ cookie: variant, qa: null, userAgent: CHROME, random }), {
-        variant,
-        setCookie: true,
-        forced: false,
-      });
-    }
-  }
-});
-
-test("a cookie value the proxy never writes is replaced", () => {
+test("a cookie value the proxy never writes is replaced with control", () => {
   for (const cookie of ["b", "B", "TEST", "", "garbage"]) {
-    const assignment = assignVariant({ cookie, qa: null, userAgent: CHROME, random: 0.2 });
+    const assignment = assignVariant({ cookie, qa: null, userAgent: CHROME });
     assert.equal(assignment.variant, "control", cookie);
     assert.equal(assignment.setCookie, true, cookie);
   }
 });
 
-test("?ab= forces a variant and stores it unless it is already stored", () => {
+test("?ab= still forces a version for that visit, without a cookie", () => {
   for (const [qa, variant] of [
     ["b", "test"],
     ["test", "test"],
@@ -67,22 +65,16 @@ test("?ab= forces a variant and stores it unless it is already stored", () => {
     ["a", "control"],
     ["control", "control"],
   ] as const) {
-    assert.deepEqual(assignVariant({ cookie: null, qa, userAgent: CHROME, random: 0.9 }), {
-      variant,
-      setCookie: true,
-      forced: true,
-    });
+    for (const cookie of [null, "control", "test"]) {
+      assert.deepEqual(assignVariant({ cookie, qa, userAgent: CHROME }), {
+        variant,
+        setCookie: false,
+        forced: true,
+      });
+    }
   }
-  assert.deepEqual(assignVariant({ cookie: "test", qa: "b", userAgent: CHROME, random: 0 }), {
-    variant: "test",
-    setCookie: false,
-    forced: true,
-  });
-  // An unknown value is ignored.
-  assert.equal(
-    assignVariant({ cookie: "test", qa: "c", userAgent: CHROME, random: 0 }).variant,
-    "test",
-  );
+  // An unknown value is ignored, and a leftover test cookie no longer counts.
+  assert.equal(assignVariant({ cookie: "test", qa: "c", userAgent: CHROME }).variant, "control");
 });
 
 test("crawlers get the current homepage and no cookie, unless forced for QA", () => {
@@ -98,16 +90,13 @@ test("crawlers get the current homepage and no cookie, unless forced for QA", ()
     null,
   ]) {
     assert.equal(isBot(userAgent), true, String(userAgent));
-    assert.deepEqual(assignVariant({ cookie: "test", qa: null, userAgent, random: 0.9 }), {
+    assert.deepEqual(assignVariant({ cookie: "test", qa: null, userAgent }), {
       variant: "control",
       setCookie: false,
       forced: false,
     });
   }
-  assert.equal(
-    assignVariant({ cookie: null, qa: "b", userAgent: "curl/8.7.1", random: 0 }).variant,
-    "test",
-  );
+  assert.equal(assignVariant({ cookie: null, qa: "b", userAgent: "curl/8.7.1" }).variant, "test");
 });
 
 test("browsers are not mistaken for crawlers", () => {
@@ -158,8 +147,8 @@ test("a homepage load reports its exposure unless it is a ?ab= QA visit", () => 
 test("?ab= accepts only its own four values, never an inherited key", () => {
   for (const qa of ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf"]) {
     assert.equal(parseVariant(qa), null, qa);
-    const assignment = assignVariant({ cookie: "control", qa, userAgent: CHROME, random: 0.9 });
-    assert.deepEqual(assignment, { variant: "control", setCookie: true, forced: false }, qa);
+    const assignment = assignVariant({ cookie: "control", qa, userAgent: CHROME });
+    assert.deepEqual(assignment, { variant: "control", setCookie: false, forced: false }, qa);
   }
 });
 
