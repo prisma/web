@@ -71,6 +71,21 @@ To read a [Prisma ORM](/orm) project's applied migration history in Studio, see 
 - **Add records**: Click the "+" button to add a new record
 - **Delete records**: Select records using checkboxes and click the trash icon
 
+### Default values in new records
+
+When you add a record, each cell you leave empty shows what your database will do with it:
+
+- `(default) now()`: the column has a default in the database, such as `now()`, `gen_random_uuid()`, `0` or an enum value. Studio leaves the column out when it saves, so the database fills it in.
+- `(auto-increment)` or `(computed)`: the database generates the value.
+- `NULL`: the column is optional and has no default.
+- `(required)`: the column needs a value and has no default in the database. Enter one before you save, or the database rejects the record.
+
+Studio reads defaults from your database, not from your Prisma schema. Defaults that only Prisma Client applies, such as `@default(cuid())`, `@default(ulid())`, `@default(nanoid())`, `@default(uuid())` and `@updatedAt`, don't exist in the database. Studio shows those columns as `(required)`, so enter a value yourself. Defaults that the database applies, such as `@default(now())`, `@default(autoincrement())`, `@default(dbgenerated("gen_random_uuid()"))` and literal values, work without any input.
+
+To save an empty string or `NULL` in a column that would otherwise get its default, open the cell and choose **Set to empty string** or **Set to NULL**.
+
+On MySQL, Studio finds a new record by its primary key, so a primary key that isn't `AUTO_INCREMENT` needs a value before you save.
+
 ### Filtering and Sorting
 
 - Click the filter icon to add filters
