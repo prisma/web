@@ -424,6 +424,8 @@ app.post("/studio", async (c) => {
 
   // 5. Execute the query using the appropriate database client
   // PostgreSQL: open one connection for this request and close it afterwards
+  // This suits low traffic. In production, reuse one client per database URL
+  // and close it with sql.end() when you stop using that database
   const sql = postgres(url, { max: 1 });
   const [error, results] = await createPostgresJSExecutor(sql)
     .execute(query)
