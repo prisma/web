@@ -3,7 +3,11 @@ import "@prisma-docs/ui/search.css";
 import { Provider } from "@/components/provider";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@prisma-docs/ui/lib/cn";
-import { AGENT_RETRIEVAL_NOTE } from "@/lib/agent-retrieval";
+import {
+  AGENT_RETRIEVAL_NOTE_LEAD,
+  AGENT_RETRIEVAL_NOTE_REST,
+  AGENT_RETRIEVAL_REQUEST,
+} from "@/lib/agent-retrieval";
 import { getBaseUrl } from "@/lib/urls";
 import "./global.css";
 import localFont from "next/font/local";
@@ -164,7 +168,9 @@ export default function Layout({ children }: { children: ReactNode }) {
             https://www.prisma.io/docs/llms.txt
           </a>
           {". A markdown version of every docs page is available by appending "}
-          <code>.md</code> to its URL. {AGENT_RETRIEVAL_NOTE}
+          <code>.md</code> to its URL. {AGENT_RETRIEVAL_NOTE_LEAD}{" "}
+          <code>{AGENT_RETRIEVAL_REQUEST}</code>
+          {AGENT_RETRIEVAL_NOTE_REST}
         </div>
         {/* Skip link: the first tab stop, hidden until focused, so keyboard
             readers can jump past the banner, header and sidebar (about 37

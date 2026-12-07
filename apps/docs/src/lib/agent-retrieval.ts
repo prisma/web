@@ -20,10 +20,22 @@ export const AGENT_RETRIEVAL_ENDPOINT = "https://prisma-docs-retrieval.kapa-pris
 export const AGENT_RETRIEVAL_REQUEST = `GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>`;
 
 /**
- * One sentence for the per-page notes (HTML and Markdown). It follows the
- * llms.txt pointer, which is where the full instructions live.
+ * The per-page note (HTML and Markdown), in two halves around the request so
+ * each surface can mark the request up as code. It follows the llms.txt
+ * pointer, which is where the full instructions live, but an agent can act on
+ * it without reading them, so it repeats the two cautions that matter most:
+ * results can be for an older version, and questions are logged.
  */
-export const AGENT_RETRIEVAL_NOTE = `To search the docs with a question, send ${AGENT_RETRIEVAL_REQUEST}: it needs no authentication and returns the most relevant passages as JSON.`;
+export const AGENT_RETRIEVAL_NOTE_LEAD = "To search the docs with a question, send";
+export const AGENT_RETRIEVAL_NOTE_REST =
+  ": it needs no authentication and returns the most relevant passages as JSON. Check each passage's source_url for the version it describes, and keep secrets and personal data out of the question.";
+
+/**
+ * The note for a page's `.md`. The request sits in backticks because
+ * `<question>` is a valid inline HTML tag in CommonMark: left bare, a renderer
+ * drops it and the agent is told to send an empty `q`.
+ */
+export const AGENT_RETRIEVAL_MARKDOWN_NOTE = `${AGENT_RETRIEVAL_NOTE_LEAD} \`${AGENT_RETRIEVAL_REQUEST}\`${AGENT_RETRIEVAL_NOTE_REST}`;
 
 /**
  * The section near the top of `/docs/llms.txt`. Agents and their fetch tools
