@@ -167,6 +167,14 @@ export const postgresContent: ProductPageContent = {
         "Yes, Prisma Postgres provides [free PostgreSQL hosting](/postgres/free-postgresql-hosting), needs no credit card and includes 200,000 operations a month across up to 50 databases in a workspace. An operation is one SQL statement, read or write, BEGIN and COMMIT included, and usage resets at the start of each calendar month. On the [Free plan](/pricing), idle databases cost nothing and you never wake one by hand: the next query does it. Backups and spend limits start on the Starter plan at $10 a month.",
     },
     {
+      // 2026-12-07 (GSC: cost queries, 0 clicks). Plan prices, allowances and
+      // overage from PLANS in components/sections/pricing-plans.tsx. No link:
+      // the answer above already links /pricing from the FAQ.
+      question: "How much does Prisma Postgres cost?",
+      answer:
+        "Paid plans for Prisma Postgres start at $10 a month for Starter, with Pro at $49 and Business at $129, and each plan includes a monthly allowance of operations and storage. You pay for the work your database does, counted in operations of one SQL statement each, not for compute hours or idle time. Usage beyond the allowance is billed at the plan's published rate, up to a spend limit you can set. To start, the Free plan includes 200,000 operations a month and 2 GB of storage, with no credit card.",
+    },
+    {
       question: "Is Prisma Postgres a cloud Postgres database?",
       answer:
         "Yes. Prisma Postgres is a fully managed cloud PostgreSQL database: there are no servers to run, databases are provisioned instantly, connection pooling is built in, and the Free plan includes 2 GB of storage. It works with any Postgres client or ORM (Drizzle, Kysely, `node-postgres` or Prisma ORM); Prisma ORM is optional. Add Prisma Compute to deploy your app next to your database.",

@@ -32,8 +32,9 @@ test("every /postgres FAQ answer strips cleanly to plain text", () => {
   // v2 plus the cloud Postgres entry added 2026-11-13 and the managed
   // Postgres hosting entry added 2026-11-17, the PostgreSQL online entry
   // added 2026-11-24, the Vercel entry added 2026-11-25 and the "Do I need
-  // Prisma ORM" entry added 2026-12-02.
-  assert.equal(faq.length, 14, "expected the 14-item FAQ");
+  // Prisma ORM" entry added 2026-12-02, and the "How much does Prisma
+  // Postgres cost?" entry added 2026-12-07.
+  assert.equal(faq.length, 15, "expected the 15-item FAQ");
 
   for (const item of faq) {
     const plain = stripFaqAnswerMarkup(item.answer);
