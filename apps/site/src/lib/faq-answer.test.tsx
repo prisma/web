@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { postgresContent } from "@/components/product/content/postgres";
+import {
+  compareFaqQuestions,
+  Faq,
+  groupFaqItems,
+  isFaqGroupSorted,
+} from "@/components/sections/faq";
 import { renderFaqAnswer, stripFaqAnswerMarkup } from "@/lib/faq-answer";
 
 /**
@@ -32,8 +38,9 @@ test("every /postgres FAQ answer strips cleanly to plain text", () => {
   // v2 plus the cloud Postgres entry added 2026-11-13 and the managed
   // Postgres hosting entry added 2026-11-17, the PostgreSQL online entry
   // added 2026-11-24, the Vercel entry added 2026-11-25 and the "Do I need
-  // Prisma ORM" entry added 2026-12-02.
-  assert.equal(faq.length, 14, "expected the 14-item FAQ");
+  // Prisma ORM" entry added 2026-12-02, and the "How much does Prisma
+  // Postgres cost?" entry added 2026-12-07.
+  assert.equal(faq.length, 15, "expected the 15-item FAQ");
 
   for (const item of faq) {
     const plain = stripFaqAnswerMarkup(item.answer);
@@ -130,5 +137,73 @@ test("stripFaqAnswerMarkup drops the {newtab} marker and keeps the label", () =>
       `See HIPAA Compliant Hosting's [guide to HIPAA compliant app hosting](${HOSTING_GUIDE}){newtab} for hosting options.`,
     ),
     "See HIPAA Compliant Hosting's guide to HIPAA compliant app hosting for hosting options.",
+  );
+});
+
+test("every /postgres FAQ item has a group and each group's items sit together", () => {
+  const seen: string[] = [];
+  for (const item of faq) {
+    assert.ok(item.group, `${item.question}: missing group`);
+    if (seen.at(-1) !== item.group) {
+      assert.ok(!seen.includes(item.group), `${item.group}: items are not contiguous`);
+      seen.push(item.group);
+    }
+  }
+  assert.deepEqual(seen, ["Getting started", "Compatibility", "Pricing", "Data & compliance"]);
+});
+
+test("groupFaqItems keeps first-appearance order and returns null without groups", () => {
+  assert.equal(groupFaqItems([{ question: "a", answer: "x" }]), null);
+  const groups = groupFaqItems(faq) ?? [];
+  assert.deepEqual(
+    groups.map((group) => [group.value, group.items.length]),
+    [
+      ["getting-started", 5],
+      ["compatibility", 4],
+      ["pricing", 3],
+      ["data-compliance", 3],
+    ],
+  );
+});
+
+test("questions within each /postgres FAQ group are in alphabetical order", () => {
+  // Rule (2026-12-07): add a new question at its alphabetical place in its
+  // group, not at the end of the group.
+  for (const group of groupFaqItems(faq) ?? []) {
+    const expected = group.items.map((item) => item.question).sort(compareFaqQuestions);
+    assert.ok(
+      isFaqGroupSorted(group),
+      `${group.label}: questions must be alphabetical. Expected:\n  ${expected.join("\n  ")}`,
+    );
+  }
+});
+
+test("the tabbed /postgres FAQ keeps every question and answer in the server HTML", () => {
+  // Inactive tabs are force-mounted and only hidden with CSS. If a refactor
+  // unmounts them instead, their answers drop out of the HTML crawlers read
+  // and stop matching the FAQPage JSON-LD; this catches that.
+  // Each question and answer is rendered on its own exactly as the section
+  // renders it, and that markup must appear verbatim in the full section.
+  const html = renderToStaticMarkup(<Faq heading="FAQ" items={faq} />);
+
+  assert.equal(html.split('role="tabpanel"').length - 1, 4, "expected four tab panels");
+  for (const item of faq) {
+    const question = renderToStaticMarkup(<>{item.question}</>);
+    const answer = renderToStaticMarkup(<>{renderFaqAnswer(item.answer)}</>);
+    assert.ok(html.includes(question), `${item.question}: question missing from server HTML`);
+    assert.ok(html.includes(answer), `${item.question}: answer missing from server HTML`);
+  }
+});
+
+test("groupFaqItems gives labels that slug alike distinct tab values", () => {
+  const groups =
+    groupFaqItems([
+      { question: "a", answer: "x", group: "Data & compliance" },
+      { question: "b", answer: "x", group: "Data compliance" },
+      { question: "c", answer: "x", group: "!!!" },
+    ]) ?? [];
+  assert.deepEqual(
+    groups.map((group) => group.value),
+    ["data-compliance", "data-compliance-2", "group"],
   );
 });
