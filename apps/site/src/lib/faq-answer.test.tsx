@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { postgresContent } from "@/components/product/content/postgres";
-import { compareFaqQuestions, groupFaqItems, isFaqGroupSorted } from "@/components/sections/faq";
+import {
+  compareFaqQuestions,
+  Faq,
+  groupFaqItems,
+  isFaqGroupSorted,
+} from "@/components/sections/faq";
 import { renderFaqAnswer, stripFaqAnswerMarkup } from "@/lib/faq-answer";
 
 /**
@@ -169,6 +174,29 @@ test("questions within each /postgres FAQ group are in alphabetical order", () =
     assert.ok(
       isFaqGroupSorted(group),
       `${group.label}: questions must be alphabetical. Expected:\n  ${expected.join("\n  ")}`,
+    );
+  }
+});
+
+test("the tabbed /postgres FAQ keeps every question and answer in the server HTML", () => {
+  // Inactive tabs are force-mounted and only hidden with CSS. If a refactor
+  // unmounts them instead, their answers drop out of the HTML crawlers read
+  // and stop matching the FAQPage JSON-LD; this catches that.
+  const html = renderToStaticMarkup(<Faq heading="FAQ" items={faq} />);
+  const text = html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+  assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 4, "expected four tab panels");
+  for (const item of faq) {
+    assert.ok(text.includes(item.question), `${item.question}: question missing from server HTML`);
+    assert.ok(
+      text.includes(stripFaqAnswerMarkup(item.answer)),
+      `${item.question}: answer missing from server HTML`,
     );
   }
 });
