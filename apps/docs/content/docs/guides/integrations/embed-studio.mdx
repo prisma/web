@@ -537,11 +537,15 @@ const CORS_HEADERS = {
 // Use dynamic rendering for database operations
 export const dynamic = "force-dynamic";
 
-// Create the client and the executor once and reuse them across requests
-let executor: ReturnType<typeof createPostgresJSExecutor> | undefined;
+// Keep one client and executor per database URL, so requests reuse connections
+const executors = new Map<string, ReturnType<typeof createPostgresJSExecutor>>();
 
 function getExecutor(url: string) {
-  executor ??= createPostgresJSExecutor(postgres(url));
+  let executor = executors.get(url);
+  if (!executor) {
+    executor = createPostgresJSExecutor(postgres(url));
+    executors.set(url, executor);
+  }
   return executor;
 }
 
