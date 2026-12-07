@@ -408,18 +408,6 @@ import { serializeError } from "@prisma/studio-core/data/bff";
 
 const app = new Hono().use("*", cors());
 
-// Keep one client and executor per database URL, so requests reuse connections
-const executors = new Map<string, ReturnType<typeof createPostgresJSExecutor>>();
-
-function getExecutor(url: string) {
-  let executor = executors.get(url);
-  if (!executor) {
-    executor = createPostgresJSExecutor(postgres(url));
-    executors.set(url, executor);
-  }
-  return executor;
-}
-
 app.post("/studio", async (c) => {
   // 1. Extract the query and custom data from the request
   const { query, customPayload } = await c.req.json();
@@ -435,8 +423,11 @@ app.post("/studio", async (c) => {
   const url = determineUrlFromContext(customHeader, customPayload);
 
   // 5. Execute the query using the appropriate database client
-  // PostgreSQL:
-  const [error, results] = await getExecutor(url).execute(query);
+  // PostgreSQL: open one connection for this request and close it afterwards
+  const sql = postgres(url, { max: 1 });
+  const [error, results] = await createPostgresJSExecutor(sql)
+    .execute(query)
+    .finally(() => sql.end());
   // SQLite: (requires additional setup with better-sqlite3)
   // MySQL: (requires additional setup with mysql2)
 
