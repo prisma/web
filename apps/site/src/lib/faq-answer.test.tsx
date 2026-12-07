@@ -182,21 +182,15 @@ test("the tabbed /postgres FAQ keeps every question and answer in the server HTM
   // Inactive tabs are force-mounted and only hidden with CSS. If a refactor
   // unmounts them instead, their answers drop out of the HTML crawlers read
   // and stop matching the FAQPage JSON-LD; this catches that.
+  // Each question and answer is rendered on its own exactly as the section
+  // renders it, and that markup must appear verbatim in the full section.
   const html = renderToStaticMarkup(<Faq heading="FAQ" items={faq} />);
-  const text = html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
 
-  assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 4, "expected four tab panels");
+  assert.equal(html.split('role="tabpanel"').length - 1, 4, "expected four tab panels");
   for (const item of faq) {
-    assert.ok(text.includes(item.question), `${item.question}: question missing from server HTML`);
-    assert.ok(
-      text.includes(stripFaqAnswerMarkup(item.answer)),
-      `${item.question}: answer missing from server HTML`,
-    );
+    const question = renderToStaticMarkup(<>{item.question}</>);
+    const answer = renderToStaticMarkup(<>{renderFaqAnswer(item.answer)}</>);
+    assert.ok(html.includes(question), `${item.question}: question missing from server HTML`);
+    assert.ok(html.includes(answer), `${item.question}: answer missing from server HTML`);
   }
 });
