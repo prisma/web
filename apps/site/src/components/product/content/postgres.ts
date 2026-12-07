@@ -172,7 +172,7 @@ export const postgresContent: ProductPageContent = {
       // the answer above already links /pricing from the FAQ.
       question: "How much does Prisma Postgres cost?",
       answer:
-        "Paid plans for Prisma Postgres start at $10 a month for Starter, with Pro at $49 and Business at $129, and each plan includes a monthly allowance of operations and storage. You pay for the work your database does, counted in operations of one SQL statement each, not for compute hours or idle time. Usage beyond the allowance is billed at the plan's published rate, up to a spend limit you can set. To start, the Free plan includes 200,000 operations a month and 2 GB of storage, with no credit card.",
+        "Paid plans for Prisma Postgres start at $10 a month for Starter, with Pro at $49 and Business at $129, and each plan includes a monthly allowance of operations and storage. You pay for the work your database does, counted in operations, which are usually one SQL statement each, rather than for compute hours or idle time. Usage beyond the allowance is billed at the plan's published rate, up to a spend limit you can set. To start, the Free plan includes 200,000 operations a month and 2 GB of storage, with no credit card.",
     },
     {
       question: "Is Prisma Postgres a cloud Postgres database?",
