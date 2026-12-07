@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { postgresContent } from "@/components/product/content/postgres";
+import { compareFaqQuestions, groupFaqItems, isFaqGroupSorted } from "@/components/sections/faq";
 import { renderFaqAnswer, stripFaqAnswerMarkup } from "@/lib/faq-answer";
 
 /**
@@ -132,4 +133,42 @@ test("stripFaqAnswerMarkup drops the {newtab} marker and keeps the label", () =>
     ),
     "See HIPAA Compliant Hosting's guide to HIPAA compliant app hosting for hosting options.",
   );
+});
+
+test("every /postgres FAQ item has a group and each group's items sit together", () => {
+  const seen: string[] = [];
+  for (const item of faq) {
+    assert.ok(item.group, `${item.question}: missing group`);
+    if (seen.at(-1) !== item.group) {
+      assert.ok(!seen.includes(item.group), `${item.group}: items are not contiguous`);
+      seen.push(item.group);
+    }
+  }
+  assert.deepEqual(seen, ["Getting started", "Compatibility", "Pricing", "Data & compliance"]);
+});
+
+test("groupFaqItems keeps first-appearance order and returns null without groups", () => {
+  assert.equal(groupFaqItems([{ question: "a", answer: "x" }]), null);
+  const groups = groupFaqItems(faq) ?? [];
+  assert.deepEqual(
+    groups.map((group) => [group.value, group.items.length]),
+    [
+      ["getting-started", 5],
+      ["compatibility", 4],
+      ["pricing", 3],
+      ["data-compliance", 3],
+    ],
+  );
+});
+
+test("questions within each /postgres FAQ group are in alphabetical order", () => {
+  // Rule (2026-12-07): add a new question at its alphabetical place in its
+  // group, not at the end of the group.
+  for (const group of groupFaqItems(faq) ?? []) {
+    const expected = group.items.map((item) => item.question).sort(compareFaqQuestions);
+    assert.ok(
+      isFaqGroupSorted(group),
+      `${group.label}: questions must be alphabetical. Expected:\n  ${expected.join("\n  ")}`,
+    );
+  }
 });
