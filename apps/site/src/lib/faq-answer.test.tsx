@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { postgresContent } from "@/components/product/content/postgres";
+import {
+  compareFaqQuestions,
+  Faq,
+  groupFaqItems,
+  isFaqGroupSorted,
+} from "@/components/sections/faq";
 import { renderFaqAnswer, stripFaqAnswerMarkup } from "@/lib/faq-answer";
 
 /**
@@ -132,4 +138,65 @@ test("stripFaqAnswerMarkup drops the {newtab} marker and keeps the label", () =>
     ),
     "See HIPAA Compliant Hosting's guide to HIPAA compliant app hosting for hosting options.",
   );
+});
+
+test("every /postgres FAQ item has a group and each group's items sit together", () => {
+  const seen: string[] = [];
+  for (const item of faq) {
+    assert.ok(item.group, `${item.question}: missing group`);
+    if (seen.at(-1) !== item.group) {
+      assert.ok(!seen.includes(item.group), `${item.group}: items are not contiguous`);
+      seen.push(item.group);
+    }
+  }
+  assert.deepEqual(seen, ["Getting started", "Compatibility", "Pricing", "Data & compliance"]);
+});
+
+test("groupFaqItems keeps first-appearance order and returns null without groups", () => {
+  assert.equal(groupFaqItems([{ question: "a", answer: "x" }]), null);
+  const groups = groupFaqItems(faq) ?? [];
+  assert.deepEqual(
+    groups.map((group) => [group.value, group.items.length]),
+    [
+      ["getting-started", 5],
+      ["compatibility", 4],
+      ["pricing", 3],
+      ["data-compliance", 3],
+    ],
+  );
+});
+
+test("questions within each /postgres FAQ group are in alphabetical order", () => {
+  // Rule (2026-12-07): add a new question at its alphabetical place in its
+  // group, not at the end of the group.
+  for (const group of groupFaqItems(faq) ?? []) {
+    const expected = group.items.map((item) => item.question).sort(compareFaqQuestions);
+    assert.ok(
+      isFaqGroupSorted(group),
+      `${group.label}: questions must be alphabetical. Expected:\n  ${expected.join("\n  ")}`,
+    );
+  }
+});
+
+test("the tabbed /postgres FAQ keeps every question and answer in the server HTML", () => {
+  // Inactive tabs are force-mounted and only hidden with CSS. If a refactor
+  // unmounts them instead, their answers drop out of the HTML crawlers read
+  // and stop matching the FAQPage JSON-LD; this catches that.
+  const html = renderToStaticMarkup(<Faq heading="FAQ" items={faq} />);
+  const text = html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+  assert.equal((html.match(/role="tabpanel"/g) ?? []).length, 4, "expected four tab panels");
+  for (const item of faq) {
+    assert.ok(text.includes(item.question), `${item.question}: question missing from server HTML`);
+    assert.ok(
+      text.includes(stripFaqAnswerMarkup(item.answer)),
+      `${item.question}: answer missing from server HTML`,
+    );
+  }
 });
