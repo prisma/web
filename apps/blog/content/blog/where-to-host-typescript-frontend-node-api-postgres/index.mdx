@@ -2,7 +2,7 @@
 title: "Where to host a TypeScript frontend, Node API and Postgres in 2026: Prisma Compute, Railway, Render, Fly.io and Vercel compared"
 slug: "where-to-host-typescript-frontend-node-api-postgres"
 date: "2026-09-22"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-07"
 authors:
   - "Gregory Boch"
 metaTitle: "Where to host a TypeScript frontend, Node API and Postgres (2026)"
@@ -52,6 +52,18 @@ Here are the steps for Prisma Compute with Prisma Postgres, Railway and Render, 
 4. For previews, use a Pro workspace or higher. Define the web service and the database in a `render.yaml` Blueprint, set `DATABASE_URL` there with a [`fromDatabase` reference](https://render.com/docs/blueprint-spec#referencing-service-properties) to the database's `connectionString` instead of a pasted production URL, which each preview would keep, and set `previews.generation` to `automatic`, or to `manual` and add `[render preview]` to a pull request's title ([preview environments](https://render.com/docs/preview-environments)). A preview copies the services and databases the Blueprint defines, without their data.
 
 [The port, step by step](#the-port-step-by-step) has the Prisma files and the workflow in full.
+
+## What changes in your repository, by platform
+
+| Platform | What you add or change |
+| --- | --- |
+| Fly.io | `fly launch` writes a `fly.toml` and, for most frameworks, a Dockerfile for you to keep |
+| Prisma Compute + Prisma Postgres | A `service.ts` per server, one `module.ts` and a `composer` section in `prisma.config.ts`, plus three server changes; a coding agent can make them from the porting prompt, and for a Node.js app on Prisma 8 and PostgreSQL, the Console's setup pull request adds the declaration |
+| Railway | Nothing for languages Railpack builds with zero configuration, or a Dockerfile at the root |
+| Render | Nothing for its native runtimes; a `render.yaml` Blueprint for preview environments |
+| Vercel | An Express API runs as a Vercel Function; the database comes from the Marketplace |
+
+Rows are alphabetical. Railway, Render, Fly.io and Vercel facts are from the pages under Sources.
 
 ## Your situation, and what to pick
 
@@ -152,7 +164,7 @@ Prisma Postgres has [point-in-time recovery](https://www.prisma.io/docs/postgres
 
 ## Can I host my existing GitHub repo on Prisma?
 
-Yes, and you keep the database client you have: `pg`, Drizzle, Prisma ORM or any other Postgres client builds from the connection string the service receives, and you run migrations as you do today. What you add is a [Prisma Composer](https://www.prisma.io/docs/composer) declaration around each server: a `service.ts` next to it, one root `module.ts` that composes the services, and the `composer` section in `prisma.config.ts`, which only the CLI reads and whose `entry: './module.ts'` names the module that `npx prisma dev` and `npx prisma deploy` load. Today every deploy needs this declaration; deploying an existing repository without a Composer file is planned for early 2027. The server itself needs the three changes that [Port an existing app](https://www.prisma.io/docs/composer/porting-an-app) lists: it reads its port from `service.port()` and binds `0.0.0.0`, its other `process.env` reads become service inputs or dependencies, and it builds its database client from the injected `db.url` instead of `process.env.DATABASE_URL`. The guide covers a Node.js or Bun service, a Next.js app and several services together, and a coding agent can make these changes from its [porting prompt](https://www.prisma.io/docs/composer/porting-an-app#use-with-your-agent). After your build, `npx prisma deploy` deploys the app, and once you connect the repository and add the `prisma/cloud-deploy-action` workflow, every push deploys. For an API that keeps its current Postgres client, the declaration looks like this:
+Yes, and you keep the database client you have: `pg`, Drizzle, Prisma ORM or any other Postgres client builds from the connection string the service receives, and you run migrations as you do today. What you add is a [Prisma Composer](https://www.prisma.io/docs/composer) declaration around each server: a `service.ts` next to it, one root `module.ts` that composes the services, and the `composer` section in `prisma.config.ts`, which only the CLI reads and whose `entry: './module.ts'` names the module that `npx prisma dev` and `npx prisma deploy` load. Today every deploy needs this declaration; deploying an existing repository without a Composer file is planned for early 2027. The server itself needs the three changes that [Port an existing app](https://www.prisma.io/docs/composer/porting-an-app) lists: it reads its port from `service.port()` and binds `0.0.0.0`, its other `process.env` reads become service inputs or dependencies, and it builds its database client from the injected `db.url` instead of `process.env.DATABASE_URL`. The guide covers a Node.js or Bun service, a Next.js app and several services together, and a coding agent can make these changes from its [porting prompt](https://www.prisma.io/docs/composer/porting-an-app#use-with-your-agent). For an existing Node.js app on Prisma 8 and PostgreSQL, connecting the repository in the Prisma Console opens a pull request that adds the Composer declaration and the deploy workflow; [deploy an existing app](https://prisma.io/docs/guides/compute/deploy-existing-app) lists the changes you then make on that branch. After your build, `npx prisma deploy` deploys the app, and once you connect the repository and add the `prisma/cloud-deploy-action` workflow, every push deploys. For an API that keeps its current Postgres client, the declaration looks like this:
 
 ```ts title="api/service.ts"
 import node from '@prisma/composer/node';
@@ -272,6 +284,7 @@ The Railway, Render, Fly.io and Vercel pages were checked on 2026-09-30, their b
 
 ## Update history
 
+- 2026-12-07: added "What changes in your repository, by platform," and the existing-repo answer now says the Console's setup pull request adds the Composer declaration for a Node.js app on Prisma 8 and PostgreSQL.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the Prisma section, the database section and the wrong-choice list now give the plans (Pro, 7 days; Business and Enterprise, 30 days) and say it restores into a new database; Neon is the pick for it on a free plan.
 - 2026-12-01: added two rows to the situation table: one for customers mostly in Europe, which names Frankfurt (`eu-central-1`) and Paris (`eu-west-3`) among the six regions for Prisma Compute and Prisma Postgres, and one for a TypeScript API that only answers requests, with its 60-second first-byte limit and the hosts that fit an API that also holds connections open or runs work outside requests. Prisma's Compute limitations and Prisma Postgres FAQ, and Railway's, Render's and Fly.io's pages for those features, were checked on 2026-12-01.
 - 2026-11-30: point-in-time recovery for Prisma Postgres no longer has a date: each line that gave November 2026 as its date now says it is coming soon; until then, paid plans keep daily snapshots. No other facts changed.

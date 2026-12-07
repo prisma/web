@@ -1,0 +1,83 @@
+---
+title: "Hosting that scales to zero for TypeScript apps"
+description: "Which hosts scale an idle TypeScript app to zero, what you still pay while it's idle, how fast it wakes, and the limits that come with each."
+summary: "Prisma Compute, Fly.io, Railway, Render, Sevalla and Vercel can all stop billing compute for an idle TypeScript app, but they differ on whether scaling to zero is the default or a setting, what still bills while the app sleeps, and how long the first request takes to wake it. On Prisma Compute, idle instances scale to zero by default and cost nothing while scaled to zero, and the app can run next to a Prisma Postgres database in the same project."
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-07"
+updatedAt: "2026-12-07"
+readingTime: "4 min read"
+faq:
+  - question: "Does an idle Prisma Compute app cost anything?"
+    answer: "No. A Compute service costs nothing while it's scaled to zero. Prisma Postgres storage is billed separately, and paid plans have a base fee."
+  - question: "How fast does a Prisma Compute app wake up?"
+    answer: "Idle instances resume from a memory snapshot in milliseconds, with memory intact."
+  - question: "Does the database scale to zero too?"
+    answer: "Prisma Postgres bills per operation, so an idle database runs no operations; there's no compute to suspend. Neon suspends its database compute after 5 idle minutes by default and wakes on the next query."
+  - question: "Can I keep an instance awake for background work?"
+    answer: "For bounded work after a response, yes: [keeping instances awake](https://www.prisma.io/docs/compute/keeping-instances-awake) explains how. For continuous workers, use a host that runs long-lived processes."
+related:
+  - title: "Still billed after stopping a test deployment"
+    href: "/compute/still-billed-after-stopping-deployment"
+  - title: "Where long-running background jobs should run"
+    href: "/compute/long-running-background-jobs"
+  - title: "Where to run a realtime WebSocket server"
+    href: "/compute/websocket-connections-dropping"
+  - title: "Running scheduled jobs in production"
+    href: "/compute/scheduled-jobs-not-running"
+cta:
+  title: "Deploy on the free plan"
+  description: "No credit card."
+  label: "Deploy on the free plan"
+  href: "https://console.prisma.io/sign-up"
+---
+
+We make Prisma Compute and Prisma Postgres. Any PostgreSQL client works with Prisma Postgres, so Prisma ORM is optional.
+
+## Which hosts scale a TypeScript app to zero?
+
+Rows are alphabetical. Figures are from each vendor's own pages, on the dates listed under Sources.
+
+| Host | Scales to zero | What still bills while idle | Waking up |
+| --- | --- | --- | --- |
+| Fly.io | Machines autostop when idle and autostart on request | A stopped Machine bills its root filesystem ($0.15 per GB for 30 days); Managed Postgres runs all month, from $38 | On the next request |
+| Prisma Compute | By default, on every plan | Nothing for the Compute service; Prisma Postgres storage and the plan base fee still apply | Instances resume from a memory snapshot in milliseconds |
+| Railway | With the Serverless setting turned on, a service sleeps 5 to 10 minutes after its last outbound traffic | Without the setting, the service runs and bills all month | On the next request |
+| Render | Free web services spin down after 15 minutes without traffic; paid instances run all month | Paid instances bill all month | About a minute for a free service |
+| Sevalla | With hibernation turned on, after the idle time you set | The database bills while it runs | Usually within 90 seconds; with hibernation on, a response that doesn't start within 15 seconds gets a 504 |
+| Vercel | Functions bill per use (Fluid compute) | The database bills on its provider's plan | Per invocation |
+
+## What does "scales to zero" actually save?
+
+Scaling to zero removes the cost of compute while nobody uses the app. It doesn't remove everything:
+
+- **The database usually keeps billing,** either while it runs or as storage and a plan fee. On Prisma Postgres, an idle database runs no operations, so you pay the plan's base fee and any storage above its allowance.
+- **The first request after a sleep can be slower** while the app wakes. Depending on the host, that's anywhere from milliseconds to about a minute.
+- **Background work stops when the app sleeps.** A job that should keep running needs a host that keeps it awake.
+
+## When is Prisma Compute the right pick?
+
+Pick Prisma Compute when you want a TypeScript app (Node.js, Bun or Next.js) that costs nothing while idle, next to a managed PostgreSQL database in the same project. Scaling to zero is the default rather than a setting. The Free plan has no usage billing (1M requests a month), and Starter is a $10 base with Compute memory, CPU and bandwidth metered only while instances are awake.
+
+With deploy on push set up, every pushed branch other than the default one gets a preview with its own services and its own new database. Idle previews scale to zero too.
+
+## When is it the wrong choice?
+
+- **The app holds WebSocket connections open.** Prisma Compute doesn't run WebSocket servers today (support is planned for early 2027). Fly.io, Railway, Render and Sevalla do.
+- **It needs scheduled jobs or a worker that runs continuously.** Prisma Compute has no built-in cron scheduler today (planned for early 2027), and `waitUntil` keeps an instance awake only to finish work after a response, on a best-effort basis.
+- **A response takes more than 60 seconds to start.** That's Prisma Compute's limit for the first byte.
+- **The app isn't TypeScript,** or it needs to run in more than one region. Each Compute service runs in one of six regions.
+
+## Sources
+
+- Prisma: [Compute pricing](https://www.prisma.io/docs/compute/pricing), [keeping instances awake](https://www.prisma.io/docs/compute/keeping-instances-awake), [Compute limitations](https://www.prisma.io/docs/compute/limitations) and [pricing](https://www.prisma.io/pricing), checked 2026-12-01
+- Fly.io: [autostop and autostart](https://docs.fly.io/launch/autostop-autostart/) and [pricing](https://fly.io/pricing), checked 2026-11-09
+- Railway: [Serverless](https://docs.railway.com/reference/app-sleeping), checked 2026-11-12
+- Render: [free instances](https://render.com/docs/free) and [pricing](https://render.com/pricing), checked 2026-11-12
+- Sevalla: [scaling](https://docs.sevalla.com/applications/scaling) and [limits](https://docs.sevalla.com/platform/limits), checked 2026-12-02
+- Vercel: [Fluid compute pricing](https://vercel.com/docs/fluid-compute/pricing), checked 2026-12-01
+- Neon: [scale to zero](https://neon.com/docs/introduction/scale-to-zero), checked 2026-10-30
+
+## Update history
+
+- 2026-12-07: first published.
