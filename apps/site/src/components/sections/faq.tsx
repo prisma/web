@@ -30,14 +30,19 @@ export function groupFaqItems(items: readonly FaqItem[]): FaqGroup[] | null {
     const label = item.group ?? "Other";
     let group = groups.find((candidate) => candidate.label === label);
     if (!group) {
-      group = {
-        label,
-        value: label
+      // Tab values must be unique: Radix selects by value, so two labels that
+      // slug alike ("Data & compliance", "Data compliance") would select
+      // together. The first keeps the plain slug; later ones get a suffix.
+      const slug =
+        label
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, ""),
-        items: [],
-      };
+          .replace(/^-|-$/g, "") || "group";
+      let value = slug;
+      for (let n = 2; groups.some((candidate) => candidate.value === value); n++) {
+        value = `${slug}-${n}`;
+      }
+      group = { label, value, items: [] };
       groups.push(group);
     }
     group.items.push(item);

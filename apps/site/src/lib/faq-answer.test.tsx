@@ -194,3 +194,16 @@ test("the tabbed /postgres FAQ keeps every question and answer in the server HTM
     assert.ok(html.includes(answer), `${item.question}: answer missing from server HTML`);
   }
 });
+
+test("groupFaqItems gives labels that slug alike distinct tab values", () => {
+  const groups =
+    groupFaqItems([
+      { question: "a", answer: "x", group: "Data & compliance" },
+      { question: "b", answer: "x", group: "Data compliance" },
+      { question: "c", answer: "x", group: "!!!" },
+    ]) ?? [];
+  assert.deepEqual(
+    groups.map((group) => group.value),
+    ["data-compliance", "data-compliance-2", "group"],
+  );
+});
