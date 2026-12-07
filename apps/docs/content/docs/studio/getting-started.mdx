@@ -2,8 +2,8 @@
 title: Getting Started
 description: Learn how to set up and use Prisma Studio to manage your database
 url: /studio/getting-started
-metaTitle: 'Get started with Prisma Studio'
-metaDescription: 'Learn how to install Prisma Studio, connect to your database, browse and edit records, and export to CSV or JSON. The visual database browser for Prisma projects.'
+metaTitle: "Get started with Prisma Studio"
+metaDescription: "Learn how to install Prisma Studio, connect to your database, browse and edit records, and export to CSV or JSON. The visual database browser for Prisma projects."
 ---
 
 ## Installation
@@ -70,6 +70,17 @@ To read a [Prisma ORM](/orm) project's applied migration history in Studio, see 
 - **Edit cells**: Double-click any cell to edit its value
 - **Add records**: Click the "+" button to add a new record
 - **Delete records**: Select records using checkboxes and click the trash icon
+
+### Adding records and column defaults
+
+When you add a record, cells you leave untouched are not sent to the database at all: the database applies its own default for those columns, or rejects the insert if a column has no default and doesn't allow `NULL`. A value you type explicitly is always stored as typed.
+
+Studio reads defaults from the database directly, which has two consequences:
+
+- **Database-level defaults are detected.** Literal defaults (`0`, `'hello'`), `now()` / `CURRENT_TIMESTAMP`, autoincrement and identity columns, and database functions like `gen_random_uuid()` show up as _(default value)_ in the new-record row.
+- **Prisma Client-level defaults are not.** Defaults such as `ulid()`, `cuid()`, `nanoid()` or `uuid()` exist only in the Prisma schema and in Prisma Client — Prisma stores no default for them in the database. Studio connects to the database and does not read your Prisma schema, so it cannot fill these in. Such columns show _(required)_ and you must provide a value yourself when adding a record.
+
+Columns that are required and have no default anywhere also show _(required)_.
 
 ### Filtering and Sorting
 
