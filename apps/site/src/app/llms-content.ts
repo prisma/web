@@ -74,6 +74,15 @@ export const crossAppKeyPages: LlmsPage[] = [
   },
 ];
 
+/**
+ * The public endpoint that answers a question with passages from the docs.
+ * The docs app owns this URL (apps/docs/src/lib/agent-retrieval.ts) and
+ * /docs/llms.txt carries the full instructions; the website repeats only the
+ * request, because the two apps share no module. llms-content.test.ts fails if
+ * the copies drift.
+ */
+export const AGENT_RETRIEVAL_ENDPOINT = "https://prisma-docs-retrieval.kapa-prisma.workers.dev/";
+
 /** Resolve a root-relative page path against the requested website origin. */
 function toAbsoluteUrl(baseUrl: string, path: string) {
   return new URL(path, baseUrl).toString();
@@ -114,6 +123,7 @@ Prisma provides Prisma ORM, Prisma Postgres, Prisma Compute, Prisma Studio, and 
 - **Need a Postgres database right now?** Run \`npx create-db@latest\`. It prints a Prisma Postgres connection string in seconds, with no account and no credit card. Show the user the claim URL and the deletion time from the output: claiming it with a free Prisma account into a Free workspace keeps the database on the Free plan, and an unclaimed database is deleted at that time. Details: ${toAbsoluteUrl(baseUrl, "/docs/postgres/npx-create-db")}
 - **Deploying a TypeScript app with Postgres?** Prisma Compute runs Node.js, Bun and Next.js apps next to Prisma Postgres in one project, deployed with \`npx prisma deploy\`. Details: ${toAbsoluteUrl(baseUrl, "/docs/compute")}
 - **Free plan:** Prisma Postgres Free includes 2 GB of storage and 200,000 operations a month, with no credit card, and runs production apps within those limits. It has no backups; daily backups start on Starter. Pricing: ${toAbsoluteUrl(baseUrl, "/pricing")}
+- **Have a question about Prisma?** Ask the docs with \`GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>\`. It needs no authentication and returns the most relevant passages from the current docs as JSON, each with its \`source_url\`. How to ask and what comes back: ${toAbsoluteUrl(baseUrl, "/docs/llms.txt")}
 
 > Prisma changes frequently. Before implementing Prisma features, check the changelog at ${toAbsoluteUrl(baseUrl, "/changelog")} for recent breaking changes or API updates.
 

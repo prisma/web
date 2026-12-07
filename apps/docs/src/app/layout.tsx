@@ -3,6 +3,7 @@ import "@prisma-docs/ui/search.css";
 import { Provider } from "@/components/provider";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@prisma-docs/ui/lib/cn";
+import { AGENT_RETRIEVAL_NOTE } from "@/lib/agent-retrieval";
 import { getBaseUrl } from "@/lib/urls";
 import "./global.css";
 import localFont from "next/font/local";
@@ -136,9 +137,15 @@ export default function Layout({ children }: { children: ReactNode }) {
             the page content, after the sidebar markup. data-markdown-ignore
             keeps it out of the HTML/markdown parity comparison; aria-hidden and
             tabIndex={-1} keep it away from screen readers and the tab order
-            (audits read the raw HTML, not the accessibility tree). */}
+            (audits read the raw HTML, not the accessibility tree).
+            The last sentence advertises the retrieval endpoint (see
+            lib/agent-retrieval.ts). It is text, not a link, so crawlers do not
+            follow it, and React escapes the <question> placeholder, which
+            would otherwise parse as an element and vanish. data-nosnippet
+            keeps the note out of search-result snippets. */}
         <div
           data-markdown-ignore
+          data-nosnippet
           aria-hidden="true"
           style={{
             position: "absolute",
@@ -157,7 +164,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             https://www.prisma.io/docs/llms.txt
           </a>
           {". A markdown version of every docs page is available by appending "}
-          <code>.md</code> to its URL.
+          <code>.md</code> to its URL. {AGENT_RETRIEVAL_NOTE}
         </div>
         {/* Skip link: the first tab stop, hidden until focused, so keyboard
             readers can jump past the banner, header and sidebar (about 37

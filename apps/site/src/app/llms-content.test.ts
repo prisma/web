@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { crossAppKeyPages } from "./llms-content";
+import { AGENT_RETRIEVAL_ENDPOINT, buildLlmsIndexContent, crossAppKeyPages } from "./llms-content";
 
 const appsRoot = new URL("../../../", import.meta.url).pathname;
 
@@ -28,3 +28,19 @@ for (const page of crossAppKeyPages) {
     assert.equal(page.title, readMetaTitle(SOURCES[page.path]));
   });
 }
+
+test("the retrieval endpoint matches the one the docs app advertises", () => {
+  const source = readFileSync(`${appsRoot}docs/src/lib/agent-retrieval.ts`, "utf8");
+  const docsEndpoint = source.match(/AGENT_RETRIEVAL_ENDPOINT\s*=\s*"([^"]+)"/)?.[1];
+  assert.equal(AGENT_RETRIEVAL_ENDPOINT, docsEndpoint);
+});
+
+test("llms.txt offers the retrieval endpoint under Quick answers for agents", () => {
+  const content = buildLlmsIndexContent("https://www.prisma.io");
+  const quickAnswers = content.slice(
+    content.indexOf("## Quick answers for agents"),
+    content.indexOf("## Key Pages"),
+  );
+  assert.ok(quickAnswers.includes(`GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>`));
+  assert.ok(quickAnswers.includes("https://www.prisma.io/docs/llms.txt"));
+});

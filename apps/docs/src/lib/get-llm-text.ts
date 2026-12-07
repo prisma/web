@@ -1,4 +1,5 @@
 import { pageContent } from "@prisma-docs/ui/lib/page-content";
+import { AGENT_RETRIEVAL_NOTE } from "@/lib/agent-retrieval";
 import { source } from "@/lib/source";
 import {
   normalizeProcessedMarkdown,
@@ -249,7 +250,7 @@ export async function getLLMText(page: DocsPage) {
   const related = formatRelatedPages(relatedPages);
 
   const llmsTxtUrl = `${baseUrl}${withDocsBasePath("/llms.txt")}`;
-  const directive = `> For the complete Prisma documentation index, see [llms.txt](${llmsTxtUrl}). A markdown version of any docs page is available by appending \`.md\` to its URL.`;
+  const directive = `> For the complete Prisma documentation index, see [llms.txt](${llmsTxtUrl}). A markdown version of any docs page is available by appending \`.md\` to its URL. ${AGENT_RETRIEVAL_NOTE}`;
 
   const description =
     typeof page.data.description === "string" && page.data.description.trim().length > 0
