@@ -32,10 +32,10 @@ export const termsSections: TermsSection[] = [
           In order to use the Prisma Services, you must first agree to the Terms. You can agree to
           the Terms by actually using the Prisma Services. You understand and agree that Prisma will
           treat your use of the Prisma Services as acceptance of the Terms from that point onwards.
-          Use of the Prisma Services includes provisioning resources through the Prisma
-          command-line interface, the Prisma MCP server, or other programmatic means, including
-          through an AI agent or other tool acting on your behalf. For example, creating a database
-          with <code>npx create-db</code> is a use of the Prisma Services.
+          Use of the Prisma Services includes provisioning resources through the Prisma command-line
+          interface, the Prisma MCP server, or other programmatic means, including through an AI
+          agent or other tool acting on your behalf. For example, creating a database with{" "}
+          <code>npx create-db</code> is a use of the Prisma Services.
         </p>
         <p>
           You may not use the Prisma Services if (a) you are not of legal age to form a binding
@@ -62,10 +62,10 @@ export const termsSections: TermsSection[] = [
           </li>
           <li>
             &quot;Content&quot; has the meaning given in Section 5, and comprises &quot;Customer
-            Content&quot; (data, code, files, and other materials that you or your end users
-            submit to, store in, or process through the Prisma Services, including data stored in
-            Prisma Postgres) and &quot;Prisma Content&quot; (materials that Prisma makes available
-            through the Prisma Services).
+            Content&quot; (data, code, files, and other materials that you or your end users submit
+            to, store in, or process through the Prisma Services, including data stored in Prisma
+            Postgres) and &quot;Prisma Content&quot; (materials that Prisma makes available through
+            the Prisma Services).
           </li>
           <li>
             &quot;Beta Services&quot; means products, features, or versions labeled Early Access,
@@ -188,8 +188,8 @@ export const termsSections: TermsSection[] = [
         <p>
           Fees for the Prisma Services may also be billed through authorized resellers or
           marketplace partners (for example, Prisma Postgres purchased through Vercel). In such
-          cases, the reseller&apos;s payment terms govern billing and payment mechanics, while
-          these Terms continue to govern your use of the Prisma Services.
+          cases, the reseller&apos;s payment terms govern billing and payment mechanics, while these
+          Terms continue to govern your use of the Prisma Services.
         </p>
       </>
     ),
@@ -354,9 +354,8 @@ export const termsSections: TermsSection[] = [
           violates Section 14 (Acceptable Use), poses a security or operational risk to the Prisma
           Services or to other customers, or exposes Prisma to legal liability. Where required by
           applicable law, Prisma will provide notice and a statement of reasons as described in
-          Section 21. Prisma may act immediately and without prior notice where the risk is
-          severe, such as child sexual abuse material or
-          active attack infrastructure.
+          Section 21. Prisma may act immediately and without prior notice where the risk is severe,
+          such as child sexual abuse material or active attack infrastructure.
         </p>
         <p>
           For Free Tier users, Prisma may discontinue access with reasonable opportunities for
@@ -399,8 +398,8 @@ export const termsSections: TermsSection[] = [
         <p>
           Free Tier users receive no guaranteed support response times, uptime, or feature
           availability. The service is provided &quot;as is&quot; and may be deprioritized during
-          periods of high load or maintenance. Beta Services are provided &quot;as is&quot; and
-          may have bugs or issues.
+          periods of high load or maintenance. Beta Services are provided &quot;as is&quot; and may
+          have bugs or issues.
         </p>
       </>
     ),
@@ -451,8 +450,8 @@ export const termsSections: TermsSection[] = [
         <p>
           It is Prisma&apos;s policy to respond to notices of alleged copyright infringement that
           comply with the United States&apos; Digital Millennium Copyright Act (DMCA) or other
-          applicable copyright laws, and to terminate, in appropriate circumstances, the accounts
-          of repeat infringers. Prisma reserves the right to remove Content or disable Applications
+          applicable copyright laws, and to terminate, in appropriate circumstances, the accounts of
+          repeat infringers. Prisma reserves the right to remove Content or disable Applications
           upon receiving valid infringement notices.
         </p>
         <p>
@@ -495,10 +494,10 @@ export const termsSections: TermsSection[] = [
           If your Content or Application was removed or disabled as a result of an infringement
           notice and you believe this was the result of a mistake or misidentification, you may
           submit a counter-notice to the same contact containing the information required by 17
-          U.S.C. § 512(g)(3). Prisma will forward a valid counter-notice to the person who
-          submitted the original notice. Unless that person informs Prisma that they have filed an
-          action seeking a court order, Prisma may restore the removed material not less than ten
-          (10) and not more than fourteen (14) business days after receiving the counter-notice.
+          U.S.C. § 512(g)(3). Prisma will forward a valid counter-notice to the person who submitted
+          the original notice. Unless that person informs Prisma that they have filed an action
+          seeking a court order, Prisma may restore the removed material not less than ten (10) and
+          not more than fourteen (14) business days after receiving the counter-notice.
         </p>
       </>
     ),
@@ -570,8 +569,7 @@ export const termsSections: TermsSection[] = [
           This section applies to Applications deployed on Prisma Compute, to data and files stored
           in Prisma Postgres or elsewhere in the Prisma Services, and to your end users&apos; use of
           your Applications; you are responsible for your end users&apos; compliance. To report a
-          violation of this
-          section, use the Report Abuse link in the footer of prisma.io or email{" "}
+          violation of this section, use the Report Abuse link in the footer of prisma.io or email{" "}
           <a href="mailto:abuse@prisma.io">abuse@prisma.io</a>. Section 21 describes how Prisma
           handles reports.
         </p>
@@ -608,8 +606,8 @@ export const termsSections: TermsSection[] = [
         </p>
         <p>
           Policy updates appear on the website and users receive notifications. Questions may be
-          directed to <a href="mailto:legal@prisma.io">legal@prisma.io</a>. To report abuse,
-          email <a href="mailto:abuse@prisma.io">abuse@prisma.io</a>.
+          directed to <a href="mailto:legal@prisma.io">legal@prisma.io</a>. To report abuse, email{" "}
+          <a href="mailto:abuse@prisma.io">abuse@prisma.io</a>.
         </p>
       </>
     ),
@@ -742,26 +740,26 @@ export const termsSections: TermsSection[] = [
       <>
         <p>
           Prisma Compute allows you to deploy and run Applications on infrastructure managed by
-          Prisma. You are solely responsible for the code you deploy,
-          including its dependencies, security patches and updates, its behavior, and its end users.
-          Prisma manages the underlying infrastructure. Prisma has no obligation to monitor, and
-          does not endorse, the Applications you deploy or the Content you store, but may act on
-          them as described in Sections 9, 14, and 21.
+          Prisma. You are solely responsible for the code you deploy, including its dependencies,
+          security patches and updates, its behavior, and its end users. Prisma manages the
+          underlying infrastructure. Prisma has no obligation to monitor, and does not endorse, the
+          Applications you deploy or the Content you store, but may act on them as described in
+          Sections 9, 14, and 21.
         </p>
         <p>
           Default application URLs, such as subdomains of prisma.build, are provided at
-          Prisma&apos;s discretion and may be changed or reclaimed upon termination or suspension
-          of your account or Application. By connecting a custom domain, you represent and warrant
-          that you own or control that domain. Preview environments, including their Applications
-          and databases, may be reclaimed automatically after a period of inactivity, as described
-          in the documentation.
+          Prisma&apos;s discretion and may be changed or reclaimed upon termination or suspension of
+          your account or Application. By connecting a custom domain, you represent and warrant that
+          you own or control that domain. Preview environments, including their Applications and
+          databases, may be reclaimed automatically after a period of inactivity, as described in
+          the documentation.
         </p>
         <p>
           Prisma Postgres provides managed database services. You control, and are solely
           responsible for, the Customer Content stored in your databases, including any personal
           data of your end users and any consents or notices required to collect and process it.
-          Prisma processes personal data contained in Customer Content on your behalf in
-          accordance with the DPA described in Section 3.
+          Prisma processes personal data contained in Customer Content on your behalf in accordance
+          with the DPA described in Section 3.
         </p>
         <p>
           You are responsible for the files and other Customer Content you store using the Prisma
@@ -796,9 +794,7 @@ export const termsSections: TermsSection[] = [
           <li>
             The location of the content, such as the URL of the Application or resource concerned
           </li>
-          <li>
-            An explanation of why you believe the content is illegal or violates these Terms
-          </li>
+          <li>An explanation of why you believe the content is illegal or violates these Terms</li>
           <li>
             Your name and email address, unless the report concerns child sexual abuse material or
             another category for which anonymous reporting is permitted
@@ -819,17 +815,17 @@ export const termsSections: TermsSection[] = [
           When Prisma removes Content or suspends or disables an Application, a Prisma Compute
           deployment, a Prisma Postgres database, any other resource provisioned through the Prisma
           Services, or an account because of illegal content or a violation of Section 14
-          (Acceptable Use), Prisma will, where required by applicable law, provide the affected
-          user with a statement of the facts and grounds for the decision. You can ask Prisma to
-          review a decision by replying to the statement of reasons, and you may also seek redress
-          before the courts.
+          (Acceptable Use), Prisma will, where required by applicable law, provide the affected user
+          with a statement of the facts and grounds for the decision. You can ask Prisma to review a
+          decision by replying to the statement of reasons, and you may also seek redress before the
+          courts.
         </p>
         <p>
           Sections 5, 14, and this Section 21 together describe Prisma&apos;s content moderation
           policies for the purposes of applicable law, including the EU Digital Services Act.{" "}
           <a href="mailto:abuse@prisma.io">abuse@prisma.io</a> is Prisma&apos;s single point of
-          contact for communications with member state authorities, the European Commission, and
-          the European Board for Digital Services, and the point of contact for recipients of the
+          contact for communications with member state authorities, the European Commission, and the
+          European Board for Digital Services, and the point of contact for recipients of the
           service. Communications may be sent in English or German.
         </p>
         <p>
@@ -854,8 +850,8 @@ export const termsSections: TermsSection[] = [
           Exportable data means the Customer Content that you own or control and that you or your
           end users have uploaded to and stored in the Prisma Services. Exportable data does not
           include, and Prisma does not guarantee the export of, Prisma&apos;s own metrics, logs,
-          configuration, or infrastructure and service setup details, any other data specific to
-          the internal functioning of the Prisma Services, or any intellectual property of Prisma.
+          configuration, or infrastructure and service setup details, any other data specific to the
+          internal functioning of the Prisma Services, or any intellectual property of Prisma.
           Exportable data also does not include credentials or other secrets that you supply, such
           as environment variable values, which are stored in a form that cannot be retrieved; you
           are responsible for retaining your own copies.
@@ -880,12 +876,12 @@ export const termsSections: TermsSection[] = [
             transition to no more than seven (7) months
           </li>
           <li>
-            Keep your exportable data available for retrieval for at least thirty (30) calendar
-            days after the transition
+            Keep your exportable data available for retrieval for at least thirty (30) calendar days
+            after the transition
           </li>
           <li>
-            Erase your exportable data and digital assets after the retrieval period ends,
-            provided the switch has been completed successfully
+            Erase your exportable data and digital assets after the retrieval period ends, provided
+            the switch has been completed successfully
           </li>
         </ul>
         <p>

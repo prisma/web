@@ -360,7 +360,11 @@ test("/studio inherits its copy from the page's own content module", async () =>
     assert.equal(list.length, columnCount, `/studio: ${name} must have one entry per column`);
   }
   for (const row of STUDIO_COMPARISON.rows) {
-    assert.equal(row.cells.length, columnCount, `/studio: "${row.label}" needs one cell per column`);
+    assert.equal(
+      row.cells.length,
+      columnCount,
+      `/studio: "${row.label}" needs one cell per column`,
+    );
   }
   for (const src of [...STUDIO_COMPARISON.columnLogos, ...STUDIO_COMPARISON.columnLogosColor]) {
     if (src) assert.ok(existsSync(join(siteRoot, "public", src)), `/studio: logo missing: ${src}`);

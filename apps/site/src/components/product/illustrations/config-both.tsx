@@ -20,13 +20,14 @@ export function ConfigBoth() {
       <CardChrome file="module.ts" />
       <div className="flex flex-1 flex-col justify-center gap-[0.3rem] px-4 py-3 font-mono text-[0.625rem] leading-none text-foreground">
         <p>
-          <Keyword>export default</Keyword> <Key>module</Key>(<Bar className="w-8 align-middle" />, (
-          {"{ provision }"}) {"=> {"}
+          <Keyword>export default</Keyword> <Key>module</Key>(<Bar className="w-8 align-middle" />,
+          ({"{ provision }"}) {"=> {"}
         </p>
 
         <p className="pl-3">
           <Keyword>const</Keyword> db = <Key>provision</Key>(<Key>postgres</Key>(
-          <Bar className="w-10 align-middle bg-prism-cyan-100" />));
+          <Bar className="w-10 align-middle bg-prism-cyan-100" />
+          ));
         </p>
         <p className="pl-3">
           <Key>provision</Key>(<Key>web</Key>, {"{ deps: { db } }"});
