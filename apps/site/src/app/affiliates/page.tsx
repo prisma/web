@@ -162,7 +162,7 @@ const FAQS = [
   {
     question: "When do I get paid?",
     answer:
-      "Every month. Each commission is held for 30 days, then paid out in cash once your balance reaches $100. Payouts are handled by Tolt.",
+      "Every month, on the 15th. Each commission is held for 30 days first, and you're paid once your balance reaches $100, by Wise, PayPal or bank transfer.",
   },
   {
     question: "What happens if I leave the program?",
