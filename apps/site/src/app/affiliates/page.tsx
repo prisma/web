@@ -29,10 +29,11 @@ export const metadata = createPageMetadata({
 // railway.com/affiliate-program: three steps, the requirements, then how
 // payment works. Only the affiliate tier is advertised here.
 //
-// JOIN_URL opens the Tolt portal on the "Affiliate Program" group (15%); the
-// bare portal signs people up into the older Default group instead.
-const JOIN_URL = "https://prisma.tolt.io/?group=affiliate-program";
-const PORTAL_URL = "https://prisma.tolt.io/";
+// JOIN_URL opens the Tolt portal, on its custom domain partners.prisma.io,
+// on the "Affiliate Program" group (15%); the bare portal signs people up
+// into the older Default group instead.
+const JOIN_URL = "https://partners.prisma.io/?group=affiliate-program";
+const PORTAL_URL = "https://partners.prisma.io/";
 
 // The /stack hero layout, copy only: left-aligned, no demo panel (the ray and
 // glass prism still cross the empty right side).
