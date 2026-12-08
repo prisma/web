@@ -28,7 +28,7 @@ Point-in-time recovery is available on the Pro, Business, and Enterprise plans. 
 
 On Pro, Business, and Enterprise, the newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
 
-- A new database can be restored only after its first backup has finished.
+- A new database can be restored 10 minutes after its first backup finishes. Until then, Console shows no times to choose, and the REST API returns a `window` of `null`.
 - After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
 - Some older databases do not support point-in-time recovery. Console says so on the database's **Point in time** page.
 
@@ -38,7 +38,7 @@ To restore a database, you need the Admin role, or the Developer role with acces
 
 1. Open the database in the [Prisma Console](https://console.prisma.io) and select **Point in time** in the sidebar.
 2. Under **Choose Point in Time**, choose the date and time to restore to. The description under the label shows the oldest and newest times you can choose.
-3. Optional: choose a different time zone in the list next to the date. Times are shown in your local time zone by default. The time zone changes only how the times are shown.
+3. Optional: choose a different time zone in the list next to the date. Times are shown in your local time zone by default. The time zone changes only how the times are shown, including the oldest and newest times in the description.
 4. Under **Choose Database Name**, enter a name for the new database.
 5. Click **Restore to new database**.
 
@@ -87,7 +87,21 @@ The REST API and [MCP tools](/ai/mcp-tools) use the same restore window as Conso
    }
    ```
 
-   `targetTime` is an ISO 8601 date and time inside the window.
+   `targetTime` is an ISO 8601 date and time inside the window. It must include a time zone: `Z` for UTC, or an offset such as `+07:00`. A time without a time zone, or a time outside the window, returns `422 Unprocessable Entity`. For a time outside the window, the error message gives the oldest and newest times you can choose.
+
+   [`POST /v1/databases`](/rest-api/endpoints/databases/post-databases) takes the same `source`, with the `projectId` in the body.
+
+3. The response, and later calls to [`GET /v1/databases/{databaseId}`](/rest-api/endpoints/databases/get-databases-by-database-id), show where the new database came from. `targetTime` is always in UTC:
+
+   ```json
+   "source": {
+     "type": "pitr",
+     "databaseId": "db_123",
+     "targetTime": "2026-12-01T14:04:00.000Z"
+   }
+   ```
+
+   Databases restored before 8 December 2026 show a `source` of type `database`, with no `targetTime`.
 
 **MCP tools**
 
