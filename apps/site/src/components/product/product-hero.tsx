@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CheckBold } from "@/components/icons/forma";
 import { GlassGlide } from "@/components/brand/glass-glide";
+import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { PrismRay } from "@/components/brand/prism-ray";
 import { RoleKicker } from "@/components/brand/role-kicker";
@@ -12,6 +13,10 @@ import { PRODUCT_ILLUSTRATIONS } from "./illustrations";
 import { splitMicroline } from "./microline";
 import { ProductTour } from "./product-tour";
 import type { ProductPageContent } from "./types";
+
+// Spectral bloom behind the copy-only hero's glass prism (as on the homepage).
+const PRISM_SPECTRUM =
+  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
 
 const CHECK_COLORS = ["text-prism-cyan-500", "text-prism-yellow-400", "text-prism-red-500"];
 
@@ -93,7 +98,16 @@ export function ProductHero({
   belowBenefits,
   subheadline,
   checks,
+  hideKicker = false,
+  hideVisual = false,
+  fullHeight = false,
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
+  /** Leave out the tagline above the headline, for a page whose h1 is its name. */
+  hideKicker?: boolean;
+  /** Copy only: no visual column and no ray. */
+  hideVisual?: boolean;
+  /** Fill the viewport height (less the gutters) and centre the copy. */
+  fullHeight?: boolean;
   // Optional custom hero visual. When provided, it replaces the illustration /
   // product tour / placeholder in the visual slot. `visualAspect={false}` lets
   // the visual set its own height instead of the default 4:3 mobile aspect.
@@ -131,7 +145,18 @@ export function ProductHero({
 
   return (
     <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+      {/* `fullHeight`: the card fills the screen, ending one gutter above the
+          fold, with the copy centred in it, up to 56rem. The cap is in rem so
+          it holds when the visitor zooms out (a taller viewport in CSS px)
+          instead of stretching the card around the copy. It grows past the
+          fold only when the content is taller than the screen. */}
+      <div
+        className={cn(
+          "relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white",
+          fullHeight &&
+            "flex min-h-[min(calc(100svh-1.5rem),56rem)] flex-col justify-center sm:min-h-[min(calc(100svh-2rem),56rem)]",
+        )}
+      >
         {/* spectral bottom — wash + beam fan dispersing to white above,
             same values as hero-home.tsx */}
         <div
@@ -153,6 +178,41 @@ export function ProductHero({
           <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
           <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
         </div>
+        {/* copy-only heroes keep the ray, crossing the empty right side
+            where the demo would sit (lg up, so it never runs behind the copy) */}
+        {hideVisual ? (
+          // Copy-only heroes keep the ray and the glass prism it passes through,
+          // in the space the demo would take (lg up, so neither runs behind the
+          // copy). Placed on the content column, not the card, so the gaps hold
+          // from 1024 to 1920: centred between the copy's measure (~32.5rem)
+          // and the column's right edge, and level with the copy block, which
+          // sits 2rem below the card's middle (pt-28/pb-12 to clear the header).
+          // The visible glass (~70% of the SVG box) matches the copy block's
+          // height, so its top and bottom line up with the headline and the
+          // last check: a counterweight, not a widget. xl up only: at lg the
+          // free space leaves ~60px either side and the prism crowds the copy,
+          // so lg keeps the ray alone. The turn is 50s so its edges, which
+          // travel further at this size, still move slowly beside the text;
+          // it pauses off-screen and under reduced motion.
+          <div aria-hidden className="pointer-events-none absolute inset-0 px-8 max-lg:hidden">
+            <div className="relative mx-auto h-full max-w-site [--px:calc((100%_+_32.5rem)/2)] [--py:calc(50%_+_2rem)]">
+              <PrismRay
+                className="left-[var(--px)] top-[var(--py)] h-24 w-[64rem] -translate-x-1/2 -translate-y-1/2"
+                angle={-50}
+                intensity="hero"
+              />
+              <div
+                className="absolute left-[var(--px)] top-[var(--py)] aspect-[4/3] w-[clamp(30rem,46vw,42rem)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-[72px] max-xl:hidden"
+                style={{ backgroundImage: PRISM_SPECTRUM }}
+              />
+              <GlassPrismSpin
+                shape="pentagon"
+                period={50}
+                className="left-[var(--px)] top-[var(--py)] w-[clamp(26rem,40vw,36rem)] -translate-x-1/2 -translate-y-1/2 max-xl:hidden"
+              />
+            </div>
+          </div>
+        ) : null}
         <Texture opacity={0.06} blend="multiply" />
 
         <div className="relative px-4 sm:px-8">
@@ -162,8 +222,10 @@ export function ProductHero({
               now that an even split left it stranded beside a tall panel */}
           <div
             className={cn(
-              "mx-auto grid max-w-site items-center gap-12 pb-20 pt-36 md:pb-28 md:pt-48 lg:gap-16",
-              columns,
+              "mx-auto grid max-w-site items-center gap-12 lg:gap-16",
+              // full height: clear the fixed header, then let centring set the rest
+              fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
+              hideVisual ? undefined : columns,
             )}
           >
             {/* copy */}
@@ -171,14 +233,19 @@ export function ProductHero({
               {/* the site's standard tagline: sentence case, ink at 70%, colour
                   carried by the dot — never uppercase, letter-spaced or grey
                   (documented on /brand) */}
-              <RoleKicker color={PLATFORM_PRODUCT_ACCENTS[accent]}>{name}</RoleKicker>
+              {/* `hideKicker` drops the tagline where the headline is the name
+                  itself (/affiliates) */}
+              {hideKicker ? null : (
+                <RoleKicker color={PLATFORM_PRODUCT_ACCENTS[accent]}>{name}</RoleKicker>
+              )}
               {/* 16ch is the intended measure, but at the top of the clamp it
                   resolves wider than this column, so the column has to be the
                   hard limit — otherwise a headline with a long nowrap emphasis
                   runs into the illustration beside it. */}
               <h1
                 className={cn(
-                  "isolate mt-4 text-balance text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.06]",
+                  "isolate text-balance text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.06]",
+                  !hideKicker && "mt-4",
                   headlineMeasure,
                 )}
               >
@@ -236,38 +303,40 @@ export function ProductHero({
             </div>
 
             {/* the demo: the ray crosses the panel behind it — light passing
-                through the product */}
-            <div className="relative max-md:mt-4 md:self-stretch">
-              {/* slimmer on mobile so the tails don't dominate the panel */}
-              <PrismRay
-                className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
-                angle={-50}
-                intensity="hero"
-              />
-              <div className="relative md:h-full">
-                {/* length, not truthiness: `tour: []` is a plausible
+                through the product. `hideVisual` leaves the copy on its own. */}
+            {hideVisual ? null : (
+              <div className="relative max-md:mt-4 md:self-stretch">
+                {/* slimmer on mobile so the tails don't dominate the panel */}
+                <PrismRay
+                  className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
+                  angle={-50}
+                  intensity="hero"
+                />
+                <div className="relative md:h-full">
+                  {/* length, not truthiness: `tour: []` is a plausible
                     intermediate state while editing content, and it is truthy —
                     it would render a tour whose `% stops.length` is NaN, giving
                     an empty card with no tabs instead of falling through here */}
-                {visual ? (
-                  <div className={cn("md:h-full", visualAspect && "max-md:aspect-[4/3]")}>
-                    {visual}
-                  </div>
-                ) : hero.tour?.length ? (
-                  <ProductTour stops={hero.tour} />
-                ) : Illustration ? (
-                  <div className="max-md:aspect-[4/3] md:h-full">
-                    <Illustration />
-                  </div>
-                ) : (
-                  <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white/70 backdrop-blur-sm max-md:aspect-[4/3]">
-                    <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      [Product abstraction]
-                    </p>
-                  </div>
-                )}
+                  {visual ? (
+                    <div className={cn("md:h-full", visualAspect && "max-md:aspect-[4/3]")}>
+                      {visual}
+                    </div>
+                  ) : hero.tour?.length ? (
+                    <ProductTour stops={hero.tour} />
+                  ) : Illustration ? (
+                    <div className="max-md:aspect-[4/3] md:h-full">
+                      <Illustration />
+                    </div>
+                  ) : (
+                    <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white/70 backdrop-blur-sm max-md:aspect-[4/3]">
+                      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                        [Product abstraction]
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

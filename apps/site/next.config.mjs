@@ -293,6 +293,13 @@ const config = {
       { source: "/security", destination: "/legal/security-and-compliance", permanent: true },
       { source: "/startups", destination: "/programs/startups", permanent: true },
       { source: "/partners", destination: "/affiliates", permanent: true },
+      // The affiliate terms are section 23 of the Terms of Service (no
+      // separate agreement); Tolt's terms URL still points at /partners/tos.
+      {
+        source: "/partners/tos",
+        destination: "/legal/terms#23.-affiliate-program",
+        permanent: true,
+      },
       // The partner page became the Prisma Affiliate Program at /affiliates.
       { source: "/programs/partners", destination: "/affiliates", permanent: true },
       { source: "/oss-friends", destination: "/programs/oss-friends", permanent: true },

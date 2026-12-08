@@ -29,7 +29,7 @@ const PROGRAMS = [
     accent: "bg-prism-yellow-300",
     title: "Prisma Affiliate Program",
     description:
-      "Earn 15% of what every workspace you refer pays, in cash every month, for as long as you're an affiliate.",
+      "Earn 15% of what every workspace you refer pays, with no time limit, in cash every month for as long as you're an affiliate.",
     href: "/affiliates",
     cta: "Explore the affiliate program",
   },
