@@ -104,7 +104,7 @@ export function ProductHero({
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
   hideKicker?: boolean;
-  /** Copy only: no visual column and no ray. */
+  /** Copy only: no visual column; the ray and glass prism still cross the empty right side. */
   hideVisual?: boolean;
   /** Fill the viewport height (less the gutters) and centre the copy. */
   fullHeight?: boolean;

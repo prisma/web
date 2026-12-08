@@ -34,7 +34,8 @@ export const metadata = createPageMetadata({
 const JOIN_URL = "https://prisma.tolt.io/?group=affiliate-program";
 const PORTAL_URL = "https://prisma.tolt.io/";
 
-// The /stack hero layout, copy only: left-aligned, no visual.
+// The /stack hero layout, copy only: left-aligned, no demo panel (the ray and
+// glass prism still cross the empty right side).
 const HERO = {
   headline: "Affiliate program",
   subheadline:
