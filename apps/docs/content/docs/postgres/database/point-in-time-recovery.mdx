@@ -87,21 +87,9 @@ The REST API and [MCP tools](/ai/mcp-tools) use the same restore window as Conso
    }
    ```
 
-   `targetTime` is an ISO 8601 date and time inside the window. It must include a time zone: `Z` for UTC, or an offset such as `+07:00`. A time without a time zone, or a time outside the window, returns `422 Unprocessable Entity`. For a time outside the window, the error message gives the oldest and newest times you can choose.
+   Choose a `targetTime` inside the window, with a time zone such as `Z` or `+07:00`. The endpoint reference lists the request fields and errors.
 
-   [`POST /v1/databases`](/rest-api/endpoints/databases/post-databases) takes the same `source`, with the `projectId` in the body.
-
-3. The response, and later calls to [`GET /v1/databases/{databaseId}`](/rest-api/endpoints/databases/get-databases-by-database-id), show where the new database came from. `targetTime` is always in UTC:
-
-   ```json
-   "source": {
-     "type": "pitr",
-     "databaseId": "db_123",
-     "targetTime": "2026-12-01T14:04:00.000Z"
-   }
-   ```
-
-   Databases restored before 8 December 2026 show a `source` of type `database`, with no `targetTime`.
+3. The new database's `source` shows the type `pitr` and the time it was restored to. Databases restored before 8 December 2026 show the type `database` instead.
 
 **MCP tools**
 
