@@ -292,7 +292,9 @@ const config = {
       { source: "/sla", destination: "/legal/sla", permanent: true },
       { source: "/security", destination: "/legal/security-and-compliance", permanent: true },
       { source: "/startups", destination: "/programs/startups", permanent: true },
-      { source: "/partners", destination: "/programs/partners", permanent: true },
+      { source: "/partners", destination: "/affiliates", permanent: true },
+      // The partner page became the Prisma Affiliate Program at /affiliates.
+      { source: "/programs/partners", destination: "/affiliates", permanent: true },
       { source: "/oss-friends", destination: "/programs/oss-friends", permanent: true },
       // Template gallery renamed to /apps.
       { source: "/templates", destination: "/apps", permanent: true },
@@ -681,8 +683,7 @@ const config = {
       },
       {
         source: "/ambassador",
-        // /partners is itself redirected to /programs/partners.
-        destination: "/programs/partners",
+        destination: "/affiliates",
         permanent: true,
       },
       {
@@ -773,11 +774,6 @@ const config = {
         permanent: true,
         source: "/blog/prisma-pulse-in-general-availability",
         destination: "https://www.prisma.io/docs/postgres",
-      },
-      {
-        permanent: false,
-        source: "/affiliates",
-        destination: "/",
       },
     ];
   },
