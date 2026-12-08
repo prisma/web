@@ -29,7 +29,7 @@ export type SiteResourceLink = { label: string; href: string; external?: boolean
  */
 export const SITE_RESOURCES = [
   { label: "MCP", href: "/mcp" },
-  { label: "Prisma Partners", href: "/programs/partners" },
+  { label: "Affiliate Program", href: "/affiliates" },
   { label: "Tutorials", href: "/docs/guides" },
   {
     label: "Examples",

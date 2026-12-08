@@ -25,7 +25,7 @@ export { PLATFORM_GLYPHS };
 /** The Resources menu's glyphs: the ones the blog's menu had, as lucide icons. */
 export const RESOURCE_GLYPHS: Record<string, NavGlyph> = {
   "/mcp": MessageSquareCode,
-  "/programs/partners": Lightbulb,
+  "/affiliates": Lightbulb,
   "/docs/guides": Clapperboard,
   "https://github.com/prisma/prisma-examples": LayoutGrid,
   "/stack": Layers,

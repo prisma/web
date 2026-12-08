@@ -441,7 +441,7 @@ export const ROUTE_CONTENT_FILES: Readonly<Record<string, readonly string[]>> = 
     ),
   ),
   "/legal/privacy": ["lib/legal/privacy.tsx"],
-  "/legal/terms": ["lib/legal/terms.tsx"],
+  "/legal/terms": ["lib/legal/terms.tsx", "lib/legal/terms-affiliate.tsx"],
   "/legal/sla": ["lib/legal/sla.tsx"],
   "/legal/baa": ["app/legal/baa/_baa-text.ts"],
   "/legal/dpa": ["app/legal/dpa/_dpa-text.ts"],
