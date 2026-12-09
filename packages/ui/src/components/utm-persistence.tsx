@@ -49,6 +49,9 @@ interface UtmPersistenceProps {
  */
 let sessionClickIds: UtmParams = {};
 
+/** The create-db web flow; its links carry the classified source only. */
+export const CREATE_DB_HOST = "create-db.prisma.io";
+
 /** Forgets the click IDs seen in this page session. For tests. */
 export function resetSessionClickIds() {
   sessionClickIds = {};
@@ -149,6 +152,7 @@ function closestAnchor(event: Event) {
 /**
  * Rewrites a Console-bound anchor's URL with attribution: the visitor's own
  * campaign tags and `ref`, the experiment variants and the classified source.
+ * A create-db web flow link gets the classified source only.
  * It never writes a `ref` of its own, so an incoming `ref` is never replaced.
  * Returns the rewritten URL when something changed, or `undefined` when the
  * anchor is not Console-bound or already carries everything.
@@ -175,6 +179,16 @@ export function decorateConsoleAnchor(
   const isConsoleLink = targetUrl.hostname === CONSOLE_HOST;
   const isConsoleRedirect =
     isInternalLink && (targetUrl.pathname === "/login" || targetUrl.pathname === "/sign-up");
+
+  if (targetUrl.hostname === CREATE_DB_HOST) {
+    // The create-db web flow (create a database, then claim it) records the
+    // source on its own events and passes it to sign-in on a claim. Only the
+    // classified source goes along: the link's own campaign tags stay as
+    // authored, and no campaign or click id leaves for another host.
+    return syncSourceParams(targetUrl, captureSourceTouch())
+      ? { targetUrl, isInternalLink: false }
+      : undefined;
+  }
 
   if (!isConsoleLink && !isConsoleRedirect) {
     return undefined;
