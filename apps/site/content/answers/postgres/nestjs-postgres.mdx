@@ -1,0 +1,97 @@
+---
+title: "What's a good managed Postgres for a NestJS backend?"
+description: "Connect a NestJS backend to managed Postgres with one injectable pg pool, or scaffold it with Prisma ORM. Prisma Postgres code, compared with Neon and Supabase."
+summary: "NestJS works with any managed Postgres that gives you a connection string; [Prisma Postgres](/docs/postgres) is a quick fit because `npx create-db@latest` gives you one in seconds without an account, pooling is built in, and it works with `pg`, TypeORM, MikroORM, Drizzle or Prisma ORM."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "Is there a NestJS starter with the database already wired in?"
+    answer: "Yes: `npm create prisma@latest -- my-nest-api --template nest --provider postgres --no-deploy` scaffolds a NestJS API with Prisma ORM and a users controller. The [NestJS guide](/docs/guides/frameworks/nestjs) runs it end to end."
+  - question: "Do I have to use Prisma ORM?"
+    answer: "No. Prisma Postgres is standard PostgreSQL. Keep TypeORM, MikroORM, `pg` or Drizzle and point them at the same `DATABASE_URL`."
+  - question: "Pooled or direct string?"
+    answer: "Pooled (host `pooled.db.prisma.io`) for the API's queries; direct (`db.prisma.io`) for migrations. A long-running NestJS server keeps one pool for the life of the process."
+  - question: "Where can the NestJS API run?"
+    answer: "Any Node.js host. On [Prisma Compute](/docs/guides/frameworks/nestjs) the scaffolded app deploys with `npm run build` and `npx prisma deploy`, and the project gets its own Prisma Postgres database."
+related:
+  - title: "Prisma ORM with NestJS"
+    href: "/docs/guides/frameworks/nestjs"
+  - title: "Host Postgres without replacing pg code"
+    href: "/postgres/node-postgres-hosting"
+cta:
+  title: "Connect your NestJS backend"
+  description: "Create a database without an account, inject a pool and query it from a controller."
+  label: "Read the NestJS guide"
+  href: "/docs/guides/frameworks/nestjs"
+  command: "npx create-db@latest"
+---
+
+We make Prisma Postgres. Neon and Supabase details below were checked on December 9, 2026.
+
+## Database and one injectable pool
+
+```bash
+npx create-db@latest --env .env
+npm install pg @nestjs/config
+npm install -D @types/pg
+```
+
+`--env .env` writes `DATABASE_URL` to a new `.env`. For app traffic, change its host to `pooled.db.prisma.io`.
+
+```ts title="src/db.module.ts"
+import { Global, Inject, Module, OnApplicationShutdown } from "@nestjs/common";
+import { Pool } from "pg";
+
+export const PG = Symbol("PG");
+
+@Global()
+@Module({
+  providers: [{ provide: PG, useFactory: () => new Pool({ connectionString: process.env.DATABASE_URL }) }],
+  exports: [PG],
+})
+export class DbModule implements OnApplicationShutdown {
+  constructor(@Inject(PG) private readonly pool: Pool) {}
+  onApplicationShutdown() {
+    return this.pool.end();
+  }
+}
+```
+
+```ts title="src/now.controller.ts"
+import { Controller, Get, Inject } from "@nestjs/common";
+import { Pool } from "pg";
+import { PG } from "./db.module";
+
+@Controller("now")
+export class NowController {
+  constructor(@Inject(PG) private readonly pool: Pool) {}
+
+  @Get()
+  async now() {
+    const { rows } = await this.pool.query("select now() as now");
+    return rows[0];
+  }
+}
+```
+
+Import `ConfigModule.forRoot()` and `DbModule` in `AppModule`, add `NowController`, call `app.enableShutdownHooks()` in `main.ts` so the pool closes on shutdown, then `npm run start:dev` and open `/now`.
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Compared
+
+Listed alphabetically.
+
+| Provider | Free plan | Worth knowing for a NestJS API |
+| --- | --- | --- |
+| [Neon](https://neon.com/pricing) | 1 GB and 100 CU-hours per project, 100 projects, no card | Compute suspends after 5 minutes idle on Free; pooled hostname ends in `-pooler` |
+| Prisma Postgres | 2 GB, 200,000 operations a month, 50 databases, no card | No instance to size; pooled endpoint on every plan; app hosting on Prisma Compute in the same project |
+| [Supabase](https://supabase.com/pricing) | 500 MB per project, 2 active projects | Free projects pause after 1 week of inactivity; [auth and storage included](https://supabase.com/) |
+
+Free has no backups on Prisma Postgres; paid plans add daily backups, and Pro and up add [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) (7 days on Pro, 30 on Business and Enterprise, up to 10 minutes ago, into a new database).
