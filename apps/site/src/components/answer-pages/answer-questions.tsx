@@ -1,4 +1,4 @@
-import { renderFaqAnswer } from "@/lib/faq-answer";
+import { isBlockFaqAnswer, renderFaqAnswer } from "@/lib/faq-answer";
 
 type Faq = { question: string; answer: string }[];
 
@@ -11,9 +11,8 @@ export function AnswerQuestions({ faq }: { faq: Faq }) {
   return (
     <div>
       {faq.map(({ question, answer }) => {
-        // renderFaqAnswer returns its own <p>/<pre> blocks for fenced or
-        // multi-paragraph answers; only a single inline answer needs a <p>.
-        const isBlock = answer.includes("```") || answer.includes("\n\n");
+        // Block answers bring their own <p>/<pre>; only inline ones need a <p>.
+        const isBlock = isBlockFaqAnswer(answer);
         return (
           <div key={question}>
             <h3>{question}</h3>
