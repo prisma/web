@@ -22,10 +22,15 @@ Every command, route, and response below was run end to end on Prisma Compute, i
 
 Start from the `minimal` template. It sets up Prisma ORM, a Prisma Postgres database declared for [Prisma Composer](/composer), a first migration, and a build:
 
+```npm
+npx create-prisma@latest my-express-app --template minimal --provider postgres --yes --no-deploy
+```
+
 ```bash
-npx create-prisma@latest my-express-app --template minimal --provider postgres --package-manager npm --yes --no-deploy
 cd my-express-app
 ```
+
+This guide was run with npm.
 
 The files this guide uses:
 
@@ -64,7 +69,7 @@ Each deploy creates this database if it does not exist and applies the committed
 
 ## 2. Install Express
 
-```bash
+```npm
 npm install express
 npm install -D @types/express
 ```
@@ -151,7 +156,13 @@ Create `public/index.html`. It lists the users from the API and adds one through
       const list = document.getElementById("users");
       async function load() {
         const users = await fetch("/api/users").then((r) => r.json());
-        list.innerHTML = users.map((u) => `<li>${u.name ?? ""} &lt;${u.email}&gt;</li>`).join("");
+        list.replaceChildren(
+          ...users.map((u) => {
+            const li = document.createElement("li");
+            li.textContent = `${u.name ?? ""} <${u.email}>`;
+            return li;
+          }),
+        );
       }
       document.getElementById("add").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -193,7 +204,7 @@ build: node({ module: import.meta.url, dir: "./dist", entry: "server.mjs" }), //
 
 Build and check the output:
 
-```bash
+```npm
 npm run build
 ```
 
@@ -208,19 +219,19 @@ dist/server.mjs
 
 Sign in once (it opens a browser), then create a project with the same name as the module, `my-express-app`. Creating it links this directory to the project, which step 7 needs:
 
-```bash
+```npm
 npx prisma auth login
 npx prisma project create my-express-app
 ```
 
 Build and deploy:
 
-```bash
+```npm
 npm run build
 npx prisma deploy
 ```
 
-```text no-copy
+```prisma-output no-copy
 my-express-app.database.migration: Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
 my-express-app.app: https://xyz.ewr.prisma.build
 ✔ Deployed my-express-app to production in 1m 34s.
@@ -302,6 +313,9 @@ Commit it, push the project to a new GitHub repository, and connect the reposito
 ```bash
 git add -A && git commit -m "Express app on Prisma Compute"
 gh repo create my-express-app --private --source . --push
+```
+
+```npm
 npx prisma git connect https://github.com/<you>/my-express-app
 ```
 
@@ -329,7 +343,7 @@ my-express-app.app       compute-service cps_def456
 
 The preview has its own service and URL, and a new database for each database the Composer module declares, migrated before the service started. No production data is copied into it: its `/api/users` returns the three users the app seeds on its first query, without the user you added in production. Your production URL keeps serving the default branch. List the preview's services from your terminal:
 
-```bash
+```npm
 npx prisma service list --branch feature/preview
 ```
 
@@ -345,7 +359,7 @@ Deleting the branch removes the preview's services and database; in this run, th
 
 To remove everything this guide deployed, delete the project. It asks for the project id as confirmation; `npx prisma project list` shows it:
 
-```bash
+```npm
 npx prisma project delete <project-id> --confirm <project-id>
 ```
 
