@@ -2,7 +2,7 @@
 name: content-write-answer-page
 description: Use when the operator wants a page that answers one specific developer question, such as a comparison ("Prisma vs X", "X vs Y"), an alternatives page ("X alternatives"), a roundup ("best X for Y"), a use-case guide ("Postgres for X", "where to host X"), or a troubleshooting fix; when they give a question from the content tracker or its tracker reference; or when they want to publish such a page so readers, search engines and agents can find it.
 metadata:
-  version: "2026.10.22"
+  version: "2026.12.9"
 ---
 
 # Write and publish a comparison, guide or troubleshooting page
