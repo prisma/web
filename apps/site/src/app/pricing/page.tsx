@@ -5,6 +5,7 @@ import { CompareLinks } from "@/components/sections/compare-links";
 import { PRICING_COMPARE_INTRO } from "@/components/sections/compare-links-data";
 import { CtaBurst } from "@/components/sections/cta-burst";
 import { PricingCostControls } from "@/components/sections/pricing-cost-controls";
+import { PricingAtAGlance } from "@/components/sections/pricing-at-a-glance";
 import { PricingComparison } from "@/components/sections/pricing-comparison";
 import { PRICING_FAQS, PricingFaq } from "@/components/sections/pricing-faq";
 import { PricingHero } from "@/components/sections/pricing-hero";
@@ -71,6 +72,10 @@ export default function PricingPage() {
           runaway bill is answered next to the prices that raise it. */}
       <PricingCostControls />
       <PricingComparison />
+      {/* One row per plan in plain cells (price, credit card, included
+          operations and storage, databases, backups, point-in-time recovery),
+          read from the hero table's data; see pricing-at-a-glance.tsx. */}
+      <PricingAtAGlance />
       <PricingSpecTable />
       <TestimonialsReveal />
       {/* V2's closing CTA, copy verbatim. CtaBurst is the site's CTA idiom —
