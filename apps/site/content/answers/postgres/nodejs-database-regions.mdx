@@ -1,22 +1,24 @@
 ---
-title: "How do I choose regions for my Node app and Postgres database?"
-description: "Keep your Node app's database calls fast by placing the app and Postgres together, measuring deployed latency and reducing sequential queries."
-summary: "Put the Node server that queries Postgres in the same region as the database, then measure the deployed request path. [Prisma Compute](/docs/compute) and [Prisma Postgres](/docs/postgres) share six regions, so you can place both together. If you keep another app host, choose a nearby server region and verify the connection from that deployed server."
+title: "How do I run Postgres in the same region as my app?"
+description: "Find the region your app server runs in, create Postgres there, and measure from the deployed app. Prisma Postgres, Neon, Supabase and Vercel compared."
+summary: "Find the region where your app's server code runs, then create the database there: with [Prisma Postgres](/docs/postgres), `npx create-db@latest --region eu-central-1` (or any of six regions) gives you a database in that region in seconds, with no account and no credit card, and you claim it later to keep it. If you also want the app hosted next to it, [Prisma Compute](/docs/compute) and Prisma Postgres share the same six regions, so the app and database run on one platform, in the same region, in one project. If you keep another app host, choose its server region near the database and measure the query time from the deployed server. Prisma Postgres works with any Postgres client."
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-16"
-updatedAt: "2026-10-16"
-readingTime: "6 min read"
+updatedAt: "2026-12-09"
+readingTime: "7 min read"
 faq:
+  - question: "Can I move a database to another region later?"
+    answer: "Usually not in place. Neon's [regions docs](https://neon.com/docs/introduction/regions) say a project's region cannot be changed after you select it, and Supabase's [regions docs](https://supabase.com/docs/guides/platform/regions) say the same for a project (both checked 2026-12-09). On any provider, plan a move as a new database in the new region plus a `pg_dump` and `pg_restore` with a short write freeze, so pick the region before customers arrive."
   - question: "Should I put the app near users or near the database?"
     answer: "For a Node API that makes several database calls per request, start by placing the API near its Postgres database. Serve cacheable static assets through a CDN near users. Then measure user-to-app and app-to-database latency separately before deciding whether another region would help."
   - question: "Does connection pooling fix a distant database?"
     answer: "Connection pooling reduces connection setup work and helps control connection counts. It does not remove the network distance between the app and Postgres. Put the pooler, database and app close together, and reduce unnecessary sequential calls."
-  - question: "Are two providers' regions with the same city name equivalent?"
-    answer: "A shared city is a useful starting point, but it does not prove that two services share a data center or a short network route. Compare locations in both providers' region lists and measure database calls from the deployed app. Region codes are provider-specific."
   - question: "Should every user region have its own database?"
     answer: "A database per region adds decisions about writes, replication and consistency. Start with one primary write region unless measurements or residency requirements justify a distributed design. Prisma Compute runs each service in one region; it does not deploy one service across multiple regions."
 related:
+  - title: "Postgres for React Router 7"
+    href: "/postgres/react-router-7"
   - title: "Prisma Compute app hosting"
     href: "/compute"
   - title: "Why the first request after idle is slow"
@@ -40,7 +42,11 @@ cta:
 
 Choose the app and database locations as a pair. For a database-backed Node app, the important server is the process running your SQL, including a serverless function or background worker. A frontend served near a user can still call an API that crosses an ocean for each database request.
 
-Prisma Compute is a practical fit when you want the app and managed Postgres in one project with matching region choices. Prisma Postgres also works with other hosts and any PostgreSQL client; Prisma ORM is optional. The provider details linked below were checked on October 16, 2026.
+Prisma Compute is a practical fit when you want the app and managed Postgres in one project with matching region choices. Prisma Postgres also works with other hosts and any PostgreSQL client; Prisma ORM is optional. The provider details linked below were checked on 2026-12-09.
+
+:::note
+**Updated (December 2026):** the page now answers how to put Postgres in the app's region, adds a `create-db --region` step, Neon and Supabase region rules, and Vercel's default function region. Vendor facts re-checked against each vendor's own docs on 2026-12-09; Prisma facts against the [Prisma Postgres FAQ](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in) and [create-db docs](/docs/postgres/npx-create-db).
+:::
 
 ## Which part of a request is slow?
 
@@ -52,13 +58,15 @@ Record latency for representative endpoints, including slower requests rather th
 
 ## What region setup fits your app?
 
-These setups are listed by app-host name. We make Prisma Compute and Prisma Postgres.
+These setups are listed alphabetically. We make Prisma Compute and Prisma Postgres. Vendor rows checked 2026-12-09.
 
-| App host | Region choice | What to verify |
+| Setup | Region choice | What to verify |
 | --- | --- | --- |
-| Existing Node host + Prisma Postgres | Keep the app host if it offers a location close to your chosen database region. | Check the actual server or worker location and measure the app-to-database path across providers. |
-| Prisma Compute + Prisma Postgres | Select the same supported region for both resources. | Confirm the service and database region, including resources created outside your app declaration. |
-| Vercel + Prisma Postgres | Configure the database-calling function near the database. | A CDN location does not determine the function's location. Check the [Function region settings](https://vercel.com/docs/functions/configuring-functions/region). |
+| Existing Node host + Prisma Postgres | Keep the app host if it offers a location close to your chosen database region. Create the database there with `npx create-db@latest --region <region>` or in the Console. | Check the actual server or worker location and measure the app-to-database path across providers. |
+| [Neon](https://neon.com/docs/introduction/regions) | You select the region when you create a Neon project; it "cannot be changed for that project" afterwards. AWS regions include `aws-us-east-1`, `aws-us-east-2`, `aws-us-west-2`, `aws-eu-central-1`, `aws-eu-west-2`, `aws-ap-southeast-1`, `aws-ap-southeast-2` and `aws-sa-east-1`. | Pick the Neon region nearest your app host's server region, then measure from the deployed server. |
+| Prisma Compute + Prisma Postgres | Select the same supported region for both resources: one platform, same region. | Confirm the service and database region, including resources created outside your app declaration. |
+| [Supabase](https://supabase.com/docs/guides/platform/regions) | Each project is deployed to one primary region you select; "Once you select a region for your project, you cannot change it." | Supabase's docs suggest the location closest to your users; for a server-rendered app, check it against where your server runs too. |
+| [Vercel](https://vercel.com/docs/functions/configuring-functions/region) + Prisma Postgres | Vercel Functions run in Washington, D.C. (`iad1`) by default for new projects; set `regions` in `vercel.json`, the project settings or `vercel --regions`. Hobby runs functions in a single region. | A CDN location does not determine the function's location. Put the database-calling function near the database. |
 
 For a Vercel frontend, you can keep static content on its CDN while putting the database-calling functions near Prisma Postgres. If a separate API on Prisma Compute owns database access, place that API with the database and check that frontend requests reach the intended API.
 
@@ -72,19 +80,29 @@ Choose a location supported by both your app host and database provider. Conside
 
 Prisma Compute and Prisma Postgres currently share North Virginia (`us-east-1`), San Francisco (`us-west-1`), Paris (`eu-west-3`), Frankfurt (`eu-central-1`), Tokyo (`ap-northeast-1`) and Singapore (`ap-southeast-1`). See the [Compute region rules](/docs/compute/limitations#runtime) and [Postgres region list](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in).
 
-### 2. Set the region explicitly
+### 2. Create the database in that region
+
+For a new Prisma Postgres database, pass the region:
+
+```bash
+npx create-db@latest --region eu-central-1
+```
+
+This needs no account and no credit card. The database is deleted at the time the output shows unless you claim it with a free Prisma account, using the claim URL in the output. Without `--region`, create-db picks the region closest to where you run it, which is your laptop, not necessarily your server, so set it explicitly. `npx create-db@latest regions` lists the regions. In the [Prisma Console](https://console.prisma.io) you choose the region when you create the database.
+
+### 3. Set the app's region explicitly
 
 Set the deploy region before the first deployment rather than relying on a default. The [Prisma Compute getting started guide](/docs/compute/getting-started) explains the initial region configuration. Verify that the database your app actually connects to is in that region too.
 
 An existing `DATABASE_URL` can point to a database elsewhere. Putting a service in Frankfurt does not move a database behind a Singapore connection string. Inspect both resources in Prisma Console before comparing results.
 
-### 3. Keep connections reusable
+### 4. Keep connections reusable
 
 Use the [pooled Prisma Postgres connection](/docs/postgres/database/connection-pooling) for app traffic and reuse the client or pool within a running process. Connection pooling and region placement solve different problems: pooling controls connection pressure, while placement reduces the distance each query travels.
 
 Keep migration and administrative connections configured as their own workflow. The [connection guide](/docs/postgres/database/connecting-to-your-database) explains the pooled and direct connection strings.
 
-### 4. Compare the same workload before and after
+### 5. Compare the same workload before and after
 
 Use a [test environment with its own database](/postgres/typescript-test-environment) to rehearse a location change. Keep the query, data size, pool settings and runtime configuration comparable. Record endpoint latency alongside database timing so you can see which part improved.
 

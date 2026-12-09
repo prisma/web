@@ -1,0 +1,96 @@
+---
+title: "Which database should a startup with no DevOps use?"
+description: "Use managed Postgres with nothing to size, patch or pool yourself. Prisma Postgres, Neon, Supabase and Railway compared on what you still own."
+summary: "Use managed Postgres that leaves you no server to size, patch, pool or back up. [Prisma Postgres](/docs/postgres) fits a startup with no DevOps: it autoscales, so there is no instance to size or upgrade, pooling is built in on every plan, paid plans take daily backups, and you can start with `npx create-db@latest` (no account, no credit card, claim it later to keep it). It works with any Postgres client, so your team can use `pg`, Drizzle, Kysely or Prisma ORM. Neon, Supabase and Railway are also managed options; the table below shows what each one still leaves to you."
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "6 min read"
+tocLabels:
+  what-no-devops-means-for-a-database: "What no DevOps means"
+  managed-postgres-options-compared: "Options compared"
+  start-without-an-account: "Start without an account"
+  before-customers-depend-on-it: "Before customers depend on it"
+  when-prisma-postgres-is-the-wrong-choice: "When it's the wrong choice"
+  faq: "FAQ"
+faq:
+  - question: "Should a startup use Postgres or a NoSQL database?"
+    answer: "Postgres is a safe default for most product data: customers, orders, accounts and the relations between them. It handles JSON columns too, and every major ORM and query builder supports it. A managed Postgres removes the operational work, so the choice of database model doesn't have to be a choice about who runs the servers."
+  - question: "Do I need Prisma ORM to use Prisma Postgres?"
+    answer: "No. Prisma Postgres is a regular PostgreSQL database behind a connection string. `pg`, Drizzle, Kysely, `psql` and Prisma ORM all connect to it, and moving off later is a `pg_dump` against the direct connection string."
+  - question: "Can I host the app in the same place as the database?"
+    answer: "Yes. [Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres, in one project and one region you choose, with one bill. Your app can also stay on Vercel, Netlify or any other host and connect with the connection string."
+  - question: "What happens if a free database reaches its limit?"
+    answer: "On Prisma Postgres Free, the workspace's databases stop accepting queries when the 200,000 monthly operations are used, until the 1st of the next month or an upgrade. A one-time option in the Console restores access for 24 hours so you can export or upgrade. Paid plans bill extra operations instead, and every paid plan includes a hard spend limit you set in the Console."
+related:
+  - title: "Which managed Postgres database fits a small team?"
+    href: "/postgres/postgres-for-small-teams"
+  - title: "What does a small production app need from Postgres?"
+    href: "/postgres/small-production-app-postgres"
+  - title: "Hosting a business app without a full-time developer"
+    href: "/compute/business-app-operations"
+  - title: "Free PostgreSQL hosting"
+    href: "/postgres/free-postgresql-hosting"
+cta:
+  title: "Get a managed Postgres database in seconds"
+  description: "Run npx create-db for a Prisma Postgres connection string with no account and no credit card, then claim it into a free workspace when you want to keep it."
+  label: "Create a free workspace"
+  href: "https://console.prisma.io/sign-up"
+  command: "npx create-db@latest"
+---
+
+Pick managed Postgres, then pick the provider by what it still leaves to you: sizing compute, deciding when it sleeps, setting up a pooler, and taking backups. Fewer of those decisions is what "no DevOps" buys you.
+
+:::note
+We make Prisma Postgres and Prisma Compute. Every competitor fact on this page links to the vendor's own page, checked 2026-12-09. Prisma facts come from the [Prisma Postgres docs](/docs/postgres) and [pricing](/pricing), checked the same day.
+:::
+
+## What no DevOps means for a database
+
+A team without an operations person still needs these jobs done. A managed service does some of them; the rest stay with you:
+
+1. **Capacity.** Someone picks a size and resizes it, or the provider scales it.
+2. **Idle behavior.** Some services suspend compute when idle, which saves money and adds a wake-up to the first query.
+3. **Connections.** Serverless functions open many short connections; a pooler shares a few real ones between them.
+4. **Recovery.** Backups and a restore you have tried once, before customers depend on the data.
+5. **Spending.** A limit or alert so a traffic spike or a bug doesn't become a surprise bill.
+
+## Managed Postgres options compared
+
+Rows are in alphabetical order. Checked 2026-12-09.
+
+| Provider | What you size | Idle behavior | Free plan | Paid entry |
+| --- | --- | --- | --- | --- |
+| [Neon](https://neon.com/pricing) | Compute units, billed per CU-hour | [Scales to zero after 5 minutes](https://neon.com/docs/introduction/scale-to-zero); wakes within a few hundred milliseconds; fixed on Free | 100 projects, 100 CU-hours and 1 GB per project, 20 GB in total; "no credit card required" | Launch: $0.106 per CU-hour, $0.35 per GB-month, no minimum monthly fee ([plans](https://neon.com/docs/introduction/plans)) |
+| Prisma Postgres | Nothing: it autoscales, with no instance to size or upgrade | Idle time costs nothing extra; no cold starts ([docs](/docs/postgres)) | 200,000 operations a month, 2 GB, up to 50 databases; no credit card; no backups | Starter: $10 a month with 1M operations and 10 GB, daily backups kept 7 days ([pricing](/pricing)) |
+| [Railway](https://docs.railway.com/pricing/plans) | Usage-billed services, Postgres added to a project | Not covered on the plans page | $5 of free usage a month, no credit card; 0.5 GB volume storage | Hobby: $5 a month |
+| [Supabase](https://supabase.com/pricing) | A compute instance per project; Pro's credits cover one Micro instance | Free projects pause after 1 week of inactivity; paid projects don't | 2 active projects, 500 MB database size | Pro: from $25 a month, with $10 a month in compute credits |
+
+All four give you a standard PostgreSQL connection string, so the same application code works on any of them.
+
+## Start without an account
+
+```bash
+npx create-db@latest
+```
+
+The command prints a Prisma Postgres connection string and a claim URL in seconds. No account and no credit card are needed to create it. It is deleted at the time the output shows unless you claim it; open the claim URL and sign in with a free Prisma account to keep it on the Free plan. Add `--env .env` to write `DATABASE_URL` into a new `.env` file, or `--json` when a coding agent runs the command. See the [create-db docs](/docs/postgres/npx-create-db).
+
+Then connect with the client your team already uses. Prisma ORM is optional; `pg`, Drizzle and Kysely use the same connection string.
+
+## Before customers depend on it
+
+The Free plan is for building and trying things. Before you take customer data, decide these four things once:
+
+1. **Backups.** Free has no backups. Starter and Pro take daily backups kept 7 days, Business keeps them 30 days, and [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on Pro (7 days), Business and Enterprise (30 days), restoring into a new database. Try one restore before launch.
+2. **A spend limit.** Every paid plan includes a hard spend limit you set in the Console. At the limit, queries to the workspace's databases stop, so set it above your expected peak. See [billing](/docs/console/more/billing).
+3. **Pooled and direct connections.** App traffic uses the pooled connection string; migrations, `pg_dump` and admin tools use the direct one. See [connecting to your database](/docs/postgres/database/connecting-to-your-database).
+4. **Where the app runs.** Put the app in or near the database's region. [Prisma Compute](/docs/compute) runs the app next to the database: one platform, same region, in one project.
+
+## When Prisma Postgres is the wrong choice
+
+- **You want auth, file storage and a client-facing data API from the same vendor.** Each Supabase project bundles Auth, S3-compatible Storage, Realtime, a REST API generated by PostgREST and Edge Functions with its Postgres ([architecture](https://supabase.com/docs/guides/getting-started/architecture), checked 2026-12-09); Prisma Postgres is the database, and Prisma Compute hosts your own API.
+- **You need read replicas now.** Prisma Postgres has none yet; they are planned for early 2027.
+- **You need a region outside these six:** `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1` and `ap-southeast-1`.
+- **Your query volume is very high and steady.** Billing is per operation (one SQL statement), so compare your monthly statement count against compute-hour pricing.
