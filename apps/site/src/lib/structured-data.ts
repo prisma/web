@@ -1,3 +1,4 @@
+import { SITE_CONTACT_EMAIL } from "@prisma-docs/ui/data/site-footer";
 import { getBaseUrl } from "@/lib/url";
 import { SITE_NAME, SITE_ORGANIZATION_DESCRIPTION } from "@/lib/site-metadata";
 
@@ -56,6 +57,32 @@ export function createSiteStructuredData() {
         url: baseUrl,
         description,
         logo: absoluteUrl("/images/logo.svg"),
+        email: SITE_CONTACT_EMAIL,
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: "support@prisma.io",
+            url: absoluteUrl("/contact"),
+            availableLanguage: "English",
+          },
+          {
+            "@type": "ContactPoint",
+            contactType: "general enquiries",
+            email: SITE_CONTACT_EMAIL,
+            availableLanguage: "English",
+          },
+        ],
+        // Prisma Data, Inc.'s Delaware address, as the Terms of Service state it
+        // for the copyright agent (lib/legal/terms.tsx).
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "251 Little Falls Drive",
+          addressLocality: "Wilmington",
+          addressRegion: "DE",
+          postalCode: "19808",
+          addressCountry: "US",
+        },
         sameAs: [
           "https://github.com/prisma",
           "https://twitter.com/prisma",
