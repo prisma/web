@@ -5,7 +5,7 @@ summary: "For a Discord or Slack bot that receives commands over HTTP, [Prisma C
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-29"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-09"
 readingTime: "7 min read"
 faq:
   - question: "Does a Discord bot always need a persistent connection?"
@@ -48,7 +48,7 @@ These options are ordered alphabetically by app host. Each can be paired with an
 
 | App host | When it fits | What to check |
 | --- | --- | --- |
-| Prisma Compute | A TypeScript HTTP bot whose service and database should be declared and deployed in one project. | The deployed runtime is Bun. Compute focuses on HTTP services; keep-awake work is best effort, and there is no persistent writable filesystem or WebSocket server support. See [limitations](/docs/compute/limitations). |
+| Prisma Compute | A TypeScript HTTP bot whose service and database should be declared and deployed in one project. | The deployed runtime is Bun. Compute focuses on HTTP services; keep-awake work is best effort, and there is no persistent writable filesystem, and WebSocket server support is planned for early 2027. See [limitations](/docs/compute/limitations). |
 | [Render](https://render.com/docs/background-workers) | A Gateway or Socket Mode bot that needs a continuously running background worker, or a separate HTTP web service. | Select the worker or web-service type deliberately. Configure reconnects, shutdown behavior, server-side database access and the service's region. |
 | [Vercel](https://vercel.com/docs/functions) | HTTP commands that belong in an existing supported web app. | Function execution and connection lifetimes apply. For a continuous process, evaluate its separate [Daemons](https://vercel.com/docs/daemons) offering and current availability rather than assuming a Function is a permanent worker. |
 
@@ -106,6 +106,6 @@ Use the current [Prisma pricing](/pricing), [Render pricing](https://render.com/
 
 ## When is Prisma the wrong choice?
 
-Choose a documented continuous-worker service for a Gateway or Socket Mode bot rather than relying on an HTTP instance remaining connected indefinitely. Prisma Compute has [no WebSocket server support or persistent filesystem](/docs/compute/limitations), and its keep-awake primitives do not guarantee continuity through deployments. Keep bot state outside the process regardless of the host.
+Choose a documented continuous-worker service for a Gateway or Socket Mode bot rather than relying on an HTTP instance remaining connected indefinitely. Prisma Compute serves HTTP bots today; [WebSocket server support is planned for early 2027](/docs/compute/limitations), it has no persistent filesystem, and its keep-awake primitives do not guarantee continuity through deployments. Keep bot state outside the process regardless of the host.
 
 Prisma Postgres credentials have [full access to their database](/docs/postgres/database/connecting-to-your-database#access-and-permissions); a separate password does not restrict a bot to one table or customer. Enforce application authorization, or choose a database setup with the restricted roles your design needs. For recovery, [paid-plan daily snapshots](/docs/postgres/database/backups) restore to the time of the snapshot, while [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), on Pro, Business and Enterprise, restores to a moment you choose, from the earliest retained backup up to 10 minutes ago, into a new database. Include that distinction when choosing how to protect valuable bot records.
