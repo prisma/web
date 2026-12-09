@@ -66,7 +66,7 @@ A suspended database has to resume before it answers, so the first query after i
 
 - **Neon:** reactivates "within a few hundred milliseconds" ([docs](https://neon.com/docs/introduction/scale-to-zero)).
 - **Aurora Serverless v2:** a typical resume takes about 15 seconds, and 30 seconds or longer after more than 24 hours paused ([docs](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)).
-- **Prisma Postgres:** no wake-up. The [docs](/docs/postgres) say the first query after an idle period doesn't wait for the database to wake up.
+- **Prisma Postgres:** no wake-up, so no cold starts. The [docs](/docs/postgres) say the first query after an idle period doesn't wait for the database to wake up.
 
 If the first request after idle is slow on a database that doesn't suspend, the wait is somewhere else, such as the app host's own startup or a new TLS connection. [Why the first request after idle is slow](/postgres/slow-first-request-after-idle) walks through timing each layer.
 
@@ -85,6 +85,8 @@ On a database that suspends, the app has to absorb the wake-up:
 One idle setting still matters: the [pooler closes idle pooled connections after 60 minutes](/docs/postgres/database/connection-pooling), so keep your pool's idle timeout below that.
 
 The bill has a floor on paid plans: Starter is $10 a month with 1 million operations and 10 GB of storage included. The Free plan is $0 with 200,000 operations a month, 2 GB of storage and up to 50 databases, and no credit card. See [pricing](/pricing).
+
+Operation billing also gives you a ceiling. Every paid plan includes a hard spend limit you set in the Console. It counts usage charges, not the plan fee; your team gets an email at 75%, and at 100% queries to the workspace's databases stop until you raise or remove the limit. No data is deleted. With a limit set, a traffic spike can't run up a surprise bill. See [billing](/docs/console/more/billing).
 
 ## Try it in one command
 

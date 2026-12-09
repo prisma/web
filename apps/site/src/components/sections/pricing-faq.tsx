@@ -61,7 +61,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "What happens if I exceed my plan's operations?",
     answer:
-      "Overage rates kick in automatically at the per-million rate shown on your plan. You can set a spend limit on any paid plan: it counts usage charges in a billing cycle, and queries to your workspace's databases stop when it is reached.",
+      "Overage rates kick in automatically at the per-million rate shown on your plan. You can set a spend limit on any paid plan: it counts usage charges in a billing cycle, and queries to your workspace's databases stop when it is reached. An idle database adds no operations, so it costs nothing extra: [see how that compares with scale to zero](/postgres/serverless-postgres-scale-to-zero).",
   },
   {
     // Added 2026-12-01 from the Metal team's confirmed limits (2026-11-25):

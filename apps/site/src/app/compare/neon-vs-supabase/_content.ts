@@ -187,7 +187,7 @@ export const PRISMA_OPTION = [
   {
     id: "operation-pricing",
     title: "Billed per operation, not per hour",
-    body: "Prisma Postgres bills database usage by operations and storage, not by compute hours or instance size. Free includes 200,000 operations, 2 GB of storage, and 50 databases with no credit card. Every paid plan includes a hard spend limit you set in the Console, and data transfer is unlimited on every plan.",
+    body: "Prisma Postgres bills database usage by operations and storage, not by compute hours or instance size. Free includes 200,000 operations, 2 GB of storage, and 50 databases with no credit card. Every paid plan includes a hard spend limit you set in the Console, and data transfer is unlimited on every plan. [What idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero) compares this with scale to zero.",
   },
   {
     id: "any-client",
