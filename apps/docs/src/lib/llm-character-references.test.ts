@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decodeStrayPunctuationReferences } from "./llm-character-references";
+import { globSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  STRAY_PUNCTUATION_REFERENCE,
+  decodeStrayPunctuationReferences,
+} from "./llm-character-references";
+
+const CONTENT_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../content/docs",
+);
 
 // Inputs are what fumadocs' processed-Markdown stringifier returns for the
 // MDX in each test name.
@@ -35,45 +46,14 @@ test("code span, link and emphasis closers are restored", () => {
     decodeStrayPunctuationReferences(
       "| Authorize in Browser | `true&#x60; &#x2A;(checked)* |\n" +
         "1. Open [ChatGPT Plugins](https://chatgpt.com/plugins&#x29; and select the &#x2A;*+** button.\n" +
-        "- **Description*&#x2A;: Brief description &#x2A;(Optional)*",
+        "- **Description*&#x2A;: Brief description &#x2A;(Optional)*\n" +
+        "`runtime()&#x60; returns a &#x2A;*`Promise<MongoRuntime>`**: you must `await` it.",
     ),
     "| Authorize in Browser | `true` *(checked)* |\n" +
       "1. Open [ChatGPT Plugins](https://chatgpt.com/plugins) and select the **+** button.\n" +
-      "- **Description**: Brief description *(Optional)*",
+      "- **Description**: Brief description *(Optional)*\n" +
+      "`runtime()` returns a **`Promise<MongoRuntime>`**: you must `await` it.",
   );
-});
-
-test("references inside fenced code stay as written", () => {
-  const markdown = [
-    "Before &#x2A;*bold**",
-    "```html",
-    "<p>&#x2A; star</p>",
-    "```",
-    "~~~~",
-    "&#x60; tick",
-    "~~~~",
-    "After &#x2A;*bold**",
-  ].join("\n");
-
-  assert.equal(
-    decodeStrayPunctuationReferences(markdown),
-    [
-      "Before **bold**",
-      "```html",
-      "<p>&#x2A; star</p>",
-      "```",
-      "~~~~",
-      "&#x60; tick",
-      "~~~~",
-      "After **bold**",
-    ].join("\n"),
-  );
-});
-
-test("references the serializer writes on purpose are kept", () => {
-  // Quotes inside a JSX attribute value, and whitespace next to emphasis.
-  const markdown = 'style="{ display: &#x22;inline-flex&#x22; }" and **&#x20;a**';
-  assert.equal(decodeStrayPunctuationReferences(markdown), markdown);
 });
 
 test("every decoded reference maps to its delimiter", () => {
@@ -83,31 +63,22 @@ test("every decoded reference maps to its delimiter", () => {
   );
 });
 
-test("references inside a fenced block in a blockquote stay as written", () => {
-  const markdown = [
-    "> Note &#x2A;*bold**",
-    "> ```html",
-    "> <p>&#x2A;</p>",
-    "> ```",
-    "> After &#x2A;*bold**",
-  ].join("\n");
-  assert.equal(
-    decodeStrayPunctuationReferences(markdown),
-    ["> Note **bold**", "> ```html", "> <p>&#x2A;</p>", "> ```", "> After **bold**"].join("\n"),
-  );
+test("references the serializer writes on purpose are kept", () => {
+  // Quotes inside a JSX attribute value, and whitespace next to emphasis.
+  const markdown = 'style="{ display: &#x22;inline-flex&#x22; }" and **&#x20;a**';
+  assert.equal(decodeStrayPunctuationReferences(markdown), markdown);
 });
 
-test("references inside a complete code span stay as written", () => {
-  assert.equal(
-    decodeStrayPunctuationReferences("Write `&#x2A;` for a star, then &#x2A;*bold**."),
-    "Write `&#x2A;` for a star, then **bold**.",
-  );
-  // The closing backtick itself is restored first, so the span after it is
-  // still recognised.
-  assert.equal(
-    decodeStrayPunctuationReferences(
-      "`runtime()&#x60; returns a &#x2A;*`Promise<MongoRuntime>`**: you must `await` it.",
-    ),
-    "`runtime()` returns a **`Promise<MongoRuntime>`**: you must `await` it.",
-  );
+// The decode runs on prose and code alike, which is only right while no docs
+// page writes one of these references as literal text. If a page needs one
+// (say, an HTML entities example), the decode has to learn to skip code first.
+test("docs sources hold no literal reference the decode would change", () => {
+  const hits = globSync("**/*.mdx", { cwd: CONTENT_ROOT })
+    .sort()
+    .filter((file) =>
+      new RegExp(STRAY_PUNCTUATION_REFERENCE.source, "i").test(
+        readFileSync(path.join(CONTENT_ROOT, file), "utf8"),
+      ),
+    );
+  assert.deepEqual(hits, []);
 });
