@@ -1,0 +1,93 @@
+---
+title: "How do I connect my app to a hosted Postgres database and set DATABASE_URL correctly?"
+description: "Set DATABASE_URL for hosted Postgres: the URL format, pooled vs direct hosts, sslmode, special characters in passwords, and the same variable on your host."
+summary: "Put the provider's full connection string, with `sslmode=require`, in `DATABASE_URL` in server-side config, use the pooled host for app queries and the direct host for migrations, and set the same variable on your host before redeploying. A free [Prisma Postgres](/docs/postgres) database to try this on is one command away: `npx create-db@latest`."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "My password has @, # or / in it. What breaks?"
+    answer: "The URL parser reads them as separators, so the host or database name comes out wrong. Percent-encode the password, for example with `encodeURIComponent(password)` in Node, or copy the provider's generated string, which is already encoded."
+  - question: "Why is process.env.DATABASE_URL undefined?"
+    answer: "Nothing loaded `.env`. Frameworks such as Next.js and Nuxt load it for you; a plain Node script needs `node --env-file=.env app.js` (Node.js 20.6 or newer) or `dotenv`. In production, `.env` is usually not deployed: set the variable on the host."
+  - question: "I set the variable on my host, but the app still fails. Why?"
+    answer: "Most hosts apply environment variables to new deployments only, so redeploy. Also check which environment you set it on (production or preview) and that a branch-specific value doesn't override it."
+  - question: "Pooled or direct?"
+    answer: "Pooled for the app, so many processes or functions share a few database connections. Direct for migrations, `pg_dump` and anything that relies on session state, such as `LISTEN` or temporary tables."
+related:
+  - title: "Where do I get a Postgres connection string?"
+    href: "/postgres/postgres-connection-string"
+  - title: "SSL errors connecting to hosted Postgres"
+    href: "/postgres/ssl-connection-error"
+cta:
+  title: "Try it on a free database"
+  description: "Create Prisma Postgres without an account, set DATABASE_URL and run one query."
+  label: "Connect to Prisma Postgres"
+  href: "/docs/postgres/database/connecting-to-your-database"
+  command: "npx create-db@latest"
+---
+
+We make Prisma Postgres. Neon and Supabase details below were checked on December 9, 2026.
+
+## The two variables
+
+`DATABASE_URL` uses the pooled host for app queries; `DIRECT_URL` uses the direct host for migrations, `psql` and `pg_dump`.
+
+```bash title=".env"
+DATABASE_URL="postgres://USER:PASSWORD@pooled.db.prisma.io:5432/postgres?sslmode=require"
+DIRECT_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
+```
+
+The two Prisma Postgres strings are identical except for the host. Keep `.env` out of git.
+
+## Read it once, fail early
+
+```ts title="src/db.ts"
+import pg from "pg";
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is not set");
+
+export const pool = new pg.Pool({ connectionString: url });
+```
+
+```bash
+node --env-file=.env dist/server.js
+```
+
+`pg`, Drizzle, Kysely and Prisma ORM all read the same string.
+
+## Set it on the host
+
+On Vercel:
+
+```bash
+vercel env add DATABASE_URL production
+```
+
+On Prisma Compute:
+
+```bash
+npx prisma project env add DATABASE_URL=postgres://... --role production
+```
+
+Then redeploy so the new value reaches the running app.
+
+## Quick answers
+
+<AnswerQuestions />
+
+## What the hosts look like
+
+Listed alphabetically.
+
+| Provider | Pooled (app) | Direct (migrations) |
+| --- | --- | --- |
+| [Neon](https://neon.com/docs/connect/connection-pooling) | Hostname ends in `-pooler` | The non-pooled string from **Connect** |
+| Prisma Postgres | `pooled.db.prisma.io:5432` | `db.prisma.io:5432` |
+| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | Transaction pooler on port 6543 (the shared pooler doesn't support prepared statements in that mode) | Direct connection, or the session pooler |
+
+Copy the strings from the provider's **Connect** screen rather than editing one into the other by hand, unless its docs say the hosts are the only difference.

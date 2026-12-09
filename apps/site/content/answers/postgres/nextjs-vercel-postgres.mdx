@@ -1,0 +1,80 @@
+---
+title: "My Next.js app is already on Vercel. Which managed Postgres database should I connect it to?"
+description: "Connect Prisma Postgres to a Next.js app on Vercel from the Marketplace in two commands, with a pooled string for functions. Compared with Neon and Supabase."
+summary: "Any Postgres in the Vercel Marketplace works with Next.js. [Prisma Postgres](/docs/postgres) is added with `vercel integration add prisma/prisma-postgres`, sets `DATABASE_URL` and a pooled `DATABASE_URL_POOLED` for your functions, bills through your Vercel account, and works with any Postgres client, Prisma ORM optional."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "Why read DATABASE_URL_POOLED in the app?"
+    answer: "Vercel starts more function instances as traffic grows, and each opens its own connections. The pooled string (host `pooled.db.prisma.io`) shares database connections between them. Keep the direct `DATABASE_URL` for migrations and other Prisma CLI commands. Databases connected before October 29, 2026 may need `DATABASE_URL_POOLED` added by hand, as the [Vercel guide](/docs/guides/postgres/vercel#use-the-pooled-connection-string-for-application-traffic) shows."
+  - question: "Do preview deployments get their own database?"
+    answer: "Not from the integration. By default one database is connected to Production, Preview and Development, so previews read production data. Connect a second database to Preview only (pass `-e` to choose environments) to keep previews away from production data."
+  - question: "Is there a free plan?"
+    answer: "Yes. Free includes 200,000 operations a month, 2 GB of storage and 50 databases, with no credit card. Paid plans bill through Vercel."
+  - question: "What happened to Vercel Postgres?"
+    answer: "Vercel's docs say Vercel Postgres is no longer available and existing databases were moved to Neon in December 2024. New databases come from Marketplace providers, including Neon, Prisma Postgres, Supabase and AWS Aurora Postgres."
+related:
+  - title: "Prisma Postgres on Vercel"
+    href: "/docs/guides/postgres/vercel"
+  - title: "Next.js preview showing real customer records"
+    href: "/postgres/nextjs-preview-separate-database"
+cta:
+  title: "Add Prisma Postgres to your Vercel project"
+  description: "Install the Marketplace integration, pull the variables and run one query from your Next.js server code."
+  label: "Follow the Vercel guide"
+  href: "/docs/guides/postgres/vercel"
+---
+
+We make Prisma Postgres. Vendor details below were checked on December 9, 2026.
+
+## Connect it
+
+From the root of a project linked with `vercel link`:
+
+```bash
+vercel integration add prisma/prisma-postgres --name my-db
+vercel env pull
+```
+
+`vercel env pull` writes the Development variables to `.env.local`. If Prisma isn't installed on your Vercel team yet, the CLI asks you to accept its terms in the browser once.
+
+## Query it from a route handler
+
+```bash
+npm install pg
+```
+
+```ts title="app/api/now/route.ts"
+import pg from "pg";
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
+});
+
+export async function GET() {
+  const { rows } = await pool.query("select now() as now");
+  return Response.json(rows[0]);
+}
+```
+
+Drizzle, Kysely and Prisma ORM read the same variables. Redeploy after connecting: existing deployments don't get new variables.
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Compared
+
+Marketplace Postgres providers for a Next.js app, listed alphabetically.
+
+| Provider | Free plan | On Vercel |
+| --- | --- | --- |
+| [Neon](https://neon.com/docs/guides/vercel-managed-integration) | 1 GB and 100 CU-hours per project, [suspends after 5 minutes idle](https://neon.com/pricing), no card | Native integration; optional copy-on-write branch per Git branch for previews |
+| Prisma Postgres | 2 GB, 200,000 operations a month, no card | Sets direct and pooled strings; bills through Vercel; connect a separate database to Preview |
+| [Supabase](https://vercel.com/marketplace/supabase) | [500 MB per project, paused after 1 week of inactivity, 2 active projects](https://supabase.com/pricing) | Listed as a Postgres backend with Supabase's other services |
+
+Pick Neon if you want a branch of your data for every Git branch's preview. Pick Supabase if you also want [its auth and storage](https://supabase.com/). Pick Prisma Postgres if you want a pooled endpoint set for you, no instance to size and usage billed through Vercel.

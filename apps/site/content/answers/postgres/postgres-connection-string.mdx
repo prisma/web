@@ -1,0 +1,85 @@
+---
+title: "My app setup asks for a Postgres connection string. Where do I get one?"
+description: "Get a Postgres connection string in one command with npx create-db, or copy one from your database provider's dashboard. Format, examples and checks."
+summary: "Run `npx create-db@latest`: it prints a working `postgres://` connection string for a new [Prisma Postgres](/docs/postgres) database in seconds, with no account and no credit card, and any Postgres client can use it. If you already have a hosted database, copy the string from its provider's dashboard instead."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "What does a Postgres connection string look like?"
+    answer: "`postgres://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require`. The user and password are the credential, the host and port say where the server is, and `sslmode=require` turns on TLS. Keep the whole value as one secret."
+  - question: "Do I need an account to get one?"
+    answer: "Not to start. `npx create-db@latest` needs no sign-up. The database is deleted at the time its output shows unless you claim it; claiming is free with a Prisma account and moves it to your workspace on the Free plan (2 GB of storage, 200,000 operations a month, no card)."
+  - question: "Where do I put it?"
+    answer: "In server-side configuration, usually a `DATABASE_URL` line in `.env` locally and an environment variable on your host. Never in frontend code or a commit. `npx create-db@latest --env .env` writes `DATABASE_URL` and `CLAIM_URL` into the file for you."
+  - question: "Does it only work with Prisma ORM?"
+    answer: "No. It is a standard PostgreSQL connection string. `pg`, Drizzle, Kysely, `psql` and Prisma ORM all accept it."
+related:
+  - title: "Set DATABASE_URL correctly"
+    href: "/postgres/set-database-url"
+  - title: "DATABASE_URL is missing in a deployed Next.js app"
+    href: "/postgres/database-url-missing"
+cta:
+  title: "Get a connection string now"
+  description: "Create a Prisma Postgres database from your terminal, then claim it with a free Prisma account to keep it."
+  label: "Read the create-db docs"
+  href: "/docs/postgres/npx-create-db"
+  command: "npx create-db@latest"
+---
+
+We make Prisma Postgres. Other providers' details below were checked on December 9, 2026.
+
+## Get one from the terminal
+
+```bash
+npx create-db@latest
+```
+
+The output contains the connection string and a claim URL:
+
+```text
+postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require
+```
+
+Add `--json` when a script or coding agent reads the output, or `--env .env` to write it to a new `.env` file. create-db needs Node.js 20.12 or newer.
+
+## Check that it works
+
+```bash
+npm install pg
+```
+
+```ts title="check.ts"
+import pg from "pg";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const { rows } = await pool.query("select version()");
+console.log(rows[0].version);
+await pool.end();
+```
+
+```bash
+DATABASE_URL="<connection string>" npx tsx check.ts
+```
+
+For app traffic, use the pooled string: the same value with the host `pooled.db.prisma.io`. Keep `db.prisma.io` for migrations, `psql` and `pg_dump` ([connection pooling](/docs/postgres/database/connection-pooling)).
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Where else the string comes from
+
+Listed alphabetically.
+
+| Source | How you get the string | Needs an account |
+| --- | --- | --- |
+| [Neon](https://neon.com/docs/connect/connect-from-any-app) | **Connect** button in the Neon Console; the pooled hostname ends in `-pooler` | Yes, or a claimable project from its CLI |
+| Prisma Postgres | `npx create-db@latest`, or **Connect to your database** in [Prisma Console](https://console.prisma.io) | No to create, yes to keep |
+| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | **Connect** at the top of the project page: direct, session pooler or transaction pooler (port 6543) | Yes |
+| Your own server | `postgres://user:password@localhost:5432/mydb` for a local install | No |
+
+Pick the provider you will keep. If the setup only needs a database to get through the first run, create-db gives you one without a form; if your team already runs Postgres somewhere, use that string.

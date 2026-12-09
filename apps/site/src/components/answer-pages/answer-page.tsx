@@ -16,6 +16,7 @@ import { formatAnswerDate, type AnswerPage as AnswerPageContent } from "@/lib/an
 import { getMDXComponents } from "@/mdx-components";
 import { ConnectionPoolingDiagram } from "./connection-pooling-diagram";
 import { EnvironmentDiagram } from "./environment-diagram";
+import { AnswerQuestions } from "./answer-questions";
 import { CommandPill } from "./command-pill";
 import { GuideToc } from "./guide-toc";
 import { HeaderBeams } from "./header-beams";
@@ -39,9 +40,12 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
   const product = getAnswerProduct(page.slugs[0]);
   const Body = data.body;
   const url = new URL(page.url, getBaseUrl()).toString();
+  // Code-first pages show the FAQ inline, under a body heading, so the TOC
+  // already lists it and the accordion at the end is left out.
+  const codeFirst = data.format === "code-first";
   const toc = [
     ...data.toc.filter((item) => item.depth === 2),
-    { title: "Frequently asked questions", url: "#faq" },
+    ...(codeFirst ? [] : [{ title: "Frequently asked questions", url: "#faq" }]),
   ].map(({ url, title }) => ({ url, title: data.tocLabels?.[url.slice(1)] ?? title }));
 
   return (
@@ -141,25 +145,28 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
                 ConnectionPoolingDiagram,
                 EnvironmentDiagram,
                 ServerlessPathsDiagram,
+                AnswerQuestions: () => <AnswerQuestions faq={data.faq} />,
               })}
             />
           </div>
 
-          <section id="faq" aria-labelledby="faq-heading" className="mt-16 scroll-mt-28">
-            <h2 id="faq-heading" className="font-heading text-2xl font-medium">
-              Frequently asked questions
-            </h2>
-            <Accordion type="single" collapsible className="mt-6">
-              {data.faq.map(({ question, answer }, index) => (
-                <AccordionItem key={question} value={`faq-${index}`}>
-                  <AccordionTrigger className="text-base">{question}</AccordionTrigger>
-                  <AccordionContent className="text-base leading-relaxed text-foreground">
-                    {renderFaqAnswer(answer)}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </section>
+          {codeFirst ? null : (
+            <section id="faq" aria-labelledby="faq-heading" className="mt-16 scroll-mt-28">
+              <h2 id="faq-heading" className="font-heading text-2xl font-medium">
+                Frequently asked questions
+              </h2>
+              <Accordion type="single" collapsible className="mt-6">
+                {data.faq.map(({ question, answer }, index) => (
+                  <AccordionItem key={question} value={`faq-${index}`}>
+                    <AccordionTrigger className="text-base">{question}</AccordionTrigger>
+                    <AccordionContent className="text-base leading-relaxed text-foreground">
+                      {renderFaqAnswer(answer)}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </section>
+          )}
 
           <section
             aria-labelledby="answer-cta-heading"

@@ -97,3 +97,21 @@ test("every tocLabels key names a real H2 anchor or the FAQ", () => {
     }
   }
 });
+
+test("code-first answers show their FAQ once, inside the body", () => {
+  const codeFirst = getAnswerEntries().filter((entry) => entry.data.format === "code-first");
+  assert.ok(codeFirst.length > 0, "no code-first answer pages");
+  for (const entry of codeFirst) {
+    assert.equal(
+      (entry.content.match(/<AnswerQuestions\s*\/>/g) ?? []).length,
+      1,
+      `${entry.url}: place <AnswerQuestions /> once in the body`,
+    );
+    const markdown = renderAnswerMarkdown(entry);
+    assert.ok(!markdown.includes("## Frequently asked questions"));
+    for (const { question } of entry.data.faq)
+      assert.equal(markdown.split(`### ${question}`).length - 1, 1, `${entry.url}: ${question}`);
+  }
+  for (const entry of getAnswerEntries().filter((e) => e.data.format !== "code-first"))
+    assert.ok(!entry.content.includes("<AnswerQuestions"), `${entry.url}: standard page`);
+});
