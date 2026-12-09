@@ -61,8 +61,8 @@ function renderCode(label: string, keyPrefix: string): React.ReactNode[] {
   return nodes;
 }
 
-const LINK_CLASS =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60";
+// The docs' link style; `.doc-link` is defined in src/app/globals.css.
+const LINK_CLASS = "doc-link";
 
 function isInternalHref(href: string): boolean {
   return href.startsWith("/");
