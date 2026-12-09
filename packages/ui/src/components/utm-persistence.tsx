@@ -184,10 +184,11 @@ export function decorateConsoleAnchor(
     // The create-db web flow (create a database, then claim it) records the
     // source on its own events and passes it to sign-in on a claim. Only the
     // classified source goes along: the link's own campaign tags stay as
-    // authored, and no campaign or click id leaves for another host.
-    return syncSourceParams(targetUrl, captureSourceTouch())
-      ? { targetUrl, isInternalLink: false }
-      : undefined;
+    // authored, and no campaign or click id leaves for another host. With no
+    // recorded source the link is left exactly as authored.
+    const source = captureSourceTouch();
+    if (!source) return undefined;
+    return syncSourceParams(targetUrl, source) ? { targetUrl, isInternalLink: false } : undefined;
   }
 
   if (!isConsoleLink && !isConsoleRedirect) {

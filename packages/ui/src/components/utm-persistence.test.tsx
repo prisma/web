@@ -376,4 +376,12 @@ test("a create-db web flow link gets the classified source only", (t) => {
 test("a create-db link is left alone when there is no recorded source", (t) => {
   installPage(t, "https://www.prisma.io/");
   assert.equal(decorateConsoleAnchor(anchorTo("https://create-db.prisma.io/"), siteOptions), undefined);
+  // Source params the link was authored with stay too.
+  assert.equal(
+    decorateConsoleAnchor(
+      anchorTo("https://create-db.prisma.io/?acq_source=google&first_acq_source=bing"),
+      siteOptions,
+    ),
+    undefined,
+  );
 });
