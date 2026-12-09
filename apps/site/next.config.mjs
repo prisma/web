@@ -68,6 +68,9 @@ const agentMarkdownPaths = [
   "/compare/kysely",
   "/compare/mongoose",
   "/compare/neon",
+  "/compare/neon-vs-planetscale",
+  "/compare/neon-vs-supabase",
+  "/compare/planetscale-vs-supabase",
   "/compare/planetscale",
   "/compare/supabase",
   "/compare/vercel-neon-drizzle",
@@ -191,7 +194,7 @@ const config = {
       // `oppref`. A visit with no `utm_source` at all is left alone: it is not
       // evidence of a paid click, so the Console link falls back to
       // `ref=prisma.io/lp/<slug>` like any other direct visit.
-      ...["compute", "postgres", "free", "1000-databases", "providers"].map((slug) => ({
+      ...["compute", "postgres", "free", "1000-databases", "providers", "start"].map((slug) => ({
         source: `/lp/${slug}`,
         has: [{ type: "query", key: "utm_source" }],
         missing: [{ type: "query", key: "utm_term" }],

@@ -16,6 +16,21 @@ import { getMongoosePageContent } from "@/app/compare/mongoose/_sections";
 import { CHECKED as NEON_CHECKED, NEON_UPDATED } from "@/app/compare/neon/_content";
 import { getNeonPageContent } from "@/app/compare/neon/_sections";
 import {
+  CHECKED as NEON_VS_PLANETSCALE_CHECKED,
+  NEON_VS_PLANETSCALE_UPDATED,
+} from "@/app/compare/neon-vs-planetscale/_content";
+import { getNeonVsPlanetscalePageContent } from "@/app/compare/neon-vs-planetscale/_sections";
+import {
+  CHECKED as NEON_VS_SUPABASE_CHECKED,
+  NEON_VS_SUPABASE_UPDATED,
+} from "@/app/compare/neon-vs-supabase/_content";
+import { getNeonVsSupabasePageContent } from "@/app/compare/neon-vs-supabase/_sections";
+import {
+  CHECKED as PLANETSCALE_VS_SUPABASE_CHECKED,
+  PLANETSCALE_VS_SUPABASE_UPDATED,
+} from "@/app/compare/planetscale-vs-supabase/_content";
+import { getPlanetscaleVsSupabasePageContent } from "@/app/compare/planetscale-vs-supabase/_sections";
+import {
   CHECKED as PLANETSCALE_CHECKED,
   PLANETSCALE_UPDATED,
 } from "@/app/compare/planetscale/_content";
@@ -36,6 +51,9 @@ export const comparisonContent = {
   kysely: getKyselyPageContent,
   mongoose: getMongoosePageContent,
   neon: getNeonPageContent,
+  "neon-vs-planetscale": getNeonVsPlanetscalePageContent,
+  "neon-vs-supabase": getNeonVsSupabasePageContent,
+  "planetscale-vs-supabase": getPlanetscaleVsSupabasePageContent,
   planetscale: getPlanetScalePageContent,
   supabase: getSupabasePageContent,
   "vercel-neon-drizzle": getVercelNeonDrizzlePageContent,
@@ -47,6 +65,18 @@ const comparisonFreshness = {
   kysely: { checked: KYSELY_CHECKED, dateModified: KYSELY_UPDATED.iso },
   mongoose: { checked: MONGOOSE_CHECKED, dateModified: MONGOOSE_UPDATED.iso },
   neon: { checked: NEON_CHECKED, dateModified: NEON_UPDATED.iso },
+  "neon-vs-planetscale": {
+    checked: NEON_VS_PLANETSCALE_CHECKED,
+    dateModified: NEON_VS_PLANETSCALE_UPDATED.iso,
+  },
+  "neon-vs-supabase": {
+    checked: NEON_VS_SUPABASE_CHECKED,
+    dateModified: NEON_VS_SUPABASE_UPDATED.iso,
+  },
+  "planetscale-vs-supabase": {
+    checked: PLANETSCALE_VS_SUPABASE_CHECKED,
+    dateModified: PLANETSCALE_VS_SUPABASE_UPDATED.iso,
+  },
   planetscale: { checked: PLANETSCALE_CHECKED, dateModified: PLANETSCALE_UPDATED.iso },
   supabase: { checked: SUPABASE_CHECKED, dateModified: SUPABASE_UPDATED.iso },
   "vercel-neon-drizzle": {

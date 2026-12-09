@@ -82,7 +82,19 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
   "/compare/kysely": ["src/app/compare/kysely/_sections.tsx"],
   "/compare/mongoose": ["src/app/compare/mongoose/_sections.tsx"],
   "/compare/neon": ["src/app/compare/neon/_sections.tsx"],
+  "/compare/neon-vs-planetscale": [
+    "src/app/compare/neon-vs-planetscale/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
+  "/compare/neon-vs-supabase": [
+    "src/app/compare/neon-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
   "/compare/planetscale": ["src/app/compare/planetscale/_sections.tsx"],
+  "/compare/planetscale-vs-supabase": [
+    "src/app/compare/planetscale-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
   "/compare/supabase": ["src/app/compare/supabase/_sections.tsx"],
   "/compare/vercel-neon-drizzle": ["src/app/compare/vercel-neon-drizzle/_sections.tsx"],
   "/mcp": [
@@ -132,7 +144,10 @@ const MIN_LITERAL_HEADINGS: Record<AgentMarkdownPath, number> = {
   "/compare/kysely": 10,
   "/compare/mongoose": 10,
   "/compare/neon": 10,
+  "/compare/neon-vs-planetscale": 10,
+  "/compare/neon-vs-supabase": 10,
   "/compare/planetscale": 10,
+  "/compare/planetscale-vs-supabase": 10,
   "/compare/supabase": 10,
   "/compare/vercel-neon-drizzle": 10,
 };

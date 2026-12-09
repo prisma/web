@@ -38,7 +38,7 @@ export const FREE_POSTGRES_HERO_CHECKS = [
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-01";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-09";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
@@ -117,7 +117,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "How does it compare with other free Postgres tiers?",
     answer:
-      "Free tiers differ in storage, how many databases you get and what happens when you go idle or reach a limit. Largest free storage for one database first, as checked on 2026-11-02: Prisma Postgres has 2 GB per workspace, shared by up to 50 databases, with no time limit. Neon has 1 GB per project and 20 GB across projects, with no time limit. Render has 1 GB, and the database expires 30 days after it is created. Supabase has a 500 MB database size per project (a billing quota; the Free disk is 2 GB), and a project pauses after a week without activity. The Prisma Free plan also includes app hosting on [Prisma Compute](/compute). For a side by side look at more providers, see our [comparison of free Postgres hosting](/blog/serverless-postgres).",
+      "Free tiers differ in storage, how many databases you get, whether you need a credit card and what happens when you go idle or reach a limit. Largest free storage for one database first, as checked on 2026-12-09 on each provider's own page: Prisma Postgres has 2 GB per workspace, shared by up to 50 databases, with no credit card and no time limit, and `npx create-db` needs no account at all. [Neon](https://neon.com/pricing) has 1 GB per project and 20 GB across projects, and says its Free plan is permanent and needs no credit card; its computes scale to zero after 5 minutes idle. [Render](https://render.com/docs/free) has 1 GB, and the database expires 30 days after it is created. [Supabase](https://supabase.com/pricing) has a 500 MB database size per project and 2 active projects, and a Free project pauses after a week without activity. The Prisma Free plan also includes app hosting on [Prisma Compute](/compute). For a side by side look at more providers, see our [comparison of free Postgres hosting](/blog/serverless-postgres).",
   },
   {
     question:

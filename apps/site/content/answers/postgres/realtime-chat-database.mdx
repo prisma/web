@@ -5,13 +5,13 @@ summary: "Use Postgres for durable chat history and an explicit delivery mechani
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-28"
-updatedAt: "2026-10-29"
+updatedAt: "2026-12-09"
 readingTime: "6 min read"
 faq:
   - question: "Does saving a message in Postgres deliver it to connected users?"
     answer: "A database commit persists the message; your app still needs a delivery path and authorized recipients. Prisma Postgres is the database layer, so add an appropriate HTTP update mechanism or a separate realtime service. Test reconnects against saved history."
   - question: "Can Prisma Compute host my WebSocket server?"
-    answer: "Prisma Compute currently does not support WebSocket servers. Use a compatible HTTP delivery design or another host for the WebSocket service. That service can still use Prisma Postgres for durable message history."
+    answer: "Not today. Prisma Compute serves HTTP, including streaming responses such as server-sent events, and WebSocket server support is planned for early 2027. Until then, use a compatible HTTP delivery design or another host for the WebSocket service. That service can still use Prisma Postgres for durable message history."
   - question: "Should typing indicators and online presence be permanent messages?"
     answer: "Usually typing and presence are temporary state with expiry rules, while sent messages need durable storage. Decide what your app must retain and avoid turning every presence heartbeat into a permanent chat record."
   - question: "Can I keep my current TypeScript database library?"
@@ -105,6 +105,6 @@ Measure latency and database operations with realistic room sizes and activity. 
 
 ## When should I choose another setup?
 
-Choose Supabase when its integrated realtime and authentication features replace work you do not want to build. Choose a WebSocket-capable host when the server already depends on that transport: Prisma Compute currently has no WebSocket server support. HTTP streaming does not provide a WebSocket server, and running code in memory does not guarantee continuity through restarts.
+Choose Supabase when its integrated realtime and authentication features replace work you do not want to build. Choose a WebSocket-capable host when the server already depends on that transport: Prisma Compute serves HTTP streaming today, and WebSocket server support is planned for early 2027. HTTP streaming does not provide a WebSocket server, and running code in memory does not guarantee continuity through restarts.
 
 Prisma Postgres [credentials have full access to their database](/docs/postgres/database/connecting-to-your-database#access-and-permissions). A separate password is not a restricted role for a public chat client. Keep authorization on the server, or choose a provider with the direct-client access controls your architecture requires.

@@ -4,7 +4,7 @@ export const PLANETSCALE_TITLE =
   "Prisma Postgres vs PlanetScale: TypeScript app hosting or database-first Postgres?";
 
 export const PLANETSCALE_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM, Prisma Compute, and a $0 free plan. Pick PlanetScale for database-first SKUs, Metal, and Neki. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM), Prisma Compute, and a $0 free plan. Pick PlanetScale for database-first SKUs, Metal, and Neki. Checked November 2026.";
 
 export const CHECKED = "November 2026";
 

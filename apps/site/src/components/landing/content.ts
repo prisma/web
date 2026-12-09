@@ -37,7 +37,13 @@ import type { PlanName } from "./landing-plans";
 export const CONSOLE_SIGNUP_URL = "https://console.prisma.io/sign-up";
 export const CTA_LABEL = "Get started for free";
 
-export type LandingSlug = "compute" | "postgres" | "free" | "1000-databases" | "providers";
+export type LandingSlug =
+  | "compute"
+  | "postgres"
+  | "free"
+  | "1000-databases"
+  | "providers"
+  | "start";
 
 export type LandingContent = {
   slug: LandingSlug;
@@ -582,12 +588,104 @@ export const providersLanding: LandingContent = {
   },
 };
 
+// Not an ad page: the short page that visitors who arrive from a ChatGPT
+// answer (utm_source=chatgpt.com) are offered by the bar in
+// @prisma-docs/ui/components/chatgpt-start-bar. They asked a chatbot for a
+// database; this page gives them the one command, the free claim, and the
+// sign-up. Noindex like the others.
+export const startLanding: LandingContent = {
+  slug: "start",
+  path: "/lp/start",
+  campaign: "chatgpt-start",
+  variant: "lp-start",
+  hypothesis:
+    "Visitors who come from a ChatGPT answer want a database now: one command they can run, a free claim and a sign-up convert better than the page they landed on.",
+  meta: {
+    title: "A Postgres database in one command, no account needed | Prisma",
+    description:
+      "Run npx create-db for a Prisma Postgres database in seconds, with no account and no credit card. Claim it for free to keep it, then build and deploy on the Free plan.",
+    ogKicker: "Prisma Postgres",
+    ogAccent: "yellow",
+  },
+  kicker: "Prisma Postgres",
+  accent: "postgres",
+  hero: {
+    headline: "A Postgres database in one command",
+    headlineEmphasis: "one command",
+    subheadline:
+      "Run npx create-db and get a Prisma Postgres connection string in seconds, with no account and no card. Claim the database for free to keep it, then sign up to deploy your app next to it.",
+    microline: "Free plan: $0 a month. No credit card, no expiry.",
+  },
+  benefits: {
+    headline: "What you get from one command",
+    bridge: "A real database you can use from any Postgres client, not a sandbox.",
+    items: [
+      {
+        icon: "database",
+        name: "Standard Postgres",
+        description:
+          "A connection string that works with pg, Drizzle, Kysely, psql or Prisma ORM. Nothing to install first.",
+      },
+      {
+        icon: "bot",
+        name: "Built for coding agents",
+        description:
+          "Agents can run the command themselves; --json returns the connection string and the claim URL for them to pass on.",
+      },
+      {
+        icon: "shield",
+        name: "Free to keep",
+        description:
+          "Open the claim URL and sign in with a free Prisma account. The database moves into your workspace; a new workspace starts on the Free plan.",
+      },
+      {
+        icon: "rocket",
+        name: "Deploy next to it",
+        description:
+          "On the Free plan you also get Prisma Compute: 1M requests a month to host the TypeScript app that uses the database.",
+      },
+    ],
+  },
+  faq: [
+    {
+      question: "Do I need an account to run npx create-db?",
+      answer:
+        "No. The command creates a Prisma Postgres database and prints its connection string and a claim URL. You only sign in when you want to keep the database.",
+    },
+    {
+      question: "What happens if I don't claim the database?",
+      answer:
+        "It is deleted automatically at the time the command's output shows. Claim it before then, for free, and it stays in your workspace.",
+    },
+    {
+      question: "Do I need a credit card to claim it?",
+      answer:
+        "No. Claiming moves the database into your Prisma workspace, and a new workspace starts on the Free plan: 200k database operations a month, 2 GB of storage and up to 50 databases, with no card and no time limit.",
+    },
+    {
+      question: "Does it only work with Prisma ORM?",
+      answer:
+        "No. It is standard Postgres. Use the connection string with any Postgres client or ORM.",
+    },
+  ],
+  cta: {
+    headline: "Keep your database and build on it",
+    body: "Sign up for free, claim the database or create a new one in the Console, and deploy your app on the Free plan.",
+    checks: [
+      "No credit card required",
+      "Free forever, not a trial",
+      "Standard Postgres, leave any time",
+    ],
+  },
+};
+
 export const landingPages: Record<LandingSlug, LandingContent> = {
   compute: computeLanding,
   postgres: postgresLanding,
   free: freeLanding,
   "1000-databases": starterDatabasesLanding,
   providers: providersLanding,
+  start: startLanding,
 };
 
 /**
