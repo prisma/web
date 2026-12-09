@@ -31,12 +31,31 @@ const AI_MARKDOWN: Partial<Record<ComparisonSlug, string>> = {
   mongoose: "/compare/mongoose.md",
   convex: "/compare/convex.md",
   neon: "/compare/neon.md",
+  "neon-vs-planetscale": "/compare/neon-vs-planetscale.md",
+  "neon-vs-supabase": "/compare/neon-vs-supabase.md",
+  "planetscale-vs-supabase": "/compare/planetscale-vs-supabase.md",
   planetscale: "/compare/planetscale.md",
   supabase: "/compare/supabase.md",
   "vercel-neon-drizzle": "/compare/vercel-neon-drizzle.md",
 };
 
+const RIVAL_TOC: readonly TocItem[] = [
+  { id: "choose", label: "When to choose" },
+  { id: "feature-table", label: "Features" },
+  { id: "where-each", label: "Where each fits" },
+  { id: "apart", label: "Where Prisma Postgres fits" },
+  { id: "pricing", label: "Pricing" },
+  { id: "wrong-choice", label: "When Prisma Postgres is wrong" },
+  { id: "migrate", label: "Switching", also: ["migrate-back"] },
+  { id: "proof", label: "What teams say" },
+  { id: "faq", label: "FAQ" },
+  { id: "sources", label: "Sources" },
+];
+
 const TOC: Record<ComparisonSlug, readonly TocItem[]> = {
+  "neon-vs-planetscale": RIVAL_TOC,
+  "neon-vs-supabase": RIVAL_TOC,
+  "planetscale-vs-supabase": RIVAL_TOC,
   kysely: [
     { id: "choose", label: "When to choose" },
     { id: "same-query", label: "Same query" },
