@@ -60,8 +60,8 @@ Rows are in alphabetical order. Checked 2026-12-09.
 
 | Provider | Free plan | Idle behavior | Start without an account |
 | --- | --- | --- | --- |
-| [Neon](https://neon.com/pricing) | 100 projects, 100 CU-hours and 1 GB per project, 20 GB in total; "no credit card required" | [Scales to zero after 5 minutes](https://neon.com/docs/introduction/scale-to-zero); wakes within a few hundred milliseconds | Not covered on the pages checked |
-| Prisma Postgres | 200,000 operations a month, 2 GB, up to 50 databases; no credit card ([pricing](/pricing)) | Idle time costs nothing extra; no cold starts ([docs](/docs/postgres)) | Yes: `npx create-db@latest`, claim later to keep it |
+| [Neon](https://neon.com/pricing) | 100 projects, 100 CU-hours and 1 GB per project, 20 GB in total; "no credit card required" | [Scales to zero after 5 minutes](https://neon.com/docs/introduction/scale-to-zero); wakes within a few hundred milliseconds | Yes: "Claimable Neon" creates a project with no account and no credit card; claim it within 72 hours to keep it ([pricing FAQ](https://neon.com/pricing)) |
+| Prisma Postgres | 200,000 operations a month, 2 GB, up to 50 databases; no credit card ([pricing](/pricing)) | Idle time costs nothing extra, and the first query after idle doesn't wait for a wake-up ([docs](/docs/postgres)) | Yes: `npx create-db@latest`, claim later to keep it |
 | [Supabase](https://supabase.com/pricing) | 2 active projects, 500 MB database size | Free projects pause after 1 week of inactivity; paid projects don't | Not covered on the pages checked |
 
 All three connect with `pg`, Drizzle, Kysely or Prisma ORM, so you can switch later by changing `DATABASE_URL` and moving the data with `pg_dump`.
@@ -99,7 +99,7 @@ Make sure `DATABASE_URL` is set in the server's environment, for example by load
 ### 3. Read in a loader, write in an action
 
 ```tsx title="app/routes/notes.tsx"
-import { Form } from "react-router";
+import { Form, data } from "react-router";
 import { pool } from "../db.server";
 import type { Route } from "./+types/notes";
 
@@ -115,7 +115,11 @@ export async function loader() {
 
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
-  await pool.query("insert into notes (body) values ($1)", [String(form.get("body"))]);
+  const body = form.get("body");
+  if (typeof body !== "string" || body.trim() === "") {
+    return data({ error: "Write a note first." }, { status: 400 });
+  }
+  await pool.query("insert into notes (body) values ($1)", [body]);
   return null;
 }
 
