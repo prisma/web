@@ -22,6 +22,8 @@ related:
     href: "/postgres/set-database-url"
   - title: "DATABASE_URL is missing in a deployed Next.js app"
     href: "/postgres/database-url-missing"
+  - title: "Postgres for Nuxt server routes"
+    href: "/postgres/nuxt-server-routes-postgres"
 cta:
   title: "Get a connection string now"
   description: "Create a Prisma Postgres database from your terminal, then claim it with a free Prisma account to keep it."
@@ -56,9 +58,13 @@ npm install pg
 import pg from "pg";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-const { rows } = await pool.query("select version()");
-console.log(rows[0].version);
-await pool.end();
+
+async function main() {
+  const { rows } = await pool.query("select version()");
+  console.log(rows[0].version);
+}
+
+main().finally(() => pool.end());
 ```
 
 ```bash

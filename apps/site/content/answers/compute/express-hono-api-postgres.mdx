@@ -22,6 +22,8 @@ related:
     href: "/docs/guides/frameworks/hono"
   - title: "Host Postgres without replacing pg code"
     href: "/postgres/node-postgres-hosting"
+  - title: "Managed Postgres for a NestJS backend"
+    href: "/postgres/nestjs-postgres"
 cta:
   title: "Deploy the API and its database together"
   description: "Scaffold a Hono API with Postgres, sign in once and deploy both to one project."
@@ -69,9 +71,13 @@ const { db } = service.load();
 const pool = new pg.Pool({ connectionString: db.url });
 
 const app = express();
-app.get("/now", async (_req, res) => {
-  const { rows } = await pool.query("select now() as now");
-  res.json(rows[0]);
+app.get("/now", async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query("select now() as now");
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
 });
 app.listen(service.port(), "0.0.0.0");
 ```

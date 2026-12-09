@@ -1,7 +1,7 @@
 ---
 title: "Which Postgres provider has a CLI a coding agent can use to create, connect and migrate a database?"
 description: "Let a coding agent create Postgres with one command and JSON output, then connect and migrate. create-db compared with the Neon and Supabase CLIs."
-summary: "A coding agent needs a command that creates a database without a browser, prints machine-readable output and returns a standard connection string. `npx create-db@latest --json` does that for [Prisma Postgres](/docs/postgres) with no account; the Neon and Supabase CLIs do it once the agent has an API key or access token."
+summary: "A coding agent needs a command that creates a database without a browser, prints machine-readable output and returns a standard connection string. `npx create-db@latest --json` does that for [Prisma Postgres](/docs/postgres) with no account; the Neon CLI does it without an account through `neon claim create`, and for account-owned projects the Neon and Supabase CLIs need an API key or access token first."
 format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
@@ -12,7 +12,7 @@ faq:
   - question: "How does the agent keep the database?"
     answer: "Hand the `claimUrl` to a person. Claiming is free with a Prisma account and moves the database into their workspace on the Free plan. Unclaimed, it is deleted at the `deletionDate` in the output."
   - question: "Which command is for long-lived databases?"
-    answer: "`npx prisma postgres create <name>` creates a database in a signed-in workspace and prints its one-time connection URL. In CI or under an agent, set `PRISMA_SERVICE_TOKEN` and add `--json --no-interactive` so it fails instead of prompting."
+    answer: "`npx prisma postgres create <name>` creates a database in a signed-in workspace and prints its one-time connection URL. In CI or under an agent, set `PRISMA_SERVICE_TOKEN`, pass `--project <id-or-name>` (a fresh checkout has no linked project) and add `--json --no-interactive` so it fails instead of prompting."
   - question: "Which migration tool should the agent use?"
     answer: "Whichever the project already has. The string works with `psql`, Prisma ORM, Drizzle Kit, Kysely migrations and plain SQL files. Run migrations over the direct host `db.prisma.io` and point app traffic at `pooled.db.prisma.io`."
   - question: "Is there an MCP server or skill too?"
@@ -50,7 +50,7 @@ npx create-db@latest --json
 }
 ```
 
-On failure the output has `success: false` with `error` and `message`, and the command exits 1, so the agent can branch on it. `--env .env` writes `DATABASE_URL` and `CLAIM_URL` into a new `.env` instead.
+If the service returns an error, the output has `success: false` with `error` and `message`, and the command exits 1. An invalid flag value or an unreachable service prints an error to stderr with no JSON and also exits 1, so the agent should check the exit code before parsing. `--env .env` writes `DATABASE_URL` and `CLAIM_URL` into a new `.env` instead.
 
 ## Connect and migrate
 
@@ -72,8 +72,8 @@ Listed alphabetically.
 
 | CLI | Create | Connection string | Auth an agent needs |
 | --- | --- | --- | --- |
-| [Neon CLI](https://neon.com/docs/reference/neon-cli) | `neon projects create`; [`neon claim create --env-pull`](https://neon.com/docs/reference/claimable-postgres) for a claimable project (unclaimed: expires in 72 hours, capped at 100 MB) | [`neon connection-string`](https://neon.com/docs/reference/cli-connection-string) | `NEON_API_KEY` or `neon login` |
-| Prisma Postgres | `npx create-db@latest --json`, or `npx prisma postgres create <name>` | Printed by either command | None for create-db; `prisma auth login` or `PRISMA_SERVICE_TOKEN` for `postgres create` |
+| [Neon CLI](https://neon.com/docs/reference/neon-cli) | `neon projects create`; [`neon claim create --env-pull`](https://neon.com/docs/reference/claimable-postgres) for a claimable project (unclaimed: expires in 72 hours, capped at 100 MB) | [`neon connection-string`](https://neon.com/docs/reference/cli-connection-string) | None for `neon claim create`; `NEON_API_KEY` or `neon login` for account-owned projects |
+| Prisma Postgres | `npx create-db@latest --json`, or `npx prisma postgres create <name> --project <id-or-name>` | Printed by either command | None for create-db; `prisma auth login` or `PRISMA_SERVICE_TOKEN` for `postgres create` |
 | [Supabase CLI](https://supabase.com/docs/reference/cli/introduction) | `supabase projects create`; [`supabase start`](https://supabase.com/docs/guides/local-development/cli/getting-started) runs a local stack in Docker containers | **Connect** panel in the [Supabase dashboard](https://supabase.com/docs/guides/database/connecting-to-postgres) | Personal access token (`supabase login` or `SUPABASE_ACCESS_TOKEN`) |
 
 Pick the Neon CLI if your project already lives on Neon, or the Supabase CLI if you also use [Supabase's auth and storage](https://supabase.com/). create-db goes from an empty directory to a working string in one command, and nobody signs in until you decide to keep the database.
