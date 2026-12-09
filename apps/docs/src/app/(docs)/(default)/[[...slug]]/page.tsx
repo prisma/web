@@ -22,7 +22,7 @@ import {
   EditOnGitHub,
   PageLastUpdate,
 } from "@/components/layout/notebook/page";
-import { TechArticleSchema, BreadcrumbSchema } from "@/components/structured-data";
+import { TechArticleSchema, BreadcrumbSchema, FaqSchema } from "@/components/structured-data";
 
 interface PageParams {
   slug?: string[];
@@ -65,6 +65,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           audits require it near the top of the HTML, before the sidebar. */}
       <TechArticleSchema page={{ ...page, data: content }} />
       <BreadcrumbSchema page={page} />
+      <FaqSchema page={page} />
       <DocsPage
         // The page's path above the title (section › group › folder), as
         // quiet links: where the page sits, and a way back up.
