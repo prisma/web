@@ -121,7 +121,7 @@ Once you have the output, check your `.env` file before you add the connection s
 DATABASE_URL="postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require"
 ```
 
-This is the direct connection string (host `db.prisma.io`), and `--env` writes the same string as `DATABASE_URL`. The pooled connection string has the same credentials with the host `pooled.db.prisma.io`, and it works before you claim the database. Use the pooled host for app traffic and keep the direct one for migrations and `pg_dump`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
+This is the direct connection string (host `db.prisma.io`), and `--env` writes the same string as `DATABASE_URL`. The pooled connection string has the same credentials with the host `pooled.db.prisma.io`, and it works before you claim the database. Use the pooled host for app traffic, unless the app uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes. Use the direct host for those, and for migrations and `pg_dump`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
 
 If the file already has a `DATABASE_URL` for a database you want to keep, leave that line as it is. Instead, set the new string on each command that should use the temporary database, in the variable your app or Prisma config reads. In bash or zsh:
 
