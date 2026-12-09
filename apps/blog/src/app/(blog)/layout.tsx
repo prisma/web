@@ -2,6 +2,7 @@ import { ThemeProvider } from "@prisma-docs/ui/components/theme-provider";
 import { Footer } from "@/components/chrome/Footer";
 import { NavigationWrapper } from "@/components/navigation-wrapper";
 import { UtmPersistence } from "@/components/utm-persistence";
+import { ChatgptStartBar } from "@prisma-docs/ui/components/chatgpt-start-bar";
 import type { NavLink } from "@/components/chrome/Header";
 import { SITE_NAV, SITE_PLATFORM, SITE_STACK_LINK } from "@prisma-docs/ui/data/site-nav";
 
@@ -50,6 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider defaultTheme="system" storageKey="theme">
       <UtmPersistence />
+      <ChatgptStartBar placement="bottom" />
       <NavigationWrapper links={baseOptions().links} />
       {children}
       <Footer />
