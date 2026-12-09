@@ -8,6 +8,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { UtmPersistence } from "@/components/utm-persistence";
+import { ChatgptStartBar } from "@prisma-docs/ui/components/chatgpt-start-bar";
 import { SiteChrome } from "@/components/site-chrome";
 import { siteConfig } from "@/lib/config";
 import { createSiteStructuredData } from "@/lib/structured-data";
@@ -134,6 +135,7 @@ export default function RootLayout({
             <a href="#content" className="skip-link">
               Skip to content
             </a>
+            <ChatgptStartBar />
             {/* The campaign landing pages under /lp carry their own header and
                 footer (app/lp/layout.tsx); SiteChrome drops the site's for them. */}
             <SiteChrome>

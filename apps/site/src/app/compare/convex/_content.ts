@@ -67,7 +67,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "A query reruns when the data it read changes. The client library receives the new result over a WebSocket.",
     prisma:
-      "No built-in reactive query sync. [Prisma Compute](/docs/compute) does not currently support WebSocket servers.",
+      "No built-in reactive query sync. [Prisma Compute](/docs/compute) serves HTTP, including streaming responses; WebSocket servers are planned for early 2027.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -189,7 +189,7 @@ export const PRICING: readonly {
 ];
 
 export const WRONG_CHOICE = [
-  "You want query results pushed to the browser when data changes. Convex subscriptions use WebSockets. Prisma Postgres has no built-in reactive query sync, and Prisma Compute does not currently support WebSocket servers. See [Compute limitations](/docs/compute/limitations).",
+  "You want query results pushed to the browser when data changes. Convex subscriptions use WebSockets. Prisma Postgres has no built-in reactive query sync, and on Prisma Compute, WebSocket servers are planned for early 2027. See [Compute limitations](/docs/compute/limitations).",
   "You want the database, server functions, file storage, and auth in one Convex deployment, and the application should not write SQL. The [Convex overview](https://docs.convex.dev/understanding/) describes that model.",
 ];
 
@@ -212,7 +212,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres push live query updates?",
     answer:
-      "Prisma Postgres has no built-in reactive query sync. Convex reruns a query when its data changes and sends the result over a WebSocket. Prisma Compute does not currently support WebSocket servers. Source: [Convex overview](https://docs.convex.dev/understanding/) and [Compute limitations](/docs/compute/limitations), October 2026.",
+      "Prisma Postgres has no built-in reactive query sync. Convex reruns a query when its data changes and sends the result over a WebSocket. Prisma Compute serves HTTP, including streaming responses; WebSocket servers are planned for early 2027. Source: [Convex overview](https://docs.convex.dev/understanding/) and [Compute limitations](/docs/compute/limitations), October 2026.",
   },
 ];
 
