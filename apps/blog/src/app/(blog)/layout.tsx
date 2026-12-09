@@ -51,7 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider defaultTheme="system" storageKey="theme">
       <UtmPersistence />
-      <ChatgptStartBar />
+      <ChatgptStartBar placement="bottom" />
       <NavigationWrapper links={baseOptions().links} />
       {children}
       <Footer />

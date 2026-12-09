@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trackCTA } from "../lib/analytics";
 
@@ -34,9 +35,18 @@ export function shouldShowChatgptBar(
  * A one-line bar for visitors who came from a ChatGPT answer, pointing to
  * the short start page: one command, a free claim, sign up. The page they
  * landed on stays as it is. Rendered by the site, docs and blog layouts.
+ *
+ * `placement="bottom"` pins it to the bottom of the viewport, for layouts
+ * whose fixed header would otherwise cover a bar at the top (the blog).
+ *
+ * Colors use the Eclipse tokens with their light values as fallbacks: the
+ * site does not load the Eclipse stylesheet.
  */
-export function ChatgptStartBar() {
+export function ChatgptStartBar({ placement = "top" }: { placement?: "top" | "bottom" } = {}) {
   const [visible, setVisible] = useState(false);
+  // Re-decide on client-side navigation: the layouts keep this component
+  // mounted, so a soft move onto the homepage or /lp/* must hide it.
+  const pathname = usePathname();
 
   useEffect(() => {
     let stored: string | null = null;
@@ -46,11 +56,7 @@ export function ChatgptStartBar() {
       // No session storage: decide from this page's URL alone.
     }
     // The full path, not the app's: docs and blog serve under a base path.
-    const decision = shouldShowChatgptBar(
-      window.location.pathname,
-      window.location.search,
-      stored,
-    );
+    const decision = shouldShowChatgptBar(window.location.pathname, window.location.search, stored);
     if (decision.store) {
       try {
         window.sessionStorage.setItem(CHATGPT_BAR_STORAGE_KEY, decision.store);
@@ -59,7 +65,7 @@ export function ChatgptStartBar() {
       }
     }
     setVisible(decision.show);
-  }, []);
+  }, [pathname]);
 
   if (!visible) return null;
 
@@ -76,7 +82,9 @@ export function ChatgptStartBar() {
     <div
       role="region"
       aria-label="Get a database"
-      className="relative z-50 flex items-center justify-center gap-3 border-b border-stroke-neutral bg-background-ppg px-10 py-2 text-center text-sm text-foreground-neutral"
+      className={`${
+        placement === "bottom" ? "fixed inset-x-0 bottom-0 border-t" : "relative border-b"
+      } z-50 flex items-center justify-center gap-3 border-[color:var(--color-stroke-neutral,#e5e5e4)] bg-[color:var(--color-background-ppg,#eeffff)] px-10 py-2 text-center text-sm text-[color:var(--color-foreground-neutral,#151515)]`}
     >
       <p>
         Need a Postgres database now? Run <code className="font-mono">npx create-db</code>: no
