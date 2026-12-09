@@ -34,6 +34,9 @@ export const metadata = createPageMetadata({
 // into the older Default group instead.
 const JOIN_URL = "https://partners.prisma.io/?group=affiliate-program";
 const PORTAL_URL = "https://partners.prisma.io/";
+// The portal's sign-in page. Signed out it shows "Log in or Sign up"; signed
+// in it goes straight to the dashboard.
+const LOGIN_URL = "https://partners.prisma.io/login";
 
 // The /stack hero layout, copy only: left-aligned, no demo panel (the ray and
 // glass prism still cross the empty right side).
@@ -47,7 +50,7 @@ const HERO = {
     "Referrals tracked for 60 days",
   ] as [string, string, string],
   primaryCta: { label: "Apply to join", href: JOIN_URL },
-  secondaryCta: { label: "See how payment works", href: "#affiliate-payment" },
+  secondaryCta: { label: "Log in to partner dashboard", href: LOGIN_URL },
 };
 
 const STEPS = [
@@ -153,12 +156,27 @@ const FAQS = [
   {
     question: "How do I get my link?",
     answer:
-      "Once your application is approved, your unique link is waiting in your affiliate dashboard.",
+      "Once your application is approved, log in to your partner dashboard. Your unique link is listed there, and Create link adds another.",
   },
   {
     question: "How do I know how much I'm earning?",
     answer:
       "Your affiliate dashboard shows the clicks on your link, the signups you referred, and the commission you've earned.",
+  },
+  // The link dialog belongs to Tolt and its labels can't be changed, so the
+  // guidance for it lives here. Checked 2026-12-09: the short link field takes
+  // a name, not a destination, and a short link redirects to the homepage.
+  {
+    question: "How do I create a short link?",
+    answer:
+      "In your partner dashboard, select Create link and turn on Generate short link. The field next to tolt.link is your short link name, not a destination URL: enter prisma-ankur and your short link is tolt.link/prisma-ankur. A short link opens the Prisma homepage.",
+  },
+  // tolt.js reads ?via= on any page that loads it: the site and the docs do,
+  // the blog doesn't.
+  {
+    question: "Can I link to a specific page?",
+    answer:
+      "Yes. Add ?via= and your link value to the address of any prisma.io page, including the docs but not the blog. For example, prisma.io/pricing?via=ankur credits the same affiliate as prisma.io/?via=ankur. Short links can't point to a specific page.",
   },
   {
     question: "When do I get paid?",
@@ -310,12 +328,14 @@ export default function AffiliateProgramPage() {
 
       {/* Same split as "Who we're looking for" above, set apart by a divider
           and an open check list (no ruled rows) so the two don't read as
-          copies. */}
+          copies. The divider is lg-only: below that the sections stack, and
+          the audience list's last hairline already closes the section above,
+          so a second full-width rule read as a stray line. */}
       <section
         aria-labelledby="affiliate-requirements"
         className="bg-white px-4 pb-20 sm:px-8 sm:pb-24"
       >
-        <div className="mx-auto grid max-w-site gap-12 border-t border-black/[0.08] pt-20 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20">
+        <div className="mx-auto grid max-w-site gap-12 border-black/[0.08] pt-20 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20 lg:border-t">
           <h2
             id="affiliate-requirements"
             className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"
