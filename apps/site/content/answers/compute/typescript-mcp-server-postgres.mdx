@@ -5,7 +5,7 @@ summary: "Host a remote TypeScript MCP server as an authenticated HTTP service a
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-28"
-updatedAt: "2026-10-29"
+updatedAt: "2026-12-09"
 readingTime: "6 min read"
 faq:
   - question: "Is this the same as connecting my coding agent to Prisma's MCP server?"
@@ -50,7 +50,7 @@ These options are ordered alphabetically by app host. The database can remain Pr
 
 | App host | Useful fit | What to verify |
 | --- | --- | --- |
-| Prisma Compute | You want a TypeScript HTTP service and its Postgres dependency declared in one project. | Runs on Bun, without WebSocket servers or a persistent writable filesystem. |
+| Prisma Compute | You want a TypeScript HTTP service and its Postgres dependency declared in one project. | Runs on Bun and serves HTTP, including streaming responses, without a persistent writable filesystem; WebSocket servers are planned for early 2027. |
 | [Render](https://render.com/docs/web-services) | You want a separate conventional web service with your existing server start command. | Configure its server-side database connection and deployed region. |
 | [Vercel](https://vercel.com/docs/mcp) | Your MCP endpoint belongs in a supported web app, including one using its documented MCP handler. | Test the handler, authentication and execution limits on the deployed endpoint. |
 
@@ -93,6 +93,6 @@ Restart or redeploy the test service and confirm that saved records remain avail
 
 ## When should I use another setup?
 
-Use another host when the server requires a runtime or transport Prisma Compute does not support. Its [current limits](/docs/compute/limitations) include no WebSocket server support and no persistent writable filesystem. It allows 60 seconds to begin responding to a request; that is a first-response deadline, not a promise that an in-memory task survives a restart.
+Use another host when the server requires a runtime or transport Prisma Compute does not support. Its [current limits](/docs/compute/limitations) include no persistent writable filesystem, and WebSocket server support is planned for early 2027. It allows 60 seconds to begin responding to a request; that is a first-response deadline, not a promise that an in-memory task survives a restart.
 
 Prisma Postgres [credentials have full database access](/docs/postgres/database/connecting-to-your-database#access-and-permissions), with no custom roles. If the tool must use a database-enforced restricted role, choose a provider that supports restricted database roles. Otherwise keep the credential inside the server and make each tool's authorization boundary explicit. Hosting your own MCP server does not require exposing arbitrary SQL or database-management tools to its clients.
