@@ -116,20 +116,25 @@ export function createSoftwareApplicationStructuredData({
   name: string;
   description: string;
   applicationCategory?: string;
-  operatingSystem?: string;
+  /** `null` leaves the property out, for a hosted service that runs on none of the user's systems. */
+  operatingSystem?: string | null;
   license?: string;
   downloadUrl?: string;
   /** Screenshot path or URL. */
   image?: string;
   /** Who built it, when it is not Prisma. */
   author?: { name: string; url: string };
+  /**
+   * Defaults to a free offer. `null` leaves offers out, for a page that does
+   * not state a price the markup could repeat.
+   */
   offers?: {
     "@type": "Offer";
     price: string;
     priceCurrency: string;
     name?: string;
     description?: string;
-  };
+  } | null;
 }) {
   const url = absoluteUrl(path);
   const baseUrl = getBaseUrl();
@@ -142,16 +147,18 @@ export function createSoftwareApplicationStructuredData({
     description,
     url,
     applicationCategory,
-    operatingSystem,
+    ...(operatingSystem !== null && { operatingSystem }),
     ...(license && { license }),
     ...(downloadUrl && { downloadUrl }),
     ...(image && { image: absoluteUrl(image) }),
     ...(author && { author: { "@type": "Person", name: author.name, url: author.url } }),
-    offers: offers ?? {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-    },
+    ...(offers !== null && {
+      offers: offers ?? {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    }),
     provider: {
       "@id": `${baseUrl}#organization`,
     },
@@ -188,5 +195,22 @@ export function createCollectionPageStructuredData({
         description: item.description,
       })),
     },
+  };
+}
+
+/**
+ * BreadcrumbList JSON-LD for a page, from the site root down. Each item is a
+ * name and a site path; the last item is the page itself.
+ */
+export function createBreadcrumbStructuredData(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
   };
 }
