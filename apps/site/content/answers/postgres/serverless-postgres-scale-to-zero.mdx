@@ -1,0 +1,118 @@
+---
+title: "Which serverless Postgres scales to zero?"
+description: "Neon and Aurora Serverless v2 suspend idle compute, so the first query after idle waits. What idle costs on each, and what your app must handle."
+summary: "Neon scales its compute to zero after 5 minutes idle, Amazon Aurora Serverless v2 pauses when its minimum capacity is 0 ACUs, and Supabase pauses only Free projects. Scaling to zero cuts the idle bill and adds a wait to the first query after idle: a few hundred milliseconds on Neon, about 15 seconds on Aurora. [Prisma Postgres](/docs/postgres) avoids that trade instead of scaling to zero: it bills operations and storage, not compute hours, so an idle database adds nothing to the bill, and the first query after idle doesn't wait for the database to wake up. Try it with `npx create-db@latest`: no account, no credit card, and you claim the database later to keep it. It works with any Postgres client: `pg`, Drizzle, Kysely, `psql` or Prisma ORM."
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "5 min read"
+tocLabels:
+  what-an-idle-database-costs: "What idle costs"
+  what-the-first-query-after-idle-waits-for: "The first query after idle"
+  what-your-app-must-handle-after-a-pause: "What your app must handle"
+  how-prisma-postgres-handles-idle-time: "Prisma Postgres and idle time"
+  try-it-in-one-command: "Try it"
+  when-prisma-postgres-is-the-wrong-choice: "When it's the wrong choice"
+  faq: "FAQ"
+faq:
+  - question: "Does Prisma Postgres scale to zero?"
+    answer: "Prisma Postgres doesn't bill compute hours, so there is no compute meter to scale to zero. You pay for operations (one SQL statement each) and storage, so idle time costs nothing extra, and the [docs](/docs/postgres) say the first query after an idle period doesn't wait for the database to wake up. Paid plans still have a monthly base fee, starting at $10 on Starter, and the Free plan costs $0."
+  - question: "Can I turn scale to zero off on Neon?"
+    answer: "On paid plans, yes: Neon's [scale to zero docs](https://neon.com/docs/introduction/scale-to-zero) say paid plan users can disable it to keep a compute always active. On the Free plan the setting is fixed. Computes larger than 16 CU stay active. Checked 2026-12-09."
+  - question: "How long can an Aurora Serverless v2 database sit idle before it pauses?"
+    answer: "AWS's [auto-pause docs](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html) set the idle interval between 300 seconds (the default) and 86,400 seconds (one day). Setting the cluster's minimum capacity above 0 ACUs turns pausing off. Checked 2026-12-09."
+  - question: "Will a warm-up ping keep a scale-to-zero database awake?"
+    answer: "It keeps the compute running, which is what scale to zero exists to stop, so you pay for the idle time again. On Neon's paid plans, disabling scale to zero does the same thing without a scheduled job."
+related:
+  - title: "Serverless Postgres compared"
+    href: "/blog/serverless-postgres"
+  - title: "What is serverless Postgres, and when should I use it?"
+    href: "/postgres/serverless"
+  - title: "Why the first request after idle is slow"
+    href: "/postgres/slow-first-request-after-idle"
+  - title: "Free PostgreSQL hosting"
+    href: "/postgres/free-postgresql-hosting"
+cta:
+  title: "Create a Postgres database with no idle bill"
+  description: "Run npx create-db for a Prisma Postgres connection string in seconds, with no account and no credit card. Claim it with a free Prisma account to keep it."
+  label: "Get started"
+  href: "https://console.prisma.io/sign-up"
+  command: "npx create-db@latest"
+---
+
+Scale to zero answers one question, what an idle database costs, and raises another: how long the first query after idle waits. Pick a database that suspends when your traffic is bursty and your app can wait for a wake-up. Pick one billed per operation when you want idle time to cost nothing and the first query after idle to run without a wake-up.
+
+:::note
+We make Prisma Postgres. Every competitor fact on this page links to the vendor's own page, checked 2026-12-09. Prisma Postgres facts come from the [Prisma Postgres docs](/docs/postgres) and [pricing](/pricing), checked the same day.
+:::
+
+This page covers idle time only. For billing models, free plans, backups and how each provider grows with an app, read [Serverless Postgres compared](/blog/serverless-postgres).
+
+## What an idle database costs
+
+Rows are in alphabetical order. Checked 2026-12-09.
+
+| Provider | While nobody queries it | When it suspends |
+| --- | --- | --- |
+| [Amazon Aurora Serverless v2](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html) | No instance capacity charge while paused; Aurora storage and other cluster costs continue | Only with a 0-ACU minimum: after 300 seconds without user connections by default, configurable up to one day |
+| [Neon](https://neon.com/docs/introduction/scale-to-zero) | Compute bills for active time only | After 5 minutes of inactivity, by default. Paid plans can disable it; computes larger than 16 CU stay active |
+| Prisma Postgres | Nothing extra: it bills operations and storage, not compute hours | It doesn't suspend, and there is no compute meter to stop |
+| [Supabase](https://supabase.com/pricing) | Paid projects are not paused for inactivity, so their compute keeps running | Free projects pause after 1 week of inactivity |
+
+## What the first query after idle waits for
+
+A suspended database has to resume before it answers, so the first query after idle carries the wake-up:
+
+- **Neon:** reactivates "within a few hundred milliseconds" ([docs](https://neon.com/docs/introduction/scale-to-zero)).
+- **Aurora Serverless v2:** a typical resume takes about 15 seconds, and 30 seconds or longer after more than 24 hours paused ([docs](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)).
+- **Prisma Postgres:** no wake-up. The [docs](/docs/postgres) say the first query after an idle period doesn't wait for the database to wake up.
+
+If the first request after idle is slow on a database that doesn't suspend, the wait is somewhere else, such as the app host's own startup or a new TLS connection. [Why the first request after idle is slow](/postgres/slow-first-request-after-idle) walks through timing each layer.
+
+## What your app must handle after a pause
+
+On a database that suspends, the app has to absorb the wake-up:
+
+- **Raise connection timeouts.** AWS recommends client timeouts longer than 15 seconds for Aurora clusters with auto-pause.
+- **Retry failed connections.** AWS's docs say that if a paused instance receives many connection requests before it finishes resuming, some sessions might be unable to connect, and suggest retrying a failed connection, for example three times.
+- **Wake the database before scheduled jobs.** A paused Aurora instance doesn't resume for `pg_cron` jobs, and jobs scheduled while it is paused are skipped; AWS suggests opening a connection before the scheduled time.
+
+## How Prisma Postgres handles idle time
+
+[Prisma Postgres](/docs/postgres) is managed PostgreSQL 17. It autoscales, so there is no instance to size or upgrade, and it bills [operations](/docs/postgres/faq#what-is-an-operation) and storage. An operation is one SQL statement, a read or a write, with `BEGIN` and `COMMIT` included. A database nobody queries adds no operations to the bill, and there is no idle interval, timeout or warm-up ping to configure.
+
+One idle setting still matters: the [pooler closes idle pooled connections after 60 minutes](/docs/postgres/database/connection-pooling), so keep your pool's idle timeout below that.
+
+The bill has a floor on paid plans: Starter is $10 a month with 1 million operations and 10 GB of storage included. The Free plan is $0 with 200,000 operations a month, 2 GB of storage and up to 50 databases, and no credit card. See [pricing](/pricing).
+
+## Try it in one command
+
+```bash
+npx create-db@latest
+```
+
+The command prints a Prisma Postgres connection string and a claim URL. You need no account and no credit card to create the database. It is deleted at the time the output shows unless you claim it; open the claim URL and sign in with a free Prisma account to keep it in your workspace. Add `--json` for machine-readable output. The [create-db docs](/docs/postgres/npx-create-db) list every option.
+
+Set the printed connection string as `DATABASE_URL` in the shell that runs your app:
+
+```bash
+export DATABASE_URL="<connection string from the output>"
+```
+
+Then connect with the client you already use. With `pg`:
+
+```ts
+import { Pool } from "pg";
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const { rows } = await pool.query("select now()");
+console.log(rows[0]);
+```
+
+## When Prisma Postgres is the wrong choice
+
+- **Your workload is constant and heavy.** Per-operation billing tracks query volume, so a chatty workload (polling, N+1 queries) costs more as it grows. Compare your monthly statement count against a compute-hour price before you choose.
+- **You need a region outside these six:** `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1` and `ap-southeast-1`.
+- **You need read replicas today.** Prisma Postgres has no read replicas yet; they are planned for early 2027.
+- **You need backups on a free plan.** The Free plan has no backups. Starter and Pro create daily backups on days with database activity and keep them 7 days, and [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on Pro (7 days), Business and Enterprise (30 days), restoring into a new database.
