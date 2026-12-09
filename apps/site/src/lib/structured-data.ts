@@ -56,6 +56,32 @@ export function createSiteStructuredData() {
         url: baseUrl,
         description,
         logo: absoluteUrl("/images/logo.svg"),
+        email: "hello@prisma.io",
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: "support@prisma.io",
+            url: absoluteUrl("/contact"),
+            availableLanguage: "English",
+          },
+          {
+            "@type": "ContactPoint",
+            contactType: "general enquiries",
+            email: "hello@prisma.io",
+            availableLanguage: "English",
+          },
+        ],
+        // Prisma Data, Inc.'s Delaware address, as the Terms of Service state it
+        // for the copyright agent (lib/legal/terms.tsx).
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "251 Little Falls Drive",
+          addressLocality: "Wilmington",
+          addressRegion: "DE",
+          postalCode: "19808",
+          addressCountry: "US",
+        },
         sameAs: [
           "https://github.com/prisma",
           "https://twitter.com/prisma",
