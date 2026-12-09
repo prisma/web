@@ -141,7 +141,7 @@ export type ProductPageContent = {
    * drift. /compute still ships without a FAQ schema; add one there only when
    * its brief asks for it.
    */
-  faq?: { question: string; answer: string }[];
+  faq?: { question: string; answer: string; group?: string }[];
   cta: {
     /**
      * The closer is deliberately per-page. Review feedback flagged all three
