@@ -4,7 +4,7 @@ export const NEON_TITLE =
   "Prisma Postgres vs Neon: TypeScript app hosting or Neon backend primitives?";
 
 export const NEON_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked December 2026.";
 
 export const CHECKED = "December 2026";
 
