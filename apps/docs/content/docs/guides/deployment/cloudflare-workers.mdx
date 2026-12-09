@@ -273,9 +273,9 @@ Wrangler does not upload `.env`. Store the production connection string as a Wor
 npx wrangler secret put DATABASE_URL
 ```
 
-Paste the connection string when prompted. In production, the database must accept TCP connections with TLS from Cloudflare's network. A Prisma Postgres direct connection string (`postgres://...@db.prisma.io:5432/postgres?sslmode=require`) works as is and pools connections on the database side, so a Worker creating one client per request stays within the connection limit.
+Paste the connection string when prompted. In production, the database must accept TCP connections with TLS from Cloudflare's network. For Prisma Postgres, store the pooled connection string, the one with the host `pooled.db.prisma.io` (`postgres://...@pooled.db.prisma.io:5432/postgres?sslmode=require`). The Worker creates one client per request, so concurrent requests open many connections at once, and the pooler shares them across a few database connections. The direct string (host `db.prisma.io`) has no pooler and a much lower [connection limit](/postgres/database/connection-pooling#connection-limits). Keep it for `prisma db` commands, migrations, and `psql`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
 
-If the production database is not the one in your `.env`, its tables do not exist yet. Create them before you deploy. Set `PRODUCTION_DATABASE_URL` in your shell to the same connection string you stored as the secret, then run:
+If the production database is not the one in your `.env`, its tables do not exist yet. Create them before you deploy. Set `PRODUCTION_DATABASE_URL` in your shell to the production database's direct connection string (for Prisma Postgres, host `db.prisma.io`), then run:
 
 ```npm
 npx prisma db init --db "$PRODUCTION_DATABASE_URL"
