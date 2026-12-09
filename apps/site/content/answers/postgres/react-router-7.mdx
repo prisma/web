@@ -123,12 +123,13 @@ export async function action({ request }: Route.ActionArgs) {
   return null;
 }
 
-export default function Notes({ loaderData }: Route.ComponentProps) {
+export default function Notes({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <main>
       <Form method="post">
         <input name="body" required />
         <button type="submit">Add note</button>
+        {actionData?.error ? <p role="alert">{actionData.error}</p> : null}
       </Form>
       <ul>
         {loaderData.notes.map((note) => (

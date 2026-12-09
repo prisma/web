@@ -1,7 +1,7 @@
 ---
 title: "Which database should a startup with no DevOps use?"
 description: "Pick managed Postgres that takes sizing, pooling and backups off your team. Which operations jobs Prisma Postgres, Neon, Supabase and Railway leave to you."
-summary: "Pick managed Postgres that runs the jobs an operations person would otherwise own: sizing the server, pooling connections and taking backups. [Prisma Postgres](/docs/postgres) takes all three off a startup with no DevOps: it autoscales, so there is no instance to size or upgrade, pooling is built in on every plan, and paid plans take daily backups. What stays with you is a spend limit, your schema migrations and the choice of a restore point. Start with `npx create-db@latest` (no account, no credit card, claim it later to keep it). It works with any Postgres client, so your team can use `pg`, Drizzle, Kysely or Prisma ORM. Neon, Supabase and Railway are also managed; the table below shows what each one still leaves to you."
+summary: "Pick managed Postgres that runs the jobs an operations person would otherwise own: sizing the server, pooling connections and taking backups. [Prisma Postgres](/docs/postgres) takes all three off a startup with no DevOps: it autoscales, so there is no instance to size or upgrade, pooling is built in on every plan, and paid plans take daily backups on days with database activity. What stays with you is a spend limit, your schema migrations and the choice of a restore point. Start with `npx create-db@latest` (no account, no credit card, claim it later to keep it). It works with any Postgres client, so your team can use `pg`, Drizzle, Kysely or Prisma ORM. Neon, Supabase and Railway are also managed; the table below shows what each one still leaves to you."
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
@@ -80,6 +80,8 @@ npx create-db@latest
 ```
 
 The command prints a Prisma Postgres connection string and a claim URL in seconds. No account and no credit card are needed to create it. It is deleted at the time the output shows unless you claim it; open the claim URL and sign in with a free Prisma account to keep it on the Free plan. In a project with no `.env` file yet, add `--env .env` to write `DATABASE_URL` into a new one; add `--json` when a coding agent runs the command. See the [create-db docs](/docs/postgres/npx-create-db).
+
+The printed string uses the direct host, `db.prisma.io`. Both hosts share the same credentials, so for app traffic set `DATABASE_URL` to the same string with `pooled.db.prisma.io` as the host, and keep the direct string in a separate variable such as `DIRECT_URL` for migrations ([connecting to your database](/docs/postgres/database/connecting-to-your-database)).
 
 Then connect with the client your team already uses. Prisma ORM is optional; `pg`, Drizzle and Kysely use the same connection string.
 
