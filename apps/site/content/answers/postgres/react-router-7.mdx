@@ -78,7 +78,7 @@ From your project root:
 npx create-db@latest --env .env
 ```
 
-This creates a Prisma Postgres database with no account and no credit card, and writes `DATABASE_URL` and `CLAIM_URL` to a new `.env` file. The database is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before you rely on it.
+This creates a Prisma Postgres database with no account and no credit card, and writes `DATABASE_URL` and `CLAIM_URL` to a new `.env` file. If the project already has a `.env` with a `DATABASE_URL`, `--env` appends a second one instead, so run `npx create-db@latest` without it and decide yourself which value `DATABASE_URL` should hold. The database is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before you rely on it.
 
 ### 2. Add a server-only client
 
@@ -94,7 +94,7 @@ import { Pool } from "pg";
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 ```
 
-Make sure `DATABASE_URL` is set in the server's environment, for example by loading `.env` in development.
+Make sure `DATABASE_URL` is set in the server's environment, for example by loading `.env` in development. `create-db` prints the direct host, `db.prisma.io`; for the deployed app, set `DATABASE_URL` to the same string with `pooled.db.prisma.io` as the host, which shares the same credentials, so server instances share pooled connections. Keep the direct string for migrations ([connecting to your database](/docs/postgres/database/connecting-to-your-database)).
 
 ### 3. Read in a loader, write in an action
 
