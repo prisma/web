@@ -114,6 +114,10 @@ test("plain text keeps visible words and drops markup", () => {
     markdownToPlainText("SERVICE.PROJECT_SETUP_REQUIRED stays"),
     "SERVICE.PROJECT_SETUP_REQUIRED stays",
   );
+  assert.equal(
+    markdownToPlainText("An _em_ word, snake_case_name and a_b stay"),
+    "An em word, snake_case_name and a_b stay",
+  );
 });
 
 test("builds FAQPage and BreadcrumbList JSON-LD that round-trips through JSON", () => {

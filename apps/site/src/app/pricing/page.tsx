@@ -40,11 +40,12 @@ export const metadata = createPageMetadata({
 // with link and code markup reduced to plain text by the helper. The create-db
 // answer is left out: create-db's lifetime is whatever the tool prints when it
 // creates the database, and the structured data does not repeat a fixed figure
-// for it. No Product or Offer markup: the plan prices live in the tables above.
-const PRICING_CREATE_DB_QUESTION = "Can I try Prisma Postgres without signing up?";
+// for it. The entry is matched on its answer naming create-db, not on the
+// question text, so rewording the question does not bring it back.
+// No Product or Offer markup: the plan prices live in the tables above.
 const pricingFaqStructuredData = createFaqStructuredData(
   "/pricing",
-  PRICING_FAQS.filter(({ question }) => question !== PRICING_CREATE_DB_QUESTION).map(
+  PRICING_FAQS.filter(({ answer }) => !/create-db/.test(answer)).map(
     ({ question, answer }) => ({ question, answer }),
   ),
   "Prisma pricing FAQ",

@@ -73,6 +73,7 @@ export function markdownToPlainText(markdown: string): string {
     .replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/__([^_]+)__/g, "$1")
+    .replace(/(^|[^\w_])_([^_\s][^_]*?)_(?![\w_])/g, "$1$2")
     .replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, "$1$2")
     .replace(/\uE000(\d+)\uE000/g, (_, index: string) => code[Number(index)] ?? "");
 
