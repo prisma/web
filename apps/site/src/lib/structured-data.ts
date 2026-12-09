@@ -1,3 +1,4 @@
+import { SITE_CONTACT_EMAIL } from "@prisma-docs/ui/data/site-footer";
 import { getBaseUrl } from "@/lib/url";
 import { SITE_NAME, SITE_ORGANIZATION_DESCRIPTION } from "@/lib/site-metadata";
 
@@ -56,7 +57,7 @@ export function createSiteStructuredData() {
         url: baseUrl,
         description,
         logo: absoluteUrl("/images/logo.svg"),
-        email: "hello@prisma.io",
+        email: SITE_CONTACT_EMAIL,
         contactPoint: [
           {
             "@type": "ContactPoint",
@@ -68,7 +69,7 @@ export function createSiteStructuredData() {
           {
             "@type": "ContactPoint",
             contactType: "general enquiries",
-            email: "hello@prisma.io",
+            email: SITE_CONTACT_EMAIL,
             availableLanguage: "English",
           },
         ],
