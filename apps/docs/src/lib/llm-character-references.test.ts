@@ -75,3 +75,39 @@ test("references the serializer writes on purpose are kept", () => {
   const markdown = 'style="{ display: &#x22;inline-flex&#x22; }" and **&#x20;a**';
   assert.equal(decodeStrayPunctuationReferences(markdown), markdown);
 });
+
+test("every decoded reference maps to its delimiter", () => {
+  assert.equal(
+    decodeStrayPunctuationReferences("&#x2A; &#x5F; &#x60; &#x29; &#x5D; &#x7E; &#x2a;"),
+    "* _ ` ) ] ~ *",
+  );
+});
+
+test("references inside a fenced block in a blockquote stay as written", () => {
+  const markdown = [
+    "> Note &#x2A;*bold**",
+    "> ```html",
+    "> <p>&#x2A;</p>",
+    "> ```",
+    "> After &#x2A;*bold**",
+  ].join("\n");
+  assert.equal(
+    decodeStrayPunctuationReferences(markdown),
+    ["> Note **bold**", "> ```html", "> <p>&#x2A;</p>", "> ```", "> After **bold**"].join("\n"),
+  );
+});
+
+test("references inside a complete code span stay as written", () => {
+  assert.equal(
+    decodeStrayPunctuationReferences("Write `&#x2A;` for a star, then &#x2A;*bold**."),
+    "Write `&#x2A;` for a star, then **bold**.",
+  );
+  // The closing backtick itself is restored first, so the span after it is
+  // still recognised.
+  assert.equal(
+    decodeStrayPunctuationReferences(
+      "`runtime()&#x60; returns a &#x2A;*`Promise<MongoRuntime>`**: you must `await` it.",
+    ),
+    "`runtime()` returns a **`Promise<MongoRuntime>`**: you must `await` it.",
+  );
+});
