@@ -1,0 +1,392 @@
+---
+title: Express
+description: 'Build an Express API with a static frontend on Prisma Postgres, deploy both to Prisma Compute, and get a preview for each Git branch you push.'
+url: /guides/frameworks/express
+metaTitle: How to use Prisma ORM with Express on Prisma Compute
+metaDescription: 'Scaffold a Prisma app, serve an Express API and a static frontend from one service, deploy it to Prisma Compute with Prisma Postgres, and preview each Git branch.'
+---
+
+## Introduction
+
+In this guide, you build an [Express](https://expressjs.com) app that serves a JSON API and a static HTML frontend from one server, backed by [Prisma Postgres](/postgres) through Prisma ORM. You deploy it to [Prisma Compute](/compute) with one command, then set up deploy on push so every Git branch other than the default one gets its own preview.
+
+Every command, route, and response below was run end to end on Prisma Compute, including the preview branch and the teardown.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
+- A Prisma account, for the deploy (sign-up is free)
+- A GitHub account and the [GitHub CLI](https://cli.github.com/), for deploy on push (step 7)
+
+## 1. Scaffold the project
+
+Start from the `minimal` template. It sets up Prisma ORM, a Prisma Postgres database declared for [Prisma Composer](/composer), a first migration, and a build:
+
+```bash
+npx create-prisma@latest my-express-app --template minimal --provider postgres --package-manager npm --yes --no-deploy
+cd my-express-app
+```
+
+The files this guide uses:
+
+- `module.ts` declares the app: one service and one Prisma Postgres database, provisioned with `postgres()`.
+- `service.ts` declares the service with `compute()` and the `node` build adapter, and gives it the database as the dependency `database`.
+- `src/prisma/db.ts` builds the Prisma ORM client from `service.load().database`, and `src/prisma/users.ts` lists users and seeds three of them on the first query.
+- `tsdown.config.ts` bundles `src/index.ts` into `dist/server.mjs`.
+
+The `module.ts` the scaffold writes:
+
+```ts title="module.ts"
+import { appRoot, resolve } from "@prisma/composer";
+import { postgres } from "@prisma/composer-prisma-cloud/orm";
+
+import { appContract } from "./src/prisma/composer.ts";
+import app from "./service.ts";
+
+export default appRoot("my-express-app", ({ environment, provision }) => {
+  const database = provision(
+    postgres({
+      name: "database",
+      contract: appContract,
+      config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) =>
+        name === "production" ? "production" : "@contract",
+      ),
+    }),
+    { id: "database" },
+  );
+
+  provision(app, { deps: { database } });
+});
+```
+
+Each deploy creates this database if it does not exist and applies the committed migrations in `migrations/` before the new version of the app starts. Production migrates to the `production` ref; every other environment, such as a preview, migrates to the contract you last emitted.
+
+## 2. Install Express
+
+```bash
+npm install express
+npm install -D @types/express
+```
+
+This guide was run with Express 5.3.0. The scaffold already depends on `pg`.
+
+## 3. Write the server
+
+Replace `src/index.ts` with an Express app that serves the API under `/api` and the frontend from a `public` directory:
+
+```ts title="src/index.ts"
+import express from "express";
+import pg from "pg";
+
+import service from "../service.ts";
+import { db, listUsers } from "./prisma/users.ts";
+
+const { database } = service.load();
+const pool = new pg.Pool({ connectionString: database.url, max: 5 });
+
+const app = express();
+app.use(express.json());
+app.use(express.static(new URL("./public", import.meta.url).pathname));
+
+app.get("/api/users", async (_req, res, next) => {
+  try {
+    res.json(await listUsers());
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/users", async (req, res, next) => {
+  try {
+    const { email, name } = req.body as { email: string; name?: string };
+    const user = await db.orm.public.User.create({ email, name: name ?? null });
+    res.status(201).json(user);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/now", async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query("select now() as now");
+    res.json(rows[0]);
+  } catch (error) {
+    next(error);
+  }
+});
+
+const port = service.port();
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Server running at http://localhost:${port}`);
+});
+```
+
+Three things make this an app Prisma Compute can run:
+
+- **The port comes from `service.port()`**, and the server binds `0.0.0.0`.
+- **The database comes from `service.load()`**, not from `process.env`. `database.client` is the Prisma ORM client that `db` wraps, used by `/api/users`. `database.url` is the connection string of the same database, so code that already uses `pg`, as `/api/now` does, keeps its client and builds it from that URL.
+- **The static directory resolves next to the built file**, `dist/public`, because the deployed app runs `dist/server.mjs`.
+
+## 4. Add the frontend
+
+Create `public/index.html`. It lists the users from the API and adds one through a form:
+
+```html title="public/index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Users</title>
+  </head>
+  <body>
+    <h1>Users</h1>
+    <ul id="users"></ul>
+    <form id="add">
+      <input name="email" type="email" placeholder="email" required />
+      <input name="name" placeholder="name" />
+      <button>Add</button>
+    </form>
+    <script>
+      const list = document.getElementById("users");
+      async function load() {
+        const users = await fetch("/api/users").then((r) => r.json());
+        list.innerHTML = users.map((u) => `<li>${u.name ?? ""} &lt;${u.email}&gt;</li>`).join("");
+      }
+      document.getElementById("add").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.target));
+        await fetch("/api/users", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        e.target.reset();
+        load();
+      });
+      load();
+    </script>
+  </body>
+</html>
+```
+
+## 5. Ship the frontend with the server
+
+Two changes put `public/` into the deployed app. First, copy it into the build output. Add `copy` to `tsdown.config.ts`:
+
+```ts title="tsdown.config.ts"
+export default defineConfig({
+  entry: { server: "src/index.ts" },
+  // ...
+  clean: true,
+  copy: ["public"], // [!code ++]
+  // ...
+});
+```
+
+Second, deploy the whole `dist/` directory instead of the single bundled file. In `service.ts`, change the build adapter to its directory form, where `entry` names the file inside `dir` that starts the server:
+
+```ts title="service.ts"
+build: node({ module: import.meta.url, entry: "./dist/server.mjs" }), // [!code --]
+build: node({ module: import.meta.url, dir: "./dist", entry: "server.mjs" }), // [!code ++]
+```
+
+Build and check the output:
+
+```bash
+npm run build
+```
+
+```text no-copy
+dist
+dist/public
+dist/public/index.html
+dist/server.mjs
+```
+
+## 6. Deploy to Prisma Compute
+
+Sign in once (it opens a browser), then create a project with the same name as the module, `my-express-app`. Creating it links this directory to the project, which step 7 needs:
+
+```bash
+npx prisma auth login
+npx prisma project create my-express-app
+```
+
+Build and deploy:
+
+```bash
+npm run build
+npx prisma deploy
+```
+
+```text no-copy
+my-express-app.database.migration: Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+my-express-app.app: https://xyz.ewr.prisma.build
+✔ Deployed my-express-app to production in 1m 34s.
+
+Address                  Deployed
+my-express-app.database  postgres-database db_abc123
+my-express-app.app       compute-service cps_abc123
+```
+
+The deploy created the Prisma Postgres database that `module.ts` declares, applied the migration, and started the app. Check the API and the frontend:
+
+```bash
+curl https://xyz.ewr.prisma.build/api/users
+```
+
+```json no-copy
+[
+  { "id": "1", "email": "alice@prisma.io", "username": "alice", "name": "Alice", "createdAt": "2026-12-09T15:22:26.148Z" },
+  { "id": "2", "email": "bob@prisma.io", "username": "bob", "name": "Bob", "createdAt": "2026-12-09T15:22:26.310Z" },
+  { "id": "3", "email": "carol@prisma.io", "username": "carol", "name": "Carol", "createdAt": "2026-12-09T15:22:26.313Z" }
+]
+```
+
+```bash
+curl -X POST https://xyz.ewr.prisma.build/api/users \
+  -H "content-type: application/json" \
+  -d '{"email":"dev@prisma.io","name":"Dev"}'
+```
+
+```json no-copy
+{"createdAt":"2026-12-09T15:22:27.480Z","email":"dev@prisma.io","id":4,"name":"Dev","updatedAt":"2026-12-09T15:22:27.480Z","username":null}
+```
+
+```bash
+curl https://xyz.ewr.prisma.build/api/now
+```
+
+```json no-copy
+{"now":"2026-12-09T15:29:46.436Z"}
+```
+
+Open `https://xyz.ewr.prisma.build/` in a browser to see the frontend. Running `npm run build` and `npx prisma deploy` again updates the same project.
+
+## 7. Deploy on push, with a preview per branch
+
+To deploy from GitHub instead of your terminal, add the deploy workflow from [Deploy on push](/compute/deploy-on-push):
+
+```yaml title=".github/workflows/prisma-deploy.yml"
+name: prisma-deploy
+
+on:
+  push:
+
+concurrency:
+  group: prisma-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - uses: prisma/cloud-deploy-action@v1
+        with:
+          build-command: npm run build
+```
+
+Commit it, push the project to a new GitHub repository, and connect the repository to the project:
+
+```bash
+git add -A && git commit -m "Express app on Prisma Compute"
+gh repo create my-express-app --private --source . --push
+npx prisma git connect https://github.com/<you>/my-express-app
+```
+
+`git connect` opens your browser to install the Prisma GitHub App if it does not cover the repository yet. From then on, a push to the default branch deploys production. Push a branch with a change to get a preview:
+
+```bash
+git switch -c feature/preview
+# edit public/index.html, for example the <h1>
+git commit -am "Preview heading"
+git push -u origin feature/preview
+```
+
+The workflow run deploys the branch as its own environment and prints the preview's URL:
+
+```text no-copy
+$ bun run --bun prisma deploy --entry module.ts --environment feature/preview
+my-express-app.database.migration: Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+my-express-app.app: https://abc.ewr.prisma.build
+✔ Deployed my-express-app to feature/preview in 15.7s.
+
+Address                  Deployed
+my-express-app.database  postgres-database db_def456
+my-express-app.app       compute-service cps_def456
+```
+
+The preview has its own service and URL, and a new database for each database the Composer module declares, migrated before the service started. No production data is copied into it: its `/api/users` returns the three users the app seeds on its first query, without the user you added in production. Your production URL keeps serving the default branch. List the preview's services from your terminal:
+
+```bash
+npx prisma service list --branch feature/preview
+```
+
+When you are done with the branch, delete it:
+
+```bash
+git push origin --delete feature/preview
+```
+
+Deleting the branch removes the preview's services and database; in this run, the preview URL returned 404 about 10 seconds later. See [What a preview database starts with](/compute/deploy-on-push#what-a-preview-database-starts-with) for `rawPostgres()` databases and apps that read `DATABASE_URL`.
+
+## 8. Tear down
+
+To remove everything this guide deployed, delete the project. It asks for the project id as confirmation; `npx prisma project list` shows it:
+
+```bash
+npx prisma project delete <project-id> --confirm <project-id>
+```
+
+```text no-copy
+- The project, its databases, and its apps were deleted.
+- This directory's local project binding was cleared.
+```
+
+## Common gotchas
+
+- **The API works but `GET /` returns 404 after a deploy.** With the single-file form, `node({ entry: "./dist/server.mjs" })`, the deploy ships only that file, so `dist/public` never reaches Prisma Compute. Use the directory form from step 5.
+- **`node dist/server.mjs` fails with `missing required config param "url" (env COMPOSER_DATABASE_URL)`.** `service.load()` and `service.port()` read the configuration Composer passes to the service, so the built file runs only under Composer. To run the app locally the way Prisma Compute runs it, use `npm run dev:composer`, which needs [Bun](https://bun.sh); see [Local development](/composer/local-development).
+- **A request must start its response within 60 seconds.** It is the time to the first byte, not a cap on how long the response takes. See [Request timeout](/compute/request-timeout).
+
+## Use with your agent
+
+To delegate this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Build an Express API with a static frontend on Prisma Postgres and deploy it to Prisma Compute, following https://www.prisma.io/docs/guides/frameworks/express.md.
+
+1. Scaffold: `npx create-prisma@latest my-express-app --template minimal --provider postgres --package-manager npm --yes --no-deploy`, then install `express` and `@types/express`.
+2. Replace `src/index.ts` with an Express app: read the database from `service.load().database` (Prisma ORM client via `src/prisma/users.ts`, or `database.url` for `pg`), serve `/api` routes and `express.static` from `new URL("./public", import.meta.url)`, and listen on `service.port()` bound to `0.0.0.0`. Never read the port or the database URL from `process.env`.
+3. Add `public/index.html`, add `copy: ["public"]` to `tsdown.config.ts`, and switch `service.ts` to `node({ module: import.meta.url, dir: "./dist", entry: "server.mjs" })`. Run `npx tsc --noEmit` and `npm run build`, and check that `dist/public/index.html` exists.
+4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Run `npx prisma project create my-express-app`, then `npx prisma deploy`, and verify `/`, `/api/users` and a POST to `/api/users` on the live URL.
+5. Only if I ask for deploy on push: add the workflow from the guide's step 7, and ask me before creating a GitHub repository or running `npx prisma git connect`.
+```
+
+</AgentPrompt>
+
+Install the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) with [`npx prisma@latest init`](/cli/init) in the project. Prompts you can give your agent after this guide:
+
+- "Using the prisma-8 skill, add GET /api/users/:id that returns one user or a 404."
+- "Add a GET /api/users/:id/posts route using the Post model in the starter contract, and show the posts in the frontend."
+- "Add a `staging` branch that works as a long-lived staging environment, following the deploy on push guide."
+
+## Next steps
+
+- [Deploy on push](/compute/deploy-on-push): previews, staging branches, and environment variables per branch.
+- [Port an existing app](/composer/porting-an-app): bring an Express app you already have to Prisma Composer.
+- [Databases](/composer/databases): `postgres()` and `rawPostgres()`, and how migrations run on deploy.
+- [Learn the fundamentals](/orm/fundamentals/reading-data): filtering, sorting, pagination, and writes.
