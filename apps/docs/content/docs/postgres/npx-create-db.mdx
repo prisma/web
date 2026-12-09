@@ -61,7 +61,7 @@ npx create-db@latest
 
 - The `@latest` tag automatically downloads and runs the latest version of the tool, so no global installation is required.
 - After a few seconds, you'll receive a **connection string** and a **claim URL**.
-- By default, `create-db` detects your approximate location and provisions the database in the closest available region, falling back to `us-east-1` if detection fails. To choose a region yourself, use the `--region` flag. See [the section below](#available-cli-options) to view all the CLI options.
+- By default, `create-db` looks up your approximate location from your public IP address, with one request to the [ipapi.co](https://ipapi.co) geolocation service (3-second timeout), and provisions the database in the closest of the six regions. If the lookup fails, it uses `us-east-1`. With `--region`, no lookup is made, so use the flag to choose a region yourself. See [the section below](#available-cli-options) to view all the CLI options.
 
 #### Option 2: Choose a region interactively
 
@@ -120,6 +120,8 @@ Once you have the output, check your `.env` file before you add the connection s
 ```text
 DATABASE_URL="postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require"
 ```
+
+This is the direct connection string (host `db.prisma.io`), and `--env` writes the same string as `DATABASE_URL`. The pooled connection string has the same credentials with the host `pooled.db.prisma.io`, and it works before you claim the database. Use the pooled host for app traffic, unless the app uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes. Use the direct host for those, and for migrations and `pg_dump`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
 
 If the file already has a `DATABASE_URL` for a database you want to keep, leave that line as it is. Instead, set the new string on each command that should use the temporary database, in the variable your app or Prisma config reads. In bash or zsh:
 

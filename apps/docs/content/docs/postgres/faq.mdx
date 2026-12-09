@@ -84,6 +84,8 @@ Prisma Postgres is currently available in the following regions:
 | `ap-northeast-1` | Tokyo          |
 | `ap-southeast-1` | Singapore      |
 
+You choose a database's region when you create it, and you can't change it afterwards. In the [Console](https://console.prisma.io/), select a region when you create the database. With the Prisma CLI, run `prisma postgres create <name> --region <region>` (needs a Prisma account; see the [CLI reference](/cli/postgres)). With `npx create-db@latest --region <region>`, no account is needed, and without `--region` [create-db](/postgres/npx-create-db) picks the region closest to you (fallback `us-east-1`). To move a database later, see [Regions and latency](/postgres/database/connecting-to-your-database#regions-and-latency).
+
 We're continuously working to expand regional support. If you'd like to request a specific region, reach out to us via [Discord](https://pris.ly/discord).
 
 ## Pricing
@@ -92,7 +94,7 @@ Prisma Postgres bills based on _operations_ and _storage_ consumed. It does not 
 
 ### What happens if I exceed the included queries on the Free tier?
 
-When you use all the queries included in your Free plan, your Prisma Postgres database stops accepting read and write requests. You can upgrade to a [paid plan](https://www.prisma.io/pricing) to restore access, usually within a minute, or wait until your query allowance resets at the start of the next calendar month.
+When you use all the queries included in your Free plan, your Prisma Postgres database stops accepting read and write requests. You can upgrade to a [paid plan](https://www.prisma.io/pricing) to restore access, usually within a minute, or wait until your query allowance resets at the start of the next calendar month. While queries are blocked, they fail with `Failed to identify your database: Your account has restrictions: planLimitReached`; see [the error reference](/postgres/error-reference#your-account-has-restrictions-planlimitreached).
 
 If you need to export your data or need more time before upgrading, you can activate a grace period for 24 hours. In the [Prisma Console](https://console.prisma.io/), open the workspace that groups your projects and databases, then select **Restore access for 24 hours** in the warning about your query limit. This lifts the query limit for all Prisma Postgres databases in the workspace. The grace period is available only once per workspace and does not renew each month. When the 24 hours end, queries are blocked again until you upgrade or your included queries reset at the start of the next month. The warning won't offer to restore access again. While queries are blocked, your data is not deleted.
 
