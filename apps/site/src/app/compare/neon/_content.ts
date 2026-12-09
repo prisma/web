@@ -170,7 +170,7 @@ export const APART = [
   {
     id: "operation-pricing",
     title: "Operation-based database pricing",
-    body: "Prisma Postgres bills database usage by operations and storage, so an idle database adds nothing to the bill ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
+    body: "Prisma Postgres bills database usage by operations and storage, so an idle database adds no operation charges, only storage for the data it holds ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
   },
 ];
 
