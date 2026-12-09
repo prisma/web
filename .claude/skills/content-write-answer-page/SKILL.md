@@ -104,7 +104,8 @@ Follow `content-seo-geo` Steps 1 to 6, with the question as the primary query an
 
 - Name products in full: Prisma Postgres, Prisma Compute, Prisma ORM. Never bare "Prisma" for a hosted product, and never "Prisma Cloud" (another company's product) or "Prisma Data Platform".
 - Next to each product mention that a reader could misread as ORM-only, add that Prisma ORM is optional ("works with any Postgres client").
-- Never write these, even when a competitor page says them about Prisma: "zero cold starts" or "no cold starts", "one plan" or "one bill" for app and database (say "in one project"), query caching or "Accelerate built in", "requires Prisma ORM", a beta or preview label for Prisma Compute, any status label for Prisma Composer, "the only", "the first", "the best".
+- Never write these, even when a competitor page says them about Prisma: "one plan", "same plan" or "single plan" for app and database, "same host" (say "one platform, same region"), "always ready", "first serverless", query caching or "Accelerate built in", "requires Prisma ORM", a beta or preview label for Prisma Compute, any status label for Prisma Composer, "the only", "the first", "the best".
+- Allowed: "no cold starts" or "zero cold starts" about Prisma Postgres. Don't say it about Prisma Compute unless a docs page says so. "One bill", "one provider" and "in one project" for app and database are allowed.
 - Branching: say what a Prisma branch gets. About Prisma, never write "copy of production", "clone", "copy-on-write", "instant branch", or a database per Vercel preview; those words can still describe a competitor such as Neon accurately. Saying what a Prisma branch is not, as in "a new database instead of a copy-on-write clone", is allowed.
 - First mentions link to docs, per the `content-write-blog` link rules.
 
