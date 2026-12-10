@@ -177,3 +177,63 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
     `Verified ${rules.length - fragments} reachable Vercel redirect rules (with ${markdownForms} .md forms) and ${fragments} unreachable fragment sources`,
   );
 });
+
+test("removed Compute [experimental] endpoint URLs redirect in every bracket spelling", async () => {
+  // Crawlers request these URLs with the brackets percent-encoded, in either
+  // case, as well as literally. The sample path above uses only the literal
+  // form, so check each spelling against Next's matcher and the gateway.
+  const origins = Object.fromEntries(
+    ["site", "docs", "blog", "handbook", "eclipse", "test"].map((name) => [
+      name,
+      `http://${name}.test`,
+    ]),
+  );
+  const aggregateProxy = createProxy(gatewaySites(new URL("../../apps/", import.meta.url), {}), {
+    origins,
+    fetch: async () => new Response("no redirect"),
+  });
+  const cases: Record<string, string> = {
+    "get-branches-by-branch-id": "/docs/compute/branching",
+    "post-environment-variables": "/docs/compute/environment-variables",
+    "post-compute-services-by-compute-service-id-promote": "/docs/compute/deployments",
+  };
+  const docsRules = docs.redirects.filter((rule) => rule.source.startsWith("/docs"));
+  for (const [endpoint, page] of Object.entries(cases)) {
+    for (const section of ["rest-api", "management-api"]) {
+      for (const segment of ["[experimental]", "%5Bexperimental%5D", "%5bexperimental%5d"]) {
+        for (const suffix of ["", ".md"]) {
+          const url = new URL(
+            `https://web.example/docs/${section}/endpoints/${segment}/${endpoint}${suffix}`,
+          );
+          const first = docsRules.find((rule) => getPathMatch(rule.source)(url.pathname));
+          assert.ok(first, `Next matches ${url.pathname}`);
+          const { parsedDestination } = prepareDestination({
+            appendParamsToQuery: false,
+            destination: first.destination,
+            params: getPathMatch(first.source)(url.pathname),
+            query: {},
+          });
+          assert.equal(parsedDestination.pathname, `${page}${suffix}`, url.pathname);
+          assert.equal(first.permanent, true, url.pathname);
+          const response = await aggregateProxy(new Request(url));
+          assert.equal(response.status, 308, url.pathname);
+          assert.equal(
+            new URL(response.headers.get("location")!).pathname,
+            `${page}${suffix}`,
+            url.pathname,
+          );
+        }
+      }
+    }
+  }
+  for (const pathname of [
+    "/docs/rest-api/endpoints/%5Bexperimental%5D/get-unknown-endpoint",
+    "/docs/rest-api/endpoints/experimental/get-versions",
+  ]) {
+    assert.equal(
+      docsRules.some((rule) => getPathMatch(rule.source)(pathname)),
+      false,
+      `${pathname} stays unmatched`,
+    );
+  }
+});
