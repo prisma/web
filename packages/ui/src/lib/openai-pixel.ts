@@ -18,6 +18,8 @@
  * Conversions API.
  */
 
+import { STORED_CONSENT_STATUS_JS } from "./consent";
+
 /** Pixel id of the "prisma.io website" data source in OpenAI Ads Manager. Public, like the GTM container id. */
 export const OPENAI_ADS_PIXEL_ID = "V7u8DWWqnx63arxK1sLzkm";
 export const OPENAI_ADS_SDK_URL = "https://bzrcdn.openai.com/sdk/oaiq.min.js";
@@ -57,8 +59,8 @@ declare global {
 export function buildOpenAiPixelLoader(pixelId: string = OPENAI_ADS_PIXEL_ID): string {
   return (
     `!function(w){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q}(window);` +
-    `!function(){var m=document.cookie.match(/(?:^|; )cookieyes-consent=([^;]*)/);` +
-    `var g=!!m&&/(^|,)action:yes(,|$)/.test(m[1])&&/(^|,)advertisement:yes(,|$)/.test(m[1]);` +
+    `!function(){` +
+    `var g=(${STORED_CONSENT_STATUS_JS})(document.cookie,"advertisement")==="granted";` +
     `if(!g)oaiq("consent",false);` +
     `oaiq("init",{pixelId:${JSON.stringify(pixelId)}});` +
     `if(g){var d=document,s=d.createElement("script");s.async=!0;s.src=${JSON.stringify(OPENAI_ADS_SDK_URL)};` +
