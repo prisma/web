@@ -131,7 +131,7 @@ A `pg_dump` archive does not include PostgreSQL roles, so on every path above th
 
 ## Where Prisma Postgres is the wrong choice
 
-- You need a point-in-time restore in place, over the same database, or a branch that copies production data. Prisma Postgres has [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on every plan (12 hours back on Free, 24 hours on Starter, 7 days on Pro, 30 on Business and Enterprise, up to 10 minutes ago), but it always restores into a new database; Starter and up also take a daily snapshot on days the database has activity, and Free has no daily backups ([backups](https://www.prisma.io/docs/postgres/database/backups)). Neon has point-in-time restore within a history window set by the plan, and 10 branches per project on Free ([instant restore](https://neon.com/docs/postgres/backup-restore/branch-restore), [pricing](https://neon.com/pricing), as of October 2026).
+- You need a branch that copies production data. Neon has 10 branches per project on Free ([pricing](https://neon.com/pricing), as of October 2026).
 - You want auth and file storage from the database vendor. Supabase's Free plan includes Auth for 50,000 monthly active users and 1 GB of file storage ([pricing](https://supabase.com/pricing), as of October 2026).
 - The source runs PostgreSQL 18. The PostgreSQL 17 tools that Prisma Postgres needs cannot dump it, and the [import guide](https://www.prisma.io/docs/prisma-postgres/import-from-existing-database-postgresql) says a source on 18 needs a separate downgrade-compatible process. Neon and Render offer PostgreSQL 18 databases ([Neon](https://neon.com/docs/postgresql/postgres-version-support), [Render](https://render.com/docs/postgresql-creating-connecting), as of October 2026).
 - The database uses PostGIS or TimescaleDB. Neither is on the [supported extensions list](https://www.prisma.io/docs/postgres/database/postgres-extensions#supported-extensions).
@@ -397,7 +397,7 @@ Checked on 2026-10-06:
 
 ## Update history
 
-- LAUNCH-DATE: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the line on when to pick Neon now names an in-place restore, not point-in-time recovery on a free plan.
+- LAUNCH-DATE: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the wrong-choice list no longer points to Neon for point-in-time recovery.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the line on when to pick Neon now says it starts on Pro (7 days; 30 on Business and Enterprise; up to 10 minutes ago) and that Starter keeps daily snapshots.
 - 2026-12-02: Neon's branches are now described as copy-on-write branches that start with the parent's data, in the list and in the import table.
 - 2026-11-30: point-in-time recovery for Prisma Postgres no longer has a date: each line that gave November 2026 as its date now says it is coming soon; until then, paid plans keep daily snapshots. No other facts changed.
