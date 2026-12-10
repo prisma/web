@@ -58,6 +58,25 @@ const config = {
     ];
 
     return [
+      // blog.prisma.io serves the same pages as www.prisma.io/blog, and AI
+      // answers cite it instead of www. Send every request on that host to
+      // www in one permanent hop. www.prisma.io/blog reaches this app through
+      // blog-origin.prisma.io (NEXT_BLOG_ORIGIN on the site project), so this
+      // rule never matches those requests.
+      {
+        source: "/",
+        has: [{ type: "host", value: "blog.prisma.io" }],
+        destination: "https://www.prisma.io/blog",
+        permanent: true,
+        basePath: false,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "blog.prisma.io" }],
+        destination: "https://www.prisma.io/:path*",
+        permanent: true,
+        basePath: false,
+      },
       {
         source: "/",
         destination: "/blog",
