@@ -6,9 +6,11 @@ import { test } from "node:test";
 import {
   TOLT_PUBLIC_ID,
   TOLT_SCRIPT_SRC,
+  cookieDomainsFor,
   loadToltScript,
   rememberToltReferral,
   resetSessionToltReferral,
+  unloadToltScript,
   withSessionToltReferral,
 } from "./tolt";
 import { securityHeaders } from "../../security-headers.mjs";
@@ -88,6 +90,51 @@ test("leaves a URL that already carries a via code alone", () => {
   assert.equal(withSessionToltReferral("https://www.prisma.io/?via=new"), null);
   resetSessionToltReferral();
   assert.equal(withSessionToltReferral("https://www.prisma.io/"), null);
+});
+
+test("cookie domains cover the parent domain tolt.js scopes its cookies to", () => {
+  assert.deepEqual(cookieDomainsFor("www.prisma.io"), ["www.prisma.io", "prisma.io"]);
+  assert.deepEqual(cookieDomainsFor("prisma.io"), ["prisma.io"]);
+  assert.deepEqual(cookieDomainsFor("localhost"), ["localhost"]);
+});
+
+test("withdrawing consent removes tolt.js and expires its cookies", () => {
+  let removed = 0;
+  const written: string[] = [];
+  const fakeWindow: Record<string, any> = {
+    location: new URL("https://www.prisma.io/pricing"),
+    tolt_referral: "click-1",
+    tolt_data: { click_id: "click-1" },
+  };
+  const fakeDocument = {
+    querySelector: () => ({ remove: () => removed++ }),
+    set cookie(value: string) {
+      written.push(value);
+    },
+  };
+  const saved = (["window", "document"] as const).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  );
+  Object.defineProperty(globalThis, "window", { configurable: true, value: fakeWindow });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: fakeDocument });
+  try {
+    assert.equal(unloadToltScript(), true);
+  } finally {
+    for (const [key, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+  assert.equal(removed, 1);
+  for (const name of ["tolt_referral", "tolt_data"]) {
+    assert.ok(
+      written.some((c) => c.startsWith(`${name}=;`) && c.includes("domain=prisma.io")),
+      name,
+    );
+    assert.ok(written.every((c) => c.includes("expires=Thu, 01 Jan 1970")));
+  }
+  assert.equal(fakeWindow.tolt_referral, null);
+  assert.equal(fakeWindow.tolt_data, null);
 });
 
 test("the shared CSP allows tolt.js and the requests it makes", () => {

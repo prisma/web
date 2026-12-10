@@ -18,6 +18,10 @@
  * seen in this page session is held in memory (never in storage, before
  * consent) and put back on the current URL right before the script loads,
  * the same way as the Freebuff `bfcid` (`lib/freebuff-pixel.ts`).
+ *
+ * tolt.js has no consent command of its own, so a later withdrawal of
+ * analytics consent is handled here: `unloadToltScript` removes the tag and
+ * expires the cookies tolt.js set.
  */
 
 export const TOLT_SCRIPT_SRC = "https://cdn.tolt.io/tolt.js";
@@ -73,4 +77,40 @@ export function loadToltScript(): boolean {
   script.setAttribute("data-tolt", TOLT_PUBLIC_ID);
   document.head.appendChild(script);
   return true;
+}
+
+/** Cookies tolt.js sets on the parent domain. */
+export const TOLT_COOKIES = ["tolt_referral", "tolt_data"] as const;
+
+/**
+ * Every domain a cookie for `hostname` can be scoped to, longest first:
+ * tolt.js scopes its cookies to the registrable parent (`prisma.io` from
+ * `www.prisma.io`), which is one of these.
+ */
+export function cookieDomainsFor(hostname: string): string[] {
+  const labels = hostname.split(".");
+  const domains: string[] = [];
+  for (let i = 0; i < labels.length - 1 || i === 0; i++) domains.push(labels.slice(i).join("."));
+  return domains;
+}
+
+/**
+ * Removes tolt.js and expires its cookies. Call it when analytics consent is
+ * withdrawn. A later grant loads the script again.
+ */
+export function unloadToltScript(): boolean {
+  if (typeof document === "undefined") return false;
+  const script = document.querySelector("script[data-tolt]");
+  script?.remove();
+  const expired = "expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+  for (const name of TOLT_COOKIES) {
+    document.cookie = `${name}=; ${expired}`;
+    for (const domain of cookieDomainsFor(window.location.hostname)) {
+      document.cookie = `${name}=; ${expired}; domain=${domain}`;
+    }
+  }
+  const toltWindow = window as Window & { tolt_referral?: unknown; tolt_data?: unknown };
+  toltWindow.tolt_referral = null;
+  toltWindow.tolt_data = null;
+  return Boolean(script);
 }
