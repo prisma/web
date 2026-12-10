@@ -100,6 +100,15 @@ export function readStoredConsentStatus(
   return "pending";
 }
 
+/**
+ * `readStoredConsentStatus` as a plain ES5 function expression, for inline
+ * snippets that run before hydration (the GTM bootstrap, the OpenAI pixel
+ * loader) and so cannot import it. Call it as `(<snippet>)(document.cookie,
+ * "analytics")`; it returns "granted", "denied" or "pending". `consent.test.ts`
+ * runs the same cookies through both so the two cannot drift.
+ */
+export const STORED_CONSENT_STATUS_JS = String.raw`function(cookie,category){var m=/(?:^|;\s*)cookieyes-consent=([^;]*)/.exec(cookie||"");if(!m||!m[1])return"pending";var f={},p=m[1].split(",");for(var i=0;i<p.length;i++){var kv=p[i].split(":");if(!kv[0]||kv.length<2)return"pending";f[kv[0]]=kv[1]}var ok=f[category]==="yes";if(f.action==="yes")return ok?"granted":"denied";if(f.consent==="yes"&&ok)return"granted";return"pending"}`;
+
 /** True when CookieYes has a stored decision granting analytics consent. */
 export function hasAnalyticsConsent(): boolean {
   return getAnalyticsConsentStatus() === "granted";
