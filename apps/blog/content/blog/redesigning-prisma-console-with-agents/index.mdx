@@ -16,9 +16,9 @@ tags:
 
 Have you ever battled with your agent to get it to build consistent UI, and then to show that UI clearly in a pull request? I certainly have, and I was shocked by how non-trivial it was, and still is, to keep an agent in control when it ships UI in a complex web application.
 
-This post is the story of how I redesigned Prisma's web [Console](https://console.prisma.io). I want to share my process, my agent setup, and everything I learned along the way.
+What finally worked was not a smarter model. It was giving agents fewer choices and making every pull request prove itself with screenshots. By the end, I merged a 104-file pull request without reading the 104 files.
 
-Some time ago, I set out on a mission to redesign the whole Prisma Console in less than a month. I did not only want to modernize its looks. I also wanted to lay the foundations for agents to produce views that comply with our design system, which did not exist yet. As a result, I wanted a framework where agents ship quality UI in self-contained pull requests that do not need a line-by-line code review. The description should simply contain a summary of the changes and detailed screenshots.
+In June, I set out on a mission to redesign the whole Prisma [Console](https://console.prisma.io) in less than a month. I did not only want to modernize its looks. I also wanted to lay the foundations for agents to produce views that comply with our design system, which did not exist yet. Thus, I wanted a framework where agents ship quality UI in self-contained pull requests that do not need a line-by-line code review: a summary of the changes and detailed screenshots, nothing more.
 
 ![The workspace overview before and after the redesign. Before: a light page with a project list in the sidebar and a large warning banner above the charts. After: a dark page with a short navigation sidebar, a usage chart, a current invoice card, and project cards](/redesigning-prisma-console-with-agents/imgs/console-before-after.png)
 
@@ -32,7 +32,7 @@ The redesign had seven parts:
 6. **Implementing the new shell.** Move the Console onto the new shell and design foundations, route by route.
 7. **Making it stick.** A hand-crafted `/write-ui` skill, and an agent hook that makes sure it runs.
 
-In the following chapters, I go through each of these steps in detail and share the configuration and setup I built internally. My hope is that after reading this, your agent will ship UI without you needing to steer it.
+Each chapter below shares the real configuration, so you can copy it into your own project.
 
 ## Setting the principles
 
@@ -43,7 +43,7 @@ The work started from laying down the foundations. At this point, our UI was mes
 - `console/routes/components`
 - `packages/ui/components`
 
-I don't blame the agents for not picking the "right" pattern, since there clearly was more than one. Furthermore, our colors were spread across 246 variables, a TypeScript token system, and [Mantine](https://mantine.dev) props, and nothing stopped an agent from typing a raw hex value instead. Agents copy the file they are editing. If the file is legacy, the new code is legacy too.
+I don't blame the agents for not picking the "right" pattern, since there clearly was more than one. Furthermore, our colors were spread across 246 variables, a TypeScript token system, and props of [Mantine](https://mantine.dev), the React component library the Console was built on, and nothing stopped an agent from typing a raw hex value instead. Agents copy the file they are editing. If the file is legacy, the new code is legacy too.
 
 Thus, I decided to simplify things drastically. I started by rewriting our design doctrine to match my vision, and jotted down a few principles:
 
@@ -106,7 +106,7 @@ At this point, our pull requests started to be consistent and trustworthy. It wa
 
 The most important rule in the doctrine is that everything starts in [Storybook](https://storybook.js.org). In Storybook, an agent can render one component in one state, take a screenshot, look at it, fix it, and repeat. There is no login and no test data to set up. Compare that to the real Console, where the agent first has to get through auth, loaders, and a database with the right data in it before it can even see the page.
 
-The setup is plain: one Storybook for the whole `packages/ui` package, a dark mode toggle so every story can be checked in both themes, and the [Storybook MCP addon](https://github.com/storybookjs/mcp). The MCP addon is the part that changed how agents work. It lets an agent ask the running Storybook questions:
+The setup is plain: one Storybook for the whole `packages/ui` package, a dark mode toggle so every story can be checked in both themes, and the [Storybook MCP addon](https://github.com/storybookjs/mcp). MCP, the Model Context Protocol, is the standard way to give an agent tools, and this addon is the part that changed how agents work. It lets an agent ask the running Storybook questions:
 
 - **Which components exist?** The agent lists them before it writes any markup, so it does not build a second table when we already have one.
 - **Which props does this component take?** The agent reads the real props and story examples. It is not allowed to assume a `size` or `variant` prop exists because other libraries have one.
@@ -122,7 +122,7 @@ Storybook also became our main tool for the biggest chunk of work: getting rid o
 
 ## Moving off Mantine, one component at a time
 
-To get to one visual language, we had to drop Mantine and move to [shadcn/ui](https://ui.shadcn.com) completely, with components we own. We did not migrate the Console in one big pull request. We migrated one component per pull request, and every component went through the same steps:
+To get to one visual language, we had to drop Mantine and move to [shadcn/ui](https://ui.shadcn.com) completely. shadcn/ui copies component source into your repository instead of installing a package, so the components are ours to change. We did not migrate the Console in one big pull request. We migrated one component per pull request, and every component went through the same steps:
 
 1. **Find every usage.** The agent bans the old import in the linter, and every lint error is a usage to change. For `Button`, this found two usages that a text search had missed.
 2. **Generate the new component.** The shadcn CLI creates it, and the agent restyles it with our tokens. No new color tokens allowed.
@@ -177,7 +177,7 @@ From then on, an agent that imports the old button gets an error with the right 
 
 If you pass a new token name to the old Mantine component, it silently falls back to a default color, and the gallery you use to judge parity starts lying to you. Nothing throws, so only a written rule catches it.
 
-On top of the guide, I used an orchestrator prompt. The orchestrator created one git worktree per component, spawned one agent per worktree with the guide as its first read, and reviewed each pull request from its screenshots before I looked at it. That is how Alert, Loader, Select, Tooltip, Skeleton, Badge, Card, and Code all landed within a week of Button. Dialog followed shortly after, and we removed the rest of Mantine later, in a stack of six pull requests.
+On top of the guide, I used an orchestrator prompt. The orchestrator created one git worktree, a separate checkout of the repository, per component, spawned one agent per worktree with the guide as its first read, and reviewed each pull request from its screenshots before I looked at it. That is how Alert, Loader, Select, Tooltip, Skeleton, Badge, Card, and Code all landed within a week of Button. Dialog followed shortly after, and we removed the rest of Mantine later, in a stack of six pull requests.
 
 You can read the generalized [Mantine to shadcn/ui migration guide](https://github.com/sampolahtinen/agent-things/blob/main/packages/agent-skills/guides/mantine-to-shadcn.md).
 
@@ -279,9 +279,20 @@ After implementing the hook, the skill was never skipped again.
 
 ## What it gave us
 
-We started in mid-June. In less than three weeks, the token system, Storybook, the lint rules, all ten core components, and the new shell were merged. Later, the remaining routes moved onto the new shell, and by September Mantine was gone from the repository. Reviewing a UI pull request now mostly means looking at pictures, and that greatly sped up how we design and build in the Console.
+We started in mid-June. In less than three weeks, the token system, Storybook, the lint rules, all ten core components, and the new shell were merged. Later, the remaining routes moved onto the new shell, and by September Mantine was gone from the repository.
+
+|                                   | Before       | After       |
+| --------------------------------- | ------------ | ----------- |
+| Places a `Button` could live      | 4            | 1           |
+| Color variables                   | 246          | 38 tokens   |
+| Raw colors in the lint baseline   | 124          | 19          |
+| How a UI pull request is reviewed | Line by line | Screenshots |
+
+Reviewing a UI pull request now mostly means looking at pictures, and that greatly sped up how we design and build in the Console.
 
 Screenshots are not a test suite, though. Types, lint, and tests still run on every pull request, because a screenshot cannot tell you that a form submits or that a permission check works.
+
+The lesson I took away: agents do not need more freedom to ship good UI. They need fewer choices, a sandbox to check their own work, and a rule that every pull request proves itself.
 
 ## Resources
 
