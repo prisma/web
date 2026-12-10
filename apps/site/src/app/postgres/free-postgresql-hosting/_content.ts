@@ -2,9 +2,10 @@
 //
 // Rules for this page's copy (SEO brief, 18 Oct 2026; slug override 21 Oct):
 //   - Price never appears in the title, meta description, H1 or closing CTA.
-//   - Title tag and meta description are taken verbatim from the brief. The
-//     description was shortened to 156 characters on 24 Nov 2026 (search
-//     engines cut descriptions over 160); its facts are the brief's.
+//   - The title tag is taken verbatim from the brief. The meta description
+//     was shortened to 156 characters on 24 Nov 2026; on 10 Dec 2026 it gained
+//     the daily statement pace and app hosting on Prisma Compute. Its facts
+//     are the page's own.
 //   - All FAQ answers are rendered in the server HTML (the shared Faq
 //     accordion already does that with Radix's `forceMount`).
 //   - No em dashes or en dashes.
@@ -21,16 +22,16 @@ export const FREE_POSTGRES_PATH = "/postgres/free-postgresql-hosting";
 export const FREE_POSTGRES_TITLE = "Free PostgreSQL Hosting | Prisma Postgres";
 
 export const FREE_POSTGRES_DESCRIPTION =
-  "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month, 50 databases. No credit card, no time limit.";
+  "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month (about 6,600 SQL statements a day), 50 databases, and app hosting on Prisma Compute in one project. No credit card, no time limit.";
 
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
 
 /** Same copy as the hero subtitle, with the three allowances in bold. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
@@ -38,7 +39,7 @@ export const FREE_POSTGRES_HERO_CHECKS = [
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-09";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-10";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
@@ -395,7 +396,7 @@ export const FREE_POSTGRES_INCLUDED_CARDS: readonly FreePostgresIncludedCard[] =
   },
   {
     title: "200,000",
-    detail: `[operations](${DOCS_OPERATION}) a month. One SQL statement is one operation.`,
+    detail: `[operations](${DOCS_OPERATION}) a month. One SQL statement is one operation. About 6,600 SQL statements a day. Idle time isn't billed, and the first query after idle doesn't wait for a wake-up.`,
     note: 1,
   },
   {
