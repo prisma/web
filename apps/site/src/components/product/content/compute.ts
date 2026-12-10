@@ -175,7 +175,7 @@ export const computeContent: ProductPageContent = {
     {
       question: "What does Prisma Compute not do?",
       answer:
-        "Compute does not support WebSocket servers, cron scheduling or a persistent filesystem today, and each service runs in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. The runtime is Bun. The Compute FAQ in the docs has the full list of trade-offs.",
+        "Compute runs HTTP services on Bun, each in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. WebSocket servers and native cron are not available today; both are planned for early 2027. There is no persistent filesystem. The Compute FAQ in the docs has the full list of trade-offs.",
     },
     {
       question: "Do I need Prisma ORM?",

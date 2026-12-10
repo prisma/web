@@ -8,6 +8,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { UtmPersistence } from "@/components/utm-persistence";
+import { ChatgptStartBar } from "@prisma-docs/ui/components/chatgpt-start-bar";
 import { SiteChrome } from "@/components/site-chrome";
 import { siteConfig } from "@/lib/config";
 import { createSiteStructuredData } from "@/lib/structured-data";
@@ -17,6 +18,7 @@ import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { GoogleTagManager } from "@prisma-docs/ui/components/google-tag-manager";
 import { OpenAiPixel } from "@prisma-docs/ui/components/openai-pixel";
 import { FreebuffPixel } from "@prisma-docs/ui/components/freebuff-pixel";
+import { ToltScript } from "@prisma-docs/ui/components/tolt-script";
 import { PromptwatchScript } from "@prisma-docs/ui/components/promptwatch-script";
 import { FontAwesomeScript as WebFA } from "@prisma/eclipse";
 import "./globals.css";
@@ -110,19 +112,13 @@ export default function RootLayout({
           src="https://cdn-cookieyes.com/client_data/96980f76df67ad5235fc3f0d/script.js"
           strategy="lazyOnload"
         />
-        <script
-          async
-          type="text/plain"
-          src="https://cdn.tolt.io/tolt.js"
-          data-tolt="fda67739-7ed0-42d2-b716-6da0edbec191"
-          data-cookieyes="cookieyes-analytics"
-          data-cookieyes-category="analytics"
-        />
         <GoogleTagManager section="website" />
         {/* ChatGPT ads pixel, consent-gated on the CookieYes advertisement category */}
         <OpenAiPixel />
         {/* Freebuff ads pixel: queue stub always, tag only with advertisement consent */}
         <FreebuffPixel />
+        {/* Tolt affiliate tracking: tolt.js only with analytics consent */}
+        <ToltScript />
         {/* Promptwatch visitor analytics — cookieless, loaded without a consent gate */}
         <PromptwatchScript />
         <JsonLd id="site-structured-data" data={siteStructuredData} />
@@ -134,6 +130,7 @@ export default function RootLayout({
             <a href="#content" className="skip-link">
               Skip to content
             </a>
+            <ChatgptStartBar />
             {/* The campaign landing pages under /lp carry their own header and
                 footer (app/lp/layout.tsx); SiteChrome drops the site's for them. */}
             <SiteChrome>

@@ -61,8 +61,8 @@ function renderCode(label: string, keyPrefix: string): React.ReactNode[] {
   return nodes;
 }
 
-const LINK_CLASS =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60";
+// The docs' link style; `.doc-link` is defined in src/app/globals.css.
+const LINK_CLASS = "doc-link";
 
 function isInternalHref(href: string): boolean {
   return href.startsWith("/");
@@ -128,8 +128,16 @@ function renderParagraphs(text: string, keyPrefix: string): React.ReactNode[] {
     ));
 }
 
+/**
+ * True when `renderFaqAnswer` returns block markup (`<p>`/`<pre>` elements)
+ * rather than inline nodes: the answer has a code fence or a blank line.
+ */
+export function isBlockFaqAnswer(answer: string): boolean {
+  return answer.includes("```") || answer.includes("\n\n");
+}
+
 export function renderFaqAnswer(answer: string): React.ReactNode {
-  if (!answer.includes("```") && !answer.includes("\n\n")) {
+  if (!isBlockFaqAnswer(answer)) {
     return renderInline(answer, "faq");
   }
 

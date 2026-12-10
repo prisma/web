@@ -358,3 +358,30 @@ test("links to other sites are left alone", (t) => {
   );
   assert.equal(decorateConsoleAnchor(anchorTo("/docs"), siteOptions), undefined);
 });
+
+test("a create-db web flow link gets the classified source only", (t) => {
+  installPage(t, "https://www.prisma.io/?utm_source=chatgpt.com");
+  const decorated = decorateConsoleAnchor(
+    anchorTo("https://create-db.prisma.io/web?utm_source=prisma-site&utm_medium=compare"),
+    siteOptions,
+  );
+  assert.ok(decorated);
+  assert.equal(decorated.isInternalLink, false);
+  assert.equal(
+    decorated.targetUrl.search,
+    "?utm_source=prisma-site&utm_medium=compare&acq_source=chatgpt&first_acq_source=chatgpt",
+  );
+});
+
+test("a create-db link is left alone when there is no recorded source", (t) => {
+  installPage(t, "https://www.prisma.io/");
+  assert.equal(decorateConsoleAnchor(anchorTo("https://create-db.prisma.io/"), siteOptions), undefined);
+  // Source params the link was authored with stay too.
+  assert.equal(
+    decorateConsoleAnchor(
+      anchorTo("https://create-db.prisma.io/?acq_source=google&first_acq_source=bing"),
+      siteOptions,
+    ),
+    undefined,
+  );
+});

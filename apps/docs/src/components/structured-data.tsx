@@ -6,6 +6,11 @@ import { getPageTitleText } from "@/lib/page-title";
 import type { InferPageType } from "fumadocs-core/source";
 import type { source } from "@/lib/source";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
+import {
+  createFaqPageJsonLd,
+  extractFaqEntries,
+  type FaqScope,
+} from "@prisma-docs/ui/lib/faq-structured-data";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -149,4 +154,44 @@ export function BreadcrumbSchema({ page }: StructuredDataProps) {
   };
 
   return <JsonLd id="breadcrumb-structured-data" data={schema} />;
+}
+
+/**
+ * Pages that carry FAQPage JSON-LD, keyed by docs URL (without the /docs base
+ * path), and where on the page their questions are. Each page shows these
+ * questions as headings with the answer under them; the JSON-LD is read from
+ * the page's Markdown rendition (its `.md` URL), so it repeats them word for
+ * word. Answers that hold code, tables or tabs are left out. Enabled on these
+ * pages first; others can be added once the output has been checked on them.
+ */
+export const DOCS_FAQ_STRUCTURED_DATA: Readonly<Record<string, FaqScope>> = {
+  "/postgres/faq": { kind: "page" },
+  "/compute/faq": { kind: "page" },
+  "/postgres/import-from-existing-database": {
+    kind: "page",
+    // create-db's lifetime is whatever the tool prints when it creates the
+    // database; the structured data does not repeat a fixed figure for it.
+    exclude: ["Can I try it without an account?"],
+  },
+};
+
+/** The page's FAQPage JSON-LD, or null when it is not enabled or has no questions. */
+export async function getFaqSchema(page: DocsPage) {
+  const scope = DOCS_FAQ_STRUCTURED_DATA[page.url];
+  if (!scope) return null;
+
+  // Loaded here rather than at the top: it pulls in the content source, which
+  // the TechArticle and breadcrumb helpers (and their tests) do not need.
+  const { getLLMText } = await import("@/lib/get-llm-text");
+  const canonical = resolveCanonicalUrl(page.url, (page.data as { canonical?: string }).canonical);
+  return createFaqPageJsonLd({
+    url: absoluteCanonicalUrl(canonical, getBaseUrl()),
+    name: getPageTitleText(page.data.title, page.url),
+    entries: extractFaqEntries(await getLLMText(page), scope),
+  });
+}
+
+export async function FaqSchema({ page }: StructuredDataProps) {
+  const schema = await getFaqSchema(page);
+  return schema ? <JsonLd id="faq-structured-data" data={schema} /> : null;
 }

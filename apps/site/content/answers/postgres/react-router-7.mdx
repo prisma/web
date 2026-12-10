@@ -1,0 +1,157 @@
+---
+title: "Which Postgres database should I use with React Router 7?"
+description: "Any hosted Postgres works with React Router 7 loaders and actions. Prisma Postgres, Neon and Supabase compared, plus a working loader and action."
+summary: "Any hosted Postgres works with React Router 7, because loaders and actions run on the server and connect with an ordinary Postgres client. [Prisma Postgres](/docs/postgres) is a quick start: `npx create-db@latest --env .env` writes a working `DATABASE_URL` into your project in seconds, with no account and no credit card, and you claim the database later to keep it. Query it from a loader with `pg`, Drizzle, Kysely or Prisma ORM. Neon and Supabase also work; pick by how each handles idle time and what else you want from the vendor."
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "5 min read"
+tocLabels:
+  what-react-router-7-needs-from-a-database: "What React Router 7 needs"
+  postgres-options-for-react-router-7: "Options compared"
+  connect-prisma-postgres-to-a-react-router-7-app: "Set it up"
+  where-to-host-the-app: "Where to host the app"
+  when-prisma-postgres-is-the-wrong-choice: "When it's the wrong choice"
+  faq: "FAQ"
+faq:
+  - question: "Can I query Postgres directly in a React Router 7 loader?"
+    answer: "Yes, in framework mode. React Router's [data loading docs](https://reactrouter.com/start/framework/data-loading) say the `loader` function is removed from client bundles, so server-only code such as a database client can live there. Keep the client itself in a module that only server code imports, so the connection string never reaches the browser."
+  - question: "Is there a Prisma ORM guide for React Router?"
+    answer: "Yes. The [React Router guide](/docs/guides/frameworks/react-router-7) adds Prisma ORM to a framework-mode app, reads users and posts in loaders and creates posts from a form action. Prisma ORM is optional: the same database works with `pg`, Drizzle or Kysely."
+  - question: "Does the database need to be in the same region as my app?"
+    answer: "It should be close. Every loader query travels from the server to the database and back, so put the database in or near the region where your React Router server runs. `npx create-db@latest --region eu-central-1` picks the region explicitly; without `--region`, create-db picks the closest region to you. See [running Postgres in the same region as your app](/postgres/nodejs-database-regions)."
+  - question: "What happens to a create-db database I don't claim?"
+    answer: "It is deleted at the time the command's output shows. To keep it, open the claim URL from the output and sign in with a free Prisma account; the database moves into your workspace on the Free plan, with no credit card."
+related:
+  - title: "React Router guide (Prisma ORM)"
+    href: "/docs/guides/frameworks/react-router-7"
+  - title: "Free PostgreSQL hosting"
+    href: "/postgres/free-postgresql-hosting"
+  - title: "Running Postgres in the same region as your app"
+    href: "/postgres/nodejs-database-regions"
+  - title: "Postgres with an existing node-postgres client"
+    href: "/postgres/node-postgres-hosting"
+cta:
+  title: "Add Postgres to your React Router app"
+  description: "Run npx create-db with --env .env to write DATABASE_URL into your project, with no account and no credit card. Claim the database to keep it."
+  label: "Read the create-db docs"
+  href: "/docs/postgres/npx-create-db"
+  command: "npx create-db@latest --env .env"
+---
+
+Pick any managed Postgres that gives you a standard connection string, then choose by idle behavior, free-plan limits and whether you want the app hosted next to it. React Router 7 doesn't tie you to a database vendor or an ORM.
+
+:::note
+We make Prisma Postgres. Every competitor fact on this page links to the vendor's own page, checked 2026-12-09. Prisma facts come from the [Prisma Postgres docs](/docs/postgres) and [pricing](/pricing), checked the same day.
+:::
+
+## What React Router 7 needs from a database
+
+In framework mode, a route's `loader` reads data and its `action` handles form submissions, and both run on the server. React Router's [data loading docs](https://reactrouter.com/start/framework/data-loading) say the `loader` function is removed from client bundles, so a database client is safe there. That gives you three requirements:
+
+1. **A connection string** your server reads from an environment variable such as `DATABASE_URL`.
+2. **Connection reuse.** Create one pool or client per server process, not one per request.
+3. **A database near the server.** A page whose loader runs three queries pays the network round trip three times.
+
+## Postgres options for React Router 7
+
+Rows are in alphabetical order. Checked 2026-12-09.
+
+| Provider | Free plan | Idle behavior | Start without an account |
+| --- | --- | --- | --- |
+| [Neon](https://neon.com/pricing) | 100 projects, 100 CU-hours and 1 GB per project, 20 GB in total; "no credit card required" | [Scales to zero after 5 minutes](https://neon.com/docs/introduction/scale-to-zero); wakes within a few hundred milliseconds | Yes: "Claimable Neon" creates a project with no account and no credit card; claim it within 72 hours to keep it ([pricing FAQ](https://neon.com/pricing)) |
+| Prisma Postgres | 200,000 operations a month, 2 GB, up to 50 databases; no credit card ([pricing](/pricing)) | Idle time costs nothing extra, and the first query after idle doesn't wait for a wake-up ([docs](/docs/postgres)) | Yes: `npx create-db@latest`, claim later to keep it |
+| [Supabase](https://supabase.com/pricing) | 2 active projects, 500 MB database size | Free projects pause after 1 week of inactivity; paid projects don't | Not covered on the pages checked |
+
+All three connect with `pg`, Drizzle, Kysely or Prisma ORM, so you can switch later by changing `DATABASE_URL` and moving the data with `pg_dump`.
+
+## Connect Prisma Postgres to a React Router 7 app
+
+These steps use `pg`. The [React Router guide](/docs/guides/frameworks/react-router-7) covers the same app with Prisma ORM.
+
+### 1. Create the database
+
+From your project root:
+
+```bash
+npx create-db@latest --env .env
+```
+
+This creates a Prisma Postgres database with no account and no credit card, and writes `DATABASE_URL` and `CLAIM_URL` to a new `.env` file. If the project already has a `.env` with a `DATABASE_URL`, `--env` appends a second one instead, so run `npx create-db@latest` without it and decide yourself which value `DATABASE_URL` should hold. The database is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before you rely on it.
+
+### 2. Add a server-only client
+
+```bash
+npm install pg
+npm install --save-dev @types/pg
+```
+
+```ts title="app/db.server.ts"
+import { Pool } from "pg";
+
+// One pool per server process, reused by every loader and action.
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+```
+
+Make sure `DATABASE_URL` is set in the server's environment, for example by loading `.env` in development. `create-db` prints the direct host, `db.prisma.io`; for the deployed app, set `DATABASE_URL` to the same string with `pooled.db.prisma.io` as the host, which shares the same credentials, so server instances share pooled connections. Keep the direct string for migrations ([connecting to your database](/docs/postgres/database/connecting-to-your-database)).
+
+### 3. Read in a loader, write in an action
+
+```tsx title="app/routes/notes.tsx"
+import { Form, data } from "react-router";
+import { pool } from "../db.server";
+import type { Route } from "./+types/notes";
+
+export async function loader() {
+  await pool.query(
+    "create table if not exists notes (id serial primary key, body text not null)",
+  );
+  const { rows } = await pool.query<{ id: number; body: string }>(
+    "select id, body from notes order by id desc limit 20",
+  );
+  return { notes: rows };
+}
+
+export async function action({ request }: Route.ActionArgs) {
+  const form = await request.formData();
+  const body = form.get("body");
+  if (typeof body !== "string" || body.trim() === "") {
+    return data({ error: "Write a note first." }, { status: 400 });
+  }
+  await pool.query("insert into notes (body) values ($1)", [body]);
+  return null;
+}
+
+export default function Notes({ loaderData, actionData }: Route.ComponentProps) {
+  return (
+    <main>
+      <Form method="post">
+        <input name="body" required />
+        <button type="submit">Add note</button>
+        {actionData?.error ? <p role="alert">{actionData.error}</p> : null}
+      </Form>
+      <ul>
+        {loaderData.notes.map((note) => (
+          <li key={note.id}>{note.body}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+```
+
+Register the route in `app/routes.ts` (for example `route("notes", "routes/notes.tsx")`). The `create table` line keeps the example self-contained; in a real app, create tables with a migration tool instead.
+
+## Where to host the app
+
+React Router 7 apps in framework mode run as a Node.js server on any Node host, and the database stays the same wherever the app runs. Two things to check on the host you pick: that it can set `DATABASE_URL` as a server-side secret, and which region the server runs in.
+
+If you want the app and the database in one project, [Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres: one platform, same region. Deploying needs a [Prisma Composer](/docs/composer) declaration for the app; see [porting an app](/docs/composer/porting-an-app).
+
+## When Prisma Postgres is the wrong choice
+
+- **You want auth, file storage and an auto-generated REST API from the database vendor.** Each Supabase project bundles them ([architecture](https://supabase.com/docs/guides/getting-started/architecture), checked 2026-12-09).
+- **You need read replicas today.** Prisma Postgres has none yet; they are planned for early 2027.
+- **Your server runs outside these six regions:** `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1` and `ap-southeast-1`.
+- **You need backups on a free plan.** Free has no backups; Starter ($10 a month) adds daily backups kept 7 days.

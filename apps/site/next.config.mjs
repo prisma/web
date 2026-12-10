@@ -68,6 +68,9 @@ const agentMarkdownPaths = [
   "/compare/kysely",
   "/compare/mongoose",
   "/compare/neon",
+  "/compare/neon-vs-planetscale",
+  "/compare/neon-vs-supabase",
+  "/compare/planetscale-vs-supabase",
   "/compare/planetscale",
   "/compare/supabase",
   "/compare/vercel-neon-drizzle",
@@ -191,7 +194,7 @@ const config = {
       // `oppref`. A visit with no `utm_source` at all is left alone: it is not
       // evidence of a paid click, so the Console link falls back to
       // `ref=prisma.io/lp/<slug>` like any other direct visit.
-      ...["compute", "postgres", "free", "1000-databases", "providers"].map((slug) => ({
+      ...["compute", "postgres", "free", "1000-databases", "providers", "start"].map((slug) => ({
         source: `/lp/${slug}`,
         has: [{ type: "query", key: "utm_source" }],
         missing: [{ type: "query", key: "utm_term" }],
@@ -292,7 +295,16 @@ const config = {
       { source: "/sla", destination: "/legal/sla", permanent: true },
       { source: "/security", destination: "/legal/security-and-compliance", permanent: true },
       { source: "/startups", destination: "/programs/startups", permanent: true },
-      { source: "/partners", destination: "/programs/partners", permanent: true },
+      { source: "/partners", destination: "/affiliates", permanent: true },
+      // The affiliate terms are section 23 of the Terms of Service (no
+      // separate agreement); Tolt's terms URL still points at /partners/tos.
+      {
+        source: "/partners/tos",
+        destination: "/legal/terms#23.-affiliate-program",
+        permanent: true,
+      },
+      // The partner page became the Prisma Affiliate Program at /affiliates.
+      { source: "/programs/partners", destination: "/affiliates", permanent: true },
       { source: "/oss-friends", destination: "/programs/oss-friends", permanent: true },
       // Template gallery renamed to /apps.
       { source: "/templates", destination: "/apps", permanent: true },
@@ -681,8 +693,7 @@ const config = {
       },
       {
         source: "/ambassador",
-        // /partners is itself redirected to /programs/partners.
-        destination: "/programs/partners",
+        destination: "/affiliates",
         permanent: true,
       },
       {
@@ -773,11 +784,6 @@ const config = {
         permanent: true,
         source: "/blog/prisma-pulse-in-general-availability",
         destination: "https://www.prisma.io/docs/postgres",
-      },
-      {
-        permanent: false,
-        source: "/affiliates",
-        destination: "/",
       },
     ];
   },

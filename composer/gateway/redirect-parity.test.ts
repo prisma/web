@@ -25,6 +25,32 @@ function queryValues(url: URL) {
   );
 }
 
+/**
+ * A path segment that a parameter's custom pattern accepts, such as
+ * `rest-api` for `(rest-api|management-api)` or `[experimental]` for
+ * `(?:\[|%5[Bb])experimental(?:\]|%5[Dd])`: the first top-level alternative,
+ * with each non-capturing group reduced to its first alternative, each
+ * character class to its first character and each escape to its character.
+ */
+function sampleFor(pattern: string): string {
+  const firstAlternative = (text: string) => {
+    let depth = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "\\") i++;
+      else if (text[i] === "(" || text[i] === "[") depth++;
+      else if (text[i] === ")" || text[i] === "]") depth--;
+      else if (text[i] === "|" && depth === 0) return text.slice(0, i);
+    }
+    return text;
+  };
+  return firstAlternative(pattern)
+    .replace(/\(\?:((?:\\.|[^()\\])*)\)/g, (_, group: string) => firstAlternative(group))
+    .replace(
+      /\\(.)|\[(\\.|[^\]])[^\]]*\]/g,
+      (_, escaped?: string, first?: string) => escaped ?? first!.replace(/^\\/, ""),
+    );
+}
+
 test("every imported Vercel redirect agrees with Next's destination compiler", async () => {
   const fetch = async () => new Response("no redirect");
   const origins = Object.fromEntries(
@@ -60,6 +86,10 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
       ? [{ ...mounted, source: mounted.source.slice(0, -MARKDOWN_ONLY_SUFFIX.length) }]
       : stripMarkdownSuffixes([mounted]);
     const pathname = plain.source
+      .replace(
+        /:([A-Za-z0-9_]+)\(((?:\\.|[^()\\]|\((?:\\.|[^()\\])*\))*)\)/g,
+        (_, _name, pattern: string) => sampleFor(pattern),
+      )
       .replace(/:([A-Za-z0-9_]+)([*+?]?)/g, (_, name: string, modifier: string) =>
         modifier === "*" || modifier === "+" ? "legacy/nested" : name === "page" ? "2" : "legacy",
       )
@@ -146,4 +176,64 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
   console.log(
     `Verified ${rules.length - fragments} reachable Vercel redirect rules (with ${markdownForms} .md forms) and ${fragments} unreachable fragment sources`,
   );
+});
+
+test("removed Compute [experimental] endpoint URLs redirect in every bracket spelling", async () => {
+  // Crawlers request these URLs with the brackets percent-encoded, in either
+  // case, as well as literally. The sample path above uses only the literal
+  // form, so check each spelling against Next's matcher and the gateway.
+  const origins = Object.fromEntries(
+    ["site", "docs", "blog", "handbook", "eclipse", "test"].map((name) => [
+      name,
+      `http://${name}.test`,
+    ]),
+  );
+  const aggregateProxy = createProxy(gatewaySites(new URL("../../apps/", import.meta.url), {}), {
+    origins,
+    fetch: async () => new Response("no redirect"),
+  });
+  const cases: Record<string, string> = {
+    "get-branches-by-branch-id": "/docs/compute/branching",
+    "post-environment-variables": "/docs/compute/environment-variables",
+    "post-compute-services-by-compute-service-id-promote": "/docs/compute/deployments",
+  };
+  const docsRules = docs.redirects.filter((rule) => rule.source.startsWith("/docs"));
+  for (const [endpoint, page] of Object.entries(cases)) {
+    for (const section of ["rest-api", "management-api"]) {
+      for (const segment of ["[experimental]", "%5Bexperimental%5D", "%5bexperimental%5d"]) {
+        for (const suffix of ["", ".md"]) {
+          const url = new URL(
+            `https://web.example/docs/${section}/endpoints/${segment}/${endpoint}${suffix}`,
+          );
+          const first = docsRules.find((rule) => getPathMatch(rule.source)(url.pathname));
+          assert.ok(first, `Next matches ${url.pathname}`);
+          const { parsedDestination } = prepareDestination({
+            appendParamsToQuery: false,
+            destination: first.destination,
+            params: getPathMatch(first.source)(url.pathname),
+            query: {},
+          });
+          assert.equal(parsedDestination.pathname, `${page}${suffix}`, url.pathname);
+          assert.equal(first.permanent, true, url.pathname);
+          const response = await aggregateProxy(new Request(url));
+          assert.equal(response.status, 308, url.pathname);
+          assert.equal(
+            new URL(response.headers.get("location")!).pathname,
+            `${page}${suffix}`,
+            url.pathname,
+          );
+        }
+      }
+    }
+  }
+  for (const pathname of [
+    "/docs/rest-api/endpoints/%5Bexperimental%5D/get-unknown-endpoint",
+    "/docs/rest-api/endpoints/experimental/get-versions",
+  ]) {
+    assert.equal(
+      docsRules.some((rule) => getPathMatch(rule.source)(pathname)),
+      false,
+      `${pathname} stays unmatched`,
+    );
+  }
 });

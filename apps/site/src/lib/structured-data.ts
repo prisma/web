@@ -1,3 +1,4 @@
+import { SITE_CONTACT_EMAIL } from "@prisma-docs/ui/data/site-footer";
 import { getBaseUrl } from "@/lib/url";
 import { SITE_NAME, SITE_ORGANIZATION_DESCRIPTION } from "@/lib/site-metadata";
 
@@ -56,6 +57,32 @@ export function createSiteStructuredData() {
         url: baseUrl,
         description,
         logo: absoluteUrl("/images/logo.svg"),
+        email: SITE_CONTACT_EMAIL,
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: "support@prisma.io",
+            url: absoluteUrl("/contact"),
+            availableLanguage: "English",
+          },
+          {
+            "@type": "ContactPoint",
+            contactType: "general enquiries",
+            email: SITE_CONTACT_EMAIL,
+            availableLanguage: "English",
+          },
+        ],
+        // Prisma Data, Inc.'s Delaware address, as the Terms of Service state it
+        // for the copyright agent (lib/legal/terms.tsx).
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "251 Little Falls Drive",
+          addressLocality: "Wilmington",
+          addressRegion: "DE",
+          postalCode: "19808",
+          addressCountry: "US",
+        },
         sameAs: [
           "https://github.com/prisma",
           "https://twitter.com/prisma",
@@ -116,20 +143,25 @@ export function createSoftwareApplicationStructuredData({
   name: string;
   description: string;
   applicationCategory?: string;
-  operatingSystem?: string;
+  /** `null` leaves the property out, for a hosted service that runs on none of the user's systems. */
+  operatingSystem?: string | null;
   license?: string;
   downloadUrl?: string;
   /** Screenshot path or URL. */
   image?: string;
   /** Who built it, when it is not Prisma. */
   author?: { name: string; url: string };
+  /**
+   * Defaults to a free offer. `null` leaves offers out, for a page that does
+   * not state a price the markup could repeat.
+   */
   offers?: {
     "@type": "Offer";
     price: string;
     priceCurrency: string;
     name?: string;
     description?: string;
-  };
+  } | null;
 }) {
   const url = absoluteUrl(path);
   const baseUrl = getBaseUrl();
@@ -142,16 +174,18 @@ export function createSoftwareApplicationStructuredData({
     description,
     url,
     applicationCategory,
-    operatingSystem,
+    ...(operatingSystem !== null && { operatingSystem }),
     ...(license && { license }),
     ...(downloadUrl && { downloadUrl }),
     ...(image && { image: absoluteUrl(image) }),
     ...(author && { author: { "@type": "Person", name: author.name, url: author.url } }),
-    offers: offers ?? {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "USD",
-    },
+    ...(offers !== null && {
+      offers: offers ?? {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+    }),
     provider: {
       "@id": `${baseUrl}#organization`,
     },
@@ -188,5 +222,22 @@ export function createCollectionPageStructuredData({
         description: item.description,
       })),
     },
+  };
+}
+
+/**
+ * BreadcrumbList JSON-LD for a page, from the site root down. Each item is a
+ * name and a site path; the last item is the page itself.
+ */
+export function createBreadcrumbStructuredData(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
   };
 }

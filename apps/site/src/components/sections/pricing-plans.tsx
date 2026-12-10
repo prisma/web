@@ -44,6 +44,11 @@ type Plan = {
   note: string;
   cta: string;
   popular: boolean;
+  /** Whether signing up needs a credit card, where the page states it: Free's
+   *  note and the spec table's spend-limit row ("no card required"). null: the
+   *  page does not say, so the "Plans at a glance" table leaves the cell
+   *  empty rather than guess. */
+  creditCard: string | null;
   requests: string;
   ops: string;
   opsRate: string | null;
@@ -67,6 +72,7 @@ export const PLANS: Plan[] = [
     note: "Free forever for production apps within its limits. No credit card.",
     cta: "Start for free",
     popular: false,
+    creditCard: "Not required",
     requests: "1M",
     ops: "200k",
     opsRate: null,
@@ -84,6 +90,7 @@ export const PLANS: Plan[] = [
     note: "For apps that need backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
+    creditCard: null,
     requests: "5M",
     ops: "1M",
     opsRate: "$8 per million",
@@ -101,6 +108,7 @@ export const PLANS: Plan[] = [
     note: "For apps with real traffic.",
     cta: "Start on Pro",
     popular: false,
+    creditCard: null,
     requests: "20M",
     ops: "10M",
     opsRate: "$2 per million",
@@ -118,6 +126,7 @@ export const PLANS: Plan[] = [
     note: "For teams with compliance needs.",
     cta: "Start on Business",
     popular: false,
+    creditCard: null,
     requests: "100M",
     ops: "50M",
     opsRate: "$1 per million",

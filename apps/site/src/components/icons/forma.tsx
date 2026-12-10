@@ -345,3 +345,39 @@ export function Rocket(props: IconProps) {
     </svg>
   );
 }
+
+// Pen, GraduationCap and Briefcase are not from the Icons8 set: drawn by hand
+// for the /affiliates audience grid (2026-12-08) to match Forma Thin, as a
+// 1px stroke on the 24px grid like Youtube above. Replace them with the
+// Icons8 forma-thin glyphs when the icons8 MCP is available.
+const THIN = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1,
+  strokeLinejoin: "round",
+  strokeLinecap: "round",
+} as const;
+
+export function Pen(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M15.5 4.5 19.5 8.5 8.5 19.5H4.5V15.5ZM13 7l4 4" />
+    </svg>
+  );
+}
+
+export function GraduationCap(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M12 4.5 2.5 9 12 13.5 21.5 9ZM6.5 11.2V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.8M21.5 9v6" />
+    </svg>
+  );
+}
+
+export function Briefcase(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M3.5 7.5h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1ZM9 7.5v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M2.5 13h8M13.5 13h8M10.5 12v2.5h3V12Z" />
+    </svg>
+  );
+}

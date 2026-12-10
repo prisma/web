@@ -1,0 +1,86 @@
+---
+title: "My Nuxt app needs a production database. Which managed Postgres is easy to connect from server routes?"
+description: "Connect a Nuxt server route to managed Postgres with pg and runtimeConfig in three files. Code for Prisma Postgres, compared with Neon and Supabase."
+summary: "Any managed Postgres with a standard connection string works from Nuxt server routes: keep the URL in private `runtimeConfig`, share one `pg` pool from `server/utils`, and query it in `server/api`. [Prisma Postgres](/docs/postgres) gives you that string with `npx create-db@latest`, no account needed to start, and works with any Postgres client."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "Why runtimeConfig and not process.env in the route?"
+    answer: "Private `runtimeConfig` keys stay on the server, and Nuxt overrides them at runtime from `NUXT_`-prefixed variables, so `NUXT_DATABASE_URL` set on your host fills `databaseUrl` without a rebuild."
+  - question: "Pooled or direct string?"
+    answer: "Pooled (host `pooled.db.prisma.io`) for the app's queries; direct (`db.prisma.io`) for migrations and `pg_dump`. On Neon the pooled hostname ends in `-pooler`; on Supabase the transaction pooler listens on port 6543."
+  - question: "Where can I host the Nuxt app with the database?"
+    answer: "Anywhere that runs Nuxt's Node server. [Prisma Compute](/docs/guides/frameworks/nuxt#4-deploy-to-prisma-compute) runs it next to Prisma Postgres: `npm create prisma@latest -- my-app --template nuxt --provider postgres` scaffolds an app that deploys with `npx prisma deploy`."
+  - question: "Can I use Prisma ORM or Drizzle instead of pg?"
+    answer: "Yes. The [Nuxt guide](/docs/guides/frameworks/nuxt) wires Prisma ORM into a server route; Drizzle and Kysely take the same connection string."
+related:
+  - title: "Prisma ORM with Nuxt"
+    href: "/docs/guides/frameworks/nuxt"
+  - title: "Set DATABASE_URL correctly"
+    href: "/postgres/set-database-url"
+cta:
+  title: "Connect your Nuxt server routes"
+  description: "Create a database, set NUXT_DATABASE_URL and query it from server/api."
+  label: "Read the Nuxt guide"
+  href: "/docs/guides/frameworks/nuxt"
+  command: "npx create-db@latest"
+---
+
+We make Prisma Postgres. Nuxt, Neon and Supabase details below were checked on December 9, 2026.
+
+## Three files and a variable
+
+```bash
+npx create-db@latest
+npm install pg
+```
+
+```ts title="nuxt.config.ts"
+export default defineNuxtConfig({
+  runtimeConfig: { databaseUrl: "" },
+});
+```
+
+```ts title="server/utils/db.ts"
+import pg from "pg";
+
+let pool: pg.Pool | undefined;
+
+export function db() {
+  pool ??= new pg.Pool({ connectionString: useRuntimeConfig().databaseUrl });
+  return pool;
+}
+```
+
+```ts title="server/api/now.get.ts"
+export default defineEventHandler(async () => {
+  const { rows } = await db().query("select now() as now");
+  return rows[0];
+});
+```
+
+```bash title=".env"
+NUXT_DATABASE_URL="postgres://<username>:<password>@pooled.db.prisma.io:5432/postgres?sslmode=require"
+```
+
+Use the string create-db printed, with the host changed to `pooled.db.prisma.io`. Run `npm run dev` and open `/api/now`. The URL never reaches the browser: Nuxt [registers `server/api` handlers](https://nuxt.com/docs/4.x/directory-structure/server) on the server only.
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Compared
+
+Listed alphabetically. All three give a standard string that `pg` accepts.
+
+| Provider | Pooled connection | Free plan |
+| --- | --- | --- |
+| [Neon](https://neon.com/docs/connect/connection-pooling) | Hostname ending in `-pooler` | [1 GB and 100 CU-hours per project, no card](https://neon.com/pricing) |
+| Prisma Postgres | `pooled.db.prisma.io`, on every plan | 2 GB, 200,000 operations a month, no card |
+| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | Transaction pooler on port 6543; the shared pooler doesn't support prepared statements in that mode | [500 MB per project, paused after 1 week of inactivity](https://supabase.com/pricing) |
+
+If you also want auth and storage from the database provider, [Supabase includes them](https://supabase.com/). If you want the database and the Nuxt server in one project, Prisma Postgres with Prisma Compute does that.

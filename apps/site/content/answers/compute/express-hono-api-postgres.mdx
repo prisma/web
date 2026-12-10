@@ -1,0 +1,103 @@
+---
+title: "Where should I host a Node.js API (Express or Hono) that needs a Postgres database?"
+description: "Deploy a Hono or Express API and its Postgres database in one project: scaffold, build and deploy for Prisma Compute, compared with Railway and Render."
+summary: "Host it where the API and its database live in one project and region: [Prisma Compute](/docs/compute) deploys a Hono or Express API next to [Prisma Postgres](/docs/postgres) with one `prisma deploy`, and Railway and Render also run a web service beside managed Postgres."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "Does the deploy create the database too?"
+    answer: "Yes. The first `prisma deploy` creates a project with the API on Prisma Compute and the Prisma Postgres database the app declares in `module.ts`, and passes its URL to the service. It does not reuse the `DATABASE_URL` from your local steps."
+  - question: "I already have an Express app. Do I start over?"
+    answer: "No. Your server code stays; you add a `service.ts` and `module.ts` around it and make three changes: read the port from `service.port()` and bind `0.0.0.0`, turn other `process.env` reads into service inputs, and build the Postgres client from the injected `db.url`. [Port an existing app](/docs/composer/porting-an-app) has the steps and an agent prompt."
+  - question: "Do I have to use Prisma ORM?"
+    answer: "No. Prisma Compute and Prisma Postgres don't require it. Keep `pg`, Drizzle or Kysely and build the client from the database URL the service receives."
+  - question: "What doesn't Prisma Compute run today?"
+    answer: "It runs HTTP services. WebSocket servers and native cron are planned for early 2027, and a request has 60 seconds to start responding. If the API needs those now, choose a host that runs them today."
+related:
+  - title: "Hono with Prisma Postgres on Prisma Compute"
+    href: "/docs/guides/frameworks/hono"
+  - title: "Express API and frontend on Prisma Compute"
+    href: "/docs/guides/frameworks/express"
+  - title: "Host Postgres without replacing pg code"
+    href: "/postgres/node-postgres-hosting"
+  - title: "Managed Postgres for a NestJS backend"
+    href: "/postgres/nestjs-postgres"
+cta:
+  title: "Deploy the API and its database together"
+  description: "Scaffold a Hono API with Postgres, sign in once and deploy both to one project."
+  label: "Read the Hono guide"
+  href: "/docs/guides/frameworks/hono"
+---
+
+We make Prisma Compute and Prisma Postgres. Railway and Render details below were checked on December 9, 2026.
+
+## Hono: scaffold, run, deploy
+
+```bash
+bun create prisma@latest my-hono-api --template hono --provider postgres --no-deploy
+cd my-hono-api
+export DATABASE_URL="$(npx create-db@latest --quiet)"
+bun run db:init
+bun run dev
+```
+
+`create-db --quiet` prints only a connection string for local work, no account needed. The template serves `GET /` and `GET /users` and declares the app for [Prisma Composer](/docs/composer) in `module.ts` and `service.ts`. Then deploy:
+
+```bash
+bunx prisma auth login
+bun run build
+bunx prisma deploy
+```
+
+```text
+my-hono-api
+├─ database   postgres-database db_abc123
+└─ app        compute-service cps_abc123
+              https://xyz.ewr.prisma.build
+```
+
+## Express: keep your server
+
+An Express app keeps its routes. Build the pool from the database URL Composer injects instead of `process.env`:
+
+```ts title="src/server.ts"
+import express from "express";
+import pg from "pg";
+import service from "./service.ts";
+
+const { db } = service.load();
+const pool = new pg.Pool({ connectionString: db.url });
+
+const app = express();
+app.get("/now", async (_req, res, next) => {
+  try {
+    const { rows } = await pool.query("select now() as now");
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+app.listen(service.port(), "0.0.0.0");
+```
+
+[Port an existing app](/docs/composer/porting-an-app) shows the `service.ts` and `module.ts` this file imports. [Express on Prisma Compute](/docs/guides/frameworks/express) builds a full Express app with a static frontend, deploys it, and previews a Git branch.
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Compared
+
+Listed alphabetically.
+
+| Platform | API and Postgres together | Free or trial |
+| --- | --- | --- |
+| Prisma Compute + Prisma Postgres | One project from `prisma deploy`; same region; idle instances scale to zero | Free plan, no card |
+| [Railway](https://docs.railway.com/databases/postgresql) | Deploy from a GitHub repo, add PostgreSQL to the project, reference its `DATABASE_URL` | [$5 of credits for 30 days; Hobby $5/month including $5 of usage](https://railway.com/pricing) |
+| [Render](https://render.com/docs/postgresql-creating-connecting) | Web service plus Render Postgres, internal URL in the same region | [Free Postgres expires 30 days after creation; free web services spin down after 15 minutes idle](https://render.com/docs/free) |
+
+Pick Railway or Render if their plans above fit, or if the API needs something Prisma Compute doesn't run yet (see the last question). Pick Prisma Compute for an HTTP API in TypeScript where you want the database declared next to the code and created by the same deploy.

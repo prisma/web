@@ -3,6 +3,11 @@ import "@prisma-docs/ui/search.css";
 import { Provider } from "@/components/provider";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@prisma-docs/ui/lib/cn";
+import {
+  AGENT_RETRIEVAL_NOTE_LEAD,
+  AGENT_RETRIEVAL_NOTE_REST,
+  AGENT_RETRIEVAL_REQUEST,
+} from "@/lib/agent-retrieval";
 import { getBaseUrl } from "@/lib/urls";
 import "./global.css";
 import localFont from "next/font/local";
@@ -15,6 +20,7 @@ import { FontAwesomeScript as EclipseFA } from "@prisma/eclipse";
 import { GoogleTagManager } from "@prisma-docs/ui/components/google-tag-manager";
 import { OpenAiPixel } from "@prisma-docs/ui/components/openai-pixel";
 import { FreebuffPixel } from "@prisma-docs/ui/components/freebuff-pixel";
+import { ToltScript } from "@prisma-docs/ui/components/tolt-script";
 import { PromptwatchScript } from "@prisma-docs/ui/components/promptwatch-script";
 import { Banner } from "fumadocs-ui/components/banner";
 import { ArrowRightIcon } from "lucide-react";
@@ -117,6 +123,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <OpenAiPixel />
         {/* Freebuff ads pixel: queue stub always, tag only with advertisement consent */}
         <FreebuffPixel />
+        {/* Tolt affiliate tracking: tolt.js only with analytics consent */}
+        <ToltScript />
         {/* Promptwatch visitor analytics — cookieless, loaded without a consent gate */}
         <PromptwatchScript />
         {/* FontAwesome — icons are non-critical; explicit strategy avoids
@@ -136,9 +144,15 @@ export default function Layout({ children }: { children: ReactNode }) {
             the page content, after the sidebar markup. data-markdown-ignore
             keeps it out of the HTML/markdown parity comparison; aria-hidden and
             tabIndex={-1} keep it away from screen readers and the tab order
-            (audits read the raw HTML, not the accessibility tree). */}
+            (audits read the raw HTML, not the accessibility tree).
+            The last sentence advertises the retrieval endpoint (see
+            lib/agent-retrieval.ts). It is text, not a link, so crawlers do not
+            follow it, and React escapes the <question> placeholder, which
+            would otherwise parse as an element and vanish. data-nosnippet
+            keeps the note out of search-result snippets. */}
         <div
           data-markdown-ignore
+          data-nosnippet
           aria-hidden="true"
           style={{
             position: "absolute",
@@ -157,7 +171,9 @@ export default function Layout({ children }: { children: ReactNode }) {
             https://www.prisma.io/docs/llms.txt
           </a>
           {". A markdown version of every docs page is available by appending "}
-          <code>.md</code> to its URL.
+          <code>.md</code> to its URL. {AGENT_RETRIEVAL_NOTE_LEAD}{" "}
+          <code>{AGENT_RETRIEVAL_REQUEST}</code>
+          {AGENT_RETRIEVAL_NOTE_REST}
         </div>
         {/* Skip link: the first tab stop, hidden until focused, so keyboard
             readers can jump past the banner, header and sidebar (about 37
@@ -193,17 +209,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         </Banner>
         <Provider>{children}</Provider>
-        {/* Tolt affiliate tracking — type="text/plain" + data-cookieyes mirrors
-            the consent-gate pattern used in the site app; stays inert until
-            CookieYes activates it after analytics consent */}
-        <script
-          async
-          type="text/plain"
-          src="https://cdn.tolt.io/tolt.js"
-          data-tolt="fda67739-7ed0-42d2-b716-6da0edbec191"
-          data-cookieyes="cookieyes-analytics"
-          data-cookieyes-category="analytics"
-        />
       </body>
     </html>
   );
