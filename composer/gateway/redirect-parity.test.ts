@@ -44,7 +44,7 @@ function sampleFor(pattern: string): string {
     return text;
   };
   return firstAlternative(pattern)
-    .replace(/\(\?:((?:\\.|[^()])*)\)/g, (_, group: string) => firstAlternative(group))
+    .replace(/\(\?:((?:\\.|[^()\\])*)\)/g, (_, group: string) => firstAlternative(group))
     .replace(
       /\\(.)|\[(\\.|[^\]])[^\]]*\]/g,
       (_, escaped?: string, first?: string) => escaped ?? first!.replace(/^\\/, ""),
@@ -87,7 +87,7 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
       : stripMarkdownSuffixes([mounted]);
     const pathname = plain.source
       .replace(
-        /:([A-Za-z0-9_]+)\(((?:\\.|[^()]|\((?:\\.|[^()])*\))*)\)/g,
+        /:([A-Za-z0-9_]+)\(((?:\\.|[^()\\]|\((?:\\.|[^()\\])*\))*)\)/g,
         (_, _name, pattern: string) => sampleFor(pattern),
       )
       .replace(/:([A-Za-z0-9_]+)([*+?]?)/g, (_, name: string, modifier: string) =>
