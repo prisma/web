@@ -20,6 +20,7 @@ import { FontAwesomeScript as EclipseFA } from "@prisma/eclipse";
 import { GoogleTagManager } from "@prisma-docs/ui/components/google-tag-manager";
 import { OpenAiPixel } from "@prisma-docs/ui/components/openai-pixel";
 import { FreebuffPixel } from "@prisma-docs/ui/components/freebuff-pixel";
+import { ToltScript } from "@prisma-docs/ui/components/tolt-script";
 import { PromptwatchScript } from "@prisma-docs/ui/components/promptwatch-script";
 import { Banner } from "fumadocs-ui/components/banner";
 import { ArrowRightIcon } from "lucide-react";
@@ -122,6 +123,8 @@ export default function Layout({ children }: { children: ReactNode }) {
         <OpenAiPixel />
         {/* Freebuff ads pixel: queue stub always, tag only with advertisement consent */}
         <FreebuffPixel />
+        {/* Tolt affiliate tracking: tolt.js only with analytics consent */}
+        <ToltScript />
         {/* Promptwatch visitor analytics — cookieless, loaded without a consent gate */}
         <PromptwatchScript />
         {/* FontAwesome — icons are non-critical; explicit strategy avoids
@@ -206,17 +209,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         </Banner>
         <Provider>{children}</Provider>
-        {/* Tolt affiliate tracking — type="text/plain" + data-cookieyes mirrors
-            the consent-gate pattern used in the site app; stays inert until
-            CookieYes activates it after analytics consent */}
-        <script
-          async
-          type="text/plain"
-          src="https://cdn.tolt.io/tolt.js"
-          data-tolt="fda67739-7ed0-42d2-b716-6da0edbec191"
-          data-cookieyes="cookieyes-analytics"
-          data-cookieyes-category="analytics"
-        />
       </body>
     </html>
   );
