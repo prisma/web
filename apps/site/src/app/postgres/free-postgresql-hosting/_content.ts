@@ -3,9 +3,9 @@
 // Rules for this page's copy (SEO brief, 18 Oct 2026; slug override 21 Oct):
 //   - Price never appears in the title, meta description, H1 or closing CTA.
 //   - The title tag is taken verbatim from the brief. The meta description
-//     was shortened to 156 characters on 24 Nov 2026; on 10 Dec 2026 it gained
-//     the daily statement pace and app hosting on Prisma Compute. Its facts
-//     are the page's own.
+//     stays under 160 characters (search engines cut longer ones); on
+//     10 Dec 2026 it gained app hosting on Prisma Compute. Its facts are the
+//     page's own.
 //   - All FAQ answers are rendered in the server HTML (the shared Faq
 //     accordion already does that with Radix's `forceMount`).
 //   - No em dashes or en dashes.
@@ -22,7 +22,7 @@ export const FREE_POSTGRES_PATH = "/postgres/free-postgresql-hosting";
 export const FREE_POSTGRES_TITLE = "Free PostgreSQL Hosting | Prisma Postgres";
 
 export const FREE_POSTGRES_DESCRIPTION =
-  "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month (about 6,600 SQL statements a day), 50 databases, and app hosting on Prisma Compute in one project. No credit card, no time limit.";
+  "Free PostgreSQL hosting on Prisma Postgres: PostgreSQL 17, 2 GB, 200,000 operations a month, 50 databases, and app hosting on Prisma Compute. No credit card.";
 
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 

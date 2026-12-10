@@ -69,7 +69,7 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_TITLE, "Free PostgreSQL Hosting | Prisma Postgres");
   assert.equal(
     FREE_POSTGRES_DESCRIPTION,
-    "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month (about 6,600 SQL statements a day), 50 databases, and app hosting on Prisma Compute in one project. No credit card, no time limit.",
+    "Free PostgreSQL hosting on Prisma Postgres: PostgreSQL 17, 2 GB, 200,000 operations a month, 50 databases, and app hosting on Prisma Compute. No credit card.",
   );
   assert.equal(FREE_POSTGRES_H1, "Free PostgreSQL hosting");
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
