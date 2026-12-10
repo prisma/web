@@ -29,7 +29,7 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 | Platform | Runs | Preview with its own database | Idle cost | Backups and point-in-time recovery | Starting price |
 | --- | --- | --- | --- | --- | --- |
 | DigitalOcean App Platform | Git repositories or container images | Previews through a GitHub Actions workflow you add, which deploys a separate app per pull request | Service containers run all month | Managed PostgreSQL: daily backup and restore to any point in the previous 7 days; dev databases aren't backed up by default | $5 service container; Managed PostgreSQL from $15.15 a month |
-| Fly.io | Your Docker image as Machines, in the regions you choose | Review apps per pull request, with no database in the guide | Machines autostop; a stopped Machine bills its root filesystem | Managed Postgres: backups and point-in-time restore on every plan | $2.19 Machine; Managed Postgres from $38 a month |
+| Fly.io | Your Docker image as Machines, in the regions you choose | Review apps per pull request, with no database in the guide | Machines autostop; a stopped Machine bills its root filesystem | Managed Postgres: daily backups on every plan; point-in-time restore on Basic and higher, not on Developer | $2.19 Machine; Managed Postgres from $4 a month on Developer, $38 on Basic |
 | Northflank | Any language from GitHub, GitLab or Bitbucket | From a preview blueprint: a new database, a fork from a snapshot or a shared one | Billed per second for resources | Backup schedules you add | Free Sandbox (2 services, 2 jobs, 1 database); a payment method is required to verify identity |
 | Prisma Compute + Prisma Postgres | TypeScript apps (Node.js, Bun or Next.js) on Bun | Every pushed branch other than the default gets its own services and a new database; production data isn't copied | The app scales to zero by default; the database bills per operation | Daily snapshots on paid plans; point-in-time recovery on Pro (7 days), Business and Enterprise (30 days) | Free plan with no usage billing; Starter $10 base, usage metered |
 | Render | Node.js, Bun, Python, Ruby, Go, Rust, Elixir or Docker | Full preview environments on a Pro workspace ($25 a month), copied without data | Free web services spin down after 15 minutes; paid run all month | Point-in-time recovery on paid databases (3 days on Hobby, 7 on Pro) | $7 web service + $6 PostgreSQL a month |
@@ -47,7 +47,7 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 
 Pick Prisma Compute with Prisma Postgres when you have a TypeScript app (Node.js, Bun or Next.js) and want it next to a managed PostgreSQL database in one project, where every pushed branch gets a preview with its own new database and an idle app costs nothing by default. The deploy provisions each database the app declares and hands the app its connection, so there's no `DATABASE_URL` to copy between services.
 
-Moving an existing app adds a Prisma Composer declaration (a `service.ts` per server and one `module.ts`) and three server changes. A coding agent can make them from the [porting guide](https://prisma.io/docs/composer/porting-an-app) prompt.
+Moving an existing app adds a Prisma Composer declaration (a `service.ts` per server and one `module.ts`) and three server changes. A coding agent can make them from the [porting guide](https://www.prisma.io/docs/composer/porting-an-app) prompt.
 
 ## When should you stay with Railway, or pick another host?
 
@@ -69,16 +69,16 @@ Yes. Dump it with `pg_dump` and restore it into Prisma Postgres with `pg_restore
 Yes. Prisma Postgres works from any host and any PostgreSQL client. Set the app's `DATABASE_URL` to the pooled connection string, and put the database in the region closest to your Railway service.
 </Accordion>
 <Accordion title="Which Railway alternatives have point-in-time recovery?">
-Prisma Postgres (Pro, Business and Enterprise), Fly.io Managed Postgres, Render (paid databases) and DigitalOcean Managed PostgreSQL. Railway also offers it as an opt-in.
+Prisma Postgres (Pro, Business and Enterprise), Fly.io Managed Postgres (Basic and higher), Render (paid databases) and DigitalOcean Managed PostgreSQL. Railway also offers it as an opt-in.
 </Accordion>
 </Accordions>
 
 ## Sources
 
-- Prisma: [pricing](https://www.prisma.io/pricing), [Compute limitations](https://www.prisma.io/docs/compute/limitations), [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push), [porting an app](https://prisma.io/docs/composer/porting-an-app) and [point-in-time recovery](https://prisma.io/docs/postgres/database/point-in-time-recovery), checked 2026-12-02
+- Prisma: [pricing](https://www.prisma.io/pricing), [Compute limitations](https://www.prisma.io/docs/compute/limitations), [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push), [porting an app](https://www.prisma.io/docs/composer/porting-an-app) and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery), checked 2026-12-02
 - Railway: [pricing](https://railway.com/pricing), [Railpack](https://docs.railway.com/builds/railpack), [point-in-time recovery](https://docs.railway.com/volumes/point-in-time-recovery) and [cron jobs](https://docs.railway.com/cron-jobs), checked 2026-12-01
 - Render: [pricing](https://render.com/pricing), [preview environments](https://render.com/docs/preview-environments) and [Postgres backups](https://render.com/docs/postgresql-backups), checked 2026-11-12
-- Fly.io: [pricing](https://fly.io/pricing), [Managed Postgres](https://fly.io/docs/mpg/) and [review apps](https://docs.fly.io/blueprints/review-apps-guide/), checked 2026-11-09
+- Fly.io: [pricing](https://fly.io/pricing), [Managed Postgres](https://fly.io/docs/mpg/) and [review apps](https://docs.fly.io/blueprints/review-apps-guide/), checked 2026-11-09; [Managed Postgres Developer plan](https://docs.fly.io/postgres/developer-plan), checked 2026-12-10
 - Sevalla: [pricing](https://docs.sevalla.com/billing/pricing), [backups](https://docs.sevalla.com/databases/backups) and [preview apps](https://docs.sevalla.com/pipelines/preview-apps), checked 2026-12-02
 - DigitalOcean: [App Platform pricing](https://www.digitalocean.com/pricing/app-platform), [Managed Databases pricing](https://www.digitalocean.com/pricing/managed-databases) and [PostgreSQL features](https://docs.digitalocean.com/products/databases/postgresql/details/features/), checked 2026-11-09
 - Northflank: [pricing](https://northflank.com/pricing), [pricing docs](https://northflank.com/docs/v1/application/billing/pricing-on-northflank) and [preview blueprints](https://northflank.com/docs/v1/application/release/set-up-preview-blueprints), checked 2026-11-09
