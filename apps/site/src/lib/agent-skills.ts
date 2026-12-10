@@ -57,7 +57,7 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   {
     name: "get_prisma_postgres_pitr_window",
     description:
-      "Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. It needs the Pro, Business or Enterprise plan.",
+      "Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. The window depends on the plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise.",
   },
   {
     name: "create_prisma_postgres_recovery",

@@ -115,7 +115,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     planetscale:
       "Automatic backups every 12 hours at no extra charge, kept 2 days on the default schedule. Point-in-time recovery to any moment from the oldest backup to 5 minutes ago.",
     prisma:
-      "Paid plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business. Pro, Business and Enterprise also have [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), from the earliest retained backup up to 10 minutes ago, into a new database. Free has no backups.",
+      "Paid plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business. Every plan has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), up to 10 minutes ago, into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. Free has no daily backups.",
     sources: {
       neon: "https://neon.com/docs/manage/backups",
       planetscale: "https://planetscale.com/docs/postgres/backups",
@@ -209,7 +209,7 @@ export const PRICING: readonly PricingRow[] = [
     planetscale:
       "No free plan is listed. The smallest single-node Postgres instance (PS-5) is $5 a month on AWS us-east-1.",
     prisma:
-      "$0, no credit card. 200,000 operations a month, 2 GB of storage, 50 databases, and unlimited data transfer. No backups.",
+      "$0, no credit card. 200,000 operations a month, 2 GB of storage, 50 databases, and unlimited data transfer. No daily backups; point-in-time recovery reaches back 12 hours.",
     sources: {
       neon: "https://neon.com/pricing",
       planetscale: "https://planetscale.com/pricing",
@@ -259,7 +259,7 @@ export const PRICING: readonly PricingRow[] = [
 export const WRONG_CHOICE = [
   "You need horizontal sharding or read replicas today. Prisma Postgres has neither; read replicas are planned for early 2027. PlanetScale sells sharded Vitess clusters and Neki in platform preview, and Neon lists read replicas.",
   "You want previews that start with a copy of production data. A Prisma preview branch gets a new database with your migrations applied; production data is not copied. A Neon branch is a copy-on-write clone that includes the parent's data.",
-  "You need point-in-time restore on a plan below Pro, or in place over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, and restores into a new database.",
+  "You need point-in-time restore in place, over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), up to 10 minutes ago, and always restores into a new database.",
   "You run a MySQL application and want to keep MySQL. Prisma Postgres and Neon are PostgreSQL; PlanetScale Vitess is MySQL-compatible.",
 ];
 

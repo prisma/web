@@ -28,7 +28,7 @@ test("one row per plan, values from PLANS", () => {
   });
 });
 
-test("Free row: $0, no credit card, 200k operations, 2 GB, 50 databases, no backups", () => {
+test("Free row: $0, no credit card, 200k operations, 2 GB, 50 databases, no daily backups, 12 hours of point-in-time recovery", () => {
   const [free] = PLANS_AT_A_GLANCE_ROWS;
   assert.deepEqual(free, [
     "Free",
@@ -38,9 +38,12 @@ test("Free row: $0, no credit card, 200k operations, 2 GB, 50 databases, no back
     "2 GB",
     "50",
     "Not available",
-    "Not available",
+    "12 hours",
   ]);
-  assert.match(PLANS_AT_A_GLANCE_LEDE, /no backups/);
+  assert.match(
+    PLANS_AT_A_GLANCE_LEDE,
+    /no daily backups, and point-in-time recovery reaches back 12 hours\./,
+  );
 });
 
 test("the table is server-rendered HTML", () => {
