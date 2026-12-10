@@ -274,7 +274,7 @@ Your backend needs to expose a `/studio` endpoint where the frontend sends its r
 
 The PostgreSQL implementation uses `createPostgresJSExecutor` from `@prisma/studio-core/data/postgresjs` and requires the [`postgres`](https://github.com/porsager/postgres) package. This works with Prisma Postgres or any PostgreSQL instance.
 
-Pass the connection string through `createPostgresJSConnectionConfig` from the same package before you create the client. It reads TLS options such as `sslrootcert`, `sslcert` and `sslkey` on your server, and it removes `uselibpqcompat`, which node-postgres connection strings often carry and which the database would reject as an unknown setting. `sslmode` keeps the meaning it has in `psql`: `require` encrypts the connection without checking the server's certificate, and `verify-full` checks the certificate and the host name. Other query parameters, such as `application_name`, are sent to the database as settings.
+Pass the connection string through `createPostgresJSConnectionConfig` from the same package before you create the client. It reads TLS options such as `sslrootcert`, `sslcert` and `sslkey` on your server, and it removes `uselibpqcompat`, which node-postgres connection strings often carry and which the database would reject as an unknown setting. `sslmode` keeps the meaning it has in `psql`: `require` encrypts the connection without checking the server's certificate, and `verify-full` checks the certificate and the host name. When `uselibpqcompat` is set to anything but `true`, every `sslmode` except `disable` checks the certificate and the host name, as in node-postgres. Other query parameters, such as `application_name`, are sent to the database as settings.
 
 ### Minimal implementation
 
