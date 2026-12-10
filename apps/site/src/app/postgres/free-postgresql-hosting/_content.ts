@@ -4,7 +4,7 @@
 //   - Price never appears in the title, meta description, H1 or closing CTA.
 //   - The title tag is taken verbatim from the brief. The meta description
 //     stays under 160 characters (search engines cut longer ones); on
-//     10 Dec 2026 it gained app hosting on Prisma Compute. Its facts are the
+//     10 Dec 2026 it gained the daily pace and app hosting on Prisma Compute. Its facts are the
 //     page's own.
 //   - All FAQ answers are rendered in the server HTML (the shared Faq
 //     accordion already does that with Radix's `forceMount`).
@@ -22,7 +22,7 @@ export const FREE_POSTGRES_PATH = "/postgres/free-postgresql-hosting";
 export const FREE_POSTGRES_TITLE = "Free PostgreSQL Hosting | Prisma Postgres";
 
 export const FREE_POSTGRES_DESCRIPTION =
-  "Free PostgreSQL hosting on Prisma Postgres: PostgreSQL 17, 2 GB, 200,000 operations a month, 50 databases, and app hosting on Prisma Compute. No credit card.";
+  "Free PostgreSQL hosting: PostgreSQL 17, 2 GB, 200,000 operations a month (about 6,600 a day), 50 databases, and app hosting on Prisma Compute. No credit card.";
 
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
