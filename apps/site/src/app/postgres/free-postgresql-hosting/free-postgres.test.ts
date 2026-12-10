@@ -69,17 +69,17 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_TITLE, "Free PostgreSQL Hosting | Prisma Postgres");
   assert.equal(
     FREE_POSTGRES_DESCRIPTION,
-    "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month, 50 databases. No credit card, no time limit.",
+    "Free PostgreSQL hosting: PostgreSQL 17, 2 GB, 200,000 operations a month (about 6,600 a day), 50 databases, and app hosting on Prisma Compute. No credit card.",
   );
   assert.equal(FREE_POSTGRES_H1, "Free PostgreSQL hosting");
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
   assert.equal(
     FREE_POSTGRES_SUBHEADLINE,
-    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client.",
+    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
   );
   assert.equal(
     FREE_POSTGRES_MARKDOWN_SUBHEADLINE,
-    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client.",
+    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
   );
   assert.deepEqual(
     [...FREE_POSTGRES_HERO_CHECKS],
