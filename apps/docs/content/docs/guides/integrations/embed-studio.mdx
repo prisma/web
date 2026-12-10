@@ -525,7 +525,10 @@ To do this, create a new folder called `api` inside the `app` directory. Inside 
 ```typescript title="app/api/studio/route.ts" tab="PostgreSQL"
 import "dotenv/config";
 import postgres from "postgres";
-import { createPostgresJSExecutor } from "@prisma/studio-core/data/postgresjs";
+import {
+  createPostgresJSConnectionConfig,
+  createPostgresJSExecutor,
+} from "@prisma/studio-core/data/postgresjs";
 import { serializeError } from "@prisma/studio-core/data/bff";
 
 const CORS_HEADERS = {
@@ -543,7 +546,10 @@ const executors = new Map<string, ReturnType<typeof createPostgresJSExecutor>>()
 function getExecutor(url: string) {
   let executor = executors.get(url);
   if (!executor) {
-    executor = createPostgresJSExecutor(postgres(url));
+    // Applies TLS options such as sslrootcert and removes uselibpqcompat,
+    // which the database would reject as an unknown setting
+    const { connectionString, options } = createPostgresJSConnectionConfig(url);
+    executor = createPostgresJSExecutor(postgres(connectionString, options));
     executors.set(url, executor);
   }
   return executor;
