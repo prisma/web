@@ -25,6 +25,32 @@ function queryValues(url: URL) {
   );
 }
 
+/**
+ * A path segment that a parameter's custom pattern accepts, such as
+ * `rest-api` for `(rest-api|management-api)` or `[experimental]` for
+ * `(?:\[|%5[Bb])experimental(?:\]|%5[Dd])`: the first top-level alternative,
+ * with each non-capturing group reduced to its first alternative, each
+ * character class to its first character and each escape to its character.
+ */
+function sampleFor(pattern: string): string {
+  const firstAlternative = (text: string) => {
+    let depth = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "\\") i++;
+      else if (text[i] === "(" || text[i] === "[") depth++;
+      else if (text[i] === ")" || text[i] === "]") depth--;
+      else if (text[i] === "|" && depth === 0) return text.slice(0, i);
+    }
+    return text;
+  };
+  return firstAlternative(pattern)
+    .replace(/\(\?:((?:\\.|[^()])*)\)/g, (_, group: string) => firstAlternative(group))
+    .replace(
+      /\\(.)|\[(\\.|[^\]])[^\]]*\]/g,
+      (_, escaped?: string, first?: string) => escaped ?? first!.replace(/^\\/, ""),
+    );
+}
+
 test("every imported Vercel redirect agrees with Next's destination compiler", async () => {
   const fetch = async () => new Response("no redirect");
   const origins = Object.fromEntries(
@@ -60,6 +86,10 @@ test("every imported Vercel redirect agrees with Next's destination compiler", a
       ? [{ ...mounted, source: mounted.source.slice(0, -MARKDOWN_ONLY_SUFFIX.length) }]
       : stripMarkdownSuffixes([mounted]);
     const pathname = plain.source
+      .replace(
+        /:([A-Za-z0-9_]+)\(((?:\\.|[^()]|\((?:\\.|[^()])*\))*)\)/g,
+        (_, _name, pattern: string) => sampleFor(pattern),
+      )
       .replace(/:([A-Za-z0-9_]+)([*+?]?)/g, (_, name: string, modifier: string) =>
         modifier === "*" || modifier === "+" ? "legacy/nested" : name === "page" ? "2" : "legacy",
       )
