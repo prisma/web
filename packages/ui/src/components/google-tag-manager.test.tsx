@@ -44,3 +44,30 @@ test("an explicit grant loads the container once, including returning visitors",
     0,
   );
 });
+
+test("no banner applies: CookieYes's default grant loads the container", () => {
+  const noBanner =
+    "cookieyes-consent=consentid:abc,consent:yes,action:no,necessary:yes,analytics:yes,advertisement:yes";
+  assert.equal(browser(noBanner).requests.length, 1);
+
+  // Same decision restored on cookieyes_banner_load.
+  const { events, requests, context } = browser();
+  (context.document as { cookie: string }).cookie = noBanner;
+  context.getCkyConsent = () => ({
+    isUserActionCompleted: false,
+    categories: { necessary: true, analytics: true, advertisement: true },
+  });
+  events.get("cookieyes_banner_load")!();
+  assert.equal(requests.length, 1);
+});
+
+test("a banner awaiting an answer loads nothing", () => {
+  const pending = "cookieyes-consent=consentid:abc,consent:no,action:no,analytics:no";
+  const { events, requests, context } = browser(pending);
+  context.getCkyConsent = () => ({
+    isUserActionCompleted: false,
+    categories: { analytics: false },
+  });
+  events.get("cookieyes_banner_load")!();
+  assert.equal(requests.length, 0);
+});

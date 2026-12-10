@@ -57,7 +57,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   document.addEventListener('cookieyes_banner_load', function(){
     if (typeof getCkyConsent === 'function') {
       var consent = getCkyConsent() || {};
-      if (consent.isUserActionCompleted) {
+      // Answered banner, or no banner applies here (CookieYes's default grant).
+      if (consent.isUserActionCompleted || /(?:^|;\\s*)cookieyes-consent=(?:[^;]*,)?consent:yes(?:,|;|$)/.test(document.cookie)) {
         var cats = consent.categories || {};
         update(Object.keys(cats).filter(function(k){ return cats[k]; }));
       }
@@ -68,7 +69,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   var match = document.cookie.match(/(?:^|;\\s*)cookieyes-consent=([^;]*)/);
   if (match) {
     var fields = match[1].split(',');
-    if (fields.indexOf('action:yes') !== -1) {
+    // action:yes = the visitor answered the banner; consent:yes without it =
+    // no banner applies to this visitor and CookieYes allows by default.
+    if (fields.indexOf('action:yes') !== -1 || fields.indexOf('consent:yes') !== -1) {
       update(['analytics', 'advertisement'].filter(function(key){ return fields.indexOf(key + ':yes') !== -1; }));
     }
   }

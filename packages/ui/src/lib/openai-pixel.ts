@@ -58,7 +58,7 @@ export function buildOpenAiPixelLoader(pixelId: string = OPENAI_ADS_PIXEL_ID): s
   return (
     `!function(w){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q}(window);` +
     `!function(){var m=document.cookie.match(/(?:^|; )cookieyes-consent=([^;]*)/);` +
-    `var g=!!m&&/(^|,)action:yes(,|$)/.test(m[1])&&/(^|,)advertisement:yes(,|$)/.test(m[1]);` +
+    `var g=!!m&&/(^|,)(action|consent):yes(,|$)/.test(m[1])&&/(^|,)advertisement:yes(,|$)/.test(m[1]);` +
     `if(!g)oaiq("consent",false);` +
     `oaiq("init",{pixelId:${JSON.stringify(pixelId)}});` +
     `if(g){var d=document,s=d.createElement("script");s.async=!0;s.src=${JSON.stringify(OPENAI_ADS_SDK_URL)};` +
