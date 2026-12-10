@@ -282,7 +282,6 @@ export const PRICING: readonly PricingRow[] = [
 export const WRONG_CHOICE = [
   "You want Auth, Storage, Realtime, or Edge Functions from the same vendor as the database. Prisma Postgres does not include them. Supabase does, and Neon has Managed Better Auth, Object Storage, and Functions.",
   "You want previews that start with a copy of production data. A Prisma preview branch gets a new database with your migrations applied; production data is not copied. A Neon branch is a copy-on-write clone that includes the parent's data.",
-  "You need point-in-time restore in place, over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), up to 10 minutes ago, and always restores into a new database.",
   "Your app runs many queries per request around the clock. Prisma Postgres bills every operation, so compare your own query counts against compute-time billing (Neon CU-hours, Supabase instances) before you pick.",
 ];
 

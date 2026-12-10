@@ -277,7 +277,6 @@ export const PRICING: readonly PricingRow[] = [
 export const WRONG_CHOICE = [
   "You want Auth, Storage, Realtime, or Edge Functions from the same vendor as the database. Prisma Postgres does not include them; Supabase does.",
   "You need horizontal sharding or read replicas today. Prisma Postgres has neither; read replicas are planned for early 2027. PlanetScale sells sharded Vitess clusters and Neki in platform preview, and Supabase lists read replicas.",
-  "You need point-in-time restore in place, over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), up to 10 minutes ago, and always restores into a new database.",
   "You run a MySQL application and want to keep MySQL. Prisma Postgres and Supabase are PostgreSQL; PlanetScale Vitess is MySQL-compatible.",
 ];
 

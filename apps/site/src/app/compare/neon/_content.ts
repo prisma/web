@@ -224,7 +224,6 @@ export const PRICING: readonly {
 export const WRONG_CHOICE = [
   "You want Neon Functions, Managed Better Auth, Object Storage, or AI Gateway as first-party primitives next to Postgres. Prisma Postgres does not include those. See [How a Neon backend fits together](https://neon.com/docs/get-started/backend-overview).",
   "You want a preview that starts from a copy-on-write clone of production data. A Prisma preview branch gets its own database; production data is not copied. See [Compute branching](/docs/compute/branching).",
-  "You need to restore to a moment in place rather than into a new database. Prisma Postgres has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), up to 10 minutes ago, and it always restores into a new database; only daily backups, on Starter and up, restore in place. Neon documents instant restore at [Neon pricing](https://neon.com/pricing).",
   "You want compute-time billing (CU-hours) rather than operation-based billing, for example an always-on API that runs many queries per request. Prisma Postgres bills per operation, so idle time costs nothing extra but every query counts.",
 ];
 
