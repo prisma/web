@@ -51,7 +51,7 @@ The providers below are listed alphabetically, with the choice tied to the surro
 | Provider | Useful fit for a store | Setup checks for this choice |
 | --- | --- | --- |
 | [Neon](https://neon.com/docs/introduction/branching) | Database branches are important for testing catalog and schema changes. | Choose branch data carefully and keep test payments separate from live payments. |
-| Prisma Postgres | You want a managed SQL database and a TypeScript app/database declaration with Prisma Compute. | Verify declared resources, runtime and migrations. [Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on Pro, Business and Enterprise; assess the snapshot limits on Starter below. |
+| Prisma Postgres | You want a managed SQL database and a TypeScript app/database declaration with Prisma Compute. | Verify declared resources, runtime and migrations. [Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan, with a window that grows with the plan; assess the limits below. |
 | [Supabase](https://supabase.com/docs/guides/getting-started) | Its authentication, storage and data API fit your store architecture. | Configure authorization policies and keep privileged checkout decisions on the server. |
 
 If the real need is a ready-made commerce backend with merchandising, tax and fulfillment workflows, evaluate that product category before building those systems around a database. Managed Postgres provides the data layer for a custom store.
@@ -104,6 +104,6 @@ Put product images in [object storage](/docs/composer/object-storage), with file
 
 ## When should I choose another setup?
 
-Prisma Postgres has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) from the Pro plan up (7 days; 30 on Business and Enterprise; up to 10 minutes ago). Starter uses daily snapshots, taken only on days with activity, and Free has no automatic snapshots, so a snapshot restore can lose changes after the latest snapshot; a paid order needs a recovery and reconciliation procedure, not just a green deployment.
+Prisma Postgres has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan (12 hours on Free, 24 on Starter, 7 days on Pro, 30 on Business and Enterprise; up to 10 minutes ago). Past that window, Starter, Pro and Business restore daily snapshots, taken only on days with activity, and Free has no daily snapshots, so a snapshot restore can lose changes after the latest snapshot; a paid order needs a recovery and reconciliation procedure, not just a green deployment.
 
 Check [Prisma Compute's runtime limits](/docs/compute/limitations) before moving an existing store. Deployed apps run on Bun and serve HTTP, there is no persistent writable filesystem, and WebSocket servers are planned for early 2027. You can keep another app host while using Prisma Postgres for the store's data.

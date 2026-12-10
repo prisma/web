@@ -1,7 +1,7 @@
 ---
-title: "Postgres point-in-time recovery (PITR): Prisma Postgres 7 or 30 days, compared"
-description: "Prisma Postgres point-in-time recovery (PITR): 7 days on Pro, 30 on Business and Enterprise, into a new database. Compared with Neon, Supabase, RDS and more."
-summary: "Prisma Postgres has point-in-time recovery (PITR) on the Pro plan (last 7 days) and the Business and Enterprise plans (last 30 days). You restore a database as it was at any time in that window except the most recent 10 minutes, into a new database, and the original database is not changed. Free and Starter do not have point-in-time recovery: Starter restores a daily backup, and Free has no backups. Neon, Supabase, Render, Railway, PlanetScale Postgres, DigitalOcean and Amazon RDS also offer point-in-time recovery, with different plans, windows, prices and restore targets."
+title: "Postgres point-in-time recovery (PITR): Prisma Postgres on every plan, compared"
+description: "Prisma Postgres point-in-time recovery (PITR) on every plan, 12 hours to 30 days, into a new database. Compared with Neon, Supabase, RDS and more."
+summary: "Prisma Postgres has point-in-time recovery (PITR) on every plan: the last 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. You restore a database as it was at any time in that window except the most recent 10 minutes, into a new database, and the original database is not changed. Free has no daily backups, so point-in-time recovery is how a Free database is restored. Neon, Supabase, Render, Railway, PlanetScale Postgres, DigitalOcean and Amazon RDS also offer point-in-time recovery, with different plans, windows, prices and restore targets."
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-03"
@@ -15,9 +15,9 @@ tocLabels:
   when-is-prisma-postgres-the-wrong-choice: "Wrong choice"
 faq:
   - question: "Does Prisma Postgres have point-in-time recovery?"
-    answer: "Yes, on the Pro, Business and Enterprise plans. Point-in-time recovery restores a database as it was at a time you choose, up to 7 days back on Pro and up to 30 days back on Business and Enterprise, and no later than 10 minutes ago. The restore always creates a new database. Free and Starter do not have point-in-time recovery."
-  - question: "How far back can I restore on the Pro plan?"
-    answer: "Up to 7 days, from the earliest backup your database still has. A database created a few days ago can only go back to its first finished backup. The newest time you can choose is 10 minutes ago."
+    answer: "Yes, on every plan. Point-in-time recovery restores a database as it was at a time you choose, up to 12 hours back on Free, 24 hours on Starter, 7 days on Pro and 30 days on Business and Enterprise, and no later than 10 minutes ago. The restore always creates a new database."
+  - question: "How far back can I restore on each plan?"
+    answer: "Up to 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. A database created recently can only go back to its first finished backup. The newest time you can choose is 10 minutes ago."
   - question: "Can I restore over my existing database?"
     answer: "Not with point-in-time recovery. It always creates a new database in the same project, branch and region, and leaves the original as it is, so you copy back the rows you need or point your app at the new database. To roll a database back in place, restore a daily backup instead, which overwrites everything written after that backup. After an in-place restore, point-in-time recovery can only reach times after the next backup finishes, so take a point-in-time copy first if you might need it."
   - question: "Can an AI agent start a point-in-time restore?"
@@ -35,38 +35,38 @@ related:
     href: "/postgres/practice-database-recovery"
 cta:
   title: "Restore to the minute before a mistake"
-  description: "Point-in-time recovery comes with Prisma Postgres Pro, Business and Enterprise. Open a database in the Console and select Point in time to see its restore window."
+  description: "Point-in-time recovery comes with every Prisma Postgres plan, Free included. Open a database in the Console and select Point in time to see its restore window."
   label: "Read the point-in-time recovery docs"
   href: "/docs/postgres/database/point-in-time-recovery"
 ---
 
-Prisma Postgres has point-in-time recovery (PITR) on the Pro plan, for the last 7 days, and on the Business and Enterprise plans, for the last 30 days. You choose any time in that window except the most recent 10 minutes, and Prisma Postgres restores the database as it was then into a new database, so the original database and the app that uses it are not changed. Free and Starter don't have point-in-time recovery: Starter restores a daily backup, and the Free plan has no backups.
+Prisma Postgres has point-in-time recovery (PITR) on every plan: for the last 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. You choose any time in that window except the most recent 10 minutes, and Prisma Postgres restores the database as it was then into a new database, so the original database and the app that uses it are not changed. The Free plan has no daily backups, so point-in-time recovery is how you restore a Free database.
 
-Pick Prisma Postgres Pro or Business when a restore into a new database fits how you recover, for example to copy back rows a migration, a query or an agent removed. Pick another host when you need point-in-time recovery on a free plan or for less than $49 a month, a point-in-time restore over the existing database, or a window longer than 30 days. The [comparison below](#which-postgres-hosts-have-point-in-time-recovery) covers seven hosts.
+Pick Prisma Postgres when a restore into a new database fits how you recover, for example to copy back rows a migration, a query or an agent removed. Pick another host when you need a point-in-time restore over the existing database, more than 24 hours of history for less than $49 a month, or a window longer than 30 days. The [comparison below](#which-postgres-hosts-have-point-in-time-recovery) covers seven hosts.
 
 We make Prisma Postgres, and every claim about another host links to that host's own pricing or docs page, checked on December 3, 2026. Prisma Postgres works with any Postgres client; Prisma ORM is optional.
 
 ## Which Prisma Postgres plans have point-in-time recovery?
 
-Point-in-time recovery comes with the Pro, Business and Enterprise plans, with no add-on to buy. The window is how far back you can go:
+Point-in-time recovery comes with every plan, Free included, with no add-on to buy. The window is how far back you can go:
 
 | Plan | Price | Point-in-time recovery | What you can restore |
 | --- | --- | --- | --- |
-| Free | $0 | No | Nothing. The Free plan has no backups. |
-| Starter | $10 a month | No | A [daily backup](/docs/postgres/database/backups), kept 7 days and taken on days the database has activity. You restore to the time of the backup, not to a time you choose. |
+| Free | $0 | Yes, 12 hours | Any time in the last 12 hours, except the most recent 10 minutes. The Free plan has no daily backups. |
+| Starter | $10 a month | Yes, 24 hours | Any time in the last 24 hours, except the most recent 10 minutes, plus a [daily backup](/docs/postgres/database/backups) kept 7 days and taken on days the database has activity |
 | Pro | $49 a month | Yes, 7 days | Any time in the last 7 days, except the most recent 10 minutes |
 | Business | $129 a month | Yes, 30 days | Any time in the last 30 days, except the most recent 10 minutes |
 | Enterprise | Custom | Yes, 30 days | Any time in the last 30 days, except the most recent 10 minutes |
 
-Prices are the plan base prices on the [pricing page](/pricing), which lists point-in-time recovery as part of each plan. The oldest time you can choose is the earliest backup your database still has, so the window can be shorter than 7 or 30 days. A recently created database can be restored only after its first backup has finished, and after you restore a daily backup in place, only to times after the next backup that finishes. Some older databases don't support point-in-time recovery; the Console says so on the database's **Point in time** page.
+Prices are the plan base prices on the [pricing page](/pricing), which lists point-in-time recovery as part of each plan. The oldest time you can choose can be later than the start of the window: a recently created database can be restored only after its first backup has finished, and after you restore a daily backup in place, only to times after the next backup that finishes. Some older databases don't support point-in-time recovery; the Console says so on the database's **Point in time** page.
 
 ### Is point-in-time recovery included in the plan price?
 
-Yes: there is no separate point-in-time recovery charge on Pro, Business or Enterprise. The restored database is an ordinary database in your project, so it counts toward your plan's database limit until you delete it.
+Yes: there is no separate point-in-time recovery charge on any plan. The restored database is an ordinary database in your project, so it counts toward your plan's database limit until you delete it.
 
 ### Can I use point-in-time recovery on Free or Starter?
 
-Not today, and there is no date for it. On Starter you restore a [daily backup](/docs/postgres/database/backups), which brings the database back as it was when the backup ran. On Free, keep your own copies with `pg_dump` over the direct connection.
+Yes. Free restores to any time in the last 12 hours and Starter to any time in the last 24 hours, into a new database, as on the other plans. Starter also keeps a [daily backup](/docs/postgres/database/backups) for 7 days, which you can restore in place; Free has no daily backups, so for copies older than 12 hours, keep your own with `pg_dump` over the direct connection.
 
 ## How does a restore work?
 
@@ -108,7 +108,7 @@ The hosts are in alphabetical order. Each row links to the vendor page its cells
 | [DigitalOcean Managed PostgreSQL](https://docs.digitalocean.com/products/databases/postgresql/details/features/) | Every cluster, [from $15 a month](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) | The previous 7 days | No separate price on its pricing pages | [A new cluster](https://docs.digitalocean.com/products/databases/postgresql/how-to/restore-from-backups/) |
 | [Neon](https://neon.com/docs/introduction/branch-restore) | [Free (6 hours, up to 1 GB of history), Launch and Scale](https://neon.com/docs/introduction/plans) | [Launch up to 7 days, Scale up to 30 days, 1 day by default](https://neon.com/docs/introduction/history-window) | History storage at [$0.20 per GB-month on paid plans](https://neon.com/pricing) | In place on the branch, with a backup branch of the previous state, or [a new branch from a past point](https://neon.com/docs/introduction/history-window) |
 | [PlanetScale Postgres](https://planetscale.com/docs/postgres/backups/point-in-time-recovery) | Postgres clusters, [from $5 a month](https://planetscale.com/pricing) | 2 days by default, up to 5 minutes ago; longer with extra backups | Extra backups cost extra | A new branch |
-| [Prisma Postgres](/docs/postgres/database/point-in-time-recovery) | Pro, Business and Enterprise | Pro 7 days, Business and Enterprise 30 days; the newest point is 10 minutes ago | [Included in Pro ($49 a month), Business ($129 a month) and Enterprise](/pricing) | A new database in the same project and region |
+| [Prisma Postgres](/docs/postgres/database/point-in-time-recovery) | Every plan, Free included | Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days; the newest point is 10 minutes ago | [Included in every plan, from Free ($0) and Starter ($10 a month)](/pricing) | A new database in the same project and region |
 | [Railway](https://docs.railway.com/volumes/point-in-time-recovery) | Postgres services you turn it on for; the docs don't name a plan | About 4 weeks (the last 4 full backups) | No separate fee; billed as [bucket storage and egress](https://railway.com/pricing) | A new service; the source service is not touched |
 | [Render](https://render.com/docs/postgresql-backups) | Paid Postgres databases, not the Free plan | 3 days on a Hobby workspace, 7 days on Pro or higher; the newest point is 10 minutes ago | [Included with a paid database](https://render.com/pricing) | A new database instance |
 | [Supabase](https://supabase.com/docs/guides/platform/manage-your-usage/point-in-time-recovery) | [Pro, Team and Enterprise, as an add-on](https://supabase.com/docs/guides/platform/backups); not Free | 7, 14 or 28 days | About $100, $200 or $400 a month, by window | [In place from the dashboard, or a new project](https://supabase.com/docs/guides/platform/backups) |
@@ -117,8 +117,7 @@ For a side-by-side of the rest of each product, see [Prisma Postgres vs Neon](/c
 
 ## When is Prisma Postgres the wrong choice?
 
-- **You want point-in-time recovery on a free plan.** Neon's Free plan keeps 6 hours of history, up to 1 GB, and can restore within it. Prisma Postgres starts point-in-time recovery on Pro.
 - **You need a point-in-time restore over the existing database.** Neon's instant restore rewrites the branch in place, and Supabase's dashboard restore replaces the current database. A Prisma Postgres point-in-time restore always goes into a new database, so you copy data back or switch your app's connection string; only a daily backup restores in place.
-- **You want point-in-time recovery for less than $49 a month.** PlanetScale Postgres clusters start at $5 a month, DigitalOcean clusters at $15, and Render includes it with paid databases, which start at $6 a month. Prisma Postgres starts point-in-time recovery on Pro, at $49 a month.
+- **You want more than 24 hours of history for less than $49 a month.** PlanetScale Postgres clusters start at $5 a month with 2 days by default, Render's paid databases, from $6 a month, include 3 days on a Hobby workspace, and DigitalOcean clusters start at $15 with 7 days. Prisma Postgres keeps 24 hours on Starter ($10 a month) and 7 days from Pro, at $49 a month.
 - **You need the restored copy in another region or project.** Prisma Postgres restores into the same project, branch and region as the original, and restoring anywhere else isn't available.
 - **You need a window longer than 30 days.** Amazon RDS keeps up to 35 days. Prisma Postgres keeps 30 days on Business and Enterprise.

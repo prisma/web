@@ -125,7 +125,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Backups and restore",
     neon: "Instant restore from a history window: up to 6 hours on Free, 7 days on Launch, and 30 days on Scale. History storage is $0.20 per GB-month on paid plans.",
     prisma:
-      "Paid plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business. Pro, Business and Enterprise also have [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), from the earliest retained backup up to 10 minutes ago, into a new database. Free has no backups.",
+      "Paid plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business. Every plan has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), up to 10 minutes ago, into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. Free has no daily backups.",
     supabase:
       "Daily backups on paid plans: the last 7 days on Pro, 14 on Team, and up to 30 on Enterprise. Point-in-time recovery is an add-on at $100 a month per 7 days of retention.",
     sources: {
@@ -219,7 +219,7 @@ export const PRICING: readonly PricingRow[] = [
     label: "Free plan",
     neon: "$0, no credit card, no time limit. Up to 100 projects, each with 100 CU-hours a month, 1 GB of storage, and 5 GB of egress. Projects are not paused for inactivity.",
     prisma:
-      "$0, no credit card. 200,000 operations a month, 2 GB of storage, 50 databases, and unlimited data transfer. No backups.",
+      "$0, no credit card. 200,000 operations a month, 2 GB of storage, 50 databases, and unlimited data transfer. No daily backups; point-in-time recovery reaches back 12 hours.",
     supabase:
       "$0. 500 MB database size per project, 2 active projects, 5 GB of egress, and 1 GB of file storage. Projects pause after 1 week of inactivity. No backups.",
     sources: {
@@ -282,7 +282,7 @@ export const PRICING: readonly PricingRow[] = [
 export const WRONG_CHOICE = [
   "You want Auth, Storage, Realtime, or Edge Functions from the same vendor as the database. Prisma Postgres does not include them. Supabase does, and Neon has Managed Better Auth, Object Storage, and Functions.",
   "You want previews that start with a copy of production data. A Prisma preview branch gets a new database with your migrations applied; production data is not copied. A Neon branch is a copy-on-write clone that includes the parent's data.",
-  "You need point-in-time restore on a plan below Pro, or in place over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, and restores into a new database. Neon lists instant restore of up to 6 hours on Free.",
+  "You need point-in-time restore in place, over the same database. Prisma Postgres [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) is on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), up to 10 minutes ago, and always restores into a new database.",
   "Your app runs many queries per request around the clock. Prisma Postgres bills every operation, so compare your own query counts against compute-time billing (Neon CU-hours, Supabase instances) before you pick.",
 ];
 

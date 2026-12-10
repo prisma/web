@@ -292,7 +292,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
-      ["Point-in-time recovery", "—", "—", "7 days", "30 days"],
+      ["Point-in-time recovery", "12 hours", "24 hours", "7 days", "30 days"],
     ],
   },
   {

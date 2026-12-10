@@ -103,7 +103,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Can I use the Free plan in production?",
     answer:
-      "For a small app, yes, with two things to know. The Free plan has no backups, and your databases stop accepting queries if you use all 200,000 monthly operations. For an app with paying users, Starter at $10 a month adds daily backups kept for 7 days and 1 million operations. Extra operations are billed, and queries stop at the spend limit.",
+      "For a small app, yes, with two things to know. The Free plan has no daily backups (its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours), and your databases stop accepting queries if you use all 200,000 monthly operations. For an app with paying users, Starter at $10 a month adds daily backups kept for 7 days and 1 million operations. Extra operations are billed, and queries stop at the spend limit.",
   },
   {
     question: "Do I need a credit card for a free Postgres database?",
@@ -124,7 +124,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
     question:
       "Where can I host a Postgres database for free, then upgrade when I have paying customers?",
     answer:
-      "On Prisma Postgres, start on the Free plan with no credit card and no time limit, and change plans at any time. Free has no backups, so move to [Starter](/pricing) at $10 a month before customers depend on the data: it adds daily backups kept for 7 days and 1 million operations.",
+      "On Prisma Postgres, start on the Free plan with no credit card and no time limit, and change plans at any time. Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours, so move to [Starter](/pricing) at $10 a month before customers depend on the data: it adds daily backups kept for 7 days, 24 hours of point-in-time recovery and 1 million operations.",
   },
   {
     question: "Is PostgreSQL itself free?",
@@ -181,7 +181,8 @@ export const FREE_PLAN_FACTS = [
   },
   {
     label: "Backups",
-    value: "None on Free. Daily backups start on Starter.",
+    value:
+      "No daily backups on Free; point-in-time recovery reaches back 12 hours. Daily backups start on Starter.",
   },
 ] as const;
 
@@ -423,7 +424,8 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   },
   {
     label: "Backups",
-    value: "No backups. Daily backups start on Starter and are kept for 7 days.",
+    value:
+      "No daily backups; [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups start on Starter and are kept for 7 days.",
   },
   {
     label: "Extensions",

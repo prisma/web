@@ -1,12 +1,12 @@
 ---
 title: Point-in-time recovery (PITR)
-description: "Point-in-time recovery (PITR) for Prisma Postgres: restore to a timestamp in the last 7 days on Pro or 30 days on Business and Enterprise, into a new database."
-metaTitle: "Point-in-time recovery (PITR) for Prisma Postgres: 7 or 30 days"
-metaDescription: Prisma Postgres point-in-time recovery (PITR) restores a database to any timestamp in the last 7 days (Pro) or 30 days (Business, Enterprise), into a new database. Not on Free or Starter. Console, REST API and MCP.
+description: "Point-in-time recovery (PITR) for Prisma Postgres on every plan: restore to a timestamp in the last 12 hours on Free, 24 hours on Starter, 7 days on Pro or 30 days on Business and Enterprise, into a new database."
+metaTitle: "Point-in-time recovery (PITR) for Prisma Postgres: every plan, 12 hours to 30 days"
+metaDescription: Prisma Postgres point-in-time recovery (PITR) restores a database to any timestamp in the last 12 hours (Free), 24 hours (Starter), 7 days (Pro) or 30 days (Business, Enterprise), into a new database. Console, REST API and MCP.
 url: /postgres/database/point-in-time-recovery
 ---
 
-Prisma Postgres supports point-in-time recovery (PITR) on Pro (7 days) and on Business and Enterprise (30 days). It is not available on Free or Starter.
+Prisma Postgres supports point-in-time recovery (PITR) on every plan: Free (12 hours), Starter (24 hours), Pro (7 days), and Business and Enterprise (30 days).
 
 Point-in-time recovery (PITR) restores a Prisma Postgres database to a timestamp you choose, into a new database. Use it to get back rows that were deleted or changed by mistake. Unlike a [backup](/postgres/database/backups), it is not limited to the times of daily snapshots.
 
@@ -16,17 +16,17 @@ The restore always creates a new database. The original database is not changed,
 
 ## Which plans have PITR, and how far back can you restore
 
-Point-in-time recovery is available on the Pro, Business, and Enterprise plans. On those plans, the restore window is how far back you can go. Free and Starter do not have point-in-time recovery:
+Point-in-time recovery is available on every plan. The restore window is how far back you can go, and it depends on the plan:
 
-| Plan       | Point-in-time recovery | What you can restore                                                                                                                                              |
-| ---------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Free       | No                     | Nothing. The Free plan has no backups.                                                                                                                            |
-| Starter    | No                     | A [daily backup](/postgres/database/backups), kept 7 days and taken on days the database has activity. You restore to a daily snapshot, not to a time you choose. |
-| Pro        | Yes                    | Any time in the last 7 days, from your earliest retained backup                                                                                                   |
-| Business   | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
-| Enterprise | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
+| Plan       | Point-in-time recovery window | Daily backups                                                                                        |
+| ---------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Free       | Last 12 hours                 | None. The Free plan has no [daily backups](/postgres/database/backups).                              |
+| Starter    | Last 24 hours                 | [Daily backups](/postgres/database/backups), kept 7 days and taken on days the database has activity |
+| Pro        | Last 7 days                   | Daily backups, kept 7 days                                                                           |
+| Business   | Last 30 days                  | Daily backups, kept 30 days                                                                          |
+| Enterprise | Last 30 days                  | Daily backups                                                                                        |
 
-On Pro, Business, and Enterprise, the newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
+On every plan, the newest time you can choose is 10 minutes ago. The oldest time is the start of the window, but it can be later:
 
 - A new database can be restored 10 minutes after its first backup finishes. Until then, Console shows no times to choose, and the REST API returns a `window` of `null`.
 - After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
