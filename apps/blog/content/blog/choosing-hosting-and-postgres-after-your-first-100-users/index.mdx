@@ -2,7 +2,7 @@
 title: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
 slug: "choosing-hosting-and-postgres-after-your-first-100-users"
 date: "2026-09-24"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-07"
 authors:
   - "Gregory Boch"
 metaTitle: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
@@ -27,7 +27,7 @@ Kubernetes, read replicas and a second region until one of the signals below say
 With Prisma Compute and Prisma Postgres, the app and the database have one provider, one project and
 one bill: the $10 Starter base, with Compute usage metered on top. Starter includes 1M database
 operations, 10 GB of storage, PgBouncer pooling, Query Insights, a spend limit and a daily backup
-snapshot kept 7 days, taken on days with database activity. On the Compute side it includes 5M requests a month, and memory, vCPU-hours and
+snapshot kept 7 days, taken on days with database activity. On Pro, point-in-time recovery restores the database to a moment you choose, up to 10 minutes ago and 7 days back (30 on Business and Enterprise), into a new database. On the Compute side it includes 5M requests a month, and memory, vCPU-hours and
 bandwidth are billed by use ([pricing page](https://www.prisma.io/pricing), checked 2026-10-08).
 On the database line alone, at 20 operations per user per day, the included 1M operations last until
 about 1,700 users, and Pro ($49, 10M operations) becomes the cheaper database plan at about 9,800
@@ -44,6 +44,20 @@ Pick by stack:
   app on Render or Railway; Neon or Supabase also work as the database.
 - Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) → Prisma Postgres on Pro (7 days) or Business and Enterprise (30 days), Neon (on
   every plan, free included) or Supabase (paid add-on).
+
+### What to check at 100 paying users, and where Prisma Postgres stands
+
+| Criterion | Prisma Postgres |
+| --- | --- |
+| Managed PostgreSQL | Yes; any PostgreSQL client works, Prisma ORM optional |
+| Connection pooling | PgBouncer included on every plan |
+| Backups | Daily snapshots on paid plans, taken on days with database activity: 7 days on Starter and Pro, 30 on Business and Enterprise; none on Free |
+| Point-in-time recovery | On Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, into a new database |
+| Previews per branch | With Prisma Compute, each pushed branch other than the default gets its own services and a new database; production data is not copied |
+| Growing the database | No instance to size or upgrade; moving from Starter to Pro raises the included operations, storage and connection limits |
+| Read replicas | Not yet; planned for early 2027 |
+
+### Your situation, and what to pick
 
 | Your situation | Pick | Why |
 | --- | --- | --- |
@@ -543,6 +557,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-07: the opening adds point-in-time recovery on Pro, Business and Enterprise, and the quick recommendation adds a checklist of what to check at 100 paying users.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ now say it restores a moment from the earliest retained backup up to 10 minutes ago, 7 days back on Pro and 30 on Business and Enterprise, into a new database; Starter keeps daily snapshots.
 - 2026-12-02: the preview line now says each pushed branch's new database gets your migrations applied (for a `postgres()` database) and is deleted with the branch unless the preview is pinned: branching per Git branch. Checked against Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push) on 2026-12-01.
 - 2026-12-01: Prisma Postgres connection limits are per database and now match the confirmed

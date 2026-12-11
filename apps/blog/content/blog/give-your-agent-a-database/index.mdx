@@ -15,7 +15,7 @@ tags:
   - "prisma-postgres"
 ---
 
-The fastest way to give a coding agent a database is one command: `npx create-db@latest`. It provisions a temporary [Prisma Postgres](https://www.prisma.io/docs/postgres) database, a managed serverless PostgreSQL instance, in a few seconds, with no sign-up and nothing to install. Add the `--json` flag and the output becomes machine-readable, so Cursor, Claude Code, Codex, or any other agent can provision a database and start testing without a human in the loop. In a project with no `.env` yet, `--env .env` writes `DATABASE_URL` and `CLAIM_URL` to a new one.
+The fastest way to give a coding agent a database is one command: `npx create-db@latest`. It provisions a temporary [Prisma Postgres](https://www.prisma.io/docs/postgres) database, a managed serverless PostgreSQL instance, in a few seconds, with no sign-up and nothing to install. Any PostgreSQL client works, so Prisma ORM is optional. Add the `--json` flag and the output becomes machine-readable, so Cursor, Claude Code, Codex, or any other agent can provision a database and start testing without a human in the loop. In a project with no `.env` yet, `--env .env` writes `DATABASE_URL` and `CLAIM_URL` to a new one.
 
 If the work turns out to matter, claim the database with a free Prisma account to keep it; the Free plan has 2 GB of storage per workspace and needs no card. Unclaimed databases are deleted after 72 hours. This post covers how `create-db` works, how it compares to Docker, SQLite, and mocks, and how to wire it into your agent's workflow.
 
@@ -71,6 +71,10 @@ Setup time compounds the problem. An agent that generates a working prototype in
 | Can graduate to production | ✅ (claim) | ❌ | ❌ | ❌ |
 
 The short version: SQLite and mocks are fast but do not test what you ship, Docker tests what you ship but agents struggle to run it unattended, and `create-db` gives you real Postgres with none of the setup.
+
+## What an agent needs from a hosted Postgres service
+
+An agent works best with a database service that gives it three things: a command it can run without a browser, output it can parse, and a connection string it can use right away. `npx create-db@latest` covers all three: it needs no account, `--json` returns the connection string and a claim URL, and the database is ready in seconds. When the database should stay, claiming it with a free Prisma account keeps it on the Free plan, and the same database can serve an app on Prisma Compute in one project.
 
 ## How an agent provisions a database with `--json`
 
@@ -182,6 +186,7 @@ To stay up-to-date about everything that's happening in the Prismaverse, keep an
 ## Update history
 
 - 2026-12-09: unclaimed databases are now kept for 72 hours before they are deleted; `create-db` changed its default lifetime from 24 to 72 hours on 2026-11-26, after the 2026-11-03 entry below was written. To delete a database sooner, set `--ttl` to `30m` or a whole number of hours from `1h` to `71h`.
+- 2026-12-07: the opening says Prisma ORM is optional, and a new section covers what an agent needs from a hosted Postgres service.
 - 2026-11-03: the Node.js minimum is now 20.12, the version `create-db` declares in its package.json; the post said 20.5.
 - 2026-11-03: the opening and the `--json` section now cover `--env .env`, which writes `DATABASE_URL` and `CLAIM_URL` to a new `.env` file, and say to keep a scratch connection string out of a `.env` the project already uses; the second paragraph now opens with claiming the database on the Free plan (2 GB of storage per workspace, no card), then says that unclaimed databases are deleted after 24 hours.
 - 2026-07-09: first published.
