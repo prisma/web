@@ -98,41 +98,51 @@ export default appRoot('shop', ({ provision }) => {
 });
 ```
 
-The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, at one of three scopes:
+The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, as a branch variable in the [variable group](/compute/environment-variables) that the environment's branch receives:
 
 ```npm
 # production
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role production
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group production
 # every preview environment
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role preview
-# only the environment named staging, overriding the preview-wide value
-npx prisma project env add 'EMAIL_API_KEY=<value>' --branch staging
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group preview
 ```
 
-Every environment other than production is a preview environment, and on Prisma Compute it is a branch with the environment's name, so `--branch staging` is the environment you deploy with `--environment staging`.
+Every environment other than production is a preview environment, and on Prisma Compute it is a branch with the environment's name. A preview environment receives the `preview` group, unless a custom group's rule matches its name. To give one environment, such as the one you deploy with `--environment staging`, its own values, create a custom group for its branch. The environment then receives none of the `preview` values, so add every variable it needs:
 
-`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project env list` shows which variables are set, without their values.
+```npm
+npx prisma project variable group create staging --equals staging
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging
+```
 
-Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers the scopes.
+Custom groups are in early access, and they need Composer 0.43.0. Older Composer checks an environment on a custom group against the `preview` group, as [Migrate to variable groups](/compute/migrate-to-variable-groups#upgrade-prisma-composer) explains.
+
+:::warning[Branch overrides are deprecated]
+
+`prisma project env add --branch <environment>` sets a branch override, a value for one environment on top of the `preview` values. Branch overrides and `prisma project env` are deprecated, and a future release will remove them. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace them.
+
+:::
+
+`project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project variable list` shows which variables are set, without their values.
+
+Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--group preview` reaches every preview environment that receives the `preview` group the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers variable groups.
 
 ### What the deploy checks
 
-Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value.
+Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value. Since Composer 0.43.0, it looks in the variable group that the environment's branch receives. Before 0.43.0, it looked in the `preview` group for every environment other than production, which gives the wrong answer for an environment on a custom group.
 
-A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and where to set it. With Composer 0.43.0, a deploy to an environment whose branch receives the custom group `staging` prints this:
 
 ```text no-copy
 Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+  - Set EMAIL_API_KEY in the variable group "staging" in the Prisma Console.
 ```
 
-The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
+`npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging` sets it too. For an environment on the `production` or `preview` group, the message prints a command that sets the value in that group instead. Run it with `npx` in front.
 
-A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
+A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with where to set it, and the deploy goes on. The service starts without that field.
 
 A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
 
@@ -243,7 +253,7 @@ When the PR closes, tear the environment down with the `destroy` operation from 
 
 CI supplies values differently depending on where the app reads them (see [Service input](/composer/service-input)):
 
-- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
+- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once in the `preview` group, with `--group preview`, and every new `pr-42` environment that no custom group matches reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
 - **Refs** for a `postgres()` database are committed files, so every environment the pipeline deploys needs one before its first deploy, as [A ref for each new environment](#a-ref-for-each-new-environment) explains.
 - **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `composer` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
 
@@ -339,7 +349,7 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **A deployed `/rpc/<method>` returns `401` to you.** Calls are [authenticated for you](/composer/services-and-contracts#calls-are-authenticated-for-you), and your `curl` is not one of the services the app connected. Reach it through a consumer instead.
 - **Calls into a sleeping service can get `ECONNRESET`** while it cold-starts. Retry them; the generated RPC client already does.
 - **The `cron` scheduler stays awake on purpose.** It holds Compute's keep-awake guard for its whole lifetime, so it never scales to zero: one warm instance per app is the cost of the clock. Every other service, the runner included, sleeps as usual.
-- **The `COMPOSER_*` variables in your project belong to the deploy.** Ports, connection settings, generated values, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
+- **The `COMPOSER_*` variables belong to the deploy.** Ports, connection settings, generated values, and service keys are stored there, and every deploy rewrites them. Since Composer 0.43.0, they are service variables on each service. Before 0.43.0, they were variable rows in your project. The CLI and the Console show them as "Managed by Prisma". An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
 

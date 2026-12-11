@@ -11,7 +11,7 @@ This page lists what Prisma Compute can and can't do.
 ## CLI
 
 - The quickest way to run the CLI is `npx prisma <command>` (or `bunx`/`pnpm dlx`), with Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
-- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`dev`](/cli/dev) and [`deploy`](/cli/deploy) verbs for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
+- The platform command groups are `auth`, `project` (including `project variable`, and the deprecated `project env`), `postgres`, `bucket`, `branch`, `git`, `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`dev`](/cli/dev) and [`deploy`](/cli/deploy) verbs for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
 - Commands are targeted by parameters, not ambient state: the subject resource is the first positional argument, and there is no interactive picker. A missing target fails with a structured error (exit 2) before any network call.
 - There is no committed compute config file. A Composer app describes itself, including each service's build, in its module. `.prisma/local.json` is gitignored and only stores your local link to the workspace and project. In CI, pass `--project` and the service name on each command; the CLI does not read a project or service from the environment.
 
@@ -29,11 +29,13 @@ This page lists what Prisma Compute can and can't do.
 
 ## Environment variables
 
-- The CLI and the API never return a saved value, and there is no command to pull values into a local `.env`. Workspace Admins and Developers can reveal a value in the Console.
-- `project env list` returns keys and metadata only.
-- Values resolve at deploy time; changing one does not mutate existing versions or trigger a redeploy.
-- Production variables can't be branch-scoped.
-- Keys must match `[A-Z_][A-Z0-9_]*`; values are non-empty, up to 8 KB.
+1. The CLI and the API never return a saved value, and there is no command to pull values into a local `.env`. Workspace Admins and Developers can reveal a value in the Console.
+2. `project variable list` returns keys and metadata only.
+3. Values resolve at deploy time. Changing one with the CLI does not change existing versions or start a redeploy.
+4. The production branch always receives the `production` variable group. A custom group never applies to it.
+5. A project can have up to ten custom variable groups, and a service up to 50 service variables. Custom groups and service variables are in early access.
+6. `project env` and branch overrides are deprecated. See [Migrate to variable groups](/compute/migrate-to-variable-groups).
+7. Keys must match `[A-Z_][A-Z0-9_]*`; values are non-empty, up to 8,192 bytes.
 
 ## GitHub
 

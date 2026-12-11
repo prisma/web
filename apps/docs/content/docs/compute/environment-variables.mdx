@@ -1,52 +1,119 @@
 ---
 title: Environment variables
-description: Project configuration that gets injected into your deployments, scoped to production, preview, or a single branch.
+description: Configuration your services receive when they deploy, as branch variables in variable groups and as service variables on one service.
 url: /compute/environment-variables
 metaTitle: Environment variables | Prisma Compute
-metaDescription: Set, update, and remove environment variables for Prisma Compute services, with production, preview, and per-branch scopes.
+metaDescription: Set environment variables for Prisma Compute services with variable groups. Store branch variables in the production, preview and custom groups, and service variables on one service.
 ---
 
-Environment variables are project configuration that gets injected into your deployments. You scope each one to production, to preview, or to a single preview branch. This is also how you connect your app to a database: set its connection string as a variable like `DATABASE_URL`.
+Your services receive their environment variables when they deploy. You store the values on the project, and each deploy gives a service the values for its branch. This is also how you connect your app to a database that the deploy does not create: set its connection string as a variable such as `DATABASE_URL`.
+
+:::warning[Branch overrides and `prisma project env` are deprecated]
+
+Branch overrides, the `prisma project env` commands and the `/v1/environment-variables` REST API endpoints are deprecated, and a future release will remove them. They still work today. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace them.
+
+:::
 
 ## How it works
 
-There are three layers:
+You set two kinds of variables:
 
-1. **Production variables**: used by production deploys.
-2. **Preview variables**: used by every preview deploy.
-3. **Branch overrides**: replace a preview value for one specific branch.
+1. **Branch variables** are stored in a variable group on the project. Each branch receives exactly one group, and every service on that branch gets the group's values.
+2. **Service variables** are stored on one service. For that service only, they win over branch variables with the same key.
+
+Prefer branch variables. A new Git branch that a group's rule matches gets that group's values on its first deploy, with no manual step. Use a service variable for a value that belongs to one service, such as a key that only that service reads.
 
 <ConceptAnimation name="env-layers" />
 
-A preview deploy gets the preview variables, with any branch overrides layered on top. Overrides help when one branch needs a different API key, database URL, or feature flag than the rest.
+### Variable groups
 
-Values are resolved at deploy time and baked into the deployment. Changing a variable doesn't touch deployments that already exist and doesn't trigger a redeploy. The new value applies the next time you deploy.
+Every project has two built-in groups:
 
-## Set a variable
+1. `production`, which the production branch receives.
+2. `preview`, which every other branch receives, unless a custom group matches it.
 
-Pass `KEY=value` and a role or branch:
+A project can also have up to ten custom groups. Each custom group has one rule on the branch's Git name:
+
+1. An `equals` rule matches the one branch with that name, such as `staging`.
+2. A `startsWith` rule matches every branch whose name starts with a prefix, such as `feature/`.
+
+Custom groups, service variables and the Console's **Variables** pages for them are in early access. Without access, your workspace has the `production` and `preview` groups, and the `prisma project variable` commands work with those two. To request access, contact [Prisma support](/console/more/support).
+
+### Which group a branch receives
+
+1. The production branch always receives `production`, even when a custom group's rule matches its name.
+2. A preview branch receives the custom group whose `equals` rule matches its name.
+3. If no `equals` rule matches, the branch receives the custom group with the longest matching `startsWith` rule.
+4. If no rule matches, the branch receives `preview`.
+
+Groups do not inherit from each other. A branch that receives a custom group gets none of the `preview` group's values, so the custom group must hold every key that branch needs. When you create a group, change a rule or delete a group, each branch it affects moves to its new group at its next deploy.
+
+### How a deploy combines variables
+
+A deploy builds each service's variables in three layers. For the same key, a later layer wins:
+
+1. The variables of the group the branch receives.
+2. The branch's [overrides](#branch-overrides-deprecated), if it has any.
+3. The service's own service variables.
+
+Values are resolved at deploy time and saved with the deployment. Changing a variable with the CLI does not change a deployment that already exists, and it does not start a deploy. The new value applies the next time the service deploys.
+
+## Set a branch variable
+
+Every write names its group with `--group <name>`, such as `--group production`, `--group preview` or the name of a custom group. No write picks a group by default, so a value cannot reach production by accident:
 
 ```npm
-npx prisma project env add DATABASE_URL=postgresql://example --role production
-npx prisma project env add DATABASE_URL=postgresql://preview --role preview
-npx prisma project env add FEATURE_FLAG=enabled --branch feature/search
+npx prisma project variable add DATABASE_URL=postgresql://example --group production
+npx prisma project variable add DATABASE_URL=postgresql://preview --group preview
+npx prisma project variable add FEATURE_FLAG=enabled --group staging
 ```
 
-To keep a secret out of your shell history, pass just the key and let the CLI read it from your environment:
+To keep a secret out of your shell history, pass only the key, and the CLI reads the value from your environment:
 
 ```bash
-DATABASE_URL=postgresql://example npx prisma project env add DATABASE_URL --role production
+DATABASE_URL=postgresql://example npx prisma project variable add DATABASE_URL --group production
 ```
 
-To import many variables at once, pass a dotenv file with `--file` instead of a `KEY=value` argument (one or the other, not both). It works for `add` and `update`:
+To import many variables at once, pass a dotenv file with `--file` instead of a `KEY=value` argument. It works for `add` and `update`:
 
 ```npm
-npx prisma project env add --file .env.production --role production
+npx prisma project variable add --file .env.production --group production
 ```
+
+In a project that has a custom group, the `preview` group no longer reaches every preview branch, because a branch that a custom group matches receives that group instead. Add a value to every group whose branches need it.
+
+With early access, the project's **Variables** page in the [Prisma Console](https://console.prisma.io) shows the branch variables of every group. A value you save in the `preview` group or a custom group applies at each branch's next deploy. A change to the `production` group is saved with **Save and deploy**, which also redeploys the services on the production branch.
+
+## Give a branch its own values
+
+Create a custom group whose rule matches the branch, then add every variable that branch needs:
+
+```npm
+npx prisma project variable group create staging --equals staging
+npx prisma project variable add --file .env.staging --group staging
+```
+
+To match every branch whose name starts with a prefix, use `--starts-with`:
+
+```npm
+npx prisma project variable group create features --starts-with feature/
+```
+
+`prisma project variable group list` shows every group, its rule and how many branches it serves. `group update` renames a custom group or changes its rule, and `group delete` deletes a custom group and all its variables. The built-in groups cannot be renamed, changed or deleted. Without early access, `group create` fails with `VARIABLE.GROUPS_NOT_ENABLED`.
+
+## Set a service variable
+
+A service variable changes only together with a deploy of its service, so you set it where a deploy starts:
+
+1. In the Console, open the service's **Variables** page, add or change the variable, and choose **Save and deploy**. The Console saves the change only if it can create the new deployment.
+2. With the REST API, send the `variables` field with `POST /v1/services/{serviceId}/deployments`, which the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) marks experimental. A string sets a key, `null` deletes it, and a key you leave out keeps its value.
+3. [Prisma Composer](/composer) 0.43.0 sets its own `COMPOSER_` keys as service variables on every deploy.
+
+The `prisma project variable` commands do not set service variables. `prisma project variable list --branch <git-name> --service <name>` lists them.
 
 ## Connect a database
 
-To give your app a database, set its connection string per scope, then redeploy. Use a different database per scope if you want preview deployments isolated from production data.
+To give your app a database that the deploy does not create, set its connection string in each group, then redeploy. Set a different database in the `preview` group to keep preview deployments away from production data.
 
 :::note
 
@@ -54,47 +121,61 @@ Production data is not copied into preview branches. The deploy runs no migratio
 
 :::
 
-## List, update, remove
+## List, update, delete
 
 ```npm
-npx prisma project env list --role production
-npx prisma project env list --branch feature/search
-npx prisma project env update DATABASE_URL=postgresql://new --role production
-npx prisma project env delete DATABASE_URL --role preview
+npx prisma project variable list
+npx prisma project variable list --branch feature/search
+npx prisma project variable update DATABASE_URL=postgresql://new --group production
+npx prisma project variable delete FEATURE_FLAG --group staging
 ```
 
-`list --role` shows names and metadata, never values. `list --branch` shows the variables a deploy of that branch would receive. `rm` works as an alias for `remove`.
+`list` shows every group with its keys, never values, and `list --group <name>` shows one group. `list --branch <git-name>` shows the group the branch receives at its next deploy and where each key comes from. Add `--service <name>` to include that service's service variables.
 
-`add` never overwrites: it fails if the key already exists in that scope, so use `update` to change a value. Every `project env` subcommand also accepts `--project <id-or-name>` to target a project other than the linked one.
+`add` never overwrites: it fails if the key already exists in the group, so use `update` to change a value. Every `prisma project variable` command also accepts `--project <id-or-name>` to target a project other than the linked one. See [`project variable`](/cli/project#project-variable) for every flag.
 
 ## Reading values back
 
 Once you save a variable, its value is encrypted at rest. The CLI and the API never return it. In the Console, workspace Admins and Developers with access to the project can reveal a stored value; Viewers and Billing members cannot (see [workspace access](/console/workspace-access)). In practice:
 
-- `project env list` shows keys and metadata, not values.
-- There's no command to pull values into a local `.env`.
-- To rotate a secret, `project env update` it and redeploy.
-- To confirm an app sees a value, redeploy and check its behavior or logs.
+1. `prisma project variable list` shows keys and metadata, not values.
+2. There is no command to pull values into a local `.env`.
+3. To rotate a secret, change it with `prisma project variable update` and redeploy.
+4. To confirm an app sees a value, redeploy and check its behavior or logs.
 
 Keep your own copy of every value in a secret manager. Treat Prisma as the place values are *injected*, not a store your tooling reads back from.
 
 ## Rules
 
-- Keys must match `[A-Z_][A-Z0-9_]*`, up to 256 characters.
-- Values must be non-empty, up to 8 KB.
-- Production variables can't be branch-scoped: use `--role production` for production, and `--branch <name>` only for preview overrides.
+1. Keys must match `[A-Z_][A-Z0-9_]*`, up to 256 characters.
+2. Values must be non-empty, up to 8,192 bytes.
+3. A group name uses lowercase letters and digits, with a single `-` or `/` between them, up to 64 characters, such as `staging` or `feat/eu`. The built-in groups use the names `production` and `preview`.
+4. A project can have up to ten custom groups, and no two groups can have the same rule.
+5. A service can hold up to 50 service variables.
+6. Keys that start with `COMPOSER_` belong to Prisma Composer. The CLI and the Console show them as "Managed by Prisma". Do not move or delete them.
 
 ## In CI and agents
 
 Add `--json` so the output is machine-readable, and `--no-interactive` so the CLI fails with an error code instead of waiting on a prompt:
 
 ```npm
-npx prisma project env list --role preview --json --no-interactive
+npx prisma project variable list --group preview --json --no-interactive
 ```
 
 Don't build anything that depends on reading a value back. Pass the source value in from your own secret store, and let Prisma inject it at deploy time.
 
+## Branch overrides (deprecated)
+
+:::warning[Deprecated]
+
+Branch overrides and `prisma project env` are deprecated, and a future release will remove them. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace them.
+
+:::
+
+A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply: a deploy applies them after the group's values and before service variables. `prisma project variable list --branch <git-name>` marks them "Override". To delete one, run `npx prisma project env delete <KEY> --branch <git-name>`, or delete it on a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable.
+
 ## Next steps
 
-- [Deployments](/compute/deployments): redeploy to apply new values.
-- [Environments](/compute/branching): how preview branches work.
+1. [Migrate to variable groups](/compute/migrate-to-variable-groups): replace `prisma project env` and branch overrides.
+2. [Deployments](/compute/deployments): redeploy to apply new values.
+3. [Environments](/compute/branching): how preview branches work.

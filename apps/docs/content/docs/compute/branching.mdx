@@ -1,7 +1,7 @@
 ---
 title: "Environments: production, staging and preview branches"
 sidebarTitle: "Environments and branches"
-description: "Host a test version next to production on Prisma Compute: once deploy on push is set up, every pushed branch other than the default one gets a preview with its own services and, for databases the Composer module declares, its own new database; production data is not copied, and a branch you keep works as staging. If the app reads DATABASE_URL instead, a preview is only as separate as that variable's preview-scoped value."
+description: "Host a test version next to production on Prisma Compute: once deploy on push is set up, every pushed branch other than the default one gets a preview with its own services and, for databases the Composer module declares, its own new database; production data is not copied, and a branch you keep works as staging. If the app reads DATABASE_URL instead, a preview is only as separate as the value that its variable group sets."
 url: /compute/branching
 metaTitle: "Environments: production, staging and preview branches | Prisma Compute"
 metaDescription: "Host a test version next to production on Prisma Compute: once deploy on push is set up, every pushed branch other than the default one gets a preview with its own services and, for databases the Composer module declares, its own new database; production data is not copied, and a branch you keep works as staging."
@@ -9,7 +9,7 @@ metaDescription: "Host a test version next to production on Prisma Compute: once
 
 A branch is an isolated environment for one line of work, such as a preview of a feature or a long-lived staging environment. Production is a branch too: the first one in the project. To test a new version without replacing production, see [Host a test version without replacing production](/compute/deploy-on-push#host-a-test-version-without-replacing-production).
 
-Every branch in a project owns its own services, deployments, and any databases created on it, so preview deploys never share Compute resources with production. One caveat: a database your app reaches through a `DATABASE_URL` environment variable is only as isolated as that variable's value. Give previews their own preview-scoped `DATABASE_URL`. See [Environment variables](/compute/environment-variables) for details.
+Every branch in a project owns its own services, deployments, and any databases created on it, so preview deploys never share Compute resources with production. One caveat: a database your app reaches through a `DATABASE_URL` environment variable is only as isolated as that variable's value. Give previews their own `DATABASE_URL` in the `preview` variable group, and in any custom group a preview branch receives. See [Environment variables](/compute/environment-variables) for details.
 
 A platform branch usually matches a Git branch name, but in Prisma it is a real resource that owns its own services and any databases created on it:
 
@@ -33,7 +33,7 @@ With [deploy on push](/compute/deploy-on-push) set up, a staging environment is 
 | **Git branch**       | Any pushed branch other than the default one                                                                                          | A branch you keep, such as `staging`                             | The default branch, usually `main`         |
 | **What a push does** | Deploys or updates that branch's preview                                                                                              | Updates the same environment in place                            | Deploys production                         |
 | **Database**         | For databases declared in the [Prisma Composer](/composer) module, its own new database; production data is not copied                | Same as a preview                                                | The production database                    |
-| **Variables**        | Preview-scoped values                                                                                                                 | Preview-scoped values plus branch overrides (`--branch staging`) | Production values                          |
+| **Variables**        | The `preview` group, or the custom group whose rule matches the branch name                                                          | A custom group for the branch, such as one with the rule `equals staging` | The `production` group                     |
 | **URL**              | Generated, printed in the deploy report                                                                                               | Generated, printed in the deploy report                          | Generated                                  |
 | **Teardown**         | Deleting the Git branch removes it, unless you pinned it                                                                              | Deleting the Git branch removes it, unless you pinned it or made it the default branch | Automated cleanup never touches it         |
 
@@ -76,6 +76,6 @@ Pinning stops automatic cleanup only. To also block people, scripts, and the CLI
 
 ## Next steps
 
-- [Environment variables](/compute/environment-variables): preview values and per-branch overrides.
+- [Environment variables](/compute/environment-variables): variable groups for production, previews, and branches that need their own values.
 - [Deploy on push](/compute/deploy-on-push): a preview environment for every branch you push other than the default one.
 - [GitHub integration](/compute/github): keep platform branches in sync with your repo.
