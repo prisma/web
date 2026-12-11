@@ -10,12 +10,13 @@ import {
   getDatabaseLabel,
   isDatabase,
   isMiddleware,
-  EXTENSION_SOURCE_LABELS,
-  EXTENSION_STATUS_LABELS,
+  getMaturityLabel,
+  EXTENSION_MAINTAINERS,
+  MATURITY_LEVELS_URL,
 } from "@prisma-docs/ui/data/extensions";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Github } from "@/components/icons/forma";
-import { DatabaseBadges, SourceBadge, StatusBadge } from "@/components/extensions/badges";
+import { DatabaseBadges, MaturityBadge, SourceBadge } from "@/components/extensions/badges";
 import { CopyCommand, MONO } from "@/components/extensions/copy-command";
 import { PanelHero } from "@/components/extensions/panel-hero";
 import { getUsageSnippets } from "@/components/extensions/usage-snippets";
@@ -86,8 +87,15 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
 
   const facts: { label: string; value: React.ReactNode }[] = [
     { label: "Package", value: <code className={MONO}>{entry.package}</code> },
-    { label: "Maintainer", value: EXTENSION_SOURCE_LABELS[entry.source] },
-    { label: "Status", value: EXTENSION_STATUS_LABELS[entry.status] },
+    { label: "Maintainer", value: EXTENSION_MAINTAINERS[entry.source] },
+    {
+      label: "Maturity level",
+      value: (
+        <a href={MATURITY_LEVELS_URL} className={LINK}>
+          {getMaturityLabel(entry)}
+        </a>
+      ),
+    },
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
     {
       label: "Author",
@@ -131,7 +139,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
       >
         <div className="mt-5 flex flex-wrap items-center gap-1.5">
           <SourceBadge source={entry.source} />
-          <StatusBadge status={entry.status} />
+          <MaturityBadge entry={entry} />
           <DatabaseBadges databases={entry.databases} />
         </div>
         <div className="mt-6 flex w-full max-w-xl flex-col gap-3">

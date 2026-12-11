@@ -20,7 +20,7 @@ You install Prisma ORM 8 next to Prisma ORM 6 in the same app. Prisma ORM 8 read
 
 :::info
 
-Step 1.2 installs version `8.0.0-rc.28` of the MongoDB packages. MongoDB support in Prisma ORM 8 still changes between release candidates, so a later version may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
+Step 1.2 installs the MongoDB packages from release 8.0, version `8.0.1-ea.0`. MongoDB support in Prisma ORM 8 is at [Early Access](/versioning-and-support#maturity-levels), where any release may change it, so a later version may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
 
 :::
 
@@ -97,7 +97,7 @@ import 'dotenv/config';
 import { defineConfig } from 'prisma6/config';
 
 export default defineConfig({ schema: 'prisma/schema.prisma' });
-→ Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
+→ Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.1-ea.0 @prisma/orm-family-mongo@8.0.1-ea.0 @prisma/orm-framework@8.0.1 @prisma/orm-target-mongo@8.0.1-ea.0 @prisma/orm-toolchain@8.0.1 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
 → Install the Prisma 8 CLI, which now takes the name prisma: npm add -D prisma@latest
 → Write prisma.config.ts for Prisma 8:
 import 'dotenv/config';
@@ -165,12 +165,12 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install --save-exact @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
+npm install @prisma/orm-mongo@8.0.1-ea.0 @prisma/orm-family-mongo@8.0.1-ea.0 @prisma/orm-target-mongo@8.0.1-ea.0 @prisma/orm-framework@8.0.1 @prisma/orm-toolchain@8.0.1
 npm install mongodb@7 temporal-polyfill dotenv
 npm install --save-dev prisma@latest
 ```
 
-`@prisma/orm-mongo` is the MongoDB library your code imports. `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo`, `@prisma/orm-framework` and `@prisma/orm-toolchain` are the platform packages it is built from. Your code never imports them, but `@prisma/orm-mongo` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each. `mongodb` is the driver. Every `@prisma/orm-*` package is at the same exact version, because `@prisma/orm-mongo` names its platform packages at its own exact version. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why the platform packages are listed and how to move the lines to a later version. `temporal-polyfill` is a peer dependency of `@prisma/orm-mongo` as well. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
+`@prisma/orm-mongo` is the MongoDB library your code imports. `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo`, `@prisma/orm-framework` and `@prisma/orm-toolchain` are the platform packages it is built from. Your code never imports them, but `@prisma/orm-mongo` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each. `mongodb` is the driver. Every `@prisma/orm-*` package is from the same release, because `@prisma/orm-mongo` accepts only the platform packages of its own release. MongoDB is at Early Access, so after the install, edit each Prisma ORM line in `package.json` to a tilde range, such as `"~8.0.1-ea.0"` and `"~8.0.1"`, as [Version ranges in package.json](/versioning-and-support#version-ranges-in-packagejson) shows. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why the platform packages are listed and how to move the lines to a later version. `temporal-polyfill` is a peer dependency of `@prisma/orm-mongo` as well. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
 
 ```npm
 npm run prisma6 -- db push
@@ -663,6 +663,8 @@ npx prisma --version
 ```
 
 `npm uninstall` also removes the `prisma` command, because the `prisma6` alias declared a command of the same name. `npm install` links the Prisma ORM 8 command again. **Expected result:** `npx prisma --version` prints `8.0.0-rc.39` or a newer version. Without the second install, `npx prisma` runs a different copy of the CLI or downloads one.
+
+{/* LAUNCH_GAP: replace 8.0.0-rc.39 above with the version of the prisma command-line tool that is latest on release day */}
 
 ## 5. Every schema change after that
 

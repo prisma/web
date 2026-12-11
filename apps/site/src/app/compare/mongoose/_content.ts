@@ -28,7 +28,7 @@ export const CHOOSE_PRISMA = [
   "You want models in a contract file, `contract.prisma` — a contract is the file that describes your collections or tables.",
   "You want `contract emit` to write the query types. Prisma ORM 8 does not use the `@prisma/client` package. That package is Prisma ORM 7.",
   "You want a typed aggregation pipeline, polymorphic collections from `@@discriminator`, and `migration plan` to write `migration.ts` for indexes and JSON Schema validators. `db migrate` runs `ops.json`.",
-  "You also ship on PostgreSQL, where the release candidate includes the ORM client, a SQL query builder, and relation filters.",
+  "You also ship on PostgreSQL, where the Generally Available library includes the ORM client, a SQL query builder, and relation filters.",
 ];
 
 export const CHOOSE_MONGOOSE = [
@@ -99,7 +99,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     mongoose:
       "Version 9.11.2 on npm. Mongoose 9.0.0 shipped on 21 November 2025. The getting started guide is this 9.x line.",
     prisma:
-      "Prisma ORM 8 is a release candidate, and it is what `npm install prisma` gives you. The final release is still to come. PostgreSQL is the release-candidate database. MongoDB is early access.",
+      "Prisma ORM 8 is the current version. `npm install prisma` installs the Prisma CLI released with it. PostgreSQL is Generally Available. MongoDB is Early Access.",
     sources: {
       mongoose: "https://www.npmjs.com/package/mongoose",
       prisma: "https://www.prisma.io/docs/orm",
@@ -191,7 +191,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Databases",
     mongoose: "MongoDB. The README describes Mongoose as a MongoDB object modeling tool.",
     prisma:
-      "PostgreSQL is a release candidate. MongoDB is early access. SQLite is experimental. MySQL, MariaDB, SQL Server, and CockroachDB stay on Prisma ORM 7. See [database support](#databases).",
+      "PostgreSQL is Generally Available. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB stay on Prisma ORM 7. See [database support](#databases).",
     sources: {
       mongoose: "https://github.com/Automattic/mongoose/blob/master/README.md",
       prisma: "https://www.prisma.io/docs/orm/supported-databases",
@@ -211,14 +211,13 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
 
 export type DatabaseStatus =
   | "Supported"
-  | "Release candidate"
-  | "Early access"
-  | "Experimental"
+  | "Generally Available"
+  | "Early Access"
   | "ORM 7 only"
   | "Use 6.19"
   | null;
 
-export const FULL_SUPPORT: readonly DatabaseStatus[] = ["Supported", "Release candidate"];
+export const FULL_SUPPORT: readonly DatabaseStatus[] = ["Supported", "Generally Available"];
 
 export const DATABASE_SOURCES = {
   mongoose: "https://github.com/Automattic/mongoose/blob/master/README.md",
@@ -233,12 +232,12 @@ export const DATABASE_MATRIX: readonly {
   orm8: DatabaseStatus;
   orm7: DatabaseStatus;
 }[] = [
-  { database: "MongoDB", mongoose: "Supported", orm8: "Early access", orm7: "Use 6.19" },
-  { database: "PostgreSQL", mongoose: null, orm8: "Release candidate", orm7: "Supported" },
-  { database: "MySQL", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
-  { database: "MariaDB", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
+  { database: "MongoDB", mongoose: "Supported", orm8: "Early Access", orm7: "Use 6.19" },
+  { database: "PostgreSQL", mongoose: null, orm8: "Generally Available", orm7: "Supported" },
+  { database: "MySQL", mongoose: null, orm8: "Early Access", orm7: "Supported" },
+  { database: "MariaDB", mongoose: null, orm8: "Early Access", orm7: "Supported" },
   { database: "Microsoft SQL Server", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
-  { database: "SQLite", mongoose: null, orm8: "Experimental", orm7: "Supported" },
+  { database: "SQLite", mongoose: null, orm8: "Early Access", orm7: "Supported" },
   { database: "CockroachDB", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
 ];
 
@@ -349,7 +348,7 @@ export const APART = [
   {
     id: "postgres-too",
     title: "The same ORM client on PostgreSQL",
-    body: "Mongoose speaks MongoDB. Prisma ORM 8's PostgreSQL library is a release candidate: the ORM client, a SQL query builder, and relation filters (`some`, `none`, `every`) that the MongoDB client does not have.",
+    body: "Mongoose speaks MongoDB. Prisma ORM 8's PostgreSQL library is Generally Available: the ORM client, a SQL query builder, and relation filters (`some`, `none`, `every`) that the MongoDB client does not have.",
   },
 ];
 

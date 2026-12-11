@@ -818,7 +818,7 @@ test("mongoose Markdown carries the database matrix and the task table as Markdo
     );
   }
   assert.ok(
-    markdown.includes("| MongoDB | Supported | Early access | Use 6.19 |"),
+    markdown.includes("| MongoDB | Supported | Early Access | Use 6.19 |"),
     "MongoDB ORM 7 follows the migrate guide, not the v7 databases page",
   );
   assert.ok(
