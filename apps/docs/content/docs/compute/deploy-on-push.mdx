@@ -16,9 +16,9 @@ This guide sets that up for a [Prisma Composer](/composer) app that you deploy t
 When the workflow from this guide runs, each Git branch you push, other than the default one, becomes its own environment next to production. The preview gets the following, separate from production:
 
 - **Its own deployment and URL.** The deploy action deploys the branch as a preview named after it, and the workflow run prints the preview's URL in its deploy report.
-- **The whole app, not only the frontend.** Every service your module declares, such as a frontend and an API, runs in the preview as its own service. The services, databases and buckets your module declares are separate from production; anything the app reaches through an environment variable, such as a database at `DATABASE_URL` or an API at `API_BASE_URL`, is only as separate as that variable's preview-scoped value, so check those values too.
-- **Preview environment variables.** Every preview reads the preview-scoped values, and a branch override changes a value for one branch; production values are used only by production. See [Environment variables](/compute/environment-variables).
-- **Its own databases.** Each Prisma Postgres database your module declares is created for the branch, so what you write in the preview stays out of the production database. Production data is not copied into it; [What a preview database starts with](#what-a-preview-database-starts-with) lists what is in it. If the app reads its connection string from a variable such as `DATABASE_URL` instead, the preview is only as separate as that value, so set a preview-scoped `DATABASE_URL` that points at a non-production database.
+- **The whole app, not only the frontend.** Every service your module declares, such as a frontend and an API, runs in the preview as its own service. The services, databases and buckets your module declares are separate from production; anything the app reaches through an environment variable, such as a database at `DATABASE_URL` or an API at `API_BASE_URL`, is only as separate as that variable's value in the branch's variable group, so check those values too.
+- **Preview environment variables.** Every preview receives the `preview` variable group, unless a custom group's rule matches its branch name. The `production` group reaches production only. See [Environment variables](/compute/environment-variables).
+- **Its own databases.** Each Prisma Postgres database your module declares is created for the branch, so what you write in the preview stays out of the production database. Production data is not copied into it; [What a preview database starts with](#what-a-preview-database-starts-with) lists what is in it. If the app reads its connection string from a variable such as `DATABASE_URL` instead, the preview is only as separate as that value, so set a `DATABASE_URL` in the `preview` group that points at a non-production database.
 - **Production stays on the default branch.** The workflow deploys production only from the default branch, so a push to any other branch never touches production. If a production deploy goes wrong, `npx prisma service version rollback <service>` puts the previous version back without a rebuild; see [Deployments](/compute/deployments#promote-and-roll-back).
 - **Teardown with the branch.** Deleting the Git branch removes the preview's services, databases and buckets. Automated cleanup never touches production or the default branch.
 
@@ -29,17 +29,20 @@ No production data is copied into a preview. What each database and bucket start
 - **A `postgres()` database your Composer module declares** is created new for the branch, and the deploy migrates it to the database's `targetRef` with your committed migrations before the service starts. The preview starts with your schema and no production data. Previews are named after their branches, so the `targetRef` needs a rule that fits every branch name; see [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment).
 - **A `rawPostgres()` database** is created new for the branch and starts empty, with no tables. The deploy applies no migrations to it.
 - **A bucket your module declares** is created new for the branch and starts empty.
-- **A database the app reaches through `DATABASE_URL`** or another variable is not created by the deploy, and no migrations run against it. The preview uses whatever database the preview-scoped value points at, so it is only as separate as that value.
+- **A database the app reaches through `DATABASE_URL`** or another variable is not created by the deploy, and no migrations run against it. The preview uses whatever database the value in its variable group points at, so it is only as separate as that value.
 
 Seed each preview with your own test data.
 
 ### A long-lived staging environment
 
-A Git branch you keep, such as `staging`, works as a staging environment. Every push to it updates the same preview in place, and branch overrides give it staging values for the variables that differ. Variables are read at deploy time, so an override applies from the next push:
+A Git branch you keep, such as `staging`, works as a staging environment. Every push to it updates the same preview in place. To give it staging values, create a custom variable group whose rule matches the branch. The branch then receives that group instead of `preview`, so add every variable it needs, not only the ones that differ. Variables are read at deploy time, so the group applies from the next push:
 
 ```npm
-npx prisma project env add API_BASE_URL=https://staging-api.example.com --branch staging
+npx prisma project variable group create staging --equals staging
+npx prisma project variable add API_BASE_URL=https://staging-api.example.com --group staging
 ```
+
+Custom groups are in early access; see [Environment variables](/compute/environment-variables#variable-groups).
 
 When a release is ready, merge `staging` into the default branch, and that push updates production. On Compute, the staging services cost money only while they do work, such as serving traffic, because creating a preview branch is free and an idle app scales to zero; see [Compute pricing](/compute/pricing#what-is-not-billed-separately). Without GitHub, `npx prisma deploy --environment staging` deploys the same kind of persistent staging environment from your terminal or another CI system, as [Deploying](/composer/deploying#environments) shows.
 
@@ -170,7 +173,7 @@ The action deploys the branch as an [environment](/composer/deploying#environmen
 npx prisma service list --branch feature/search
 ```
 
-Further pushes to the branch update the same preview. Its configuration comes from the branch's [environment variables](/compute/environment-variables), so a preview reads preview-scoped values rather than production ones.
+Further pushes to the branch update the same preview. Its configuration comes from the branch's [environment variables](/compute/environment-variables), so a preview receives the `preview` group, or a custom group that matches its name, and never the `production` group.
 
 ## 7. Delete the branch to clean up
 

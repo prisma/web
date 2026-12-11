@@ -167,7 +167,7 @@ const computeModel: FlowScene = {
       y: ROW[0],
       w: 292,
       h: BOX_H,
-      // Variables follow a scope (production here); App and DB are isolated per branch.
+      // Variables come from the branch's variable group (production here); App and DB are isolated per branch.
       chips: [
         { label: "Variables · production", variant: "production" },
         { label: "App", variant: "scope" },
@@ -215,7 +215,7 @@ const computeModel: FlowScene = {
     {
       title: "1. First deploy",
       caption:
-        "Your first deploy creates the project, its default production branch, and the infrastructure that runs it: an app, a database, and its production-scoped variables.",
+        "Your first deploy creates the project, its default production branch, and the infrastructure that runs it: an app, a database, and the variables of the production group.",
       nodes: ["project", "b-main", "i-main"],
       edges: ["e-main", "c-main"],
       emphasize: ["b-main", "i-main"],
@@ -223,7 +223,7 @@ const computeModel: FlowScene = {
     {
       title: "2. Branch off",
       caption:
-        "Deploy a new branch name and Compute provisions a full, isolated copy: its own app and database. Its variables resolve from the shared preview scope, so a new preview branch picks up the preview set automatically.",
+        "Deploy a new branch name and Compute provisions a full, isolated copy: its own app and database. Its variables come from the shared preview group, so a new preview branch gets the preview values automatically, unless a custom group matches its name.",
       nodes: ["project", "b-main", "i-main", "b-feature", "i-feature"],
       edges: ["e-main", "c-main", "e-feature", "c-feature"],
       emphasize: ["b-feature", "i-feature"],
@@ -231,7 +231,7 @@ const computeModel: FlowScene = {
     {
       title: "3. Many branches",
       caption:
-        "Every branch is its own environment under one project. App and database are isolated per branch; variables follow their scope (production for the default branch, preview for the rest), so a new branch is configured the moment it deploys. Run features and fixes in parallel without collisions.",
+        "Every branch is its own environment under one project. App and database are isolated per branch; variables come from the branch's variable group (production for the default branch, preview or a matching custom group for the rest), so a new branch is configured the moment it deploys. Run features and fixes in parallel without collisions.",
       nodes: ["project", "b-main", "i-main", "b-feature", "i-feature", "b-bug", "i-bug"],
       edges: ["e-main", "c-main", "e-feature", "c-feature", "e-bug", "c-bug"],
       emphasize: ["b-bug", "i-bug"],
@@ -239,33 +239,33 @@ const computeModel: FlowScene = {
   ],
 };
 
-// Resolved-set rows reused across env steps, so the composition is explicit:
-// each row carries the scope it resolved from.
+// Rows reused across the variable-group steps. A row's colour shows the group
+// its value came from.
 const PROD_DB: FlowRow = { key: "DATABASE_URL", value: "…/prod", origin: "production" };
 const PREVIEW_DB: FlowRow = { key: "DATABASE_URL", value: "…/preview", origin: "preview" };
 const PREVIEW_STRIPE: FlowRow = { key: "STRIPE_KEY", value: "sk_test_…", origin: "preview" };
-const OVERRIDE_DB: FlowRow = { key: "DATABASE_URL", value: "…/branch-db", origin: "override" };
-const OVERRIDE_FLAG: FlowRow = { key: "FEATURE_FLAG", value: "on", origin: "override" };
+const CUSTOM_DB: FlowRow = { key: "DATABASE_URL", value: "…/features", origin: "override" };
+const CUSTOM_FLAG: FlowRow = { key: "FEATURE_FLAG", value: "on", origin: "override" };
 
 const envLayers: FlowScene = {
-  label: "How a deploy composes its environment variables",
+  label: "How each branch receives one variable group",
   width: 730,
   height: 404,
   groupLabels: [
-    { text: "What you set, by scope", x: 16, y: 26 },
-    { text: "What each branch resolves to", x: 448, y: 26 },
+    { text: "Variable groups", x: 16, y: 26 },
+    { text: "What each branch receives", x: 448, y: 26 },
   ],
   legend: [
     { origin: "production", label: "from production" },
     { origin: "preview", label: "from preview" },
-    { origin: "override", label: "from branch override" },
+    { origin: "override", label: "from a custom group" },
   ],
   nodes: [
-    // Left: the scopes you write to. Sub on its own line so long flags fit.
+    // Left: the groups you write to. Sub on its own line so the rule fits.
     {
       id: "s-prod",
-      label: "Production",
-      sub: "--role production",
+      label: "production",
+      sub: "built-in group",
       subBelow: true,
       variant: "production",
       x: 16,
@@ -276,8 +276,8 @@ const envLayers: FlowScene = {
     },
     {
       id: "s-preview",
-      label: "Preview",
-      sub: "--role preview",
+      label: "preview",
+      sub: "built-in group",
       subBelow: true,
       variant: "source",
       x: 16,
@@ -287,24 +287,23 @@ const envLayers: FlowScene = {
       rows: [PREVIEW_DB, PREVIEW_STRIPE],
     },
     {
-      id: "s-override",
-      label: "Branch override",
-      sub: "--branch feature/search",
+      id: "s-custom",
+      label: "features",
+      sub: "custom: starts-with feature/",
       subBelow: true,
       variant: "branch",
       x: 16,
       y: 274,
       w: 224,
       h: 102,
-      rows: [OVERRIDE_DB, OVERRIDE_FLAG],
+      rows: [CUSTOM_DB, CUSTOM_FLAG],
     },
 
-    // Right: the set each branch actually deploys with.
+    // Right: the variables each branch deploys with.
     {
       id: "r-main",
       label: "main",
-      sub: "production deploy",
-      subOrigin: "production",
+      sub: "production branch",
       variant: "resolved",
       x: 448,
       y: 50,
@@ -316,21 +315,19 @@ const envLayers: FlowScene = {
     {
       id: "r-feature",
       label: "feature/search",
-      sub: "preview deploy",
-      subOrigin: "preview",
+      sub: "preview branch",
       variant: "resolved",
       x: 448,
       y: 140,
       w: 266,
       h: 112,
-      rows: [OVERRIDE_DB, PREVIEW_STRIPE, OVERRIDE_FLAG],
+      rows: [CUSTOM_DB, CUSTOM_FLAG],
       maxRows: 3,
     },
     {
       id: "r-bug",
       label: "bug/fix-issue",
-      sub: "preview deploy",
-      subOrigin: "preview",
+      sub: "preview branch",
       variant: "resolved",
       x: 448,
       y: 274,
@@ -364,8 +361,8 @@ const envLayers: FlowScene = {
       bendX: 304,
     },
     {
-      id: "d-override",
-      from: "s-override",
+      id: "d-custom",
+      from: "s-custom",
       fromSide: "r",
       to: "r-feature",
       toSide: "l",
@@ -377,7 +374,7 @@ const envLayers: FlowScene = {
     {
       title: "1. Production",
       caption:
-        "Your default branch deploys as production, and resolves to the production variables only. Nothing else is mixed in.",
+        "The production branch, here main, always receives the production group. No other group reaches it.",
       nodes: ["s-prod", "r-main"],
       edges: ["d-prod"],
       emphasize: ["s-prod", "r-main"],
@@ -385,19 +382,19 @@ const envLayers: FlowScene = {
     {
       title: "2. Preview is the default",
       caption:
-        "Here's the default that surprises people: every preview branch automatically inherits the shared preview set. You don't configure feature/search or bug/fix-issue, they both just resolve to preview. Production variables are never included.",
+        "Every other branch receives the preview group, unless a custom group's rule matches its name. With no custom group yet, feature/search and bug/fix-issue both receive preview.",
       nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug"],
       edges: ["d-prod", "d-preview-f", "d-preview-b"],
       emphasize: ["s-preview", "r-feature", "r-bug"],
       rowOverrides: { "r-feature": [PREVIEW_DB, PREVIEW_STRIPE] },
     },
     {
-      title: "3. Override layers on top",
+      title: "3. A custom group replaces preview",
       caption:
-        "A branch override composes key by key on top of that default, for one branch only: feature/search replaces DATABASE_URL and adds FEATURE_FLAG, while STRIPE_KEY still flows through from preview. bug/fix-issue has no override, so it stays on the plain preview defaults.",
-      nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug", "s-override"],
-      edges: ["d-prod", "d-preview-f", "d-preview-b", "d-override"],
-      emphasize: ["s-override", "r-feature"],
+        "The custom group features has the rule starts-with feature/, so feature/search now receives features instead of preview. Groups do not combine, so feature/search has no STRIPE_KEY until you add it to features. bug/fix-issue still receives preview.",
+      nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug", "s-custom"],
+      edges: ["d-prod", "d-preview-b", "d-custom"],
+      emphasize: ["s-custom", "r-feature"],
     },
   ],
 };

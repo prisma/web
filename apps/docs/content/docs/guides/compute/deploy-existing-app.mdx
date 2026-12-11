@@ -194,17 +194,17 @@ const SESSION_SECRET = process.env.SESSION_SECRET!; // [!code --]
 const SESSION_SECRET = service.input().sessionSecret.expose(); // [!code ++]
 ```
 
-Set each value for production and for previews. `read -rs` asks for the value without showing it, and given only the variable's name, `project env add` reads the value from your environment, so the secret stays off the command line and out of your shell history:
+Set each value for production and for previews. `read -rs` asks for the value without showing it, and given only the variable's name, `project variable add` reads the value from your environment, so the secret stays off the command line and out of your shell history:
 
 ```bash
 read -rs SESSION_SECRET && export SESSION_SECRET # type the production value, then press Enter
-npx prisma project env add SESSION_SECRET --role production
+npx prisma project variable add SESSION_SECRET --group production
 read -rs SESSION_SECRET && export SESSION_SECRET # type the preview value, then press Enter
-npx prisma project env add SESSION_SECRET --role preview
+npx prisma project variable add SESSION_SECRET --group preview
 unset SESSION_SECRET
 ```
 
-`project env add` acts on the project this directory is linked to. Link it once with `npx prisma project link <name>`, using the name of the project you created in step 1, or add `--project <id-or-name>` to each command; `npx prisma project list` shows the names and ids. Set the values before you push the changes, because a push to the setup branch runs a deploy. The deploy does not copy these values from your shell or `.env` files to Prisma Compute: when a variable a service needs has no value, it stops before it creates any service or database and prints the command to run. After you change a value, deploy again, for example by pushing, so the service gets it. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
+`project variable add` acts on the project this directory is linked to. Link it once with `npx prisma project link <name>`, using the name of the project you created in step 1, or add `--project <id-or-name>` to each command; `npx prisma project list` shows the names and ids. Set the values before you push the changes, because a push to the setup branch runs a deploy. The deploy does not copy these values from your shell or `.env` files to Prisma Compute: when a variable a service needs has no value, it stops before it creates any service or database and prints the command to run. After you change a value, deploy again, for example by pushing, so the service gets it. [Environment variables](/compute/environment-variables) covers variable groups and service variables.
 
 ## 6. Push and check the preview
 
@@ -273,7 +273,7 @@ export default appRoot("feedback-board", ({ provision }) => {
 });
 ```
 
-Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, but leave step 5's `project link` and `project env add` commands until after the first deploy, because the project does not exist yet. Deploy production once from your machine:
+Composer writes local state to `.prisma/`, `.prisma-composer/` and `.alchemy/`, so add those folders to `.gitignore`. Then make the changes from steps 3 to 5, but leave step 5's `project link` and `project variable add` commands until after the first deploy, because the project does not exist yet. Deploy production once from your machine:
 
 ```npm
 npm run build

@@ -1,12 +1,12 @@
 ---
 title: project
-description: 'Create, link, and inspect projects; manage project environment variables.'
+description: 'Create, link, and inspect projects; manage variables and variable groups.'
 url: /cli/project
 metaTitle: project | Prisma CLI
-metaDescription: 'Learn how to manage Prisma platform projects, directory bindings, and project environment variables with the unified Prisma CLI.'
+metaDescription: 'Learn how to manage Prisma platform projects, directory bindings, variables, and variable groups with the unified Prisma CLI.'
 ---
 
-Use `project` commands to create, link, and inspect projects, and to manage project environment variables.
+Use `project` commands to create, link, and inspect projects, and to manage the variables your services receive when they deploy.
 
 ## Usage
 
@@ -29,16 +29,173 @@ npx prisma project show
 
 When you link a project, Prisma writes the selected workspace and project to `.prisma/local.json`. This file is gitignored and only stores your local link, so it should not be treated as committed configuration. It is the only directory context commands read; everything else is targeted explicitly with arguments and flags. Commands find the link by walking up from the current directory to the nearest directory containing `.prisma/`, so a repository linked at its root works from any subdirectory. The nearest link wins: a subdirectory linked to a different project takes precedence over the root's.
 
-## project env
+## project variable
 
-Use `project env` commands to manage environment variables for the linked project. Every write requires an explicit scope: pass exactly one of `--role <production|preview>` or `--branch <git-name>`. A write without a scope fails with `PROJECT.USAGE_ERROR`, so a write targets production only when you ask for it. See [Environment variables](/compute/environment-variables).
+Use `project variable` commands to manage branch variables: the variables stored in a project's variable groups. Each branch receives exactly one group, and every service on that branch gets the group's values when it deploys. Values are write-only, so these commands show keys and ids, never values. A new value reaches a service on its next deploy. See [Environment variables](/compute/environment-variables) for how a branch receives its group.
 
-| Command                               | Description                                                |
-| ------------------------------------- | ----------------------------------------------------------- |
-| `project env add [KEY=value\|KEY]`    | Create a variable. Pass just `KEY` to read the value from your environment, or omit the assignment and pass `--file` |
-| `project env update [KEY=value\|KEY]` | Replace an existing variable's value. A bare `KEY` also reads from your environment |
-| `project env list`                    | List variable names and metadata for a scope, never values   |
-| `project env delete <key>`            | Delete a variable from a scope                               |
+| Command | Description |
+| --- | --- |
+| `project variable add [KEY=value\|KEY]` | Add a variable to a group. Pass only `KEY` to read the value from your environment, or omit the assignment and pass `--file` |
+| `project variable update [KEY=value\|KEY]` | Replace the value of a variable that exists in a group |
+| `project variable delete <key>` | Delete a variable from a group |
+| `project variable list` | List the keys of every group, of one group, or of what one branch receives |
+| `project variable group ...` | List groups, and create, change, or delete custom groups. See [project variable group](#project-variable-group) |
+
+Every write names its group with `--group <name>`: `production`, `preview`, or the name of a custom group. No write picks a group by default, so a value cannot reach production by accident, and a write without `--group` fails with `VARIABLE.MISSING_GROUP`. No write targets a single branch.
+
+In a project that has a custom group, `--group preview` writes to the `preview` group only. A branch that a custom group matches receives that group instead of `preview`, so add a value to every group whose branches need it.
+
+Every `project variable` command takes `--project <id-or-name>`; without it, the command uses the project this directory is linked to. The [global flags](/cli/global-flags) also apply. These commands do not set service variables, which are stored on one service; see [Set a service variable](/compute/environment-variables#set-a-service-variable).
+
+### `project variable add`
+
+Creates a branch variable in a group. The key must not exist in the group yet, so use `update` to change a value.
+
+| Argument or flag | Description |
+| --- | --- |
+| `KEY=value` or `KEY` | The variable. With only `KEY`, the value comes from the variable of that name in your current environment. Omit it when you pass `--file` |
+| `--group <name>` | The group to add the variable to: `production`, `preview`, or a custom group |
+| `--file <path>` | Read `KEY=VALUE` assignments from a dotenv file, to add many variables at once |
+
+```npm
+npx prisma project variable add STRIPE_KEY=sk_test_xxx --group production
+npx prisma project variable add STRIPE_KEY=sk_test_xxx --group staging
+npx prisma project variable add --file .env --group preview
+```
+
+To keep a value out of your shell history, pass only the key:
+
+```bash
+API_URL=https://api.example npx prisma project variable add API_URL --group production
+```
+
+The CLI checks every key before it writes anything. If a key already exists in the group, the command fails with `VARIABLE.ALREADY_EXISTS`, lists the keys, and writes nothing. With `--file`, keys are written one at a time in file order. If a write fails, the import stops with `VARIABLE.FILE_APPLY_FAILED`, which names the keys already written.
+
+### `project variable update`
+
+Replaces the value of a variable that already exists in the group. With `--file`, it replaces every variable the file lists, and every key in the file must already exist in the group. It takes the same arguments and flags as `add`.
+
+```npm
+npx prisma project variable update STRIPE_KEY=sk_new_xxx --group production
+npx prisma project variable update STRIPE_KEY=sk_new_xxx --group preview
+npx prisma project variable update --file .env --group staging
+```
+
+If a key does not exist in the group, the command fails with `VARIABLE.NOT_FOUND` and writes nothing. Use `add` for that key.
+
+### `project variable delete`
+
+Deletes a variable from the group. Services lose the value on their next deploy.
+
+| Argument or flag | Description |
+| --- | --- |
+| `<key>` | The key to delete |
+| `--group <name>` | The group to delete it from |
+
+```npm
+npx prisma project variable delete STRIPE_KEY --group production
+npx prisma project variable delete STRIPE_KEY --group staging
+```
+
+### `project variable list`
+
+Lists keys and ids, never values. Without flags, it shows every group with its keys, one section per group.
+
+| Flag | Description |
+| --- | --- |
+| `--group <name>` | Show one group by name: `production`, `preview`, or a custom group. Cannot be used with `--branch` |
+| `--branch <git-name>` | Show what one branch receives at its next deploy: the group it receives, and where each key comes from. Cannot be used with `--group` |
+| `--service <id-or-name>` | With `--branch`, also show that service's service variables |
+
+```npm
+npx prisma project variable list
+npx prisma project variable list --group production
+npx prisma project variable list --group staging
+npx prisma project variable list --branch feature/foo
+npx prisma project variable list --branch feature/foo --service api
+```
+
+With `--branch`, each key's source is `group:<name>`, `override`, or `service:<id>`. A key marked "Override" is a branch override, which is deprecated; see [Branch overrides](/compute/environment-variables#branch-overrides-deprecated). A key marked "Managed by Prisma" is one that Prisma sets, such as a key that starts with `COMPOSER_`.
+
+## project variable group
+
+Use `project variable group` commands to list a project's variable groups, and to create, change, or delete custom groups. Every project has the built-in groups `production` and `preview`, which cannot be renamed, changed, or deleted. A project can add up to ten custom groups.
+
+| Command | Description |
+| --- | --- |
+| `project variable group list` | List the project's groups, with each group's name, class, rule, and the number of branches it serves |
+| `project variable group create <name>` | Create a custom group with a rule that picks its branches |
+| `project variable group update <current-name>` | Rename a custom group, change its rule, or both |
+| `project variable group delete <name>` | Delete a custom group and every variable in it |
+
+Every `project variable group` command takes `--project <id-or-name>`. Custom groups are in early access: without access for your workspace, `group create` fails with [`VARIABLE.GROUPS_NOT_ENABLED`](/cli/error-reference#VARIABLE.GROUPS_NOT_ENABLED). To request access, contact [Prisma support](/console/more/support).
+
+### `project variable group list`
+
+Shows the `production` and `preview` groups, then the custom groups ordered by name.
+
+```npm
+npx prisma project variable group list
+```
+
+### `project variable group create`
+
+Creates a custom group. A branch that its rule matches receives this group instead of `preview`, from the branch's next deploy. Pass exactly one of `--equals` and `--starts-with`.
+
+| Argument or flag | Description |
+| --- | --- |
+| `<name>` | The group's name: lowercase letters and digits, with a single `-` or `/` between them, such as `staging` or `feat/eu` |
+| `--equals <branch-name>` | Match the branch whose Git name is exactly this value. Cannot be used with `--starts-with` |
+| `--starts-with <prefix>` | Match every branch whose Git name starts with this prefix. Cannot be used with `--equals` |
+
+```npm
+npx prisma project variable group create staging --equals staging
+npx prisma project variable group create features --starts-with feat/
+```
+
+When a branch matches both kinds of rule, the `equals` rule wins. When it matches several `startsWith` rules, the longest prefix wins. The production branch always receives `production`.
+
+### `project variable group update`
+
+Renames a custom group, replaces its rule, or does both.
+
+| Argument or flag | Description |
+| --- | --- |
+| `<current-name>` | The group's current name |
+| `--name <new-name>` | A new name for the group |
+| `--equals <branch-name>` | A new `equals` rule. Cannot be used with `--starts-with` |
+| `--starts-with <prefix>` | A new `startsWith` rule. Cannot be used with `--equals` |
+
+```npm
+npx prisma project variable group update staging --name staging/eu
+npx prisma project variable group update features --starts-with feature/
+```
+
+### `project variable group delete`
+
+Deletes a custom group and every variable in it. This cannot be undone. Each branch that received the group receives another group at its next deploy. The confirmation token is the group's name: pass it with `--confirm` to run the command without a prompt.
+
+```npm
+npx prisma project variable group delete staging
+npx prisma project variable group delete staging --confirm staging
+```
+
+## project env (deprecated)
+
+:::warning[Deprecated]
+
+`project env` and branch overrides are deprecated, and a future release will remove them. They still work today, and every successful `project env` command prints a warning: [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. Use [`project variable`](#project-variable) instead. [Migrate to variable groups](/compute/migrate-to-variable-groups) maps each command to its replacement.
+
+:::
+
+Use `project env` commands to manage environment variables for the linked project. Every write requires an explicit scope: pass exactly one of `--role <production|preview>` or `--branch <git-name>`. A write without a scope fails with `PROJECT.USAGE_ERROR`, so a write targets production only when you ask for it.
+
+| Command                               | Description                                                | Replacement |
+| ------------------------------------- | ----------------------------------------------------------- | --- |
+| `project env add [KEY=value\|KEY]`    | Create a variable. Pass just `KEY` to read the value from your environment, or omit the assignment and pass `--file` | `project variable add --group <role>`. With `--branch`, none: use a custom group or a service variable |
+| `project env update [KEY=value\|KEY]` | Replace an existing variable's value. A bare `KEY` also reads from your environment | `project variable update --group <role>`. With `--branch`, none: use a custom group or a service variable |
+| `project env list`                    | List variable names and metadata for a scope, never values   | `project variable list`, with `--group <role>` in place of `--role <role>`, and the same `--branch` |
+| `project env delete <key>`            | Delete a variable from a scope                               | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
 
 `add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`.
 

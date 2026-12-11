@@ -112,48 +112,6 @@ export const CONCEPT_PRESETS = {
       },
     ],
   },
-  "env-layers": {
-    label: "How environment variables resolve",
-    steps: [
-      {
-        title: "1. Production",
-        code:
-          "$ npx prisma@latest project env add \\\n" +
-          "    DATABASE_URL=postgres://prod [[--role production]]\n" +
-          "  │\n" +
-          "  ▼\n" +
-          "branch main resolves:\n" +
-          "   DATABASE_URL = postgres://prod",
-        caption:
-          "Variables added with --role production apply to every production deploy, so the main branch resolves to exactly these values.",
-      },
-      {
-        title: "2. Preview",
-        code:
-          "$ npx prisma@latest project env add \\\n" +
-          "    DATABASE_URL=postgres://preview [[--role preview]]\n" +
-          "  │\n" +
-          "  ▼\n" +
-          "branch feature/search resolves:\n" +
-          "   DATABASE_URL = postgres://preview",
-        caption:
-          "Preview-scoped variables apply to every preview branch, so test traffic stays off production data. Any branch other than main resolves to this set.",
-      },
-      {
-        title: "3. Branch override",
-        code:
-          "$ npx prisma@latest project env add \\\n" +
-          "    FEATURE_FLAG=on [[--branch feature/search]]\n" +
-          "  │\n" +
-          "  ▼\n" +
-          "branch feature/search resolves:\n" +
-          "   DATABASE_URL = postgres://preview\n" +
-          "   FEATURE_FLAG = on   [[← override]]",
-        caption:
-          "A branch override adds or replaces a value for one branch. feature/search keeps the shared preview DATABASE_URL but also gets FEATURE_FLAG=on, which no other branch sees.",
-      },
-    ],
-  },
 } satisfies Record<string, ConceptPreset>;
 
 export type ConceptName = keyof typeof CONCEPT_PRESETS;

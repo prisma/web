@@ -73,8 +73,24 @@ To give each feature branch that a coding agent pushes its own database, use [de
 
 ## Compute environment variables
 
-- `set_prisma_compute_env_var`: Set an environment variable for a project's production or preview environment, or override it for one preview branch. Values are encrypted and never returned.
-- `delete_prisma_compute_env_var`: Permanently delete an environment variable by ID.
+A project stores its branch variables in [variable groups](/compute/environment-variables). Each branch receives one group: `production`, `preview`, or a custom group whose rule matches the branch name. Values are encrypted and never returned.
+
+| Tool | What it does |
+| --- | --- |
+| `list_prisma_variable_groups` | List a project's variable groups, with the number of branches each one matches |
+| `create_prisma_variable_group` | Create a custom group with an `equals` or `startsWith` rule on the branch's Git name. Custom groups are in early access |
+| `update_prisma_variable_group` | Change a custom group's name or rule. The built-in groups cannot be changed |
+| `delete_prisma_variable_group` | Permanently delete a custom group and all its variables. It always asks you to approve |
+| `set_prisma_compute_env_var` | Create or update a variable. `groupId` names the group: `production`, `preview`, or a custom group's id |
+| `delete_prisma_group_variable` | Permanently delete one variable from a variable group |
+| `delete_prisma_compute_env_var` | Permanently delete an environment variable by ID |
+| `get_prisma_resolved_variables` | List the keys a branch, or one of its services, receives at deploy time, and where each key comes from |
+
+:::warning[Branch overrides are deprecated]
+
+`set_prisma_compute_env_var` with a `branchId` sets a branch override, a value for one preview branch. Branch overrides are deprecated, and a future release will remove them. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace them.
+
+:::
 
 ## Composer projects
 
