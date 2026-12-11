@@ -1,8 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import type {
   FlowEdge,
+  FlowIconName,
   FlowNode,
   FlowRow,
   FlowScene,
@@ -10,6 +11,8 @@ import type {
   RowOrigin,
   Side,
 } from "./flow-presets";
+import { AppWindow, Network } from "lucide-react";
+import { withDocsBasePath } from "@/lib/urls";
 import { PlayerShell } from "./shell";
 
 const EDGE_COLOR = "var(--color-fd-muted-foreground)";
@@ -411,7 +414,9 @@ function Node({
           ) : null}
           {hasRows ? <Rows node={node} rows={rows} /> : null}
         </>
-      ) : node.chips ? null : (
+      ) : node.chips ? null : node.icon ? (
+        <IconStack node={node} labelClass={style.label} subClass={style.sub} />
+      ) : (
         <>
           <text
             x={cx}
@@ -439,6 +444,110 @@ function Node({
         </>
       )}
     </g>
+  );
+}
+
+const NAMED_ICONS = { app: AppWindow, proxy: Network } satisfies Record<FlowIconName, unknown>;
+
+const ICON_SIZE = 20;
+// Logos fill their box edge to edge, while Lucide icons keep 2/24 padding on
+// every side, so a Lucide icon is drawn larger to match a logo's visual size.
+const LUCIDE_SIZE = ICON_SIZE * (24 / 20);
+const LABEL_GAP = 20; // icon bottom to label center
+const SUB_GAP = 17; // label center to sub center
+
+/**
+ * Icon, label and optional sub stacked and centered in the box, on fixed
+ * lines so a row of cards lines up.
+ */
+function IconStack({
+  node,
+  labelClass,
+  subClass,
+}: {
+  node: FlowNode;
+  labelClass: string;
+  subClass: string;
+}) {
+  const cx = node.x + node.w / 2;
+  // Always reserve the sub line, so icons and labels line up across a row of
+  // cards whether or not each card has a sub.
+  const groupH = ICON_SIZE + LABEL_GAP + SUB_GAP + 6;
+  const top = node.y + (node.h - groupH) / 2;
+  const labelY = top + ICON_SIZE + LABEL_GAP;
+  return (
+    <>
+      <NodeIcon node={node} x={cx - ICON_SIZE / 2} y={top} />
+      <text
+        x={cx}
+        y={labelY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={14}
+        fontWeight={600}
+        className={labelClass}
+      >
+        {node.label}
+      </text>
+      {node.sub ? (
+        <text
+          x={cx}
+          y={labelY + SUB_GAP}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={10.5}
+          className={subClass}
+        >
+          {node.sub}
+        </text>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A node's icon in the muted text grey: a Lucide icon, or a logo file used as
+ * an alpha mask so its brand colours never show.
+ */
+function NodeIcon({ node, x, y }: { node: FlowNode; x: number; y: number }) {
+  // useId can contain characters that are unsafe inside url(#...).
+  const maskId = `icon-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (!node.icon) return null;
+  if (node.icon.startsWith("/")) {
+    return (
+      <g aria-hidden className="text-fd-muted-foreground">
+        <mask id={maskId} style={{ maskType: "alpha" }}>
+          <image
+            href={withDocsBasePath(node.icon)}
+            x={x}
+            y={y}
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+          />
+        </mask>
+        <rect
+          x={x}
+          y={y}
+          width={ICON_SIZE}
+          height={ICON_SIZE}
+          fill="currentColor"
+          mask={`url(#${maskId})`}
+        />
+      </g>
+    );
+  }
+  const Icon = NAMED_ICONS[node.icon as FlowIconName];
+  const offset = (LUCIDE_SIZE - ICON_SIZE) / 2;
+  return (
+    <Icon
+      x={x - offset}
+      y={y - offset}
+      width={LUCIDE_SIZE}
+      height={LUCIDE_SIZE}
+      strokeWidth={1.75}
+      aria-hidden
+      className="text-fd-muted-foreground"
+    />
   );
 }
 

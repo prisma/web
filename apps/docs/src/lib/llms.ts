@@ -89,6 +89,12 @@ export const commonQueries: LLMsLink[] = [
       "Choose the right connection string for Prisma ORM, PostgreSQL tools, and serverless runtimes.",
   },
   {
+    title: "Understand Prisma Postgres connection pooling",
+    href: "/postgres/database/connection-pooling",
+    description:
+      "Per-database connection limits, how the pooler works in transaction mode, and when to use a direct connection instead.",
+  },
+  {
     title: "Run Prisma Postgres locally",
     href: "/local-development/postgres",
     description:
