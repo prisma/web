@@ -15,14 +15,14 @@ registerHooks({
         source: `export default ${JSON.stringify({ src: new URL(url).pathname, width: 1, height: 1 })};`,
       };
     }
-    if (/\.module\.css$/.test(url)) {
+    if (url.endsWith(".module.css")) {
       return {
         format: "module",
         shortCircuit: true,
         source: "export default new Proxy({}, { get: (_, name) => String(name) });",
       };
     }
-    if (/\.css$/.test(url)) {
+    if (url.endsWith(".css")) {
       return { format: "module", shortCircuit: true, source: "export {};" };
     }
     return nextLoad(url, context);

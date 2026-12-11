@@ -46,10 +46,7 @@ export function SupportSearch() {
           className="min-w-0 flex-1 cursor-pointer bg-transparent text-[15px] leading-6 text-foreground outline-none placeholder:text-muted-foreground"
         />
         <span className="relative inline-flex shrink-0 items-center">
-          <span
-            aria-hidden
-            className="absolute inset-0 overflow-hidden rounded-full blur-[3.2px]"
-          >
+          <span aria-hidden className="absolute inset-0 overflow-hidden rounded-full blur-[3.2px]">
             <span
               className="absolute inset-y-0 block w-[240%]"
               style={{

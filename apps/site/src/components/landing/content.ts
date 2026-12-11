@@ -671,7 +671,11 @@ export const startLanding: LandingContent = {
   cta: {
     headline: "Keep your database and build on it",
     body: "Sign up for free, claim the database or create a new one in the Console, and deploy your app on the Free plan.",
-    checks: ["No credit card required", "Free forever, not a trial", "Standard Postgres, leave any time"],
+    checks: [
+      "No credit card required",
+      "Free forever, not a trial",
+      "Standard Postgres, leave any time",
+    ],
   },
 };
 

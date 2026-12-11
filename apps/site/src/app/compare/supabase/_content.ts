@@ -180,7 +180,8 @@ export const PRICING: readonly {
     label: "Paid plans",
     supabase:
       "Pro from $25 a month. Team from $599 a month. Enterprise is custom. Pro and Team include $10 a month in compute credits.",
-    prisma: "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
+    prisma:
+      "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
     sources: {
       supabase: "https://supabase.com/pricing",
       prisma: "https://www.prisma.io/pricing",

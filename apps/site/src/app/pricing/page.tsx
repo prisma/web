@@ -45,9 +45,10 @@ export const metadata = createPageMetadata({
 // No Product or Offer markup: the plan prices live in the tables above.
 const pricingFaqStructuredData = createFaqStructuredData(
   "/pricing",
-  PRICING_FAQS.filter(({ answer }) => !/create-db/.test(answer)).map(
-    ({ question, answer }) => ({ question, answer }),
-  ),
+  PRICING_FAQS.filter(({ answer }) => !/create-db/.test(answer)).map(({ question, answer }) => ({
+    question,
+    answer,
+  })),
   "Prisma pricing FAQ",
 );
 const pricingBreadcrumbStructuredData = createBreadcrumbStructuredData([

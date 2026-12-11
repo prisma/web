@@ -86,4 +86,3 @@ test("a single-mode string value is normalised when the accordion is multiple", 
   assert.doesNotMatch(second, /\sinert=""/);
   assert.match(first, /\sinert=""/);
 });
-
