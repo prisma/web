@@ -40,7 +40,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     // happens at the operations limit from docs postgres/faq.
     question: "Can I run a production app on the Free plan?",
     answer:
-      "Yes. The Free plan runs production apps within its limits, with no credit card: 200,000 database operations a month and 2 GB of storage per workspace, shared by up to 50 databases, and for an app on Prisma Compute, 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month. It has no backups; daily backups start on Starter, kept 7 days on Starter and Pro and 30 on Business. When a workspace uses all 200,000 operations, its databases stop accepting queries until the next calendar month or an upgrade, with a one-time 24-hour grace period, and no data is deleted. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
+      "Yes. The Free plan runs production apps within its limits, with no credit card: 200,000 database operations a month and 2 GB of storage per workspace, shared by up to 50 databases, and for an app on Prisma Compute, 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month. It has no daily backups (they start on Starter, kept 7 days on Starter and Pro and 30 on Business), and its point-in-time recovery reaches back 12 hours. When a workspace uses all 200,000 operations, its databases stop accepting queries until the next calendar month or an upgrade, with a one-time 24-hour grace period, and no data is deleted. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
   },
   {
     // Moved here from the Free plan card (client, 2026-11-22), where "Or skip
@@ -72,14 +72,15 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "Per database. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits: 500 pooled connections on Free, 1,000 on Starter, 5,000 on Pro and 10,000 on Business, plus up to 45, 45, 245 and 495 direct connections, which the pooler's own connections to Postgres count against. Nothing is shared across your workspace. Operations, storage and the number of databases are what's counted per workspace. [Connection limits in the docs](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits).",
   },
   {
-    // Added 2026-12-03 for the point-in-time recovery launch. Facts from docs
-    // postgres/database/point-in-time-recovery: Pro 7 days, Business and
-    // Enterprise 30 days, from the earliest retained backup up to 10 minutes
+    // Added 2026-12-03 for the point-in-time recovery launch; Free and Starter
+    // added on LAUNCH-DATE. Facts from docs
+    // postgres/database/point-in-time-recovery: Free 12 hours, Starter 24
+    // hours, Pro 7 days, Business and Enterprise 30 days, up to 10 minutes
     // ago, always into a new database in the same project and region.
     // Absolute docs URL: /docs is another zone.
     question: "Which plans include point-in-time recovery?",
     answer:
-      "Pro (7-day window), Business and Enterprise (30-day window). Restore to any point from your earliest retained backup up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Free has no backups, and Starter keeps daily backups for 7 days. See [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) in the docs.",
+      "Every plan: Free (12-hour window), Starter (24-hour window), Pro (7-day window), Business and Enterprise (30-day window). Restore to any point in the window up to 10 minutes ago. The restore creates a new database in the same project and region, so the original stays untouched. Daily backups are separate: Free has none, Starter and Pro keep them for 7 days, and Business for 30. See [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) in the docs.",
   },
   {
     question: "Are there egress fees?",

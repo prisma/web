@@ -54,7 +54,7 @@ const HARD_LIMIT = "No usage billing";
 // Footnote on the point-in-time recovery row. Exported, like the
 // direct-connections note below, so the Markdown rendition prints it too.
 export const PITR_NOTE =
-  "Restore to any moment from your earliest backup up to 10 minutes ago, into a new database.";
+  "Restore to any moment in the plan's window, up to 10 minutes ago, into a new database.";
 
 // Footnote on the direct-connections row. Exported so the Markdown rendition
 // (lib/markdown/pricing.ts) prints the same sentence.
@@ -310,13 +310,13 @@ export const GROUPS: Group[] = [
         ],
       },
       // Point-in-time recovery shipped 2026-12-02 on Pro, Business and
-      // Enterprise only (docs postgres/database/point-in-time-recovery): the
-      // window is the plan's backup retention, up to 10 minutes ago, and a
-      // restore always creates a new database. Starter's daily backups are
-      // snapshots, not PITR.
+      // Enterprise, and on Free (12 hours) and Starter (24 hours) on
+      // LAUNCH-DATE (docs postgres/database/point-in-time-recovery). The
+      // window ends 10 minutes ago, and a restore always creates a new
+      // database. It does not need daily backups, which Free does not have.
       {
         label: "Point-in-time recovery",
-        values: ["—", "—", "7 days", "30 days"],
+        values: ["12 hours", "24 hours", "7 days", "30 days"],
         note: PITR_NOTE,
       },
     ],

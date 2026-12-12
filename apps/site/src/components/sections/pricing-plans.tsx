@@ -55,10 +55,11 @@ type Plan = {
   storage: string;
   storageRate: string | null;
   databases: string;
-  /** null: Free has no backups (spec table: "Not available"). */
+  /** null: Free has no daily backups (spec table: "Not available"). */
   backups: string | null;
-  /** Point-in-time recovery window; null on Free and Starter, which have
-   *  none (Starter's daily backups are snapshots). Live since 2026-12-02. */
+  /** Point-in-time recovery window, on every plan: 12 hours on Free and 24 on
+   *  Starter (Pro and up since 2026-12-02; Free and Starter since LAUNCH-DATE).
+   *  Separate from daily backups, which Free does not have. */
   pitr: string | null;
   spendLimit: string;
   /** Markdown-style links allowed: rendered through renderFaqAnswer. */
@@ -80,7 +81,7 @@ export const PLANS: Plan[] = [
     storageRate: null,
     databases: "50",
     backups: null,
-    pitr: null,
+    pitr: "12 hours",
     spendLimit: "Fixed at $0",
     compliance: "GDPR",
   },
@@ -98,7 +99,7 @@ export const PLANS: Plan[] = [
     storageRate: "$2.00 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
-    pitr: null,
+    pitr: "24 hours",
     spendLimit: "Included",
     compliance: "GDPR",
   },

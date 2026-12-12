@@ -115,7 +115,7 @@ export const HIPAA_FAQ: HipaaFaqItem[] = [
   {
     question: "How are backups and encryption handled?",
     answer:
-      "Every Prisma Postgres database is encrypted at rest and in transit. Paid plans include daily automatic backups: Starter and Pro keep them for 7 days, Business for 30. The Free plan has no backups. You restore a backup from the database's Backups tab in the Console; see the [backups docs](/docs/postgres/database/backups). On Prisma Compute, environment variables are encrypted at rest and never returned by the CLI, API or Console, custom domains get TLS automatically, and you can roll a service back to a previous version without a rebuild.",
+      "Every Prisma Postgres database is encrypted at rest and in transit. Paid plans include daily automatic backups: Starter and Pro keep them for 7 days, Business for 30. The Free plan has no daily backups. You restore a backup from the database's Backups tab in the Console; see the [backups docs](/docs/postgres/database/backups). Every plan also has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), which restores into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. On Prisma Compute, environment variables are encrypted at rest and never returned by the CLI, API or Console, custom domains get TLS automatically, and you can roll a service back to a previous version without a rebuild.",
   },
   {
     question: "Does Prisma Postgres provide audit logs?",

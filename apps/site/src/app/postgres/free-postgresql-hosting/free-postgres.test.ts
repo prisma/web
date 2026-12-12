@@ -354,7 +354,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   const includedTable = markdown.indexOf("| Connections |");
   const resetNote = markdown.indexOf("1. Operations reset on the 1st of every month.");
   const backupRow = markdown.indexOf(
-    "| Backups | No backups. Daily backups start on Starter and are kept for 7 days. |",
+    "| Backups | No daily backups; [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups start on Starter and are kept for 7 days. |",
   );
   assert.ok(
     includedCards > secondCheck &&

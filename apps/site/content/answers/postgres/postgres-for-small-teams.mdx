@@ -13,7 +13,7 @@ faq:
   - question: "Should every app share one database credential?"
     answer: "Give each app its own credential so one password can be revoked without interrupting the others. In Prisma Postgres these credentials all have full access to that database; they do not provide read-only or table-level restrictions. Keep personal platform logins separate from app credentials."
   - question: "Is a free database enough for the first customer?"
-    answer: "It can be. [Prisma Postgres Free](/postgres/free-postgresql-hosting) runs production apps within its limits: 200,000 operations a month and 2 GB of storage per workspace. Assess recovery, limits and the consequences of losing data before accepting customers: the Free plan has no automatic snapshots, and paid plans create daily snapshots on days with database activity."
+    answer: "It can be. [Prisma Postgres Free](/postgres/free-postgresql-hosting) runs production apps within its limits: 200,000 operations a month and 2 GB of storage per workspace. Assess recovery, limits and the consequences of losing data before accepting customers: the Free plan has no daily snapshots and 12 hours of point-in-time recovery, and paid plans create daily snapshots on days with database activity."
   - question: "Can the app stay on Vercel or Netlify?"
     answer: "Yes. A server-side app on Vercel or Netlify can connect to Prisma Postgres. Keep the database credentials on the server, choose a compatible region and configure separate production and preview databases."
 related:
@@ -90,6 +90,6 @@ Track a representative week of queries and storage against [current pricing](/pr
 
 ## When is Prisma Postgres the wrong choice?
 
-Prisma Postgres has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) from the Pro plan up (7 days; 30 on Business and Enterprise; up to 10 minutes ago). On Starter, snapshots are created daily only on days with activity, and changes after the latest snapshot may be lost during recovery.
+Prisma Postgres has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan (12 hours on Free, 24 on Starter, 7 days on Pro, 30 on Business and Enterprise; up to 10 minutes ago). On Starter, snapshots are created daily only on days with activity, and changes after the latest snapshot may be lost during recovery.
 
 Choose Supabase when its integrated authentication and direct client API are the main reason for your backend choice. Choose Neon when your workflow depends on its database branching model. For an app requiring a WebSocket server, check [Compute's limits](/docs/compute/limitations) and use another app host if needed; the database can still be Prisma Postgres.
