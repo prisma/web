@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { SiteSection } from "../lib/analytics";
+import { STORED_CONSENT_STATUS_JS } from "../lib/consent";
 
 // Public, client-side container ID (Prisma Main › prisma.io).
 const GTM_CONTAINER_ID = "GTM-KRTRXXQ6";
@@ -53,25 +54,19 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   document.addEventListener('cookieyes_consent_update', function(e){
     update(e && e.detail && e.detail.accepted);
   });
-  // Applies stored consent for returning visitors once CookieYes is ready.
-  document.addEventListener('cookieyes_banner_load', function(){
-    if (typeof getCkyConsent === 'function') {
-      var consent = getCkyConsent() || {};
-      if (consent.isUserActionCompleted) {
-        var cats = consent.categories || {};
-        update(Object.keys(cats).filter(function(k){ return cats[k]; }));
-      }
-    }
-  });
-  // CookieYes can restore this decision after our bootstrap. Read its own
-  // explicit action marker now so returning visitors do not lose a pageview.
-  var match = document.cookie.match(/(?:^|;\\s*)cookieyes-consent=([^;]*)/);
-  if (match) {
-    var fields = match[1].split(',');
-    if (fields.indexOf('action:yes') !== -1) {
-      update(['analytics', 'advertisement'].filter(function(key){ return fields.indexOf(key + ':yes') !== -1; }));
-    }
+  // The stored CookieYes decision, by the same rule as lib/consent.ts: an
+  // answered banner, or no banner applies here (CookieYes's default grant).
+  var storedStatus = ${STORED_CONSENT_STATUS_JS};
+  function applyStored(){
+    var statuses = ['analytics', 'advertisement'].map(function(key){ return storedStatus(document.cookie, key); });
+    if (statuses[0] === 'pending' && statuses[1] === 'pending') return;
+    update(['analytics', 'advertisement'].filter(function(key, i){ return statuses[i] === 'granted'; }));
   }
+  // Applies stored consent for returning visitors once CookieYes is ready.
+  document.addEventListener('cookieyes_banner_load', applyStored);
+  // CookieYes can restore this decision after our bootstrap. Read its cookie
+  // now so returning visitors do not lose a pageview.
+  applyStored();
 })();
 `.trim();
 

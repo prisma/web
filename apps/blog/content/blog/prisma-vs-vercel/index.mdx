@@ -2,7 +2,7 @@
 title: "Prisma vs Vercel: where should you build your next TypeScript app?"
 slug: "prisma-vs-vercel"
 date: "2026-09-16"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-09"
 authors:
   - "Shane Neubauer"
 metaTitle: "Prisma vs Vercel for TypeScript apps: which platform?"
@@ -48,7 +48,7 @@ Choose Vercel if:
 
 - You use Next.js features that Vercel provides at the platform level, such as its caching layer and on-demand image optimization. Compute runs Next.js, but you build an [image route](https://www.prisma.io/docs/compute/image-transformations) yourself.
 - Your code runs on Node.js, or your backend is not TypeScript. Vercel Services runs a Next.js frontend beside a Python backend in one project.
-- You need WebSocket servers. Vercel Functions serve them on all plans (generally available since 2026-10-20); Compute does not support them.
+- You need WebSocket servers. Vercel Functions serve them on all plans (generally available since 2026-10-20); on Compute they are planned for early 2027.
 - A request needs more than 60 seconds before it starts responding. Vercel Functions allow 300 seconds by default and 800 on Pro.
 - You want preview databases that start as a copy of production. Vercel's Neon integration creates one for every preview.
 
@@ -158,7 +158,7 @@ The graph belongs to Prisma ORM 8, not to Prisma's hosting, so you get it on Ver
 Prisma Compute runs TypeScript HTTP services on **Bun**. Builds detect Next.js, Nuxt, Astro, Hono, NestJS, TanStack Start, and plain Bun servers, and an existing Node.js app has to run under Bun to move. The [limitations page](https://www.prisma.io/docs/compute/limitations) lists the constraints:
 
 - Each service runs in **one region**, and there is no edge runtime.
-- **WebSocket servers** are not supported.
+- **Streaming responses** work; **WebSocket servers** are not supported today and are planned for early 2027.
 - A request has **60 seconds** to start responding before Compute cancels it.
 - Work that continues after the response, such as processing a webhook after returning `202`, uses `waitUntil`. That keeps the instance alive but does not retry a failure or survive a redeploy.
 
@@ -196,7 +196,7 @@ To run migrations, add `npx prisma@latest db migrate --db "$DATABASE_URL"` to yo
 
 <Accordions type="single">
   <Accordion title="Is Prisma a replacement for Vercel?">
-For a TypeScript app, mostly. Prisma Compute hosts the app and Prisma Postgres holds the data. It does not replace Vercel's platform-level Next.js caching and image optimization, and Compute has no WebSockets, no multi-region deployment, and a 60-second limit before a request must start responding.
+For a TypeScript app, mostly. Prisma Compute hosts the app and Prisma Postgres holds the data. It does not replace Vercel's platform-level Next.js caching and image optimization, and on Compute, each service runs in one region, a request has 60 seconds to start responding, and WebSocket servers are planned for early 2027.
   </Accordion>
   <Accordion title="Does Prisma give each preview its own database?">
 Yes, if you create it. Each Git branch is an isolated environment, but you provision the database with the CLI or a Composer deploy of the branch, and it starts without production data. A preview-scoped or branch-scoped `DATABASE_URL` keeps the preview off production.
@@ -217,5 +217,6 @@ Yes. The Prisma Postgres Marketplace integration provisions a database and sets 
 
 ## Update history
 
+- 2026-12-09: "The decision in brief", "Runtime limits" and the FAQ now say WebSocket servers are planned for early 2027 on Prisma Compute, and "Runtime limits" says streaming responses work. Source: Prisma's [Compute limitations](https://www.prisma.io/docs/compute/limitations), checked 2026-12-09.
 - 2026-11-09: "Previews and their databases" now gives the terminal command as `npx prisma@latest deploy --environment <branch>`, without `module.ts`, because `--environment` replaced `--stage` and the CLI reads the entry from the `composer` section of `prisma.config.ts`; the comparison table and the FAQ on preview databases say "a Composer deploy of the branch" in place of "a Composer stage deploy". Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy), checked 2026-11-09.
 - 2026-11-03: "Previews and their databases" now says the Prisma Postgres integration sets `DATABASE_URL`, `POSTGRES_URL`, `PRISMA_DATABASE_URL`, and `DATABASE_URL_POOLED` instead of only `DATABASE_URL`, and that a project with no `DATABASE_URL_POOLED` has a database created before 2026-10-29. No other facts changed.

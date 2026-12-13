@@ -4,9 +4,9 @@ export const NEON_TITLE =
   "Prisma Postgres vs Neon: TypeScript app hosting or Neon backend primitives?";
 
 export const NEON_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM), no cold starts, and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked December 2026.";
 
-export const CHECKED = "November 2026";
+export const CHECKED = "December 2026";
 
 /** The blog's author page and photo; `/blog` is rewritten to the blog app. */
 export const NEON_AUTHOR = {
@@ -16,7 +16,7 @@ export const NEON_AUTHOR = {
 } as const;
 
 export const NEON_PUBLISHED = { iso: "2026-10-19", label: "October 2026" } as const;
-export const NEON_UPDATED = { iso: "2026-11-30", label: "November 2026" } as const;
+export const NEON_UPDATED = { iso: "2026-12-09", label: "December 2026" } as const;
 
 export const CHOOSE_PRISMA = [
   "You want [Prisma ORM](/docs/orm) available on the same platform as the database. Prisma ORM is optional; any Postgres client works.",
@@ -97,7 +97,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Branches and previews",
     neon: "A Neon branch is a copy-on-write clone of Postgres. Object Storage, Functions, Auth, and AI Gateway can branch with the data. The Neon-managed Vercel integration can create a database branch per preview deployment.",
     prisma:
-      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, and the deploy applies your committed migrations to it; production data is not copied, so you seed the data you test with. For a throwaway database in CI, `npx create-db` gives you a Prisma Postgres database in seconds with no sign-up; it is deleted after 72 hours unless you claim it, and claiming it (free) needs a Prisma account.",
+      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, and the deploy applies your committed migrations to it; production data is not copied, so you seed the data you test with. For a throwaway database in CI, `npx create-db@latest` gives you a Prisma Postgres database in seconds with no account and no credit card; it is deleted at the time its output shows unless you claim it, and claiming it (free) needs a Prisma account.",
     sources: {
       neon: "https://neon.com/docs/introduction/branching",
       prisma: "https://www.prisma.io/docs/compute/branching",
@@ -125,7 +125,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   },
   {
     feature: "Point-in-time restore",
-    neon: "Instant restore within the project's history window on paid plans: up to 7 days on Launch, up to 30 days on Scale, billed at $0.20 per GB-month. Free lists a 6-hour history window with a 1 GB limit, and does not list instant restore as a plan feature.",
+    neon: "Instant restore within the project's history window on paid plans: up to 7 days on Launch, up to 30 days on Scale, billed at $0.20 per GB-month. Free includes instant restore of up to 6 hours, limited to 1 GB of change history per project, at no charge.",
     prisma:
       "Paid Prisma Postgres plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business, that you restore from the Console in place, keeping the connection strings, or into a new database. Pro, Business and Enterprise also have [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), from the earliest retained backup up to 10 minutes ago (7 days on Pro, 30 on Business and Enterprise), which restores into a new database. Free has no backups.",
     sources: {
@@ -170,7 +170,7 @@ export const APART = [
   {
     id: "operation-pricing",
     title: "Operation-based database pricing",
-    body: "Prisma Postgres bills database usage by operations and storage. Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
+    body: "Prisma Postgres bills database usage by operations and storage, so an idle database adds no operation charges, only storage for the data it holds ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
   },
 ];
 
@@ -212,7 +212,7 @@ export const PRICING: readonly {
   },
   {
     label: "Spend controls",
-    neon: "Spending notifications on Launch and Scale, which only alert; a compute size limit caps compute spend; per-project quotas set through the Neon API suspend compute. Invoices under $0.50 are not collected.",
+    neon: "Spending notifications on Launch and Scale email at 80% and 100% of a monthly dollar threshold you set; they alert but do not stop usage. A compute size limit caps compute spend, and per-project quotas set through the Neon API suspend compute.",
     prisma: "Spend limits on Starter, Pro, and Business.",
     sources: {
       neon: "https://neon.com/pricing",
@@ -262,7 +262,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres have point-in-time recovery?",
     answer:
-      "Yes, on the Pro, Business and Enterprise plans. [Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) restores a database as it was at a moment you choose, from the earliest retained backup up to 10 minutes ago: 7 days back on Pro and 30 on Business and Enterprise. It always restores into a new database, from the Console, the REST API or the MCP server. Starter has daily backups, taken only on days the database has activity and kept 7 days, that you restore from the database's Backups tab in the Console, in place, keeping the connection strings, or into a new database; Free has no backups. Neon paid plans list instant restore within a history window of up to 7 days on Launch and 30 days on Scale. Source: [Prisma Postgres backups](/docs/postgres/database/backups), [Prisma pricing](/pricing) and [Neon pricing](https://neon.com/pricing), December 2026.",
+      "Yes, on the Pro, Business and Enterprise plans. [Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) restores a database as it was at a moment you choose, from the earliest retained backup up to 10 minutes ago: 7 days back on Pro and 30 on Business and Enterprise. It always restores into a new database, from the Console, the REST API or the MCP server. Starter has daily backups, taken only on days the database has activity and kept 7 days, that you restore from the database's Backups tab in the Console, in place, keeping the connection strings, or into a new database; Free has no backups. Neon lists instant restore within a history window of up to 6 hours on Free, 7 days on Launch and 30 days on Scale. Source: [Prisma Postgres backups](/docs/postgres/database/backups), [Prisma pricing](/pricing) and [Neon pricing](https://neon.com/pricing), December 2026.",
   },
 ];
 

@@ -26,6 +26,7 @@ export const SITE_FOOTER_LINKS = {
     { label: "Blog", href: "/blog" },
     { label: "Customers", href: "/customers" },
     { label: "Programs", href: "/programs" },
+    { label: "Affiliate Program", href: "/affiliates" },
   ],
   resources: [
     { label: "Docs", href: "/docs" },

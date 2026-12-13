@@ -469,6 +469,12 @@ Install the [`@prisma/studio-core` package](https://www.npmjs.com/package/@prism
 npm install @prisma/studio-core
 ```
 
+If your database is PostgreSQL, also install the [`postgres`](https://github.com/porsager/postgres) driver, which the Studio API route in step 3.3 uses to run queries:
+
+```npm
+npm install postgres
+```
+
 The `@prisma/studio-core` provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an _executor_ which accesses a custom endpoint in your backend. The backend uses your API key to identify the correct Prisma Postgres instance and sends the SQL query to it.
 
 ### 3.2. Create a Studio wrapper component
@@ -518,7 +524,8 @@ To do this, create a new folder called `api` inside the `app` directory. Inside 
 
 ```typescript title="app/api/studio/route.ts" tab="PostgreSQL"
 import "dotenv/config";
-import { createPrismaPostgresHttpClient } from "@prisma/studio-core/data/ppg";
+import postgres from "postgres";
+import { createPostgresJSExecutor } from "@prisma/studio-core/data/postgresjs";
 import { serializeError } from "@prisma/studio-core/data/bff";
 
 const CORS_HEADERS = {
@@ -529,6 +536,18 @@ const CORS_HEADERS = {
 
 // Use dynamic rendering for database operations
 export const dynamic = "force-dynamic";
+
+// Keep one client and executor per database URL, so requests reuse connections
+const executors = new Map<string, ReturnType<typeof createPostgresJSExecutor>>();
+
+function getExecutor(url: string) {
+  let executor = executors.get(url);
+  if (!executor) {
+    executor = createPostgresJSExecutor(postgres(url));
+    executors.set(url, executor);
+  }
+  return executor;
+}
 
 export async function GET() {
   return Response.json({ message: "Studio API endpoint is running" }, { headers: CORS_HEADERS });
@@ -555,9 +574,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const [error, results] = await createPrismaPostgresHttpClient({
-      url,
-    }).execute(query);
+    const [error, results] = await getExecutor(url).execute(query);
 
     if (error) {
       return Response.json([serializeError(error)], {

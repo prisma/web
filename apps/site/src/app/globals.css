@@ -8,6 +8,8 @@
 /* The site doesn't import @prisma-docs/ui/styles, so Tailwind doesn't scan that
    package on its own; this pulls in the classes of the header's brand menu. */
 @source "../../../../packages/ui/src/components/prisma-logo-menu.tsx";
+/* The start bar shown to visitors from ChatGPT answers (layout.tsx). */
+@source "../../../../packages/ui/src/components/chatgpt-start-bar.tsx";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -25,6 +27,128 @@
 
 .answer-prose :is(th, td):first-child {
   width: 22%;
+}
+
+/* Links as in the docs (apps/docs: `.prose :where(a)`): the text keeps its
+   colour and weight, with a faint 1px underline 4px below it; on hover only
+   the underline turns the brand cyan, at once, and eases back over 120ms.
+   Used by guide bodies (`.answer-prose`) and by `.doc-link` elsewhere, such
+   as FAQ answers rendered with renderFaqAnswer. */
+.answer-prose a:not(:where(.not-prose, .not-prose *)),
+.doc-link {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color 0.12s ease-out;
+}
+.answer-prose a:not(:where(.not-prose, .not-prose *)):hover,
+.doc-link:hover {
+  text-decoration-color: var(--color-prism-cyan-400);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-prose a:not(:where(.not-prose, .not-prose *)),
+  .doc-link {
+    transition: none;
+  }
+}
+
+/* Reading measure for guides: running text stops at about 70 characters a
+   line. Tables, figures, code blocks and embeds keep the full column, since
+   only the direct text blocks are capped. */
+.answer-prose > :is(p, ul, ol, blockquote, h2, h3, h4) {
+  max-width: 70ch;
+}
+
+/* Compact tables (`tables: "compact"` in a guide's frontmatter): columns fit
+   their content and cells stay on one line, so short numeric rows do not
+   wrap. Narrow viewports still scroll the table sideways. */
+.answer-prose[data-tables="compact"] table {
+  min-width: 0;
+  table-layout: auto;
+}
+.answer-prose[data-tables="compact"] :is(th, td) {
+  padding: 0.625rem 1rem;
+  white-space: nowrap;
+}
+/* Compact tables on narrow screens: a tight rank column, the provider column
+   pinned while the figures scroll, and a soft shadow on the right edge that
+   shows there is more to see and clears once the end is reached. */
+.answer-prose[data-tables="compact"] div:has(> table) {
+  background:
+    linear-gradient(to left, var(--color-background) 30%, transparent) right center / 2.5rem 100%
+      no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgb(21 21 21 / 0.14), transparent) right center /
+      0.875rem 100% no-repeat scroll;
+}
+.answer-prose[data-tables="compact"] table {
+  background: transparent;
+}
+.answer-prose[data-tables="compact"] :is(th, td):first-child {
+  padding-inline: 0.75rem;
+}
+.answer-prose[data-tables="compact"] td:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-background);
+}
+.answer-prose[data-tables="compact"] th:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  /* Opaque like the rest of the header row, so scrolled figures never show
+     through the pinned cell. */
+  background-color: var(--color-muted);
+}
+
+/* A gap row in a compact table, written as an emphasised cell (`_7 to 23_`):
+   a quiet note in the muted ink, upright, so it reads as context, not data. */
+.answer-prose[data-tables="compact"] td em {
+  font-style: normal;
+  color: var(--color-foreground-neutral-weak);
+}
+/* The note may wrap, so it never sets the width of the pinned column. */
+.answer-prose[data-tables="compact"] td:has(> em) {
+  white-space: normal;
+}
+.answer-prose[data-tables="compact"] :is(th, td):first-child {
+  width: auto;
+}
+
+/* Compact X posts in guides (<XPost>, <XPosts>): the post text is cut to six
+   lines, media to a short strip, and the action and reply rows are hidden, so
+   a post reads as a small card. react-tweet's CSS module names are hashed,
+   hence the substring selectors. */
+.x-post-compact .react-tweet-theme {
+  --tweet-container-margin: 0;
+  --tweet-body-font-size: 0.875rem;
+  --tweet-body-line-height: 1.5;
+  --tweet-header-font-size: 0.8125rem;
+  --tweet-info-font-size: 0.75rem;
+  --tweet-actions-font-size: 0.75rem;
+  --tweet-replies-font-size: 0.75rem;
+  --tweet-quoted-body-font-size: 0.8125rem;
+}
+.x-post-compact [class*="tweet-body-module__"][class*="__root"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.x-post-compact [class*="tweet-media-module__"][class*="__root"] {
+  max-height: 8rem;
+  overflow: hidden;
+}
+.x-post-compact
+  :is(
+    [class*="tweet-actions-module__"][class*="__actions"],
+    [class*="tweet-replies-module__"][class*="__replies"]
+  ) {
+  display: none;
 }
 
 .answer-prose h2,

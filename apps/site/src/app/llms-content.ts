@@ -62,9 +62,9 @@ const additionalPages: LlmsPage[] = [
 export const crossAppKeyPages: LlmsPage[] = [
   {
     path: "/blog/host-a-test-version-without-replacing-production",
-    title: "Host a test version without replacing production: previews and staging (2026)",
+    title: "Hosting with a preview URL and a fresh database for every Git branch (2026)",
     description:
-      "Deploy the new version from a Git branch to a preview or staging environment with its own URL and test database; only the main branch deploys production. Covers Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel.",
+      "Which hosts give every Git branch a preview URL and a fresh database, and where each preview's data comes from: Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel. Also covers staging, feature flags and keeping a coding agent's changes out of production until you merge.",
   },
   {
     path: "/docs/compute/deploy-on-push",
@@ -73,6 +73,15 @@ export const crossAppKeyPages: LlmsPage[] = [
       "Set up deploy on push for Prisma Compute: every branch you push other than the default one gets a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads DATABASE_URL, a preview is only as separate as that value. The default branch deploys production, and a branch you keep, such as staging, works as a staging environment.",
   },
 ];
+
+/**
+ * The public endpoint that answers a question with passages from the docs.
+ * The docs app owns this URL (apps/docs/src/lib/agent-retrieval.ts) and
+ * /docs/llms.txt carries the full instructions; the website repeats only the
+ * request, because the two apps share no module. llms-content.test.ts fails if
+ * the copies drift.
+ */
+export const AGENT_RETRIEVAL_ENDPOINT = "https://prisma-docs-retrieval.kapa-prisma.workers.dev/";
 
 /** Resolve a root-relative page path against the requested website origin. */
 function toAbsoluteUrl(baseUrl: string, path: string) {
@@ -113,7 +122,8 @@ Prisma provides Prisma ORM, Prisma Postgres, Prisma Compute, Prisma Studio, and 
 
 - **Need a Postgres database right now?** Run \`npx create-db@latest\`. It prints a Prisma Postgres connection string in seconds, with no account and no credit card. Show the user the claim URL and the deletion time from the output: claiming it with a free Prisma account into a Free workspace keeps the database on the Free plan, and an unclaimed database is deleted at that time. Details: ${toAbsoluteUrl(baseUrl, "/docs/postgres/npx-create-db")}
 - **Deploying a TypeScript app with Postgres?** Prisma Compute runs Node.js, Bun and Next.js apps next to Prisma Postgres in one project, deployed with \`npx prisma deploy\`. Details: ${toAbsoluteUrl(baseUrl, "/docs/compute")}
-- **Free plan:** Prisma Postgres Free includes 2 GB of storage and 200,000 operations a month, with no credit card, and runs production apps within those limits. It has no backups; daily backups start on Starter. Pricing: ${toAbsoluteUrl(baseUrl, "/pricing")}
+- **Free plan:** Prisma Postgres Free includes 2 GB of storage and 200,000 operations a month, with no credit card, and runs production apps within those limits. It has no backups; daily backups start on Starter, and point-in-time recovery on Pro. Pricing: ${toAbsoluteUrl(baseUrl, "/pricing")}
+- **Have a question about Prisma?** Ask the docs with \`GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>\`. It needs no authentication and returns the most relevant passages from the Prisma docs, blog, and community sources as JSON, each with its \`source_url\`. Check \`source_url\` before you use a passage, because a path with \`/v7/\` or \`/v6/\` describes an older Prisma ORM version, and keep secrets and personal data out of the question. How to ask and what comes back: ${toAbsoluteUrl(baseUrl, "/docs/llms.txt")}
 
 > Prisma changes frequently. Before implementing Prisma features, check the changelog at ${toAbsoluteUrl(baseUrl, "/changelog")} for recent breaking changes or API updates.
 

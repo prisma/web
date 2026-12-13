@@ -21,6 +21,12 @@ import {
   COST_CONTROLS_HEADING,
 } from "@/components/sections/pricing-ledger";
 import {
+  PLANS_AT_A_GLANCE_HEADERS,
+  PLANS_AT_A_GLANCE_HEADING,
+  PLANS_AT_A_GLANCE_LEDE,
+  PLANS_AT_A_GLANCE_ROWS,
+} from "@/components/sections/pricing-at-a-glance";
+import {
   COMPUTE_USAGE_RATES,
   FREE_COMPUTE_NOTE,
   PLAN_SECTIONS,
@@ -378,6 +384,11 @@ export function renderPricingMarkdown(): string {
     ]),
     table(COMPARISON_HEADERS, COMPARISON_ROWS),
     paragraphs(COMPARISON_BASIS),
+
+    // PricingAtAGlance: one row per plan, read from the same constants.
+    heading(2, PLANS_AT_A_GLANCE_HEADING),
+    paragraphs(PLANS_AT_A_GLANCE_LEDE),
+    table([...PLANS_AT_A_GLANCE_HEADERS], PLANS_AT_A_GLANCE_ROWS),
 
     heading(2, "Compare plans"),
     paragraphs([

@@ -2,7 +2,7 @@
 title: "Prisma Compute is now GA"
 slug: "prisma-compute-generally-available"
 date: "2026-08-26"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-09"
 authors:
   - "Søren Bramer Schmidt"
 metaTitle: "Prisma Compute is now generally available"
@@ -192,10 +192,10 @@ Other platforms have other strengths: Vercel and Netlify serve frontends from a 
 Whether Compute fits comes down to a handful of decisions about the app:
 
 - **Where your users are relative to your data.** Each service runs in one region, and there is no built-in CDN. Keep the database in the same region and queries stay local, while a user far from that region pays the distance once per request, and static files are served by your app like any other request.
-- **How your server talks to its clients.** Streaming responses and server-sent events work, but WebSocket servers are not supported, so a socket server has to run elsewhere while the rest of the app stays here. A request has 60 seconds to send its first byte, after which the client gets a `504`; a response that has started streaming is not cut off.
+- **How your server talks to its clients.** Streaming responses and server-sent events work. WebSocket servers are not supported today (support is planned for early 2027), so for now a socket server runs elsewhere while the rest of the app stays here. A request has 60 seconds to send its first byte, after which the client gets a `504`; a response that has started streaming is not cut off.
 - **What the code runs on.** Compute runs TypeScript services on Bun, whose Node.js compatibility is broad but not complete, and it does not run Python, Go, or Docker images.
-- **Work that outlives a request.** The `waitUntil` function from the `@prisma/compute` package keeps an instance awake while background work finishes, on a best-effort basis: a restart or a new deployment ends it, and failures are not retried. Jobs that must finish belong in a database row or a queue, processed in steps. Compute has no built-in cron; Composer's `cron` block provides one, at the cost of the always-on instance described above.
-- **Where files and backups live.** There is no persistent filesystem, so files you need to keep go to the database or to Object Store. Paid Prisma Postgres plans take daily backups, and restoring to an arbitrary moment is not available yet.
+- **Work that outlives a request.** The `waitUntil` function from the `@prisma/compute` package keeps an instance awake while background work finishes, on a best-effort basis: a restart or a new deployment ends it, and failures are not retried. Jobs that must finish belong in a database row or a queue, processed in steps. Compute has no built-in cron today (native cron is planned for early 2027); Composer's `cron` block provides one, at the cost of the always-on instance described above.
+- **Where files and backups live.** There is no persistent filesystem, so files you need to keep go to the database or to Object Store. Paid Prisma Postgres plans take daily backups, and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on Pro (7 days), Business and Enterprise (30 days) restores a database to a moment up to 10 minutes ago, into a new database. The Free plan has no backups.
 
 The [Compute FAQ](https://www.prisma.io/docs/compute/faq) goes through each of these, with a table comparing Compute to Railway, Render, Fly.io, and Vercel.
 
@@ -238,3 +238,4 @@ Tell us what you build, and what gets in the way, in the `prisma-compute` channe
 - 2026-10-30: "What changed since the public beta" and "You pay for what your app runs" now say a paid plan's hard spend limit is one you set in the Console, with none until you set one, and that it caps usage charges in a billing cycle. Source: Prisma's [billing docs](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit), checked 2026-10-30.
 - 2026-11-09: "You pay for what your app runs" now says a spend limit counts usage charges in a billing cycle and stops queries to the workspace's databases when it is reached. Source: Prisma's [billing docs](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit), checked 2026-11-09.
 - 2026-11-09: the `npx prisma dev` and `npx prisma deploy` commands no longer name `module.ts`, because the CLI now reads the entry from the `composer` section of `prisma.config.ts`, and the example `prisma.config.ts` now sets it with `entry: "./module.ts"`. The isolated-copy command uses `--environment <name>`, which replaced `--stage <name>`. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy), checked 2026-11-09.
+- 2026-12-09: "Where Compute fits, and when to choose something else" now says WebSocket servers and native cron are planned for early 2027, and that paid Prisma Postgres plans have [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on Pro (7 days), Business and Enterprise (30 days), into a new database, where it said restoring to an arbitrary moment was not available. Sources: Prisma's [Compute limitations](https://www.prisma.io/docs/compute/limitations) and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) docs, checked 2026-12-09.

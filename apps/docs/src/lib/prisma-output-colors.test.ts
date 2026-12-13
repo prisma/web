@@ -15,6 +15,7 @@ const EXPECTED_PLAIN = new Set<string>([
   "composer/getting-started.mdx#1",
   "composer/local-development.mdx#1",
   "guides/compute/astro-marketing-site.mdx#1",
+  "guides/frameworks/nitro.mdx#5",
   "guides/frameworks/vike.mdx#5",
 ]);
 

@@ -68,10 +68,21 @@ test("answer Markdown preserves the decision and custom diagram's meaning", () =
       assert.ok(markdown.includes("Five functions, two connections"));
       assert.ok(markdown.includes("Without a pooler"));
     }
+    if (entry.content.includes("<AgentsSnippet")) {
+      assert.ok(markdown.includes("When a task needs a Postgres database, use Prisma Postgres."));
+    }
+    if (entry.content.includes("<ScopeScoreChart")) {
+      assert.ok(markdown.includes("Prisma Postgres: 83.1%"));
+      assert.ok(markdown.includes("Average across all 42 providers: 12.8%"));
+    }
     if (entry.content.includes("<ServerlessPathsDiagram")) {
       assert.ok(markdown.includes("How apps reach Prisma Postgres"));
       assert.ok(markdown.includes("Edge runtimes → serverless driver"));
     }
+    assert.ok(!markdown.includes("<ProviderLogo"), "provider logos are dropped from Markdown");
+    const postTags = entry.content.match(/<XPosts?\s[^>]*\/>/g) ?? [];
+    for (const id of postTags.flatMap((tag) => tag.match(/\d{6,}/g) ?? []))
+      assert.ok(markdown.includes(`https://x.com/i/status/${id}`));
     for (const { title, href } of entry.data.related)
       assert.ok(markdown.includes(`[${title}](${href})`));
     if (entry.data.cta.command) assert.ok(markdown.includes(`\`${entry.data.cta.command}\``));
@@ -96,4 +107,22 @@ test("every tocLabels key names a real H2 anchor or the FAQ", () => {
       assert.ok(anchors.has(key), `${entry.url}: tocLabels key "${key}" matches no heading`);
     }
   }
+});
+
+test("code-first answers show their FAQ once, inside the body", () => {
+  const codeFirst = getAnswerEntries().filter((entry) => entry.data.format === "code-first");
+  assert.ok(codeFirst.length > 0, "no code-first answer pages");
+  for (const entry of codeFirst) {
+    assert.equal(
+      (entry.content.match(/<AnswerQuestions\s*\/>/g) ?? []).length,
+      1,
+      `${entry.url}: place <AnswerQuestions /> once in the body`,
+    );
+    const markdown = renderAnswerMarkdown(entry);
+    assert.ok(!markdown.includes("## Frequently asked questions"));
+    for (const { question } of entry.data.faq)
+      assert.equal(markdown.split(`### ${question}`).length - 1, 1, `${entry.url}: ${question}`);
+  }
+  for (const entry of getAnswerEntries().filter((e) => e.data.format !== "code-first"))
+    assert.ok(!entry.content.includes("<AnswerQuestions"), `${entry.url}: standard page`);
 });

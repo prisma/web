@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { termsAffiliateSection } from "./terms-affiliate";
 
 export const termsEffectiveDate = "November 26, 2026";
 
@@ -904,4 +905,5 @@ export const termsSections: TermsSection[] = [
       </>
     ),
   },
+  termsAffiliateSection,
 ];

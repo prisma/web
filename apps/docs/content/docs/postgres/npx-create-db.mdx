@@ -61,7 +61,7 @@ npx create-db@latest
 
 - The `@latest` tag automatically downloads and runs the latest version of the tool, so no global installation is required.
 - After a few seconds, you'll receive a **connection string** and a **claim URL**.
-- By default, `create-db` detects your approximate location and provisions the database in the closest available region, falling back to `us-east-1` if detection fails. To choose a region yourself, use the `--region` flag. See [the section below](#available-cli-options) to view all the CLI options.
+- By default, `create-db` looks up your approximate location from your public IP address, with one request to the [ipapi.co](https://ipapi.co) geolocation service (3-second timeout), and provisions the database in the closest of the six regions. If the lookup fails, it uses `us-east-1`. With `--region`, no lookup is made, so use the flag to choose a region yourself. See [the section below](#available-cli-options) to view all the CLI options.
 
 #### Option 2: Choose a region interactively
 
@@ -121,6 +121,8 @@ Once you have the output, check your `.env` file before you add the connection s
 DATABASE_URL="postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require"
 ```
 
+This is the direct connection string (host `db.prisma.io`), and `--env` writes the same string as `DATABASE_URL`. The pooled connection string has the same credentials with the host `pooled.db.prisma.io`, and it works before you claim the database. Use the pooled host for app traffic, unless the app uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes. Use the direct host for those, and for migrations and `pg_dump`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
+
 If the file already has a `DATABASE_URL` for a database you want to keep, leave that line as it is. Instead, set the new string on each command that should use the temporary database, in the variable your app or Prisma config reads. In bash or zsh:
 
 ```bash title="Terminal"
@@ -142,7 +144,7 @@ If you don't have a `.env` file yet, you can skip the copy step by creating the 
 
 You can now follow the [Prisma Postgres quickstart guide](/v7/prisma-orm/quickstart/prisma-postgres) to connect your Prisma project to this database.
 
-If you're using other tools or libraries, use the standard PostgreSQL connection string with any PostgreSQL-compatible client, such as `psql`, `pgAdmin`, `node-postgres`, or an ORM of your choice. Detailed instructions are available in [Connecting to your database](/postgres/database/connecting-to-your-database).
+If you're using other tools or libraries, use the standard PostgreSQL connection string with any PostgreSQL-compatible client, such as `psql`, `pgAdmin`, `node-postgres`, or an ORM of your choice. Detailed instructions are available in [Connecting to your database](/postgres/database/connecting-to-your-database). If an app or tool asks you for a Postgres connection string, [Get a Postgres connection string](https://www.prisma.io/postgres/postgres-connection-string) shows how to get one from the terminal and check that it works.
 
 ## Use create-db with coding agents
 
@@ -198,7 +200,7 @@ To make this the agent's default, add a short block to your project's `AGENTS.md
 
 Claude Code doesn't always read `AGENTS.md`, for example when your project also has a `CLAUDE.md`. Add the line `@AGENTS.md` to a `CLAUDE.md` next to your `AGENTS.md` so Claude Code imports these rules.
 
-For the reasoning behind these rules and more examples, see [Give your agent a database](https://www.prisma.io/blog/give-your-agent-a-database) and [What to put in your AGENTS.md so your agent handles the database right](https://www.prisma.io/blog/agents-md-for-databases).
+For the reasoning behind these rules and more examples, see [Give your agent a database](https://www.prisma.io/blog/give-your-agent-a-database) and [What to put in your AGENTS.md so your agent handles the database right](https://www.prisma.io/blog/agents-md-for-databases). To compare how coding agents create, connect and migrate a database with each provider's CLI, see [Postgres for coding agents](https://www.prisma.io/postgres/coding-agent-postgres-cli).
 
 ## Deploy or share your app with a create-db database
 

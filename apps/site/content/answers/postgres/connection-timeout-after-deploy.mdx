@@ -5,7 +5,7 @@ summary: "When the same connection string connects from your laptop but times ou
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-10"
 readingTime: "10 min read"
 faq:
   - question: "Should I allow 0.0.0.0/0 so the deployed app can connect?"
@@ -218,6 +218,8 @@ If 5432 is blocked, ask for it to be opened to the database host, use a pooler o
 [Prisma Postgres](/docs/postgres) is managed PostgreSQL 17, and any Postgres client connects to it, including `pg`, Drizzle, Kysely and Prisma ORM, which is optional. Prisma Postgres fits when your app runs on a host without fixed outbound IPs, such as serverless functions, and access by credential and TLS meets your security policy: its [connection docs](/docs/postgres/database/connecting-to-your-database) describe no inbound IP allowlist, and where port 5432 is blocked, its [serverless driver](/docs/postgres/database/serverless-driver) connects on port 443 instead.
 
 Each database has a pooled host, `pooled.db.prisma.io`, for the app and a direct host, `db.prisma.io`, for migrations and admin tools. Both listen on port 5432, and the connection strings include `sslmode=require` because TLS is mandatory. On October 22, 2026, both names resolved to public IPv4 addresses with no AAAA record, so hosts without IPv6 reach them. For a timeout on first connect, the docs say to check `sslmode=require` and port 5432, and, behind a corporate firewall or VPN that blocks outbound PostgreSQL traffic, to allow `*.db.prisma.io` on port 5432 or switch to the serverless driver.
+
+To connect your app to a hosted Postgres database and set `DATABASE_URL` and `DIRECT_URL` from its pooled and direct strings, with `sslmode` and password encoding, see [PostgreSQL connection string and DATABASE_URL](/docs/orm/v7/core-concepts/supported-databases/postgresql).
 
 The serverless driver, `@prisma/ppg` for raw SQL or `@prisma/adapter-ppg` for Prisma ORM, takes the direct connection string as its credential and doesn't open a PostgreSQL TCP connection. It reaches `db.prisma.io` on port 443 instead of 5432 (the [client source](https://github.com/prisma/ppg-client/blob/main/src/api/client.ts) builds an `https://` endpoint from the host name), so a network that blocks 5432 but allows 443 can use it. It uses Prisma Postgres connection pooling by default.
 

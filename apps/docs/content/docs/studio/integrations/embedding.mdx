@@ -53,17 +53,18 @@ npm install @prisma/studio-core
 
 ### Additional dependencies
 
-Depending on your database type, you may need additional packages:
+Your backend also needs the driver for your database:
 
 ```npm
+# For PostgreSQL support
+npm install postgres
+
 # For SQLite support
 npm install better-sqlite3
 
 # For MySQL support
 npm install mysql2
 ```
-
-PostgreSQL support is included with `@prisma/studio-core` and requires no additional dependencies.
 
 ## Frontend setup
 
@@ -271,9 +272,7 @@ Your backend needs to expose a `/studio` endpoint where the frontend sends its r
 
 ### PostgreSQL backend implementation
 
-The PostgreSQL implementation uses `createPrismaPostgresHttpClient` from `@prisma/studio-core`. This works with Prisma Postgres or any PostgreSQL instance.
-
-> Check out the [demo](https://github.com/prisma/studio-core-demo/blob/main/server/index.ts) on GitHub for a full reference implementation.
+The PostgreSQL implementation uses `createPostgresJSExecutor` from `@prisma/studio-core/data/postgresjs` and requires the [`postgres`](https://github.com/porsager/postgres) package. This works with Prisma Postgres or any PostgreSQL instance.
 
 ### Minimal implementation
 
@@ -281,22 +280,27 @@ Here's what a minimal implementation for the `/studio` endpoint looks like with 
 
 ```ts
 import { Hono } from "hono";
-import { createPrismaPostgresHttpClient } from "@prisma/studio-core/data/ppg";
+import { cors } from "hono/cors";
+import postgres from "postgres";
+import { createPostgresJSExecutor } from "@prisma/studio-core/data/postgresjs";
 import { serializeError } from "@prisma/studio-core/data/bff";
+
+// 1. Create the client and the executor once, before the client runs any query
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is missing");
+const sql = postgres(url);
+const executor = createPostgresJSExecutor(sql);
 
 const app = new Hono().use("*", cors());
 
 app.post("/studio", async (c) => {
-  // 1. Extract the query and custom data from the request
+  // 2. Extract the query from the request
   const { query } = await c.req.json();
 
-  // 2. Read DB URL from env vars
-  const url = process.env.DATABASE_URL;
+  // 3. Execute the query against your PostgreSQL database
+  const [error, results] = await executor.execute(query);
 
-  // 3. Execute the query against Prisma Postgres
-  const [error, results] = await createPrismaPostgresHttpClient({ url }).execute(query);
-
-  // 6. Return results or errors
+  // 4. Return results or errors
   if (error) {
     return c.json([serializeError(error)]);
   }
@@ -397,7 +401,9 @@ Here's what a slightly more advanced implementation for the `/studio` endpoint l
 ```ts
 // server/index.ts
 import { Hono } from "hono";
-import { createPrismaPostgresHttpClient } from "@prisma/studio-core/data/ppg";
+import { cors } from "hono/cors";
+import postgres from "postgres";
+import { createPostgresJSExecutor } from "@prisma/studio-core/data/postgresjs";
 import { serializeError } from "@prisma/studio-core/data/bff";
 
 const app = new Hono().use("*", cors());
@@ -417,8 +423,13 @@ app.post("/studio", async (c) => {
   const url = determineUrlFromContext(customHeader, customPayload);
 
   // 5. Execute the query using the appropriate database client
-  // PostgreSQL:
-  const [error, results] = await createPrismaPostgresHttpClient({ url }).execute(query);
+  // PostgreSQL: open one connection for this request and close it afterwards
+  // This suits low traffic. In production, reuse one client per database URL
+  // and close it with sql.end() when you stop using that database
+  const sql = postgres(url, { max: 1 });
+  const [error, results] = await createPostgresJSExecutor(sql)
+    .execute(query)
+    .finally(() => sql.end());
   // SQLite: (requires additional setup with better-sqlite3)
   // MySQL: (requires additional setup with mysql2)
 

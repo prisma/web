@@ -2,7 +2,7 @@
 title: "Railway's security incident: How to secure your Prisma Postgres database, and what to do next"
 slug: "railway-security-incident-lessons-and-migration"
 date: "2026-10-23"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-09"
 authors:
   - "Ankur Datta"
 tags:
@@ -101,7 +101,7 @@ If you're already on Prisma Postgres, your database doesn't need to move at all,
 
 **For PostgreSQL:** Prisma Postgres runs PostgreSQL 17. The import process supports source databases running PostgreSQL 17 or earlier, and you'll need the PostgreSQL 17 client tools. Some extensions, including PostGIS and TimescaleDB, aren't currently supported, and the [import guide](https://www.prisma.io/docs/prisma-postgres/import-from-existing-database-postgresql) explains how to check which ones your database uses. If your database holds health data, move it into a Business workspace and sign a Business Associate Agreement (BAA) with Prisma before you import the data. To request the BAA, email compliance@prisma.io from your account email with your company name, address, workspace and signatory name and email. See [HIPAA with a BAA](https://www.prisma.io/postgres/hipaa).
 
-**For your application:** Prisma Compute supports TypeScript HTTP services running on Node.js or Bun, including frameworks such as Next.js. It doesn't support every workload yet, so if your application depends on WebSockets, persistent disks, or Docker-specific configuration, review the [Compute limitations](https://www.prisma.io/docs/compute/limitations) first.
+**For your application:** Prisma Compute supports TypeScript HTTP services running on Node.js or Bun, including frameworks such as Next.js. WebSocket servers are planned for early 2027, and Compute has no persistent disks or Docker-specific configuration, so if your application depends on any of these, review the [Compute limitations](https://www.prisma.io/docs/compute/limitations) first.
 
 ### Step 1: Move your PostgreSQL database
 
@@ -210,3 +210,4 @@ If anything about your database looks wrong, email [support@prisma.io](mailto:su
 
 - 2026-11-03: removed a status line about Prisma Composer from the deployment step, which now says that your server code changes too. The Railway PostgreSQL step now says that Regenerate redeploys running services that reference the password, and what still needs the new password by hand. It also now separates a standalone database, which restarts, from a high availability cluster, which doesn't. Sources: Prisma's Composer porting guide, Railway's Database View docs and 2026-10-30 changelog, checked 2026-11-02.
 - 2026-11-09: the deployment step runs `npx prisma@latest deploy` without `module.ts` and says the `composer` section of `prisma.config.ts` names the entry, because since `prisma@8.0.0-rc.28` the CLI reads the entry from there and a file name on the command line fails with `CLI.INVALID_ARGUMENTS`. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy) and [changelog](https://www.prisma.io/changelog/2026-10-30), checked 2026-11-09.
+- 2026-12-09: the application step now says WebSocket servers are planned for early 2027 on Prisma Compute, and names the persistent-disk and Docker-specific limits, where it said Compute does not support every workload yet. Source: Prisma's [Compute limitations](https://www.prisma.io/docs/compute/limitations), checked 2026-12-09.
