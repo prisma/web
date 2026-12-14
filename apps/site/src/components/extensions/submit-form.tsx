@@ -5,9 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, CheckCircle, Github } from "@/components/icons/forma";
-import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
+import {
+  KNOWN_DATABASES,
+  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVELS,
+  MATURITY_LEVELS_URL,
+  getDatabaseLabel,
+  type MaturityLevel,
+} from "@prisma-docs/ui/data/extensions";
 import { slugFromPackage, submissionSchema } from "@/lib/extensions/submission";
 
 type FormState = {
@@ -18,8 +26,8 @@ type FormState = {
   databases: string[];
   /** Databases outside KNOWN_DATABASES, comma separated, for an extension that adds one. */
   otherDatabases: string;
+  level: MaturityLevel | "";
   authorName: string;
-  experimental: boolean;
   website: string;
 };
 
@@ -30,8 +38,8 @@ const initialState: FormState = {
   description: "",
   databases: ["postgresql"],
   otherDatabases: "",
+  level: "",
   authorName: "",
-  experimental: false,
   website: "",
 };
 
@@ -96,8 +104,8 @@ export function SubmitExtensionForm() {
           .filter(Boolean),
       ]),
     ],
+    level: form.level,
     authorName: form.authorName,
-    experimental: form.experimental,
     website: form.website,
   });
 
@@ -311,6 +319,47 @@ export function SubmitExtensionForm() {
         </p>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <span id="level-label" className="text-sm font-medium text-primary">
+          Maturity level
+        </span>
+        <RadioGroup
+          aria-labelledby="level-label"
+          className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2"
+          value={form.level}
+          onValueChange={(value) => {
+            const level = MATURITY_LEVELS.find((candidate) => candidate === value);
+            if (level) update("level", level);
+          }}
+          aria-describedby="level-hint"
+          aria-required
+        >
+          {MATURITY_LEVELS.map((level) => (
+            <label
+              key={level}
+              className="flex cursor-pointer items-center gap-2 text-sm text-primary"
+            >
+              <RadioGroupItem value={level} aria-invalid={Boolean(issues.level)} />
+              {MATURITY_LEVEL_LABELS[level]}
+            </label>
+          ))}
+        </RadioGroup>
+        <p
+          id="level-hint"
+          className={issues.level ? "text-xs text-destructive" : "text-xs text-foreground"}
+        >
+          {issues.level ?? (
+            <>
+              How far users can rely on it.{" "}
+              <a href={MATURITY_LEVELS_URL} className="underline underline-offset-4">
+                What each level means
+              </a>
+              .
+            </>
+          )}
+        </p>
+      </div>
+
       <div className="grid gap-5 md:grid-cols-2 md:items-end">
         <Field label="Author or organization" htmlFor="authorName" error={issues.authorName}>
           <Input
@@ -322,13 +371,6 @@ export function SubmitExtensionForm() {
             required
           />
         </Field>
-        <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-primary">
-          <Checkbox
-            checked={form.experimental}
-            onCheckedChange={(checked) => update("experimental", checked === true)}
-          />
-          Still experimental (surface may change)
-        </label>
       </div>
 
       {/* Honeypot: hidden from people, filled by bots. */}

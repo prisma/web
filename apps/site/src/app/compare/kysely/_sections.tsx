@@ -286,8 +286,8 @@ function buildKyselyPage(minutes: number) {
           Which databases do Prisma ORM and Kysely support?
         </AnchorHeading>
         <p>
-          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is the generally
-          available release, and it supports every database here except PGlite. No means no support.
+          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is still supported,
+          and it supports every database here except PGlite. No means no support.
         </p>
         <CompareTable
           labelledBy="databases"
