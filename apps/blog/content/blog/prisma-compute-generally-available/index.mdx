@@ -2,7 +2,7 @@
 title: "Prisma Compute is now GA"
 slug: "prisma-compute-generally-available"
 date: "2026-08-26"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 authors:
   - "Søren Bramer Schmidt"
 metaTitle: "Prisma Compute is now generally available"
@@ -54,6 +54,8 @@ Two boundaries matter here: *a preview database starts without production data*,
 GitHub is the only Git provider today, and from another CI system the CLI deploys the same kind of isolated environment, as the next section shows. A branch you keep, such as `staging`, works as a long-lived staging environment, and the [deploy on push guide](https://www.prisma.io/docs/compute/deploy-on-push) walks through all of it.
 
 **Setting this up from the Console is one pull request:** pick the repository, merge the pull request the Console opens, which adds the deploy workflow file to the repository, and push. GitHub authenticates each run for you, so there is no deployment secret to store, and the builds run in your repository's GitHub Actions rather than on Prisma's servers.
+
+> **Update (December 2026):** Deploy on push no longer needs a workflow file. Since December 10, 2026, connecting a GitHub repository to a project in the Prisma Console turns on Prisma Builds: Prisma builds every push itself and deploys it, the default branch to production and every other branch to a preview, with no GitHub Actions workflow and no Prisma file in the repository. A workflow that runs `prisma/cloud-deploy-action` is still supported for a project that needs its own build steps. See [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push).
 
 ## Describe the app and its database in TypeScript
 
@@ -207,6 +209,8 @@ Where you start depends on what you have:
 - **An app you already have** gets the Composer declaration added around its existing server code by following the [porting guide](https://www.prisma.io/docs/composer/porting-an-app).
 - **The storefront example above** goes to a live URL with the commands below.
 
+> **Update (December 2026):** An app you already have no longer needs a Composer declaration. `npx prisma deploy` deploys a repository with no Composer file as one service, with its own install, build and start scripts; the server must listen on the port in the `PORT` environment variable. Prisma Composer, as shown in this post, is optional, for several services or databases declared in code. See [the deploy command](https://www.prisma.io/docs/cli/deploy).
+
 You need Node.js 22.18 or newer, because Composer hands your TypeScript entry file straight to Node and older versions stop with `ERR_UNKNOWN_FILE_EXTENSION`, and Bun, because the example uses Bun's server and SQL client. Once the files are written, install the Composer packages, plus `prisma` as a dev dependency because `prisma.config.ts` imports from it, mark the package as an ES module, add the build script, then sign in once, build, and deploy, and the deploy ends by printing the API's public URL:
 
 ```bash
@@ -240,3 +244,4 @@ Tell us what you build, and what gets in the way, in the `prisma-compute` channe
 - 2026-11-09: the `npx prisma dev` and `npx prisma deploy` commands no longer name `module.ts`, because the CLI now reads the entry from the `composer` section of `prisma.config.ts`, and the example `prisma.config.ts` now sets it with `entry: "./module.ts"`. The isolated-copy command uses `--environment <name>`, which replaced `--stage <name>`. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy), checked 2026-11-09.
 - 2026-12-09: "Where Compute fits, and when to choose something else" now says WebSocket servers and native cron are planned for early 2027, and that paid Prisma Postgres plans have [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on Pro (7 days), Business and Enterprise (30 days), into a new database, where it said restoring to an arbitrary moment was not available. Sources: Prisma's [Compute limitations](https://www.prisma.io/docs/compute/limitations) and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) docs, checked 2026-12-09.
 - 2026-12-11: "Where files and backups live" now says Prisma Postgres has [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), and that the Free plan has no daily backups, where it said point-in-time recovery was on Pro, Business and Enterprise and that Free had no backups.
+- 2026-12-14: added two dated notes: connecting a GitHub repository in the Prisma Console now deploys every push with Prisma Builds, with no GitHub Actions workflow, and `npx prisma deploy` now deploys an existing repository with no Composer file as one service, with its own install, build and start scripts. The launch text above them describes Compute as it shipped. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy), checked 2026-12-14.

@@ -2,7 +2,7 @@
 title: "Ship risky schema changes without a shared staging database"
 slug: "ship-risky-schema-changes-without-a-shared-staging-database"
 date: "2026-07-24"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 authors:
   - "Shane Neubauer"
   - "Ankur Datta"
@@ -37,7 +37,7 @@ This post walks through the workflow: why a shared staging database breaks under
 
 Three Prisma products appear here, each with one job:
 
-- **Prisma Compute** hosts your app, which you declare as a [Prisma Composer](https://www.prisma.io/docs/composer) module, and deploys a preview for each pushed branch other than the default one. It provides the isolation. Its commands are part of the unified Prisma CLI that ships with Prisma 8: `npx prisma deploy`, which the [deploy-on-push](https://www.prisma.io/docs/compute/deploy-on-push) GitHub Action runs for you.
+- **Prisma Compute** hosts your app, which you declare as a [Prisma Composer](https://www.prisma.io/docs/composer) module, and deploys a preview for each pushed branch other than the default one. It provides the isolation. Its commands are part of the unified Prisma CLI that ships with Prisma 8: `npx prisma deploy`, which Prisma runs for you on every push once the repository is connected ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push)).
 - **Prisma Postgres** is the database each preview gets: a new one for each database the module declares.
 - **[Prisma 8](https://www.prisma.io/docs/orm)** provides the migration toolchain in the examples, through the same CLI (`npx prisma`). For a database declared with `postgres()`, the deploy applies those migrations itself. Your app can query its database with any PostgreSQL client, but deploying needs this CLI; the FAQ covers Prisma 7.
 
@@ -85,7 +85,7 @@ On Prisma Compute, a preview is a real resource in your project, a preview branc
   terminalLines={deployTerminalLines}
 />
 
-With deploy on push set up, you don't run that command yourself: a push to the `remove-legacy-name` branch deploys from GitHub Actions to an environment named after the branch. For a database declared with `postgres()`, the deploy applies your committed `migrations/` before the service starts, so the preview database starts with your schema and no rows. A `rawPostgres()` database starts empty and is yours to migrate.
+With the repository connected, you don't run that command yourself: a push to the `remove-legacy-name` branch deploys to an environment named after the branch, built by Prisma with no workflow file. For a database declared with `postgres()`, the deploy applies your committed `migrations/` before the service starts, so the preview database starts with your schema and no rows. A `rawPostgres()` database starts empty and is yours to migrate.
 
 Alice's preview gets a database with her schema. Bob's preview gets a database with his. Neither can break the other, and neither needs to rebase until merge time. When Bob does rebase after Alice merges, he replans against the updated contract and tests the result on his own preview database first.
 
@@ -290,44 +290,13 @@ Expand-and-contract keeps every forward step small, and preview databases give y
 
 ## Automate it in CI
 
-Once the manual workflow feels routine, let your pipeline run it. [Deploy on push](https://www.prisma.io/docs/compute/deploy-on-push) needs two things: the GitHub repository connected to your project with `npx prisma git connect`, and a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) on every push:
+Once the manual workflow feels routine, let your pipeline run it. [Deploy on push](https://www.prisma.io/docs/compute/deploy-on-push) needs one thing: the GitHub repository connected to your project in the Prisma Console. Prisma Builds then builds every push and deploys it, with no workflow file in the repository.
 
-```yaml
-# .github/workflows/prisma-deploy.yml
-name: prisma-deploy
+The branch decides the target: a push to the default branch deploys production, and a push to any other branch deploys an environment named after the branch. A branch's first push creates its preview database, and every deploy applies your committed `migrations/` to a `postgres()` database before the service starts, so each step of the expand-and-contract sequence runs on the preview before it reaches production.
 
-on:
-  push:
+If your deploy needs its own build steps, a GitHub Actions workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) is still supported; don't keep it next to Prisma Builds, or every push deploys twice.
 
-concurrency:
-  group: prisma-deploy-${{ github.ref }}
-  cancel-in-progress: false
-
-permissions:
-  contents: read
-  id-token: write
-
-jobs:
-  deploy:
-    if: github.ref_type == 'branch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - uses: oven-sh/setup-bun@v2
-
-      - uses: prisma/cloud-deploy-action@v1
-        with:
-          build-command: npm run build
-```
-
-The action derives the target from the branch: a push to the default branch deploys production, and a push to any other branch deploys an environment named after the branch. The job exchanges its GitHub OIDC token for a short-lived Prisma token, so the workflow needs no repository secrets. A branch's first push creates its preview database, and every deploy applies your committed `migrations/` to a `postgres()` database before the service starts, so each step of the expand-and-contract sequence runs on the preview before it reaches production.
-
-One piece of wiring is yours to choose: how integration tests get the preview database's connection string. The action keeps its credential to its own step, so a test step that needs one uses a service token: set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` as Actions secrets, find the branch's database with `npx prisma postgres list --project my-app --branch "$GITHUB_REF_NAME"`, and create a connection for it with `npx prisma postgres connection create <database> --name ci --project my-app --branch "$GITHUB_REF_NAME"`, which prints the connection string once. Each run adds a connection, so delete it after the tests with `npx prisma postgres connection delete <connection-id> --confirm <connection-id>`. Keep any stored value in your own secret store; Compute's [environment variables](https://www.prisma.io/docs/compute/environment-variables) are never returned by the CLI or the API, so CI can't read them back.
+One piece of wiring is yours to choose: how integration tests get the preview database's connection string. A test step in your own CI workflow uses a service token: set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` as Actions secrets, find the branch's database with `npx prisma postgres list --project my-app --branch "$GITHUB_REF_NAME"`, and create a connection for it with `npx prisma postgres connection create <database> --name ci --project my-app --branch "$GITHUB_REF_NAME"`, which prints the connection string once. Each run adds a connection, so delete it after the tests with `npx prisma postgres connection delete <connection-id> --confirm <connection-id>`. Keep any stored value in your own secret store; Compute's [environment variables](https://www.prisma.io/docs/compute/environment-variables) are never returned by the CLI or the API, so CI can't read them back.
 
 The repository connection also cleans up: when you [connect the project to GitHub](https://www.prisma.io/docs/compute/github), deleting a Git branch removes its preview's services, databases and buckets.
 
@@ -352,7 +321,7 @@ No. Each preview database is new, and production data is not copied. For a `post
 When the repository is connected to the project, deleting a Git branch tears down the matching preview: its services, databases and buckets are removed. Automated cleanup never touches production or the default branch.
   </Accordion>
   <Accordion title="Can I use preview databases without Prisma 8?">
-Partly. The isolation comes from Prisma Compute previews, not from Prisma ORM 8, and Compute doesn't require Prisma ORM: declare the database with `rawPostgres()`, which hands your service a connection string, query it with any PostgreSQL client, and run your migrations against it yourself, since the deploy applies migrations only for a `postgres()` database. The deploy itself needs the Prisma 8 CLI: `prisma deploy` exists only there, and the commands in this post need 8.0.0-rc.30 or later, which reads the entry from `prisma.config.ts` and takes `--environment` (the [October 30](https://www.prisma.io/changelog/2026-10-30) and [November 4](https://www.prisma.io/changelog/2026-11-04) changelogs list the steps for an app first deployed with an older release). Deploy on push runs your repository's installed `prisma` CLI when it has one. In a repository whose `prisma` package is Prisma 7, that is Prisma 7's CLI, which has no `deploy` command, so the deploy step fails. This post uses Prisma 8 because its TypeScript migrations and `dataTransform` make expand-and-contract easier to write and review.
+Partly. The isolation comes from Prisma Compute previews, not from Prisma ORM 8, and Compute doesn't require Prisma ORM: declare the database with `rawPostgres()`, which hands your service a connection string, query it with any PostgreSQL client, and run your migrations against it yourself, since the deploy applies migrations only for a `postgres()` database. The deploy itself needs the Prisma 8 CLI: `prisma deploy` exists only there, and the commands in this post need 8.0.0-rc.30 or later, which reads the entry from `prisma.config.ts` and takes `--environment` (the [October 30](https://www.prisma.io/changelog/2026-10-30) and [November 4](https://www.prisma.io/changelog/2026-11-04) changelogs list the steps for an app first deployed with an older release). The `prisma/cloud-deploy-action` workflow runs your repository's installed `prisma` CLI when it has one. In a repository whose `prisma` package is Prisma 7, that is Prisma 7's CLI, which has no `deploy` command, so the deploy step fails. This post uses Prisma 8 because its TypeScript migrations and `dataTransform` make expand-and-contract easier to write and review.
   </Accordion>
   <Accordion title="How does this compare to Neon's branching?">
 Neon branches copy schema and data from a parent branch by default. A Compute preview database is not a copy: it is new, and your migrations and seeds build it up. Copying is faster for manual poking around; a database built only from your migrations proves they work end-to-end and keeps production data out of previews.
@@ -367,6 +336,6 @@ To try the workflow, start a project with [Prisma 8](/prisma-next-early-access-w
 npx prisma@latest orm init
 ```
 
-Write a contract, plan a migration, and read the `migration.ts` and `ops.json` it produces. Then [deploy the app to Compute](https://www.prisma.io/docs/prisma-compute/deploy) as a Prisma Composer module that declares the database with `postgres()`; the CLI finds that module through `entry` in the `composer` section of `prisma.config.ts`. Then set up [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push). From then on, each feature branch you push gets a preview with its own new database and your migrations applied, ready for the expand-and-contract cycle. Without GitHub, `npx prisma deploy --environment <branch>` deploys the same kind of preview from your terminal.
+Write a contract, plan a migration, and read the `migration.ts` and `ops.json` it produces. Then [deploy the app to Compute](https://www.prisma.io/docs/prisma-compute/deploy) as a Prisma Composer module that declares the database with `postgres()`; the CLI finds that module through `entry` in the `composer` section of `prisma.config.ts`. Then connect the GitHub repository in the Prisma Console ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push)). From then on, each feature branch you push gets a preview with its own new database and your migrations applied, ready for the expand-and-contract cycle. Without GitHub, `npx prisma deploy --environment <branch>` deploys the same kind of preview from your terminal.
 
 Tell us what worked and what didn't on [Discord](https://pris.ly/discord) in the `#prisma-next` channel, and **star [prisma/prisma](https://github.com/prisma/orm) on GitHub** to follow development.

@@ -2,7 +2,7 @@
 title: "Move a local Postgres database online (2026): migrate it to the cloud with Prisma Postgres, Neon, Render, Railway or Supabase"
 slug: "from-local-to-production-with-prisma-postgres"
 date: "2026-07-31"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 authors:
   - "Søren Bramer Schmidt"
 metaTitle: "Move a local Postgres database online: Prisma Postgres, Neon, Render, Railway or Supabase (2026)"
@@ -77,10 +77,10 @@ Which Prisma Postgres path to follow depends on what you are moving:
 | --- | --- |
 | A database for any app, on PostgreSQL 17 or older | [Migrate a local Postgres database to the cloud](#migrate-a-local-postgres-database-to-the-cloud-create-pg_dump-pg_restore-swap-database_url): create the database, `pg_dump`, `pg_restore`, swap `DATABASE_URL` |
 | A Prisma ORM project whose migration history has to come along | [If your app uses Prisma ORM](#if-your-app-uses-prisma-orm): the `_prisma_migrations` table is part of the dump, and `npx prisma@7 migrate status` confirms it arrived |
-| The app as well as the database | [Prisma Compute](https://www.prisma.io/docs/compute): add a [Prisma Composer](https://www.prisma.io/docs/composer) declaration, with its config in the `composer` section of `prisma.config.ts` (`entry: './module.ts'`), run your build and deploy with `npx prisma deploy` |
+| The app as well as the database | [Prisma Compute](https://www.prisma.io/docs/compute): `npx prisma deploy` deploys the repository as one service with its own install, build and start scripts; for several services, add a [Prisma Composer](https://www.prisma.io/docs/composer) declaration, with its config in the `composer` section of `prisma.config.ts` (`entry: './module.ts'`) |
 | Throwaway data, to rehearse the restore before you sign up | `npx create-db@latest`, which creates a temporary Prisma Postgres database that is deleted after 72 hours unless you claim it |
 
-Prisma Composer needs Node.js 22.18 or newer ([prerequisites](https://www.prisma.io/docs/prisma-compute/deploy#prerequisites)). An app you already have gets a `service.ts` per server and one `module.ts`, plus three changes to the server itself: read the port from `service.port()` and bind `0.0.0.0`, turn its other `process.env` reads into service inputs or dependencies, and build the Postgres client from the injected `db.url` ([porting an app](https://www.prisma.io/docs/composer/porting-an-app)). The Free plan includes a Compute allowance with no usage billing, while paid plans meter Compute memory, CPU and bandwidth on top of the plan price ([pricing](https://www.prisma.io/pricing)).
+An app you already have deploys with its own scripts once its server listens on the port in the `PORT` environment variable and reads the database from `DATABASE_URL`, which you set on the project; connect the GitHub repository in the Prisma Console and every push deploys, with no workflow file. Prisma Composer is optional and needs Node.js 22.18 or newer ([prerequisites](https://www.prisma.io/docs/prisma-compute/deploy#prerequisites)). With it, an app gets a `service.ts` per server and one `module.ts`, plus three changes to the server itself: read the port from `service.port()` and bind `0.0.0.0`, turn its other `process.env` reads into service inputs or dependencies, and build the Postgres client from the injected `db.url` ([porting an app](https://www.prisma.io/docs/composer/porting-an-app)). The Free plan includes a Compute allowance with no usage billing, while paid plans meter Compute memory, CPU and bandwidth on top of the plan price ([pricing](https://www.prisma.io/pricing)).
 
 ## Migrate a local Postgres database to the cloud: create, pg_dump, pg_restore, swap DATABASE_URL
 
@@ -405,6 +405,7 @@ Checked on 2026-10-06:
 
 ## Update history
 
+- 2026-12-14: Pick by need and the paragraph under it now say `npx prisma deploy` deploys an existing repository as one service with its own install, build and start scripts, that a connected GitHub repository deploys every push with no workflow file, and that Prisma Composer is optional.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the wrong-choice list and the backups line after the move say so and no longer point to Neon for point-in-time recovery.
 - 2026-12-07: Pick by need adds backups and point-in-time recovery after the move, and the Prisma ORM checklist now opens with a short summary.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the line on when to pick Neon now says it starts on Pro (7 days; 30 on Business and Enterprise; up to 10 minutes ago) and that Starter keeps daily snapshots.

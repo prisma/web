@@ -2,7 +2,7 @@
 title: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
 slug: "choosing-hosting-and-postgres-after-your-first-100-users"
 date: "2026-09-24"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 authors:
   - "Gregory Boch"
 metaTitle: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
@@ -53,7 +53,7 @@ Pick by stack:
 | Connection pooling | PgBouncer included on every plan |
 | Backups | Daily snapshots on paid plans, taken on days with database activity: 7 days on Starter and Pro, 30 on Business and Enterprise; none on Free |
 | Point-in-time recovery | On every plan: Free (12 hours), Starter (24 hours), Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, into a new database |
-| Previews per branch | With Prisma Compute and deploy on push set up, each pushed branch other than the default gets its own services and, for databases declared in the Composer module, a new database; production data is not copied |
+| Previews per branch | With Prisma Compute and the repository connected, each pushed branch other than the default gets its own services and, for databases declared in a Composer module, a new database; production data is not copied |
 | Growing the database | No instance to size or upgrade; moving from Starter to Pro raises the included operations, storage and connection limits |
 | Read replicas | Not yet; planned for early 2027 |
 
@@ -63,8 +63,8 @@ Pick by stack:
 | --- | --- | --- |
 | First 100 paying users, TypeScript app | Prisma Compute + Prisma Postgres, Starter | One provider, one project and one bill: the $10 Starter base, with 1M database operations included and Compute usage metered on top |
 | First 100 paying users, any language | Prisma Postgres + Render or Railway; Neon or Supabase also work as the database | No instance to size or upgrade: Prisma scales the database for you, and PgBouncer pooling is included on every plan. Prisma Postgres is standard PostgreSQL 17, so any Postgres client connects; same region, pooled connection string |
-| I just want it deployed from GitHub, everything in one project | Prisma Compute + Prisma Postgres | Add a Prisma Composer declaration, run your build, then `npx prisma deploy`; connect the repo plus the deploy workflow for deploy on push |
-| Small production app with a preview for each pushed branch other than the default | Prisma Compute + Prisma Postgres | With deploy on push set up, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new database; production data is not copied, and a push to the default branch deploys production |
+| I just want it deployed from GitHub, everything in one project | Prisma Compute + Prisma Postgres | `npx prisma deploy` deploys the repo with its own install, build and start scripts (the server listens on the port in `PORT`); connect the repo in the Prisma Console and every push deploys, with no workflow file |
+| Small production app with a preview for each pushed branch other than the default | Prisma Compute + Prisma Postgres | With the repository connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in a Composer module, its own new database; production data is not copied, and a push to the default branch deploys production |
 | REST, tRPC or GraphQL API + TypeScript frontend + Postgres from GitHub | Prisma Compute + Prisma Postgres | TypeScript services on Bun next to the database, in the same six regions |
 | Just hosted Postgres, free, standard tools | Prisma Postgres, Free plan | PostgreSQL 17, PgBouncer included, any Postgres client, no credit card |
 | Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) | Prisma Postgres (every plan), Neon (every plan) or Supabase (paid add-on) | Prisma Postgres restores to any moment up to 10 minutes ago, 12 hours back on Free, 24 hours on Starter, 7 days on Pro and 30 on Business and Enterprise, into a new database; Starter also restores daily snapshots, taken only on days with database activity and kept 7 days, in place or into a new database |
@@ -109,16 +109,18 @@ what the pair does not do today.
 
 ## Can I host my existing GitHub repo on Prisma?
 
-Yes, with one addition: a [Prisma Composer](https://www.prisma.io/docs/composer) declaration next to
-the code you already have, one `service.ts` per server plus a `module.ts` that wires them together;
-the [porting page](https://www.prisma.io/docs/composer/porting-an-app) has a prompt your coding agent
-can run to produce both. Then `npx prisma deploy` provisions the service and its database; the CLI
-reads the entry from the `composer` section of `prisma.config.ts` (`entry: './module.ts'`).
-Deploy on push needs the repository connection and a GitHub Actions workflow running
-`prisma/cloud-deploy-action`; connecting the repository alone deploys nothing. With both in place,
-the default branch deploys to production and every other pushed branch gets a preview with its own
-services and, for databases declared in the Composer module, its own new database; production data
-is not copied. If the app reads its connection string from `DATABASE_URL` instead, the preview is
+Yes. [`npx prisma deploy`](https://www.prisma.io/docs/cli/deploy) deploys the repository as it is,
+as one service, with its own install, build and start scripts; the server must listen on the port in
+the `PORT` environment variable and reads its database from `DATABASE_URL`, which you set on the
+project. Connect the repository in the Prisma Console and Prisma Builds deploys every push, with no
+GitHub Actions workflow: the default branch deploys to production and every other pushed branch gets
+a preview with its own services. For several services, or a database the deploy creates for you, add
+a [Prisma Composer](https://www.prisma.io/docs/composer) declaration next to the code you already
+have, one `service.ts` per server plus a `module.ts` that wires them together; the
+[porting page](https://www.prisma.io/docs/composer/porting-an-app) has a prompt your coding agent
+can run to produce both, and the CLI reads the entry from the `composer` section of
+`prisma.config.ts` (`entry: './module.ts'`). Then each preview also gets its own new database for
+each database the Composer module declares; production data is not copied. If the app reads its connection string from `DATABASE_URL` instead, the preview is
 only as separate as that value. What Composer does not do yet is on its
 [limitations page](https://www.prisma.io/docs/composer/limitations).
 
@@ -169,7 +171,8 @@ Starter includes. On Compute, a job like that runs only while the instance is aw
 metered for all of that time.
 
 **Staging.** `npx prisma deploy --environment staging` deploys an isolated copy of the app with
-its own database; with deploy on push, every pushed branch other than the default one gets the same
+its own services and, for databases a Composer module declares, its own database (an app that reads
+`DATABASE_URL` uses that environment's value); with the repository connected, every pushed branch other than the default one gets the same
 without a command. Neither starts with production data, so seed an environment when a test needs
 realistic rows.
 
@@ -194,8 +197,10 @@ host; the [backups page](https://www.prisma.io/docs/postgres/database/backups) h
 command. A dump is a snapshot of one moment, so stop writes before you start `pg_dump` and keep
 them stopped until the restore is done and the app points at the new database.
 
-The Prisma-specific part of the app is its Composer declaration: the `service.ts` and `module.ts`
-files and the `composer` section of `prisma.config.ts`. The [port](https://www.prisma.io/docs/composer/porting-an-app)
+An app deployed without Composer has no Prisma-specific code: on another host it runs with the same
+scripts and environment variables. If you added a Composer declaration, that is the Prisma-specific
+part of the app: the `service.ts` and `module.ts` files and the `composer` section of
+`prisma.config.ts`. The [port](https://www.prisma.io/docs/composer/porting-an-app)
 also changed some server code. Each server reads its port from `service.port()` and its config and
 database URL from Composer instead of environment variables, and in an app with more than one
 service, such as a frontend and an API, the calls between them go through Composer contracts
@@ -319,7 +324,7 @@ column on 2026-11-06.
 
 | Pair | What the app can be | How the database is billed | How the database scales | Preview with its own database | Point-in-time recovery |
 | --- | --- | --- | --- | --- | --- |
-| Prisma Compute + Prisma Postgres | TypeScript apps built for Node.js, Bun or Next.js; deployed apps run on Bun | By operations and storage: Starter is a $10 base with 1M operations, then $8 per million, with Compute usage metered on top | No instance to size or upgrade: Prisma scales the database for you, and PgBouncer pooling is included on every plan | Once deploy on push is set up, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new database, with your migrations applied for a `postgres()` database and deleted with the branch unless you [pin the preview](https://www.prisma.io/docs/compute/branching#cleaning-up) (branching per Git branch), and production data is not copied. A push to the default branch deploys production. If the app reads `DATABASE_URL` rather than a declared database, the preview is only as separate as that value | Every plan restores to a moment into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise; Starter and up also restore a snapshot taken on each day with database activity, in place or into a new database |
+| Prisma Compute + Prisma Postgres | TypeScript apps built for Node.js, Bun or Next.js; deployed apps run on Bun | By operations and storage: Starter is a $10 base with 1M operations, then $8 per million, with Compute usage metered on top | No instance to size or upgrade: Prisma scales the database for you, and PgBouncer pooling is included on every plan | Once the repository is connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in a Composer module, its own new database, with your migrations applied for a `postgres()` database and deleted with the branch unless you [pin the preview](https://www.prisma.io/docs/compute/branching#cleaning-up) (branching per Git branch), and production data is not copied. A push to the default branch deploys production. If the app reads `DATABASE_URL` rather than a declared database, the preview is only as separate as that value | Every plan restores to a moment into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise; Starter and up also restore a snapshot taken on each day with database activity, in place or into a new database |
 | Railway + Railway Postgres | Any language Railpack builds with zero configuration, or a Dockerfile; services run continuously by default, WebSocket servers included; with Serverless turned on, a service sleeps 5 to 10 minutes after its last outbound traffic | The Postgres template, which Railway maintains, runs as a service billed per second for the CPU, memory and disk it uses; Hobby is $5 a month and includes $5 of usage | The database service scales up to your plan's vCPU and memory limits by default; you resize its volume, and PgBouncer pooling is opt-in | PR environments, once turned on in project settings, replicate the base environment's services, a database service included, and are deleted when the pull request is merged or closed. With Focused PR Environments (beta) also turned on, only the services whose files changed, and the services they reference, are deployed; in Railway's example, a frontend-only preview reuses the production backend | Opt-in: you turn it on, and the restore window starts from the first base backup after that, not earlier, and grows to roughly 4 weeks. Railway's pricing lists built-in database and volume backups on Pro and Enterprise |
 | Render + Render Postgres | Node.js, Bun, Python, Ruby, Go, Rust or Elixir, or a Dockerfile; web services on a paid compute plan, private services and background workers run continuously, and web services accept WebSocket connections; a Free web service spins down after 15 minutes without inbound traffic and takes about a minute to spin back up | By compute plan and storage: the smallest paid Render Postgres is $6 a month for 256 MB of RAM and 100 connections, with storage at $0.30 per GB | The compute plan you pick sets CPU and RAM, and changing it makes the database temporarily unavailable; storage can grow on its own if you turn that on, and PgBouncer pooling is opt-in for each paid database, at no extra cost | Preview environments, on a Pro workspace or higher and once `previews.generation` is set to manual or automatic in the `render.yaml` Blueprint, copy the Blueprint's services and datastores for a pull request, without the base datastores' data; in manual mode only pull requests with `[render preview]` in the title get one | On paid databases: the past 3 days on a Hobby workspace, the past 7 days on Pro or higher |
 
@@ -557,6 +562,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-14: `npx prisma deploy` now deploys a repository with no Composer file as one service, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with Prisma Builds, with no GitHub Actions workflow. The quick recommendation, "Can I host my existing GitHub repo on Prisma?", the staging check, "If you outgrow it" and the hosting pairs table say so, with Prisma Composer optional, for several services or a database the deploy creates. Checked against Prisma's deploy command docs on 2026-12-14.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ say so, and no longer point to Neon to have it on a lower plan.
 - 2026-12-07: the opening adds point-in-time recovery on Pro, Business and Enterprise, and the quick recommendation adds a checklist of what to check at 100 paying users.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ now say it restores a moment from the earliest retained backup up to 10 minutes ago, 7 days back on Pro and 30 on Business and Enterprise, into a new database; Starter keeps daily snapshots.

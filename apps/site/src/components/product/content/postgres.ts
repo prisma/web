@@ -138,7 +138,7 @@ export const postgresContent: ProductPageContent = {
         // Deviation (2026-09-30): opens with the exit-path line from the
         // content brief, shared with /compute.
         description:
-          "Standard Postgres underneath: leave with pg_dump; the Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
+          "Standard Postgres underneath: leave with pg_dump; an optional Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
         illustration: "noLockIn",
       },
     ],

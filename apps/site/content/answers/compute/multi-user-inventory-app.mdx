@@ -5,7 +5,7 @@ summary: "Use managed app hosting and one shared Postgres database, with authent
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-19"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 readingTime: "7 min read"
 faq:
   - question: "Does each staff member need their own database?"
@@ -49,7 +49,7 @@ These options are ordered alphabetically by app host.
 | App host | When to choose it | What remains your responsibility |
 | --- | --- | --- |
 | Netlify + Prisma Postgres | Your app already uses [Netlify's framework deployment workflow](https://docs.netlify.com/deploy/deploy-overview/). | Deploy server features, configure database access and implement staff permissions. |
-| Prisma Compute + Prisma Postgres | You want the TypeScript app and its database declared in one project. | Configure the module, authentication, migrations and inventory rules. |
+| Prisma Compute + Prisma Postgres | You want the TypeScript app and its database in one project. | Set the database URL, authentication, migrations and inventory rules. |
 | Vercel + Prisma Postgres | Your Next.js app already uses [Vercel deployments](https://vercel.com/docs/deployments). | Configure the server's database URL and test the actual inventory endpoints. |
 
 For a new project, Prisma Compute and Prisma Postgres let the team keep deployment and database setup together. Follow the [Composer database guide](/docs/composer/databases) for a declared dependency, or keep an existing PostgreSQL client and configure a separately managed database URL. Place the database-calling server [near the database](/postgres/nodejs-database-regions).
@@ -58,7 +58,7 @@ For a new project, Prisma Compute and Prisma Postgres let the team keep deployme
 
 ### 1. Deploy the existing app with a development database
 
-Follow the [framework deployment guide](/docs/prisma-compute/deploy) to prepare the app's Composer module and build. A database dependency named `db` supplies `service.load().db.url`; an existing database URL belongs in a server-side input. Keep development and production separate.
+`npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)). Set the development database's URL as `DATABASE_URL` on the project, and keep development and production separate. [Prisma Composer](/docs/composer) is optional, for declaring the database in code.
 
 Prisma Compute runs deployed TypeScript services on Bun. Check dependencies against the supported runtime, including any barcode or printer integrations. A staff browser can call HTTP endpoints without needing the database credentials itself.
 

@@ -1,20 +1,62 @@
 ---
 title: deploy
-description: Deploy a Composer application to Prisma Compute, to production or another environment.
+description: Deploy an app to Prisma Compute, as one service or as a Composer application, to production or another environment.
 url: /cli/deploy
 metaTitle: deploy | Prisma CLI
 metaDescription: Complete reference for the prisma deploy command, including environments, credentials, CI reports, and the in-process control API.
 ---
 
-`deploy` deploys a [Prisma Composer](/composer) application to [Prisma Compute](/compute). It loads the module whose default export is the application root, named by `entry` in the `composer` section of `prisma.config.ts`, typically `./module.ts`. The command streams the deploy pipeline's own output to the terminal.
+`deploy` deploys the app in the current folder to [Prisma Compute](/compute). What it deploys depends on the repository:
 
-`deploy` and [`dev`](/cli/dev) are root-level commands of the unified Prisma CLI. There is no `composer` command group.
+- **Without a Composer configuration**, in a repository with no `composer` section in `prisma.config.ts`, or no `prisma.config.ts` at all, it deploys the folder as one service: one program that answers HTTP requests, or one folder of static files. See [Deploy one service without Composer](#deploy-one-service-without-composer).
+- **With a [Prisma Composer](/composer) configuration**, it loads the module whose default export is the application root, named by `entry` in the `composer` section of `prisma.config.ts`, typically `./module.ts`, and deploys every service, database and bucket the module declares.
 
-By default, the command uses the credentials from your existing `auth login` session. In CI or other headless environments, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead. See [Deploying](/composer/deploying#credentials) for details.
+The command streams the deploy pipeline's own output to the terminal. `deploy` and [`dev`](/cli/dev) are root-level commands of the unified Prisma CLI. There is no `composer` command group.
 
-The first deploy of an app creates its project in your workspace, and a new project needs a region. Set it either as `prismaCloud({ region: 'us-east-1' })` in your deploy config or as the `PRISMA_REGION` environment variable; without one, the deploy stops with `project "<name>" does not exist yet and no deploy region is configured`. Later deploys do not need a region. When one is set, every deploy creates the app's services and databases in it; when none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region; see [Region](/composer/deploying#region). The region ids are listed under [Limitations](/compute/limitations).
+By default, the command uses the credentials from your existing `auth login` session. In CI or other headless environments, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead. See [Deploying](/composer/deploying#credentials) for details. To deploy on every push without running `deploy` yourself, connect the repository; see [Deploy on push](/compute/deploy-on-push).
 
-The `deploy` command does not build your application. Run your build command before deploying.
+The first deploy of an app creates its project in your workspace, and a new project needs a region. Set it as the `PRISMA_REGION` environment variable or, in a Composer app, as `prismaCloud({ region: 'us-east-1' })` in your deploy config; without one, the deploy stops with `project "<name>" does not exist yet and no deploy region is configured`. Later deploys do not need a region. When one is set, every deploy creates the app's services and databases in it; when none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region; see [Region](/composer/deploying#region). The region ids are listed under [Limitations](/compute/limitations).
+
+For a Composer app, the `deploy` command does not build your application. Run your build command before deploying.
+
+## Deploy one service without Composer
+
+In a repository without a `composer` section, `deploy` runs the repository's own commands:
+
+- **Install** comes from the lockfile.
+- **Build** is the `build` script of `package.json`.
+- **Start** is the first of: the `start` script, unless it runs a development server; a server file or static site the build wrote; an entry file such as `index.ts`.
+
+A Next.js app whose `start` script is `next start` is uploaded as the standalone output of `next build`. `.git` and `.env*` files are never uploaded. The server must listen on the port in the `PORT` environment variable.
+
+The service is deployed into the project with its name: `--name`, else `name` in `package.json`, else the folder name. As with any first deploy, set `PRISMA_REGION`:
+
+```npm
+PRISMA_REGION=us-east-1 npx prisma deploy
+```
+
+To replace a command the deploy picks, add a `service` section to `prisma.config.ts`. Every field is optional:
+
+```ts title="prisma.config.ts"
+import { definePrismaConfig } from 'prisma/config';
+
+export default definePrismaConfig({
+  service: {
+    build: 'npm run build',
+    start: 'node dist/server.js',
+  },
+});
+```
+
+| Field | Description |
+| --- | --- |
+| `install` | The install command |
+| `build` | The build command. `null` skips the build |
+| `start` | The command that starts the server |
+| `static` | A folder of static files to serve, relative to the service folder, in place of `start` |
+| `port` | The port the server listens on. Without it, the server reads `PORT` |
+
+When the deploy finds no way to start the service, it stops with [`DEPLOY.SERVICE_NO_START`](/cli/error-reference#DEPLOY.SERVICE_NO_START); a failing install or build stops it with [`DEPLOY.SERVICE_INSTALL_FAILED`](/cli/error-reference#DEPLOY.SERVICE_INSTALL_FAILED) or [`DEPLOY.SERVICE_BUILD_FAILED`](/cli/error-reference#DEPLOY.SERVICE_BUILD_FAILED).
 
 ## Usage
 
@@ -27,8 +69,8 @@ npx prisma deploy --environment feat-auth
 
 | Flag | Description |
 | --- | --- |
-| `--entry <path>` | Deploy the app from this module instead of the `entry` in `prisma.config.ts` |
-| `--name <name>` | Override the application name for this deploy. It defaults to the name of the exported application, and that name selects the project in your workspace: a project this module deployed before is reused, and a same-name project whose hosted state cannot be verified stops the deploy with `HostedStateBootstrapError`, so pass `--name` when the default would land in a project you did not mean to deploy into |
+| `--entry <path>` | Composer apps: deploy the app from this module instead of the `entry` in `prisma.config.ts` |
+| `--name <name>` | Override the application name for this deploy. For a Composer app it defaults to the name of the exported application; for one service, to the `name` in `package.json`, else the folder name. That name selects the project in your workspace: a project this module deployed before is reused, and a same-name project whose hosted state cannot be verified stops the deploy with `HostedStateBootstrapError`, so pass `--name` when the default would land in a project you did not mean to deploy into |
 | `--environment <name>` | The environment to deploy to (default: `production`). Any other name is a complete, isolated copy of the app, such as `staging` or one per pull request. Must be a valid git ref name |
 | `--report <path>` | Write the deploy's outcome as JSON to this path: resources, preview URLs, and the failure cause. Also settable as `PRISMA_COMPOSER_REPORT_FILE` |
 | `--build-id <id>` | Join the deploy record your CI already created rather than letting the target create one |

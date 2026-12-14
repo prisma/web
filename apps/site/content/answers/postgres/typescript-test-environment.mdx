@@ -5,13 +5,13 @@ summary: "Use [Prisma Compute](/docs/compute) to host your TypeScript app and a 
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-16"
-updatedAt: "2026-10-16"
+updatedAt: "2026-12-14"
 readingTime: "7 min read"
 faq:
   - question: "Do I have to use Prisma ORM?"
-    answer: "No. Prisma Postgres works with any PostgreSQL client, including Drizzle, Kysely and node-postgres. Prisma ORM is optional. Prisma Compute's deploy workflow uses a Prisma Composer declaration around your app; it does not require you to replace your existing data access code."
+    answer: "No. Prisma Postgres works with any PostgreSQL client, including Drizzle, Kysely and node-postgres. Prisma ORM is optional. Prisma Compute deploys your repository with its own install, build and start scripts; it does not require you to replace your existing data access code."
   - question: "Should every pull request have its own database?"
-    answer: "Use a database per pull request when assistants or teammates test schema changes or reset data independently. One shared staging database can work for coordinated testing, but one person's migration or reset can break another person's test. Prisma Compute provisions a separate database per preview when the database is declared in the app's module."
+    answer: "Use a database per pull request when assistants or teammates test schema changes or reset data independently. One shared staging database can work for coordinated testing, but one person's migration or reset can break another person's test. Prisma Compute provisions a separate database per preview when the database is declared in a Prisma Composer module."
   - question: "Will the test database contain my production data?"
     answer: "A new Prisma Compute preview database starts without production data. Apply the schema and seed synthetic test records. Copying customer records into a preview makes those records accessible there, even though the database is separate. Use anonymized data only after reviewing what it contains and who can access it."
   - question: "Does deleting a preview remove a database I connected manually?"
@@ -36,7 +36,7 @@ cta:
   href: "/docs/compute/deploy-on-push"
 ---
 
-Choose [Prisma Compute](/docs/compute) if you want app hosting and database provisioning together. With deploy on push configured, a feature branch gets its own services, URL and [Prisma Postgres](/docs/postgres) databases declared in your app's module. Choose Vercel or Netlify if your app already runs there, then configure a separate database for its previews. Prisma Postgres works with any PostgreSQL client; Prisma ORM is optional.
+Choose [Prisma Compute](/docs/compute) if you want app hosting and database provisioning together. Connect the GitHub repository in the Prisma Console and every pushed feature branch gets a preview with its own services and URL, and, for databases declared in a Prisma Composer module, its own new [Prisma Postgres](/docs/postgres) database. Choose Vercel or Netlify if your app already runs there, then configure a separate database for its previews. Prisma Postgres works with any PostgreSQL client; Prisma ORM is optional.
 
 ## What needs to be separate from production?
 
@@ -58,24 +58,24 @@ The app host and database can come from different providers. The options below a
 | App host | Choose it when | Database isolation | You manage |
 | --- | --- | --- | --- |
 | [Netlify](https://docs.netlify.com/deploy/deploy-types/deploy-previews/) + Prisma Postgres | You already use Netlify Deploy Previews. | Set a test `DATABASE_URL` for Deploy Previews and a different value for Production. | Test database provisioning, migrations, seeds and cleanup. Make credentials available to functions and builds. |
-| [Prisma Compute](/compute) + Prisma Postgres | You want the app and database deployed together. | With deploy on push, each feature branch gets its own declared services and databases. | App declaration, migrations, seeds and scoped secrets. Manually connected databases need separate configuration. |
+| [Prisma Compute](/compute) + Prisma Postgres | You want the app and database deployed together. | Each pushed feature branch gets a preview with its own services; databases declared in a Composer module are new per preview. An app that reads `DATABASE_URL` needs a preview-scoped value. | Migrations, seeds and scoped secrets. Manually connected databases need separate configuration. |
 | [Vercel](https://vercel.com/docs/deployments/environments) + Prisma Postgres | You already use Vercel previews. | Set a test `DATABASE_URL` for Preview and a different value for Production. | Test database provisioning, migrations, seeds and cleanup. Configure per-branch URLs for independent databases. |
 
 Vercel and Netlify both provide shareable preview deployments, so you can keep an established deployment workflow. Connecting either host to Prisma Postgres does not by itself create a fresh database for each pull request. Follow [Vercel's environment configuration](https://vercel.com/docs/environment-variables) or [Netlify's contextual variables](https://docs.netlify.com/build/environment-variables/overview/) to set the correct connection string before deploying.
 
 ## How do I set this up on Prisma Compute?
 
-### 1. Declare the app and its test database
+### 1. Deploy the app and give previews a test database
 
-Follow the [Prisma Compute getting started guide](/docs/compute/getting-started) to deploy your app through a [Prisma Composer](/docs/composer) module. Declare the Postgres database in that module so a preview deploy provisions a new database for that environment. Keep your existing PostgreSQL client if you prefer.
+`npx prisma deploy` deploys the repository as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)). Keep your existing PostgreSQL client.
 
-If your app instead reads `DATABASE_URL`, create a separate Prisma Postgres database and save its connection string with the preview scope. Set production's connection string only in the production scope. A preview-specific variable that contains the production URL still connects to production.
+If your app reads `DATABASE_URL`, create a separate Prisma Postgres database and save its connection string with the preview scope. Set production's connection string only in the production scope. A preview-specific variable that contains the production URL still connects to production. For a new database per preview instead, declare it in an optional [Prisma Composer](/docs/composer) module.
 
 The [environment variables guide](/docs/compute/environment-variables) covers preview defaults and per-branch overrides. Values take effect on the next deployment.
 
 ### 2. Connect GitHub and enable deploy on push
 
-Complete the [deploy on push setup](/docs/compute/deploy-on-push), including the repository connection and deploy workflow. Connecting a repository alone does not deploy it. Once the workflow is configured, a push to a feature branch deploys a preview, while a push to the default branch deploys production.
+Connect the GitHub repository to the project in the Prisma Console. Prisma then builds and deploys every push, with no workflow file ([deploy on push](/docs/compute/deploy-on-push)): a push to a feature branch deploys a preview, while a push to the default branch deploys production.
 
 Keep production behind a reviewed pull request. For an assistant that manages platform resources, [enroll a coding agent](/docs/prisma-compute/agent-enrollment) to give it a separate Prisma credential and an access policy. The default policy allows preview writes and asks for approval before production writes through the Prisma API. Review that policy for your project; GitHub branch protection must also prevent unreviewed pushes that trigger production deployment.
 
@@ -83,7 +83,7 @@ Keep production behind a reviewed pull request. For an assistant that manages pl
 
 Build the test schema from version-controlled migrations, then run a seed routine that inserts fictional customers, orders or other records your tests need. Never run a reset against a connection string you have not verified.
 
-Check the database declaration in your Composer module. A `postgres()` database uses a Prisma ORM contract to describe the schema, and deploy applies its migrations. A `rawPostgres()` database has no ORM contract, so you arrange its migration step yourself. The same manual step is needed for a database connected through `DATABASE_URL`. See the [database declaration examples](/docs/composer/databases) and [preview database behavior](/docs/compute/faq#does-prisma-clone-my-production-database-for-previews).
+If you use a Composer module, check its database declaration. A `postgres()` database uses a Prisma ORM contract to describe the schema, and deploy applies its migrations. A `rawPostgres()` database has no ORM contract, so you arrange its migration step yourself. The same manual step is needed for a database connected through `DATABASE_URL`. See the [database declaration examples](/docs/composer/databases) and [preview database behavior](/docs/compute/faq#does-prisma-clone-my-production-database-for-previews).
 
 ### 4. Verify the boundary before the assistant writes
 
@@ -114,7 +114,7 @@ A preview deployment is an app-hosting feature. Database provisioning and creden
 
 Keep Vercel or Netlify if its preview workflow already fits your app and the missing piece is a separate database. You can add Prisma Postgres without moving the app.
 
-Prisma Compute's CLI deployment flow requires an app declaration through Prisma Composer. If you want to keep your current build and deployment configuration without adding that declaration, another app host may require fewer changes. Check the [current limitations](/docs/compute/limitations) against your runtime and deployment requirements.
+Check the [current limitations](/docs/compute/limitations) against your runtime and deployment requirements.
 
 If you need production records copied automatically into every preview, this setup does not provide that. New declared Prisma Postgres databases start without production data. A workflow based on sanitized snapshots needs its own copy, access review and cleanup process.
 

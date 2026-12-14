@@ -2,7 +2,7 @@
 title: "Backend with TypeScript, PostgreSQL & Prisma: CI & Deployment"
 slug: "backend-prisma-typescript-orm-with-postgresql-deployment-bbba1ps7kip5"
 date: "2020-09-17"
-updatedAt: "2026-11-11"
+updatedAt: "2026-12-14"
 authors:
   - "Daniel Norman"
 metaTitle: "TypeScript, PostgreSQL, Prisma | Continuous Integration & Deployment"
@@ -126,7 +126,7 @@ The `services` block starts a PostgreSQL container that lives for the duration o
 
 With CI in place, you'll deploy the backend to Prisma Compute using the Prisma CLI.
 
-Deploys to Compute are declared with [Prisma Composer](https://www.prisma.io/docs/composer): a small module names your services, and `prisma deploy` ships what it describes. Composer runs on the Prisma 8 CLI, while the app in this series uses Prisma ORM 7. To keep the two apart, the deploy declaration goes in its own `deploy/` folder with its own `package.json`. Your app code, schema, migrations, and root `prisma.config.ts` stay as they are.
+In this part you declare the deploy with [Prisma Composer](https://www.prisma.io/docs/composer): a small module names your services, and `prisma deploy` ships what it describes. (Composer is optional: in a repository with no Composer module, `prisma deploy` deploys the app as one service with its own build and start scripts. Here it keeps the deploy tooling in its own folder.) Composer runs on the Prisma 8 CLI, while the app in this series uses Prisma ORM 7. To keep the two apart, the deploy declaration goes in its own `deploy/` folder with its own `package.json`. Your app code, schema, migrations, and root `prisma.config.ts` stay as they are.
 
 ### Set up the deploy folder
 
@@ -269,13 +269,15 @@ Visiting the root should return `{"up":true}`. The login flow at the end of this
 
 ### Deploying automatically on every push
 
+> **Update (December 2026):** Connecting a repository, in the Prisma Console or with `npx prisma git connect`, now turns on Prisma Builds, which builds and deploys every push itself, with no workflow file. A repository that has both Prisma Builds and the workflow below deploys every push twice, so use one of them; [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push) covers both. The workflow stays supported for a project with its own build steps, like this one, which builds at the root and deploys from `deploy/`.
+
 To make deployment continuous, connect the repository to the project and add a deploy workflow. Connect first, from `deploy/`:
 
 ```sh
 npx prisma git connect
 ```
 
-The connection lets the repository's GitHub Actions runs sign in to your workspace, so the workflow needs no secrets. It doesn't deploy anything by itself. Deploys come from a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action). Create `.github/workflows/prisma-deploy.yml`:
+The connection lets the repository's GitHub Actions runs sign in to your workspace, so the workflow needs no secrets. This project's deploys come from a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action). Create `.github/workflows/prisma-deploy.yml`:
 
 ```yaml title=".github/workflows/prisma-deploy.yml"
 name: prisma-deploy

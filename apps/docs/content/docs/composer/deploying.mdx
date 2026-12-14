@@ -10,6 +10,8 @@ metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deplo
 
 `deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
+This page is about apps with a Composer module. A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
+
 | You want to... | Run |
 | --- | --- |
 | Deploy to production | `npx prisma deploy` |
@@ -231,7 +233,7 @@ If the project has [Delete Protection](/console/delete-protection) on, deletes o
 
 ## CI
 
-On GitHub, connect the repository and add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead of scripting the deploy yourself. The action derives the target from the branch: the default branch deploys production, and every other branch deploys an environment named after it. Connected repositories authenticate through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through the setup.
+On GitHub, connect the repository to the project in the [Prisma Console](https://console.prisma.io) instead of scripting the deploy yourself. Prisma Builds then builds and deploys every push, using your Composer module: the default branch deploys production, and every other branch deploys a preview environment named after it. The repository needs no workflow. If your project needs its own build steps, add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead; it targets environments the same way and authenticates through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through both.
 
 Any other CI runs the same commands as your machine: set the two credential variables as CI secrets, build, and deploy. The per-PR environment pattern:
 

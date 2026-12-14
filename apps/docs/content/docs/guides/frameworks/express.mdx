@@ -277,7 +277,29 @@ Open `https://xyz.ewr.prisma.build/` in a browser to see the frontend. Running `
 
 ## 7. Deploy on push, with a preview per branch
 
-To deploy from GitHub instead of your terminal, add the deploy workflow from [Deploy on push](/compute/deploy-on-push):
+To deploy from GitHub instead of your terminal, push the project to a new GitHub repository and connect the repository to the project, in the [Prisma Console](https://console.prisma.io) or from your terminal:
+
+```bash
+git add -A && git commit -m "Express app on Prisma Compute"
+gh repo create my-express-app --private --source . --push
+```
+
+```npm
+npx prisma git connect https://github.com/<you>/my-express-app
+```
+
+`git connect` opens your browser to install the Prisma GitHub App if it does not cover the repository yet. From then on, Prisma Builds builds every push and deploys it, with no workflow file in the repository: a push to the default branch deploys production. Push a branch with a change to get a preview:
+
+```bash
+git switch -c feature/preview
+# edit public/index.html, for example the <h1>
+git commit -am "Preview heading"
+git push -u origin feature/preview
+```
+
+Prisma deploys the branch as its own environment. The build in the Console shows the preview's URL.
+
+To run the build in your own GitHub Actions instead, for example because it needs extra steps, add this workflow; [Deploy on push](/compute/deploy-on-push) covers both options. Use one or the other: a repository with both deploys every push twice.
 
 ```yaml title=".github/workflows/prisma-deploy.yml"
 name: prisma-deploy
@@ -308,27 +330,7 @@ jobs:
           build-command: npm run build
 ```
 
-Commit it, push the project to a new GitHub repository, and connect the repository to the project:
-
-```bash
-git add -A && git commit -m "Express app on Prisma Compute"
-gh repo create my-express-app --private --source . --push
-```
-
-```npm
-npx prisma git connect https://github.com/<you>/my-express-app
-```
-
-`git connect` opens your browser to install the Prisma GitHub App if it does not cover the repository yet. From then on, a push to the default branch deploys production. Push a branch with a change to get a preview:
-
-```bash
-git switch -c feature/preview
-# edit public/index.html, for example the <h1>
-git commit -am "Preview heading"
-git push -u origin feature/preview
-```
-
-The workflow run deploys the branch as its own environment and prints the preview's URL:
+A workflow run prints the preview's URL:
 
 ```text no-copy
 $ bun run --bun prisma deploy --entry module.ts --environment feature/preview
@@ -387,7 +389,7 @@ Build an Express API with a static frontend on Prisma Postgres and deploy it to 
 2. Replace `src/index.ts` with an Express app: read the database from `service.load().database` (Prisma ORM client via `src/prisma/users.ts`, or `database.url` for `pg`), serve `/api` routes and `express.static` from `new URL("./public", import.meta.url)`, and listen on `service.port()` bound to `0.0.0.0`. Never read the port or the database URL from `process.env`.
 3. Add `public/index.html`, add `copy: ["public"]` to `tsdown.config.ts`, and switch `service.ts` to `node({ module: import.meta.url, dir: "./dist", entry: "server.mjs" })`. Run `npx tsc --noEmit` and `npm run build`, and check that `dist/public/index.html` exists.
 4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Run `npx prisma project create my-express-app`, then `npx prisma deploy`, and verify `/`, `/api/users` and a POST to `/api/users` on the live URL.
-5. Only if I ask for deploy on push: add the workflow from the guide's step 7, and ask me before creating a GitHub repository or running `npx prisma git connect`.
+5. Only if I ask for deploy on push: follow the guide's step 7, and ask me before creating a GitHub repository or running `npx prisma git connect`. Prisma Builds then deploys every push; add the workflow only if I ask for one.
 ```
 
 </AgentPrompt>

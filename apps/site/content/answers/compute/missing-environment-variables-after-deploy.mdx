@@ -1,11 +1,11 @@
 ---
 title: "API key works locally but is missing after deployment: where do production secrets go?"
 description: "Your .env file isn't deployed. Set the key in your host's environment settings for the right environment, keep it server-side and redeploy."
-summary: "Locally, your API key comes from a `.env` file that Git ignores, so the deployed app never receives it. Production secrets go in your host's environment variable settings (a dashboard page or a CLI command) under the exact name your code reads, set for the environment you deployed (many hosts, such as Vercel and Netlify, hold separate values for production and previews). Then deploy again, because on Vercel, Netlify and many other hosts a changed variable applies only to new deployments. Keep the key out of variables with a public prefix such as `NEXT_PUBLIC_` or `VITE_`, which are copied into browser JavaScript at build time. On [Prisma Compute](/docs/compute), the app reads the key through its service input, and `npx prisma@latest project env add PAYMENTS_API_KEY --role production` stores the value for the next deploy."
+summary: "Locally, your API key comes from a `.env` file that Git ignores, so the deployed app never receives it. Production secrets go in your host's environment variable settings (a dashboard page or a CLI command) under the exact name your code reads, set for the environment you deployed (many hosts, such as Vercel and Netlify, hold separate values for production and previews). Then deploy again, because on Vercel, Netlify and many other hosts a changed variable applies only to new deployments. Keep the key out of variables with a public prefix such as `NEXT_PUBLIC_` or `VITE_`, which are copied into browser JavaScript at build time. On [Prisma Compute](/docs/compute), `npx prisma@latest project env add PAYMENTS_API_KEY --role production` stores the value for the next deploy."
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 readingTime: "10 min read"
 faq:
   - question: "Should I commit .env.production so the deployment gets the key?"
@@ -15,7 +15,7 @@ faq:
   - question: "What do I do if the key was committed or shipped in a browser bundle?"
     answer: "Treat it as exposed. Create a new key with the provider, put it in the host's settings, redeploy, then revoke the old key. GitHub's guide to removing sensitive data says to revoke or rotate the secret as the first step, because rewriting Git history doesn't remove copies in clones, forks or caches. A key inlined into JavaScript through `NEXT_PUBLIC_` or `VITE_` is readable by anyone who loads the page, so move the call that needs it to server code."
   - question: "Does the same fix apply when DATABASE_URL is missing?"
-    answer: "Yes, with one more step if you have no database yet: create one first, then set its connection string as `DATABASE_URL` on the host and redeploy. The [DATABASE_URL guide](/postgres/database-url-missing) walks through that case, including pooled and direct connection strings. On Prisma Compute, a database declared in the Composer module is created by the deploy and reaches the app as `db.url` from `service.load()`, so there is no `DATABASE_URL` to set ([Databases](/docs/composer/databases))."
+    answer: "Yes, with one more step if you have no database yet: create one first, then set its connection string as `DATABASE_URL` on the host and redeploy. The [DATABASE_URL guide](/postgres/database-url-missing) walks through that case, including pooled and direct connection strings. On Prisma Compute, set `DATABASE_URL` as a project environment variable the same way. A database declared in an optional Composer module is instead created by the deploy and reaches the app as `db.url` from `service.load()`, so there is no `DATABASE_URL` to set ([Databases](/docs/composer/databases))."
 related:
   - title: "Where database passwords and API keys go when you deploy"
     href: "/compute/typescript-app-secrets"
@@ -82,7 +82,7 @@ These hosts are ordered alphabetically:
 | --- | --- | --- |
 | Fly.io | `fly secrets set PAYMENTS_API_KEY=...` | [Immediately](https://fly.io/docs/apps/secrets/): the command updates and restarts each Machine. With `--stage`, when Machines are next started or updated, for example by `fly deploy`. Runtime secrets aren't available while Fly.io builds the image, which has separate build secrets. |
 | Netlify | Project configuration, Environment variables, or `netlify env:set` | [After a new build and deploy](https://docs.netlify.com/build/environment-variables/get-started/). On Pro and Enterprise plans, a variable can be [limited to scopes](https://docs.netlify.com/build/environment-variables/overview/) (Builds, Functions, Runtime, Post processing), so a Functions-only key isn't available to the build. |
-| Prisma Compute | `npx prisma@latest project env add PAYMENTS_API_KEY=... --role production`, with the app reading the key through its service input ([details below](#setting-production-secrets-on-prisma-compute)) | [On the next deploy](/docs/compute/environment-variables). Saving a variable doesn't change existing deployments or start a deploy. |
+| Prisma Compute | `npx prisma@latest project env add PAYMENTS_API_KEY=... --role production`, read as `process.env.PAYMENTS_API_KEY`, or through a service input in a Composer app ([details below](#setting-production-secrets-on-prisma-compute)) | [On the next deploy](/docs/compute/environment-variables). Saving a variable doesn't change existing deployments or start a deploy. |
 | Railway | The service's Variables tab | [After you review and deploy](https://docs.railway.com/variables) the staged changes. Variables are available to the build and to the running service. |
 | Render | The service's Environment page in the dashboard | [Your choice when saving](https://render.com/docs/configure-environment-variables): rebuild and deploy, redeploy the existing build, or save only and apply on the next deploy. |
 | Vercel | Project settings, Environment Variables, or `vercel env add` | [Only on new deployments](https://vercel.com/docs/environment-variables/managing-environment-variables). Choose Production, Preview (all branches or one) or Development for each variable. |
@@ -139,13 +139,13 @@ The error names the variable and never prints its value. In Next.js, a module im
 
 ## Setting production secrets on Prisma Compute
 
-[Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js; deployed apps run on Bun. Prisma Compute fits when you want a missing key to stop the deploy instead of reaching production as `undefined`: in a [Prisma Composer](/docs/composer) app, the deploy fails and names any variable bound with `envSecret` that is set neither on the platform nor in the deploying shell ([Deploying](/docs/composer/deploying#ci)). Compute doesn't require Prisma ORM or Prisma Postgres, so the rest of this section applies to any app you deploy there.
+[Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js; deployed apps run on Bun. Prisma Compute fits when you want a missing key to stop the deploy instead of reaching production as `undefined`: in an app declared with optional [Prisma Composer](/docs/composer), the deploy fails and names any variable bound with `envSecret` that is set neither on the platform nor in the deploying shell ([Deploying](/docs/composer/deploying#ci)). Compute doesn't require Prisma ORM or Prisma Postgres, so the rest of this section applies to any app you deploy there.
 
-On Compute, the fix has two parts, because the code reads the key differently. The CLI's `deploy` command, [deploy on push](/docs/compute/deploy-on-push) and the Deploy Button all deploy a [Prisma Composer](/docs/composer) app; only the REST API, whose endpoint is marked experimental, deploys without one ([Deployments](/docs/compute/deployments)). In a Composer app, application code doesn't read `process.env`, so when you move an existing app over, its `process.env` reads become service input ([Compute FAQ](/docs/compute/faq)).
+On Compute, the fix is to store the value as a project environment variable. An app deployed with `npx prisma deploy` and no Composer config reads it from `process.env.PAYMENTS_API_KEY`, as it does locally ([getting started](/docs/compute/getting-started)).
 
-First, declare the key as a `secretString()` field of the service's input, bind it in `module.ts` with `envSecret("PAYMENTS_API_KEY")`, and read it with `service.input()` ([Service input](/docs/composer/service-input)). Your code receives a box that redacts the value in logs and JSON, and `.expose()` returns it where you pass it to the API client.
+In a Composer app, application code doesn't read `process.env`. There, declare the key as a `secretString()` field of the service's input, bind it in `module.ts` with `envSecret("PAYMENTS_API_KEY")`, and read it with `service.input()` ([Service input](/docs/composer/service-input)). Your code receives a box that redacts the value in logs and JSON, and `.expose()` returns it where you pass it to the API client.
 
-Then store the value that binding names, as a [project environment variable](/docs/compute/environment-variables). Variables come in three layers: production, preview for every preview deploy, and overrides for a single preview branch. With only the name, the CLI reads the value from a variable of the same name in your shell, so export it first (for example from your secret manager's CLI) and the key doesn't appear in the command. With the production key exported as `PAYMENTS_API_KEY`, run:
+Either way, store the value as a [project environment variable](/docs/compute/environment-variables). Variables come in three layers: production, preview for every preview deploy, and overrides for a single preview branch. With only the name, the CLI reads the value from a variable of the same name in your shell, so export it first (for example from your secret manager's CLI) and the key doesn't appear in the command. With the production key exported as `PAYMENTS_API_KEY`, run:
 
 ```sh
 npx prisma@latest auth login
@@ -162,16 +162,16 @@ npx prisma@latest project env add PAYMENTS_API_KEY --role preview
 
 `project env` commands target the project the directory is linked to; in CI, pass `--project <id-or-name>` on each command instead ([Known limitations](/docs/compute/limitations#cli)). `add` fails if the key already exists in that scope; use `update` to replace a value. `--branch <name>` sets an override for one preview branch, and `--file .env.production` imports a dotenv file instead of a single key. `list` shows names and metadata, never values ([project command reference](/docs/cli/project)). Running the CLI with `npx` needs Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
 
-A deploy can also seed the value: when an environment does not have the variable yet, the deploy copies it from the deploying shell ([Deploying](/docs/composer/deploying)). So a deploy from your laptop can succeed while a new environment deployed from CI needs the value exported in the CI job.
+In a Composer app, a deploy can also seed the value: when an environment does not have the variable yet, the deploy copies it from the deploying shell ([Deploying](/docs/composer/deploying)). So a deploy from your laptop can succeed while a new environment deployed from CI needs the value exported in the CI job.
 
 Values resolve at deploy time, so deploy again after any change: run `deploy`, push to the default branch if deploy on push is set up, or promote a version, which rebuilds it with the production variables ([Compute FAQ](/docs/compute/faq#how-do-i-rotate-a-secret)).
 
-Two details matter for Next.js. `deploy` doesn't build for you: you run the build before `deploy`, locally or in CI, and deploy on push runs your build command in GitHub Actions ([Known limitations](/docs/compute/limitations)). So `NEXT_PUBLIC_` values come from the environment where `next build` ran. And pages that read runtime configuration need `export const dynamic = "force-dynamic"` ([Compute FAQ](/docs/compute/faq)).
+Two details matter for Next.js. `deploy` runs the app's own `build` script, and with [deploy on push](/docs/compute/deploy-on-push) Prisma builds every push itself. `NEXT_PUBLIC_` values are copied in when `next build` runs, so check that the build sees them, not only the running service. And pages that read runtime configuration need `export const dynamic = "force-dynamic"` ([Compute FAQ](/docs/compute/faq)).
 
 Know the limits before you rely on it:
 
 - The CLI and the API never return a saved value, and there is no command to pull values into a local `.env`, so keep the source copy in a secret manager.
-- You set values with the CLI, or a deploy copies missing ones from the deploying shell. The Console lists variable names with their values hidden; workspace Admins and Developers with access to the project can [reveal a value](/docs/console/workspace-access).
+- You set values with the CLI, or, in a Composer app, a deploy copies missing ones from the deploying shell. The Console lists variable names with their values hidden; workspace Admins and Developers with access to the project can [reveal a value](/docs/console/workspace-access).
 - Keys must match `[A-Z_][A-Z0-9_]*`, and each value can be up to 8 KB. A larger credential, such as a long certificate chain, needs another delivery method, such as fetching it from a secret manager at startup.
 - A changed value needs a new deployment. Prisma Compute has no documented integration that reads values from an external secret manager while the app runs.
 

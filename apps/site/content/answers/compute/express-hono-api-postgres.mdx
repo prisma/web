@@ -6,15 +6,15 @@ format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-14"
 readingTime: "3 min read"
 faq:
   - question: "Does the deploy create the database too?"
     answer: "Yes. The first `prisma deploy` creates a project with the API on Prisma Compute and the Prisma Postgres database the app declares in `module.ts`, and passes its URL to the service. It does not reuse the `DATABASE_URL` from your local steps."
   - question: "I already have an Express app. Do I start over?"
-    answer: "No. Your server code stays; you add a `service.ts` and `module.ts` around it and make three changes: read the port from `service.port()` and bind `0.0.0.0`, turn other `process.env` reads into service inputs, and build the Postgres client from the injected `db.url`. [Port an existing app](/docs/composer/porting-an-app) has the steps and an agent prompt."
+    answer: "No. `npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts. The server must listen on the port in `PORT` and read the database from `DATABASE_URL`, which you set on the project. [Prisma Composer](/docs/composer) is optional: with a `service.ts` and `module.ts`, the deploy also creates the database ([Port an existing app](/docs/composer/porting-an-app))."
   - question: "Do I have to use Prisma ORM?"
-    answer: "No. Prisma Compute and Prisma Postgres don't require it. Keep `pg`, Drizzle or Kysely and build the client from the database URL the service receives."
+    answer: "No. Prisma Compute and Prisma Postgres don't require it. Keep `pg`, Drizzle or Kysely and build the client from `DATABASE_URL`."
   - question: "What doesn't Prisma Compute run today?"
     answer: "It runs HTTP services. WebSocket servers and native cron are planned for early 2027, and a request has 60 seconds to start responding. If the API needs those now, choose a host that runs them today."
 related:
@@ -62,15 +62,13 @@ my-hono-api
 
 ## Express: keep your server
 
-An Express app keeps its routes. Build the pool from the database URL Composer injects instead of `process.env`:
+An Express app keeps its routes. It reads the database URL and port from the environment:
 
 ```ts title="src/server.ts"
 import express from "express";
 import pg from "pg";
-import service from "./service.ts";
 
-const { db } = service.load();
-const pool = new pg.Pool({ connectionString: db.url });
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
 const app = express();
 app.get("/now", async (_req, res, next) => {
@@ -81,10 +79,10 @@ app.get("/now", async (_req, res, next) => {
     next(err);
   }
 });
-app.listen(service.port(), "0.0.0.0");
+app.listen(Number(process.env.PORT ?? 3000));
 ```
 
-[Port an existing app](/docs/composer/porting-an-app) shows the `service.ts` and `module.ts` this file imports. [Express on Prisma Compute](/docs/guides/frameworks/express) builds a full Express app with a static frontend, deploys it, and previews a Git branch.
+Set `DATABASE_URL` on the project ([environment variables](/docs/compute/environment-variables)) and run `PRISMA_REGION=us-east-1 npx prisma deploy`. It runs the repo's own install, build and start scripts ([deploy docs](/docs/cli/deploy)). Connect the GitHub repo in the Prisma Console and every push deploys, with no workflow file. [Express on Prisma Compute](/docs/guides/frameworks/express) builds a full Express app with a static frontend, deploys it, and previews a Git branch.
 
 ## Quick answers
 
@@ -100,4 +98,4 @@ Listed alphabetically.
 | [Railway](https://docs.railway.com/databases/postgresql) | Deploy from a GitHub repo, add PostgreSQL to the project, reference its `DATABASE_URL` | [$5 of credits for 30 days; Hobby $5/month including $5 of usage](https://railway.com/pricing) |
 | [Render](https://render.com/docs/postgresql-creating-connecting) | Web service plus Render Postgres, internal URL in the same region | [Free Postgres expires 30 days after creation; free web services spin down after 15 minutes idle](https://render.com/docs/free) |
 
-Pick Railway or Render if their plans above fit, or if the API needs something Prisma Compute doesn't run yet (see the last question). Pick Prisma Compute for an HTTP API in TypeScript where you want the database declared next to the code and created by the same deploy.
+Pick Railway or Render if their plans above fit, or if the API needs something Prisma Compute doesn't run yet (see the last question). Pick Prisma Compute for an HTTP API in TypeScript where you want the API and its database in one project and region.
