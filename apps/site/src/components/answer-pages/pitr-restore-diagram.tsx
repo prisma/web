@@ -1,142 +1,149 @@
+import type { CSSProperties } from "react";
 import { PITR_RESTORE_DIAGRAM_TEXT } from "@/lib/pitr-restore-diagram-text";
 import { Logo, POSTGRES_LOGO, PRISMA_LOGO } from "./connection-pooling-diagram";
 
-// How a point-in-time restore works, in the same language as the connection
-// pooling and serverless guides' diagrams: HTML and CSS panels that size to
-// their text, a white card per database, small caps labels and mono pills.
+// How a point-in-time restore works, drawn as a branch that follows time from
+// left to right, in the same language as the connection pooling diagram: one
+// panel, white cards, small caps labels and pills.
 //
-//   Your database   the original, with its history as a track: solid where
-//                   you can restore, hatched for the most recent 10 minutes,
-//                   and a cyan marker at the time you choose
-//   New database    what the restore creates, joined to the marker by the
-//                   same cyan line, labelled with the Console's button text
+//   top row      the original database's history, from the oldest time you
+//                can choose to now (the last 10 minutes dashed), ending in
+//                the original database, which keeps running
+//   bottom row   the restore: it branches off at the time you choose and
+//                ends in the new database
 //
-// The track is not to scale; the caption gives each plan's window. Facts follow
+// Lines are plain bordered boxes, so the elbow keeps its radius at any width.
+// Not to scale; the caption gives each plan's window. Facts follow
 // docs/postgres/database/point-in-time-recovery.mdx.
 
 const CYAN = "#01D7E4";
+const LINE = "#CFCFCF";
 const LABEL = "text-[10.5px] font-semibold tracking-[0.1em] text-[#121212] uppercase";
 const NOTE = "text-[11px] leading-4 text-[#6B6B6B]";
 const PILL =
-  "rounded-full border border-[#E4E4E4] bg-white px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-[#6B6B6B]";
-const PANEL = "rounded-2xl border border-[#EDEDED] bg-[#FAFAFA] p-5 @min-[560px]:p-6";
+  "rounded-full border bg-white px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap";
 
-/** Where the time you choose sits on the track, and where the hatched end starts. */
-const PICK = "62%";
-const CUTOFF = "88%";
+/** Where the time you choose falls on the history, and where the last 10 minutes start. */
+const FORK = "46%";
+const CUTOFF = "84%";
 
-function PanelHeader({ label, pill, short }: { label: string; pill: string; short?: string }) {
+/** Rows are fixed so the elbow can join their centres: row height and the gap between rows. */
+const ROW = "[--row:88px] [--gap:28px] @min-[560px]:[--row:72px] @min-[560px]:[--gap:36px]";
+
+function Chevron({ color, style }: { color: string; style: CSSProperties }) {
   return (
-    <div className="flex h-5 items-center justify-between gap-3">
-      <span className={`inline-flex items-center gap-2 whitespace-nowrap ${LABEL}`}>
-        <Logo logo={PRISMA_LOGO} className="size-3.5" />
-        {label}
-      </span>
-      {short ? (
-        <>
-          <span className={`hidden @min-[440px]:inline ${PILL}`}>{pill}</span>
-          <span className={`@min-[440px]:hidden ${PILL}`}>{short}</span>
-        </>
-      ) : (
-        <span className={PILL}>{pill}</span>
-      )}
-    </div>
+    <svg
+      viewBox="0 0 7 10"
+      className="absolute h-2.5 w-[7px] -translate-y-1/2"
+      style={style}
+      aria-hidden
+    >
+      <path
+        d="M1 1 L6 5 L1 9"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
 function DatabaseCard({ title, note, accent }: { title: string; note: string; accent?: boolean }) {
   return (
     <div
-      className="flex items-center gap-3.5 rounded-xl border bg-white px-4 py-3.5"
+      className="flex h-(--row) items-center gap-3 rounded-xl border bg-white px-3.5 @min-[560px]:px-4"
       style={{ borderColor: accent ? CYAN : "#E4E4E4" }}
     >
-      <Logo logo={POSTGRES_LOGO} className="h-7 w-[27px]" />
+      <Logo logo={POSTGRES_LOGO} className="hidden h-6 w-[23px] @min-[560px]:block" />
       <div className="min-w-0 leading-tight">
-        <div className="text-[13px] font-semibold tracking-[-0.01em] text-[#121212]">{title}</div>
-        <div className="mt-1 text-[11.5px] text-[#6B6B6B]">{note}</div>
-      </div>
-    </div>
-  );
-}
-
-/** The original's history: restorable up to the cutoff, hatched after it. */
-function Track() {
-  return (
-    <div className="mt-7">
-      <div className="relative h-14">
-        {/* the marker: a label, a stem, and a ring on the track */}
-        <div className="absolute top-0 -translate-x-1/2" style={{ left: PICK }}>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap text-[#121212]"
-            style={{ borderColor: CYAN }}
-          >
-            <span className="size-1.5 rounded-full" style={{ background: CYAN }} />
-            Time you choose
-          </span>
+        <div className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#121212] @min-[560px]:text-[13px]">
+          {title}
         </div>
-        {/* the most recent 10 minutes, which can't be chosen yet */}
-        <span className={`absolute right-0 bottom-2 ${NOTE}`}>Last 10 min</span>
-        <div
-          className="absolute top-[22px] bottom-0 w-[1.5px] -translate-x-1/2"
-          style={{ left: PICK, background: CYAN }}
-        />
-      </div>
-      <div className="relative h-2">
-        <div
-          className="absolute inset-y-0 left-0 rounded-l-full bg-[#DADADA]"
-          style={{ width: CUTOFF }}
-        />
-        <div
-          className="absolute inset-y-0 right-0 rounded-r-full border border-dashed border-[#CFCFCF] bg-[repeating-linear-gradient(135deg,#E4E4E4_0_2px,transparent_2px_5px)]"
-          style={{ left: `calc(${CUTOFF} + 2px)` }}
-        />
-        {/* the restore leaves the panel straight down from the marker */}
-        <div
-          className="absolute top-1/2 h-[51px] w-[1.5px] -translate-x-1/2 @min-[560px]:h-[55px]"
-          style={{ left: PICK, background: CYAN }}
-        />
-        <div
-          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white"
-          style={{ left: PICK, borderColor: CYAN }}
-        />
-      </div>
-      <div className={`relative mt-2.5 flex justify-between ${NOTE}`}>
-        <span>Oldest time you can choose</span>
-        <span>Now</span>
+        <div className="mt-1 text-[11px] leading-[14px] text-[#6B6B6B]">{note}</div>
       </div>
     </div>
   );
 }
 
-/** The restore: the marker's line carried down between the two panels. */
-function Restore() {
+/** The original's history: solid up to the last 10 minutes, dashed after. */
+function History() {
   return (
-    <div className="relative h-16 border-x border-transparent px-5 @min-[560px]:px-6" aria-hidden>
-      <div className="relative h-full">
+    <div className="relative h-(--row)">
+      <span
+        className="absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full"
+        style={{ background: LINE }}
+      />
+      <div
+        className="absolute top-1/2 left-1 h-[1.5px] -translate-y-1/2"
+        style={{ right: `calc(100% - ${CUTOFF})`, background: LINE }}
+      />
+      <div
+        className="absolute top-1/2 right-[9px] -translate-y-1/2 border-t-[1.5px] border-dashed"
+        style={{ left: CUTOFF, borderColor: LINE }}
+      />
+      <Chevron color={LINE} style={{ right: 2, top: "50%" }} />
+      <span
+        className={`absolute right-[9px] bottom-[calc(50%+8px)] hidden @min-[560px]:block ${NOTE}`}
+      >
+        Last 10 min
+      </span>
+
+      {/* the restore: down from the time you choose, then along to the new database */}
+      <div
+        className="absolute top-1/2 right-[9px] h-[calc(var(--row)+var(--gap))] rounded-bl-[14px] border-b-[1.5px] border-l-[1.5px]"
+        style={{ left: FORK, borderColor: CYAN }}
+      />
+      <Chevron color={CYAN} style={{ right: 2, top: "calc(50% + var(--row) + var(--gap))" }} />
+
+      <span
+        className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white"
+        style={{ left: FORK, borderColor: CYAN }}
+      />
+      <span
+        className={`absolute bottom-[calc(50%+12px)] inline-flex -translate-x-1/2 items-center gap-1.5 text-[#121212] ${PILL}`}
+        style={{ left: FORK, borderColor: CYAN }}
+      >
+        <span className="size-1.5 rounded-full" style={{ background: CYAN }} />
+        Time you choose
+      </span>
+    </div>
+  );
+}
+
+/** The restore's own row: its label sits on the branch, halfway to the new database. */
+function Branch() {
+  return (
+    <div className="relative h-(--row)">
+      <span
+        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E4] bg-white px-2.5 py-1 font-[family-name:var(--font-code)] text-[10.5px] leading-none whitespace-nowrap text-[#121212]"
+        style={{ left: `calc((${FORK} + 100%) / 2)` }}
+      >
+        <span className="hidden @min-[560px]:inline">Restore to new database</span>
+        <span className="@min-[560px]:hidden">Restore</span>
+      </span>
+    </div>
+  );
+}
+
+/** Time, running left to right under both rows. */
+function Axis() {
+  return (
+    <div className="relative -mt-2">
+      <div className="relative h-2.5">
         <div
-          className="absolute inset-y-0 mb-[7px] w-[1.5px] -translate-x-1/2"
-          style={{ left: PICK, background: CYAN }}
+          className="absolute top-1/2 right-[9px] left-0 h-px -translate-y-1/2"
+          style={{ background: "#E4E4E4" }}
         />
-        <svg
-          viewBox="0 0 10 7"
-          className="absolute bottom-0 h-[7px] w-2.5 -translate-x-1/2"
-          style={{ left: PICK }}
-        >
-          <path
-            d="M1 1 L5 6 L9 1"
-            fill="none"
-            stroke={CYAN}
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span
-          className="absolute top-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E4] bg-white px-2.5 py-1 font-[family-name:var(--font-code)] text-[10.5px] leading-none whitespace-nowrap text-[#121212]"
-          style={{ right: `calc(100% - ${PICK} + 14px)` }}
-        >
-          Restore to new database
+        <Chevron color="#BDBDBD" style={{ right: 2, top: "50%" }} />
+      </div>
+      <div className={`mt-2 flex justify-between gap-3 ${NOTE}`}>
+        <span>
+          <span className="hidden @min-[560px]:inline">Oldest time you can choose</span>
+          <span className="@min-[560px]:hidden">Oldest</span>
         </span>
+        <span>Now</span>
       </div>
     </div>
   );
@@ -146,35 +153,39 @@ function Restore() {
 export function PitrRestoreDiagram() {
   return (
     <figure className="not-prose @container my-12">
-      <div role="img" aria-label={PITR_RESTORE_DIAGRAM_TEXT} className="mx-auto max-w-2xl">
-        <div className={PANEL} aria-hidden>
-          <PanelHeader label="Your database" pill="Unchanged" />
-          <div className="mt-4">
-            <DatabaseCard title="Original database" note="Keeps serving your app" />
-          </div>
-          <Track />
+      <div
+        role="img"
+        aria-label={PITR_RESTORE_DIAGRAM_TEXT}
+        className="rounded-2xl border border-[#EDEDED] bg-[#FAFAFA] p-4 @min-[560px]:p-6"
+      >
+        <div className="flex h-5 items-center justify-between gap-3" aria-hidden>
+          <span className={`inline-flex items-center gap-2 whitespace-nowrap ${LABEL}`}>
+            <Logo logo={PRISMA_LOGO} className="size-3.5" />
+            Prisma Postgres
+          </span>
+          <span className={`border-[#E4E4E4] text-[#6B6B6B] ${PILL}`}>
+            <span className="hidden @min-[440px]:inline">Same project, branch and region</span>
+            <span className="@min-[440px]:hidden">Same region</span>
+          </span>
         </div>
-        <Restore />
-        <div className={PANEL} aria-hidden>
-          <PanelHeader
-            label="New database"
-            pill="Same project, branch and region"
-            short="Same region"
-          />
-          <div className="mt-4">
-            <DatabaseCard
-              title="Restored database"
-              note="Data as it was at the time you chose"
-              accent
-            />
-          </div>
+
+        <div
+          className={`mt-10 grid grid-cols-[minmax(0,1fr)_minmax(0,148px)] gap-y-(--gap) @min-[560px]:grid-cols-[minmax(0,1fr)_212px] ${ROW}`}
+          aria-hidden
+        >
+          <History />
+          <DatabaseCard title="Original database" note="Keeps serving your app" />
+          <Branch />
+          <DatabaseCard title="New database" note="Data as it was at the time you chose" accent />
+          <Axis />
         </div>
       </div>
-      <figcaption className="mx-auto mt-6 max-w-2xl border-t border-[#EDEDED] pt-5 text-[12.5px] leading-5 text-[#6B6B6B]">
+      <figcaption className="mt-6 border-t border-[#EDEDED] pt-5 text-[12.5px] leading-5 text-[#6B6B6B]">
         <b className="font-semibold text-foreground">The original keeps running.</b> A point-in-time
         restore copies the database as it was at the time you choose into a new database, with its
-        own connection strings. Not to scale: the window is 12 hours on Free, 24 hours on Starter, 7
-        days on Pro and 30 days on Business and Enterprise.
+        own connection strings. The most recent 10 minutes can't be chosen. Not to scale: the window
+        is 12 hours on Free, 24 hours on Starter, 7 days on Pro and 30 days on Business and
+        Enterprise.
       </figcaption>
     </figure>
   );
