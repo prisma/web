@@ -249,7 +249,7 @@ const SPEC_GROUPS: {
     ],
   },
   {
-    label: "Accelerate cache (being retired)",
+    label: "Accelerate cache (Prisma Postgres only)",
     note: { label: "How to switch", href: "/docs/accelerate#retirement-options" },
     rows: [
       ["Operations included", "60,000", "60,000", "60,000", "60,000"],
