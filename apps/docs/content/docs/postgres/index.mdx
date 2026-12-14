@@ -118,7 +118,7 @@ Before the database serves production traffic:
 
 - Open `CLAIM_URL` and claim the database with a free Prisma account. Unclaimed databases are deleted after 72 hours.
 - Give the app the pooled connection string in `DATABASE_URL`, and put the direct one in a separate variable, such as `DIRECT_URL`, that the Prisma CLI reads for migrations. Migrations through the pooler can fail with lock or prepared-statement errors ([Recommended setups](/postgres/database/connecting-to-your-database#recommended-setups)).
-- Pick a plan with backups: daily backups are kept for 7 days on Starter and Pro and for 30 days on Business. The Free plan has no backups.
+- Pick a plan with backups: daily backups are kept for 7 days on Starter and Pro and for 30 days on Business. The Free plan has no daily backups, and its [point-in-time recovery](/postgres/database/point-in-time-recovery) reaches back 12 hours.
 
 ## What's included
 
@@ -127,7 +127,7 @@ Each Prisma Postgres database includes the following, with no extra services to 
 - **Connection pooling**: a dedicated PgBouncer instance runs alongside your database, with nothing to set up or manage. It also works for serverless and edge deployments. See [Connection pooling](/postgres/database/connection-pooling).
 - **Edge and serverless support**: connect from Cloudflare Workers, Vercel Functions on the Edge runtime, and other edge runtimes via the [serverless driver](/postgres/database/serverless-driver), which uses HTTP instead of TCP.
 - **Automated backups** (Starter, Pro, and Business plans): daily snapshots, taken only on days the database has activity, kept for 7 or 30 days depending on the plan. The Console restores one in place, keeping the connection strings, or into a new database; the Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the MCP server can also restore into a new database. See [Backups](/postgres/database/backups).
-- **Point-in-time recovery (PITR)** (Pro, Business, and Enterprise plans): restore a database to a new database, as it was at a time you choose in the last 7 or 30 days. See [Point-in-time recovery](/postgres/database/point-in-time-recovery).
+- **Point-in-time recovery (PITR)** (every plan): restore a database to a new database, as it was at a time you choose in the last 12 hours (Free), 24 hours (Starter), 7 days (Pro) or 30 days (Business and Enterprise). See [Point-in-time recovery](/postgres/database/point-in-time-recovery).
 
 ## Local development
 

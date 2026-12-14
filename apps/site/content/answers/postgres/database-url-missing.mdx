@@ -5,7 +5,7 @@ summary: "`DATABASE_URL` is the environment variable that holds your database's 
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-11"
 readingTime: "8 min read"
 faq:
   - question: "Can I commit my .env file so the host gets DATABASE_URL?"
@@ -15,7 +15,7 @@ faq:
   - question: "Should DATABASE_URL be the pooled or the direct connection string?"
     answer: "On serverless hosts such as Vercel or Netlify, point the app at a pooled connection string, because every function instance opens its own connection. Run migrations over the direct string. With Prisma Postgres, the pooled host is `pooled.db.prisma.io` and the direct host is `db.prisma.io`; many apps keep the pooled string in `DATABASE_URL` and the direct one in a second variable such as `DIRECT_URL`."
   - question: "Can I use a database from npx create-db for my deployed app?"
-    answer: "For a test deploy, yes: it is a regular Prisma Postgres database with a standard connection string. It is deleted after 72 hours unless you claim it, so claim it with a free Prisma account before real users depend on it, or create the production database in the Prisma Console instead. The Free plan has no backups, so move to a paid plan before the data matters."
+    answer: "For a test deploy, yes: it is a regular Prisma Postgres database with a standard connection string. It is deleted after 72 hours unless you claim it, so claim it with a free Prisma account before real users depend on it, or create the production database in the Prisma Console instead. The Free plan has no daily backups, and its point-in-time recovery reaches back 12 hours, so move to a paid plan before the data matters."
 related:
   - title: "Run database migrations safely in production"
     href: "/postgres/production-database-migrations"
@@ -132,7 +132,7 @@ If you deploy the app itself on [Prisma Compute](/docs/compute), it hosts Next.j
 
 Know the limits before you pick it:
 
-- Paid plans take daily snapshots on days with database activity, and Pro (up to 7 days back) and Business and Enterprise (up to 30 days) also have [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago. The Free plan has no backups.
+- Paid plans take daily snapshots on days with database activity, and every plan has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise. The Free plan has no daily backups.
 - Prisma Compute runs each app in one region and is not a CDN. If a globally cached frontend matters most, keep the Next.js app on Vercel and use Prisma Postgres as its database.
 - Prisma Compute does not run WebSocket servers today; support is planned for early 2027.
 
