@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CheckBold, X } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
 import { Reveal } from "@/components/motion/reveal";
@@ -46,7 +46,7 @@ const BULLETS = [
     // HIPAA on the Business tier deep-links to /postgres/hipaa (the landing
     // page carries the BAA and scope); the row below splices a next/link in
     // for the HIPAA token so the rest of the lead stays as plain text.
-    lead: "SOC2, HIPAA, ISO 27001, and GDPR",
+    lead: "SOC 2, HIPAA, ISO 27001, and GDPR",
     leadLink: { token: "HIPAA", href: "/postgres/hipaa" },
     rest: " at the Business tier",
   },
@@ -122,9 +122,27 @@ const SCENARIOS: Scenario[] = [
 
 // The comparison as the site's before/after idiom in miniature: the typical
 // stack ghosted on the muted wash, Prisma lifted on the spectrum glow.
-function ComparisonSlide({ scenario, active }: { scenario: Scenario; active: boolean }) {
+// The off-screen slide stays mounted (it slides in on tab change) but is inert,
+// so screen readers and the tab order only see the selected scenario.
+function ComparisonSlide({
+  scenario,
+  active,
+  id,
+  labelledBy,
+}: {
+  scenario: Scenario;
+  active: boolean;
+  id: string;
+  labelledBy: string;
+}) {
   return (
-    <div className="flex min-w-0 shrink-0 grow-0 basis-full flex-col px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-9">
+    <div
+      role="tabpanel"
+      id={id}
+      aria-labelledby={labelledBy}
+      inert={!active}
+      className="flex min-w-0 shrink-0 grow-0 basis-full flex-col px-5 pb-6 pt-7 sm:px-9 sm:pb-8 sm:pt-9"
+    >
       <div className="grid flex-1 gap-4 sm:gap-6 md:grid-cols-2">
         <div className="rounded-xl border border-border/70 bg-muted/40 p-6 sm:p-7">
           <p className="text-sm font-semibold leading-snug text-muted-foreground">
@@ -188,6 +206,30 @@ function ComparisonSlide({ scenario, active }: { scenario: Scenario; active: boo
 
 function ScenarioCarousel() {
   const [active, setActive] = useState(1);
+  const baseId = useId();
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabId = (i: number) => `${baseId}-tab-${i}`;
+  const panelId = (i: number) => `${baseId}-panel-${i}`;
+
+  // WAI-ARIA tabs: arrow keys, Home and End move between tabs (roving
+  // tabindex), selecting as they go.
+  function onTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, i: number) {
+    const last = SCENARIOS.length - 1;
+    const next =
+      event.key === "ArrowRight"
+        ? (i + 1) % SCENARIOS.length
+        : event.key === "ArrowLeft"
+          ? (i - 1 + SCENARIOS.length) % SCENARIOS.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    setActive(next);
+    tabRefs.current[next]?.focus();
+  }
 
   return (
     <div className="relative">
@@ -211,9 +253,17 @@ function ScenarioCarousel() {
         {SCENARIOS.map(({ tab, mau }, i) => (
           <button
             key={tab}
+            ref={(node) => {
+              tabRefs.current[i] = node;
+            }}
+            type="button"
             role="tab"
+            id={tabId(i)}
             aria-selected={i === active}
+            aria-controls={panelId(i)}
+            tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
+            onKeyDown={(event) => onTabKeyDown(event, i)}
             className={cn(
               "relative border-b border-black/[0.06] px-2.5 pb-3 pt-3.5 text-left transition-colors sm:px-6 sm:pb-3.5 sm:pt-4",
               i > 0 && "border-l",
@@ -273,7 +323,13 @@ function ScenarioCarousel() {
             style={{ transform: `translateX(-${active * 100}%)` }}
           >
             {SCENARIOS.map((scenario, i) => (
-              <ComparisonSlide key={scenario.tab} scenario={scenario} active={i === active} />
+              <ComparisonSlide
+                key={scenario.tab}
+                scenario={scenario}
+                active={i === active}
+                id={panelId(i)}
+                labelledBy={tabId(i)}
+              />
             ))}
           </div>
         </div>
@@ -292,7 +348,10 @@ function renderLeadWithLink(lead: string, link: { token: string; href: string })
   return (
     <>
       {lead.slice(0, index)}
-      <Link href={link.href} className="underline-offset-4 hover:underline">
+      <Link
+        href={link.href}
+        className="underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60"
+      >
         {link.token}
       </Link>
       {lead.slice(index + link.token.length)}

@@ -1,0 +1,96 @@
+---
+title: "Which Postgres can a TypeScript API on Cloudflare Workers use?"
+description: "Query Postgres from a Cloudflare Worker with pg and nodejs_compat, or over HTTP with a serverless driver. Prisma Postgres code; Hyperdrive and Neon compared."
+summary: "Any Postgres reachable over TCP and TLS works from a Worker once `nodejs_compat` is on and you use `pg` with a client per request; [Prisma Postgres](/docs/postgres) works this way with its pooler built in, and also has a [serverless driver](/docs/postgres/database/serverless-driver) over HTTP and WebSockets."
+format: "code-first"
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-09"
+readingTime: "3 min read"
+faq:
+  - question: "Why create the client inside fetch?"
+    answer: "Workers don't let a socket opened during one request be used by another, so a module-level client works for the first request and hangs the next. Create it per request and close it with `ctx.waitUntil(client.end())`."
+  - question: "Which connection string should the Worker use?"
+    answer: "The pooled one, host `pooled.db.prisma.io`, because many Worker invocations open connections at once. Keep the direct host `db.prisma.io` for migrations and `psql`. The serverless driver (`@prisma/ppg`) is the exception: it takes the direct string and talks HTTP and WebSockets instead of TCP."
+  - question: "Do I need Hyperdrive?"
+    answer: "Not for Prisma Postgres, which pools connections itself. Hyperdrive is Cloudflare's pooling and query cache in front of a database you already run elsewhere."
+  - question: "Can I use Prisma ORM in the Worker?"
+    answer: "Yes, it is optional. The [Cloudflare Workers guide](/docs/guides/deployment/cloudflare-workers) adds Prisma ORM to a Worker and deploys it with Wrangler. Drizzle and Kysely work over the same `pg` connection."
+related:
+  - title: "Prisma ORM with Cloudflare Workers"
+    href: "/docs/guides/deployment/cloudflare-workers"
+  - title: "How serverless apps reach Postgres"
+    href: "/postgres/connection-pooling"
+cta:
+  title: "Give your Worker a database"
+  description: "Create a Prisma Postgres database without an account, store its pooled string as a Worker secret and deploy."
+  label: "Read the Workers guide"
+  href: "/docs/guides/deployment/cloudflare-workers"
+  command: "npx create-db@latest"
+---
+
+We make Prisma Postgres. Cloudflare and Neon details below were checked on December 9, 2026.
+
+## Create a database and wire it up
+
+```bash
+npx create-db@latest
+npm install pg
+```
+
+The output's string uses the host `db.prisma.io`; for the Worker, use the same string with `pooled.db.prisma.io`. Put it in `.env` for `wrangler dev` and store it as a secret for deploys:
+
+```bash
+npx wrangler secret put DATABASE_URL
+npx wrangler types
+```
+
+Turn on Node.js compatibility (with a compatibility date of 2024-09-23 or later) so `pg` can open a TCP connection:
+
+```json title="wrangler.jsonc"
+{
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"]
+}
+```
+
+## Query from the fetch handler
+
+```ts title="src/index.ts"
+import { Client } from "pg";
+
+export default {
+  async fetch(request, env, ctx): Promise<Response> {
+    const client = new Client({ connectionString: env.DATABASE_URL });
+    await client.connect();
+    try {
+      const { rows } = await client.query("select now() as now");
+      return Response.json(rows[0]);
+    } finally {
+      ctx.waitUntil(client.end());
+    }
+  },
+} satisfies ExportedHandler<Env>;
+```
+
+```bash
+npx wrangler dev
+npx wrangler deploy
+```
+
+## Quick answers
+
+<AnswerQuestions />
+
+## Compared
+
+Ways to reach Postgres from Workers, listed alphabetically.
+
+| Option | How the Worker connects | Fits when |
+| --- | --- | --- |
+| [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) | `pg` through Hyperdrive's connection pooling, with default-on caching of popular queries | Your Postgres already runs elsewhere |
+| [Neon serverless driver](https://neon.com/docs/serverless/serverless-driver) | HTTP or WebSockets instead of TCP | You use Neon |
+| Prisma Postgres | `pg` over TCP to the built-in pooler, or `@prisma/ppg` over HTTP and WebSockets | You want a hosted database with pooling included and no instance to size |
+
+Cloudflare's own [Postgres tutorial](https://developers.cloudflare.com/workers/tutorials/postgres/) recommends `node-postgres` with `nodejs_compat` and a compatibility date of 2024-09-23 or later, the same setup as above.

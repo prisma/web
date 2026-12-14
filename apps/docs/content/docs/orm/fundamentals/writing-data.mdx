@@ -225,16 +225,17 @@ await db.orm.posts
 
 The callback returns an array, so you can apply several operations in one update.
 
-`set` and `unset` work on any field, while `inc` and `mul` are on number fields only. `push`, `pull`, `addToSet`, and `pop` are for array fields, and you call them the same way: `p.tags.push("news")`. These field operations are MongoDB only: PostgreSQL has no callback form of `update`, so on PostgreSQL you pass an object. See [Field update operations](/orm/reference/orm-client#field-update-operations) in the reference.
+`set` and `unset` work on any field, while `inc` and `mul` are on number fields only. `push`, `pull`, `addToSet`, and `pop` are for array fields, and you call them the same way: `p.tags.push("news")`. These field operations are MongoDB only. On PostgreSQL, `update()` takes an object, and `updateAll()` and `updateAndCount()` also take a callback, shown next. See [Field update operations](/orm/reference/orm-client#field-update-operations) in the reference.
 
-There is no `increment` on PostgreSQL, so to add to a number in place, write the update as raw SQL. For a `views Int` column added to `Post`, `db.raw.sql` writes a raw statement, `.affectedCount()` says you want the row count back as `{ affectedRows }`, `.build()` finishes it, and `db.execute(...)` runs it; [Advanced queries](/orm/fundamentals/advanced-queries) explains raw SQL:
+On PostgreSQL, to set a column from the row's current values, such as adding to a counter, pass a callback to `updateAll()` or `updateAndCount()`. The callback receives the model's fields and `{ fns }`, as a `where` callback does, and returns the values to set. Each value is a plain value, another field of the row, or raw SQL from `fns.raw` with the codec it returns. For a `views Int` column added to `Post`, this adds one to the counter in the database, without reading the row first:
 
 ```typescript
-const query = db.raw.sql`UPDATE "Post" SET views = views + 1 WHERE id = ${postId}`
-  .affectedCount()
-  .build();
-const { affectedRows } = await db.execute(query);
+const updated = await db.orm.public.Post.where({ id: postId }).updateAll((p, { fns }) => ({
+  views: fns.raw`${p.views} + 1`.returns('pg/int4@1'),
+}));
 ```
+
+TypeScript rejects a value the column cannot hold, such as a field of another type. [`updateAll()`](/orm/reference/orm-client#updateall) in the reference has the details.
 
 ## Delete one record
 

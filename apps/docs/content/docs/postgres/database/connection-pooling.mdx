@@ -10,14 +10,25 @@ Prisma Postgres routes application traffic through a tenant-isolated PgBouncer i
 
 ## Connection limits
 
-|                        | Free | Starter | Pro  | Business |
-| ---------------------- | ---- | ------- | ---- | -------- |
-| **Pooled connections** | 10   | 100     | 500  | 1,000    |
-| **Direct connections** | 10   | 10      | 50   | 100      |
+Connection limits apply **per database**. Every Prisma Postgres database is its own Postgres instance with its own connection pooler, and each one gets your plan's full limits. Nothing is shared or capped across a workspace, so a second database on the same plan has its own 500 pooled connections on Free, not a share of them. Operations, storage, and the number of databases are counted per workspace; connection limits are not.
 
-These are concurrent connection limits per plan. 5 direct connections are reserved for platform operations (maintenance, monitoring) and are not available to your workload.
+| Per database                | Free       | Starter    | Pro        | Business   |
+| --------------------------- | ---------- | ---------- | ---------- | ---------- |
+| **Pooled connections**      | 500        | 1,000      | 5,000      | 10,000     |
+| **Direct connections**      | 45         | 45         | 245        | 495        |
+| **Pooled query timeout**    | 10 minutes | 10 minutes | 10 minutes | 10 minutes |
+| **Direct query timeout**    | None       | None       | None       | None       |
+| **Idle connection timeout** | 60 minutes | 60 minutes | 60 minutes | 60 minutes |
 
-Idle pooled connections are closed after 60 minutes. Compare plans on the [Prisma pricing page](https://www.prisma.io/pricing).
+Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you.
+
+Direct and pooled connections share that capacity. The pooler keeps up to 25 / 25 / 125 / 250 of its own connections to Postgres open, and those count against the direct number. On Pro, for example, a busy pooler holds 125 connections, which leaves 120 for direct connections.
+
+Any connection, pooled or direct, closes after 60 minutes without traffic. The pooler runs in transaction mode, so session state does not carry over between transactions (see [How the pooler works](#how-the-pooler-works)). Compare plans on the [Prisma pricing page](https://www.prisma.io/pricing).
+
+:::note
+Pooled connection limits may change when the new built-in pooler replaces PgBouncer.
+:::
 
 ## How the pooler works
 
@@ -29,7 +40,9 @@ Your application opens a connection to the pooled hostname (`pooled.db.prisma.io
 
 Because PgBouncer operates in transactional mode:
 
-- **Session state does not persist between transactions.** Any `SET` commands, prepared statements, advisory locks, or temporary tables are lost after each transaction boundary. If your workload depends on session state, use a direct connection.
+- **Session state is not tied to your client.** The pooler can run each transaction on a different backend connection, so prepared statements, session-level advisory locks, and temporary tables do not carry over from one transaction to the next. If your workload depends on session state, use a direct connection.
+- **A session-level `SET` can affect other clients.** A plain `SET` of a configuration parameter, such as `SET search_path` or `SET lock_timeout`, changes the backend connection itself, whether it runs outside a transaction or inside one that commits. The setting stays on that connection, and it then applies to whichever client is assigned the connection next. A changed `search_path`, for example, can make another client's statements run against the wrong schema without an error. Use `SET LOCAL` inside a transaction, which ends with the transaction, or use a direct connection.
+- **`LISTEN` is accepted but notifications are not delivered.** The statement succeeds, so a client that listens through the pooler waits without an error. Use a direct connection for `LISTEN` / `NOTIFY`.
 - **Queries are limited to 10 minutes.** Queries exceeding this timeout are terminated. For long-running jobs, use a direct connection.
 
 ## When to use each connection type
@@ -43,20 +56,20 @@ Because PgBouncer operates in transactional mode:
 - Prisma Studio and admin tooling
 - `pg_dump` / `pg_restore`
 - `LISTEN` / `NOTIFY`
-- Workloads that use session-level `SET` commands or prepared statements outside transactions
+- Workloads that set configuration parameters for the session (a plain `SET` such as `SET search_path`, not `SET LOCAL` inside a transaction) or use prepared statements outside transactions
 - Queries that may exceed 10 minutes
 
-Getting this wrong has asymmetric failure modes. Running migrations through the pooler produces clear errors (lock failures, session state errors). Running application traffic over direct connections works fine at low concurrency but causes silent connection exhaustion under load, the kind of issue that only surfaces in production.
+Getting this wrong has asymmetric failure modes. Running migrations through the pooler usually produces clear errors (lock failures, session state errors), but a session-level `SET` or a `LISTEN` fails silently. Running application traffic over direct connections works fine at low concurrency but causes silent connection exhaustion under load, the kind of issue that only surfaces in production.
 
 ## Troubleshooting
 
 ### "Too many connections" or connection limit errors
 
-Your application is exceeding the pooled connection limit for your plan. Common causes:
+Your application is exceeding the pooled connection limit for its database on your plan. Common causes:
 
 1. **Creating a new database client per request.** Prisma Client should be instantiated once and reused across requests. In serverless environments, instantiate the client outside the handler function so it persists across warm invocations.
-2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to 200 instances and your plan allows 100 pooled connections, you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
-3. **Using the direct hostname for application traffic.** Direct connection limits are much lower (10–100 depending on plan). Switch application traffic to `pooled.db.prisma.io`.
+2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to more instances than your plan's pooled limit for one database allows (500 on Free, 1,000 on Starter), you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
+3. **Using the direct hostname for application traffic.** Direct connection limits are much lower ([45 to 495 per database, depending on plan](#connection-limits)), and the pooler's own connections count against them. Switch application traffic to `pooled.db.prisma.io`.
 
 ### Migration fails with lock, session, or prepared statement errors
 
@@ -64,7 +77,7 @@ The pooled connection string was used for a migration or admin workflow that req
 
 ### Session state not persisting between queries
 
-This is expected behavior in transactional pool mode. The pooler returns the backend connection to the pool after each transaction, so `SET` commands, temporary tables, and prepared statements do not carry over. Use a direct connection for session-dependent workloads.
+This is expected behavior in transactional pool mode. The pooler returns the backend connection to the pool after each transaction, so temporary tables, prepared statements, and session-level advisory locks do not carry over. A plain `SET` of a configuration parameter is not reliable either: your next query can run on a connection without it, and another client can run on the connection that has it. Use a direct connection for session-dependent workloads.
 
 ### Query killed after 10 minutes
 

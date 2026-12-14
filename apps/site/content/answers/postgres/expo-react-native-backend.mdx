@@ -5,7 +5,7 @@ summary: "Use managed Postgres behind an authenticated HTTPS API for shared Expo
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-26"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-14"
 readingTime: "6 min read"
 faq:
   - question: "Can I put DATABASE_URL in an Expo environment variable?"
@@ -27,7 +27,7 @@ cta:
   title: "Give the mobile app a TypeScript backend"
   description: "Keep shared records in Prisma Postgres and put your authorization and business logic in a Prisma Compute API."
   label: "Build a Compute API"
-  href: "/docs/composer/getting-started"
+  href: "/docs/compute/getting-started"
 ---
 
 A phone should know how to request a customer's orders, but it should not receive a credential that can query the whole database. An API gives the app a smaller contract: authenticate the request, check whose records it may access, then return the fields the screen needs.
@@ -41,7 +41,7 @@ The approaches below are alphabetical by provider. Pick according to how much ba
 | Approach | Useful fit | Responsibility |
 | --- | --- | --- |
 | [Neon](https://neon.com/docs/introduction/branching) + a TypeScript API host | You already use Neon and want its database workflow behind your API. | Host the API and implement authentication, record authorization and mobile-facing responses. |
-| Prisma Postgres + Prisma Compute | You want a custom TypeScript API and its database declared in the same project. | Implement the API's authentication, authorization and mobile retry behavior. |
+| Prisma Postgres + Prisma Compute | You want a custom TypeScript API and its database in the same project. | Implement the API's authentication, authorization and mobile retry behavior. |
 | [Supabase](https://docs.expo.dev/guides/using-supabase/) | Its integrated authentication and generated data API meet the mobile app's needs. | Maintain row-level security policies and keep privileged keys out of the app. |
 
 Supabase's Expo integration lets the app call its generated API with a public key and the user's session, backed by row-level security. That public key is different from a PostgreSQL password or privileged secret key. Both approaches can enforce business rules: a custom Prisma Compute API puts those operations in your TypeScript service, while Supabase can combine policies with server-side functions. Choose where your team wants to maintain that logic.
@@ -54,13 +54,13 @@ Vercel or Netlify can also host the TypeScript API while Prisma Postgres stores 
 
 Start with a small feature such as a signed-in user listing their own saved records. Define the request, response fields and expected denial for a different user's record. Do not begin with an endpoint that accepts arbitrary table names or SQL from the device.
 
-Choose the development workspace, project name and region, and use fictional users. The Composer path below provisions its own database; do not create a second Console database for the same dependency. Record the actual resource ID after deployment, and keep every database URL in backend configuration only.
+Choose the development workspace, project name and region, and use fictional users. Keep every database URL in backend configuration only.
 
 ### 2. Add the TypeScript API
 
-Follow [Composer getting started](/docs/composer/getting-started) to create an HTTP service, then the [database guide](/docs/composer/databases). Declare `rawPostgres()` in the service and provision that dependency in its module; build the server's PostgreSQL client from `service.load().db.url`. Local development uses a local database, and a cloud environment gets its declared cloud database. If you choose the ORM-typed `postgres()` dependency instead, follow that guide's data-contract and migration workflow.
+Write the API as an HTTP server that listens on the port in `PORT` and reads its database from `DATABASE_URL`. `npx prisma deploy` deploys the repository as one service with its own install, build and start scripts ([Compute getting started](/docs/compute/getting-started)); `--environment development` keeps it apart from production ([deploy](/docs/cli/deploy)). Set that environment's `DATABASE_URL` to a Prisma Postgres database's pooled URL ([environment variables](/docs/compute/environment-variables)).
 
-For `rawPostgres()`, apply the app's migrations to the environment's database through its [direct connection](/docs/postgres/database/connecting-to-your-database) before acceptance testing; provisioning a database does not create the app's tables. Follow [deployment and environments](/docs/composer/deploying#environments) to release the API to the intended development environment. Check the printed service URL and database resource before the mobile app uses them.
+Apply the app's migrations to that database through its [direct connection](/docs/postgres/database/connecting-to-your-database) before acceptance testing; deploying does not create the app's tables. Check the printed service URL before the mobile app uses it. To declare the database in code instead, so each environment gets its own new database, use optional [Prisma Composer](/docs/composer/databases).
 
 Verify the identity token using your chosen authentication provider's server-side instructions. Derive the allowed user or organization from that verified session and your membership data. A `userId` sent by the phone is an input to check, not evidence that the caller owns that user's records.
 
@@ -86,4 +86,4 @@ Keep uploaded files in object storage and file references in Postgres. The API s
 
 Choose Supabase when its authentication and data API remove backend work you do not want to own. If the app depends on an offline-first synchronization system, evaluate that feature directly; a hosted SQL database alone does not provide it.
 
-Prisma Compute does not currently host WebSocket servers. Use another host for a WebSocket service when that is part of the app's realtime design, while keeping Prisma Postgres if it fits. Also decide the required recovery point before launch: Prisma Postgres has plan-dependent snapshots, not point-in-time recovery today.
+Prisma Compute hosts the HTTP API, including streaming responses; WebSocket servers are planned for early 2027. Until then, use another host for a WebSocket service when that is part of the app's realtime design, while keeping Prisma Postgres if it fits. Also decide the required recovery point before launch: Prisma Postgres has daily snapshots on Starter, Pro and Business, on days with database activity, and [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise).

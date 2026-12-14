@@ -2,7 +2,11 @@ import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { postgresContent } from "@/components/product/content/postgres";
 import { ProductPage } from "@/components/product/product-page";
-import { createFaqStructuredData } from "@/lib/structured-data";
+import {
+  createBreadcrumbStructuredData,
+  createFaqStructuredData,
+  createSoftwareApplicationStructuredData,
+} from "@/lib/structured-data";
 
 export const metadata = createPageMetadata({
   title: "Prisma Postgres | Serverless PostgreSQL database for TypeScript apps",
@@ -27,12 +31,30 @@ const postgresFaqStructuredData = postgresContent.faq
     )
   : null;
 
+// The product and its place on the site, from the copy this page shows: the
+// product name and hero subheadline. No operatingSystem or offers: the page
+// states neither, and the plan prices live on /pricing.
+const postgresProductStructuredData = [
+  createSoftwareApplicationStructuredData({
+    path: "/postgres",
+    name: postgresContent.name,
+    description: postgresContent.hero.subheadline,
+    operatingSystem: null,
+    offers: null,
+  }),
+  createBreadcrumbStructuredData([
+    { name: "Prisma", path: "/" },
+    { name: postgresContent.name, path: "/postgres" },
+  ]),
+];
+
 // /postgres uses the standard product-page shape (hero, problem, features,
 // cross-sell, testimonials, closer), so it goes through ProductPage rather
 // than composing the sections itself.
 export default function PostgresPage() {
   return (
     <>
+      <JsonLd id="postgres-structured-data" data={postgresProductStructuredData} />
       {postgresFaqStructuredData ? (
         <JsonLd id="postgres-faq-structured-data" data={postgresFaqStructuredData} />
       ) : null}

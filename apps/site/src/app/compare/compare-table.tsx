@@ -25,6 +25,11 @@ export type CompareTableProps = {
   columns: readonly string[];
   /** Optional mark shown before each column name, in column order. Decorative. */
   columnIcons?: readonly ReactNode[];
+  /**
+   * Optional link for each column header, in column order. A linked header is
+   * a `group`, so an icon can style itself on `group-hover`.
+   */
+  columnHrefs?: readonly string[];
   rows: readonly CompareTableRow[];
   minWidth: string;
 };
@@ -39,6 +44,7 @@ export function CompareTable({
   corner,
   columns,
   columnIcons,
+  columnHrefs,
   rows,
   minWidth,
 }: CompareTableProps) {
@@ -61,18 +67,28 @@ export function CompareTable({
                 {corner}
               </th>
             ) : null}
-            {columns.map((column, index) => (
-              <th key={column} scope="col" className={TH_COL} style={{ width: columnWidth }}>
-                {columnIcons?.[index] ? (
-                  <span className="inline-flex items-center gap-2.5">
-                    {columnIcons[index]}
-                    {column}
-                  </span>
-                ) : (
-                  column
-                )}
-              </th>
-            ))}
+            {columns.map((column, index) => {
+              const label = columnIcons?.[index] ? (
+                <span className="inline-flex items-center gap-2.5">
+                  {columnIcons[index]}
+                  {column}
+                </span>
+              ) : (
+                column
+              );
+              const href = columnHrefs?.[index];
+              return (
+                <th key={column} scope="col" className={TH_COL} style={{ width: columnWidth }}>
+                  {href ? (
+                    <a href={href} className="group inline-flex no-underline">
+                      {label}
+                    </a>
+                  ) : (
+                    label
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>
