@@ -73,7 +73,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   },
   {
     // Added 2026-12-03 for the point-in-time recovery launch; Free and Starter
-    // added on LAUNCH-DATE. Facts from docs
+    // added on 2026-12-11. Facts from docs
     // postgres/database/point-in-time-recovery: Free 12 hours, Starter 24
     // hours, Pro 7 days, Business and Enterprise 30 days, up to 10 minutes
     // ago, always into a new database in the same project and region.

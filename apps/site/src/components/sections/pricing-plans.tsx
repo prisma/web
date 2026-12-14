@@ -58,7 +58,7 @@ type Plan = {
   /** null: Free has no daily backups (spec table: "Not available"). */
   backups: string | null;
   /** Point-in-time recovery window, on every plan: 12 hours on Free and 24 on
-   *  Starter (Pro and up since 2026-12-02; Free and Starter since LAUNCH-DATE).
+   *  Starter (Pro and up since 2026-12-02; Free and Starter since 2026-12-11).
    *  Separate from daily backups, which Free does not have. */
   pitr: string | null;
   spendLimit: string;

@@ -311,7 +311,7 @@ export const GROUPS: Group[] = [
       },
       // Point-in-time recovery shipped 2026-12-02 on Pro, Business and
       // Enterprise, and on Free (12 hours) and Starter (24 hours) on
-      // LAUNCH-DATE (docs postgres/database/point-in-time-recovery). The
+      // 2026-12-11 (docs postgres/database/point-in-time-recovery). The
       // window ends 10 minutes ago, and a restore always creates a new
       // database. It does not need daily backups, which Free does not have.
       {
