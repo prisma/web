@@ -26,6 +26,7 @@ import { HeaderDatabases } from "./header-databases";
 import { HeaderRipple } from "./header-ripple";
 import { ProviderLogo } from "./provider-logo";
 import { ScopeScoreChart } from "./scope-score-chart";
+import { PitrRestoreDiagram } from "./pitr-restore-diagram";
 import { ServerlessPathsDiagram } from "./serverless-paths-diagram";
 import { XPost, XPosts } from "./x-post";
 import { getAnswerProduct } from "@/lib/answer-products";
@@ -209,6 +210,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
                 ConnectionPoolingDiagram,
                 EnvironmentDiagram,
                 ServerlessPathsDiagram,
+                PitrRestoreDiagram,
                 XPost,
                 XPosts,
                 ProviderLogo,
