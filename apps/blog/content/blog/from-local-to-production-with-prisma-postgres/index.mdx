@@ -64,7 +64,7 @@ Rows are ordered by the free storage one database can use, largest first; ties a
 - **Only the database, online and free with no time limit:** Prisma Postgres, whose Free plan has 2 GB of storage per workspace (shared by its databases), 200,000 operations a month and no credit card. It moves a laptop database on PostgreSQL 17 or older in three steps (create, `pg_dump`, `pg_restore`); under 1 GB, Neon also fits, and the [size check](#how-big-is-your-laptop-database) shows which one fits.
 - **A free database with no time limit, plus the app on the same account:** Prisma Postgres, with a Node.js, Bun or Next.js app on Prisma Compute.
 - **Trying it before you sign up:** `npx create-db@latest` creates a temporary Prisma Postgres database that is deleted after 72 hours unless you claim it ([docs](https://www.prisma.io/docs/postgres/npx-create-db)).
-- **Backups and point-in-time recovery after the move:** Prisma Postgres Starter takes a daily snapshot on days with database activity, kept 7 days, and Pro adds point-in-time recovery to a moment up to 10 minutes ago, 7 days back (30 on Business and Enterprise). The Free plan has no backups, so on Free run a scheduled `pg_dump`; Neon has point-in-time restore on every plan, its Free plan included.
+- **Backups and point-in-time recovery after the move:** Prisma Postgres Starter takes a daily snapshot on days with database activity, kept 7 days, and every plan has point-in-time recovery to a moment up to 10 minutes ago: 12 hours back on Free, 24 on Starter, 7 days on Pro and 30 on Business and Enterprise. The Free plan has no daily backups, so on Free run a scheduled `pg_dump` for anything older than 12 hours.
 - **Copy-on-write branches that start with production data, point-in-time restore or a PostgreSQL 18 source:** Neon, whose Free plan also has no time limit and no credit card, with 1 GB per project.
 - **Auth and file storage from the database vendor:** Supabase.
 - **An app already on Render or Railway:** that platform's Postgres.
@@ -405,7 +405,7 @@ Checked on 2026-10-06:
 
 ## Update history
 
-- 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the wrong-choice list no longer points to Neon for point-in-time recovery.
+- 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the wrong-choice list and the backups line after the move say so and no longer point to Neon for point-in-time recovery.
 - 2026-12-07: Pick by need adds backups and point-in-time recovery after the move, and the Prisma ORM checklist now opens with a short summary.
 - 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the line on when to pick Neon now says it starts on Pro (7 days; 30 on Business and Enterprise; up to 10 minutes ago) and that Starter keeps daily snapshots.
 - 2026-12-02: Neon's branches are now described as copy-on-write branches that start with the parent's data, in the list and in the import table.
