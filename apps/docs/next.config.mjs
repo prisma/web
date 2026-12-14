@@ -622,7 +622,8 @@ const config = {
       // dev/deploy promoted to root-level dev/deploy, migrate renamed db migrate.
       { source: "/cli/platform-init", destination: "/cli/project", permanent: true },
       { source: "/compute/configuration", destination: "/compute", permanent: true },
-      { source: "/cli/build", destination: "/cli/service", permanent: true },
+      // /cli/build was redirected to /cli/service here; `build` is a command again
+      // (build list, build logs) and has its own page, so the redirect is gone.
       { source: "/cli/composer", destination: "/cli/deploy", permanent: true },
       { source: "/cli/migration-apply", destination: "/cli/db-migrate", permanent: true },
       // CLI rc.9: the agent group is replaced by skills sync/list. No redirect
