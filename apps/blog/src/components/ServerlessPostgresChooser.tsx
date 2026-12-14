@@ -22,7 +22,7 @@ const tree: DecisionTreeData = {
       id: "free-ppg",
       accent: true,
       title: "Prisma Postgres",
-      why: "200k operations, 2 GB and 50 databases per month free, with no card.",
+      why: "200k operations, 2 GB and 50 databases per month free, with no card. npx create-db@latest gives you one in seconds, without an account; claim it to keep it.",
       caveat: "Grows into $10/month for 1M operations. Prisma publishes this guide.",
     },
     {
@@ -51,7 +51,7 @@ const tree: DecisionTreeData = {
       id: "ppg-platform",
       title: "Prisma Postgres + Compute",
       accent: true,
-      why: "A different bundle: database, ORM, and TypeScript app hosting designed together, with one schema and one config, and the app deployed next to the database.",
+      why: "A different bundle: the database and TypeScript app hosting in one project, with the app deployed next to the database. Use any Postgres client or ORM (Drizzle, Kysely, node-postgres or Prisma ORM); Prisma ORM is optional.",
       caveat:
         "S3-compatible object storage buckets live in the same project. End-user auth and realtime are not part of this bundle; that is Supabase's territory.",
     },

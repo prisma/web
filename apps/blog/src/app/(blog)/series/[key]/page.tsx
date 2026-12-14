@@ -9,7 +9,7 @@ import { getSeriesMetadata, isKnownSeriesKey, seriesRegistry } from "@/lib/serie
 import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 import { BlogGrid, type BlogCardItem } from "@/components/BlogGrid";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
-import { BLOG_HOME_TITLE } from "@/lib/blog-metadata";
+import { blogSeriesTitle } from "@/lib/blog-metadata";
 
 export const revalidate = false;
 
@@ -143,7 +143,7 @@ export async function generateMetadata({
   if (!isKnownSeriesKey(key)) return {};
 
   const meta = getSeriesMetadata(key);
-  const title = `${meta.title} — ${BLOG_HOME_TITLE}`;
+  const title = blogSeriesTitle(meta);
   const description = meta.description;
 
   return {

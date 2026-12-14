@@ -2,9 +2,10 @@
 //
 // Rules for this page's copy (SEO brief, 18 Oct 2026; slug override 21 Oct):
 //   - Price never appears in the title, meta description, H1 or closing CTA.
-//   - Title tag and meta description are taken verbatim from the brief. The
-//     description was shortened to 156 characters on 24 Nov 2026 (search
-//     engines cut descriptions over 160); its facts are the brief's.
+//   - The title tag is taken verbatim from the brief. The meta description
+//     stays under 160 characters (search engines cut longer ones); on
+//     10 Dec 2026 it gained the daily pace and app hosting on Prisma Compute. Its facts are the
+//     page's own.
 //   - All FAQ answers are rendered in the server HTML (the shared Faq
 //     accordion already does that with Radix's `forceMount`).
 //   - No em dashes or en dashes.
@@ -21,24 +22,24 @@ export const FREE_POSTGRES_PATH = "/postgres/free-postgresql-hosting";
 export const FREE_POSTGRES_TITLE = "Free PostgreSQL Hosting | Prisma Postgres";
 
 export const FREE_POSTGRES_DESCRIPTION =
-  "Free PostgreSQL hosting on Prisma Postgres: managed PostgreSQL 17, 2 GB of storage, 200,000 operations a month, 50 databases. No credit card, no time limit.";
+  "Free PostgreSQL hosting: PostgreSQL 17, 2 GB, 200,000 operations a month (about 6,600 a day), 50 databases, and app hosting on Prisma Compute. No credit card.";
 
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
 
 /** Same copy as the hero subtitle, with the three allowances in bold. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
-  "Without an account: instant databases are deleted after 24 hours unless claimed.",
+  "Without an account: instant databases are deleted after 72 hours unless claimed.",
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-11-24";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-10";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
@@ -67,8 +68,7 @@ export type FreeFaqItem = {
 export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "How do I create a free PostgreSQL database?",
-    answer:
-      `There are two ways, and neither needs a credit card. [Sign up](${CONSOLE_SIGN_UP_URL}) for the Free plan and create a database in the Console: it has no time limit. Or run [\`npx create-db\`](/docs/postgres/npx-create-db), or create one in the browser, to get a database and its connection string in seconds with no account: it is deleted after 24 hours unless you claim it into a Free workspace. A Free workspace includes 200,000 operations a month, 2 GB of storage and up to 50 databases.`,
+    answer: `There are two ways, and neither needs a credit card. [Sign up](${CONSOLE_SIGN_UP_URL}) for the Free plan and create a database in the Console: it has no time limit. Or run [\`npx create-db\`](/docs/postgres/npx-create-db), or create one in the browser, to get a database and its connection string in seconds with no account: it is deleted after 72 hours unless you claim it into a Free workspace. A Free workspace includes 200,000 operations a month, 2 GB of storage and up to 50 databases.`,
   },
   {
     question: "Is Prisma Postgres really free?",
@@ -78,12 +78,12 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What does the free Postgres plan include?",
     answer:
-      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 10 pooled and 10 direct connections (5 direct reserved for platform operations), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
+      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections count against the 45), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
   },
   {
     question: "What counts as an operation?",
     answer:
-      "One query is one operation, whether it is a simple read, a write or a query that joins several tables. 200,000 operations a month is about 6,600 queries a day. Idle time is never billed, so a database nobody is using costs nothing.",
+      "One SQL statement is one operation, whether it is a simple read, a write or a query that joins several tables. BEGIN and COMMIT count too. 200,000 operations a month is about 6,600 statements a day. Idle time is never billed, so a database nobody is using costs nothing.",
   },
   {
     question: "What happens when I reach the free limit?",
@@ -93,17 +93,17 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "Does a free Postgres database pause when it is idle?",
     answer:
-      "Idle databases scale to zero and cost nothing on the Free plan. You never have to wake one by hand: the next query wakes it, and databases that were used recently resume in milliseconds.",
+      "There is nothing to pause or resume yourself: idle time costs nothing on the Free plan, and there are no cold starts, so the first query after an idle period does not wait for the database to wake up.",
   },
   {
     question: "Can I get a free Postgres database without signing up?",
     answer:
-      "Yes. Run [`npx create-db`](/docs/postgres/npx-create-db) and you get a Postgres database and its connection string in seconds, with no account and no credit card. Add `--json` when a coding agent needs machine-readable output. The database is deleted after 24 hours unless you claim it: open the claim link from the output and sign in, and it moves into your workspace under that plan's limits.",
+      "Yes. Run [`npx create-db`](/docs/postgres/npx-create-db) and you get a Postgres database and its connection string in seconds, with no account and no credit card. Add `--json` when a coding agent needs machine-readable output. The database is deleted after 72 hours unless you claim it: open the claim link from the output and sign in, and it moves into your workspace under that plan's limits.",
   },
   {
     question: "Can I use the Free plan in production?",
     answer:
-      "For a small app, yes, with two things to know. The Free plan has no backups, and your databases stop accepting queries if you use all 200,000 monthly operations. For an app with paying users, Starter at $10 a month adds daily backups kept for 7 days and 1 million operations. Extra operations are billed, and queries stop at the spend limit.",
+      "For a small app, yes, with two things to know. The Free plan has no daily backups (its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours), and your databases stop accepting queries if you use all 200,000 monthly operations. For an app with paying users, Starter at $10 a month adds daily backups kept for 7 days and 1 million operations. Extra operations are billed, and queries stop at the spend limit.",
   },
   {
     question: "Do I need a credit card for a free Postgres database?",
@@ -118,12 +118,13 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "How does it compare with other free Postgres tiers?",
     answer:
-      "Free tiers differ in storage, how many databases you get and what happens when you go idle or reach a limit. Largest free storage for one database first, as checked on 2026-11-02: Prisma Postgres has 2 GB per workspace, shared by up to 50 databases, with no time limit. Neon has 1 GB per project and 20 GB across projects, with no time limit. Render has 1 GB, and the database expires 30 days after it is created. Supabase has a 500 MB database size per project (a billing quota; the Free disk is 2 GB), and a project pauses after a week without activity. The Prisma Free plan also includes app hosting on [Prisma Compute](/compute). For a side by side look at more providers, see our [comparison of free Postgres hosting](/blog/serverless-postgres).",
+      "Free tiers differ in storage, how many databases you get, whether you need a credit card and what happens when you go idle or reach a limit. Largest free storage for one database first, as checked on 2026-12-09 on each provider's own page: Prisma Postgres has 2 GB per workspace, shared by up to 50 databases, with no credit card and no time limit, and `npx create-db` needs no account at all. [Neon](https://neon.com/pricing) has 1 GB per project and 20 GB across projects, and says its Free plan is permanent and needs no credit card; its computes scale to zero after 5 minutes idle. [Render](https://render.com/docs/free) has 1 GB, and the database expires 30 days after it is created. [Supabase](https://supabase.com/pricing) has a 500 MB database size per project and 2 active projects, and a Free project pauses after a week without activity. The Prisma Free plan also includes app hosting on [Prisma Compute](/compute). For a side by side look at more providers, see our [comparison of free Postgres hosting](/blog/serverless-postgres).",
   },
   {
-    question: "Where can I host a Postgres database for free, then upgrade when I have paying customers?",
+    question:
+      "Where can I host a Postgres database for free, then upgrade when I have paying customers?",
     answer:
-      "On Prisma Postgres, start on the Free plan with no credit card and no time limit, and change plans at any time. Free has no backups, so move to [Starter](/pricing) at $10 a month before customers depend on the data: it adds daily backups kept for 7 days and 1 million operations.",
+      "On Prisma Postgres, start on the Free plan with no credit card and no time limit, and change plans at any time. Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours, so move to [Starter](/pricing) at $10 a month before customers depend on the data: it adds daily backups kept for 7 days, 24 hours of point-in-time recovery and 1 million operations.",
   },
   {
     question: "Is PostgreSQL itself free?",
@@ -135,7 +136,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
 export const FREE_PLAN_FACTS = [
   {
     label: "Operations",
-    value: "200,000 a month (one query is one operation)",
+    value: "200,000 a month (one SQL statement is one operation)",
   },
   {
     label: "Storage",
@@ -147,7 +148,8 @@ export const FREE_PLAN_FACTS = [
   },
   {
     label: "Connections",
-    value: "10 pooled and 10 direct per database, 5 direct reserved for the platform",
+    value:
+      "500 pooled and 45 direct per database (50 Postgres connections, 5 reserved for Prisma admin access)",
   },
   {
     label: "Data transfer",
@@ -179,7 +181,8 @@ export const FREE_PLAN_FACTS = [
   },
   {
     label: "Backups",
-    value: "None on Free. Daily backups start on Starter.",
+    value:
+      "No daily backups on Free; point-in-time recovery reaches back 12 hours. Daily backups start on Starter.",
   },
 ] as const;
 
@@ -209,7 +212,7 @@ export const UPGRADE_POINTS = [
   },
   {
     plan: "Pro, $49 a month",
-    body: "10 million operations, 50 GB of storage, and 500 pooled connections.",
+    body: "10 million operations, 50 GB of storage, and 5,000 pooled connections per database.",
   },
   {
     plan: "Business, $129 a month",
@@ -219,7 +222,7 @@ export const UPGRADE_POINTS = [
 
 // The filled hero button is the action the window types. Get started stays
 // the account path, as the outline button. The closer uses the same instant
-// action: its checks already say npx create-db, no account, claim in 24 hours.
+// action: its checks already say npx create-db, no account, claim in 72 hours.
 export const FREE_POSTGRES_HERO_PRIMARY_CTA = {
   label: "Create an instant database",
   href: CREATE_DB_WEB_URL,
@@ -256,7 +259,7 @@ export const FREE_POSTGRES_STEP_CONNECTION = "Connection string";
 export const FREE_POSTGRES_STEP_CLAIM = "Claim";
 export const FREE_POSTGRES_CONNECTION_EXAMPLE = "Example. Not a live database.";
 export const FREE_POSTGRES_TERMINAL_CLAIM =
-  "The database is deleted after 24 hours unless you claim it.";
+  "The database is deleted after 72 hours unless you claim it.";
 export const FREE_POSTGRES_CLI_CONNECTION =
   "postgres://demo:sample@db.prisma.io:5432/postgres?sslmode=require";
 export const FREE_POSTGRES_CLI_CLAIM_URL =
@@ -320,14 +323,14 @@ export const FREE_POSTGRES_PROBLEM_HEADLINE = "How the free limit works";
 // 2 GB of storage.
 export const FREE_POSTGRES_LIMIT = {
   countsTitle: "What counts",
-  countsLead: "One query is one operation: a simple read, a write, or a join.",
+  countsLead: "One SQL statement is one operation: a read, a write, a join, even BEGIN and COMMIT.",
   monthFigure: "200,000",
   monthLabel: "operations a month",
   dayFigure: "about 6,600",
-  dayLabel: "queries a day",
+  dayLabel: "statements a day",
   idleNotBilled: "Idle time is not billed.",
   idleTitle: "Idle databases scale to zero",
-  idleBody: "The next query wakes them. You do not wake one by hand.",
+  idleBody: "The first query after idle does not wait for a wake-up.",
   capTitle: "Queries stop at the monthly limit",
   capBody: "Until the 1st of the next month, or until you upgrade.",
   restoreTitle: "A 24 hour restore, once",
@@ -344,7 +347,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A personal blog",
     body: "One person writes a few posts a week. A visit loads the list of posts, then the post.",
-    count: "about 40 queries a day",
+    count: "about 40 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -354,7 +357,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A feedback board",
     body: "One product collects ideas. A visit reads the list, opens one idea, and sometimes leaves a vote.",
-    count: "about 400 queries a day",
+    count: "about 400 statements a day",
     plan: "Stays on Free",
     href: "",
     linkLabel: "",
@@ -364,7 +367,7 @@ export const FREE_POSTGRES_CASES = [
   {
     name: "A team chat",
     body: "About 200 people keep a channel open through the workday. Each check loads the channel list and the latest messages.",
-    count: "about 20,000 queries a day",
+    count: "about 20,000 statements a day",
     plan: "Needs Starter at $10 a month",
     href: "/pricing",
     linkLabel: "See pricing",
@@ -394,7 +397,7 @@ export const FREE_POSTGRES_INCLUDED_CARDS: readonly FreePostgresIncludedCard[] =
   },
   {
     title: "200,000",
-    detail: `[operations](${DOCS_OPERATION}) a month. One query is one operation.`,
+    detail: `[operations](${DOCS_OPERATION}) a month. One SQL statement is one operation. About 6,600 SQL statements a day. Idle time isn't billed, and the first query after idle doesn't wait for a wake-up.`,
     note: 1,
   },
   {
@@ -412,7 +415,7 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   {
     label: "Connections",
     value:
-      "10 pooled for the app, and 10 direct for migrations, Studio, and pg_dump, per database. 5 of those direct connections are reserved for the platform.",
+      "500 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you. The pooler's own connections (up to 25) count against those 45.",
   },
   { label: "Data transfer", value: "No meter on what the database sends or receives." },
   {
@@ -421,7 +424,8 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   },
   {
     label: "Backups",
-    value: "No backups. Daily backups start on Starter and are kept for 7 days.",
+    value:
+      "No daily backups; [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups start on Starter and are kept for 7 days.",
   },
   {
     label: "Extensions",
@@ -519,5 +523,5 @@ export const FREE_POSTGRES_CLOSER_BODY =
 export const FREE_POSTGRES_CLOSER_BENEFITS = [
   "npx create-db, no account needed",
   "Works with any Postgres client",
-  "Claim it within 24 hours",
+  "Claim it within 72 hours",
 ] as const;
