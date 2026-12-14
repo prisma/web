@@ -403,7 +403,7 @@ const envLayers: FlowScene = {
 };
 
 const githubConnection: FlowScene = {
-  label: "How deploy on push works: a GitHub connection plus a deploy workflow",
+  label: "How deploy on push works: a GitHub connection, then Prisma Builds",
   width: 668,
   height: 256,
   groupLabels: [
@@ -478,7 +478,7 @@ const githubConnection: FlowScene = {
       fromSide: "r",
       to: "repo",
       toSide: "l",
-      label: "git connect",
+      label: "connect",
     },
     {
       id: "e-push",
@@ -502,7 +502,7 @@ const githubConnection: FlowScene = {
     {
       title: "2. Connect a repo",
       caption:
-        "Then each project connects to a single repository with git connect. Connecting wires up automation for future events; it doesn't deploy anything on its own.",
+        "Then each project connects to a single repository, in the Console or with git connect. Connecting starts the first production build.",
       nodes: ["workspace", "ghapp", "project", "repo"],
       edges: ["e-install", "e-connect"],
       emphasize: ["project", "repo"],
@@ -510,7 +510,7 @@ const githubConnection: FlowScene = {
     {
       title: "3. Push to deploy",
       caption:
-        "Last, a deploy workflow in the repository, prisma/cloud-deploy-action, deploys each push: the default branch updates production, and any other branch deploys a preview named after it. Without that workflow, a push deploys nothing.",
+        "From then on, Prisma Builds builds and deploys each push, with no workflow file in the repository: the default branch updates production, and any other branch deploys a preview named after it. A prisma/cloud-deploy-action workflow is an option for custom build steps.",
       nodes: ["workspace", "ghapp", "project", "repo", "deploy"],
       edges: ["e-install", "e-connect", "e-push"],
       emphasize: ["deploy"],

@@ -88,7 +88,7 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
   }, [items]);
 
   return (
-    <ul className="border-l border-border text-sm leading-snug">
+    <ul className="m-0 list-none border-l border-fd-foreground/10 p-0 text-sm leading-5">
       {items.map((item) => {
         const isActive = item.url === active;
         return (
@@ -98,10 +98,13 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
               onClick={() => pin(item.url)}
               aria-current={isActive ? "location" : undefined}
               className={cn(
-                "-ml-px block border-l py-1.5 pl-4 transition-colors duration-200",
+                // As the blog's PostToc (apps/blog/src/components/PostToc.tsx):
+                // 14px muted rows on a faint rule, the current section in full
+                // ink with the rule darkened beside it.
+                "-ml-px block border-l py-1.5 pl-3 no-underline transition-colors duration-[120ms] ease-out hover:duration-0 motion-reduce:transition-none",
                 isActive
-                  ? "border-foreground font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                  ? "border-fd-foreground text-fd-foreground"
+                  : "border-transparent text-fd-muted-foreground hover:text-fd-foreground",
               )}
             >
               {item.title}

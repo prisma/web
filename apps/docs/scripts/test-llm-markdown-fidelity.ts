@@ -14,6 +14,11 @@ type SnapshotCase = {
 
 const snapshots: SnapshotCase[] = [
   {
+    name: "prisma-output fence",
+    input: "```prisma-output no-copy\n✔ Up to date\n```\n\n````md\n```prisma-output\n````",
+    expected: "```text no-copy\n✔ Up to date\n```\n\n````md\n```prisma-output\n````",
+  },
+  {
     name: "APIPage",
     input: `<APIPage document={"rest-api"} operations={[{"path":"/v1/example","method":"get"}]} />`,
     expected: `## API reference

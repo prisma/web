@@ -17,6 +17,8 @@ faq:
   - question: "Why does the first request after idle fail instead of being slow?"
     answer: "Four common reasons. Railway says the first request to a slept service [may return 502](https://docs.railway.com/deployments/serverless). Aurora says that when many connections arrive while an instance resumes, some can fail, and recommends retrying. Your connection timeout may be shorter than the wake-up time. Or the pool handed out a connection that the server or a proxy closed while it was idle, which node-postgres reports as `Connection terminated unexpectedly` when the query runs. For a Railway 502, the caller can retry a request that is safe to repeat, such as a read; for a write, send an idempotency key or check that the first attempt didn't apply before retrying. For a timeout or a failed connection while the database resumes, set the connection timeout longer than its resume time and retry the connection, as step 2 under the database fix shows. That retry doesn't catch a closed pooled connection, because the pool hands it out without an error: keep the pool's `idleTimeoutMillis` below the provider's idle limit, keep the pool's `error` listener, and retry the query only if it is safe to run twice, such as a read. [Connection terminated unexpectedly](/postgres/connection-terminated-unexpectedly) covers that case."
 related:
+  - title: "Which serverless Postgres scales to zero?"
+    href: "/postgres/serverless-postgres-scale-to-zero"
   - title: "Hosted Postgres says \"too many connections\""
     href: "/postgres/too-many-connections"
   - title: "Choosing regions for your Node app and Postgres"

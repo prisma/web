@@ -7,29 +7,29 @@ metaTitle: Preview and staging environments per Git branch | Prisma Compute
 metaDescription: Test a new version, such as a feature a coding assistant is building, without replacing production. Every non-default branch you push gets a preview with its own URL, services and, optionally, its own database; a branch you keep works as staging.
 ---
 
-To test a new version of your app without replacing the one your users have, push it to a Git branch other than the default one. Once deploy on push is set up, Prisma Compute deploys that branch as a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new databases, and the workflow deploys production only when you push to the default branch. A branch you keep, such as `staging`, works as a long-lived staging environment, and deleting a branch removes its preview. The same works when a coding assistant does the pushing; see [If a coding assistant is building the feature](#if-a-coding-assistant-is-building-the-feature).
+To test a new version of your app without replacing the one your users have, push it to a Git branch other than the default one. Once your GitHub repository is connected to a Prisma project, Prisma builds every push and deploys it. That branch becomes a preview environment with its own URL, its own services and, for databases declared in a Composer module, its own new databases. A push to the default branch deploys production. A branch you keep, such as `staging`, works as a long-lived staging environment, and deleting a branch removes its preview. The same works when a coding assistant does the pushing; see [If a coding assistant is building the feature](#if-a-coding-assistant-is-building-the-feature).
 
-This guide sets that up for a [Prisma Composer](/composer) app that you deploy today by running `deploy` in a terminal. You connect the app's GitHub repository and add a deploy workflow, and from then on a push replaces that manual step.
+This guide connects a repository and walks through production, a preview, and cleanup. The repository needs no Prisma file and no GitHub Actions workflow: without a [Prisma Composer](/composer) configuration, Prisma deploys it as one service, and with one, it deploys every service, database and bucket the Composer module declares.
 
 ## Host a test version without replacing production
 
-When the workflow from this guide runs, each Git branch you push, other than the default one, becomes its own environment next to production. The preview gets the following, separate from production:
+Once the repository is connected, each Git branch you push, other than the default one, becomes its own environment next to production. The preview gets the following, separate from production:
 
-- **Its own deployment and URL.** The deploy action deploys the branch as a preview named after it, and the workflow run prints the preview's URL in its deploy report. Custom domains attach to production only, so a preview is reached at its generated URL.
-- **The whole app, not only the frontend.** Every service your module declares, such as a frontend and an API, runs in the preview as its own service. The services, databases and buckets your module declares are separate from production; anything the app reaches through an environment variable, such as a database at `DATABASE_URL` or an API at `API_BASE_URL`, is only as separate as that variable's preview-scoped value, so check those values too.
+- **Its own deployment and URL.** Prisma builds the branch and deploys it as a preview named after it. The build in the [Console](https://pris.ly/pdp) shows the preview's URL, and `npx prisma service list --branch <branch>` lists it from your terminal.
+- **The whole app, not only the frontend.** In a Composer app, every service the module declares, such as a frontend and an API, runs in the preview as its own service, and the services, databases and buckets the module declares are separate from production. Anything the app reaches through an environment variable, such as a database at `DATABASE_URL` or an API at `API_BASE_URL`, is only as separate as that variable's preview-scoped value, so check those values too.
 - **Preview environment variables.** Every preview reads the preview-scoped values, and a branch override changes a value for one branch; production values are used only by production. See [Environment variables](/compute/environment-variables).
-- **Its own databases.** Each Prisma Postgres database your module declares is created for the branch, so what you write in the preview stays out of the production database. Production data is not copied into it; [What a preview database starts with](#what-a-preview-database-starts-with) lists what is in it. If the app reads its connection string from a variable such as `DATABASE_URL` instead, the preview is only as separate as that value, so set a preview-scoped `DATABASE_URL` that points at a non-production database.
-- **Production stays on the default branch.** The workflow deploys production only from the default branch, so a push to any other branch never touches production. If a production deploy goes wrong, `npx prisma service version rollback <service>` puts the previous version back without a rebuild; see [Deployments](/compute/deployments#promote-and-roll-back).
+- **Its own databases, for databases a Composer module declares.** Each Prisma Postgres database the module declares is created for the branch, so what you write in the preview stays out of the production database. Production data is not copied into it; [What a preview database starts with](#what-a-preview-database-starts-with) lists what is in it. An app without Composer reads its connection string from a variable such as `DATABASE_URL`, so the preview is only as separate as that value: set a preview-scoped `DATABASE_URL` that points at a non-production database.
+- **Production stays on the default branch.** Only a push to the default branch deploys production, so a push to any other branch never touches it. If a production deploy goes wrong, `npx prisma service version rollback <service>` puts the previous version back without a rebuild; see [Deployments](/compute/deployments#promote-and-roll-back).
 - **Teardown with the branch.** Deleting the Git branch removes the preview's services, databases and buckets. Automated cleanup never touches production or the default branch.
 
 ### What a preview database starts with
 
 No production data is copied into a preview. What each database and bucket starts with depends on how the app gets it:
 
-- **A `postgres()` database your Composer module declares** is created new for the branch, and the deploy applies your committed `migrations/` to it before the service starts. The preview starts with your schema and no production data. See [Databases](/composer/databases#postgres-a-prisma-orm-typed-database).
+- **A `postgres()` database your Composer module declares** is created new for the branch, and the deploy migrates it to the database's `targetRef` with your committed migrations before the service starts. The preview starts with your schema and no production data. Previews are named after their branches, so the `targetRef` needs a rule that fits every branch name; see [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment).
 - **A `rawPostgres()` database** is created new for the branch and starts empty, with no tables. The deploy applies no migrations to it.
 - **A bucket your module declares** is created new for the branch and starts empty.
-- **A database the app reaches through `DATABASE_URL`** or another variable is not created by the deploy, and no migrations run against it. The preview uses whatever database the preview-scoped value points at, so it is only as separate as that value.
+- **A database the app reaches through `DATABASE_URL`** or another variable is not created by the deploy, and no migrations run against it. The preview uses whatever database the preview-scoped value points at, so it is only as separate as that value. This is the case for every app deployed without Composer.
 
 Seed each preview with your own test data.
 
@@ -45,30 +45,45 @@ When a release is ready, merge `staging` into the default branch, and that push 
 
 ### Coming from Vercel or Netlify previews
 
-Vercel deploys a preview for every push to a branch other than the production branch, and Netlify builds a Deploy Preview by default for each pull request in a connected repository whose base branch is a production branch or has branch deploys enabled, unless Deploy Previews are turned off; here, each pushed branch other than the default one gets a preview with every service your module declares. Vercel's Preview environment variables and their branch-specific values map to preview-scoped values and branch overrides. The database differs from Netlify Database, whose deploy previews start with a copy of the production data: here each Prisma Postgres database your module declares is created new for the branch and production data is not copied, so seed the data you test with. For apps that read `DATABASE_URL`, see **Its own databases** above. [How to host a test version of your app without replacing production](https://www.prisma.io/blog/host-a-test-version-without-replacing-production) compares the same workflow on Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel.
+Vercel deploys a preview for every push to a branch other than the production branch, and Netlify builds a Deploy Preview by default for each pull request in a connected repository whose base branch is a production branch or has branch deploys enabled, unless Deploy Previews are turned off. Here, Prisma builds every pushed branch other than the default one as a preview, from the connected repository, with no workflow file to add. Vercel's Preview environment variables and their branch-specific values map to preview-scoped values and branch overrides. The database differs from Netlify Database, whose deploy previews start with a copy of the production data: here each Prisma Postgres database a Composer module declares is created new for the branch and production data is not copied, so seed the data you test with. For apps that read `DATABASE_URL`, see **Its own databases** above. [How to host a test version of your app without replacing production](https://www.prisma.io/blog/host-a-test-version-without-replacing-production) compares the same workflow on Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel.
 
 ## If a coding assistant is building the feature
 
-Have the assistant (Claude Code, Codex, Cursor or another coding agent) work on a feature branch and push that branch, not the default one. With the workflow from this guide in the repository, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads `DATABASE_URL`, the preview is only as separate as that value, so give previews a preview-scoped `DATABASE_URL`.
+Have the assistant (Claude Code, Codex, Cursor or another coding agent) work on a feature branch and push that branch, not the default one. With the repository connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in a Composer module, its own new database; production data is not copied. If the app reads `DATABASE_URL`, the preview is only as separate as that value, so give previews a preview-scoped `DATABASE_URL`.
 
-- **Keep the assistant off the default branch.** A push to the default branch deploys production through the workflow without asking anyone. [Protect the default branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) in GitHub and tell the assistant to open a pull request instead, for example in `AGENTS.md`: `Never push to main. Open a pull request for every change.`
-- **Give it its own Prisma credential.** An [enrolled agent](/prisma-compute/agent-enrollment) works on preview branches by default and asks you before it changes production through the Prisma API. The policy covers those API requests, not the deploy workflow, which is why branch protection matters.
-- **Check the preview, then merge.** The workflow run prints the preview's URL in its deploy report. When the feature works there, merge the pull request: the push to the default branch updates production, and deleting the feature branch removes the preview's services, databases and buckets.
+- **Keep the assistant off the default branch.** A push to the default branch deploys production without asking anyone. [Protect the default branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) in GitHub and tell the assistant to open a pull request instead, for example in `AGENTS.md`: `Never push to main. Open a pull request for every change.`
+- **Give it its own Prisma credential.** An [enrolled agent](/prisma-compute/agent-enrollment) works on preview branches by default and asks you before it changes production through the Prisma API. The policy covers those API requests, not deploys started by a Git push, which is why branch protection matters.
+- **Check the preview, then merge.** The preview's build in the Console shows its URL, and `npx prisma service list --branch <branch>` lists it. When the feature works there, merge the pull request: the push to the default branch updates production, and deleting the feature branch removes the preview's services, databases and buckets.
 
 ## How it works
 
-Push-to-deploy needs a repository connection and a deploy workflow, and you set up both:
+Deploy on push needs one thing: a connection between a Prisma project and a GitHub repository. Once it exists:
 
-1. **The repository connection.** [`git connect`](/cli/git) installs the Prisma GitHub App and registers the repository with your project. This lets workflow runs authenticate: a job exchanges its GitHub OIDC token for a Prisma workspace token that expires after 30 minutes, so the workflow needs no repository secrets. The connection also subscribes the project to branch events, which is what tears a preview down when its Git branch is deleted.
-2. **The deploy workflow.** [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) runs in your repository's GitHub Actions. On each push it installs dependencies, runs your build, and runs the [`deploy` command](/cli/deploy) against production or an environment named after the branch.
+1. **Every push is built and deployed by Prisma.** Prisma Builds checks out the pushed commit, builds it in a short-lived sandbox, and deploys it the way [`npx prisma deploy`](/cli/deploy) would. A repository without a Composer configuration deploys as one service, with its own install, build and start scripts; see [Deploy one service without Composer](/cli/deploy#deploy-one-service-without-composer). A repository with a Composer module deploys every service, database and bucket the module declares. A push to the default branch deploys production, and a push to any other branch deploys a preview named after it.
+2. **Branch events keep the project in sync.** Deleting a Git branch tears down its preview.
 
-Connecting a repository does not deploy it; deploys come from the workflow. Without the connection, the workflow has no credential: the action prints a notice, sets its `outcome` output to `skipped-no-credential`, and exits successfully, so the run stays green.
+The repository needs no Prisma file, no setup pull request and no GitHub Actions workflow. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request that holds only the code fix it needs, and merging it starts the production build.
 
-You can connect in the [Console](https://pris.ly/pdp) or from the CLI. The Console opens a pull request that adds the workflow file at the same time. The CLI registers the connection only, and you add the workflow file yourself. This guide uses the CLI.
+You can connect in the [Console](https://pris.ly/pdp), from the project's import or create page, or from the CLI with [`npx prisma git connect`](/cli/git).
+
+### What a build runs
+
+- **The repository root.** A build installs from the lockfile at the root of the repository (Bun, pnpm, Yarn or npm), runs the `build` script, and runs `prisma deploy` there. An app in a subfolder of a larger repository deploys from its own folder with [`npx prisma deploy`](/cli/deploy), or from your own GitHub Actions with the action's `working-directory` input.
+- **The repository's own `prisma` CLI.** When the install puts a `prisma` CLI that deploys without Composer (since `8.0.0-rc.37`) into `node_modules`, the build deploys with it; otherwise it uses the latest `prisma`.
+- **No project variables during the build.** [Environment variables](/compute/environment-variables) you set on the project reach the app when it runs, not the build. A value the build itself reads, such as a `NEXT_PUBLIC_` variable that Next.js writes into the client bundle, has to come from the repository.
+- **18 minutes.** A build that has not deployed after 18 minutes is stopped and marked failed.
+
+### Who builds the repository
+
+Each connected repository has one builder, chosen when you connect it. In the Console you pick Prisma Builds or your repository's own GitHub Actions; `npx prisma git connect` always connects with Prisma Builds. A repository connected before Prisma Builds, whose workflow deploys it, keeps building in GitHub Actions.
+
+The builder of an existing connection does not change. To switch, disconnect the repository, in the Console or with [`npx prisma git disconnect`](/cli/git), and connect it again in the Console with the other builder.
+
+If your project needs build steps of its own, you can build in your own GitHub Actions instead; see [Build in your own GitHub Actions instead](#build-in-your-own-github-actions-instead).
 
 ## Prerequisites
 
-- A Composer app that builds and deploys from your machine. The [full-stack tutorial](/full-stack-tutorial) ends with one.
+- An app in a GitHub repository. Without Composer, it is one program that answers HTTP requests and listens on the port in the `PORT` environment variable, or one folder of static files. A Composer app works too; the [full-stack tutorial](/full-stack-tutorial) ends with one.
 - Admin access to the GitHub repository, so you can install the Prisma GitHub App on it.
 
 ## 1. Push the project to GitHub
@@ -81,25 +96,86 @@ gh repo create my-app --private --source . --push
 
 ## 2. Link the directory to the project
 
-The `git` commands operate on the project this directory is linked to. `deploy` creates and updates the project but does not link the directory, so link it to the project your deploys created, unless you already ran `project link` or `project create` here:
+Skip this step if you connect in the Console: importing the repository there creates the project. The CLI commands in this guide (`git connect`, `build list` and `service list`) act on the project this directory is linked to.
+
+If you already deployed the app with `npx prisma deploy`, link the directory to the project that deploy created, because `deploy` does not link it:
 
 ```npm
 npx prisma project link my-app
 ```
 
-Run the command in the project root, next to `module.ts`. Linking records the current directory, and it accepts a parent directory without a warning. If later commands fail with `PROJECT.SETUP_REQUIRED`, re-run `project link` from the project root. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
+If the project does not exist yet, create it, which also links the directory:
+
+```npm
+npx prisma project create my-app
+```
+
+Run the command in the project root. Linking records the current directory, and it accepts a parent directory without a warning. If later commands fail with `PROJECT.SETUP_REQUIRED`, re-run `project link` from the project root. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
 
 ## 3. Connect the repository
 
-Connect the project to the repository from step 1:
+In the [Console](https://pris.ly/pdp), import the repository from the import page, or connect it to an existing project. To connect from your terminal instead, run:
 
 ```npm
 npx prisma git connect https://github.com/you/my-app
 ```
 
-The command opens your browser to install the Prisma GitHub App if it is not installed yet, then registers the connection. It needs an interactive terminal. With `--no-interactive` it fails with `CLI.INTERACTION_REQUIRED`; if you cannot run it interactively, connect through the [Console](https://pris.ly/pdp) instead.
+The command opens your browser to install the Prisma GitHub App, or give it access to the repository, if it does not cover the repository yet, then registers the connection. Only that browser step needs an interactive terminal: without one, or with `--no-interactive`, it fails with `CLI.INTERACTION_REQUIRED` and prints the install URL. Open that URL, give the app access to the repository, and run the command again: once the app covers the repository, the command needs no terminal.
 
-## 4. Add the deploy workflow
+Connecting starts the first production build from the default branch.
+
+## 4. Watch the first production build
+
+Open the project in the Console to follow the build and read its log. From your terminal, list the project's builds, newest first:
+
+```npm
+npx prisma build list
+```
+
+When the build succeeds, the app is live in production, and the Console shows its URL. Every later push to the default branch updates production the same way, as if you had run `deploy` yourself.
+
+If the build fails, the Console shows the log. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request with the code fix; merge it to start the production build again. A common cause for a service without Composer is a server that does not listen on the port in `PORT`.
+
+## 5. Preview a branch
+
+Push a branch to try the preview flow:
+
+```bash
+git switch -c feature/search
+git push -u origin feature/search
+```
+
+Prisma builds the branch and deploys it as an [environment](/composer/deploying#environments) named after it, which is a [preview branch](/compute/branching) of the same project. The preview has its own services and its own URL. A Composer app's preview also gets a new database for each database the module declares and its own buckets. A database, API or other service the app reaches through an environment variable such as `DATABASE_URL` is only as separate as that variable's preview-scoped value. Confirm the preview from your terminal:
+
+```npm
+npx prisma service list --branch feature/search
+```
+
+Further pushes to the branch update the same preview. Its configuration comes from the branch's [environment variables](/compute/environment-variables), so a preview reads preview-scoped values rather than production ones.
+
+## 6. Merge to update production
+
+When the preview works, open a pull request and merge it into the default branch. The merge is a push to the default branch, so Prisma builds it and deploys production. Run `npx prisma build list` or open the project in the Console to follow that build.
+
+## 7. Delete the branch to clean up
+
+When the branch has served its purpose, delete it:
+
+```bash
+git push origin --delete feature/search
+```
+
+The platform tears down the matching preview: its services, databases, and buckets are removed. Automated cleanup skips your production and default branches, and any branch you [pinned](/compute/branching#cleaning-up).
+
+## Build in your own GitHub Actions instead
+
+Prisma Builds covers most apps. If your project needs build steps of its own, you can build and deploy in your repository's GitHub Actions with [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) instead. Repositories already set up with this workflow keep working.
+
+To build in GitHub Actions, connect the repository in the [Console](https://pris.ly/pdp) and choose GitHub Actions as its builder. Do not use `npx prisma git connect` for this path: it connects with Prisma Builds, and a repository that has Prisma Builds and the workflow deploys every push twice.
+
+To move a repository from the workflow to Prisma Builds, disconnect it, connect it again in the Console with Prisma Builds, and delete `.github/workflows/prisma-deploy.yml` in the same step, so pushes neither stop deploying nor deploy twice.
+
+The workflow uses the repository connection: a job exchanges its GitHub OIDC token for a Prisma workspace token that expires after 30 minutes, so the workflow needs no repository secrets. Without the connection, the workflow has no credential: the action prints a notice, sets its `outcome` output to `skipped-no-credential`, and exits successfully, so the run stays green. Runs triggered from forks skip the same way, because GitHub does not issue OIDC tokens to them.
 
 Commit a workflow that runs the deploy action on every push:
 
@@ -140,9 +216,7 @@ A few settings to be aware of:
 
 When the repository has a `prisma` devDependency, the action deploys with that installed version, so keep it current. The action's [README](https://github.com/prisma/cloud-deploy-action) documents the remaining inputs, including `module` for an entry file that is not `module.ts` and `working-directory` for monorepos.
 
-## 5. Push to deploy production
-
-Commit the workflow and push to your default branch. In the repository's **Actions** tab, the `prisma-deploy` run installs, builds, and deploys, and ends with the same deploy report you know from your terminal:
+Each run ends with the same deploy report you know from your terminal, in the repository's **Actions** tab:
 
 ```text no-copy
 my-app
@@ -151,39 +225,10 @@ my-app
          https://xyz.ewr.prisma.build
 ```
 
-Every later push to the default branch updates production the same way, as if you had run `deploy` yourself.
-
-If the deploy step fails with `CLI.UNKNOWN_COMMAND`, the action release predates the unified CLI: releases up to v1.5.0 call the removed `prisma composer` commands. Use a release that runs the top-level `deploy` command; the action's [releases page](https://github.com/prisma/cloud-deploy-action/releases) lists what changed in each. If the run is green but its log shows `skipped-no-credential`, the repository is not connected; repeat step 3. Runs triggered from forks skip the same way, because GitHub does not issue OIDC tokens to them, so contributors' pushes keep a green CI without reaching your workspace.
-
-## 6. Preview a branch
-
-Push a branch to try the preview flow:
-
-```bash
-git switch -c feature/search
-git push -u origin feature/search
-```
-
-The action deploys the branch as an [environment](/composer/deploying#environments) named after it, which is a [preview branch](/compute/branching) of the same project. The preview has its own services, a new database for each database your module declares, its own buckets, and its own URL. A database, API or other service the app reaches through an environment variable such as `DATABASE_URL` is only as separate as that variable's preview-scoped value. Confirm it from your terminal:
-
-```npm
-npx prisma service list --branch feature/search
-```
-
-Further pushes to the branch update the same preview. Its configuration comes from the branch's [environment variables](/compute/environment-variables), so a preview reads preview-scoped values rather than production ones.
-
-## 7. Delete the branch to clean up
-
-When the branch has served its purpose, delete it:
-
-```bash
-git push origin --delete feature/search
-```
-
-The platform tears down the matching preview: its services, databases, and buckets are removed. This automation comes from the connection you set up in step 3, so it runs whether or not a workflow fires for the deletion. Automated cleanup skips your production and default branches.
+`npx prisma build list` lists these runs too, and `npx prisma build logs` prints a run's log. `build logs` reads only GitHub Actions runs; for a Prisma Builds build, see its log in the Console.
 
 ## Next steps
 
 - [GitHub integration](/compute/github): what the repository connection is and does.
 - [Environments: production, staging and preview branches](/compute/branching): how preview branches relate to Git branches.
-- [Deploying](/composer/deploying): environments, deploy state, and per-environment secrets, which apply to CI deploys too.
+- [Deploying](/composer/deploying): environments, deploy state, and per-environment secrets for a Composer app.

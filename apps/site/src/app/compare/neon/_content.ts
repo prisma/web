@@ -4,9 +4,9 @@ export const NEON_TITLE =
   "Prisma Postgres vs Neon: TypeScript app hosting or Neon backend primitives?";
 
 export const NEON_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM), no cold starts, and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked December 2026.";
 
-export const CHECKED = "November 2026";
+export const CHECKED = "December 2026";
 
 /** The blog's author page and photo; `/blog` is rewritten to the blog app. */
 export const NEON_AUTHOR = {
@@ -16,7 +16,7 @@ export const NEON_AUTHOR = {
 } as const;
 
 export const NEON_PUBLISHED = { iso: "2026-10-19", label: "October 2026" } as const;
-export const NEON_UPDATED = { iso: "2026-11-24", label: "November 2026" } as const;
+export const NEON_UPDATED = { iso: "2026-12-09", label: "December 2026" } as const;
 
 export const CHOOSE_PRISMA = [
   "You want [Prisma ORM](/docs/orm) available on the same platform as the database. Prisma ORM is optional; any Postgres client works.",
@@ -30,7 +30,7 @@ export const CHOOSE_PRISMA = [
 export const CHOOSE_NEON = [
   "You want Neon Functions, Managed Better Auth, Object Storage, and AI Gateway next to Postgres, declared in one `neon.ts`.",
   "You want Neon Functions to run backend logic next to the database, with the UI on a separate frontend host.",
-  "You want copy-on-write database branches that include parent data, and instant restore within the plan's history window.",
+  "You want copy-on-write database branches that include parent data.",
   "You want database compute billed in CU-hours that go to $0 while scale-to-zero has suspended the compute, and users can wait for a wake-up when a query arrives after an idle period.",
 ];
 
@@ -97,7 +97,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Branches and previews",
     neon: "A Neon branch is a copy-on-write clone of Postgres. Object Storage, Functions, Auth, and AI Gateway can branch with the data. The Neon-managed Vercel integration can create a database branch per preview deployment.",
     prisma:
-      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, and the deploy applies your committed migrations to it; production data is not copied, so you seed the data you test with. For a throwaway database in CI, `npx create-db` gives you a Prisma Postgres database in seconds with no sign-up; it is deleted after 24 hours unless you claim it, and claiming it (free) needs a Prisma account.",
+      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, and the deploy applies your committed migrations to it; production data is not copied, so you seed the data you test with. For a throwaway database in CI, `npx create-db@latest` gives you a Prisma Postgres database in seconds with no account and no credit card; it is deleted at the time its output shows unless you claim it, and claiming it (free) needs a Prisma account.",
     sources: {
       neon: "https://neon.com/docs/introduction/branching",
       prisma: "https://www.prisma.io/docs/compute/branching",
@@ -125,9 +125,9 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   },
   {
     feature: "Point-in-time restore",
-    neon: "Instant restore within the project's history window on paid plans: up to 7 days on Launch, up to 30 days on Scale, billed at $0.20 per GB-month. Free lists a 6-hour history window with a 1 GB limit, and does not list instant restore as a plan feature.",
+    neon: "Instant restore within the project's history window on paid plans: up to 7 days on Launch, up to 30 days on Scale, billed at $0.20 per GB-month. Free includes instant restore of up to 6 hours, limited to 1 GB of change history per project, at no charge.",
     prisma:
-      "Paid Prisma Postgres plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business, that you restore from the Console in place, keeping the connection strings, or into a new database. Point-in-time recovery is coming in November 2026. Free has no backups.",
+      "Paid Prisma Postgres plans include daily backups, taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business, that you restore from the Console in place, keeping the connection strings, or into a new database. Every plan also has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), up to 10 minutes ago (12 hours on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise), which restores into a new database. Free has no daily backups.",
     sources: {
       neon: "https://neon.com/pricing",
       prisma: "https://www.prisma.io/docs/postgres/database/backups",
@@ -138,7 +138,6 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
 export const NEON_FITS = [
   "Backend primitives such as Functions, Object Storage, Managed Better Auth, and AI Gateway should sit next to Postgres.",
   "A preview should start from a copy-on-write clone that includes parent data.",
-  "Instant restore within a history window should be available today.",
   "Each Vercel preview deployment should get its own database branch, which Neon's Vercel integration can create from the Neon project's default branch.",
 ];
 
@@ -170,7 +169,7 @@ export const APART = [
   {
     id: "operation-pricing",
     title: "Operation-based database pricing",
-    body: "Prisma Postgres bills database usage by operations and storage. Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
+    body: "Prisma Postgres bills database usage by operations and storage, so an idle database adds no operation charges, only storage for the data it holds ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter, Pro, and Business list spend limits. Neon bills database compute in CU-hours alongside storage and other usage-based meters.",
   },
 ];
 
@@ -212,7 +211,7 @@ export const PRICING: readonly {
   },
   {
     label: "Spend controls",
-    neon: "Spending notifications on Launch and Scale, which only alert; a compute size limit caps compute spend; per-project quotas set through the Neon API suspend compute. Invoices under $0.50 are not collected.",
+    neon: "Spending notifications on Launch and Scale email at 80% and 100% of a monthly dollar threshold you set; they alert but do not stop usage. A compute size limit caps compute spend, and per-project quotas set through the Neon API suspend compute.",
     prisma: "Spend limits on Starter, Pro, and Business.",
     sources: {
       neon: "https://neon.com/pricing",
@@ -224,7 +223,6 @@ export const PRICING: readonly {
 export const WRONG_CHOICE = [
   "You want Neon Functions, Managed Better Auth, Object Storage, or AI Gateway as first-party primitives next to Postgres. Prisma Postgres does not include those. See [How a Neon backend fits together](https://neon.com/docs/get-started/backend-overview).",
   "You want a preview that starts from a copy-on-write clone of production data. A Prisma preview branch gets its own database; production data is not copied. See [Compute branching](/docs/compute/branching).",
-  "You need instant restore to a moment inside a history window today. On paid plans, Prisma Postgres restores daily backups, taken only on days the database has activity, in place or into a new database, and point-in-time recovery is coming in November 2026. Neon documents instant restore on paid plans at [Neon pricing](https://neon.com/pricing).",
   "You want compute-time billing (CU-hours) rather than operation-based billing, for example an always-on API that runs many queries per request. Prisma Postgres bills per operation, so idle time costs nothing extra but every query counts.",
 ];
 
@@ -232,7 +230,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Prisma Postgres or Neon: which should I use for a Next.js app?",
     answer:
-      "Both are managed PostgreSQL that work with Next.js on Vercel or elsewhere, and with Prisma ORM, Drizzle, or Kysely. Pick Prisma Postgres when users should not wait on a database wake-up (no cold starts), when you want the database from the [Vercel Marketplace](/docs/guides/postgres/vercel) or the whole app on Prisma Compute in one project, and when you want a hard spend limit you set in the Console. Pick Neon when each preview deployment needs a database branch that starts with the data of the Neon project's default branch, when you need instant restore within a history window today, or when you want Neon's Auth, Object Storage, and AI Gateway next to the database. Source: [Prisma Postgres](/docs/postgres), [Prisma Postgres on Vercel](/docs/guides/postgres/vercel) and [Neon and Vercel](https://neon.com/docs/guides/vercel-overview), November 2026.",
+      "For most Next.js apps, and for any app on Prisma ORM, Prisma Postgres. Both are managed PostgreSQL that work with Next.js on Vercel or elsewhere, and with Prisma ORM, Drizzle, or Kysely. Pick Prisma Postgres when users should not wait on a database wake-up (no cold starts), when you want the database from the [Vercel Marketplace](/docs/guides/postgres/vercel) or the whole app on Prisma Compute in one project, and when you want a hard spend limit you set in the Console. Pick Neon when each preview deployment needs a database branch that starts with the data of the Neon project's default branch, or when you want Neon's Auth, Object Storage, and AI Gateway next to the database. Source: [Prisma Postgres](/docs/postgres), [Prisma Postgres on Vercel](/docs/guides/postgres/vercel) and [Neon and Vercel](https://neon.com/docs/guides/vercel-overview), December 2026.",
   },
   {
     question: "Do I need Neon's managed auth for a Next.js app?",
@@ -262,7 +260,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres have point-in-time recovery?",
     answer:
-      "On paid plans, Prisma Postgres restores from daily backups today, and point-in-time recovery is coming in November 2026. Backups are taken only on days the database has activity and kept 7 days on Starter and Pro and 30 days on Business, and you restore one from the database's Backups tab in the Console, in place, keeping the connection strings, or into a new database. Neon paid plans list instant restore within a history window of up to 7 days on Launch and 30 days on Scale. Source: [Prisma Postgres backups](/docs/postgres/database/backups), [Prisma pricing](/pricing) and [Neon pricing](https://neon.com/pricing), October 2026.",
+      "Yes, on every plan. [Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) restores a database as it was at a moment you choose, up to 10 minutes ago: 12 hours back on Free, 24 hours on Starter, 7 days on Pro and 30 on Business and Enterprise. It always restores into a new database, from the Console, the REST API or the MCP server. Starter has daily backups, taken only on days the database has activity and kept 7 days, that you restore from the database's Backups tab in the Console, in place, keeping the connection strings, or into a new database; Free has no daily backups. Neon lists instant restore within a history window of up to 6 hours on Free, 7 days on Launch and 30 days on Scale. Source: [Prisma Postgres backups](/docs/postgres/database/backups), [Prisma pricing](/pricing) and [Neon pricing](https://neon.com/pricing), December 2026.",
   },
 ];
 

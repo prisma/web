@@ -5,7 +5,7 @@ import { getSeriesMetadata, seriesRegistry } from "@/lib/series-registry";
 import { withBlogBasePath } from "@/lib/url";
 import { SeriesIndexGrid, type SeriesShelfItem } from "@/components/SeriesShelf";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
-import { BLOG_HOME_TITLE } from "@/lib/blog-metadata";
+import { blogListingTitle } from "@/lib/blog-metadata";
 
 export const revalidate = false;
 
@@ -13,7 +13,7 @@ const PAGE_TITLE = "Series";
 const PAGE_DESCRIPTION = "Multi-part series from the Prisma blog. Explore a topic end to end.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = `${PAGE_TITLE} — ${BLOG_HOME_TITLE}`;
+  const title = blogListingTitle(PAGE_TITLE);
   return {
     title,
     description: PAGE_DESCRIPTION,

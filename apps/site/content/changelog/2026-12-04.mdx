@@ -1,0 +1,230 @@
+---
+title: "Embed Prisma Studio in your own product and replace its Prisma branding, under plain Apache 2.0"
+date: "2026-12-04"
+version: "2026-12-04"
+slug: "2026-12-04"
+headline: "Embed Prisma Studio in your own product and replace its Prisma branding, under plain Apache 2.0"
+tags:
+  - "Prisma"
+  - "Prisma Studio"
+  - "Prisma Postgres"
+  - "Prisma Console"
+  - "Prisma Compute"
+  - "Prisma ORM"
+canonical: "/changelog#log2026-12-04"
+metaDescription: "Prisma Studio is now licensed under the plain Apache License 2.0, so you can embed it in your own product and remove or replace the Prisma branding without a commercial license. Also new: the Prisma Postgres connection limits are now documented per database, with higher figures on every plan, and Delete Protection in Prisma Console refuses to delete a project's production apps and databases."
+share:
+  active: true
+  content: "Look at this page: "
+---
+**Prisma Studio is now licensed under the plain Apache License 2.0, so you can embed it in your own product and remove or replace the Prisma branding without a commercial license.** The Prisma Postgres connection limits are now documented per database, and the figures are higher on every plan than the ones the pricing page used to show, starting at 500 pooled connections on Free. Delete Protection in Prisma Console makes Prisma refuse to delete a project's production apps, databases, and buckets, including when a script or a coding agent asks. Prisma ORM 8 is still a release candidate, and `8.0.0-rc.26` to `8.0.0-rc.28` change the layout of its files and of the tables it keeps in your database, so a project on an earlier release candidate needs a one-time upgrade.
+
+If you use Prisma ORM 7 with Prisma Postgres, nothing in this entry needs a change in your app, apart from a script that runs `npx prisma` where no `prisma` is installed, which should say `npx prisma@7`. An Accelerate connection to a Prisma Postgres database keeps working. The retirement date for Accelerate with a database hosted outside Prisma Postgres is **December 1, 2026**, as earlier entries announced, so move off it now if your app still uses it. If you use a Prisma ORM 8 release candidate or deploy to Prisma Compute, Prisma's app hosting, read "What you need to do" before you upgrade.
+
+## Embed Prisma Studio in your product and remove its branding without a commercial license
+
+`@prisma/studio-core` is the Prisma Studio package you embed in your own app as a React component, so that your users or your team can browse tables, edit rows, and run SQL without leaving your product. Since version 0.9.0 it was published under Apache 2.0 with one added condition: the Prisma branding had to stay visible and unaltered, and removing it needed a paid commercial license. A team that wanted Studio to carry its own branding had to buy that license first.
+
+Since `@prisma/studio-core@0.35.2`, released on November 26, the license is the unmodified Apache License 2.0 and the branding condition is gone. In the words of the [Studio README](https://github.com/prisma/studio/blob/main/README.md), "You can use it, embed it in your own product, modify it and redistribute it, including commercially, without a separate license from Prisma. You may remove or replace the Prisma branding shown in the UI." The README adds that this "also applies to every previously published release of `@prisma/studio-core`, regardless of the license its package metadata or bundled files stated", so you do not have to upgrade to rely on it. It covers `@prisma/studio-core` only, and not the separate `@prisma/studio-core-licensed` package or earlier closed-source Prisma Studio builds. Section 19 of the [Prisma Terms](/terms) now says that the branding does not need to remain visible. ([studio#1607](https://github.com/prisma/studio/pull/1607))
+
+The license lets you remove the branding, but the `Studio` component has no option that hides the Prisma logo yet. Today, removing or replacing it means patching the package or building Studio from your own fork of [`prisma/studio`](https://github.com/prisma/studio). Apache 2.0 gives you no rights to the Prisma name or logos, so do not present a modified or rebranded build as an official Prisma product. When you redistribute Studio, include a copy of the license and the attribution from its `NOTICE` file, which can go in your documentation or a third-party notices screen.
+
+<div className="not-prose flex flex-wrap gap-3">
+  <PrismButton href="https://www.prisma.io/docs/studio/integrations/embedding" ctaLocation="changelog-studio-apache">Embed Studio in your app</PrismButton>
+  <PrismButtonOutline href="https://www.prisma.io/docs/studio/integrations/embedding#licensing" ctaLocation="changelog-studio-apache">Read the licensing section</PrismButtonOutline>
+</div>
+
+## Plan your connection pools around the corrected Prisma Postgres limits
+
+The pricing page and the docs used to list one connection limit per plan, starting at 10 pooled connections on Free and 100 on Starter. Those figures were too low, and the corrected ones apply to each database, because every Prisma Postgres database is its own PostgreSQL instance with its own pooler. A second database on the same plan therefore has the full limit of its own. Your databases already have at least these limits, so there is nothing to switch on.
+
+| Per database | Free | Starter | Pro | Business |
+| --- | --- | --- | --- | --- |
+| Pooled connections | 500 | 1,000 | 5,000 | 10,000 |
+| Direct connections | 45 | 45 | 245 | 495 |
+
+The earlier figures were 10, 100, 500, and 1,000 pooled connections, and 10, 10, 50, and 100 direct connections. The pooler's own connections to the database count against the direct number. It keeps up to 25 of them open on Free and Starter, 125 on Pro, and 250 on Business, so on Pro, for example, a busy pooler leaves 120 direct connections. Use the pooled connection string, whose host is `pooled.db.prisma.io`, for application traffic, and the direct one, whose host is `db.prisma.io`, for migrations and for work that needs session state. A database's **Connect** panel in the Console shows both. The docs note that the pooled limits may change when a new built-in pooler replaces the current one.
+
+<div className="not-prose flex flex-wrap gap-3">
+  <PrismButton href="https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits" ctaLocation="changelog-connection-limits">Read the connection limits</PrismButton>
+  <PrismButtonOutline href="/pricing" ctaLocation="changelog-connection-limits">Compare plans</PrismButtonOutline>
+</div>
+
+## Stop a wrong command from deleting your production app or database
+
+A mistyped command, a wrong click, or a coding agent working in the wrong project could delete a production database, because any Admin or Developer with access to it was allowed to. Delete Protection is a new setting on each project in Prisma Console that makes Prisma refuse those deletes for everyone, Admins and service tokens included. It is off until you turn it on, with one switch for what serves your traffic and one for what stores your data:
+
+- **Availability** protects what serves your traffic: your Prisma Compute apps, the deployment of each app that is serving traffic, and their custom domains.
+- **Data** protects what stores your data: your databases, the buckets that store your files, the project, and the workspace that contains it. One project with **Data** on is enough to block deleting its whole workspace.
+
+A branch in a Prisma project is a separate environment with its own apps and databases, such as production or the preview of one Git branch. Delete Protection covers what is on the production branch, which is the first branch in the project and is usually `main`, and on the default branch, which is often the same one. It also covers any preview branch you pin from the project's **Git** page. With **Data** on, those branches cannot be deleted either. Other preview branches are still removed when their Git branch is deleted. Older apps, databases, and buckets that belong to no branch are protected too. Turn on both to protect a production project, because **Availability** alone does not stop someone from deleting the whole project, which deletes its apps too. While a switch is on, the Console refuses the delete and shows the reason, the REST API answers `409 Conflict`, CLI delete commands such as `prisma service delete` fail, and the Prisma MCP server's delete tools return the reason to the agent. A Prisma Compute deploy that would remove a protected resource cannot delete it either.
+
+To turn it on, open the project's **Settings** as an Admin, or as a Developer with access to the project, switch on **Availability**, **Data**, or both under **Delete Protection**, and click **Save**. The settings can be changed only in the Console, so a script or an agent that works through the REST API, the CLI, or the Prisma MCP server cannot switch them off. Delete Protection does not cover rows, tables, or files inside a database or bucket, and it does not stop a backup from being restored over an existing database.
+
+<div className="not-prose flex flex-wrap gap-3">
+  <PrismButton href="https://console.prisma.io/?utm_source=changelog&utm_medium=cta&utm_campaign=delete-protection" ctaLocation="changelog-delete-protection">Open your project settings</PrismButton>
+  <PrismButtonOutline href="https://www.prisma.io/docs/console/delete-protection" ctaLocation="changelog-delete-protection">Read what each setting blocks</PrismButtonOutline>
+</div>
+
+## What you need to do
+
+- **If you use Accelerate with a database hosted outside Prisma Postgres**, the retirement date for that setup is **December 1, 2026**, which has passed, so [keep your database and connect to it without Accelerate](https://www.prisma.io/docs/accelerate/keep-your-database) now, or move the database to Prisma Postgres, which pools connections on every plan. The [retirement options](https://www.prisma.io/docs/accelerate#retirement-options) page lists the steps for each setup.
+- **If your connection string contains `accelerate.prisma-data.net` and points at a Prisma Postgres database**, it keeps working. Earlier entries gave December 1, 2026 as the date for these connections too, and that date no longer applies to them. If we set a new date, we will announce it at least 30 days ahead, and you can [switch to a pooled connection](https://www.prisma.io/docs/postgres/database/switch-from-accelerate) at any time.
+- **If you use Prisma ORM 7**, your app needs no change. Check your scripts for one thing that has been true since the first Prisma 8 release candidate: `prisma@latest` on npm is the Prisma 8 release candidate, so a script that runs `npx prisma` in a place where no `prisma` is installed should say `npx prisma@7`.
+- **If a preview branch of your Prisma Compute app has a custom domain**, pin that branch on the project's **Git** page in the Console. Deleting a Git branch now removes its preview branch even when the branch has a custom domain, and the domain then stops answering. A pinned branch is never removed automatically, as the [branching page](https://www.prisma.io/docs/compute/branching) explains.
+- **If your Prisma Compute app has a custom domain**, keep the `_prisma-verification` TXT record in your DNS after the domain is live. When Prisma finds the record gone, the domain keeps serving for 30 more days and then stops, and the workspace's Admins get an email. `prisma service domain show` prints the record a domain still needs.
+- **If you use a Prisma ORM 8 release candidate**, upgrade straight to the newest one and follow its upgrade guide in order, because each of your databases has to be signed once during this upgrade. The command-line tool and the library are numbered separately, and the newest pair is `prisma@8.0.0-rc.40` with every `@prisma/orm-*` package at `8.0.0-rc.28`. In outline:
+  1. With the release you are on, apply every pending migration to every database.
+  2. Ship the upgrade as a release of its own, with no new migration of yours in it. Install the new versions, run the upgrade scripts that the guide links, and run `prisma contract emit`, which reads your schema and writes the contract, the files Prisma ORM 8 reads to know your data model.
+  3. In that release's deploy, run `prisma db sign --no-advance-ref` and then `prisma db migrate` against every existing database. `prisma db sign` records in a database which version of the contract it matches. If the database records a rule that allows only migrations, as described under Prisma ORM below, the guide has you add `--force`. If your app deploys through Prisma Composer, follow the next bullet in place of this step.
+
+  Until a database is signed, `prisma db verify` and `prisma migration status` stop with `CONTRACT.PRISMA_SPACE_BEHIND`. Do not follow the `prisma db update` advice that `prisma db migrate` prints on a database that is not signed yet. Upgrade every service and pipeline that runs `prisma` against a database in the same step, because a command from an older release candidate would apply every migration again. The [upgrade instructions](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/references/upgrade-app.md) link the guide for each step, and "Breaking changes" below lists what changes in your code.
+- **If your Prisma Compute app has a `composer` section in `prisma.config.ts`**, upgrade `@prisma/composer` and `@prisma/composer-prisma-cloud` to `0.41.2` together with the versions above. Prisma Composer is the framework, in early access, that deploys such an app from the description of its services and databases in that section. The steps below are for an app that upgrades from Composer 0.40.0. An app on Composer 0.39 or earlier first moves to 0.40.0, as [Upgrading from `envParam()` and `envSecret()`](https://www.prisma.io/docs/composer/service-input#upgrading-from-envparam-and-envsecret) describes. An app already on Composer 0.41.0 or 0.41.1 follows its own shorter section of the guide linked below, and from 0.41.1 no database needs signing. The order differs from the steps above, because with Composer you sign each database by hand after the deploy stops:
+  1. Merge the upgrade and let it deploy. Each environment's deploy stops at the migration step with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, and the app that is already deployed keeps running.
+  2. Sign each database with `npx prisma db sign --no-advance-ref --db <url>`, then run the deploy again.
+
+  Do not run `prisma db update` at any point, and never run a deploy of an earlier commit again, because the old version would apply every migration again. [Upgrading to Prisma ORM's new contract hashes](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) has every step, including the checks to run before you merge. The upgrade also needs these code changes, the first only if you come from Composer 0.39 or earlier:
+  - `envSecret()` and `envParam()` are removed. You now declare each variable once in the app root with `variable({ name })` or `variable.secret({ name })`, as the [Composer 0.40.0 release notes](https://github.com/prisma/composer/releases/tag/v0.40.0) show side by side.
+  - `postgres()` now requires `targetRef`, which says which version of the contract a deploy migrates the database to. It can name a ref, a small file under `migrations/app/refs/` that is usually named after an environment. That file must be committed before the deploy, or the deploy stops with `MIGRATION.UNKNOWN_REF`, as [Upgrading to a required `targetRef`](https://www.prisma.io/docs/composer/deploying#upgrading-to-a-required-targetref) explains.
+
+  After the first deploy on Composer 0.40.0 or later, you cannot roll a service back to a deployment made before the upgrade.
+- **If you embed Prisma Studio**, the license change needs nothing from you. Before you upgrade to `@prisma/studio-core@0.38.0`, read the Prisma Studio section below, because the design, cell editing, and parts of the package's API changed since `0.34.1`.
+
+## Breaking changes between Prisma ORM 8 release candidates
+
+These apply only if you already use a Prisma ORM 8 release candidate and upgrade to `8.0.0-rc.28`. The changes below are the ones most PostgreSQL apps meet when they come from `8.0.0-rc.24`. The release notes for [rc.25](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.25), [rc.26](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.26), and [rc.27](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.27) list every change, including those for SQLite, MySQL, MongoDB, and extension authors. If you are on an older release candidate, read the notes for [rc.23](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.23) and [rc.24](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.24) first.
+
+- **Your app lists more packages in `package.json`.** `pg` and `@types/pg` are now peer dependencies, so add `"pg": "^8.22.0"` to your dependencies and `"@types/pg": "^8.20.0"` to your dev dependencies. The packages that `@prisma/orm-postgres` is built on are peer dependencies too, so list `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres`, and `@prisma/orm-toolchain` at the same version as `@prisma/orm-postgres`. The [supported databases](https://www.prisma.io/docs/orm/supported-databases) page gives the install command for each database. ([#31060](https://github.com/prisma/orm/pull/31060), [#31204](https://github.com/prisma/orm/pull/31204))
+- **On PostgreSQL, the tables Prisma ORM keeps in your database move to a schema named `prisma`.** The first command of the new release that changes a database moves them and keeps every record. If a grant, a reset script, or a query of yours names the `prisma_contract` schema, change it to the new tables, and give any role other than the one that ran the move `SELECT` on `prisma.signatures`, and on `prisma.config` too if that role runs `prisma` commands. Your own models can no longer use a PostgreSQL schema named `prisma` or `prisma_contract`. ([#31234](https://github.com/prisma/orm/pull/31234))
+- **A PostgreSQL contract lists the database features it requires.** In `prisma.config.ts`, add `requiredCapabilities: [...postgres17, ...postgresDriver]` to the `contract` setting, and import both lists from `@prisma/orm-postgres/config`. Use the list for the oldest PostgreSQL version your app must run on, from `postgres15` to `postgres18`. Prisma Postgres runs PostgreSQL 17. Without the list, `prisma contract emit` warns with `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED`, and release 8.0 will require it. The `prisma db` commands now refuse a server older than PostgreSQL 15. ([#31218](https://github.com/prisma/orm/pull/31218))
+- **`prisma.config.ts` imports `definePrismaConfig` from `prisma/config`.** Change the import, and remove `@prisma/cli-engine` from `package.json` unless your own code imports it. ([#31253](https://github.com/prisma/orm/pull/31253))
+- **Inside a transaction, await each write before you send the next.** A write that runs several statements, such as a `create()` with a nested relation, now runs in a savepoint, a point inside the transaction that the database can roll back to. A second call on the same `tx` while it runs, for example in `Promise.all`, rejects with `RUNTIME.TRANSACTION_SUSPENDED`. ([#31121](https://github.com/prisma/orm/pull/31121))
+- **`prisma db migrate` updates the `db` ref on your machine by default.** A ref is a small file under `migrations/app/refs/` that names the version of the contract a database should have, and `db` is the one for your local database. Remove `--advance-ref db` from your commands. In CI, and with `--db <url>`, the command leaves the file alone, and a deploy script that runs outside CI should pass `--no-advance-ref`. ([#31169](https://github.com/prisma/orm/pull/31169), [#31291](https://github.com/prisma/orm/pull/31291))
+- **The record that says which contract a database matches is now called the signature.** It was called the marker. `prisma db verify --marker-only` is `--signature-only`, the client option `verifyMarker` is `verifyContractSignature`, and most error codes that said `MARKER` say `SIGNATURE`. A script in the upgrade guide makes the renames. ([#31297](https://github.com/prisma/orm/pull/31297))
+- **A changed `@@map` or `@map` is planned as a rename.** On PostgreSQL and SQLite, `prisma migration plan` and `prisma db update` now rename the table or column and keep its data without asking. A script that passed `--delete` for such a change fails with `CLI.CONSENT_UNUSED`, so remove the flag. ([#31088](https://github.com/prisma/orm/pull/31088))
+- **A client created without `log` prints warnings, errors, and info events to the console.** To keep the console silent, pass `log: { info() {}, warn() {}, error() {} }`. ([#31244](https://github.com/prisma/orm/pull/31244))
+- **`db.orm.fragment(...)` is now `db.fragment(...)`**, and `tx.orm.fragment(...)` is `tx.fragment(...)`. ([#31259](https://github.com/prisma/orm/pull/31259))
+
+## Prisma Studio
+
+Prisma Studio has a new visual design, and editing a table now works like a spreadsheet. The design, in `@prisma/studio-core@0.35.0`, uses Prisma's brand colors and the DM Sans and DM Mono typefaces, so a page that embeds Studio should load those two fonts, and Studio falls back to the system font when they are missing. ([studio#1596](https://github.com/prisma/studio/pull/1596))
+
+In `0.38.0`, the first click on a cell only focuses it. You click again, double-click, press Enter or F2, or start typing to edit, and Escape now cancels an edit, where it used to keep the typed value. Shift-click selects a block of cells, Cmd/Ctrl+A selects every cell on the page, and a paste that would change more than 20 cells asks you to confirm first. Selected rows show a tick in the first column, and screen readers announce the selection. ([studio#1624](https://github.com/prisma/studio/pull/1624), [studio#1612](https://github.com/prisma/studio/pull/1612))
+
+The other additions since `0.34.1`:
+
+- **An app that embeds Studio can set its theme.** The `Studio` component takes `themeMode`, which is `"light"`, `"dark"`, or `"system"`, and `onThemeModeChange`, so Studio follows your app's own theme setting. Studio in Prisma Console now follows the Console's theme this way. ([studio#1619](https://github.com/prisma/studio/pull/1619))
+- **Query results can be copied or saved from the SQL view.** Selected result rows and cell ranges copy or save as CSV or Markdown, with the same menu the table view has, and a selection can now be exported as JSON too. ([studio#1575](https://github.com/prisma/studio/pull/1575), [studio#1561](https://github.com/prisma/studio/pull/1561))
+- **The SQL editor is easier to read and keeps its size.** Syntax highlighting has stronger contrast in light and dark mode, the editor keeps its height when a query runs, and you can drag its bottom edge to resize it. ([studio#1609](https://github.com/prisma/studio/pull/1609), [studio#1622](https://github.com/prisma/studio/pull/1622))
+- **The Migrations view reads Prisma ORM's tables from the `prisma` schema**, where `8.0.0-rc.26` moved them, and still reads a database that an earlier release candidate last changed. `@prisma/studio-core/data/migrations` no longer exports the `LEDGER_QUERY`, `LEDGER_QUERY_WITHOUT_CONTRACT`, and `LEDGER_PROBE_QUERY` constants. They had the old schema name built in and have no replacement in the public API, so remove any import of them. ([studio#1606](https://github.com/prisma/studio/pull/1606), [studio#1615](https://github.com/prisma/studio/pull/1615))
+- **An app that embeds Studio has API changes to check.** Create the executor with `createPostgresJSExecutor` before the postgres.js client runs any query, because the executor now wraps the client's date handling. Importing a value that `@prisma/studio-core` does not export at runtime is now a TypeScript error, where it used to fail when the page loaded. ([studio#1614](https://github.com/prisma/studio/pull/1614), [studio#1621](https://github.com/prisma/studio/pull/1621))
+
+## Prisma ORM
+
+Prisma ORM 8 is published as release candidates, and the changes here are in `8.0.0-rc.25` to `8.0.0-rc.28` of its library, `@prisma/orm-postgres`. The new [versioning and support policy](https://www.prisma.io/docs/versioning-and-support) says what holds from release 8.0: within a major version, upgrading a Generally Available package needs no change to your code, your generated files, or your database, apart from a few exceptions the page lists, and Prisma ORM 7 gets bug and security fixes until 18 months after release 8.0. At release 8.0, PostgreSQL is Generally Available, and MongoDB, MySQL, MariaDB, and SQLite are Early Access.
+
+A database can now record how Prisma ORM may change it, which protects production from a command run by mistake. You write the rules in a ref, the small file that names the version of the contract a database should have, and the database stores them once you apply the ref. A change policy says which commands may change the database: `prisma db migrate`, which runs the migrations you planned, or `prisma db update` and `prisma db sign`, which work without a migration, or all three. A production database that allows only migrations therefore refuses `prisma db update` with `MIGRATION.CHANGE_POLICY_FORBIDS`. A data protection policy says whether a change may lose data, and when it is set to forbidden, no flag and no typed answer permits a migration that drops a table or a column. `prisma migration ref policy set` writes the rules into the ref's file and `prisma migration ref policy show` prints them, both from `prisma@8.0.0-rc.37`. The [database policies](https://www.prisma.io/docs/orm/migrations/database-policies) page has the values each rule takes and how to apply a ref's rules to a database. ([#30926](https://github.com/prisma/orm/pull/30926), [#31087](https://github.com/prisma/orm/pull/31087), [#31214](https://github.com/prisma/orm/pull/31214))
+
+You can now nest transactions, so that part of the work may fail without undoing the rest. Inside `db.transaction(...)`, `tx.transaction(...)` runs in a savepoint, to any depth, and when the inner callback throws, only its work is rolled back:
+
+```ts title="src/index.ts"
+await db.transaction(async (tx) => {
+  const user = await tx.orm.public.User.create({ email: "jane@prisma.io", name: "Jane" });
+  try {
+    await tx.transaction(async (inner) => {
+      await createWelcomePost(inner, user.id);
+    });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "RUNTIME.TRANSACTION_ROLLBACK_FAILED") {
+      throw error;
+    }
+    // only the welcome post is rolled back; the user is still created
+  }
+});
+```
+
+This works on PostgreSQL, MySQL, MariaDB, SQLite, and Supabase. An error that ends the whole transaction, such as a deadlock on MySQL or MariaDB, rejects with `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, which the `catch` above rethrows so that the outer transaction fails too. The [transactions](https://www.prisma.io/docs/orm/fundamentals/transactions#nested-transactions) page has the details. ([#31053](https://github.com/prisma/orm/pull/31053), [#31106](https://github.com/prisma/orm/pull/31106))
+
+The other additions:
+
+- **Better Auth works with Prisma ORM 8.** The new `@prisma/orm-better-auth` package is an adapter for PostgreSQL and SQLite, used as `betterAuth({ database: prismaAdapter(db) })`. ([#31176](https://github.com/prisma/orm/pull/31176), [#31187](https://github.com/prisma/orm/pull/31187))
+- **`poolOptions.max` sets how many connections the client opens.** It applies to `postgres()` and `supabase()`, and the default stays 10. Behind a server-side pooler, such as a pooled Prisma Postgres URL, set `max: 1`. ([#31138](https://github.com/prisma/orm/pull/31138))
+- **A write inside a transaction either happens in full or leaves no rows.** A write that runs several statements, such as a `create()` with a nested relation, now runs in a savepoint, and on PostgreSQL a failed write no longer aborts the transaction around it. ([#31121](https://github.com/prisma/orm/pull/31121))
+- **Inside `update()`, you can change or delete one related record.** On a list field, `r.where(filter).update(data)` and `r.where(filter).delete()` act on the first record the filter matches, as the [writing data](https://www.prisma.io/docs/orm/fundamentals/writing-data) page shows. ([#31096](https://github.com/prisma/orm/pull/31096), [#31100](https://github.com/prisma/orm/pull/31100))
+- **`updateAll` and `updateAndCount` take a callback**, so an update can set a column from another column, an expression, or raw SQL. ([#31299](https://github.com/prisma/orm/pull/31299))
+- **MariaDB has a client.** `mariadb()` from `@prisma/orm-mariadb/runtime` connects your app to MariaDB 10.11 and later, where earlier release candidates could only run migrations against it. ([#31082](https://github.com/prisma/orm/pull/31082))
+
+## Prisma Compute
+
+You can now add a custom domain before its DNS is set up. `prisma service domain add` used to fail until both DNS records were already in place. Since `prisma@8.0.0-rc.35` it succeeds at once and prints the TXT and CNAME records to publish, and `prisma service domain wait` returns when the domain is live. With `--branch`, the domain goes to an app on a staging or preview branch. In the Console, the **Domains** page of an app is now named **Routing URLs**. It shows what each hostname is waiting on, such as **Not verified**, **Waiting for DNS**, or **Provisioning certificate**, and **Edit** moves a hostname to another app on the same branch. The [domains page](https://www.prisma.io/docs/compute/domains) explains every state. ([prisma-cli#400](https://github.com/prisma/prisma-cli/pull/400))
+
+When a deploy from GitHub fails, you can read the build's log without opening GitHub. `prisma build list` lists a project's recent builds, and `prisma build logs` prints the lines of the GitHub Actions job that ran the newest one, with `--errors` for only the error lines. Both need `prisma@8.0.0-rc.40`. A coding agent connected to the Prisma MCP server reads the same log with the `get_prisma_compute_build_logs` tool. A build you deployed from your own machine has no log there. ([prisma-cli#434](https://github.com/prisma/prisma-cli/pull/434))
+
+`prisma deploy` can now deploy a repository that has no `composer` section in `prisma.config.ts`, and one with no `prisma.config.ts` at all. Until now a deploy needed that section, which describes the app's services and databases. Without it, `prisma deploy` runs the repository's own install and build scripts, deploys the folder as one app, and stops with an error such as `DEPLOY.SERVICE_NO_START` when it finds no way to start it. The optional `service` section of `prisma.config.ts` sets the install, build, and start commands and the port. It first shipped in `prisma@8.0.0-rc.37`, and `8.0.0-rc.40` corrects which files such a deploy uploads, so use that version. [`prisma/cloud-deploy-action`](https://github.com/prisma/cloud-deploy-action/releases/tag/v1.12.1) 1.12 does the same from GitHub Actions for a repository with no Composer files. For now, a `prisma.config.ts` written for Prisma ORM 7 stops such a deploy with `CLI.CONFIG_MISSING_MARKER`. ([prisma-cli#419](https://github.com/prisma/prisma-cli/pull/419), [cloud-deploy-action#31](https://github.com/prisma/cloud-deploy-action/pull/31))
+
+Deploying from your own machine and connecting a repository in the Console both take fewer steps as well:
+
+- **`prisma deploy` works after `prisma login`**, with no `PRISMA_SERVICE_TOKEN` in the environment. ([composer#405](https://github.com/prisma/composer/pull/405))
+- **`prisma service` commands without `--branch` act on the project's default branch.** Before, the domain commands failed without the flag, and other commands could act on a branch named `main` that was not the default. `service delete`, `service version rollback`, and `service domain delete` now name the branch before you confirm. ([prisma-cli#404](https://github.com/prisma/prisma-cli/pull/404), [prisma-cli#410](https://github.com/prisma/prisma-cli/pull/410))
+- **The Console asks for the values your app needs before its first preview deploys.** A setup pull request used to fail its preview when a variable was missing. The Console now lists the values the app declares, with **Save and deploy**, and asks for the production values before you merge.
+- **The setup pull request opens as a draft** and is marked ready for review when its preview deploys. A check named **Prisma Cloud setup** on the pull request shows the next step, such as "Preview deploying" or "Ready to merge".
+- **You pick the GitHub repository from a list in the page**, with search, and an empty repository or a project name that is already taken is reported before the project is created.
+- **Prisma emails you when the app is live.** The person who started the setup gets one email when the preview is live and one when the first production deploy is.
+
+## Prisma Postgres
+
+Point-in-time recovery is now available on the Pro, Business, and Enterprise plans, and the [December 3 entry](/changelog/2026-12-03) covers it in full. In short, you restore a database as it was at a time you choose, up to 7 days back on Pro and 30 days on Business and Enterprise, into a new database.
+
+A database created with `npx create-db` now lasts 72 hours before it is deleted, where it lasted 24. `create-db` creates a temporary Prisma Postgres database with no account, and you keep it by claiming it into your workspace from the link the command prints. `--ttl` accepts up to `72h`. Since `create-db@1.5.0`, the command offers to open the claim page in your browser, and a claim link for a database that has already expired offers a new database in its place. The [`create-db` page](https://www.prisma.io/docs/postgres/npx-create-db) has the flags. ([create-db#95](https://github.com/prisma/create-db/pull/95), [create-db#102](https://github.com/prisma/create-db/pull/102), [create-db#103](https://github.com/prisma/create-db/pull/103))
+
+A coding agent connected to the Prisma MCP server can now read [Query Insights](https://www.prisma.io/docs/query-insights), which shows which of a database's queries are slow and why. `get_prisma_postgres_query_insights` returns the queries sorted by total time, mean time, calls, or reads, and `reset_prisma_postgres_query_insights` starts or clears the statistics, which also empties Query Insights in the Console.
+
+In the Console, a Prisma Postgres database that connects through Accelerate no longer shows a countdown to December 1, 2026, because those connections keep working.
+
+## Prisma Console
+
+New users can now set up Prisma with a coding agent from the first screen. Onboarding offers **Use your agent**: you pick Claude Code, Cursor, VS Code, Codex, Claude, or ChatGPT, connect it to the Prisma MCP server, and copy one prompt. The same screen creates a database in one click.
+
+Switching workspace now keeps you on the page you were on when that page exists in the other workspace. You can sign the data processing agreement from **Settings** > **Compliance** with the new **Sign DPA** button.
+
+## Fixes
+
+### Prisma ORM 8
+
+- A statement that had not been sent when its transaction ended could run after the rollback and be committed. It is now refused with `RUNTIME.TRANSACTION_CLOSED`. ([#30880](https://github.com/prisma/orm/pull/30880))
+- On PostgreSQL, a `char(n)` value written as an element of a list was cut to its first character on `8.0.0-rc.25`. If you wrote `char(n)[]` columns with that version, check them as the [rc.26 upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.26/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/) describes. ([#31318](https://github.com/prisma/orm/pull/31318))
+- When two PostgreSQL schemas each had a model with the same name, `select`, `distinct`, and `cursor` could use the other model's fields. ([#30810](https://github.com/prisma/orm/pull/30810))
+- A pooled Prisma Postgres URL now connects. ([#31081](https://github.com/prisma/orm/pull/31081))
+- A query no longer fails on a pooled connection that the server closed while it was idle, because the PostgreSQL driver now checks such a connection and replaces it. ([#31229](https://github.com/prisma/orm/pull/31229))
+- `include` works on a model with more than 50 columns on PostgreSQL. ([#30796](https://github.com/prisma/orm/pull/30796))
+
+### Prisma Studio
+
+- A PostgreSQL `date` or `timestamp` value that JavaScript cannot hold, such as `infinity` or a BC date, made the whole table look empty. Such values now show as their PostgreSQL text and can be edited. ([studio#1614](https://github.com/prisma/studio/pull/1614))
+- With a pinned column, selecting a range of cells could select other columns than the ones shown, and copy and paste could use a different column order. ([studio#1627](https://github.com/prisma/studio/pull/1627))
+- Saving while a search was applied did not save edits to rows that only the search showed. ([studio#1590](https://github.com/prisma/studio/pull/1590))
+- On MySQL, running the statement at the cursor sent the wrong statement when the script contained a backslash-escaped quote, a backtick-quoted name, or a `#` comment. ([studio#1585](https://github.com/prisma/studio/pull/1585))
+- Studio no longer bundles its own copy of `kysely`, whose bundled version had published security advisories. `kysely` is now a regular dependency, so your package manager installs patched versions and `npm audit` can see it. ([studio#1604](https://github.com/prisma/studio/pull/1604))
+- A long query no longer pushes the **Run SQL** button off screen. ([studio#1591](https://github.com/prisma/studio/pull/1591))
+
+### Prisma Compute
+
+- A deploy with no changes no longer replaces a service that depends on another service. ([composer#446](https://github.com/prisma/composer/pull/446))
+- A failed migration during a deploy now shows Prisma ORM's full error, with its reason and what to do, where it used to show a one-line summary. ([composer#463](https://github.com/prisma/composer/pull/463))
+- `prisma` loads under Yarn, and in a pnpm monorepo Prisma ORM commands no longer stop with `CLI.SECOND_PACKAGE_COPY`. ([prisma-cli#405](https://github.com/prisma/prisma-cli/pull/405), [#31333](https://github.com/prisma/orm/pull/31333))
+
+### Prisma Console
+
+- After a first paid checkout, the Console now shows the confirmation, and a cancelled checkout says that no charge was made.
+- The `list_prisma_projects` tool of the Prisma MCP server no longer fails in Claude Code.
+
+## Guides and articles
+
+- [Prisma Postgres is now available in n8n](https://www.prisma.io/blog/prisma-postgres-is-now-available-in-n8n): the Prisma Postgres community node for n8n lets a workflow create a database and connect n8n's Postgres node to it in one run, and the [n8n guide](https://www.prisma.io/docs/guides/postgres/n8n) has the setup.
+- [Race conditions in serverless apps](https://www.prisma.io/blog/race-conditions-in-serverless-apps): a guest post on why serverless apps oversell stock, double-book slots, and lose updates, with four PostgreSQL fixes in SQL and Prisma ORM 8 code.
+- [Vike](https://www.prisma.io/docs/guides/frameworks/vike): add Prisma ORM to a Vike app, store its to-do list in Prisma Postgres, and deploy the app to Prisma Compute.
+- [Postgres point-in-time recovery](/postgres/point-in-time-recovery): which Prisma Postgres plans have point-in-time recovery and how a restore works, compared with Neon, Supabase, RDS, and other hosts.
+
+---
+
+*Need help applying these changes in production? [Prisma Enterprise Support](/enterprise) can help with schema design, performance, security, and compliance.*

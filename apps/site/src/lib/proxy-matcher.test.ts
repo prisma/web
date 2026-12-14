@@ -27,6 +27,10 @@ type MatcherEntry = {
 };
 
 const entries = config.matcher as MatcherEntry[];
+/** Every page request without `rsc`. */
+const pageEntry = entries[0];
+/** The App Router's own fetch of `/`, for the homepage A/B test. */
+const homeFetchEntry = entries[1] as unknown as Record<string, unknown>;
 const siteRoot = new URL("../..", import.meta.url).pathname;
 
 function matchesPath(pathname: string) {
@@ -103,19 +107,18 @@ test("the excluded extensions are exactly the ones Agent Front never reports", (
   assert.ok(block, "expected ASSET_EXTENSIONS in src/agent-front.ts");
   const reported = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 
-  for (const entry of entries) {
-    const alternation = entry.source.match(/\\\.\(\?:([^)]+)\)\$/)?.[1];
-    assert.ok(alternation, `expected an extension alternation in ${entry.source}`);
-    assert.deepEqual(alternation.split("|").sort(), [...reported].sort());
-  }
+  const alternation = pageEntry.source.match(/\\\.\(\?:([^)]+)\)\$/)?.[1];
+  assert.ok(alternation, `expected an extension alternation in ${pageEntry.source}`);
+  assert.deepEqual(alternation.split("|").sort(), [...reported].sort());
 });
 
-test("App Router fetches skip the proxy", () => {
+test("App Router fetches skip the proxy, except for the homepage", () => {
   // Soft navigations and <Link> prefetches carry `rsc`. Agent Front does not
-  // count them, so there is nothing for the proxy to do.
-  for (const entry of entries) {
-    assert.deepEqual(entry.missing, [{ type: "header", key: "rsc" }]);
-  }
+  // count them, so the page entry leaves them out. The one exception is `/`:
+  // the homepage A/B test has to give those fetches the visitor's variant.
+  assert.deepEqual(pageEntry.missing, [{ type: "header", key: "rsc" }]);
+  assert.equal(entries.length, 2);
+  assert.deepEqual(homeFetchEntry, { source: "/", has: [{ type: "header", key: "rsc" }] });
 });
 
 // --- the containment boundary, now that the matcher is no longer it ---------
@@ -424,4 +427,122 @@ test("a non-GET request to a guide is never rewritten", async () => {
   const [url] = answerUrls;
   const response = await proxy(request(url, { accept: "text/markdown" }, "POST"), event);
   assert.equal(response.headers.get("x-middleware-rewrite"), null);
+});
+
+// --- the homepage hero A/B test (lib/homepage-experiment.ts) -----------------
+
+const BROWSER = {
+  "user-agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
+  accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+};
+
+function rewrittenTo(response: Response) {
+  const rewrite = response.headers.get("x-middleware-rewrite");
+  return rewrite ? new URL(rewrite, "https://www.prisma.io").pathname : null;
+}
+
+test("the test has ended: a visitor from the test group gets control, cookie overwritten", async () => {
+  const fromTest = await proxy(
+    request("/", { ...BROWSER, cookie: "prisma_home_hero=test" }),
+    event,
+  );
+  assert.equal(rewrittenTo(fromTest), null);
+  assert.equal(fromTest.headers.get("x-middleware-next"), "1");
+  assert.equal(fromTest.headers.get("x-prisma-home-variant"), "control");
+  const cookie = fromTest.headers.get("set-cookie") ?? "";
+  assert.match(cookie, /^prisma_home_hero=control;/, "the test cookie is overwritten");
+  assert.match(cookie, /Max-Age=5184000/);
+  assert.match(cookie, /SameSite=lax/i);
+  assert.equal(fromTest.headers.get("vary"), "Accept");
+
+  const control = await proxy(
+    request("/", { ...BROWSER, cookie: "prisma_home_hero=control" }),
+    event,
+  );
+  assert.equal(rewrittenTo(control), null);
+  assert.equal(control.headers.get("x-prisma-home-variant"), "control");
+  assert.equal(control.headers.get("set-cookie"), null, "a control cookie is left alone");
+});
+
+test("a new homepage visitor always gets control and no cookie", async () => {
+  for (let i = 0; i < 40; i++) {
+    const response = await proxy(request("/", BROWSER), event);
+    assert.equal(response.headers.get("x-prisma-home-variant"), "control");
+    assert.equal(rewrittenTo(response), null);
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+});
+
+test("search crawlers get the current homepage and no cookie", async () => {
+  const response = await proxy(
+    request("/", {
+      "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      cookie: "prisma_home_hero=test",
+    }),
+    event,
+  );
+  assert.equal(rewrittenTo(response), null);
+  assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("?ab= still shows a version for that visit only, and stores nothing", async () => {
+  const forced = await proxy(
+    request("/?ab=b", { ...BROWSER, cookie: "prisma_home_hero=control" }),
+    event,
+  );
+  assert.equal(rewrittenTo(forced), "/variants/homepage-b");
+  assert.equal(forced.headers.get("set-cookie"), null);
+
+  const back = await proxy(
+    request("/?ab=a", { ...BROWSER, cookie: "prisma_home_hero=test" }),
+    event,
+  );
+  assert.equal(rewrittenTo(back), null);
+  assert.equal(back.headers.get("set-cookie"), null);
+});
+
+test("the test build is never served at its own address", async () => {
+  for (const pathname of ["/variants/homepage-b", "/variants/homepage-b?ab=b", "/variants/x"]) {
+    const response = await proxy(request(pathname, BROWSER), event);
+    assert.equal(response.status, 308, pathname);
+    assert.equal(response.headers.get("location"), "https://www.prisma.io/", pathname);
+  }
+});
+
+test("an agent asking for the homepage gets its Markdown, whatever its cookie", async () => {
+  const response = await proxy(
+    request("/", { accept: "text/markdown", cookie: "prisma_home_hero=test" }),
+    event,
+  );
+  assert.equal(rewrittenTo(response), "/llms.mdx/index");
+  assert.equal(response.headers.get("x-prisma-home-variant"), null);
+});
+
+test("the experiment runs on / only", async () => {
+  for (const pathname of ["/pricing", "/orm", "/postgres"]) {
+    const response = await proxy(
+      request(pathname, { ...BROWSER, cookie: "prisma_home_hero=test" }),
+      event,
+    );
+    assert.equal(rewrittenTo(response), null, pathname);
+    assert.equal(response.headers.get("x-prisma-home-variant"), null, pathname);
+  }
+});
+
+test("a Composer build serves the current homepage, cacheable, with no cookie", async () => {
+  // The Composer gateway caches HTML by URL and never caches a response that
+  // sets a cookie, so the experiment stays off there (see homepageExperiment).
+  process.env.COMPOSER_BUILD = "1";
+  try {
+    for (const cookie of ["", "prisma_home_hero=test"]) {
+      const response = await proxy(request("/", { ...BROWSER, cookie }), event);
+      assert.equal(rewrittenTo(response), null, cookie);
+      assert.equal(response.headers.get("set-cookie"), null, cookie);
+      assert.equal(response.headers.get("x-prisma-home-variant"), null, cookie);
+      assert.equal(response.headers.get("x-middleware-next"), "1", cookie);
+    }
+  } finally {
+    delete process.env.COMPOSER_BUILD;
+  }
 });

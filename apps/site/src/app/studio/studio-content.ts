@@ -160,7 +160,7 @@ export const STUDIO_EMBED = {
     "Let your users view and edit their own data",
   ],
   facts:
-    "Works with PostgreSQL, MySQL and SQLite. Free for production use under Apache 2.0, as long as the Prisma branding stays visible.",
+    "Works with PostgreSQL, MySQL and SQLite. Free for production use under Apache 2.0, and you can remove or replace the Prisma branding.",
   cta: { label: "Read the embedding guide", href: STUDIO_EMBED_URL },
   demo: { label: "See the demo on GitHub", href: "https://github.com/prisma/studio-core-demo" },
   // Studio as a host app would show it: a live capture of the current
@@ -212,6 +212,31 @@ export const STUDIO_COMPARISON = {
     "/logos/dbeaver.png",
     "/logos/tableplus.png",
     "/icons/technologies/drizzle_light.svg",
+  ],
+  // The same marks in full colour, which fade in over the monochrome ones when
+  // a header link is hovered or focused. Sources: Prisma's brand mark
+  // (public/logos/prisma-logo-mark.svg), pgadmin-org/pgadmin4
+  // (pkg/linux/pgadmin4-128x128.png), dbeaver/dbeaver
+  // (ui.app.standalone/icons/dbeaver256.png, with its white backdrop cut away
+  // and cropped to the monochrome mark's framing), tableplus.com's
+  // apple-icon-180x180.png. Drizzle's light-theme mark is already black, so it
+  // has no colour version.
+  columnLogosColor: [
+    "/logos/prisma-logo-mark.svg",
+    "/logos/pgadmin-color.png",
+    "/logos/dbeaver-mark-color.png",
+    "/logos/tableplus-color.png",
+    null,
+  ],
+  // Where each column header links, in column order: Prisma Studio to its
+  // docs, every other tool to its own site, except Drizzle Studio, which
+  // deliberately links to drizzle the weather.
+  columnLinks: [
+    "https://www.prisma.io/docs/studio",
+    "https://www.pgadmin.org",
+    "https://dbeaver.io",
+    "https://tableplus.com",
+    "https://en.wikipedia.org/wiki/Drizzle",
   ],
   rows: [
     {
@@ -303,7 +328,7 @@ export const STUDIO_FAQ = [
   {
     question: "Is Prisma Studio free?",
     answer:
-      "Yes. Studio is free to run locally, and Studio in Prisma Console is included on every plan, including Free. Embedding it in your own app with `@prisma/studio-core` is free for production use under Apache 2.0, as long as the Prisma branding stays visible. Start with [free PostgreSQL hosting](/postgres/free-postgresql-hosting) and view your data in Studio straight away.",
+      "Yes. Studio is free to run locally, and Studio in Prisma Console is included on every plan, including Free. Embedding it in your own app with `@prisma/studio-core` is free for production use under Apache 2.0, and you can remove or replace the Prisma branding. Start with [free PostgreSQL hosting](/postgres/free-postgresql-hosting) and view your data in Studio straight away.",
   },
   {
     question: "How do I open Prisma Studio?",

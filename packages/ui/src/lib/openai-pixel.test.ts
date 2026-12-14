@@ -54,6 +54,13 @@ test("the loader inserts the SDK only for a stored advertising grant and denies 
   );
   assert.equal(undecided.src, undefined);
   assert.deepEqual(undecided.calls[0], ["consent", false]);
+
+  // No banner applies to this visitor: CookieYes's default grant.
+  const noBanner = runLoader(
+    loader,
+    "cookieyes-consent=consentid:abc,consent:yes,action:no,analytics:yes,advertisement:yes",
+  );
+  assert.equal(noBanner.src, "https://bzrcdn.openai.com/sdk/oaiq.min.js");
 });
 
 test("measure and consent are no-ops without the loader", () => {
