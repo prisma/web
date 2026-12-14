@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { AGENT_RETRIEVAL_ENDPOINT, buildLlmsIndexContent, crossAppKeyPages } from "./llms-content";
+import {
+  AGENT_RETRIEVAL_ENDPOINT,
+  AGENT_RETRIEVAL_REQUEST,
+  buildLlmsIndexContent,
+  crossAppKeyPages,
+} from "./llms-content";
 
 const appsRoot = new URL("../../../", import.meta.url).pathname;
 
@@ -41,6 +46,9 @@ test("llms.txt offers the retrieval endpoint under Quick answers for agents", ()
     content.indexOf("## Quick answers for agents"),
     content.indexOf("## Key Pages"),
   );
-  assert.ok(quickAnswers.includes(`GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>`));
+  assert.ok(quickAnswers.includes(`\`${AGENT_RETRIEVAL_REQUEST}\``));
+  assert.ok(
+    AGENT_RETRIEVAL_REQUEST.startsWith(`GET ${AGENT_RETRIEVAL_ENDPOINT}?src=site-llms-txt&q=`),
+  );
   assert.ok(quickAnswers.includes("https://www.prisma.io/docs/llms.txt"));
 });

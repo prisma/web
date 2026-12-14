@@ -6,7 +6,7 @@ import { cn } from "@prisma-docs/ui/lib/cn";
 import {
   AGENT_RETRIEVAL_NOTE_LEAD,
   AGENT_RETRIEVAL_NOTE_REST,
-  AGENT_RETRIEVAL_REQUEST,
+  AGENT_RETRIEVAL_HTML_REQUEST,
 } from "@/lib/agent-retrieval";
 import { getBaseUrl } from "@/lib/urls";
 import "./global.css";
@@ -172,7 +172,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </a>
           {". A markdown version of every docs page is available by appending "}
           <code>.md</code> to its URL. {AGENT_RETRIEVAL_NOTE_LEAD}{" "}
-          <code>{AGENT_RETRIEVAL_REQUEST}</code>
+          <code>{AGENT_RETRIEVAL_HTML_REQUEST}</code>
           {AGENT_RETRIEVAL_NOTE_REST}
         </div>
         {/* Skip link: the first tab stop, hidden until focused, so keyboard

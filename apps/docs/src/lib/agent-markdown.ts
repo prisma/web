@@ -47,7 +47,9 @@ const AGENT_USER_AGENT_PATTERNS = AGENT_USER_AGENT_TOKENS.map((token) => new Reg
  */
 export const AGENT_MARKDOWN_VARY = "Accept, User-Agent";
 
-const SKIPPED_DOCS_PREFIXES = ["/api", "/llms", "/llms.mdx", "/og"];
+// `/retrieve` is the agent retrieval endpoint: its callers are agents, so
+// without this entry their requests would be rewritten to a Markdown page.
+const SKIPPED_DOCS_PREFIXES = ["/api", "/llms", "/llms.mdx", "/og", "/retrieve"];
 const SKIPPED_DOCS_PATHS = new Set(["/favicon.ico", "/rss.xml", "/sitemap", "/sitemap.xml"]);
 
 function stripDocsBasePath(pathname: string) {
