@@ -91,7 +91,7 @@ export const computeContent: ProductPageContent = {
       {
         label: "Deploy",
         caption:
-          "One deploy runs your app's install, build and start. With a Composer module, it also provisions the databases it declares and applies their migrations.",
+          "One deploy runs your app's install, build and start. With a Composer module, it also provisions the databases it declares and migrates each postgres() database; a rawPostgres() one keeps your own migration step.",
         illustration: "deployLog",
       },
       {

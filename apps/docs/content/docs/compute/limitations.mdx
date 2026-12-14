@@ -11,7 +11,7 @@ This page lists what Prisma Compute can and can't do.
 ## CLI
 
 - The quickest way to run the CLI is `npx prisma <command>` (or `bunx`/`pnpm dlx`), with Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
-- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`deploy`](/cli/deploy) verb, which deploys one service or a Composer app, and [`dev`](/cli/dev) for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
+- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, [`build`](/cli/build), `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`deploy`](/cli/deploy) verb, which deploys one service or a Composer app, and [`dev`](/cli/dev) for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
 - Commands are targeted by parameters, not ambient state: the subject resource is the first positional argument, and there is no interactive picker. A missing target fails with a structured error (exit 2) before any network call.
 - No config file is required. Without Composer, `deploy` reads the repository's own scripts, and an optional `service` section in `prisma.config.ts` replaces them; a Composer app describes itself, including each service's build, in its module. `.prisma/local.json` is gitignored and only stores your local link to the workspace and project. In CI, pass `--project` and the service name on each command; the CLI does not read a project or service from the environment.
 
@@ -24,7 +24,7 @@ This page lists what Prisma Compute can and can't do.
 
 ## Frameworks and runtimes
 
-- Without Composer, `deploy` deploys one service from the repository's own install, build and start scripts. The server must listen on the port in `PORT`. A Next.js app whose `start` script is `next start` is uploaded as its standalone output. A member of an npm, pnpm, yarn or Bun workspace cannot be deployed as one service yet.
+- Without Composer, `deploy` deploys one service from the repository's own install, build and start scripts. The server must listen on the port in `PORT`, on all interfaces (`0.0.0.0`). A Next.js app whose `start` script is `next start` is uploaded as its standalone output. A member of an npm, pnpm, yarn or Bun workspace cannot be deployed as one service yet.
 - A [Prisma Composer](/composer) app declares its build explicitly per service (the `node` and `nextjs` build adapters). For a Composer app, `deploy` does not build for you: you run the build before `deploy`. The [GitHub Actions deploy action](/compute/deploy-on-push#build-in-your-own-github-actions-instead) runs your `build-command` verbatim.
 - The [framework guides](/guides) cover Next.js, Nuxt, Astro, Hono, NestJS, TanStack Start, Elysia, and Bun, each deployed as a Composer app.
 
@@ -39,8 +39,8 @@ This page lists what Prisma Compute can and can't do.
 ## GitHub
 
 - GitHub is the only supported provider, and a project connects to one repository.
-- In a connected repository, Prisma builds and deploys every push; see [Deploy on push](/compute/deploy-on-push). A repository can build in its own GitHub Actions with [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) instead, but not both, or every push deploys twice. Any other CI can deploy with a service token and `deploy`.
-- The connection reacts only to branch created and deleted events. There are no PR comments or PR status automation.
+- In a connected repository, Prisma builds and deploys every push; see [Deploy on push](/compute/deploy-on-push). A repository can build in its own GitHub Actions with [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) instead: each connection has one builder, chosen when you connect it in the Console. Any other CI can deploy with a service token and `deploy`.
+- The connection reacts to pushes, which it builds and deploys, and to branch created and deleted events. There are no PR comments or PR status automation.
 
 ## Domains
 

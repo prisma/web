@@ -8,7 +8,7 @@ metaDescription: 'Scaffold a Prisma app, serve an Express API and a static front
 
 ## Introduction
 
-In this guide, you build an [Express](https://expressjs.com) app that serves a JSON API and a static HTML frontend from one server, backed by [Prisma Postgres](/postgres) through Prisma ORM. You deploy it to [Prisma Compute](/compute) with one command, then set up deploy on push so every Git branch other than the default one gets its own preview.
+In this guide, you build an [Express](https://expressjs.com) app that serves a JSON API and a static HTML frontend from one server, backed by [Prisma Postgres](/postgres) through Prisma ORM. You deploy it to [Prisma Compute](/compute) with one command, then connect its GitHub repository so every Git branch other than the default one gets its own preview.
 
 Every command, route, and response below was run end to end on Prisma Compute, including the preview branch and the teardown.
 
@@ -299,7 +299,7 @@ git push -u origin feature/preview
 
 Prisma deploys the branch as its own environment. The build in the Console shows the preview's URL.
 
-To run the build in your own GitHub Actions instead, for example because it needs extra steps, add this workflow; [Deploy on push](/compute/deploy-on-push) covers both options. Use one or the other: a repository with both deploys every push twice.
+To run the build in your own GitHub Actions instead, for example because it needs extra steps, connect the repository in the Console and choose GitHub Actions as its builder, instead of running `git connect`, which always connects with Prisma Builds. Then add this workflow; [Deploy on push](/compute/deploy-on-push#who-builds-the-repository) covers both builders.
 
 ```yaml title=".github/workflows/prisma-deploy.yml"
 name: prisma-deploy
@@ -389,7 +389,7 @@ Build an Express API with a static frontend on Prisma Postgres and deploy it to 
 2. Replace `src/index.ts` with an Express app: read the database from `service.load().database` (Prisma ORM client via `src/prisma/users.ts`, or `database.url` for `pg`), serve `/api` routes and `express.static` from `new URL("./public", import.meta.url)`, and listen on `service.port()` bound to `0.0.0.0`. Never read the port or the database URL from `process.env`.
 3. Add `public/index.html`, add `copy: ["public"]` to `tsdown.config.ts`, and switch `service.ts` to `node({ module: import.meta.url, dir: "./dist", entry: "server.mjs" })`. Run `npx tsc --noEmit` and `npm run build`, and check that `dist/public/index.html` exists.
 4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Run `npx prisma project create my-express-app`, then `npx prisma deploy`, and verify `/`, `/api/users` and a POST to `/api/users` on the live URL.
-5. Only if I ask for deploy on push: follow the guide's step 7, and ask me before creating a GitHub repository or running `npx prisma git connect`. Prisma Builds then deploys every push; add the workflow only if I ask for one.
+5. Only if I ask for deploy on push: follow the guide's step 7, and ask me before creating a GitHub repository or running `npx prisma git connect`. Prisma Builds then deploys every push. Only if I ask to build in GitHub Actions: skip `git connect`, ask me to connect the repository in the Prisma Console with GitHub Actions as its builder, then add the guide's workflow.
 ```
 
 </AgentPrompt>

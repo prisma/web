@@ -42,7 +42,7 @@ npx prisma auth login
 
 From the app's folder, deploy it. The first deploy creates the project, so it needs a region in `PRISMA_REGION`; pick any region listed under [Known limitations](/compute/limitations#runtime):
 
-```npm
+```bash
 PRISMA_REGION=us-east-1 npx prisma deploy
 ```
 
@@ -54,7 +54,7 @@ curl https://xyz.ewr.prisma.build
 
 If the deploy cannot work out how to start the app, it stops with [`DEPLOY.SERVICE_NO_START`](/cli/error-reference#DEPLOY.SERVICE_NO_START). Add a `start` script to `package.json`, or set the commands in an optional `service` section of `prisma.config.ts`; see [Deploy one service without Composer](/cli/deploy#deploy-one-service-without-composer).
 
-The app reads its database and other settings from environment variables, such as `DATABASE_URL`; set them with [`project env add`](/compute/environment-variables) before the deploy that should use them. `npx prisma deploy --environment staging` deploys a separate environment. To deploy on every push, connect the GitHub repository; see [Deploy on push](/compute/deploy-on-push).
+The app reads its database and other settings from environment variables, such as `DATABASE_URL`; set them with [`project env add`](/compute/environment-variables), which acts on a linked project. `deploy` creates the project but does not link this directory, so link it first with `npx prisma project link <name>`, set the variables, and deploy again. `npx prisma deploy --environment staging` deploys a separate environment. To deploy on every push, connect the GitHub repository; see [Deploy on push](/compute/deploy-on-push).
 
 ## 1. Get an app declared with Composer
 

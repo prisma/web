@@ -164,7 +164,7 @@ npx prisma@latest project env add PAYMENTS_API_KEY --role preview
 
 In a Composer app, a deploy can also seed the value: when an environment does not have the variable yet, the deploy copies it from the deploying shell ([Deploying](/docs/composer/deploying)). So a deploy from your laptop can succeed while a new environment deployed from CI needs the value exported in the CI job.
 
-Values resolve at deploy time, so deploy again after any change: run `deploy`, push to the default branch if deploy on push is set up, or promote a version, which rebuilds it with the production variables ([Compute FAQ](/docs/compute/faq#how-do-i-rotate-a-secret)).
+Values resolve at deploy time, so deploy again after any change: run `deploy`, push to the default branch if the repository is connected, or promote a version, which rebuilds it with the production variables ([Compute FAQ](/docs/compute/faq#how-do-i-rotate-a-secret)).
 
 Two details matter for Next.js. `deploy` runs the app's own `build` script, and with [deploy on push](/docs/compute/deploy-on-push) Prisma builds every push itself. `NEXT_PUBLIC_` values are copied in when `next build` runs, and the project's environment variables reach the running app, not the build ([what a build runs](/docs/compute/deploy-on-push#what-a-build-runs)). A `NEXT_PUBLIC_` value has to come from the repository. And pages that read runtime configuration need `export const dynamic = "force-dynamic"` ([Compute FAQ](/docs/compute/faq)).
 

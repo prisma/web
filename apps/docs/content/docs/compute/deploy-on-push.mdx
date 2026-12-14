@@ -69,13 +69,15 @@ You can connect in the [Console](https://pris.ly/pdp), from the project's import
 ### What a build runs
 
 - **The repository root.** A build installs from the lockfile at the root of the repository (Bun, pnpm, Yarn or npm), runs the `build` script, and runs `prisma deploy` there. An app in a subfolder of a larger repository deploys from its own folder with [`npx prisma deploy`](/cli/deploy), or from your own GitHub Actions with the action's `working-directory` input.
-- **The repository's own `prisma` CLI.** When the install puts `prisma` 8.0.0-rc.37 or later into `node_modules`, the build deploys with it; otherwise it uses the latest `prisma`.
+- **The repository's own `prisma` CLI.** When the install puts a `prisma` CLI that deploys without Composer (since `8.0.0-rc.37`) into `node_modules`, the build deploys with it; otherwise it uses the latest `prisma`.
 - **No project variables during the build.** [Environment variables](/compute/environment-variables) you set on the project reach the app when it runs, not the build. A value the build itself reads, such as a `NEXT_PUBLIC_` variable that Next.js writes into the client bundle, has to come from the repository.
 - **18 minutes.** A build that has not deployed after 18 minutes is stopped and marked failed.
 
 ### Who builds the repository
 
-Each connected repository has one builder, chosen when you connect it. In the Console you pick Prisma Builds or your repository's own GitHub Actions; `npx prisma git connect` picks Prisma Builds. A repository connected before Prisma Builds, whose workflow deploys it, keeps building in GitHub Actions.
+Each connected repository has one builder, chosen when you connect it. In the Console you pick Prisma Builds or your repository's own GitHub Actions; `npx prisma git connect` always connects with Prisma Builds. A repository connected before Prisma Builds, whose workflow deploys it, keeps building in GitHub Actions.
+
+The builder of an existing connection does not change. To switch, disconnect the repository, in the Console or with [`npx prisma git disconnect`](/cli/git), and connect it again in the Console with the other builder.
 
 If your project needs build steps of its own, you can build in your own GitHub Actions instead; see [Build in your own GitHub Actions instead](#build-in-your-own-github-actions-instead).
 
@@ -169,9 +171,11 @@ The platform tears down the matching preview: its services, databases, and bucke
 
 Prisma Builds covers most apps. If your project needs build steps of its own, you can build and deploy in your repository's GitHub Actions with [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) instead. Repositories already set up with this workflow keep working.
 
-Use one or the other, not both. A repository that has Prisma Builds and the workflow deploys every push twice; to move to Prisma Builds, delete `.github/workflows/prisma-deploy.yml`.
+To build in GitHub Actions, connect the repository in the [Console](https://pris.ly/pdp) and choose GitHub Actions as its builder. Do not use `npx prisma git connect` for this path: it connects with Prisma Builds, and a repository that has Prisma Builds and the workflow deploys every push twice.
 
-The workflow uses the same repository connection from [step 3](#3-connect-the-repository): a job exchanges its GitHub OIDC token for a Prisma workspace token that expires after 30 minutes, so the workflow needs no repository secrets. Without the connection, the workflow has no credential: the action prints a notice, sets its `outcome` output to `skipped-no-credential`, and exits successfully, so the run stays green. Runs triggered from forks skip the same way, because GitHub does not issue OIDC tokens to them.
+To move a repository from the workflow to Prisma Builds, disconnect it, connect it again in the Console with Prisma Builds, and delete `.github/workflows/prisma-deploy.yml` in the same step, so pushes neither stop deploying nor deploy twice.
+
+The workflow uses the repository connection: a job exchanges its GitHub OIDC token for a Prisma workspace token that expires after 30 minutes, so the workflow needs no repository secrets. Without the connection, the workflow has no credential: the action prints a notice, sets its `outcome` output to `skipped-no-credential`, and exits successfully, so the run stays green. Runs triggered from forks skip the same way, because GitHub does not issue OIDC tokens to them.
 
 Commit a workflow that runs the deploy action on every push:
 

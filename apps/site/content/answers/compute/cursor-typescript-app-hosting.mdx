@@ -90,16 +90,22 @@ MCP is useful for working with resources and diagnostics. It does not replace th
 
 ### 3. Prepare the application
 
-The server must listen on the port in the `PORT` environment variable. Run the app's tests and build locally first. Create a separate test database for the review environment, for example with `npx create-db@latest`, and set its URL as `DATABASE_URL` for that environment ([environment variables](/docs/compute/environment-variables)). Keep other secrets in environment variables too. Verify connection strings yourself: the deployment's name does not prove that its URL points to a test database.
+The server must listen on the port in the `PORT` environment variable. Run the app's tests and build locally first. Create a separate test database for the review environment, for example with `npx create-db@latest`; you set its URL on the project in the next step. Keep other secrets in environment variables too. Verify connection strings yourself: the deployment's name does not prove that its URL points to a test database.
 
 ### 4. Authenticate the CLI and deploy the review environment
 
 ```sh
 npx prisma auth login
+npx prisma project create my-app --region us-east-1
+```
+
+Complete login yourself. `project create` creates the project and links this folder to it; give it the name the deploy uses, the `name` in `package.json`, else the folder name. Set the test database's URL as `DATABASE_URL` for the review environment ([environment variables](/docs/compute/environment-variables)), then deploy:
+
+```sh
 npx prisma deploy --environment review
 ```
 
-Complete login yourself. Confirm the target project and region, then let the assistant run the deploy. It uploads the repo and runs its own install, build and start scripts; an optional `service` section in `prisma.config.ts` overrides them ([deploy docs](/docs/cli/deploy)). Open the resulting service URL, check runtime logs and verify database writes with disposable test records.
+Confirm the target project and region, then let the assistant run the deploy. It uploads the repo and runs its own install, build and start scripts; an optional `service` section in `prisma.config.ts` overrides them ([deploy docs](/docs/cli/deploy)). Open the resulting service URL, check runtime logs and verify database writes with disposable test records.
 
 ### 5. Make future changes repeatable
 

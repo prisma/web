@@ -318,7 +318,15 @@ npm run build
 npx prisma deploy
 ```
 
-That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run `npx prisma deploy` again. After it succeeds, link this directory to the project and connect the repository:
+That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run `npx prisma deploy` again. After it succeeds, commit the Composer files and the `.gitignore` change, and push the default branch, so the builds that start when you connect read the Composer module:
+
+```bash
+git add -A
+git commit -m "Deploy with Prisma Composer"
+git push
+```
+
+Then link this directory to the project and connect the repository:
 
 ```npm
 npx prisma project link feedback-board

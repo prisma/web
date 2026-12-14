@@ -290,13 +290,44 @@ Expand-and-contract keeps every forward step small, and preview databases give y
 
 ## Automate it in CI
 
-Once the manual workflow feels routine, let your pipeline run it. [Deploy on push](https://www.prisma.io/docs/compute/deploy-on-push) needs one thing: the GitHub repository connected to your project in the Prisma Console. Prisma Builds then builds every push and deploys it, with no workflow file in the repository.
+Once the manual workflow feels routine, let your pipeline run it. Here the deploy runs in your own GitHub Actions rather than with Prisma Builds, because the integration tests must run after the preview is deployed and migrated, and only a deploy that is a step of the same workflow guarantees that order. In the Prisma Console, connect the GitHub repository to your project and choose GitHub Actions as its builder ([deploy on push](https://www.prisma.io/docs/compute/deploy-on-push#who-builds-the-repository)), then add a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) on every push:
 
-The branch decides the target: a push to the default branch deploys production, and a push to any other branch deploys an environment named after the branch. A branch's first push creates its preview database, and every deploy applies your committed `migrations/` to a `postgres()` database before the service starts, so each step of the expand-and-contract sequence runs on the preview before it reaches production.
+```yaml
+# .github/workflows/prisma-deploy.yml
+name: prisma-deploy
 
-If your deploy needs its own build steps, a GitHub Actions workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) is still supported; don't keep it next to Prisma Builds, or every push deploys twice.
+on:
+  push:
 
-One piece of wiring is yours to choose: how integration tests get the preview database's connection string. A test step in your own CI workflow uses a service token: set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` as Actions secrets, find the branch's database with `npx prisma postgres list --project my-app --branch "$GITHUB_REF_NAME"`, and create a connection for it with `npx prisma postgres connection create <database> --name ci --project my-app --branch "$GITHUB_REF_NAME"`, which prints the connection string once. Each run adds a connection, so delete it after the tests with `npx prisma postgres connection delete <connection-id> --confirm <connection-id>`. Keep any stored value in your own secret store; Compute's [environment variables](https://www.prisma.io/docs/compute/environment-variables) are never returned by the CLI or the API, so CI can't read them back.
+concurrency:
+  group: prisma-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: prisma/cloud-deploy-action@v1
+        with:
+          build-command: npm run build
+```
+
+The action derives the target from the branch: a push to the default branch deploys production, and a push to any other branch deploys an environment named after the branch. The job exchanges its GitHub OIDC token for a short-lived Prisma token, so the workflow needs no repository secrets. A branch's first push creates its preview database, and every deploy applies your committed `migrations/` to a `postgres()` database before the service starts, so each step of the expand-and-contract sequence runs on the preview before it reaches production.
+
+One piece of wiring is yours to choose: how integration tests get the preview database's connection string. The action keeps its credential to its own step, so a test step after it uses a service token: set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` as Actions secrets, find the branch's database with `npx prisma postgres list --project my-app --branch "$GITHUB_REF_NAME"`, and create a connection for it with `npx prisma postgres connection create <database> --name ci --project my-app --branch "$GITHUB_REF_NAME"`, which prints the connection string once. Each run adds a connection, so delete it after the tests with `npx prisma postgres connection delete <connection-id> --confirm <connection-id>`. Keep any stored value in your own secret store; Compute's [environment variables](https://www.prisma.io/docs/compute/environment-variables) are never returned by the CLI or the API, so CI can't read them back.
 
 The repository connection also cleans up: when you [connect the project to GitHub](https://www.prisma.io/docs/compute/github), deleting a Git branch removes its preview's services, databases and buckets.
 

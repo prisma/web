@@ -10,7 +10,7 @@ updatedAt: "2026-12-14"
 readingTime: "3 min read"
 faq:
   - question: "Does the deploy create the database too?"
-    answer: "Yes. The first `prisma deploy` creates a project with the API on Prisma Compute and the Prisma Postgres database the app declares in `module.ts`, and passes its URL to the service. It does not reuse the `DATABASE_URL` from your local steps."
+    answer: "For the Hono template, yes: it declares its database in a Prisma Composer `module.ts`, so the first `prisma deploy` creates a project with the API on Prisma Compute and that Prisma Postgres database, and passes its URL to the service. It does not reuse the `DATABASE_URL` from your local steps. A plain Express app deployed without Composer gets no database from the deploy: create one, for example with `npx create-db@latest`, and set its URL as `DATABASE_URL` on the project."
   - question: "I already have an Express app. Do I start over?"
     answer: "No. `npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts. The server must listen on the port in `PORT` and read the database from `DATABASE_URL`, which you set on the project. [Prisma Composer](/docs/composer) is optional: with a `service.ts` and `module.ts`, the deploy also creates the database ([Port an existing app](/docs/composer/porting-an-app))."
   - question: "Do I have to use Prisma ORM?"
@@ -82,7 +82,7 @@ app.get("/now", async (_req, res, next) => {
 app.listen(Number(process.env.PORT ?? 3000));
 ```
 
-Set `DATABASE_URL` on the project ([environment variables](/docs/compute/environment-variables)) and run `PRISMA_REGION=us-east-1 npx prisma deploy`. It runs the repo's own install, build and start scripts ([deploy docs](/docs/cli/deploy)). Connect the GitHub repo in the Prisma Console and every push deploys, with no workflow file. [Express on Prisma Compute](/docs/guides/frameworks/express) builds a full Express app with a static frontend, deploys it, and previews a Git branch.
+Create the project first with `npx prisma project create <name> --region us-east-1`, using the name the deploy uses (the `name` in `package.json`, else the folder name). Set `DATABASE_URL` on it with `npx prisma project env add DATABASE_URL=... --role production` ([environment variables](/docs/compute/environment-variables)), then run `npx prisma deploy`. It runs the repo's own install, build and start scripts ([deploy docs](/docs/cli/deploy)). Connect the GitHub repo in the Prisma Console and every push deploys, with no workflow file. [Express on Prisma Compute](/docs/guides/frameworks/express) builds a full Express app with a static frontend, deploys it, and previews a Git branch.
 
 ## Quick answers
 

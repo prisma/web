@@ -44,7 +44,7 @@ cta:
 A repo becomes a live URL by one of two paths, and a coding agent can run every step of either one:
 
 - **Keep the host the repo already deploys to:** create a database the deployed server can reach, set its connection string as `DATABASE_URL` on the host, run migrations, deploy, and request the URL to check it. Do the database first: the deploy fails if the app can't find `DATABASE_URL`.
-- **Deploy on Prisma Compute:** create the database, set `DATABASE_URL` on the project, run `npx prisma deploy`, and request the URL. The deploy runs the repo's own install, build and start scripts and prints the service's URL.
+- **Deploy on Prisma Compute:** create the project and the database, set `DATABASE_URL` on the project, run `npx prisma deploy`, and request the URL. The deploy runs the repo's own install, build and start scripts and prints the service's URL.
 
 :::note
 We make Prisma Compute and Prisma Postgres. Every competitor fact on this page links to the vendor's own page, checked 2026-12-09. Prisma facts come from the [Compute docs](/docs/compute), [Postgres docs](/docs/postgres) and [pricing](/pricing), checked the same day.
@@ -77,24 +77,25 @@ Free plans differ: Railway's Free plan has $5 of usage a month with no credit ca
 
 Prisma Compute runs TypeScript apps built for Node.js, Bun or Next.js (deployed apps run on Bun) next to Prisma Postgres: one platform, same region, in one project.
 
-### 1. Create the database
+### 1. Create the project and the database
 
-```bash
-npx create-db@latest --json
-```
-
-Run your migrations against the printed connection string, then set it as `DATABASE_URL` on the project ([environment variables](/docs/compute/environment-variables)), or create a Prisma Postgres database in the project from the [Prisma Console](https://console.prisma.io/). Claim a create-db database before anyone depends on it.
-
-### 2. Deploy
-
-On your machine, sign in once, then deploy:
+On your machine, sign in once, create the project, and create the database:
 
 ```bash
 npx prisma auth login
+npx prisma project create my-app --region us-east-1
+npx create-db@latest --json
+```
+
+`project create` creates the project and links this folder to it. Give it the name the deploy uses: the `name` in `package.json`, else the folder name. Run your migrations against the printed connection string, then set it as `DATABASE_URL` on the project with `npx prisma project env add DATABASE_URL=... --role production` ([environment variables](/docs/compute/environment-variables)), or create a Prisma Postgres database in the project from the [Prisma Console](https://console.prisma.io/). Claim a create-db database before anyone depends on it.
+
+### 2. Deploy
+
+```bash
 npx prisma deploy
 ```
 
-`deploy` uploads the repo and runs its own install, build and start scripts, so the server must listen on the port in `PORT`. An optional `service` section in `prisma.config.ts` overrides the commands. The first deploy creates the project and needs a region in `PRISMA_REGION`; it prints the service's URL ([deploy docs](/docs/cli/deploy)).
+`deploy` uploads the repo into the project and runs its own install, build and start scripts, so the server must listen on the port in `PORT`. An optional `service` section in `prisma.config.ts` overrides the commands. It prints the service's URL ([deploy docs](/docs/cli/deploy)).
 
 Where a browser sign-in isn't possible, such as a coding agent's sandbox or CI, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead, and add `--json` so the result can be parsed.
 

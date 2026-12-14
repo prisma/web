@@ -269,13 +269,9 @@ Visiting the root should return `{"up":true}`. The login flow at the end of this
 
 ### Deploying automatically on every push
 
-> **Update (December 2026):** Connecting a repository, in the Prisma Console or with `npx prisma git connect`, now turns on Prisma Builds, which builds and deploys every push itself, with no workflow file. A repository that has both Prisma Builds and the workflow below deploys every push twice, so use one of them; [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push) covers both. The workflow stays supported for a project with its own build steps, like this one, which builds at the root and deploys from `deploy/`.
+> **Update (December 2026):** Each connected repository now has one builder, chosen when you connect it: Prisma Builds, which builds and deploys every push itself with no workflow file, or the repository's own GitHub Actions. `npx prisma git connect` always connects with Prisma Builds. This project builds at the root and deploys from `deploy/`, so it keeps the workflow below and connects in the Prisma Console with GitHub Actions as the builder; [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push#who-builds-the-repository) covers both builders.
 
-To make deployment continuous, connect the repository to the project and add a deploy workflow. Connect first, from `deploy/`:
-
-```sh
-npx prisma git connect
-```
+To make deployment continuous, connect the repository to the project and add a deploy workflow. In the [Prisma Console](https://console.prisma.io), open the `grading-app` project, connect the GitHub repository, and choose GitHub Actions as its builder. Don't use `npx prisma git connect` here: it connects with Prisma Builds, and a repository that has both Prisma Builds and this workflow deploys every push twice.
 
 The connection lets the repository's GitHub Actions runs sign in to your workspace, so the workflow needs no secrets. This project's deploys come from a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action). Create `.github/workflows/prisma-deploy.yml`:
 
