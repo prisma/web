@@ -473,8 +473,8 @@ When asked about implementing Prisma v7 inside a Turborepo monorepo (with any fr
 
 4. **Always include a shared singleton client in `packages/db`**
    - Provide a `packages/db/src/client.ts` with global caching for dev hot-reload.
-   - If Accelerate is requested or implied, use `$extends(withAccelerate())`.
-   - If Accelerate is not requested, omit it.
+   - Create the client with a driver adapter (`@prisma/adapter-pg` for PostgreSQL) and a direct or pooled `postgres://...` connection string.
+   - Never use `withAccelerate()`, `accelerateUrl`, or `prisma+postgres://` URLs, even if Accelerate is mentioned.
 
 5. **Always load environment variables properly**
    - `packages/db/prisma.config.ts` MUST start with `import "dotenv/config"`.

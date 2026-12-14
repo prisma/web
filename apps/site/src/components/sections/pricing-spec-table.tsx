@@ -246,11 +246,12 @@ export const GROUPS: Group[] = [
   {
     // Accelerate limits restored 2026-08-25 — table only, not the plan cards
     // (see the header note). Values are the old site's last published figures.
-    // Accelerate is being retired (December 1, 2026 for other databases, later
-    // for Prisma Postgres) and bills until then, so the rows stay and the label
-    // says so. The header links to /docs/accelerate#retirement-options, which
-    // gives both dates and the switch path for each kind of database.
-    label: "Accelerate cache (being retired)",
+    // Accelerate in front of other databases was retired on December 1, 2026.
+    // Hosted Accelerate connections to Prisma Postgres keep working (at least
+    // 30 days' notice before any cutoff) and bill as below, so the rows stay
+    // and the label says so. The header links to
+    // /docs/accelerate#retirement-options, which gives the switch path.
+    label: "Accelerate cache (Prisma Postgres only)",
     icon: Layers,
     color: "text-prism-cyan-500",
     note: { text: "How to switch", href: "/docs/accelerate#retirement-options" },
