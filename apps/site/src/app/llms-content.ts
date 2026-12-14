@@ -62,9 +62,9 @@ const additionalPages: LlmsPage[] = [
 export const crossAppKeyPages: LlmsPage[] = [
   {
     path: "/blog/host-a-test-version-without-replacing-production",
-    title: "Host a test version without replacing production: previews and staging (2026)",
+    title: "Hosting with a preview URL and a fresh database for every Git branch (2026)",
     description:
-      "Deploy the new version from a Git branch to a preview or staging environment with its own URL and test database; only the main branch deploys production. Covers Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel.",
+      "Which hosts give every Git branch a preview URL and a fresh database, and where each preview's data comes from: Fly.io, Netlify, Prisma Compute, Railway, Render and Vercel. Also covers staging, feature flags and keeping a coding agent's changes out of production until you merge.",
   },
   {
     path: "/docs/compute/deploy-on-push",

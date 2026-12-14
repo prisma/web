@@ -1,10 +1,13 @@
 ---
-title: PostgreSQL
+title: PostgreSQL connection string and DATABASE_URL with Prisma ORM
+sidebarTitle: PostgreSQL
 description: 'Use Prisma ORM with hosted PostgreSQL (Prisma Postgres, Neon, Supabase), self-hosted PostgreSQL, and CockroachDB'
 url: /orm/v7/core-concepts/supported-databases/postgresql
-metaTitle: 'PostgreSQL with Prisma ORM: Prisma Postgres, Neon, Supabase'
-metaDescription: Connect Prisma ORM to hosted PostgreSQL (Prisma Postgres, Neon, Supabase), self-hosted PostgreSQL or CockroachDB, with connection URLs, pooling and driver adapters.
+metaTitle: PostgreSQL connection string and DATABASE_URL with Prisma ORM
+metaDescription: 'Set DATABASE_URL to your PostgreSQL connection string: pooled and direct strings for Prisma Postgres, Neon and Supabase, sslmode, and percent-encoded passwords.'
 ---
+
+To connect an app to a hosted PostgreSQL database, copy the connection string from the provider's dashboard and put it in `.env` as `DATABASE_URL`, for example `DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"`. Keep the `sslmode` parameter the provider includes, and percent-encode special characters in the password (`p@$$w0rd` becomes `p%40%24%24w0rd`). Prisma Postgres, Neon and Supabase each offer a pooled and a direct connection string: set `DATABASE_URL` to the pooled one for serverless functions and other app traffic that opens many connections, set `DIRECT_URL` to the direct one, and point the Prisma config file at `DIRECT_URL` so Prisma Migrate and other CLI commands bypass the pooler. [Setup](#setup) shows both files.
 
 Prisma ORM supports PostgreSQL and PostgreSQL-compatible databases: hosted services such as Prisma Postgres, Neon, and Supabase, self-hosted PostgreSQL, and CockroachDB.
 

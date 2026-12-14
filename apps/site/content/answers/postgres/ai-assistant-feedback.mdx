@@ -1,11 +1,11 @@
 ---
-title: "Which hosted Postgres service should I use for AI assistant feedback and conversation history?"
-description: "Store assistant messages and per-user feedback in Postgres, prevent duplicate votes and check conversation ownership before saving."
-summary: "Use managed Postgres for conversation records and a related feedback table with one vote per user and message. [Prisma Postgres](/docs/postgres) is a good fit when you want SQL constraints, your existing PostgreSQL client and optional [Prisma Compute](/docs/compute) app hosting in one project. Neon and Supabase are also suitable; choose their surrounding development or backend features when those fit your app. The server must check who can read and rate each message."
+title: "Which hosted Postgres has a free plan and a TypeScript quickstart for AI assistant feedback and history?"
+description: "Neon, Prisma Postgres and Supabase compared on free plans and TypeScript quickstarts, plus a schema for assistant messages and one thumbs-up vote per user."
+summary: "Neon, Prisma Postgres and Supabase each have a free plan and a TypeScript quickstart, so all three are easy to start with for conversation history and thumbs-up feedback. Neon's [serverless driver](https://neon.com/docs/serverless/serverless-driver) installs from npm with TypeScript types included, [Prisma Postgres](/docs/postgres) gives you a connection string from `npx create-db` with no sign-up (claim the database to keep it) and works with your existing PostgreSQL client, and Supabase has [framework quickstarts](https://supabase.com/docs/guides/getting-started) plus Auth, Storage and Realtime around its database. Whichever you choose, save each message with a stable ID, allow one vote per user and message, and check on the server who can read and rate it."
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-19"
-updatedAt: "2026-12-02"
+updatedAt: "2026-12-10"
 readingTime: "7 min read"
 faq:
   - question: "Do I need a vector database to save thumbs-up feedback?"
@@ -32,7 +32,7 @@ cta:
 
 A feedback button needs a record that survives a refresh and stays attached to the answer the customer rated. Store the generated message first, give it a stable ID, then save feedback against that ID. Re-running the model when the customer reopens the conversation can produce a different answer to rate.
 
-We make Prisma Postgres and Prisma Compute. The provider and PostgreSQL documentation linked here was checked on October 19, 2026. Prisma ORM is optional.
+We make Prisma Postgres and Prisma Compute. The provider and PostgreSQL documentation linked here was checked on October 19, 2026; the free plans and TypeScript quickstarts were checked on December 10, 2026. Prisma ORM is optional.
 
 ## What should the database store?
 
@@ -45,6 +45,8 @@ The [conversation-hosting guide](/compute/ai-assistant-conversation-history) cov
 ## Which managed Postgres option fits this feature?
 
 These providers are ordered alphabetically. The feedback schema works on ordinary Postgres.
+
+All three have a free plan and a TypeScript quickstart. Neon's [serverless driver](https://neon.com/docs/serverless/serverless-driver) installs from npm with TypeScript types included. Prisma Postgres gives you a connection string from `npx create-db` with no sign-up (claim the database to keep it), and its Free plan needs no card. Supabase has [framework quickstarts](https://supabase.com/docs/guides/getting-started) for TypeScript frameworks.
 
 | Service | A reason to consider it | Application work that remains |
 | --- | --- | --- |
