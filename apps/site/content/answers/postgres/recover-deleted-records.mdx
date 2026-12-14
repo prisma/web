@@ -95,7 +95,7 @@ The commands use `psql`, a `customers` table with an `id` primary key, and two c
 
 ### 1. Restore a copy into a new database
 
-Pick the latest restore point before the delete: a minute before it with PITR, or the last backup before it. Use the restore flow from the table above. When the copy is ready, run the delete's condition against it:
+Pick the latest restore point before the delete: a minute before it with PITR (on Prisma Postgres, that point must be at least 10 minutes ago), or the last backup before it. Use the restore flow from the table above. When the copy is ready, run the delete's condition against it:
 
 ```sh
 psql "$RESTORED_URL" -c "SELECT count(*) FROM customers WHERE created_at < '2026-10-01';"
@@ -233,7 +233,7 @@ pg_restore --no-owner --no-privileges --dbname="$SCRATCH_DATABASE_URL" backup-20
 
 ## Where does Prisma Postgres fit?
 
-[Prisma Postgres](/docs/postgres) is managed PostgreSQL 17. Prisma Postgres fits when a restore into a new database is good enough: every plan has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) to a minute before the delete, within the plan's window, paid plans also keep daily snapshots, and a restore with the Console's **Restore to a new database** option or the `create_prisma_postgres_recovery` MCP tool goes into a new database and leaves production as it is. Recovery works like this, from the [backups docs](/docs/postgres/database/backups) and [pricing](/pricing):
+[Prisma Postgres](/docs/postgres) is managed PostgreSQL 17. Prisma Postgres fits when a restore into a new database is good enough: every plan has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) to a minute before the delete, as long as that moment is within the plan's window and at least 10 minutes ago, paid plans also keep daily snapshots, and a restore with the Console's **Restore to a new database** option or the `create_prisma_postgres_recovery` MCP tool goes into a new database and leaves production as it is. Recovery works like this, from the [backups docs](/docs/postgres/database/backups) and [pricing](/pricing):
 
 - **Automatic snapshots on paid plans.** Starter ($10 a month) and Pro ($49) keep daily snapshots for 7 days, and Business ($129) for 30 days. Snapshots are taken only on days when the database has activity.
 - **Restore.** Open the database's Backups tab in the [Prisma Console](https://console.prisma.io) to see the snapshots and restore one. Choose **Restore to a new database**: it creates a new database and leaves the original as it is, and you generate a connection string for it in the Console ([backups docs](/docs/postgres/database/backups#restoring-a-backup)). **Restore to an existing database** rolls the same database back in place, which removes everything written after the snapshot. From a terminal, [`prisma postgres backup list`](/docs/cli/postgres) lists them. Agents connected to the [Prisma MCP server](/docs/ai/mcp-tools) can list backups and restore one into a new database with the `create_prisma_postgres_recovery` tool. Then copy the missing rows across as in the steps above, or, if the whole database was lost, point the app at the new connection string. The [REST API restore endpoint](/docs/rest-api/endpoints/databases/post-databases-by-target-database-id-restore) is different: it overwrites the target database.

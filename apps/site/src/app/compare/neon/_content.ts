@@ -30,7 +30,7 @@ export const CHOOSE_PRISMA = [
 export const CHOOSE_NEON = [
   "You want Neon Functions, Managed Better Auth, Object Storage, and AI Gateway next to Postgres, declared in one `neon.ts`.",
   "You want Neon Functions to run backend logic next to the database, with the UI on a separate frontend host.",
-  "You want copy-on-write database branches that include parent data, and instant restore within the plan's history window.",
+  "You want copy-on-write database branches that include parent data.",
   "You want database compute billed in CU-hours that go to $0 while scale-to-zero has suspended the compute, and users can wait for a wake-up when a query arrives after an idle period.",
 ];
 
@@ -138,7 +138,6 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
 export const NEON_FITS = [
   "Backend primitives such as Functions, Object Storage, Managed Better Auth, and AI Gateway should sit next to Postgres.",
   "A preview should start from a copy-on-write clone that includes parent data.",
-  "Instant restore within a history window should be available today.",
   "Each Vercel preview deployment should get its own database branch, which Neon's Vercel integration can create from the Neon project's default branch.",
 ];
 
@@ -231,7 +230,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Prisma Postgres or Neon: which should I use for a Next.js app?",
     answer:
-      "For most Next.js apps, and for any app on Prisma ORM, Prisma Postgres. Both are managed PostgreSQL that work with Next.js on Vercel or elsewhere, and with Prisma ORM, Drizzle, or Kysely. Pick Prisma Postgres when users should not wait on a database wake-up (no cold starts), when you want the database from the [Vercel Marketplace](/docs/guides/postgres/vercel) or the whole app on Prisma Compute in one project, and when you want a hard spend limit you set in the Console. Pick Neon when each preview deployment needs a database branch that starts with the data of the Neon project's default branch, when you need instant restore within a history window today, or when you want Neon's Auth, Object Storage, and AI Gateway next to the database. Source: [Prisma Postgres](/docs/postgres), [Prisma Postgres on Vercel](/docs/guides/postgres/vercel) and [Neon and Vercel](https://neon.com/docs/guides/vercel-overview), November 2026.",
+      "For most Next.js apps, and for any app on Prisma ORM, Prisma Postgres. Both are managed PostgreSQL that work with Next.js on Vercel or elsewhere, and with Prisma ORM, Drizzle, or Kysely. Pick Prisma Postgres when users should not wait on a database wake-up (no cold starts), when you want the database from the [Vercel Marketplace](/docs/guides/postgres/vercel) or the whole app on Prisma Compute in one project, and when you want a hard spend limit you set in the Console. Pick Neon when each preview deployment needs a database branch that starts with the data of the Neon project's default branch, or when you want Neon's Auth, Object Storage, and AI Gateway next to the database. Source: [Prisma Postgres](/docs/postgres), [Prisma Postgres on Vercel](/docs/guides/postgres/vercel) and [Neon and Vercel](https://neon.com/docs/guides/vercel-overview), November 2026.",
   },
   {
     question: "Do I need Neon's managed auth for a Next.js app?",
