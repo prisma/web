@@ -1,11 +1,11 @@
 ---
 title: "Still billed after stopping a test deployment? How to find the app and database resources still running"
 description: "Read the bill by day and resource, list what still exists in every region and project, then delete, not stop, what the test left behind."
-summary: "Start from the bill, not the dashboard: open your provider's cost view for the days after you stopped the test, group it by project, then by service or resource, and note every service that still costs something each day. Then list what still exists in every region and project and delete it. Stopping an app or database usually ends compute charges but not storage: a stopped EC2 instance still pays for its EBS volumes, a stopped AWS RDS database still pays for its storage and starts again by itself after seven days, a stopped Cloud SQL instance still pays for storage and IP addresses, and volumes, public IP addresses, snapshots, preview copies and database add-ons bill until they are deleted. A charge can also arrive after everything is gone, because many hosts bill usage at the end of the period. On [Prisma Compute](/docs/compute), an app that has scaled to zero isn't billed, the Console's Usage page breaks Compute usage down by app and day, and for an app deployed on push with Prisma Composer, deleting a preview's Git branch removes its services, databases and buckets."
+summary: "Start from the bill, not the dashboard: open your provider's cost view for the days after you stopped the test, group it by project, then by service or resource, and note every service that still costs something each day. Then list what still exists in every region and project and delete it. Stopping an app or database usually ends compute charges but not storage: a stopped EC2 instance still pays for its EBS volumes, a stopped AWS RDS database still pays for its storage and starts again by itself after seven days, a stopped Cloud SQL instance still pays for storage and IP addresses, and volumes, public IP addresses, snapshots, preview copies and database add-ons bill until they are deleted. A charge can also arrive after everything is gone, because many hosts bill usage at the end of the period. On [Prisma Compute](/docs/compute), an app that has scaled to zero isn't billed, the Console's Usage page breaks Compute usage down by app and day, and for an app deployed on push, deleting a preview's Git branch removes its services, plus the databases and buckets a Prisma Composer module declares for it."
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
-updatedAt: "2026-10-22"
+updatedAt: "2026-12-14"
 readingTime: "10 min read"
 faq:
   - question: "Does stopping a database stop the charges?"
@@ -29,7 +29,7 @@ related:
     href: "/docs/console/more/billing"
 cta:
   title: "Run test deployments that clean up with the branch"
-  description: "Deploy each Git branch as a preview with every service and declared database in your Prisma Composer module on Prisma Compute, and remove all of it by deleting the branch."
+  description: "Deploy each Git branch as a preview on Prisma Compute, with its own services and any databases your Prisma Composer module declares, and remove all of it by deleting the branch."
   label: "Set up deploy on push"
   href: "/docs/compute/deploy-on-push"
 ---
@@ -111,7 +111,7 @@ Cost data lags, so give it a day and look at the daily view again. A service who
 
 ## Where does Prisma Compute fit?
 
-[Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js (deployed apps run on Bun), next to [Prisma Postgres](/docs/postgres) in one project. Prisma Compute fits when you want an unused test deployment to stop adding Compute charges on its own: an app that has scaled to zero isn't billed, and for an app declared with [Prisma Composer](/docs/composer) and deployed on push, deleting the Git branch removes the preview's services, databases and buckets. Compute doesn't require Prisma ORM or Prisma Postgres, and Prisma Postgres works with any PostgreSQL client.
+[Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js (deployed apps run on Bun), next to [Prisma Postgres](/docs/postgres) in one project. Prisma Compute fits when you want an unused test deployment to stop adding Compute charges on its own: an app that has scaled to zero isn't billed, and for an app deployed on push, deleting the Git branch removes the preview's services, plus the databases and buckets a [Prisma Composer](/docs/composer) module declares for it. Compute doesn't require Prisma ORM or Prisma Postgres, and Prisma Postgres works with any PostgreSQL client.
 
 **What can still cost money.** [Compute pricing](/docs/compute/pricing) meters requests, provisioned memory while an app is running or kept awake, active CPU and outbound bandwidth. Deployments, preview branch creation, inactive apps and apps that have scaled to zero are not billed. So a quiet test service costs nothing, and one that still costs money is doing work: something sends it requests, or background work keeps it awake. Prisma Postgres bills [operations and storage](/docs/postgres/faq); every query counts as an operation, including a `SELECT 1` from a health check. Paid plans also have a monthly fee, and the Free plan has no usage billing at all.
 
@@ -132,7 +132,7 @@ npx prisma@latest bucket list
 
 Run `service list` and `postgres list` once for each branch. `postgres usage` prints usage metrics for one database ([postgres commands](/docs/cli/postgres)).
 
-**Remove it.** [Deploy on push](/docs/compute/deploy-on-push) deploys an app declared with Prisma Composer: each pushed branch other than the default one gets its own services, and its own new database for each database the module declares. With the GitHub repository connected, deleting the Git branch tears down the matching preview, and [automated cleanup never touches production or the default branch](/docs/compute/deploy-on-push#7-delete-the-branch-to-clean-up):
+**Remove it.** With [deploy on push](/docs/compute/deploy-on-push), each pushed branch other than the default one gets a preview with its own services and, for databases declared in a Prisma Composer module, its own new database. With the GitHub repository connected, deleting the Git branch tears down the matching preview, and [automated cleanup never touches production or the default branch](/docs/compute/deploy-on-push#7-delete-the-branch-to-clean-up):
 
 ```sh
 git push origin --delete feature/search
@@ -154,7 +154,7 @@ Run `pg_dump` against the database's direct connection string before `postgres d
 Know the limits before you rely on it:
 
 - Compute usage per app is in the Console. The CLI and API report Prisma Postgres usage, and equivalent Compute usage reporting there is [still being built](/docs/compute/pricing#usage-data-for-humans-and-agents).
-- The docs describe automatic teardown only for deleting a Git branch while the GitHub repository is connected. Previews per Git branch come from the deploy-on-push workflow for a Prisma Composer app; an app deployed from the Console or the REST API doesn't get them, so remove its services with `service delete`. A stage you deployed from the terminal is torn down with the `destroy` operation from `@prisma/composer/control` ([Destroying](/docs/composer/deploying#destroying)), and a branch made with `service create --branch` needs its services, databases and buckets deleted with the commands above.
+- The docs describe automatic teardown only for deleting a Git branch while the GitHub repository is connected. Previews per Git branch come from deploy on push; an app deployed only from the terminal or the REST API doesn't get them, so remove its services with `service delete`. A database that an app without Composer reads from `DATABASE_URL` isn't created per preview, so deleting the branch doesn't remove it. A stage you deployed from the terminal is torn down with the `destroy` operation from `@prisma/composer/control` ([Destroying](/docs/composer/deploying#destroying)), and a branch made with `service create --branch` needs its services, databases and buckets deleted with the commands above.
 - Background work started with `waitUntil` or `KeepAwakeGuard` keeps an instance awake, and awake instances bill memory. Pass a `signal` with a timeout so a hung promise or a guard that is never released can't keep it awake indefinitely ([Keeping instances awake](/docs/compute/keeping-instances-awake)).
 - A test service that something keeps calling, such as an uptime monitor or a CI workflow, keeps doing billed work. Turn the caller off too.
 - [Object Store pricing](/docs/compute/object-storage) isn't published yet.

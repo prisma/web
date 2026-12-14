@@ -5,7 +5,7 @@ summary: "To keep your node-postgres (`pg`) code, choose [Prisma Postgres](/docs
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-18"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 readingTime: "6 min read"
 faq:
   - question: "Does choosing Prisma Postgres require installing Prisma ORM?"
@@ -54,7 +54,7 @@ We make Prisma Postgres, so it is listed first; the others follow alphabetically
 | Neon | You want its [database branching workflow](https://neon.com/docs/get-started/workflow-primer) for testing. | The branch, role, endpoint and connection mode your application uses. |
 | Supabase | You also need its integrated [Auth, Storage or Realtime](https://supabase.com/docs/guides/getting-started/architecture). | The appropriate database connection route and credentials for the server runtime. |
 
-You can use Prisma Postgres from the app host you have today. If you also want the API and the database on one platform, in the same region and on one bill, Prisma Compute hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres. That move adds a Prisma Composer declaration and changes how the server reads its port and database URL, and deployed apps run on Bun, so test your `pg` code on Bun and assess that app-host move separately from changing the database URL.
+You can use Prisma Postgres from the app host you have today. If you also want the API and the database on one platform, in the same region and on one bill, Prisma Compute hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres. `npx prisma deploy` deploys the repository with its own install, build and start scripts; the server must listen on the port in `PORT` and keeps reading `DATABASE_URL`. Deployed apps run on Bun, so test your `pg` code on Bun and assess that app-host move separately from changing the database URL.
 
 ## How do I verify pg against Prisma Postgres?
 
@@ -107,7 +107,7 @@ Use the provider's documented [TLS configuration](https://node-postgres.com/feat
 
 A successful `SELECT 1` does not create tables or import records. [Apply the app's migrations](/postgres/production-database-migrations) to the target database. If moving an existing database, follow the [Postgres import guide](/docs/postgres/import-from-existing-database), verify the imported records and rehearse the application switch.
 
-Update the deployed server's secrets, redeploy and verify a representative read and write. Keep development, preview and production values separate. If the app moves to Prisma Compute, a [Composer dependency](/docs/composer/databases) named `db` can supply `service.load().db.url`; a separately managed database uses a server-side URL input instead.
+Update the deployed server's secrets, redeploy and verify a representative read and write. Keep development, preview and production values separate. If the app moves to Prisma Compute, set `DATABASE_URL` as an [environment variable](/docs/compute/environment-variables) there; optional [Prisma Composer](/docs/composer/databases) can declare the database in code instead.
 
 If the application uses Bun instead of node-postgres, the [Bun SQL hosting guide](/postgres/bun-sql-hosting) covers PostgreSQL URLs, transaction-pooler settings and a small native-client connection check.
 

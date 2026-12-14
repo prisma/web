@@ -5,7 +5,7 @@ summary: "Choose managed Postgres that exposes a PostgreSQL connection URL, then
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-22"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 readingTime: "6 min read"
 faq:
   - question: "Do I need to install pg or Prisma ORM to use Bun SQL?"
@@ -103,21 +103,11 @@ Apply schema changes through your migration workflow. Use tagged-template parame
 
 ### 4. Deploy with the same connection rules
 
-To host the app on Compute, first complete [Composer getting started](/docs/composer/getting-started) for the service files, build command and deploy configuration. Composer is the framework that describes which server and database to create. Its [database guide](/docs/composer/databases) shows how to add `db: rawPostgres()` under the service's `deps`, and create and connect that database in `module.ts`.
+To host the app on Compute, run `npx prisma deploy` from the repository. It deploys the app as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([Compute getting started](/docs/compute/getting-started)). Keep reading the database from `process.env.DATABASE_URL`, and set that variable on the deployed app to a pooled URL for a separate review or production database ([environment variables](/docs/compute/environment-variables)), not the development database from step 1. Create one client per instance, as in step 3. Apply migrations to each of those databases through its direct connection before it serves application queries; deploy does not run them for you.
 
-In that app's server file, import its service configuration and use the supplied database URL:
+[Prisma Composer](/docs/composer) is optional. Use it when you want the database declared in code, for example `db: rawPostgres()` in a module, so each environment gets its own new database ([database guide](/docs/composer/databases)).
 
-```ts
-import { SQL } from "bun";
-import service from "./service.ts";
-
-const { db } = service.load();
-const sql = new SQL({ url: db.url, max: 1, idleTimeout: 10, prepare: false });
-```
-
-The database created by the module is a new deployment resource; it does not reuse the Console database from step 1. Keep that first database for the standalone development check. Apply migrations separately to every new deployment database, using that database's direct connection before testing or serving application queries. `rawPostgres()` supplies the connection but does not apply migrations. Migrating the Console development database in step 3 does not prepare review or production databases. This is an integration excerpt for the configured service, not another standalone script. `service.load()` reads the connections supplied to that service, and `db.url` is its PostgreSQL URL. Keep this client for the instance's lifetime. A manually supplied URL instead follows the schema, binding and server-side read steps in [Service input](/docs/composer/service-input).
-
-Build and test in an [isolated review environment](/docs/composer/deploying#environments) using a separate database. For first production deployment with `rawPostgres()`, provision the database with customer traffic disabled, obtain its direct connection and apply migrations before serving application queries. For an existing production database, apply reviewed migrations before the app release. Verify the production database identity, schema, pool configuration and [backup plan](/docs/postgres/database/backups) before enabling customers. Review errors and query behavior after release rather than treating a larger pool as the automatic fix for latency.
+Build and test in a separate review environment (`npx prisma deploy --environment review`, see [deploy](/docs/cli/deploy)) using a separate database. For the first production deployment, apply migrations to the production database before serving application queries. For an existing production database, apply reviewed migrations before the app release. Verify the production database identity, schema, pool configuration and [backup plan](/docs/postgres/database/backups) before enabling customers. Review errors and query behavior after release rather than treating a larger pool as the automatic fix for latency.
 
 ## When should I choose another approach?
 

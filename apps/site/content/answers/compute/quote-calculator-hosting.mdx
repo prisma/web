@@ -5,7 +5,7 @@ summary: "Host the calculator as a web app with a server endpoint, and save subm
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-22"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-14"
 readingTime: "5 min read"
 faq:
   - question: "Can the browser calculate the final price?"
@@ -49,7 +49,7 @@ These app hosts are listed alphabetically. Each can use Prisma Postgres.
 | Setup | Choose it when | Check for the calculator |
 | --- | --- | --- |
 | Netlify + Prisma Postgres | You already use [Netlify's framework and function workflow](https://docs.netlify.com/build/functions/overview/). | The submission reaches a server function with its database credentials configured. |
-| Prisma Compute + Prisma Postgres | You want the TypeScript pricing endpoint and managed database in one project. | Configure the [Composer app](/docs/composer), then test saved quote versions across deployments. |
+| Prisma Compute + Prisma Postgres | You want the TypeScript pricing endpoint and managed database in one project. | Set the database URL as an environment variable, then test saved quote versions across deployments. |
 | Vercel + Prisma Postgres | The app already follows [Vercel's Next.js workflow](https://vercel.com/docs/frameworks/full-stack/nextjs). | Keep database credentials server-side and distinguish preview submissions from live leads. |
 
 Compute is a practical starting point for a custom TypeScript calculator that needs server logic and saved business records. If an embedded quote-builder product already covers the workflow, that may require less custom software to maintain.
@@ -101,9 +101,9 @@ Use the [Postgres job-queue guide](/blog/you-dont-need-a-job-queue-postgres-alre
 
 ### 4. Deploy the configured app and test the form
 
-Use [Compute getting started](/docs/compute/getting-started) for a new app or [Port an existing app](/docs/composer/porting-an-app) for an existing server. Build the app before deploying and keep credentials in its server configuration.
+`npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts; the server must listen on the port in `PORT` and bind `0.0.0.0`, not only `127.0.0.1` ([getting started](/docs/compute/getting-started)). Keep credentials, including `DATABASE_URL`, in the project's [environment variables](/docs/compute/environment-variables).
 
-Apply the real schema to each development, review and production database. A Composer-declared database is separate from the Console database used for this SQL demonstration. Follow the [production migration guide](/postgres/production-database-migrations) before accepting live submissions.
+Apply the real schema to each development, review and production database. Each of them is separate from the Console database used for this SQL demonstration. Follow the [production migration guide](/postgres/production-database-migrations) before accepting live submissions.
 
 Test an altered total, a negative quantity, a repeated submission, an email failure and a price change after submission. Confirm that the original quote survives a redeploy and that another customer cannot read its contact details.
 

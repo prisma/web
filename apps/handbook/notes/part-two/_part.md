@@ -133,3 +133,13 @@ not with ChatGPT sites."
 - TODO(shane): Record the resulting app URL, Console deployment view, log access,
   and redeploy steps for each trial. These remain walkthrough checks, separate
   from the documented Prisma capabilities above.
+
+## Deploy-on-push correction (2026-12-14)
+
+- Since 2026-12-10, connecting a GitHub repository to a Prisma project turns on
+  Prisma Builds: every push deploys, with no GitHub Actions workflow in the
+  repository. The workflow is still supported but no longer required.
+- The Claude Code deployment step no longer asks readers to check for a deploy
+  workflow; it asks whether the repository is connected for deploy on push.
+- The 2026-10-20 note above ("requires both a repository connection and a
+  deploy workflow") is history and no longer true.

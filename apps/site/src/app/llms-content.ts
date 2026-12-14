@@ -70,7 +70,7 @@ export const crossAppKeyPages: LlmsPage[] = [
     path: "/docs/compute/deploy-on-push",
     title: "Preview and staging environments per Git branch | Prisma Compute",
     description:
-      "Set up deploy on push for Prisma Compute: every branch you push other than the default one gets a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads DATABASE_URL, a preview is only as separate as that value. The default branch deploys production, and a branch you keep, such as staging, works as a staging environment.",
+      "Connect a GitHub repository in the Prisma Console and Prisma Compute deploys every push, with no workflow file: every branch you push other than the default one gets a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads DATABASE_URL, a preview is only as separate as that value. The default branch deploys production, and a branch you keep, such as staging, works as a staging environment.",
   },
 ];
 
