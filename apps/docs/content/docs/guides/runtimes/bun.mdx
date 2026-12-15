@@ -165,11 +165,13 @@ bun run build
 bunx prisma deploy
 ```
 
-```text no-copy
-my-bun-app
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+my-bun-app.app: https://xyz.ewr.prisma.build
+✔ Deployed my-bun-app to production in 57.6s.
+
+Address              Deployed
+my-bun-app.database  postgres-database db_abc123
+my-bun-app.app       compute-service cps_abc123
 ```
 
 The first deploy creates a project in your workspace named after your module, which is the first argument to `module()` in `module.ts` (`my-bun-app` here). The project gets its own Prisma Postgres database, declared in `module.ts`. The deploy does not use the database from your local steps, so the users you created locally are not in the deployed database. Running `bunx prisma deploy` again updates that same project.
