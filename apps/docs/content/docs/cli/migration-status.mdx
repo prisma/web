@@ -75,7 +75,7 @@ With `--db`, status reads the contract signature from the database and compares 
 
 When the command warns with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the contract signature in the database records a contract state that is not in your migration history. This is one kind of drift, and the next `db migrate` on that database fails with the same code as an error. The warning's `meta.spaceId` names the contract space. To fix it, see [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it).
 
-When the database has no contract signature and migrations are left to apply, the command adds the notice `CONTRACT.SIGNATURE_MISSING`. `migration status` reads only the signature, not the tables, so the notice covers two cases. An empty database needs nothing: `db migrate` applies the migrations from the first one. A database that already has tables needs [adopting](/orm/migrations/the-migration-graph#baselines) with [`db sign`](/cli/db-sign) before `db migrate`, as the notice says:
+When the database has no contract signature and migrations are left to apply, the command adds a notice with the code `CONTRACT.SIGNATURE_MISSING`. In `--json` output its `severity` is `info`, and the exit code stays 0:
 
 ```prisma-output
 ℹ [CONTRACT.SIGNATURE_MISSING] Database not signed
@@ -83,6 +83,16 @@ When the database has no contract signature and migrations are left to apply, th
 → The database has no contract signature, so `db migrate` applies the migrations on disk from the first one, which fits only an empty database. A database that is not empty needs adopting first: record the contract it is at with `prisma db sign <contract>`, naming the migration whose result it matches (`prisma migration list` shows them), and `db migrate` then applies only the migrations after it
   docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/CONTRACT.SIGNATURE_MISSING
 ```
+
+`migration status` does not look at the tables. So it cannot tell an empty database from one that already has tables, and it shows the notice in both cases. An empty database needs nothing more: `db migrate` applies your migrations from the first one.
+
+A database that already has tables needs adopting first. Adopting means telling Prisma which of your migrations those tables already match. Run [`db sign`](/cli/db-sign) with the directory name of that migration, which `npx prisma migration list` lists:
+
+```npm
+npx prisma db sign 20260929T1558_baseline
+```
+
+`db sign` checks the tables against the state that migration ends at. If they differ, it signs nothing and stops with `CONTRACT.SCHEMA_VERIFICATION_FAILED`, which lists the differences. Once it has signed, `db migrate` applies only the migrations after that one. Without `--db`, `db sign` signs the database in `prisma.config.ts` and also points the `db` ref at the signed state; for any other database, add `--db <url>` and `--no-advance-ref`, as [`db sign`](/cli/db-sign) explains.
 
 On PostgreSQL, `migration status` reads the database's policies from `prisma.config`. When the role it runs as cannot read that table, it warns with `CONTRACT.DATABASE_POLICIES_READ_FAILED` and still gives its report. When the tables Prisma keeps for itself are not up to date with the installed release of Prisma, it stops with `CONTRACT.PRISMA_SPACE_BEHIND`, because it only reads the database; run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first.
 
