@@ -138,7 +138,7 @@ export const postgresContent: ProductPageContent = {
         // Deviation (2026-09-30): opens with the exit-path line from the
         // content brief, shared with /compute.
         description:
-          "Standard Postgres underneath: leave with pg_dump; the Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
+          "Standard Postgres underneath: leave with pg_dump; an optional Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
         illustration: "noLockIn",
       },
     ],
@@ -178,7 +178,7 @@ export const postgresContent: ProductPageContent = {
       question: "Can I use PostgreSQL online without installing anything?",
       group: "Getting started",
       answer:
-        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in Prisma Studio in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
+        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in [Prisma Studio](/studio) in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
     },
     {
       question: "Is Prisma Postgres a cloud Postgres database?",
@@ -247,7 +247,7 @@ export const postgresContent: ProductPageContent = {
       question: "Are backups included?",
       group: "Data & compliance",
       answer:
-        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Pro (up to 7 days back) and Business and Enterprise (up to 30 days) also include [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago, which restores into a new database; see [how point-in-time recovery compares across Postgres hosts](/postgres/point-in-time-recovery). To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
+        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Every plan, Free included, also has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago, which restores into a new database: up to 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise; see [how point-in-time recovery compares across Postgres hosts](/postgres/point-in-time-recovery). To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
     },
     {
       question: "Is Prisma Postgres HIPAA compliant?",

@@ -144,18 +144,19 @@ npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group prev
 npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group staging
 ```
 
-A custom group replaces `preview` for the environments it matches, so it must hold every variable they need. Custom groups are in early access, and they need Composer 0.43.0; [Deploying](/composer/deploying#platform-variables) shows how to create one. `prisma project env add --branch <environment>` sets a branch override, which is deprecated; see [Migrate to variable groups](/compute/migrate-to-variable-groups).
+A custom group replaces `preview` for the environments it matches, so it must hold every variable they need. Custom groups are in early access, and they need Composer 0.45.0; [Deploying](/composer/deploying#platform-variables) shows how to create one. `prisma project env add --branch <environment>` sets a branch override, which is deprecated; see [Migrate to variable groups](/compute/migrate-to-variable-groups).
 
 `project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project variable update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
 
-Before it creates any service or database, the deploy checks that the environment has a value for every platform variable a service reads. It checks only whether a value exists, never the value itself. Since Composer 0.43.0, it checks the variable group that the environment's branch receives. When a variable that a service's schema requires has no value, the deploy fails and says where to set it. For an environment on the `production` or `preview` group, it prints a command to run with `npx`. For an environment on a custom group, it names the group:
+Before it creates any service or database, the deploy checks that the environment has a value for every platform variable a service reads. It checks only whether a value exists, never the value itself. Since Composer 0.45.0, it checks the variable group that the environment's branch receives. When a variable that a service's schema requires has no value, the deploy fails and says where to set it. For an environment on the `production` or `preview` group, it prints a command to run with `npx`. For an environment on a custom group, it names the group:
 
-```text no-copy
-Deploy failed. 1 platform variable a service needs has no value:
+```prisma-output no-copy
+✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
 
 Set it on the platform, then deploy again:
   - Set EMAIL_DELIVERY_CREDENTIAL in the variable group "staging" in the Prisma Console.
+  docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
 A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.

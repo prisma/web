@@ -194,7 +194,7 @@ const config = {
       // `oppref`. A visit with no `utm_source` at all is left alone: it is not
       // evidence of a paid click, so the Console link falls back to
       // `ref=prisma.io/lp/<slug>` like any other direct visit.
-      ...["compute", "postgres", "free", "1000-databases", "providers", "start"].map((slug) => ({
+      ...["compute", "postgres", "free", "1000-databases", "providers"].map((slug) => ({
         source: `/lp/${slug}`,
         has: [{ type: "query", key: "utm_source" }],
         missing: [{ type: "query", key: "utm_term" }],
@@ -231,6 +231,7 @@ const config = {
         destination: "/postgres/free-postgresql-hosting.md",
         permanent: true,
       },
+      { source: "/lp/start", destination: "/postgres", permanent: false },
       // Short URL for the HIPAA page.
       { source: "/hipaa", destination: "/postgres/hipaa", permanent: true },
       // Search Console 404s: published docs URLs missing the /docs base path.

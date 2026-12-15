@@ -5,7 +5,7 @@ summary: "Serverless Postgres is PostgreSQL you use through a connection string 
 author: "Martin Janse van Rensburg"
 authorUrl: "https://github.com/vanrensbird"
 date: "2026-11-24"
-updatedAt: "2026-12-01"
+updatedAt: "2026-12-14"
 readingTime: "7 min read"
 headerArt: "ripple"
 tocLabels:
@@ -153,11 +153,10 @@ In production, set `DATABASE_URL` to the pooled connection string from the Conso
 
 ### 4. Deploy on Prisma Compute
 
-[Prisma Compute](/compute) hosts Node.js, Bun and Next.js apps next to Prisma Postgres, in the same project. Add a [Composer declaration](/docs/prisma-compute/deploy) around your server code, then build and deploy. The first deploy creates the project, named after the app your Composer module exports (`my-app` here), in the region you set:
+[Prisma Compute](/compute) hosts Node.js, Bun and Next.js apps next to Prisma Postgres, in the same project. `npx prisma deploy` deploys the repository as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)). The first deploy creates the project, named after `name` in `package.json` (`my-app` here) unless you pass `--name`, in the region you set:
 
 ```bash
 npx prisma auth login
-npm run build
 PRISMA_REGION=eu-central-1 npx prisma deploy
 ```
 
@@ -169,7 +168,7 @@ npx prisma project env add DATABASE_URL=postgres://... --role production
 npx prisma deploy
 ```
 
-Variable values are write-only and resolve at deploy time. You can also let the deploy create the database: a `rawPostgres()` dependency in the Composer module provisions a [Prisma Postgres database](/docs/composer/databases) with the app. Compute scales an idle app to zero and closes idle database connections, so keep your app's pool small and ready to reconnect.
+Variable values are write-only and resolve at deploy time. You can also let the deploy create the database: with optional [Prisma Composer](/docs/composer/databases), a `rawPostgres()` dependency declared in a module provisions a Prisma Postgres database with the app. Compute scales an idle app to zero and closes idle database connections, so keep your app's pool small and ready to reconnect.
 
 ## Can coding agents set up serverless Postgres?
 

@@ -50,8 +50,7 @@ export const CONCEPT_PRESETS = {
       {
         title: "3. Connect GitHub",
         code:
-          "$ [[npx prisma@latest git connect]]\n" +
-          "$ [[git add .github/workflows/prisma-deploy.yml]]   # prisma/cloud-deploy-action\n" +
+          "$ [[npx prisma@latest git connect]]   # or connect it in the Console\n" +
           "$ [[git push]]   # push feature/login\n" +
           "  │\n" +
           "  ▼\n" +
@@ -59,7 +58,7 @@ export const CONCEPT_PRESETS = {
           "├─ branch: main           ← git: main\n" +
           "└─ branch: feature/login  ← git: feature/login  [[deploys]]",
         caption:
-          "Connect the repo once, commit a workflow that runs prisma/cloud-deploy-action, and you stop deploying by hand. The connection gives the workflow its credential, and each Git branch maps to a branch by name, so pushing feature/login deploys just that preview automatically.",
+          "Connect the repo once and you stop deploying by hand: Prisma Builds builds and deploys every push, with no workflow file in the repository. Each Git branch maps to a branch by name, so pushing feature/login deploys just that preview automatically.",
       },
       {
         title: "4. Ship to production",
@@ -108,7 +107,7 @@ export const CONCEPT_PRESETS = {
           "  ▼\n" +
           "project: my-app  →  deploys branch [[feature/x]]",
         caption:
-          "After that, every push runs the deploy workflow in your repository with a credential from the connection, and it deploys the matching branch, so your previews always track your Git branches.",
+          "After that, Prisma Builds builds every push and deploys the matching branch, so your previews always track your Git branches. No workflow file is needed; a prisma/cloud-deploy-action workflow is an option for custom build steps.",
       },
     ],
   },

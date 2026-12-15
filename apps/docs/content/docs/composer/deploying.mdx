@@ -10,6 +10,8 @@ metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deplo
 
 `deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
+This page is about apps with a Composer module. A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
+
 | You want to... | Run |
 | --- | --- |
 | Deploy to production | `npx prisma deploy` |
@@ -114,7 +116,7 @@ npx prisma project variable group create staging --equals staging
 npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging
 ```
 
-Custom groups are in early access, and they need Composer 0.43.0. Older Composer checks an environment on a custom group against the `preview` group, as [Migrate to variable groups](/compute/migrate-to-variable-groups#upgrade-prisma-composer) explains.
+Custom groups are in early access, and they need Composer 0.45.0. Older Composer checks an environment on a custom group against the `preview` group, as [Migrate to variable groups](/compute/migrate-to-variable-groups#upgrade-prisma-composer) explains.
 
 :::warning[Branch overrides are deprecated]
 
@@ -128,16 +130,17 @@ Prisma Compute copies the variables into a deployment when the deploy creates it
 
 ### What the deploy checks
 
-Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value. Since Composer 0.43.0, it looks in the variable group that the environment's branch receives. Before 0.43.0, it looked in the `preview` group for every environment other than production, which gives the wrong answer for an environment on a custom group.
+Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value. Since Composer 0.45.0, it looks in the variable group that the environment's branch receives. Before 0.45.0, it looked in the `preview` group for every environment other than production, which gives the wrong answer for an environment on a custom group.
 
-A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and where to set it. With Composer 0.43.0, a deploy to an environment whose branch receives the custom group `staging` prints this:
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and where to set it. With Composer 0.45.0, a deploy to an environment whose branch receives the custom group `staging` prints this:
 
-```text no-copy
-Deploy failed. 1 platform variable a service needs has no value:
+```prisma-output no-copy
+✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
   - Set EMAIL_API_KEY in the variable group "staging" in the Prisma Console.
+  docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
 `npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging` sets it too. For an environment on the `production` or `preview` group, the message prints a command that sets the value in that group instead. Run it with `npx` in front.
@@ -177,21 +180,23 @@ Before the deploy can attach a named hostname, two DNS records must be published
 
 ## What a deploy prints
 
-A deploy ends by printing what it made, in your own terms: the names you authored, what each one became on the platform, and the public URLs:
+A deploy ends by printing what it made. For the `shop` app on this page, with the email service from [Platform variables](#platform-variables) and the public URL from [Make a service public](#make-a-service-public), `npx prisma deploy --environment staging` ends like this:
 
-```text no-copy
-storefront-auth
-├─ auth
-│  └─ api   compute-service cps_abc123
-│           https://xyz.ewr.prisma.build
-├─ db       postgres-database db_def456
-└─ web      compute-service cps_ghi789
-            https://uvw.ewr.prisma.build
+```prisma-output no-copy
+shop.email: https://abc.ewr.prisma.build
+shop.web: https://xyz.ewr.prisma.build
+shop.site: https://xyz.ewr.prisma.build
+✔ Deployed shop to staging in 1m 12s.
+
+Address     Deployed
+shop.email  compute-service cps_abc123
+shop.web    compute-service cps_def456
+shop.site   public-url cps_def456
 ```
 
-The tree is your module structure: `storefront-auth.auth.api` is the `api` service inside the `auth` Module. Under each name is the platform resource it became and its ID, the thing to search for in the Console when you need it.
+The lines above the summary are URLs: every Compute service prints its `prisma.build` URL, because the platform gives every service one, whether or not you declared a public URL for it. Each public URL you declare prints a line of its own: in `staging` this one uses `publicUrl.prismaBuild()`, so it prints the `web` service's URL again, and in `production` it would print `https://shop.com`. A database prints no URL, because it has a connection string, not a public endpoint.
 
-URLs appear for publicly reachable endpoints. That is why a Compute service prints one and a database does not: a database has a connection string, not a public endpoint. Secrets are left out entirely, so a node whose only output is a keypair prints no resource line. A node that deployed but published nothing reportable still appears in the tree, marked `(no entities reported)`.
+The table lists each part of the app by its address. An address starts with the name of the app's root module, `shop`, followed by the ID it was provisioned under, so `shop.site` is the public URL with the ID `site`. A part provisioned inside another module has that module's name in its address too, such as `shop.auth.api` for an `api` service inside an `auth` module. The `Deployed` column shows the platform resource each part became and its ID, the thing to search for in the Console when you need it. With `publicUrl.prismaBuild()`, a public URL shows the ID of the service it points at, which is why `shop.site` and `shop.web` show the same ID; with a hostname, it shows the custom domain's ID. Platform variables get no row, and secret values are never printed. The credentials that the [`storage` module](/composer/building-blocks) mints do get a row, with an address ending in `.credentials`, but its `Deployed` column is empty, because the credentials are not a platform resource with an ID.
 
 ## Removing resources
 
@@ -241,7 +246,7 @@ If the project has [Delete Protection](/console/delete-protection) on, deletes o
 
 ## CI
 
-On GitHub, connect the repository and add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead of scripting the deploy yourself. The action derives the target from the branch: the default branch deploys production, and every other branch deploys an environment named after it. Connected repositories authenticate through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through the setup.
+On GitHub, connect the repository to the project in the [Prisma Console](https://console.prisma.io) instead of scripting the deploy yourself. Prisma Builds then builds and deploys every push, using your Composer module: the default branch deploys production, and every other branch deploys a preview environment named after it. The repository needs no workflow. If your project needs its own build steps, add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead; it targets environments the same way and authenticates through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through both.
 
 Any other CI runs the same commands as your machine: set the two credential variables as CI secrets, build, and deploy. The per-PR environment pattern:
 
@@ -349,7 +354,7 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **A deployed `/rpc/<method>` returns `401` to you.** Calls are [authenticated for you](/composer/services-and-contracts#calls-are-authenticated-for-you), and your `curl` is not one of the services the app connected. Reach it through a consumer instead.
 - **Calls into a sleeping service can get `ECONNRESET`** while it cold-starts. Retry them; the generated RPC client already does.
 - **The `cron` scheduler stays awake on purpose.** It holds Compute's keep-awake guard for its whole lifetime, so it never scales to zero: one warm instance per app is the cost of the clock. Every other service, the runner included, sleeps as usual.
-- **The `COMPOSER_*` variables belong to the deploy.** Ports, connection settings, generated values, and service keys are stored there, and every deploy rewrites them. Since Composer 0.43.0, they are service variables on each service. Before 0.43.0, they were variable rows in your project. The CLI and the Console show them as "Managed by Prisma". An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
+- **The `COMPOSER_*` variables belong to the deploy.** Ports, connection settings, generated values, and service keys are stored there, and every deploy rewrites them. Since Composer 0.45.0, they are service variables on each service. Before 0.45.0, they were variable rows in your project. The CLI and the Console show them as "Managed by Prisma". An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
 

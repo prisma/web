@@ -8,6 +8,9 @@
  * Coordinates are in viewBox units (roughly pixels at full width).
  */
 
+/** Named icons, kept as strings so scenes stay plain serializable data. */
+export type FlowIconName = "app" | "proxy";
+
 /** Color role for a box. Mapped to theme-aware classes in flow.tsx. */
 export type FlowVariant =
   | "project"
@@ -50,6 +53,11 @@ export interface FlowNode {
   y: number;
   w: number;
   h: number;
+  /**
+   * Icon left of the label: a named icon (mapped in flow.tsx), or a logo path
+   * under the docs public folder, e.g. /img/technologies/postgresql.svg.
+   */
+  icon?: FlowIconName | `/${string}`;
   /** Chips laid out in a row inside the box (used for the infrastructure box). */
   chips?: FlowChip[];
   /** Variable rows rendered inside the box. */
@@ -400,7 +408,7 @@ const envLayers: FlowScene = {
 };
 
 const githubConnection: FlowScene = {
-  label: "How deploy on push works: a GitHub connection plus a deploy workflow",
+  label: "How deploy on push works: a GitHub connection, then Prisma Builds",
   width: 668,
   height: 256,
   groupLabels: [
@@ -475,7 +483,7 @@ const githubConnection: FlowScene = {
       fromSide: "r",
       to: "repo",
       toSide: "l",
-      label: "git connect",
+      label: "connect",
     },
     {
       id: "e-push",
@@ -499,7 +507,7 @@ const githubConnection: FlowScene = {
     {
       title: "2. Connect a repo",
       caption:
-        "Then each project connects to a single repository with git connect. Connecting wires up automation for future events; it doesn't deploy anything on its own.",
+        "Then each project connects to a single repository, in the Console or with git connect. Connecting starts the first production build.",
       nodes: ["workspace", "ghapp", "project", "repo"],
       edges: ["e-install", "e-connect"],
       emphasize: ["project", "repo"],
@@ -507,7 +515,7 @@ const githubConnection: FlowScene = {
     {
       title: "3. Push to deploy",
       caption:
-        "Last, a deploy workflow in the repository, prisma/cloud-deploy-action, deploys each push: the default branch updates production, and any other branch deploys a preview named after it. Without that workflow, a push deploys nothing.",
+        "From then on, Prisma Builds builds and deploys each push, with no workflow file in the repository: the default branch updates production, and any other branch deploys a preview named after it. A prisma/cloud-deploy-action workflow is an option for custom build steps.",
       nodes: ["workspace", "ghapp", "project", "repo", "deploy"],
       edges: ["e-install", "e-connect", "e-push"],
       emphasize: ["deploy"],
@@ -1808,6 +1816,72 @@ const composerDeployFlow: FlowScene = {
   ],
 };
 
+// Prisma Postgres request path: app, connection proxy, per-tenant PgBouncer, Postgres.
+const postgresPoolerPath: FlowScene = {
+  label: "How a pooled connection reaches Prisma Postgres",
+  width: 728,
+  height: 132,
+  nodes: [
+    {
+      id: "app",
+      label: "Your app",
+      icon: "app",
+      sub: "pooled.db.prisma.io",
+      variant: "neutral",
+      x: 16,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "proxy",
+      label: "Connection proxy",
+      icon: "proxy",
+      sub: "pooled and direct",
+      variant: "neutral",
+      x: 198,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "pgbouncer",
+      label: "PgBouncer",
+      icon: "/img/technologies/pgbouncer.svg",
+      sub: "transaction mode",
+      variant: "neutral",
+      x: 380,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "db",
+      label: "PostgreSQL",
+      icon: "/img/technologies/postgresqlsimple.svg",
+      variant: "neutral",
+      x: 562,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+  ],
+  edges: [
+    { id: "e1", from: "app", fromSide: "r", to: "proxy", toSide: "l" },
+    { id: "e2", from: "proxy", fromSide: "r", to: "pgbouncer", toSide: "l" },
+    { id: "e3", from: "pgbouncer", fromSide: "r", to: "db", toSide: "l" },
+  ],
+  steps: [
+    {
+      title: "Request path",
+      // No caption: the numbered list under the diagram explains the path.
+      caption: "",
+      nodes: ["app", "proxy", "pgbouncer", "db"],
+      edges: ["e1", "e2", "e3"],
+    },
+  ],
+};
+
 /**
  * Names that render as visual flow diagrams. Any name not listed here falls
  * back to the Code Hike token animation in presets.ts.
@@ -1829,6 +1903,7 @@ export const FLOW_SCENES = {
   "migration-loop": migrationLoop,
   "migration-graph": migrationGraph,
   "migration-rollback": migrationRollback,
+  "postgres-pooler-path": postgresPoolerPath,
 } satisfies Record<string, FlowScene>;
 
 export type FlowName = keyof typeof FLOW_SCENES;

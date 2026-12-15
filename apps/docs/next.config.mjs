@@ -622,7 +622,8 @@ const config = {
       // dev/deploy promoted to root-level dev/deploy, migrate renamed db migrate.
       { source: "/cli/platform-init", destination: "/cli/project", permanent: true },
       { source: "/compute/configuration", destination: "/compute", permanent: true },
-      { source: "/cli/build", destination: "/cli/service", permanent: true },
+      // /cli/build was redirected to /cli/service here; `build` is a command again
+      // (build list, build logs) and has its own page, so the redirect is gone.
       { source: "/cli/composer", destination: "/cli/deploy", permanent: true },
       { source: "/cli/migration-apply", destination: "/cli/db-migrate", permanent: true },
       // CLI rc.9: the agent group is replaced by skills sync/list. No redirect
@@ -753,7 +754,12 @@ const config = {
       { source: "/guides/next", destination: "/guides", permanent: true },
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
-      { source: "/orm/versioning-and-support", destination: "/versioning-and-support", permanent: true },
+      { source: "/guides/runtimes/deno", destination: "/orm/supported-versions#runtimes", permanent: true },
+      {
+        source: "/orm/versioning-and-support",
+        destination: "/versioning-and-support",
+        permanent: true,
+      },
       { source: "/composer/quickstart", destination: "/composer/getting-started", permanent: true },
       { source: "/prisma-orm/release-status", destination: "/orm/release-status", permanent: true },
       {
