@@ -22,8 +22,8 @@ Current releases on 14 December: ORM `8.0.0-rc.28` (3 December, no ORM release s
 
 The next actions, none of them blocked:
 
-1. In review, 15 December: prisma/web#9122 removes the passages whose fixes shipped in ORM `8.0.0-rc.26` (O13, the O12 error code, and the `CONTRACT.SIGNATURE_MISSING` notice on `migration status`). prisma/web#9028 had already removed most of them. O8 needs prisma/orm#31319, which is not released.
-2. In review, 15 December: prisma/web#9123 replaces the out-of-date `prisma deploy` output and the other printed output listed below with the current releases' output.
+1. Done: prisma/web#9122, merged 15 December, removed the passages whose fixes shipped in ORM `8.0.0-rc.26` (O13, the O12 error code, and the `CONTRACT.SIGNATURE_MISSING` notice on `migration status`). prisma/web#9028 had already removed most of them. O8 needs prisma/orm#31319, which is not released.
+2. Done: prisma/web#9123, merged 15 December, replaced the out-of-date `prisma deploy` output and the other printed output listed below with the current releases' output. The two sections below are kept as the record of what it covered.
 3. Correct the early access page under "Out of date with the calendar". It waits on Will confirming what happened to early access databases on 1 November.
 
 Also open: prisma/web#9040, which makes the full-stack tutorial move the `production` ref on a schema change, as apps from `create-prisma` 0.14.12 need. It was approved on 4 December with every check passing, and has not merged. It needs its owning session, or this project, to merge it.
@@ -31,6 +31,8 @@ Also open: prisma/web#9040, which makes the full-stack tutorial move the `produc
 Everything else waits on a release, on a tool fix, or on someone else.
 
 ### Done since 2 December
+
+- prisma/web#9122 and prisma/web#9123 merged on 15 December (see the next actions above).
 
 - prisma/web#9009 merged on 3 December: box-drawing characters line up in every code block on four sites, and the migration graph page shows the CLI's colours.
 - prisma/web#9038 merged on 4 December: every block of `prisma` CLI output (145 blocks on 50 pages) shows in the CLI's colours, in light and dark mode.
