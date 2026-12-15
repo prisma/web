@@ -221,6 +221,14 @@ const AUTHOR_BIOS: AuthorBio[] = [
       { platform: "github", url: "https://github.com/coderdan" },
     ],
   },
+  {
+    names: ["Kiril Urbonas"],
+    bio: "Kiril Urbonas is the founder of DevOpsNess, where he writes practical guides on DevOps, cloud and databases. He has spent more than eight years in DevOps, infrastructure and software supply chain security.",
+    socials: [
+      { platform: "linkedin", url: "https://www.linkedin.com/in/kiril-urbonas-22089017a/" },
+      { platform: "github", url: "https://github.com/kirilurbonas" },
+    ],
+  },
 ];
 
 /**

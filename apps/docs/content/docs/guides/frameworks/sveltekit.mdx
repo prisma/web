@@ -27,7 +27,13 @@ Answer the prompts, then export `DATABASE_URL` in your shell before running the 
 - [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
 - A PostgreSQL connection string, or nothing at all: `npx create-db@latest` can create a Prisma Postgres database for you
 
-To use MongoDB instead of PostgreSQL, scaffold with `--provider mongo` and follow [Create a new app with MongoDB](/prisma-orm/quickstart/mongodb) for the database steps. Neither `npm run dev:composer` (the local run in step 3) nor a deploy creates a MongoDB database for you, so export `MONGODB_URL` with your connection string before you run either. The first deploy copies the value to your project on Prisma Compute, and the deployed app reads it from there. Later deploys keep that stored value even if you export a different one. To change it, export the new connection string as `MONGODB_URL` and run `npx prisma project env update MONGODB_URL --project my-app --role production`, which copies the exported value to the project (see [`prisma project`](/cli/project)); the app gets the new value on its next deploy. If you renamed the module or deployed with `--name`, pass that name to `--project`.
+To use MongoDB instead of PostgreSQL, scaffold with `--provider mongo` and follow [Create a new app with MongoDB](/prisma-orm/quickstart/mongodb) for the database steps. Neither `npm run dev:composer` (the local run in step 3) nor a deploy creates a MongoDB database for you, so export `MONGODB_URL` with your connection string before you run either. The deployed app reads `MONGODB_URL` from your project on Prisma Compute, not from your shell, so set it there:
+
+1. Deploy once. The first deploy creates the project, then fails with an error that prints the command that sets the variable.
+2. With `MONGODB_URL` exported, run `npx prisma project env add MONGODB_URL --project my-app --role production`. It copies the value from your shell to the project's production environment (see [`prisma project`](/cli/project)).
+3. Deploy again.
+
+A preview deploy stops the same way and prints the command with `--role preview`. To change the value later, export the new connection string and run the same command with `env update` in place of `env add`, then deploy again. If you renamed the module or deployed with `--name`, pass that name to `--project`.
 
 ## 1. Scaffold and enter the project
 
@@ -50,7 +56,7 @@ export DATABASE_URL="<your connection string>"
 npm run db:init
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 5 operation(s) across 1 contract space
 
 App space
@@ -59,7 +65,7 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 920a87b50729a867e21706dd0fa5c3739e273a84ed89eb2f3525633b2d6ef85c
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
 ```
 
 If `db:init` stops with `Connection terminated unexpectedly`, a database you just created is still starting; wait a few seconds and run it again. The command is safe to repeat: when there is nothing left to do, it prints `✔ Database already matches contract across 1 contract space`.
@@ -147,7 +153,7 @@ npm run migration:plan -- --name add-user-bio
 If your development database is in `DATABASE_URL`, one command does both:
 
 ```npm
-npm run migrate -- --advance-ref db
+npm run migrate
 ```
 
 If you use `npm run dev:composer`, restart it: it applies new migrations when it starts. It does not update the `db` ref, so once it is running, set the ref yourself. Pass the last part of the path that `migration:plan` printed on its `app space:` line: for `migrations/app/20261120T1124_add_user_bio`, that is `npx prisma migration ref set db 20261120T1124_add_user_bio`.

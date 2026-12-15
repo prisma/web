@@ -8,7 +8,7 @@ metaDescription: Learn how prisma init prepares a repository for Prisma developm
 
 `init` prepares the current directory for Prisma development. It runs locally and calls no platform API. It does not scaffold the ORM: use [`orm init`](/cli/orm-init) to add the Prisma ORM config, contract, and runtime files to a project.
 
-In a project's own directory, `init` makes the changes below. In a package of a monorepo whose root already has a `prisma.config.ts`, it only writes `prisma.config.ts`; see [In a monorepo package](#in-a-monorepo-package).
+In a project's own directory, `init` makes the changes below. In a package of a monorepo, it only writes `prisma.config.ts`; see [In a monorepo package](#in-a-monorepo-package).
 
 1. Adds a `postinstall` script to `package.json` (`prisma skills sync || exit 0`), so the [Prisma agent skills](/cli/skills) resync on every install and upgrade.
 2. Adds `prisma` to `devDependencies` in `package.json`, pinned to the CLI's version, unless it is already listed. It does not install it.
@@ -28,17 +28,20 @@ If `init` added `prisma`, run the install straight after, so the package is in `
 
 ### In a monorepo package
 
-When a `prisma.config.ts` in a parent directory already applies to the current directory, as in a package inside a monorepo whose root has the config, `init` only writes the `prisma.config.ts` scaffold. A parent config applies only inside a Git repository, because the CLI looks for it from the current directory up to the directory that holds `.git`. Outside a Git repository, `init` makes every change in the package. In a monorepo package it skips the `postinstall` hook, the `prisma` dev dependency, and the skills sync, because those belong at the repository root, and it prints a line for each step it skipped. To run a skipped step in this directory anyway, pass `--postinstall` for the hook and the dev dependency, or `--skills` with your agents for the sync:
+In a package of a monorepo, `init` only writes the `prisma.config.ts` scaffold. It skips the `postinstall` hook, the `prisma` dev dependency, and the skills sync, and prints a line for each step it skipped. Those steps belong at the root: run `init` there.
 
-```npm
-npx prisma@latest init --postinstall --skills=claude,cursor
-```
+`init` treats the current directory as a monorepo package when either of these holds:
+
+- A `prisma.config.ts` in a parent directory already applies to it. If the directory is not a workspace member, you can run the skipped steps in it anyway: pass `--postinstall` for the hook and the dev dependency, or `--skills` with your agents for the sync.
+- It is a workspace member: a package that a package-manager workspace lists, in `pnpm-workspace.yaml` or in the `workspaces` field of a `package.json`. This applies whether or not a parent config exists. A workspace keeps one set of skill copies, at the workspace root, and the root's config names the agents; see [Skills in a workspace](/cli/skills#in-a-workspace). So the scaffold has no `skills` section. `init --skills` still syncs, but into the workspace root, and for the agents the root's config names, not the ones you pass. If you pass other agents, `init` removes no copies and prints the `skills` section to add to the root's `prisma.config.ts`.
+
+Both checks stop at the Git repository: the CLI looks no higher than the directory that holds `.git`, and outside a Git repository it uses the current directory alone. So outside a Git repository, `init` makes every change in the current directory.
 
 ## Options
 
 | Option | What it does |
 | --- | --- |
-| `--skills <agents>` | Agents to install skills for, comma-separated: `claude`, `cursor`, `agents`, `devin`. Pass `none` to record that no agent skills are wanted. Default: all of them. |
+| `--skills <agents>` | Agents to install skills for, comma-separated: `claude`, `cursor`, `agents`, `devin`. Pass `none` to record that no agent skills are wanted. Default: all of them. In a monorepo package the sync is skipped unless you pass the flag, and in a workspace member the root's config decides the agents; to record that none are wanted there, set `agents: []` in the root's `prisma.config.ts` (see [In a monorepo package](#in-a-monorepo-package)). |
 | `--postinstall`/`--no-postinstall` | Add the skills-sync `postinstall` hook and the `prisma` dev dependency. `--no-postinstall` skips both. Default: on, except in a monorepo package (see [In a monorepo package](#in-a-monorepo-package)). |
 
 ## Examples
@@ -52,7 +55,7 @@ npx prisma@latest init --no-postinstall
 
 ## The scaffolded config
 
-`init` writes a minimal `prisma.config.ts` when none exists:
+`init` writes a minimal `prisma.config.ts` when none exists. Outside a workspace member it looks like this. In a workspace member it has no `skills` section, because the workspace root's config names the agents.
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";

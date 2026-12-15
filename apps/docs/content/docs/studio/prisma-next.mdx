@@ -41,7 +41,7 @@ npx create-db@latest
 export DATABASE_URL="<the connection string create-db printed>"
 ```
 
-The database expires after 24 hours unless you claim it; `create-db` prints a claim URL to keep it and attach it to your Prisma Console account.
+The database expires after 72 hours unless you claim it; `create-db` prints a claim URL to keep it and attach it to your Prisma Console account.
 
 ## Apply the first migration
 
@@ -50,7 +50,7 @@ The scaffolded [contract](/orm/contract-authoring/the-data-contract) defines a `
 ```npm
 npx prisma contract emit
 npx prisma migration plan --name init_users_posts
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
 The CLI confirms the apply:
@@ -59,7 +59,7 @@ The CLI confirms the apply:
 Applied 6 operation(s) across 1 contract space
 ```
 
-`--advance-ref db` records where your database is by advancing a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs), so the next plan produces a delta instead of recreating everything.
+`db migrate` also points the `db` [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) at the contract your database is now at, so the next plan contains only your next change instead of recreating every table. It does this because it reads the connection from `prisma.config.ts` on your machine; [The `db` ref](/cli/db-migrate#the-db-ref) lists the cases where it leaves the ref unchanged, such as in CI.
 
 ## Update the data model
 
@@ -103,14 +103,10 @@ Compile the updated contract, plan, and apply:
 ```npm
 npx prisma contract emit
 npx prisma migration plan --name add_roles_and_publishing
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-Because the `db` ref was advanced in the previous step, the planner produces a delta: four `ALTER TABLE` operations that add the new columns and the enum's check constraint. To edit a planned migration before it runs, for example to add a backfill, see [Editing a migration](/orm/migrations/editing-a-migration).
-
-:::warning[Plans start from empty without a starting point]
-Without a `db` ref and without `--from`, `migration plan` compares against an empty database and recreates every table. If that happens, delete the planned migration directory and re-plan with `--from <previous-migration-dir>`, for example `--from 20260716T1155_init_users_posts`. See [The db ref](/orm/migrations/generating-a-migration#the-db-ref-skipping---from).
-:::
+Because `db migrate` in the previous step recorded which contract your database is at, this migration holds only your changes: four `ALTER TABLE` operations that add the new columns and the enum's check constraint. To edit a planned migration before it runs, for example to add a backfill, see [Editing a migration](/orm/migrations/editing-a-migration).
 
 ## Seed the database
 
@@ -187,10 +183,12 @@ Your tables are in the same Studio session under **Tables**. Move between what a
 
 ## How migration history works
 
-Prisma ORM records every apply in two tables in your database:
+On PostgreSQL, Prisma ORM records every apply in two tables in your database, in the schema `prisma`:
 
-- `prisma_contract.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
-- `prisma_contract.contract`: each schema version, stored once and keyed by hash.
+- `prisma.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
+- `prisma.contract`: each schema version, stored once and keyed by hash.
+
+Studio reads these tables from the schema `prisma` from version 0.37.0 of `@prisma/studio-core` on. An earlier Studio shows an empty **Migrations** view for a database that keeps them there.
 
 Studio joins the two to build the timeline and the diffs. Because everything is read from the database, the history of any database you connect to is complete, including migrations you never ran yourself. These table names are also where to look if you inspect the history over SQL.
 
