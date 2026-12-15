@@ -77,12 +77,12 @@ When your project has its own copy of the Prisma ORM packages, the CLI runs a Pr
 
 [Prisma Composer](/composer) is a TypeScript framework for describing an application's services and the resources they use, and deploying them. It is three packages, released together at one version: `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli`, which holds the commands the Prisma CLI runs.
 
-Composer is not Generally Available yet, so it does not follow this policy. Its versions are `0.x`, such as `0.43.0`, and today:
+Composer is not Generally Available yet and has not adopted this policy: its packages have no maturity level. Its versions are `0.x`, such as `0.43.0`, and today:
 
 - **Any release may break your app.** A release may need you to change your code, the `deploy` section of `prisma.config.ts`, or the commands and flags you run. It may also change what Composer stores on Prisma Cloud for a deployed environment, such as `production` or `staging`, so that you have to [destroy the environment](/composer/deploying#destroying) and deploy it again. Destroying an environment deletes its databases and the data in them.
 - **Release notes say what to do.** From release 0.44.0, the one after 0.43.0, each release's notes on [Composer's GitHub releases](https://github.com/prisma/composer/releases) list every breaking change and what you need to change. Read them before you upgrade.
 - **Only the newest release gets fixes.**
-- **Node.js.** The Composer commands need Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer. Prisma ORM needs Node.js 24, so an app that uses both needs 24.11 or newer, or 26 or newer. Any release may raise these.
+- **Node.js.** The Composer commands need Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer. An app that also uses Prisma ORM needs what [Supported versions](/orm/supported-versions) lists too. Any Composer release may raise these.
 
 Each Prisma CLI release includes one exact Composer version, and each Composer release works with one exact Prisma ORM version. So install `prisma` in your project and list your Composer and Prisma ORM packages at exact versions that match it, with nothing in front of the number. For example, with `prisma` 8.0.0-rc.43:
 
@@ -108,14 +108,14 @@ To find the versions, ask npm. In the output of `npm view prisma@8.0.0-rc.43 dep
 
 From its first Generally Available release, Composer will follow this policy. Within a major version, that will cover:
 
-- the TypeScript API that your code imports from `@prisma/composer` and `@prisma/composer-prisma-cloud`, except import paths that contain `internal`, such as `@prisma/composer/internal/converge`;
+- the TypeScript API that your code imports from `@prisma/composer` and `@prisma/composer-prisma-cloud`, except the import paths that Composer's own deploy loads: those that contain `internal`, such as `@prisma/composer/internal/converge`, and those that end in `-entrypoint` or `-main`;
 - Composer's error codes, from the commands and from the functions in `@prisma/composer/control` that [run a deploy from your own code](/composer/deploying#driving-deploys-from-code);
 - the `deploy` section of `prisma.config.ts`;
-- the commands Composer adds to the Prisma CLI, such as `prisma deploy` and `prisma dev`: their flags and the data they print with `--json`;
-- the environment variables Composer sets for the services and databases you list in `prisma.config.ts`, named after each entry, such as `API_URL` for a service named `api` and `DATABASE_URL` for a database named `database`;
-- your deployed environments: after an upgrade, deploying the same code again updates their services and databases in place, and never replaces or deletes them. That includes any tables Composer itself creates in your databases.
+- the commands Composer adds to the Prisma CLI, such as `prisma deploy` and `prisma dev`: their flags and the data they print with `--json`. The format around that data, the exit codes and the help text come from the Prisma CLI;
+- the environment variables Composer sets for the services, databases and buckets you list in `prisma.config.ts`, named after each entry's key, such as `API_URL` for a service with the key `api` and `DATABASE_URL` for a database with the key `database`;
+- your deployed environments: after an upgrade, deploying the same code again updates their services and databases in place, and never replaces or deletes them. Tables Composer itself creates in your databases are kept too, and a later release changes them only by migrating them forward.
 
-It will not cover `@prisma/composer-cli`, which only the Prisma CLI uses, or the databases and files `prisma dev` keeps on your machine.
+It will not cover the TypeScript interface of `@prisma/composer-cli`, which only the Prisma CLI uses, or the databases and files `prisma dev` keeps on your machine.
 
 ## What stays compatible
 
@@ -150,7 +150,7 @@ Within a major version, fixes go into its newest release only, so to get a fix, 
 | Prisma 7: Prisma ORM 7 and the `prisma` CLI released with it | Maintained | Bugs and security issues, as new 7.x versions, until 18 months after Prisma ORM's release 8.0 |
 | Prisma 6 | Unsupported | None since 19 November 2026 |
 | Prisma CLI 8 | Release candidates (test builds) | Every fix, in the newest release candidate |
-| Prisma Composer | `0.x`, not Generally Available yet | Every fix, in the newest release |
+| Prisma Composer | `0.x`, no maturity level yet | Every fix, in the newest release |
 
 When Prisma ORM 9 is published, Prisma ORM 8 gets fixes for critical bugs and security issues for 12 months after release 9.0.
 
