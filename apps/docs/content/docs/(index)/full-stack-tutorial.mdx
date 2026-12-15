@@ -86,18 +86,21 @@ If you work with a coding agent, run [`npx prisma@latest init`](/cli/init) once.
 Start with the declaration, because it is what every later command operates on. The scaffold declares the whole app in two files, and `prisma.config.ts` holds the deploy config. `module.ts` is the app: it provisions a Prisma Postgres database and the service, and wires one to the other:
 
 ```ts title="module.ts"
-import { appRoot } from "@prisma/composer";
+import { appRoot, resolve } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 
 import { appContract } from "./src/prisma/composer.ts";
 import app from "./service.ts";
 
-export default appRoot("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ environment, provision }) => {
   const database = provision(
     postgres({
       name: "database",
       contract: appContract,
       config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) =>
+        name === "production" ? "production" : "@contract",
+      ),
     }),
     { id: "database" },
   );
@@ -105,6 +108,8 @@ export default appRoot("my-app", ({ provision }) => {
   provision(app, { deps: { database } });
 });
 ```
+
+`targetRef` names what each run migrates the database to. A production deploy migrates it to the `production` ref, a file in `migrations/app/refs/` that you move forward when you want production to change. Every other environment migrates it to the contract this commit emits, written `@contract`. Under `prisma dev`, that is the contract you last emitted. This rule needs no ref for preview environments, which [deploy on push](/compute/deploy-on-push) names after each Git branch. [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment) compares it with a rule that gives every environment its own ref.
 
 `service.ts` declares the service itself: its name, its dependency on the database, and how it is built:
 
@@ -126,11 +131,11 @@ export default compute({
 
 `prisma.config.ts` is this project's Prisma config: the Prisma CLI reads it, and your app never imports it. Its `orm` section points Prisma ORM at your contract and database, its `skills` section lists the agents you chose at the prompt, and the deploy config is its `composer` section: the entry module, `./module.ts`, the extensions that deploy your app, and the store that keeps deploy state. The `composer` section already names the region the first deploy needs to create your project, `us-east-1`, so there is nothing to set before you deploy. To deploy somewhere else, change the region here before the first deploy; the region ids are listed under [Limitations](/compute/limitations).
 
-The file below is shown for Prisma schema authoring with Claude Code picked for agent skills. Your `skills` list holds the agents you picked, and TypeScript authoring points `contract` at `contract.ts` and adds an `output` path.
+The file below is shown for Prisma schema authoring with Claude Code picked for agent skills. Your `skills` list holds the agents you picked. The contract entry's `requiredCapabilities` lists the database features the contract relies on: those of PostgreSQL 17, which Prisma Postgres runs, and those of the PostgreSQL driver. TypeScript authoring points `contract` at `contract.ts`, lists the capabilities in the contract itself, and adds an `output` path.
 
 ```ts title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig, postgres17, postgresDriver } from "@prisma/orm-postgres/config";
 import { defineConfig as composer } from "@prisma/composer/config";
 import { nodeBuild } from "@prisma/composer/node/control";
 import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
@@ -140,7 +145,10 @@ export default definePrismaConfig({
     agents: ["claude"],
   },
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+    },
     db: {
       connection: process.env.DATABASE_URL!,
     },
@@ -204,7 +212,7 @@ Sign in once (it opens your browser):
 npx prisma auth login
 ```
 
-Deployed databases evolve through the migrations you commit, so the first migration must create your starting schema. The scaffold already planned it for you as `migrations/app/<timestamp>_init`; commit it with your code. You will chain the next migration from it in [step 7](#7-evolve-the-data-model).
+Deployed databases evolve through the migrations you commit, so the first migration must create your starting schema. The scaffold already planned it for you as `migrations/app/<timestamp>_init`, and set the `production` ref in `migrations/app/refs/production.json` to the contract that migration ends at. Commit the whole `migrations/` folder with your code. In [step 7](#7-evolve-the-data-model) you will plan the next migration from the `production` ref.
 
 Build and deploy the same declaration:
 
@@ -213,13 +221,15 @@ npm run build
 npx prisma deploy
 ```
 
-Composer creates a project named after your module, in the region from the `composer` section of `prisma.config.ts`, provisions the Prisma Postgres database declared in `module.ts`, connects it to the service, and starts the app. There is no environment file to pass, because the deployed database comes from the declaration exactly as the local one did. When everything is up, the deploy prints what it made, each part of your app next to the platform resource it became, along with the public URL:
+Composer creates a project named after your module, in the region from the `composer` section of `prisma.config.ts`, provisions the Prisma Postgres database declared in `module.ts`, connects it to the service, and starts the app. There is no environment file to pass, because the deployed database comes from the declaration exactly as the local one did. When everything is up, the deploy prints the service's public URL, then each part of your app next to the platform resource it became:
 
 ```text no-copy
-my-app
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+my-app.app: https://xyz.ewr.prisma.build
+✔ Deployed my-app to production in 1m 38s.
+
+Address          Deployed
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_xyz
 ```
 
 :::warning[The module name must be unique in your workspace]
@@ -259,14 +269,14 @@ model User {
 }
 ```
 
-Re-emit the contract, then plan the migration that carries the change, chaining from the baseline migration you committed in [step 5](#5-deploy-app-and-database-to-prisma-compute):
+Re-emit the contract, then plan the migration that carries the change, chaining from the contract the `production` ref points at:
 
 ```npm
 npx prisma contract emit
-npx prisma migration plan --name add-user-role --from <timestamp>_init
+npx prisma migration plan --name add-user-role --from production
 ```
 
-`--from` names the migration you are building on, and here it is required: a Composer deploy never sets the `db` ref that `migration plan` chains from by default, so a plan without it stops with `MIGRATION.PLAN_ORIGIN_UNKNOWN`. The [`migration plan`](/cli/migration-plan) and [`migration ref`](/cli/migration-ref) references cover the default, the ref, and how to keep plans chaining on their own.
+`--from` names the contract the new migration builds on. Here that is the `production` ref, because production is at that contract when the migration runs. It is required, because neither `prisma deploy` nor `prisma dev` sets the `db` ref that `migration plan` chains from by default. The [`migration plan`](/cli/migration-plan) and [`migration ref`](/cli/migration-ref) references cover the default, the ref, and how to keep plans chaining on their own.
 
 The plan is your change and nothing else. Review it like any other diff, with [`migration show`](/cli/migration-show) or by reading the generated package:
 
@@ -281,6 +291,14 @@ const users = await db.orm.public.User.select("id", "email", "username", "name",
 ```
 
 This is the Prisma ORM loop: the contract is the source of truth, the emit step regenerates the types, and the compiler points at every query the change touches.
+
+A production deploy migrates the database only as far as the `production` ref, so move the ref to the new migration, using the directory name `migration plan` printed:
+
+```npm
+npx prisma migration ref set production <timestamp>_add_user_role
+```
+
+Commit the contract and the `migrations/` folder together.
 
 If you want to see the change on your machine first, run `npm run build` and `npx prisma dev` again; the local database applies the new migration on start and `/users` returns the role there too. Then build and deploy again:
 
@@ -297,7 +315,9 @@ curl https://xyz.ewr.prisma.build/users
 
 ```json no-copy
 [
-  { "id": "1", "email": "alice@prisma.io", "username": "alice", "name": "Alice", "role": "member", "createdAt": "2026-08-24T18:40:06.375Z" }
+  { "id": "1", "email": "alice@prisma.io", "username": "alice", "name": "Alice", "role": "member", "createdAt": "2026-08-24T18:40:06.375Z" },
+  { "id": "2", "email": "bob@prisma.io", "username": "bob", "name": "Bob", "role": "member", "createdAt": "2026-08-24T18:40:06.381Z" },
+  { "id": "3", "email": "carol@prisma.io", "username": "carol", "name": "Carol", "role": "member", "createdAt": "2026-08-24T18:40:06.382Z" }
 ]
 ```
 
@@ -323,8 +343,8 @@ Check the Node.js version first: `node --version` must print 22.18 or newer on t
 1. Scaffold: `npm create prisma@latest -- my-app --template hono --provider postgres --yes`. Then run `npx prisma@latest init` in `my-app` to confirm the Prisma agent skills the scaffold installed are current, and use them.
 2. Read `module.ts` and `service.ts` first: the Composer module provisions the database and the service, and it is what `dev` and `deploy` operate on.
 3. Build and run locally: `npm run build`, then `npx prisma dev --detach`, which returns once the app answers and leaves it running. This provisions a local Prisma Postgres database and applies the contract; no DATABASE_URL is needed. Sample users are seeded on the app's first query. Verify that `curl "$(npx prisma dev url my-app.app)/users"` returns the seeded users, then run `npx prisma dev stop`.
-4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login` (it opens a browser). The scaffold already wrote the baseline migration under `migrations/app/`; note its directory name, which ends in `_init`. The `composer` section of the scaffold's `prisma.config.ts` already sets the deploy region, so do not add one. Then run `npx prisma deploy` and verify the live URL's /users endpoint with curl. The deploy creates the project and provisions the database from the module declaration; do not pass a DATABASE_URL.
-5. Evolve the schema: add `role String @default("member")` to the User model in `src/prisma/contract.prisma`, run `npx prisma contract emit`, add `"role"` to the typed select and the returned object in `src/prisma/users.ts`, and plan the migration with `npx prisma migration plan --name add-user-role --from <the init migration directory>`. Then run `npm run build` and `npx prisma deploy` again, and verify the live /users now returns `role: "member"` with the same createdAt values as before.
+4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login` (it opens a browser). The scaffold already wrote the baseline migration under `migrations/app/` and the `production` ref that points at it; commit `migrations/` with the code. The `composer` section of the scaffold's `prisma.config.ts` already sets the deploy region, so do not add one. Then run `npx prisma deploy` and verify the live URL's /users endpoint with curl. The deploy creates the project and provisions the database from the module declaration; do not pass a DATABASE_URL.
+5. Evolve the schema: add `role String @default("member")` to the User model in `src/prisma/contract.prisma`, run `npx prisma contract emit`, add `"role"` to the typed select and the returned object in `src/prisma/users.ts`, plan the migration with `npx prisma migration plan --name add-user-role --from production`, and point production at it with `npx prisma migration ref set production <the new migration directory>`. Commit the contract and the `migrations/` folder. Then run `npm run build` and `npx prisma deploy` again, and verify the live /users now returns `role: "member"` with the same createdAt values as before.
 ```
 
 </AgentPrompt>
