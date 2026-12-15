@@ -5,7 +5,7 @@ summary: "Your Next.js preview shows real customer records because it is connect
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-10-19"
+updatedAt: "2026-12-14"
 readingTime: "8 min read"
 faq:
   - question: "I changed DATABASE_URL. Why does the preview still show customer records?"
@@ -27,6 +27,8 @@ related:
     href: "/docs/guides/postgres/vercel"
   - title: "Recovering from an AI coding agent that wiped the database"
     href: "/postgres/ai-agent-wiped-database"
+  - title: "Managed Postgres for a Next.js app on Vercel"
+    href: "/postgres/nextjs-vercel-postgres"
 cta:
   title: "Give previews their own database"
   description: "Create a Prisma Postgres test database and connect it to your Vercel previews only, or deploy on Prisma Compute and get a new database for each preview branch."
@@ -66,7 +68,7 @@ Check every variable that holds a connection string, such as `DATABASE_URL`, `PO
 git ls-files | grep -E '(^|/)\.env'
 ```
 
-A `.env.production` or `.env` file with a real connection string in Git is a leaked credential as well as a wrong default. Remove it from the repository, add it to `.gitignore`, and rotate the database password, because the old value stays in Git history.
+A `.env.production` or `.env` file with a real connection string in Git is a leaked credential as well as a wrong default. Remove it from the repository, add it to `.gitignore`, and replace the database credential, because the old value stays in Git history: create a new credential, switch the app to it, then [delete the leaked one](/docs/postgres/database/connecting-to-your-database#rotate-or-delete-a-credential). On Prisma Postgres, rotating alone is not enough, because the old password can keep working.
 
 ### 3. Create a test database and seed it
 
@@ -175,7 +177,7 @@ Pointed at the marked database from a preview, the check stops the build:
 Refusing to build: this preview deployment is connected to the production database or a copy of it.
 ```
 
-On Prisma Compute, keep the check out of `build-command`: the [deploy action](/docs/compute/deploy-on-push) runs your build in GitHub Actions, and variables are resolved later, at deploy time, so the check would see none of them. There, a database declared in your Composer module is new for each preview. For an app that reads `DATABASE_URL`, `npx prisma project env list --branch <name>` shows which variables that branch's preview receives, so you can confirm it gets a preview value.
+On Prisma Compute, keep the check out of the build: variables are resolved at deploy time, after the build, so the check would see none of them. There, a database declared in a [Prisma Composer](/docs/composer) module is new for each preview. For an app that reads `DATABASE_URL`, `npx prisma project env list --branch <name>` shows which variables that branch's preview receives, so you can confirm it gets a preview value.
 
 ## How to prevent it, and when this fix doesn't apply
 
@@ -189,14 +191,13 @@ The fix doesn't apply when the preview is meant to show production content, for 
 
 Both work with the fix above. Which one helps depends on where your Next.js app runs.
 
-**Next.js on Vercel with Prisma Postgres.** Prisma Postgres is a managed PostgreSQL database, and any PostgreSQL client works with it; Prisma ORM is optional. The [Vercel integration](/docs/guides/postgres/vercel) sets `DATABASE_URL`, `POSTGRES_URL` and `PRISMA_DATABASE_URL` on every environment you connect, and from the CLI that is production, preview and development unless you pass `-e`. Create one database for production and one for previews, and connect each to its own environment. The [Free plan](/pricing) includes 50 databases and 2 GB of storage.
+**Next.js on Vercel with Prisma Postgres.** Prisma Postgres is a managed PostgreSQL database, and any PostgreSQL client works with it; Prisma ORM is optional. The [Vercel integration](/docs/guides/postgres/vercel) sets `DATABASE_URL`, `DATABASE_URL_POOLED`, `POSTGRES_URL` and `PRISMA_DATABASE_URL` on every environment you connect, and from the CLI that is production, preview and development unless you pass `-e`. Create one database for production and one for previews, and connect each to its own environment. The [Free plan](/pricing) includes 50 databases and 2 GB of storage.
 
-**Next.js on Prisma Compute.** With [deploy on push](/docs/compute/deploy-on-push), every pushed branch other than the default one gets a preview with its own services and, for each database declared in its [Prisma Composer](/docs/composer) module, a new database. Production data is not copied into it, so seed what your tests need. A `postgres()` database gets your migrations applied on deploy; a `rawPostgres()` database is yours to migrate. [Environment variables](/docs/compute/environment-variables) come in three layers: production values used only by production, preview values used by every preview, and branch overrides. If your app reads `DATABASE_URL` instead of a declared database, the preview is only as separate as that value, so set a preview-scoped one.
+**Next.js on Prisma Compute.** `npx prisma deploy` deploys a Next.js app with its own build and start scripts. Connect the GitHub repository in the Prisma Console and every push deploys, with no workflow file ([deploy on push](/docs/compute/deploy-on-push)): every pushed branch other than the default one gets a preview with its own services and, for each database declared in its [Prisma Composer](/docs/composer) module, a new database. Production data is not copied into it, so seed what your tests need. A `postgres()` database gets your migrations applied on deploy; a `rawPostgres()` database is yours to migrate. [Environment variables](/docs/compute/environment-variables) come in three layers: production values used only by production, preview values used by every preview, and branch overrides. If your app reads `DATABASE_URL` instead of a declared database, the preview is only as separate as that value, so set a preview-scoped one.
 
 Know the limits before you rely on it:
 
-- **Compute deploys through a Composer declaration.** A Next.js app gets a `service.ts` that uses Composer's `nextjs` build adapter and a `module.ts`, as [porting an app](/docs/composer/porting-an-app) shows. If you'd rather keep your Vercel setup, use Prisma Postgres there and leave the app where it is.
 - **Preview URLs are generated URLs.** Custom domains attach to production only. The Compute docs don't describe a password or login gate for previews, so keep only test data behind them.
-- **Variable values are write-only.** `npx prisma project env list --branch <name>` shows which variables a branch's deploy receives, but no command reads a value back, so keep the connection strings in your own secret manager.
+- **The CLI never returns variable values.** `npx prisma project env list --branch <name>` shows which variables a branch's deploy receives, but no command reads a value back, so keep the connection strings in your own secret manager.
 
 For a step-by-step setup of either option, see [hosting a TypeScript test app with a separate database](/postgres/typescript-test-environment). For how previews, staging and feature flags compare, see [how to host a test version without replacing production](/blog/host-a-test-version-without-replacing-production).

@@ -1,3 +1,4 @@
+import { buildAgentRetrievalSection } from "./agent-retrieval";
 import { getPageTitleText } from "./page-title";
 import { withDocsBasePath } from "./urls";
 
@@ -280,6 +281,13 @@ export const llmsSections: LLMsSection[] = [
     description: "MCP setup and tools for Prisma Postgres, Compute, Object Storage, and Composer.",
     prefixes: ["/ai/tools/mcp-server", "/ai/mcp-tools", "/cli/mcp"],
   },
+  {
+    slug: "policies",
+    title: "Policies",
+    description:
+      "The versioning and support policy for Prisma products: maturity levels, what stays compatible within a major version, and how long each major version gets fixes.",
+    prefixes: ["/versioning-and-support"],
+  },
 ];
 
 function resolveLLMsHref(href: string, baseUrl: string) {
@@ -426,6 +434,8 @@ ${otherPagesList}`
 >
 > First, fetch https://www.prisma.io/changelog.md to check for recent or relevant breaking changes,
 > then look up the relevant topic in the documentation below.
+
+${buildAgentRetrievalSection()}
 
 > This index links to per-area indexes below. Each area index lists its pages with descriptions.
 > Append \`.md\` to any docs page URL to fetch its Markdown. Legacy Prisma ORM v6 pages are listed under

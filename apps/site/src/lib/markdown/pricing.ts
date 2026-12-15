@@ -21,12 +21,19 @@ import {
   COST_CONTROLS_HEADING,
 } from "@/components/sections/pricing-ledger";
 import {
+  PLANS_AT_A_GLANCE_HEADERS,
+  PLANS_AT_A_GLANCE_HEADING,
+  PLANS_AT_A_GLANCE_LEDE,
+  PLANS_AT_A_GLANCE_ROWS,
+} from "@/components/sections/pricing-at-a-glance";
+import {
   COMPUTE_USAGE_RATES,
   FREE_COMPUTE_NOTE,
   PLAN_SECTIONS,
   PLANS as PRICING_PLANS,
 } from "@/components/sections/pricing-plans";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
+import { DIRECT_CONNECTIONS_NOTE, PITR_NOTE } from "@/components/sections/pricing-spec-table";
 import { renderCompareLinksMarkdown } from "./compare-links";
 import { renderTestimonialsMarkdown } from "./testimonials";
 
@@ -91,6 +98,7 @@ function planBlocks(): string[] {
         "Extra storage",
         "Databases",
         "Backups",
+        "Point-in-time recovery",
       ],
       PRICING_PLANS.map((plan) => [
         plan.name,
@@ -100,6 +108,7 @@ function planBlocks(): string[] {
         plan.storageRate ?? "No usage billing",
         plan.databases,
         plan.backups ?? "Not available",
+        plan.pitr ?? "—",
       ]),
     ),
     heading(3, PLAN_SECTIONS.platform.title),
@@ -176,6 +185,7 @@ const SPEC_GROUPS: {
   label: string;
   rows: [string, string, string, string, string][];
   note?: { label: string; href: string };
+  footnote?: string;
 }[] = [
   {
     label: "Prisma Postgres",
@@ -220,9 +230,11 @@ const SPEC_GROUPS: {
   },
   {
     label: "Managed connection pool",
+    // The direct row's footnote in the HTML table.
+    footnote: `Direct connections: ${DIRECT_CONNECTIONS_NOTE}`,
     rows: [
-      ["Connection limit (pooled)", "10", "100", "500", "1,000"],
-      ["Connection limit (direct)", "10", "10", "50", "100"],
+      ["Pooled connections (per database)", "500", "1,000", "5,000", "10,000"],
+      ["Direct connections (per database)", "45", "45", "245", "495"],
       ["Connection idle timeout", "60 minutes", "60 minutes", "60 minutes", "60 minutes"],
       ["Pool mode", "Transaction", "Transaction", "Transaction", "Transaction"],
       ["Operation response size", "Unlimited", "Unlimited", "Unlimited", "Unlimited"],
@@ -237,8 +249,8 @@ const SPEC_GROUPS: {
     ],
   },
   {
-    label: "Accelerate cache (retires December 1, 2026)",
-    note: { label: "How to switch", href: "/docs/postgres/database/switch-from-accelerate" },
+    label: "Accelerate cache (Prisma Postgres only)",
+    note: { label: "How to switch", href: "/docs/accelerate#retirement-options" },
     rows: [
       ["Operations included", "60,000", "60,000", "60,000", "60,000"],
       [
@@ -268,6 +280,8 @@ const SPEC_GROUPS: {
   },
   {
     label: "Data",
+    // The point-in-time recovery row's footnote in the HTML table.
+    footnote: `Point-in-time recovery: ${PITR_NOTE}`,
     rows: [
       ["Query insights", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
       ["View and edit your data", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
@@ -278,6 +292,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
+      ["Point-in-time recovery", "12 hours", "24 hours", "7 days", "30 days"],
     ],
   },
   {
@@ -345,7 +360,7 @@ export function renderPricingMarkdown(): string {
     ),
     bulletList([
       "Requests per month (not used for Database only)",
-      "Database operations per month (1 query = 1 operation)",
+      "Database operations per month (1 SQL statement = 1 operation)",
       "Database storage in gigabytes",
     ]),
     heading(3, "4. Your estimated bill"),
@@ -370,6 +385,11 @@ export function renderPricingMarkdown(): string {
     table(COMPARISON_HEADERS, COMPARISON_ROWS),
     paragraphs(COMPARISON_BASIS),
 
+    // PricingAtAGlance: one row per plan, read from the same constants.
+    heading(2, PLANS_AT_A_GLANCE_HEADING),
+    paragraphs(PLANS_AT_A_GLANCE_LEDE),
+    table([...PLANS_AT_A_GLANCE_HEADERS], PLANS_AT_A_GLANCE_ROWS),
+
     heading(2, "Compare plans"),
     paragraphs([
       "Everything below is included with your plan, across Prisma Postgres and Prisma Compute.",
@@ -381,6 +401,7 @@ export function renderPricingMarkdown(): string {
       heading(3, group.label),
       group.note ? paragraphs(link(group.note)) : undefined,
       table(["Feature", ...SPEC_COLUMNS], group.rows),
+      group.footnote ? paragraphs(group.footnote) : undefined,
     ]),
 
     // TestimonialsReveal, with the default heading /pricing renders it with.
