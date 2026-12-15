@@ -75,6 +75,15 @@ With `--db`, status reads the contract signature from the database and compares 
 
 When the command warns with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the contract signature in the database records a contract state that is not in your migration history. This is one kind of drift, and the next `db migrate` on that database fails with the same code as an error. The warning's `meta.spaceId` names the contract space. To fix it, see [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it).
 
+When the database has no contract signature and migrations are left to apply, the command adds the notice `CONTRACT.SIGNATURE_MISSING`. `migration status` reads only the signature, not the tables, so the notice covers two cases. An empty database needs nothing: `db migrate` applies the migrations from the first one. A database that already has tables needs [adopting](/orm/migrations/the-migration-graph#baselines) with [`db sign`](/cli/db-sign) before `db migrate`, as the notice says:
+
+```prisma-output
+ℹ [CONTRACT.SIGNATURE_MISSING] Database not signed
+  why: No contract signature is found in the database, and the application has migrations left to apply.
+→ The database has no contract signature, so `db migrate` applies the migrations on disk from the first one, which fits only an empty database. A database that is not empty needs adopting first: record the contract it is at with `prisma db sign <contract>`, naming the migration whose result it matches (`prisma migration list` shows them), and `db migrate` then applies only the migrations after it
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/CONTRACT.SIGNATURE_MISSING
+```
+
 On PostgreSQL, `migration status` reads the database's policies from `prisma.config`. When the role it runs as cannot read that table, it warns with `CONTRACT.DATABASE_POLICIES_READ_FAILED` and still gives its report. When the tables Prisma keeps for itself are not up to date with the installed release of Prisma, it stops with `CONTRACT.PRISMA_SPACE_BEHIND`, because it only reads the database; run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first.
 
 ### Data lines
