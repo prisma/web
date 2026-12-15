@@ -92,7 +92,7 @@ A database that already has tables needs adopting first. Adopting means telling 
 npx prisma db sign 20260929T1558_baseline
 ```
 
-To choose the migration, start with the one the tables most likely match, usually the newest migration that was applied to that database. `db sign` checks the tables against the state that migration ends at. If they differ, it signs nothing and stops with `CONTRACT.SCHEMA_VERIFICATION_FAILED`, which lists the differences, so you can try another. Once it has signed, `db migrate` applies only the migrations after that one.
+To choose the migration, start with the one the tables most likely match, usually the newest migration that was applied to that database. `db sign` checks the tables against the state that migration ends at. If they differ, it does not sign your app's contract and fails with `CONTRACT.SCHEMA_VERIFICATION_FAILED`, which lists the differences, so you can try another. Once it has signed, `db migrate` applies only the migrations after that one.
 
 Without `--db`, `db sign` signs the database in `prisma.config.ts` and also points the `db` ref at the signed state. For any other database, pass its connection string with `--db` and add `--no-advance-ref`, so that the `db` ref keeps following your local development database:
 
