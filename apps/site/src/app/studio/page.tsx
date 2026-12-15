@@ -135,8 +135,7 @@ export default function StudioPage() {
             <div className="flex min-w-0 flex-col items-start py-12 lg:py-10 lg:pr-12">
               <h3 className="text-lg leading-snug">{QUICK_ACCESS.local.title}</h3>
               <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
-                Point Studio at any database with one command. It opens in your browser at
-                localhost:5555.
+                {QUICK_ACCESS.local.description}
               </p>
               <div className="mt-6 flex w-full min-w-0 max-w-[32rem] items-center gap-3 border-b border-black/[0.12] pb-2 studio-mono text-sm text-foreground">
                 <span aria-hidden className="select-none text-muted-foreground">

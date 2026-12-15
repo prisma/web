@@ -6,7 +6,6 @@ import {
   STUDIO_FAQ,
   STUDIO_HERO,
   STUDIO_TOUR,
-  TRY_STUDIO_STEPS,
 } from "@/app/studio/studio-content";
 import { ctaList, heading, joinBlocks, paragraphs, table } from "./blocks";
 
@@ -27,8 +26,6 @@ export function renderStudioMarkdown(): string {
     paragraphs(QUICK_ACCESS.intro),
     heading(3, QUICK_ACCESS.local.title),
     paragraphs(QUICK_ACCESS.local.description),
-    paragraphs("New example:"),
-    ["```bash", TRY_STUDIO_STEPS.join("\n"), "```"].join("\n"),
     paragraphs("Any database:"),
     ["```bash", OPEN_STUDIO_COMMAND, "```"].join("\n"),
     paragraphs(QUICK_ACCESS.local.note),
