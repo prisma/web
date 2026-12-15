@@ -2117,9 +2117,6 @@ ALTER TABLE "public"."user" DROP COLUMN "displayName";
 «color-1:│↑»  «color-1:20260707T1006_add_user_phone»  «identifier:a79ba15» «structure:→» «identifier:9e8b4fc»  1 ops  «ok:✓ applied»
 
 ## orm/migrations/rollbacks-and-recovery.mdx#3
-«warn:⚠» The default origin ref 'db' points at 9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30, which already has a migration leading to dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d. Planning from it forks the migration graph; pass --from to choose the origin explicitly.
-
-## orm/migrations/rollbacks-and-recovery.mdx#4
 «error:✘» «muted:[MIGRATION.PRECHECK_FAILED]» 3 rows of "user" hold NULL in "nickname", so it cannot become required.
   «muted:why: Operation alterNullability.setNotNull.user.nickname failed during precheck: ensure no NULL values in "nickname". The failed apply changed nothing.»
 «heading:→» Set a value in those 3 rows and re-run `prisma db migrate`
@@ -2127,7 +2124,7 @@ ALTER TABLE "public"."user" DROP COLUMN "displayName";
 «heading:→» Keep the field optional: make it optional in the contract source again, delete `migrations/app/20260707T1012_require_nickname` (copy any code you wrote in its migration.ts first), and plan it again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned it with, put back any code you copied, run that migration.ts with the `node` command `migration plan` prints, and apply it with `prisma db migrate`
   «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.PRECHECK_FAILED»
 
-## orm/migrations/rollbacks-and-recovery.mdx#5
+## orm/migrations/rollbacks-and-recovery.mdx#4
 «error:✘» «muted:[MIGRATION.SIGNATURE_NOT_IN_GRAPH]» The database is at a contract that is not in the migration graph
   «muted:why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.»
 «heading:→» Unless this database changes only through migrations, as production does, move it with db update; its data stays:
