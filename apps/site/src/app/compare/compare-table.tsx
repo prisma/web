@@ -32,6 +32,11 @@ export type CompareTableProps = {
   columnHrefs?: readonly string[];
   rows: readonly CompareTableRow[];
   minWidth: string;
+  /**
+   * Share of the width, in percent, for the row-label column of a labelled
+   * table. Default 22; the rest is split evenly between the columns.
+   */
+  labelWidth?: number;
 };
 
 /**
@@ -47,9 +52,10 @@ export function CompareTable({
   columnHrefs,
   rows,
   minWidth,
+  labelWidth = 22,
 }: CompareTableProps) {
   const labelled = Boolean(corner);
-  const columnWidth = `${(labelled ? 78 : 100) / columns.length}%`;
+  const columnWidth = `${(labelled ? 100 - labelWidth : 100) / columns.length}%`;
   return (
     <TableScrollRegion
       labelledBy={labelledBy}
@@ -63,7 +69,7 @@ export function CompareTable({
         <thead>
           <tr>
             {labelled ? (
-              <th scope="col" className={`${TH_COL} ${STICKY}`} style={{ width: "22%" }}>
+              <th scope="col" className={`${TH_COL} ${STICKY}`} style={{ width: `${labelWidth}%` }}>
                 {corner}
               </th>
             ) : null}
@@ -79,8 +85,10 @@ export function CompareTable({
               const href = columnHrefs?.[index];
               return (
                 <th key={column} scope="col" className={TH_COL} style={{ width: columnWidth }}>
+                  {/* not-prose: the table sits in `.answer-prose`, whose unlayered
+                      link underline would otherwise beat `no-underline`. */}
                   {href ? (
-                    <a href={href} className="group inline-flex no-underline">
+                    <a href={href} className="not-prose group inline-flex no-underline">
                       {label}
                     </a>
                   ) : (
