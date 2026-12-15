@@ -1,6 +1,6 @@
 # Prisma ORM 8 docs audit: plan
 
-Updated 2026-12-14. The other files in this folder (`docs/orm-docs-audit/` on the prisma/web branch `docs/orm8-docs-audit-design`) hold the detail and the history.
+Updated 2026-12-15. The other files in this folder (`docs/orm-docs-audit/` on the prisma/web branch `docs/orm8-docs-audit-design`) hold the detail and the history.
 
 ## What the project is for
 
@@ -22,8 +22,8 @@ Current releases on 14 December: ORM `8.0.0-rc.28` (3 December, no ORM release s
 
 The next actions, none of them blocked:
 
-1. Remove the passages whose fixes shipped in ORM `8.0.0-rc.26` (O8, O12, O13, O15; see "After each release" below).
-2. Replace the out-of-date `prisma deploy` output and the other printed output listed below with real output.
+1. In review, 15 December: prisma/web#9122 removes the passages whose fixes shipped in ORM `8.0.0-rc.26` (O13, the O12 error code, and the `CONTRACT.SIGNATURE_MISSING` notice on `migration status`). prisma/web#9028 had already removed most of them. O8 needs prisma/orm#31319, which is not released.
+2. In review, 15 December: prisma/web#9123 replaces the out-of-date `prisma deploy` output and the other printed output listed below with the current releases' output.
 3. Correct the early access page under "Out of date with the calendar". It waits on Will confirming what happened to early access databases on 1 November.
 
 Also open: prisma/web#9040, which makes the full-stack tutorial move the `production` ref on a schema change, as apps from `create-prisma` 0.14.12 need. It was approved on 4 December with every check passing, and has not merged. It needs its owning session, or this project, to merge it.
@@ -54,6 +54,15 @@ Found on 4 December while colouring CLI output. Each block needs the real output
 - `guides/database/schema-changes.mdx:493`, `guides/database/data-migration.mdx:431` and `orm/migrations/applying-a-migration.mdx:86`: `migration log` output without its `database:` line.
 - `guides/integrations/github-actions.mdx:390`: `postgres list` output without its first summary line.
 - `guides/frameworks/remix.mdx:415`: another `prisma deploy` tree, as in the section above.
+
+### Defects found in the current output, 15 December
+
+Found while preparing prisma/web#9123. The docs show the output as it is and do not work around any of these; each needs fixing in its tool.
+
+- prisma/orm: `refNotAdvancedInCIDiagnostic` (`MIGRATION.REF_NOT_ADVANCED_IN_CI`) has severity `info` but its summary says "Silence this warning with --no-advance-ref". It also offers only the way to silence it, not `--advance-ref db`.
+- prisma-cli: after `service domain add`, the first next step says to run `service domain retry` once the DNS records are published (`domainStateGuidance`, `not_verified`). The command's help text, its second next step and the docs say `service domain wait`, which already re-checks DNS.
+- prisma-cli: for a certificate that failed because of a CAA record, `service domain show` still suggests `retry`, which cannot succeed until the record changes and uses one of the 10 certificate orders allowed per hour. The docs cannot say which certificate authority to allow in the CAA record: nothing in our sources names it. Someone who owns Compute's certificates needs to.
+- prisma/orm: the error links in ORM output use `https://docs.prisma.io/docs/orm/v8/reference/error-reference/…`, which works only through a redirect, while Composer's use `https://www.prisma.io/docs/cli/error-reference/…`.
 
 ### After each release of any of our tools
 
