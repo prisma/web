@@ -1,3 +1,18 @@
+## (index)/full-stack-tutorial.mdx#1
+my-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 38s.
+
+«heading:Address        »  «heading:Deployed»
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_xyz
+
+## (index)/prisma-compute/deploy.mdx#1
+my-app.web: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 52.3s.
+
+«heading:Address   »  «heading:Deployed»
+my-app.web  compute-service cps_abc123
+
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#1
 ✔ Connecting to database...
 ✔ Introspecting database schema...
@@ -306,6 +321,10 @@ migrations/app/20261120T1013_add_user_phone
 
 «ok:✔» Advanced ref "db" → «identifier:58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f»
 
+## cli/db-init.mdx#1
+«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+  «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI»
+
 ## cli/db-migrate.mdx#1
 «error:✘» «muted:[MIGRATION.PATH_UNREACHABLE]» Current contract has no planned migration path
   «muted:why: No migration edge connects "<current hash>" to the target "<target hash>" in contract space "app". The on-disk migration graph does not join the two, and migrate replays existing edges — it never invents one.»
@@ -315,6 +334,10 @@ migrations/app/20261120T1013_add_user_phone
 ## cli/db-migrate.mdx#2
 «error:✘» «muted:[MIGRATION.PRECHECK_FAILED]» Operation table.user failed during precheck: ensure table "user" does not exist
   «muted:why: Before operation table.user runs, it checks: ensure table "user" does not exist. That check failed: the database already has table "user". The failed apply changed nothing.»
+
+## cli/db-update.mdx#1
+«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+  «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI»
 
 ## cli/dev.mdx#1
 «ok:✔» The service my-app.gateway is running at http://localhost:3001
@@ -352,6 +375,26 @@ dev: ready
 quotes-app.quotes: http://localhost:3000
 
 ## composer/deploying.mdx#1
+«error:✘» «muted:[DEPLOY.PREFLIGHT_FAILED]» Deploy failed. 1 platform variable a service needs has no value:
+  - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
+
+Set it on the platform, then deploy again:
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --role preview
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --branch 'staging'
+  «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
+
+## composer/deploying.mdx#2
+shop.email: https://abc.ewr.prisma.build
+shop.web: https://xyz.ewr.prisma.build
+shop.site: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:shop» to staging in 1m 12s.
+
+«heading:Address   »  «heading:Deployed»
+shop.email  compute-service cps_abc123
+shop.web    compute-service cps_def456
+shop.site   public-url cps_def456
+
+## composer/deploying.mdx#3
 Alchemy could not load the required peer dependency "@effect/platform-node".
 Install a compatible version of "@effect/platform-node" in the same project as "alchemy".
 «error:✘» «muted:[DEV.CONVERGE_FAILED]» The app could not be converged.
@@ -371,6 +414,59 @@ my-app.quotes: http://localhost:3000
 
 ## composer/local-development.mdx#3
 «ok:✔» The database quotes-app.database is running at postgres://postgres:postgres@localhost:51302/template1?sslmode=disable
+
+## composer/service-input.mdx#1
+«error:✘» «muted:[DEPLOY.PREFLIGHT_FAILED]» Deploy failed. 1 platform variable a service needs has no value:
+  - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
+
+Set it on the platform, then deploy again:
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --role preview
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --branch 'staging'
+  «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
+
+## compute/deploy-on-push.mdx#1
+my-app.api: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 11s.
+
+«heading:Address   »  «heading:Deployed»
+my-app.db   postgres-database db_def456
+my-app.api  compute-service cps_abc123
+
+## compute/domains.mdx#1
+«ok:✔» Added shop.acme.com to web.
+
+«heading:workspace: »  Acme
+«heading:project:   »  shop
+«heading:branch:    »  main
+«heading:service:   »  web
+«heading:hostname:  »  shop.acme.com
+«heading:status:    »  pending
+«heading:state:     »  not_verified
+«heading:waiting on:»  Proof in DNS that this workspace owns the domain.
+«heading:dns TXT:   »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
+«heading:dns CNAME: »  shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
+
+«heading:→» Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
+«heading:→» Wait for activation: «identifier:prisma service domain wait shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
+«heading:→» Show the domain: «identifier:prisma service domain show shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
+
+## compute/domains.mdx#2
+«info:ℹ» Showing custom domain status.
+
+«heading:workspace:   »  Acme
+«heading:project:     »  shop
+«heading:branch:      »  main
+«heading:service:     »  web
+«heading:hostname:    »  shop.acme.com
+«heading:status:      »  pending
+«heading:state:       »  certificate_failed
+«heading:failure:     »  Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
+«heading:cert expires:»  not yet issued
+«heading:created:     »  «muted:2026-12-15T09:00:00Z»
+«heading:dns TXT:     »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
+«heading:dns CNAME:   »  shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
+
+«heading:→» Retry the certificate: «identifier:prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
 
 ## guides/authentication/clerk/nextjs.mdx#1
 «structure:│»  «heading:contract:  »  src/prisma/contract.json
@@ -414,9 +510,31 @@ migrations/app/20261120T1059_init
 «ok:✔» Advanced ref "db" → «identifier:16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca»
 «heading:→» Confirm the space is up to date: «identifier:prisma migration status»
 
+## guides/authentication/clerk/nextjs.mdx#3
+clerk-nextjs-prisma.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:clerk-nextjs-prisma» to production in 1m 24s.
+
+«heading:Address                     »  «heading:Deployed»
+clerk-nextjs-prisma.database  postgres-database db_abc123
+clerk-nextjs-prisma.app       compute-service cps_abc123
+
 ## guides/compute/astro-marketing-site.mdx#1
 dev: ready
 marketing-site.web: http://localhost:3000
+
+## guides/compute/astro-marketing-site.mdx#2
+marketing-site.web: https://abc123.ewr.prisma.build
+«ok:✔» Deployed «emphasis:marketing-site» to production in 16.8s.
+
+«heading:Address           »  «heading:Deployed»
+marketing-site.web  compute-service cps_abc123
+
+## guides/compute/astro-marketing-site.mdx#3
+marketing-site.web: https://abc123.ewr.prisma.build
+«ok:✔» Deployed «emphasis:marketing-site» to production in 14.2s.
+
+«heading:Address           »  «heading:Deployed»
+marketing-site.web  compute-service cps_abc123
 
 ## guides/database/data-migration.mdx#1
 «ok:✔» Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
@@ -503,12 +621,20 @@ ALTER TABLE "public"."Post" DROP COLUMN "published";
 «ok:✔» Advanced ref "db" → «identifier:3da9b3c10db506186ef1678314d449db7af26c6abf4b1601250c01afd99fc70d»
 
 ## guides/database/data-migration.mdx#7
+«structure:│»  «heading:database:»  postgres://****:****@localhost:5432/expand_contract
+
+«heading:Applied at                »  «heading:Migration                   »  «heading:Change           »  «heading:Ops»
+2026-11-20 21:25:27 +11:00  «emphasis:20261120T1025_init          »  «structure:∅» «structure:→» «identifier:43a98f3      »  2 ops
+2026-11-20 21:25:59 +11:00  «emphasis:20261120T1025_add_status    »  «identifier:43a98f3» «structure:→» «identifier:3410838»  3 ops
+2026-11-20 21:26:03 +11:00  «emphasis:20261120T1026_drop_published»  «identifier:3410838» «structure:→» «identifier:3da9b3c»  1 ops
+
+## guides/database/data-migration.mdx#8
 «info:ℹ» The following 2 migrations will run:
 
   «emphasis:20261120T1025_add_status»    «identifier:43a98f3» «structure:→» «identifier:3410838»
   «emphasis:20261120T1026_drop_published»  «identifier:3410838» «structure:→» «identifier:3da9b3c»
 
-## guides/database/data-migration.mdx#8
+## guides/database/data-migration.mdx#9
 «ok:✔» Applied 2 migration(s) (4 operation(s)) across 1 contract space(s)
 
 «identifier:App space»
@@ -736,6 +862,14 @@ migrations/app/20260910T1550_merge_add_favorite_color
 «structure:└─» «muted:signed with contract »«identifier:937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5»
 
 ## guides/database/schema-changes.mdx#15
+«structure:│»  «heading:database:»  postgres://****:****@localhost:5432/mydb
+
+«heading:Applied at                »  «heading:Migration                        »  «heading:Change           »  «heading:Ops»
+2026-09-10 17:45:41 +02:00  «emphasis:20260910T1543_init               »  «structure:∅» «structure:→» «identifier:2bcac79      »  6 ops
+2026-09-10 17:46:17 +02:00  «emphasis:20260910T1546_add_favorite_color »  «identifier:2bcac79» «structure:→» «identifier:a49a5da»  1 ops
+2026-09-10 17:52:47 +02:00  «emphasis:20260910T1550_merge_add_tag_model»  «identifier:a49a5da» «structure:→» «identifier:937ac0c»  1 ops
+
+## guides/database/schema-changes.mdx#16
 «ok:✔» Planned 1 operation(s)
 
 migrations/app/20260910T1554_add_best_pacman_score
@@ -749,7 +883,7 @@ migrations/app/20260910T1554_add_best_pacman_score
 
 ALTER TABLE "public"."User" ADD COLUMN "bestPacmanScore" int4;
 
-## guides/database/schema-changes.mdx#16
+## guides/database/schema-changes.mdx#17
 «ok:✔» Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 «identifier:App space»
@@ -758,10 +892,10 @@ ALTER TABLE "public"."User" ADD COLUMN "bestPacmanScore" int4;
 
 «ok:✔» Advanced ref "db" → «identifier:b95dee676f0335dcb0c010bc68e525eafa0b9018ded06ebaf1a1e47a7775267e»
 
-## guides/database/schema-changes.mdx#17
+## guides/database/schema-changes.mdx#18
 «ok:✔» All checks passed
 
-## guides/database/schema-changes.mdx#18
+## guides/database/schema-changes.mdx#19
 «error:✘» «muted:[MIGRATION.PLAN_ORIGIN_UNKNOWN]» Cannot determine the plan origin: migrations exist but no origin is named
   «muted:why: Migrations exist on disk, but there is no `db` ref and no --from was given, so the plan origin would silently fall back to an empty database and the resulting migration would recreate everything the existing migrations already create.»
 
@@ -1059,6 +1193,14 @@ Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.28,
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
 
+## guides/frameworks/astro.mdx#2
+my-astro-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-astro-app» to production in 1m 19s.
+
+«heading:Address              »  «heading:Deployed»
+my-astro-app.database  postgres-database db_abc123
+my-astro-app.app       compute-service cps_abc123
+
 ## guides/frameworks/elysia.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space
 
@@ -1069,6 +1211,14 @@ Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.28,
 «structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+
+## guides/frameworks/elysia.mdx#2
+my-elysia-api.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-elysia-api» to production in 1m 2s.
+
+«heading:Address               »  «heading:Deployed»
+my-elysia-api.database  postgres-database db_abc123
+my-elysia-api.app       compute-service cps_abc123
 
 ## guides/frameworks/express.mdx#1
 my-express-app.database.migration: Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
@@ -1090,6 +1240,14 @@ my-express-app.app       compute-service cps_abc123
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
 
+## guides/frameworks/hono.mdx#2
+my-hono-api.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-hono-api» to production in 58.2s.
+
+«heading:Address             »  «heading:Deployed»
+my-hono-api.database  postgres-database db_abc123
+my-hono-api.app       compute-service cps_abc123
+
 ## guides/frameworks/nestjs.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space
 
@@ -1101,6 +1259,14 @@ my-express-app.app       compute-service cps_abc123
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
 
+## guides/frameworks/nestjs.mdx#2
+my-nest-api.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-nest-api» to production in 1m 15s.
+
+«heading:Address             »  «heading:Deployed»
+my-nest-api.database  postgres-database db_abc123
+my-nest-api.app       compute-service cps_abc123
+
 ## guides/frameworks/nextjs.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space
 
@@ -1111,6 +1277,14 @@ my-express-app.app       compute-service cps_abc123
 «structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+
+## guides/frameworks/nextjs.mdx#2
+my-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 33s.
+
+«heading:Address        »  «heading:Deployed»
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
 
 ## guides/frameworks/nitro.mdx#1
 «structure:│»  «heading:target:   »  postgres
@@ -1179,6 +1353,14 @@ my-nitro-app.web       compute-service cps_abc123
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
 
+## guides/frameworks/nuxt.mdx#2
+my-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 21s.
+
+«heading:Address        »  «heading:Deployed»
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
+
 ## guides/frameworks/react-router-7.mdx#1
 ✔ Emit the contract
 «structure:│»  «heading:target:   »  postgres
@@ -1233,6 +1415,14 @@ migrations/app/20261203T1211_init
 «structure:└─» Add unique constraint on "User" (email)
 
 «ok:✔» Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)
+
+## guides/frameworks/remix.mdx#2
+my-remix-app.web: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-remix-app» to production in 1m 10s.
+
+«heading:Address              »  «heading:Deployed»
+my-remix-app.database  postgres-database db_abc123
+my-remix-app.web       compute-service cps_abc123
 
 ## guides/frameworks/solid-start.mdx#1
 ✔ Emit the contract
@@ -1303,6 +1493,14 @@ prisma-platform-core-concepts  prisma                8.0.0-rc.43  .claude/skills
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
 
+## guides/frameworks/sveltekit.mdx#2
+my-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 16s.
+
+«heading:Address        »  «heading:Deployed»
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
+
 ## guides/frameworks/tanstack-start.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space
 
@@ -1313,6 +1511,14 @@ prisma-platform-core-concepts  prisma                8.0.0-rc.43  .claude/skills
 «structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+
+## guides/frameworks/tanstack-start.mdx#2
+my-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-app» to production in 1m 28s.
+
+«heading:Address        »  «heading:Deployed»
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
 
 ## guides/frameworks/vike.mdx#1
 ✔ Emit the contract
@@ -1462,6 +1668,14 @@ migrations/app/20261120T1053_init
 «ok:✔» Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
 «ok:✔» The database's contract signature and schema match the contract
 
+## guides/integrations/github-actions.mdx#6
+«info:ℹ» Listing databases for the resolved project.
+
+«heading:project:»  prisma-gha-preview
+
+«heading:Name   »  «heading:Branch         »  «heading:Region   »  «heading:Status»  «heading:Id»
+pr-test  br_abc123def456  us-east-1  ready   db_abc123def456
+
 ## guides/runtimes/bun.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space
 
@@ -1472,6 +1686,14 @@ migrations/app/20261120T1053_init
 «structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
 «structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
 «structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+
+## guides/runtimes/bun.mdx#2
+my-bun-app.app: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:my-bun-app» to production in 57.6s.
+
+«heading:Address            »  «heading:Deployed»
+my-bun-app.database  postgres-database db_abc123
+my-bun-app.app       compute-service cps_abc123
 
 ## guides/switch-to-prisma-orm/from-drizzle.mdx#1
 ✔ npm add @prisma/orm-postgres dotenv pg
@@ -1742,12 +1964,19 @@ migrations/app/20261120T1034_adopt_contract
   «emphasis:20260707T1006_add_user_phone»  «identifier:a79ba15» «structure:→» «identifier:9e8b4fc»
 
 ## orm/migrations/applying-a-migration.mdx#4
+«structure:│»  «heading:database:»  postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
+«heading:Applied at                »  «heading:Migration                   »  «heading:Change           »  «heading:Ops»
+2026-07-07 10:05:32 +00:00  «emphasis:20260707T1005_init          »  «structure:∅» «structure:→» «identifier:a79ba15      »  2 ops
+2026-07-07 10:09:55 +00:00  «emphasis:20260707T1006_add_user_phone»  «identifier:a79ba15» «structure:→» «identifier:9e8b4fc»  1 ops
+
+## orm/migrations/applying-a-migration.mdx#5
 «error:✘» «muted:[MIGRATION.EXECUTION_FAILED]» Operation extension.vector failed during execution: create extension "vector"
   «muted:why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".»
 «heading:→» Resolve the cause the failure names, then re-run `prisma db migrate`
   «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.EXECUTION_FAILED»
 
-## orm/migrations/applying-a-migration.mdx#5
+## orm/migrations/applying-a-migration.mdx#6
 «ok:✔» Applied 2 migration(s) (4 operation(s)) across 2 contract space(s)
 
 «identifier:Extension space: pgvector»
@@ -1916,3 +2145,24 @@ ALTER TABLE "public"."user" DROP COLUMN "displayName";
 «color-1:○»     «structure:∅»
 
 «muted:1 space(s), 5 contract(s), 4 migration(s)»
+
+## studio/prisma-next.mdx#1
+The records Prisma keeps for itself in this database were brought up to date.
+▸ Running migration plan across spaces
+✔ Running migration plan across spaces
+«structure:│»  «heading:migrations:»  migrations
+«structure:│»  «heading:database:  »  postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
+«ok:✔» Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+
+«identifier:App space»
+«structure:├─» Create schema "public"
+«structure:├─» Create table "Post"
+«structure:├─» Create table "User"
+«structure:├─» Add unique constraint on "User" (email)
+«structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
+«structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
+«structure:└─» «muted:signed with contract »«identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+
+«ok:✔» Advanced ref "db" → «identifier:de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e»
+«heading:→» Check every space against the database: «identifier:prisma migration status»
