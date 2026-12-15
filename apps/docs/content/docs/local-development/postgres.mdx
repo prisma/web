@@ -3,12 +3,12 @@ title: Local Postgres
 description: Set up and use Prisma Postgres for local development
 url: /local-development/postgres
 metaTitle: Local development with Prisma Postgres
-metaDescription: Guide to setting up local development using Prisma Postgres
+metaDescription: "Run Prisma Postgres on your machine with npx prisma@7 dev: start the local server, copy DATABASE_URL and SHADOW_DATABASE_URL, and run it detached."
 ---
 
 :::note[This guide uses Prisma ORM 7]
 
-Local Prisma Postgres runs through the Prisma ORM 7 command-line tool, so the commands on this page are written as `npx prisma@7`. In a project that already has Prisma ORM 7 installed, `npx prisma` runs that version too. In the Prisma ORM 8 command-line tool, `prisma dev` does something else: it runs a [Prisma Composer](/composer/local-development) application on your machine. See [Release status](/orm/release-status#how-to-stay-on-prisma-orm-7) for how to stay on Prisma ORM 7.
+Local Prisma Postgres runs through the Prisma ORM 7 command-line tool, so the commands on this page are written as `npx prisma@7`. In a project that already has Prisma ORM 7 installed, `npx prisma` runs that version too. In the Prisma ORM 8 command-line tool, `prisma dev` does something else: it runs a [Prisma Composer](/composer/local-development) application on your machine, and `prisma dev stop` stops that application. See [Release status](/orm/release-status#how-to-stay-on-prisma-orm-7) for how to stay on Prisma ORM 7.
 
 :::
 
@@ -92,7 +92,7 @@ Alternatively, you can run the server in detached mode to free up your terminal:
 npx prisma@7 dev --detach
 ```
 
-This starts the server in the background. Use `prisma dev ls` to see running servers and `prisma dev stop` to stop them.
+This starts the server in the background. Use `npx prisma@7 dev ls` to see running servers and `npx prisma@7 dev stop default` to stop this one, which runs under the default name `default`.
 
 ### 2. Applying migrations and seeding data
 
@@ -346,9 +346,7 @@ Notes:
 
 Starting an instance may fail with `A Prisma Dev server with the name <name> is already running`, while `npx prisma@7 dev ls` reports that same instance as `not_running`. This happens when a previous run of the server crashed or was force-killed and left its lock file behind: the start command saw only the held lock, while `ls` checked whether the server was actually alive.
 
-Recent versions of `prisma` detect that the previous owner is dead, take over the leftover lock, and start normally. Projects whose installed `prisma` predates the fix can still hit this. Tools that embed the local server (such as Prisma Composer) run the `@prisma/dev` version installed in your project, so the fix reaches you by updating the project's `prisma` dependency.
-
-To recover on an affected version, remove the stuck instance and start it again:
+To recover, remove the stuck instance and start it again:
 
 ```npm
 npx prisma@7 dev rm <name>
@@ -358,9 +356,9 @@ Note that `rm` deletes the instance's stored data along with the leftover lock.
 
 ## Known limitations
 
-### Single connection only
+### One shared session
 
-The local Prisma Postgres database server accepts one connection at a time. Additional connection attempts queue until the active connection closes. This constraint is sufficient for most local development and testing scenarios.
+Every client of the local Prisma Postgres database server shares one database session. So your app's queries wait while another tool, such as a migration, holds a transaction open, and two clients that create a prepared statement with the same name collide. This is enough for most local development and testing.
 
 ### No HTTPS connections
 

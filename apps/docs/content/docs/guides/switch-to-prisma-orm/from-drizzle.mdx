@@ -17,33 +17,15 @@ Every command and response below was run end to end against the sample app and a
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is the current release. Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/switch-to-prisma-orm/from-drizzle](/guides/v7/switch-to-prisma-orm/from-drizzle).
+Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/switch-to-prisma-orm/from-drizzle](/guides/v7/switch-to-prisma-orm/from-drizzle).
 
 :::
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org) 24 or later
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
 - A Drizzle project that talks to a PostgreSQL database, and its connection string in `DATABASE_URL`
 - Basic familiarity with Drizzle and Next.js
-
-## Use with your agent
-
-To delegate this guide to your coding agent, copy the prompt below and hand it over:
-
-<AgentPrompt>
-
-```text
-Migrate this Drizzle project to Prisma ORM without changing the database.
-
-1. Run `npx prisma@latest orm init --target postgres` in the project root, choose PSL and the default schema path. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Keep the existing `DATABASE_URL` in `.env`; Drizzle and Prisma ORM use the same connection string format.
-2. Run `npx prisma contract infer --output ./src/prisma/contract.prisma` to read the live schema into `src/prisma/contract.prisma`. Review it with me: singularize the model names (keep the `@@map` attributes so the table names do not change), replace every `Timestamptz` field type with `TimestamptzString`, and for each many-to-many join model add a direct list field on both sides (for example `categories Category[]` on `Post` and `posts Post[]` on `Category`).
-3. Run `npx prisma contract emit`, then `npx prisma db sign`, then `npx prisma db verify`. All three must succeed before you touch application code.
-4. Replace the Drizzle queries one route at a time following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-drizzle.md: import `db` from `src/prisma/db.ts`, use `db.orm.public.<Model>` with `.include(...)`, `.create(...)`, `.where(...).update(...)` and `.where(...).delete(...)`. Run each route with curl before and after, and show me the responses.
-5. When no file imports `drizzle-orm` any more, remove `src/db/`, `drizzle.config.ts` and the Drizzle packages, and confirm `next build` passes.
-```
-
-</AgentPrompt>
 
 ## Overview of the migration process
 
@@ -55,9 +37,9 @@ The steps are the same for any app that uses Drizzle, whether it serves a REST A
 4. Emit the contract and sign the database.
 5. Replace Drizzle queries with Prisma ORM queries.
 
-Prisma ORM supports incremental adoption. Both ORMs can talk to the same database while you migrate, so you can move one route at a time and ship in between.
+You can adopt Prisma ORM gradually: both ORMs can talk to the same database while you migrate, so you can move one route at a time and ship in between.
 
-If you migrated to Prisma ORM 7 before, you will notice what is missing: there is no `prisma init`, no `db pull`, no baseline migration, no `prisma generate`, and no driver adapter package. The contract you emit is checked in, the runtime is typed from it directly, and `db sign` replaces the baseline migration.
+If you migrated to Prisma ORM 7 before, you will notice what is missing: `prisma init` no longer sets up Prisma ORM (`prisma orm init` does), and there is no `db pull`, no baseline migration, no `prisma generate`, and no driver adapter package. The contract you emit is checked in, the runtime is typed from it directly, and `db sign` replaces the baseline migration.
 
 ## The sample app
 
@@ -171,12 +153,12 @@ Run `orm init` in the root of the Drizzle project. It preselects PostgreSQL and 
 npx prisma@latest orm init --target postgres
 ```
 
-Choose `PSL` as the authoring style and keep the default schema path, `src/prisma/contract.prisma`. The command installs the runtime and CLI packages, writes the Prisma ORM files, and emits a starter contract:
+Choose `PSL` as the authoring style and keep the default schema path, `src/prisma/contract.prisma`. The command installs `@prisma/orm-postgres`, the platform packages it is built from and the `prisma` command-line tool, writes the Prisma ORM files, and emits a starter contract:
 
-```text no-copy
-✔ npm add @prisma/orm-postgres dotenv
+```prisma-output no-copy
+✔ npm add @prisma/orm-postgres dotenv pg
+✔ npm add @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.6.2
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -196,16 +178,19 @@ written
 → Edit your schema at src/prisma/contract.prisma, then emit again
 ```
 
-Three files matter for the migration. `prisma.config.ts` tells the CLI where the contract lives and how to reach the database; it loads `.env` through `dotenv/config`, so the `DATABASE_URL` your Drizzle config already uses works unchanged:
+Three files matter for the migration. `prisma.config.ts` tells the CLI where the contract lives and how to reach the database. `orm init` writes it with an `import 'dotenv/config'` line, so it loads `.env`, and the `DATABASE_URL` your Drizzle config already uses works unchanged:
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -218,18 +203,21 @@ export default definePrismaConfig({
 ```typescript title="src/prisma/db.ts"
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const contract = contractFromJson<Contract>(contractJson);
+
+export const db = postgres({
+  contract,
   url: process.env['DATABASE_URL']!,
 });
 ```
 
 `src/prisma/contract.prisma` holds a placeholder `User` and `Post` model. You replace it in the next step.
 
-`orm init` also sets `"type": "module"` in `package.json` and adds `"types": ["node"]` plus `"module": "preserve"` to `tsconfig.json`. Next.js runs, builds and type-checks with those settings, so leave them in place.
+`orm init` also adds `"resolveJsonModule": true` and `"types": ["node"]` to `tsconfig.json`. It keeps the `"module": "esnext"` and `"moduleResolution": "bundler"` that a Next.js project has, and it leaves `package.json` without a `"type"` field, with a warning about it. Next.js builds and runs the app with these settings, so leave them as they are.
 
 ## 2. Infer a contract from your database
 
@@ -239,11 +227,12 @@ Read the schema that Drizzle pushed into a PSL contract. `--output` points at th
 npx prisma contract infer --output ./src/prisma/contract.prisma
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Connecting to database...
 ✔ Introspecting database schema...
 Overwriting existing file: src/prisma/contract.prisma
-│  database:  postgres://****@localhost:5432/drizzle_app
+│  database:  postgres://****:****@localhost:5432/drizzle_app
+
 ✔ Contract written to src/prisma/contract.prisma
 ```
 
@@ -263,11 +252,11 @@ namespace public {
   }
 
   model Users {
-    id        Int           @id(map: "users_pkey") @default(autoincrement())
-    email     String        @unique(map: "users_email_unique")
+    id        Int                    @id(map: "users_pkey") @default(autoincrement())
+    email     String                 @unique(map: "users_email_unique")
     name      String?
-    role      pg.enum(Role) @default("USER")
-    createdAt Timestamptz   @default(now()) @map("created_at")
+    role      pg.enum(Role)          @default("USER")
+    createdAt DateTime(precision: 6) @default(now()) @map("created_at")
     posts     Posts[]
     profiles  Profiles?
 
@@ -275,14 +264,14 @@ namespace public {
   }
 
   model Posts {
-    id                Int                 @id(map: "posts_pkey") @default(autoincrement())
+    id                Int                    @id(map: "posts_pkey") @default(autoincrement())
     title             String
     content           String?
-    published         Boolean             @default(false)
-    authorId          Int                 @map("author_id")
-    createdAt         Timestamptz         @default(now()) @map("created_at")
+    published         Boolean                @default(false)
+    authorId          Int                    @map("author_id")
+    createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
     postsToCategories PostsToCategories[]
-    author            Users               @relation(fields: [authorId], references: [id], onDelete: Cascade, map: "posts_author_id_users_id_fk", index: false)
+    author            Users                  @relation(fields: [authorId], references: [id], onDelete: Cascade, map: "posts_author_id_users_id_fk", index: false)
 
     @@map("posts")
   }
@@ -291,7 +280,7 @@ namespace public {
     postId     Int        @map("post_id")
     categoryId Int        @map("category_id")
     category   Categories @relation(fields: [categoryId], references: [id], onDelete: Cascade, map: "posts_to_categories_category_id_categories_id_fk", index: false)
-    post       Posts      @relation(fields: [postId], references: [id], onDelete: Cascade, map: "posts_to_categories_post_id_posts_id_fk", index: false)
+    post       Posts      @relation(fields: [postId], references: [id], onDelete: Cascade, map: "posts_to_categories_post_id_posts_id_fk", index: "posts_to_categories_post_id_category_id_pk")
 
     @@id([postId, categoryId], map: "posts_to_categories_post_id_category_id_pk")
     @@map("posts_to_categories")
@@ -320,36 +309,28 @@ Here is how each part of the Drizzle schema came through:
 - **Names.** Model names are PascalCase versions of the table names, so they are plural (`Users`, `Posts`); `@@map` keeps the real table name. Snake case columns become camelCase fields with `@map`, so `created_at` is `createdAt`.
 - **Constraints and defaults.** Primary keys, unique constraints and foreign keys keep their database names through `map:`. `serial` columns become `Int @id @default(autoincrement())`. The `default(false)` and `defaultNow()` calls come back as `@default(false)` and `@default(now())`.
 - **Enum.** The `pgEnum("role", ...)` type is a `native_enum Role` block with `@@map("role")`, and the column uses it as `pg.enum(Role) @default("USER")`. The TypeScript type of the field is `'USER' | 'ADMIN'`.
-- **Timestamps.** `timestamp(..., { withTimezone: true })` columns are typed `Timestamptz`. You change this in the next step.
-- **Relations.** Each `.references(...)` is an `@relation(...)` on the side that holds the foreign key, with `onDelete: Cascade` carried over. `index: false` records that Drizzle created no separate index for the foreign key. The list side (`posts Posts[]`) is derived for you; the `relations(...)` helpers in `schema.ts` have no equivalent because the contract already knows both directions.
+- **Timestamps.** `timestamp(..., { withTimezone: true })` columns are typed `DateTime(precision: 6)`. The next step covers what that means for your code.
+- **Relations.** Each `.references(...)` is an `@relation(...)` on the side that holds the foreign key, with `onDelete: Cascade` carried over. `index: false` records that Drizzle created no separate index for the foreign key. On the join table, `index: "posts_to_categories_post_id_category_id_pk"` records that the composite primary key, which starts with `post_id`, serves as that foreign key's index. The list side (`posts Posts[]`) is derived for you; the `relations(...)` helpers in `schema.ts` have no equivalent because the contract already knows both directions.
 - **One-to-one.** The unique `user_id` on `profiles` came through as `profiles Profiles?` on `Users` and `user Users` on `Profiles`.
-- **Many-to-many.** The join table is an explicit `PostsToCategories` model with a composite `@@id`, and `Posts` and `Categories` each hold a list of the join model, not of each other. Prisma ORM has no implicit many-to-many; the [many-to-many section](#many-to-many-relations-in-prisma-8) below shows how to add the direct traversal.
+- **Many-to-many.** The join table is an explicit `PostsToCategories` model with a composite `@@id`, and `Posts` and `Categories` each hold a list of that model, not of each other. Prisma ORM has no implicit many-to-many; the [many-to-many section](#many-to-many-relations-in-prisma-8) below shows how to add the direct traversal.
 
 ## 3. Review the contract
 
-Inference is a starting point. Make three edits before you emit.
+The inferred contract is a starting point, so make two edits before you emit (3.1 and 3.3) and check how timestamps come back (3.2).
 
 ### 3.1. Singularize the model names
 
 Rename the models to singular PascalCase and keep every `@@map`, so the table names do not change: `Categories` becomes `Category`, `Users` becomes `User`, `Posts` becomes `Post`, `Profiles` becomes `Profile`, and `PostsToCategories` becomes `PostToCategory`. Update the relation field types to match, and rename the `profiles` field on `User` to `profile`.
 
-### 3.2. Use string timestamps
+### 3.2. Timestamps are `Date` objects
 
-Change both `Timestamptz` fields to `TimestamptzString`. `Timestamptz` reads and writes through the `Temporal` API, which Node.js does not ship yet; with the inferred type, the first query that touches a timestamp fails:
-
-```text no-copy
-Error [StructuredError]: Codec 'pg/timestamptz-temporal@1' cannot decode a value because this runtime has no global Temporal implementation.
-  code: 'RUNTIME.TEMPORAL_UNAVAILABLE',
-  fix: "Run on a runtime with Temporal available, install a Temporal polyfill before creating the client, or author the column with its *String type to read and write PostgreSQL's own text instead."
-```
-
-`TimestamptzString` keeps the `timestamptz` column exactly as it is and hands your code the value as a string. Drizzle gave you a `Date` here, so a JSON response changes from `"2026-09-10T15:32:51.298Z"` to `"2026-09-10 21:32:51.298482+06"`. If a client depends on the ISO form, convert with `new Date(value).toISOString()` at the edge.
+`contract infer` typed both timestamp fields `DateTime(precision: 6)`. It keeps the `timestamptz` column exactly as it is and hands your code the value as a JavaScript `Date`, as Drizzle did, so a JSON response such as `"2026-09-10T15:32:51.298Z"` does not change and your app needs no `Temporal`. A `Date` holds milliseconds, so the microseconds PostgreSQL stores are dropped. To keep them, change the field to `DateTime(as: string, precision: 6)`, which reads an ISO 8601 string such as `"2026-09-10T15:32:51.298482Z"`.
 
 ### 3.3. Add direct many-to-many fields
 
-Add `categories Category[]` to `Post` and `posts Post[]` to `Category`, next to the existing `postsToCategories` lists. The join model stays, and the two new fields resolve through it, so `Post` can include its categories directly. This is a contract-only change: the storage hash stays the same and no migration is needed.
+Add `categories Category[]` to `Post` and `posts Post[]` to `Category`, next to the existing `postsToCategories` lists. The model for the join table stays, and Prisma ORM uses it to connect the two new fields, so `Post` can include its categories directly. This is a contract-only change: the storage hash stays the same and no migration is needed.
 
-After the three edits the contract looks like this:
+After the two edits the contract looks like this:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
@@ -365,11 +346,11 @@ namespace public {
   }
 
   model User {
-    id        Int               @id(map: "users_pkey") @default(autoincrement())
-    email     String            @unique(map: "users_email_unique")
+    id        Int                    @id(map: "users_pkey") @default(autoincrement())
+    email     String                 @unique(map: "users_email_unique")
     name      String?
-    role      pg.enum(Role)     @default("USER")
-    createdAt TimestamptzString @default(now()) @map("created_at")
+    role      pg.enum(Role)          @default("USER")
+    createdAt DateTime(precision: 6) @default(now()) @map("created_at")
     posts     Post[]
     profile   Profile?
 
@@ -377,15 +358,15 @@ namespace public {
   }
 
   model Post {
-    id                Int               @id(map: "posts_pkey") @default(autoincrement())
+    id                Int                    @id(map: "posts_pkey") @default(autoincrement())
     title             String
     content           String?
-    published         Boolean           @default(false)
-    authorId          Int               @map("author_id")
-    createdAt         TimestamptzString @default(now()) @map("created_at")
+    published         Boolean                @default(false)
+    authorId          Int                    @map("author_id")
+    createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
     postsToCategories PostToCategory[]
     categories        Category[]
-    author            User              @relation(fields: [authorId], references: [id], onDelete: Cascade, map: "posts_author_id_users_id_fk", index: false)
+    author            User                   @relation(fields: [authorId], references: [id], onDelete: Cascade, map: "posts_author_id_users_id_fk", index: false)
 
     @@map("posts")
   }
@@ -394,7 +375,7 @@ namespace public {
     postId     Int      @map("post_id")
     categoryId Int      @map("category_id")
     category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade, map: "posts_to_categories_category_id_categories_id_fk", index: false)
-    post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade, map: "posts_to_categories_post_id_posts_id_fk", index: false)
+    post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade, map: "posts_to_categories_post_id_posts_id_fk", index: "posts_to_categories_post_id_category_id_pk")
 
     @@id([postId, categoryId], map: "posts_to_categories_post_id_category_id_pk")
     @@map("posts_to_categories")
@@ -419,44 +400,49 @@ namespace public {
 
 ## 4. Emit the contract and sign the database
 
-Emit the contract to refresh `contract.json` and `contract.d.ts`, the two files the runtime and the CLI read:
+Emit the contract to refresh `contract.json` and `contract.d.ts`, the files your app and the CLI read:
 
 ```npm
 npx prisma contract emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Emitted contract.json and contract.d.ts
-storageHash:  7cbfecc26820132f373d82c4e3ba43ce2ec6d4a4c3f6da73a58e5a31d461d09c
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
-Then sign the database. This records that the live schema matches the emitted contract, and it is the Prisma ORM 8 replacement for the baseline migration you would have created with Prisma ORM 7:
+Then sign the database, which records that the live schema matches the emitted contract. Signing is the Prisma ORM 8 replacement for the baseline migration you would have created with Prisma ORM 7:
 
 ```npm
 npx prisma db sign
 ```
 
-```text no-copy
-✔ Verifying database schema...
-✔ Signing database...
+```prisma-output no-copy
+✔ Connecting to database...
+✔ Introspecting database schema
+✔ Signing database
 │  contract:  src/prisma/contract.json
-│  database:  postgres://****@localhost:5432/drizzle_app
+│  database:  postgres://****:****@localhost:5432/drizzle_app
+
+✔ app: signed 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71 (no contract signature before)
+
 ✔ Database signed
-from:  none
-to:    7cbfecc26820132f373d82c4e3ba43ce2ec6d4a4c3f6da73a58e5a31d461d09c
+✔ Advanced ref "db" → 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
 ```
 
-`db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 4 and signs nothing. Confirm the result with `db verify`:
+`db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 4 and signs nothing. It also points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at the contract and writes it, with a copy of the contract, to a new `migrations/` folder. Commit that folder, because the first `migration plan` starts from the `db` ref. Confirm the result with `db verify`:
 
 ```npm
 npx prisma db verify
 ```
 
-```text no-copy
-✔ Database marker and schema match contract
-storageHash:  7cbfecc26820132f373d82c4e3ba43ce2ec6d4a4c3f6da73a58e5a31d461d09c
-profileHash:  3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2
+```prisma-output no-copy
+✔ The database's contract signature and schema match the contract
+
+storageHash:  6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 From here on, schema changes go through the contract: edit `contract.prisma`, run `contract emit`, then [`db update`](/cli/db-update) for a direct development update or [`migration plan`](/cli/migration-plan) and [`db migrate`](/cli/db-migrate) for a checked-in migration. You can delete `drizzle.config.ts` and stop running `drizzle-kit` once you no longer want it to own the schema.
@@ -498,7 +484,7 @@ export async function GET() {
 }
 ```
 
-The response has the same shape as before; the only visible change is the timestamp format from step 3.2:
+The response has the same fields and the same timestamp strings as before, because the timestamps are still `Date` values (step 3.2). Only the order of the keys in each object differs:
 
 ```bash
 curl http://localhost:3000/api/users
@@ -507,25 +493,25 @@ curl http://localhost:3000/api/users
 ```json no-copy
 [
   {
-    "createdAt": "2026-09-10 21:32:51.298482+06",
+    "createdAt": "2026-09-10T15:32:51.298Z",
     "email": "alice@prisma.io",
     "id": 1,
     "name": "Alice",
     "role": "ADMIN",
     "profile": { "bio": "Writes about databases", "id": 1, "userId": 1 },
     "posts": [
-      { "authorId": 1, "content": "First post", "createdAt": "2026-09-10 21:32:51.929589+06", "id": 1, "published": true, "title": "Hello Drizzle" }
+      { "authorId": 1, "content": "First post", "createdAt": "2026-09-10T15:32:51.929Z", "id": 1, "published": true, "title": "Hello Drizzle" }
     ]
   },
   {
-    "createdAt": "2026-09-10 21:32:51.298482+06",
+    "createdAt": "2026-09-10T15:32:51.298Z",
     "email": "bob@prisma.io",
     "id": 2,
     "name": "Bob",
     "role": "USER",
     "profile": null,
     "posts": [
-      { "authorId": 2, "content": null, "createdAt": "2026-09-10 21:32:51.929589+06", "id": 2, "published": false, "title": "Typed queries" }
+      { "authorId": 2, "content": null, "createdAt": "2026-09-10T15:32:51.929Z", "id": 2, "published": false, "title": "Typed queries" }
     ]
   }
 ]
@@ -576,11 +562,11 @@ curl http://localhost:3000/api/posts
   {
     "authorId": 1,
     "content": "First post",
-    "createdAt": "2026-09-10 21:32:51.929589+06",
+    "createdAt": "2026-09-10T15:32:51.929Z",
     "id": 1,
     "published": true,
     "title": "Hello Drizzle",
-    "author": { "createdAt": "2026-09-10 21:32:51.298482+06", "email": "alice@prisma.io", "id": 1, "name": "Alice", "role": "ADMIN" },
+    "author": { "createdAt": "2026-09-10T15:32:51.298Z", "email": "alice@prisma.io", "id": 1, "name": "Alice", "role": "ADMIN" },
     "categories": [
       { "id": 1, "name": "databases" },
       { "id": 2, "name": "typescript" }
@@ -589,11 +575,11 @@ curl http://localhost:3000/api/posts
   {
     "authorId": 2,
     "content": null,
-    "createdAt": "2026-09-10 21:32:51.929589+06",
+    "createdAt": "2026-09-10T15:32:51.929Z",
     "id": 2,
     "published": false,
     "title": "Typed queries",
-    "author": { "createdAt": "2026-09-10 21:32:51.298482+06", "email": "bob@prisma.io", "id": 2, "name": "Bob", "role": "USER" },
+    "author": { "createdAt": "2026-09-10T15:32:51.298Z", "email": "bob@prisma.io", "id": 2, "name": "Bob", "role": "USER" },
     "categories": [{ "id": 2, "name": "typescript" }]
   }
 ]
@@ -660,14 +646,14 @@ curl -X POST http://localhost:3000/api/posts \
 ```
 
 ```json no-copy
-{ "authorId": 1, "content": "Migration notes", "createdAt": "2026-09-10 21:58:28.179323+06", "id": 5, "published": false, "title": "Drizzle to Prisma" }
+{ "authorId": 1, "content": "Migration notes", "createdAt": "2026-09-10T15:58:28.179Z", "id": 5, "published": false, "title": "Drizzle to Prisma" }
 ```
 
-Optional fields are explicit: pass `null` for a nullable column you do not set, as `content` shows. The users route follows the same pattern with two plain creates, `User.create(...)` and then `Profile.create({ userId: user.id, bio })`.
+`content: body.content ?? null` stores `null` when the request has no content. You can also leave an optional field out of `.create(...)`, and the row then holds `null` there too. The users route follows the same pattern with two plain creates, `User.create(...)` and then `Profile.create({ userId: user.id, bio })`.
 
 ### 5.4. Updates and deletes
 
-The toggle route flips `published`. Drizzle can do that in place with `not(posts.published)`:
+The toggle route flips `published`, which Drizzle can do in place with `not(posts.published)`:
 
 ```typescript title="src/app/api/posts/[id]/route.ts"
 import { eq, not } from "drizzle-orm";
@@ -727,8 +713,8 @@ curl -X DELETE http://localhost:3000/api/posts/5
 ```
 
 ```json no-copy
-{ "authorId": 2, "content": null, "createdAt": "2026-09-10 21:32:51.929589+06", "id": 2, "published": true, "title": "Typed queries" }
-{ "authorId": 1, "content": "Migration notes", "createdAt": "2026-09-10 21:58:28.179323+06", "id": 5, "published": false, "title": "Drizzle to Prisma" }
+{ "authorId": 2, "content": null, "createdAt": "2026-09-10T15:32:51.929Z", "id": 2, "published": true, "title": "Typed queries" }
+{ "authorId": 1, "content": "Migration notes", "createdAt": "2026-09-10T15:58:28.179Z", "id": 5, "published": false, "title": "Drizzle to Prisma" }
 { "error": "Not found" }
 ```
 
@@ -736,7 +722,7 @@ The `onDelete: Cascade` that came through inference still applies: deleting post
 
 ### 5.5. Remove Drizzle
 
-When no file imports `drizzle-orm` any more, delete `src/db/` and `drizzle.config.ts` and uninstall the packages:
+Look at every file other than `src/db/schema.ts` and `src/db/drizzle.ts`. When none of them imports `drizzle-orm` any more, and none imports those two files by any path, such as `@/db/schema` or `../db/schema`, delete `src/db/schema.ts`, `src/db/drizzle.ts` and `drizzle.config.ts`. Leave any other file in `src/db/` in place. Then uninstall the packages:
 
 ```npm
 npm uninstall drizzle-orm drizzle-kit pg
@@ -746,7 +732,7 @@ Keep `pg` if other code uses it directly; Prisma ORM brings its own copy. Run `n
 
 ## Many-to-many relations in Prisma ORM [#many-to-many-relations-in-prisma-8]
 
-Drizzle has no implicit many-to-many relations: you always declare the join table, as `postsToCategories` shows. Prisma ORM works the same way. `contract infer` gives you the join table as an explicit model with a composite primary key, and a list field on both sides that points at the join model:
+Drizzle has no implicit many-to-many relations: you always declare the join table, as `postsToCategories` shows. Prisma ORM works the same way. `contract infer` gives you the join table as an explicit model with a composite primary key, and a list field on both sides that points at that model:
 
 ```prisma title="src/prisma/contract.prisma"
 model Post {
@@ -768,9 +754,9 @@ model PostToCategory {
 }
 ```
 
-The implicit form from Prisma ORM 7, list fields on both sides with no join model, is not supported: the contract compiler rejects it and asks for an explicit join model. If you are coming from Prisma ORM 7 and expected a hidden `_CategoryToPost` table, there is none; the join table you already have is the model.
+The implicit form from Prisma ORM 7, list fields on both sides with no model for the join table, is not supported: the contract compiler rejects it and asks you to declare the join table as a model. If you are coming from Prisma ORM 7 and expected a hidden `_CategoryToPost` table, there is none; the join table you already have is the model.
 
-What you can do is add direct list fields on both sides next to the join model, as step 3.3 did. The contract records the relation as many-to-many through the join table's columns, the storage hash does not change, and the direct fields unlock three query shapes:
+What you can do is add direct list fields on both sides next to the model for the join table, as step 3.3 did. The contract records the relation as many-to-many through the join table's columns, the storage hash does not change, and the direct fields unlock three query shapes:
 
 ```typescript
 // Categories nested directly under each post, without the join records
@@ -802,24 +788,40 @@ await db.orm.public.Post.where({ id: postId }).update({
 [ { id: 1, title: 'Hello Drizzle' } ]
 ```
 
-`disconnect` removes only the join row; the `Category` record stays. The join model remains available for anything that needs the pair itself, for example `db.orm.public.PostToCategory.create({ postId, categoryId })`, and for a flat one-row-per-pair result you can [join through it with the SQL builder](/orm/fundamentals/advanced-queries#join-tables-with-precise-control). See [Relational data modeling](/orm/data-modeling/relational-databases#many-to-many) for the modeling rules and [Relations and joins](/orm/fundamentals/relations-and-joins#many-to-many) for the query side.
+`disconnect` removes only the join row; the `Category` record stays. The model for the join table is still there for anything that needs the pair itself, for example `db.orm.public.PostToCategory.create({ postId, categoryId })`, and for a flat one-row-per-pair result you can [join through it with the SQL builder](/orm/fundamentals/advanced-queries#join-tables-with-precise-control). See [Relational data modeling](/orm/data-modeling/relational-databases#many-to-many) for the modeling rules and [Relations and joins](/orm/fundamentals/relations-and-joins#many-to-many) for the query side.
 
 ## Common gotchas
 
 :::warning
 
-If you edit the contract after signing, `db verify` fails with `CONTRACT.MARKER_MISMATCH` (`Contract storageHash does not match database marker`). When the database still matches the new contract, as with a type change from `Timestamptz` to `TimestamptzString`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
+If you edit the contract after signing, `db verify` fails with `CONTRACT.SIGNATURE_MISMATCH` (`The database is signed with a different contract`). When the database still matches the new contract, as with a type change from `DateTime(precision: 6)` to `DateTime(as: string, precision: 6)`, run `contract emit` and then `db sign` again; the signature moves from the old hash to the new one. When the change needs new columns or tables, use `db update` or `migration plan` instead of re-signing.
 
 :::
 
-- Inferred `Timestamptz` fields fail at query time with `RUNTIME.TEMPORAL_UNAVAILABLE` on Node.js. Change them to `TimestamptzString` before you emit, as in step 3.2.
+- Inferred `DateTime(precision: 6)` fields return `Date` objects, which drop microseconds, as step 3.2 shows.
 - `.count()` is only valid inside an `.include(...)` callback. To count rows, use `.aggregate((a) => ({ total: a.count() }))`.
-- In a long-running server, do not call `db.close()` in route handlers; the connection pool is shared across requests. Close it only on process shutdown, and never in a Next.js route.
+- In a long-running server, do not call `db.close()` in route handlers; the connection pool is shared across requests. Close it only on [process shutdown](/orm/reference/transactions-and-runtime#close), and never in a Next.js route.
 - Bare `.update()` and `.delete()` need a `.where(...)` and touch one row. Use `.updateAll(...)` and `.deleteAll()` for many rows.
 
-## Prompt your coding agent
+## Use with your agent
 
-Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keep them matching your installed packages. Prompts that map to this guide:
+To delegate this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Migrate this Drizzle project to Prisma ORM without changing the database.
+
+1. Run `npx prisma@latest orm init --target postgres` in the project root, choose PSL and the default schema path. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Keep the existing `DATABASE_URL` in `.env`; Drizzle and Prisma ORM use the same connection string format.
+2. Run `npx prisma contract infer --output ./src/prisma/contract.prisma` to read the live schema into `src/prisma/contract.prisma`. Review it with me: singularize the model names (keep the `@@map` attributes so the table names do not change), and for each many-to-many join model add a direct list field on both sides (for example `categories Category[]` on `Post` and `posts Post[]` on `Category`).
+3. Run `npx prisma contract emit`, then `npx prisma db sign`, then `npx prisma db verify`. All three must succeed before you touch application code.
+4. Replace the Drizzle queries one route at a time following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-drizzle.md: import `db` from `src/prisma/db.ts`, use `db.orm.public.<Model>` with `.include(...)`, `.create(...)`, `.where(...).update(...)` and `.where(...).delete(...)`. Run each route with curl before and after, and show me the responses.
+5. When no other file imports `drizzle-orm`, or imports `src/db/drizzle.ts` or `src/db/schema.ts` by any path (alias or relative), delete those two files and `drizzle.config.ts`, leaving any other file in `src/db/` in place. Uninstall the Drizzle packages and confirm `next build` passes.
+```
+
+</AgentPrompt>
+
+The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, migrate `src/app/api/categories/route.ts` from Drizzle to `db.orm.public.Category` and run it with curl."
 - "Rename the inferred models in `src/prisma/contract.prisma` to singular names and keep every `@@map`, then emit and verify."

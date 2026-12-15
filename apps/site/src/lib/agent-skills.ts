@@ -55,8 +55,14 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
     description: "List available automated backups for a Prisma Postgres database.",
   },
   {
+    name: "get_prisma_postgres_pitr_window",
+    description:
+      "Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. The window depends on the plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise.",
+  },
+  {
     name: "create_prisma_postgres_recovery",
-    description: "Restore a Prisma Postgres database to a new database with the given backup id.",
+    description:
+      "Restore a Prisma Postgres database into a new database, from a backup id or, with `targetTime`, as it was at a point in time.",
   },
   {
     name: "introspect_database_schema",
@@ -315,8 +321,7 @@ version-accurate command and API knowledge without re-reading the docs:
 
 \`\`\`bash
 npx skills add prisma/skills          # Prisma CLI, Prisma Client, Prisma Postgres, Prisma Compute, upgrade guides
-npx skills add prisma/prisma/skills   # Prisma 8 (also installed automatically by \`npx prisma@latest orm init\`)
-npx skills add prisma/composer        # Prisma Composer
+npx prisma@latest skills sync         # Prisma 8 and Prisma Composer: copies the skills that ship inside the installed @prisma/orm-* and @prisma/composer packages
 \`\`\`
 
 The catalog of skills and what each one teaches: ${docsUrl}/ai/tools/skills.md

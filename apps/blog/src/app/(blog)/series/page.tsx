@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-import { blog } from "@/lib/source";
+import { getPublishedPages } from "@/lib/source";
 import { getSeriesMetadata, seriesRegistry } from "@/lib/series-registry";
 import { withBlogBasePath } from "@/lib/url";
 import { SeriesIndexGrid, type SeriesShelfItem } from "@/components/SeriesShelf";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
-import { BLOG_HOME_TITLE } from "@/lib/blog-metadata";
+import { blogListingTitle } from "@/lib/blog-metadata";
 
 export const revalidate = false;
 
@@ -13,7 +13,7 @@ const PAGE_TITLE = "Series";
 const PAGE_DESCRIPTION = "Multi-part series from the Prisma blog. Explore a topic end to end.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = `${PAGE_TITLE} — ${BLOG_HOME_TITLE}`;
+  const title = blogListingTitle(PAGE_TITLE);
   return {
     title,
     description: PAGE_DESCRIPTION,
@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function SeriesIndexPage() {
   const seriesCounts = new Map<string, number>();
-  for (const post of blog.getPages()) {
+  for (const post of getPublishedPages()) {
     const seriesKey = (post.data as { series?: string }).series;
     if (typeof seriesKey === "string") {
       seriesCounts.set(seriesKey, (seriesCounts.get(seriesKey) ?? 0) + 1);

@@ -15,9 +15,6 @@ import { RoleKicker } from "@/components/brand/role-kicker";
 const SPECTRUM =
   "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 
-// TODO: /orm, /postgres, /compute and /docs are Phase 1 sitemap routes not
-// built yet (see design-ref/sitemap.md).
-
 function Bullet({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-pretty text-sm font-medium leading-relaxed text-foreground/75">
@@ -56,20 +53,31 @@ const HOME_CONTENT: StackBentoContent = {
     bullets: [
       "Unikernel microVMs on bare metal, single-digit ms boot",
       "Operation-based pricing with spend limits, no bill shock",
-      "Free per-branch databases, integrated with hosting previews",
+      "A preview database per feature branch, integrated with hosting previews",
       "Works with any ORM if you're not using Prisma's",
       "Query Insights built in: spot slow queries and get an agent-ready prompt to fix them",
     ],
   },
   compute: {
-    body: "TypeScript app hosting that runs on the same host as your database, so your agent can deploy, debug, and redeploy end-to-end.",
+    body: "TypeScript app hosting on the same platform and in the same region as your database, so your agent can deploy, debug, and redeploy end-to-end.",
     bullets: [
       "Bun runtime on bare metal",
       "Co-located with Prisma Postgres, single-digit ms query latency",
       <>
         Long-running workloads: WebSockets, cron, background jobs <em>(coming soon)</em>
       </>,
-      "Versioned deployments with preview URLs, deploy by git push or CLI",
+      // A plain <a>: /docs is another zone (lib/zones.ts). The homepage's
+      // Markdown rendition (lib/markdown/home.ts) carries the same link.
+      <>
+        Versioned deployments with preview URLs,{" "}
+        <a
+          href="/docs/compute/deploy-on-push"
+          className="underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60"
+        >
+          deploy by git push
+        </a>{" "}
+        or CLI
+      </>,
     ],
   },
   studio: {
@@ -79,7 +87,9 @@ const HOME_CONTENT: StackBentoContent = {
     body: (
       <>
         The agent interface for the full platform. Structured output and{" "}
-        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8125em]">--json</code>{" "}
+        <code className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 font-mono text-[0.8125em]">
+          --json
+        </code>{" "}
         modes everywhere, with full parity between CLI and API so anything your agent can run, it
         can also call programmatically.
       </>
@@ -207,7 +217,7 @@ export function StackBento({
               <p className="mt-3 text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">
                 {studio.body}
               </p>
-              <LearnMore href="/postgres" product="Prisma Studio" />
+              <LearnMore href="/studio" product="Prisma Studio" />
             </div>
             <div>
               <IconTile className="size-14">

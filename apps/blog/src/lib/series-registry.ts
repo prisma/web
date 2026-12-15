@@ -9,6 +9,11 @@
  * Set `featured: true` to surface the series on the blog home shelf and
  * style its card with the brand accent. Keep this list short — featured
  * cards take prime real estate.
+ *
+ * Set `searchTitle` when `title` plus the " | Prisma Blog" suffix runs past
+ * 70 characters. It replaces `title` only in the series page's <title> and
+ * its Open Graph and Twitter titles, so search results show the whole name.
+ * The page heading, series cards and every other place keep `title`.
  */
 export const seriesRegistry = {
   "agentic-engineering": {
@@ -23,7 +28,8 @@ export const seriesRegistry = {
     description:
       "The story of Prisma Compute: TypeScript app hosting that runs on the same infrastructure as your database. From the public beta launch to the runtime engineering underneath.",
     featured: true,
-    docsUrl: "https://docs.prisma.io/docs/compute",
+    listingOrder: "newest-first",
+    docsUrl: "https://www.prisma.io/docs/compute",
     docsLabel: "Read the Prisma Compute docs",
     relatedSeries: ["agentic-engineering", "prisma-8"],
   },
@@ -32,10 +38,12 @@ export const seriesRegistry = {
     description:
       "Follow the journey of Prisma 8, the next evolution of Prisma ORM. From the announcement and roadmap to TypeScript migrations, the extension API, and Early Access.",
     featured: true,
+    listingOrder: "newest-first",
     relatedSeries: ["agentic-engineering", "prisma-compute"],
   },
   "rust-to-typescript-migration-journey": {
     title: "Prisma ORM: The Complete Rust-to-TypeScript Migration Journey",
+    searchTitle: "Prisma ORM: the Rust-to-TypeScript migration journey",
     description:
       "How Prisma ORM moved off the Rust query engine to a leaner TypeScript/WASM core, covering the rewrite, benchmarks, and the road to a Rust-free production release.",
   },
@@ -46,6 +54,7 @@ export const seriesRegistry = {
   },
   "fullstack-nextjs-graphql-prisma": {
     title: "Building a fullstack app using TypeScript, PostgreSQL, Next.js, GraphQL and Prisma",
+    searchTitle: "Fullstack app with Next.js, GraphQL, PostgreSQL & Prisma",
     description:
       "Build a production-ready fullstack app step by step with Next.js, GraphQL, PostgreSQL and Prisma.",
   },
@@ -56,16 +65,19 @@ export const seriesRegistry = {
   },
   "e2e-type-safety-graphql-react": {
     title: "Build a Fully Type-Safe Application with GraphQL, Prisma & React",
+    searchTitle: "Type-safe app with GraphQL, Prisma and React",
     description:
       "Achieve end-to-end type safety across the stack using GraphQL, Prisma, and React.",
   },
   "backend-prisma-typescript-orm-with-postgresql": {
     title: "Building a modern backend with TypeScript, PostgreSQL and Prisma",
+    searchTitle: "Modern backend with TypeScript, PostgreSQL and Prisma",
     description:
       "Build a modern backend from data modeling and validation all the way to deployment using TypeScript, PostgreSQL, and Prisma.",
   },
   "nestjs-prisma-rest-api": {
     title: "Building a REST API with NestJS, PostgreSQL, Swagger and Prisma",
+    searchTitle: "REST API with NestJS, PostgreSQL, Swagger and Prisma",
     description:
       "Build a complete REST API with NestJS and Prisma, covering validation, relational data, error handling, and authentication.",
   },
@@ -81,6 +93,7 @@ export const seriesRegistry = {
   },
   "postgres-features": {
     title: "Postgres features you can reach for instead of more infrastructure",
+    searchTitle: "Postgres features instead of more infrastructure",
     description:
       "A short series on Postgres features that quietly replace pieces of your stack. Pub/Sub via LISTEN and NOTIFY, the bloom index for wide tables, and more.",
   },
@@ -88,8 +101,10 @@ export const seriesRegistry = {
   string,
   {
     title: string;
+    searchTitle?: string;
     description?: string;
     featured?: boolean;
+    listingOrder?: "newest-first";
     docsUrl?: string;
     docsLabel?: string;
     relatedSeries?: readonly string[];
@@ -100,8 +115,11 @@ export type SeriesKey = keyof typeof seriesRegistry;
 
 export type SeriesMetadata = {
   title: string;
+  /** Shorter name for the series page's <title> and og/twitter titles only. */
+  searchTitle?: string;
   description?: string;
   featured?: boolean;
+  listingOrder?: "newest-first";
   docsUrl?: string;
   docsLabel?: string;
   relatedSeries?: readonly string[];

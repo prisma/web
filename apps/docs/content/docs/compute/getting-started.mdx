@@ -3,22 +3,22 @@ title: Getting started
 description: Deploy your first Prisma Compute app with the unified Prisma CLI, then connect GitHub to deploy on every push.
 url: /compute/getting-started
 metaTitle: Get started with Prisma Compute
-metaDescription: Sign in with the unified Prisma CLI, deploy a Prisma Composer app to Prisma Compute, and add a GitHub deploy workflow to deploy on every push.
+metaDescription: Sign in with the unified Prisma CLI, deploy your app to Prisma Compute, and connect GitHub so Prisma builds and deploys every push.
 ---
 
-Get an app live on [Prisma Compute](/compute) with the unified Prisma CLI: sign in, deploy a [Prisma Composer](/composer) app, then connect GitHub so every push deploys. This guide takes you from your code to a live URL, then covers deploying on push, environment variables, CI, and agents. For every command and flag, see the [CLI reference](/cli).
+Get an app live on [Prisma Compute](/compute) with the unified Prisma CLI: sign in, deploy the app, then connect GitHub so Prisma builds and deploys every push. This guide takes you from your code to a live URL, then covers deploying on push, environment variables, CI, and agents. For every command and flag, see the [CLI reference](/cli).
 
 :::info
 
-This guide uses the Prisma CLI, run as `npx prisma <command>`. Deployments come from the [`deploy` command](/cli/deploy) for a [Prisma Composer](/composer) app, from a git push once you [set up deploy on push](/compute/deploy-on-push), or from the [Console](https://pris.ly/pdp). The CLI creates the project, connects GitHub, and inspects the results.
+This guide uses the Prisma CLI, run as `npx prisma <command>`. Deployments come from the [`deploy` command](/cli/deploy), from a git push once you [connect the repository](/compute/deploy-on-push), or from the [Console](https://pris.ly/pdp). The CLI creates the project, connects GitHub, and inspects the results.
 
 :::
 
 ## Prerequisites
 
-- A JavaScript runtime. The commands below run with `npx` or `pnpm` on Node.js 22.18 or newer, or with `bunx` (Bun).
+- A JavaScript runtime. The commands below run with `npx` or `pnpm` on Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer, or with `bunx` (Bun).
 - A [Prisma Data Platform account](https://pris.ly/pdp).
-- A [Prisma Composer](/composer) app. [Deploy your first app](/prisma-compute/deploy) shows how to declare a new app or one you already have. To deploy on push, the app also needs a GitHub repository you can connect.
+- An app to deploy. Without a [Prisma Composer](/composer) configuration, `deploy` deploys the folder as one service: one program that answers HTTP requests and listens on the port in the `PORT` environment variable, or one folder of static files. Use Composer for an app with several services or with databases declared in code; [Deploy your first app](/prisma-compute/deploy) shows both. To deploy on push, the app also needs a GitHub repository you can connect.
 
 ## Sign in
 
@@ -42,14 +42,15 @@ export default { output: "standalone" };
 
 ## Deploy
 
-`deploy` does not build for you, so build the app first, then deploy its root module:
+From the app's folder, deploy it. A new project needs a region, so set `PRISMA_REGION` for the first deploy:
 
-```npm
-npm run build
-npx prisma deploy module.ts
+```bash
+PRISMA_REGION=us-east-1 npx prisma deploy
 ```
 
-The first deploy creates a project named after the app your module exports, unless you override the name with `--name`. It provisions the app's services on Compute and any databases on Prisma Postgres, and prints each service's URL. A new project needs a region, so set one in your deploy config or as `PRISMA_REGION` before the first deploy; see [`deploy`](/cli/deploy). [Deploy your first app](/prisma-compute/deploy) walks through the whole flow.
+Without a Composer configuration, `deploy` runs the repository's own install, build and start scripts and deploys the folder as one service. It creates a project named after the `name` in `package.json`, else the folder name, unless you override the name with `--name`, and prints the service's URL. An optional `service` section in `prisma.config.ts` replaces the install, build or start command; see [`deploy`](/cli/deploy#deploy-one-service-without-composer).
+
+A Composer app's deploy does not build for you, so run `npm run build` first. Its first deploy creates a project named after the app your module exports, provisions the app's services on Compute and any databases on Prisma Postgres, and prints each service's URL. The region can also be set in the deploy config; see [`deploy`](/cli/deploy). [Deploy your first app](/prisma-compute/deploy) walks through the whole flow.
 
 Each deploy produces a service **version**. List, inspect, and open your services:
 
@@ -69,7 +70,7 @@ To learn how versions are promoted, rolled back, started, and stopped, see [Depl
 
 ## Link a project
 
-A project groups your services, branches, and databases. The `service` and `git` commands act on the project this directory is linked to. If you deployed from this directory, it is already linked. To work from another checkout, or with a project your team already deployed, link to it by name:
+A project groups your services, branches, and databases. The `service` and `git` commands act on the project this directory is linked to. `deploy` creates the project but does not link the directory to it; only `project link` and `project create` do. Link this directory, another checkout, or a project your team already deployed by name:
 
 ```npm
 npx prisma project link my-app
@@ -86,15 +87,13 @@ npx prisma project list
 
 ## Deploy on push
 
-To deploy on every push, connect the project to your GitHub repository and add a deploy workflow. Connect first:
+To deploy on every push, connect the project to your GitHub repository, in the [Console](https://pris.ly/pdp) or from a linked directory:
 
 ```npm
 npx prisma git connect
 ```
 
-This starts the GitHub App install flow if needed and links the repository. The connection lets the repository's GitHub Actions runs sign in to your workspace, but it does not deploy anything. Pushes are deployed by a workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action): on each push it installs dependencies, runs your build, and runs the same `deploy` command. Add the workflow file as shown in [Deploy on push](/compute/deploy-on-push#4-add-the-deploy-workflow). If you connect in the [Console](https://pris.ly/pdp) instead of the CLI, it opens a pull request that adds the workflow for you.
-
-Once the workflow is committed, every push deploys: the default Git branch deploys to production, and every other branch gets its own isolated preview named after it. Follow each run in the repository's **Actions** tab.
+This starts the GitHub App install flow if needed and links the repository. From then on, Prisma builds every push and deploys it, with no workflow file in the repository: the default Git branch deploys to production, every other branch gets its own preview named after it, and deleting a branch removes its preview. Connecting starts the first production build. List builds with `npx prisma build list`, and read a build's log in the Console. See [Deploy on push](/compute/deploy-on-push).
 
 ## Environment variables
 
@@ -105,7 +104,7 @@ npx prisma project env add DATABASE_URL=postgres://... --role production
 npx prisma project env add DATABASE_URL=postgres://... --role preview
 ```
 
-Values are write-only and resolve at deploy time. See [Environment variables](/compute/environment-variables) for details.
+The CLI never returns stored values, and they resolve at deploy time, so deploy again, or push, to apply them. See [Environment variables](/compute/environment-variables) for details.
 
 ## Automation and CI
 
@@ -148,4 +147,5 @@ To browse and manage the same resources without the CLI, open the [Console](http
 
 - [Deployments](/compute/deployments): inspect, promote, roll back, start, stop.
 - [Environment variables](/compute/environment-variables): production, preview, and per-branch overrides.
-- [Branching](/compute/branching): how branches isolate work and map to Git.
+- [Environments](/compute/branching): how branches isolate work and map to Git.
+- [Deploy an existing app](/guides/compute/deploy-existing-app): move a Node.js server already on Prisma 8 onto Compute.

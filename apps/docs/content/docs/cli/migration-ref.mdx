@@ -6,21 +6,20 @@ metaTitle: migration ref | Prisma ORM CLI
 metaDescription: 'Learn how to set, list, and delete named Prisma ORM contract refs.'
 ---
 
-Use `migration ref` commands to manage named refs stored with your migration history. A ref maps a logical environment name, such as `staging` or `production`, to a contract hash. Other commands can then target that environment by name: [`db migrate --to production`](/cli/db-migrate), [`db update --to production`](/cli/db-update), or [`db sign production`](/cli/db-sign).
+A ref is a name, such as `staging` or `production`, for the contract state an environment should match. The contract is your schema as [`contract emit`](/cli/contract-emit) writes it to `contract.json`, and each version of it has a hash. Use refs when an environment should be migrated to a state you choose instead of to your latest migration. Other commands then take the name in place of a contract hash: [`db migrate --to production`](/cli/db-migrate), [`db update --to production`](/cli/db-update), or [`db sign production`](/cli/db-sign).
 
-Refs live on disk as `migrations/app/refs/<name>.json`, so they are versioned with your migrations. The commands are offline. The contract a ref points at must already be part of the on-disk migration graph, which is why `migration ref set` does not accept `@db`: that token stands for the live database's marker, and the offline commands never read one.
+`migration ref set` accepts only a contract that one of your migrations produces, so plan a migration for a change before you set a ref to it. `db init`, `db update`, and `db sign` can update a ref to a contract that no migration produces. Each ref is a file in your migrations folder, by default `migrations/app/refs/<name>.json`, so commit it with your migrations. A ref file can also declare, in a `policies` key, the [policies](/orm/migrations/database-policies#declare-policies-in-a-ref) its database should have. The commands that rewrite a ref file keep that key. The `migration ref` commands change only these files and never connect to a database.
 
 ## The db ref
 
-The `db` ref has a special meaning: it records the contract state you expect your local database to match. When you run [`migration plan`](/cli/migration-plan) without `--from`, Prisma ORM assumes you mean from the `db` ref, so as long as the ref is kept up to date, each plan contains only your latest change.
+The `db` ref records the contract state you expect your local database to match. When you run [`migration plan`](/cli/migration-plan) without `--from`, it plans from the `db` ref, so as long as the ref is up to date, each plan contains only your latest change.
 
-The `db` ref is updated automatically in the following situations:
+These commands update the `db` ref for you:
 
-- [`db init`](/cli/db-init) and [`db update`](/cli/db-update) update it when you run them without `--db`, so that the connection comes from `prisma.config.ts`. With `--db`, they leave it alone unless you also pass `--advance-ref db`.
-- [`db sign`](/cli/db-sign) updates it after a successful signature, with or without `--db`. `--no-advance-ref` turns that off.
-- [`db migrate --advance-ref db`](/cli/db-migrate) updates it after an apply. Plain `db migrate` never touches it, on purpose: a deploy or CI run should not change a file in your repository.
+- [`db init`](/cli/db-init), [`db update`](/cli/db-update) and [`db migrate`](/cli/db-migrate) update it when they take the connection from `prisma.config.ts` and do not detect CI. With `--db` or in CI, they update it only if you also pass `--advance-ref db`; in CI they say so with `MIGRATION.REF_NOT_ADVANCED_IN_CI`. With `--advance-ref <name>`, they update that ref instead, and `--no-advance-ref` stops them in every case. A CI run, or a run with `--db`, therefore leaves your repository unchanged, while a deploy that is not a CI job and reads its connection from `prisma.config.ts` needs `--no-advance-ref`.
+- [`db sign`](/cli/db-sign) updates it after it succeeds, with or without `--db`. Pass `--no-advance-ref` to stop it, or `--advance-ref <name>` to update that ref instead.
 
-You can also set it by hand with `migration ref set db <contract>`.
+You can also set it yourself with `migration ref set db <contract>`.
 
 ## Usage
 
@@ -34,9 +33,69 @@ npx prisma migration ref delete production
 
 | Subcommand | What it does |
 | --- | --- |
-| `set <name> <contract>` | Points a ref at a contract. The contract is a [contract reference](/orm/migrations/the-migration-graph#contract-reference-forms): a hash or prefix, another ref name, a migration directory name, or `<dir>^` for that migration's source contract. |
-| `list` | Lists every ref with the contract hash it points at and the invariants recorded against it. |
+| `set <name> <contract>` | Points a ref at a contract, and replaces its target without asking if the ref already exists. The contract is a [contract reference](#contract-reference-forms): a hash or the start of one, another ref name, a migration directory name, or `<dir>^` for the state before that migration. |
+| `list` | Lists every ref with the contract hash it points at. |
 | `delete <name>` | Deletes a ref. The contract it pointed at is untouched. |
+
+## Ref names
+
+A ref name is made of parts separated by forward slashes. Each part uses lowercase letters, digits, and hyphens, and starts and ends with a letter or digit. So `staging`, `prod-2`, and `staging/eu` are valid, and `Prod`, `prod_2`, `release.1`, `x-`, and `a//b` are refused.
+
+## When a subcommand refuses
+
+A refused subcommand changes nothing and exits with code `2`. The error code is printed in square brackets on standard error, and with `--json`, standard output gets one line whose `envelope.error.code` holds it:
+
+| You ran | Error code | What to do |
+| --- | --- | --- |
+| `set` or `delete` with a name that breaks the rules above | [`MIGRATION.INVALID_REF_NAME`](/orm/reference/error-reference#MIGRATION.INVALID_REF_NAME) | Choose a name that follows the rules. |
+| `set` with a contract reference that matches nothing | [`MIGRATION.REF_NOT_FOUND`](/orm/reference/error-reference#MIGRATION.REF_NOT_FOUND) | Check the hash, or the names in `migration ref list`. |
+| `set` with a hash that no migration produces, such as the hash of a change you have not planned yet | [`MIGRATION.HASH_NOT_IN_GRAPH`](/orm/reference/error-reference#MIGRATION.HASH_NOT_IN_GRAPH) | Run [`migration plan`](/cli/migration-plan) first, or pass the name of an existing migration. |
+| `set` with `@db`, which means the live database | [`MIGRATION.HASH_NOT_IN_GRAPH`](/orm/reference/error-reference#MIGRATION.HASH_NOT_IN_GRAPH) | Pass a hash or a migration directory name, because `migration ref` never reads the database. |
+| `set` with `@empty`, or with `<dir>^` for your first migration, which both mean an empty database | [`MIGRATION.REF_SET_EMPTY_SENTINEL`](/orm/reference/error-reference#MIGRATION.REF_SET_EMPTY_SENTINEL) | Point the ref at a migration. |
+| `delete` with a ref that does not exist | [`MIGRATION.UNKNOWN_REF`](/orm/reference/error-reference#MIGRATION.UNKNOWN_REF) | Check the names in `migration ref list`. |
+
+To delete a ref only if it exists, check the list first. Reading the list into a variable makes the script stop if `list` itself fails:
+
+```bash
+set -e
+refs=$(npx prisma migration ref list)
+if printf '%s\n' "$refs" | cut -f1 | grep -qx staging; then
+  npx prisma migration ref delete staging
+fi
+```
+
+## Data lines
+
+Without `--json`, the subcommands print these data lines on standard output:
+
+- `list`: one line per ref, with three fields separated by tabs: `name`, `hash`, and `invariants`. `invariants` lists the ids of the data operations that migrating to the ref must run, separated by commas, and is empty when there are none.
+- `set`: one line, the contract hash the ref now points at.
+- `delete`: nothing. It exits with code `0` when it deleted the ref.
+
+```bash
+npx prisma migration ref list | cut -f1
+```
+
+[Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
+
+## Contract references each command accepts [#contract-reference-forms]
+
+Several commands take a contract reference: a hash, a ref name, a migration directory name, or one of the tokens `@contract` (the contract you last emitted), `@db` (the state the database's contract signature records), and `@empty` (an empty database). [Name important states with refs](/orm/migrations/the-migration-graph#name-important-states-with-refs) explains each form. Not every command accepts every form, and this table lists what each one accepts:
+
+| Command and option | Accepts |
+| --- | --- |
+| `migration plan --from` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, or `@empty` |
+| `migration plan --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
+| `migration new --from` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, or `@empty` |
+| `migration ref set <name> <contract>` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
+| `migration status --from`, `--to` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
+| `db migrate --to`, and `--from` with `--show` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
+| `db update --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
+| `db sign [contract]`, `--contract` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
+
+Every command reads a contract reference the same way. A hash prefix is the first 6 or more characters of a hash, and it must match exactly one contract state, counting the states a migration starts from as well as those it ends at; a prefix that matches several fails with `MIGRATION.REF_AMBIGUOUS`, and a reference that matches nothing fails with `MIGRATION.REF_NOT_FOUND`. Wherever a migration directory name works, a path to that directory works too, such as `migrations/app/20261130T1230_init`. The path is resolved from the folder you run the command in, and must name a folder directly inside the space's migrations folder. `@db` and `@contract` passed to a command that does not take them fail with `MIGRATION.REF_WRONG_GRAMMAR`. `migration ref set` does not take `@db`, because it does not connect to a database: name the contract the database is at by its hash, ref or migration directory instead.
+
+The table lists only what you can pass. To read what an option does, open the command's page in the [CLI reference](/cli), such as [`migration status`](/cli/migration-status).
 
 ## Example workflow
 
@@ -46,4 +105,4 @@ npx prisma migration status --db "$DATABASE_URL" --to production
 npx prisma db migrate --db "$DATABASE_URL" --to production
 ```
 
-Use refs when you want to name the contract state an environment should match, instead of always applying up to the latest migration on disk. If you pass `--advance-ref <name>` to a command that changes the database, that command also points the ref at the state it applied, once it succeeds.
+If you pass `--advance-ref <name>` to a command that changes the database, that command also points the ref at the state it applied, once it succeeds.
