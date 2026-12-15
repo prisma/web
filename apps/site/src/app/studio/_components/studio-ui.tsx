@@ -532,6 +532,7 @@ function ModelCard({
   y,
   w = 168,
   open = true,
+  className,
 }: {
   title: string;
   fields: Field[];
@@ -539,12 +540,15 @@ function ModelCard({
   y: number;
   w?: number;
   open?: boolean;
+  /** Extra classes on the card itself, e.g. a selection ring. */
+  className?: string;
 }) {
   return (
     <div
       className={cn(
         "absolute rounded-[8px] border bg-white shadow-[0_1px_2px_rgba(21,21,21,0.05)]",
         LINE,
+        className,
       )}
       style={{ left: x, top: y, width: w }}
     >
@@ -1181,26 +1185,24 @@ function Migrations() {
                 { n: "taskId", t: "uuid", fk: true },
               ]}
             />
-            <div
-              className="absolute rounded-[9px] ring-2 ring-[#7fdcec]"
-              style={{ left: 60, top: 342, width: 150 }}
-            >
-              <ModelCard
-                title="Attachment"
-                x={0}
-                y={0}
-                w={150}
-                open={false}
-                fields={[
-                  { n: "id", t: "uuid", fk: true },
-                  { n: "fileName", t: "text" },
-                  { n: "mimeType", t: "text" },
-                  { n: "sizeBytes", t: "int8" },
-                  { n: "taskId", t: "uuid" },
-                  { n: "uploadedAt", t: "timestamptz" },
-                ]}
-              />
-            </div>
+            {/* The selected model: the ring sits on the card itself, so it
+                encloses the whole card. */}
+            <ModelCard
+              title="Attachment"
+              x={60}
+              y={342}
+              w={150}
+              open={false}
+              className="ring-2 ring-[#7fdcec]"
+              fields={[
+                { n: "id", t: "uuid", fk: true },
+                { n: "fileName", t: "text" },
+                { n: "mimeType", t: "text" },
+                { n: "sizeBytes", t: "int8" },
+                { n: "taskId", t: "uuid" },
+                { n: "uploadedAt", t: "timestamptz" },
+              ]}
+            />
             <div
               className={cn(
                 "absolute bottom-4 left-4 flex items-center gap-4 rounded-[8px] border bg-white px-3 py-2 text-[13px]",

@@ -158,22 +158,24 @@ export function StudioTour({
               );
             })}
           </div>
-        </div>
-        {/* Every stop's copy shares one grid cell, so the stage below never
-            jumps when a longer description comes up. */}
-        <div className="mt-6 grid max-w-[68ch]">
-          {stops.map((stop, i) => (
-            <p
-              key={stop.label}
-              aria-hidden={i !== active}
-              className={cn(
-                "text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground transition-opacity duration-300 [grid-area:1/1] motion-reduce:transition-none",
-                i === active ? "opacity-100" : "opacity-0",
-              )}
-            >
-              <span className="font-medium text-foreground">{stop.title}.</span> {stop.description}
-            </p>
-          ))}
+          {/* Every stop's copy shares one grid cell, so the stage below never
+            jumps when a longer description comes up. Inside the hover wrapper,
+            so reading it pauses the rotation. */}
+          <div className="mt-6 grid max-w-[68ch]">
+            {stops.map((stop, i) => (
+              <p
+                key={stop.label}
+                aria-hidden={i !== active}
+                className={cn(
+                  "text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground transition-opacity duration-300 [grid-area:1/1] motion-reduce:transition-none",
+                  i === active ? "opacity-100" : "opacity-0",
+                )}
+              >
+                <span className="font-medium text-foreground">{stop.title}.</span>{" "}
+                {stop.description}
+              </p>
+            ))}
+          </div>
         </div>
         <div
           role="tabpanel"
