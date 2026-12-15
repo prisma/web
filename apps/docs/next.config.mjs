@@ -754,6 +754,7 @@ const config = {
       { source: "/guides/next", destination: "/guides", permanent: true },
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
+      { source: "/guides/runtimes/deno", destination: "/orm/supported-versions#runtimes", permanent: true },
       {
         source: "/orm/versioning-and-support",
         destination: "/versioning-and-support",

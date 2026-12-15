@@ -22,7 +22,7 @@ It uses the `hono` template so you get a small API you can verify with curl at e
 
 :::note[Already have an app?]
 
-A single-service app deploys with `npx prisma deploy` and no Composer config: the CLI runs the repository's own install, build, and start scripts, and the server must listen on the port in `PORT`. See [Getting started with Compute](/compute/getting-started). To get the declared database and per-branch databases this tutorial shows, add a small Prisma Composer declaration next to your code instead: a `service.ts` for each server and one `module.ts`. The server reads its port from `service.port()` and binds `0.0.0.0`; [Port an existing app](/composer/porting-an-app) lists the other changes and has an agent prompt that makes them, and [Bring an app you already have](/prisma-compute/deploy#bring-an-app-you-already-have) is a worked example. A SvelteKit app needs `@sveltejs/adapter-node`, and its `service.ts` sets `build: node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, with `node` imported from `@prisma/composer/node`; adapter-node's server reads the port from `PORT` itself, so it needs no `service.port()` call. Once `npm run build` and `npx prisma dev` run it, continue at [step 5](#5-deploy-app-and-database-to-prisma-compute). Deno apps do not deploy to Prisma Compute yet.
+A single-service app deploys with `npx prisma deploy` and no Composer config: the CLI runs the repository's own install, build, and start scripts, and the server must listen on the port in `PORT`. See [Getting started with Compute](/compute/getting-started). To get the declared database and per-branch databases this tutorial shows, add a small Prisma Composer declaration next to your code instead: a `service.ts` for each server and one `module.ts`. The server reads its port from `service.port()` and binds `0.0.0.0`; [Port an existing app](/composer/porting-an-app) lists the other changes and has an agent prompt that makes them, and [Bring an app you already have](/prisma-compute/deploy#bring-an-app-you-already-have) is a worked example. A SvelteKit app needs `@sveltejs/adapter-node`, and its `service.ts` sets `build: node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, with `node` imported from `@prisma/composer/node`; adapter-node's server reads the port from `PORT` itself, so it needs no `service.port()` call. Once `npm run build` and `npx prisma dev` run it, continue at [step 5](#5-deploy-app-and-database-to-prisma-compute).
 
 :::
 
@@ -73,7 +73,7 @@ One command creates a Composer-declared app with Prisma ORM wired in:
 npm create prisma@latest -- my-app --template hono --provider postgres --no-deploy
 ```
 
-Answer the prompts for contract authoring style, package manager, and agent skills, or pass the `--authoring`, `--package-manager`, and `--skills` flags to skip them (see the [create-prisma reference](/prisma-orm/create-prisma); Deno projects cannot deploy to Prisma Compute yet, so this tutorial uses Node.js or Bun). Then enter the project:
+Answer the prompts for contract authoring style, package manager, and agent skills, or pass the `--authoring`, `--package-manager`, and `--skills` flags to skip them (see the [create-prisma reference](/prisma-orm/create-prisma)). Then enter the project:
 
 ```npm
 cd my-app
