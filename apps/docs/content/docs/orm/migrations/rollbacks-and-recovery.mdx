@@ -66,22 +66,6 @@ Undoing several migrations at once works the same way. Plan one migration with `
 
 Do not pick the directory by its date, because the latest one is not always the last one applied. `migration plan` asks about each column or table the rollback drops, so pass one `--delete` for each.
 
-### One planning caveat after a rollback
-
-The first migration you plan after a rollback prints a warning when you do not pass `--from`, even though applying the rollback updated the `db` ref:
-
-```prisma-output
-⚠ The default origin ref 'db' points at 9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30, which already has a migration leading to dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d. Planning from it forks the migration graph; pass --from to choose the origin explicitly.
-```
-
-Without `--from`, `migration plan` starts from the `db` ref, the file in `migrations/app/refs/` naming the contract state you last applied in development. After a rollback that state already has a migration starting from it, because the rollback ends at exactly the state `add_display_name` starts from. The warning is expected here: the migration is planned anyway, it starts from the state the rollback ended at, and you can keep it. To plan without the warning, pass `--from` with the rollback's directory name. That names the same state as the `db` ref, so you get the same migration, without the warning:
-
-```npm
-npx prisma migration plan --from 20260707T1010_rollback_display_name --name add_nickname
-```
-
-Once you apply this migration, the `db` ref names a state that no migration starts from, and `migration plan` no longer prints the warning.
-
 ## Recovery: when a migration fails partway
 
 When a migration fails, `db migrate` stops at the operation that failed rather than carrying on, and it tells you which operation it was and why. Suppose `add_nickname` added `nickname` to `User` as an optional field, three rows were saved without one, and the next migration, `require_nickname`, makes the field required. Applying `require_nickname` fails:
