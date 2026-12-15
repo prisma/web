@@ -455,7 +455,7 @@ function Filtering() {
   ];
   const date = (i: number) => {
     const d = new Date(Date.UTC(2026, 9, 20 - i * 3, 12, 8, 22, 646));
-    return d.toISOString().replace(".646Z", ".646Z");
+    return d.toISOString();
   };
   const columns: [string, string][] = [
     ["id", "text"],
