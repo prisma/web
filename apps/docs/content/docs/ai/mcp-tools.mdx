@@ -3,7 +3,7 @@ title: MCP tools
 description: Available Prisma MCP tools for databases, Compute deployments, Object Storage, and Composer projects.
 url: /ai/mcp-tools
 metaTitle: Prisma MCP tools reference
-metaDescription: Look up Prisma MCP tools for database queries, backups, Compute deployments, environment variables, Object Storage, and Composer projects.
+metaDescription: Look up Prisma MCP tools for database queries, backups, Compute deployments, environment variables, Object Storage, and Composer projects. Each Git branch can get its own database through deploy on push.
 ---
 
 These tools are available through the [Prisma MCP server](/ai/tools/mcp-server) in your selected workspace. Your AI client lists each tool's input parameters when it connects.
@@ -21,6 +21,10 @@ Tools that change or delete resources can cause data loss or interrupt live traf
 - `create_prisma_postgres_database`: Create a managed Prisma Postgres database and a new project.
 - `delete_prisma_postgres_database`: Permanently delete a Prisma Postgres database by ID. This tool cannot delete a project's default database.
 
+## A database per Git branch
+
+To give each feature branch that a coding agent pushes its own database, use [deploy on push](/compute/deploy-on-push): every pushed branch other than the default one gets a preview with its own new Prisma Postgres database for each `postgres()` database the Composer module declares, created from your migrations with no production data, and those databases are deleted with the branch unless the preview is [pinned](/compute/branching#cleaning-up) or made the default branch.
+
 ## Connection strings
 
 - `list_prisma_postgres_connection_strings`: Fetch a list of available connection strings for the given database id.
@@ -30,7 +34,8 @@ Tools that change or delete resources can cause data loss or interrupt live traf
 ## Backups and recovery
 
 - `list_prisma_postgres_backups`: List available automated backups for a Prisma Postgres database.
-- `create_prisma_postgres_recovery`: Restore a Prisma Postgres database to a new database with the given backup id.
+- `get_prisma_postgres_pitr_window`: Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. The window depends on the plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise.
+- `create_prisma_postgres_recovery`: Restore a Prisma Postgres database into a new database, from a backup id or, with `targetTime`, as it was at a point in time.
 
 ## Schema and queries
 

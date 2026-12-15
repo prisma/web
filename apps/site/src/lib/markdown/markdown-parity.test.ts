@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { AGENT_MARKDOWN_PATHS, type AgentMarkdownPath } from "@/lib/agent-markdown";
@@ -60,9 +60,7 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
     "src/app/pricing/page.tsx",
     "src/components/sections/pricing-hero.tsx",
     "src/components/sections/pricing-plans.tsx",
-    "src/components/sections/pricing-how-it-works.tsx",
-    "src/components/sections/pricing-includes.tsx",
-    "src/components/sections/pricing-calculator.tsx",
+    "src/components/sections/pricing-cost-controls.tsx",
     "src/components/sections/pricing-comparison.tsx",
     "src/components/sections/pricing-spec-table.tsx",
     "src/components/sections/faq.tsx",
@@ -84,7 +82,19 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
   "/compare/kysely": ["src/app/compare/kysely/_sections.tsx"],
   "/compare/mongoose": ["src/app/compare/mongoose/_sections.tsx"],
   "/compare/neon": ["src/app/compare/neon/_sections.tsx"],
+  "/compare/neon-vs-planetscale": [
+    "src/app/compare/neon-vs-planetscale/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
+  "/compare/neon-vs-supabase": [
+    "src/app/compare/neon-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
   "/compare/planetscale": ["src/app/compare/planetscale/_sections.tsx"],
+  "/compare/planetscale-vs-supabase": [
+    "src/app/compare/planetscale-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
   "/compare/supabase": ["src/app/compare/supabase/_sections.tsx"],
   "/compare/vercel-neon-drizzle": ["src/app/compare/vercel-neon-drizzle/_sections.tsx"],
   "/mcp": [
@@ -113,14 +123,18 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
  * the platform section's comes from the page's `ProductPageContent`, so it is
  * an expression in the JSX and the content-object test below is what covers it.
  * /stack is the same: StackBento's own h2 is its only literal heading.
+ * /studio has none: every heading comes from app/studio/studio-content.ts,
+ * so the "/studio inherits its copy" test below covers it instead.
  */
 const MIN_LITERAL_HEADINGS: Record<AgentMarkdownPath, number> = {
   "/": 6,
   "/orm": 1,
   "/postgres": 1,
   "/compute": 1,
-  "/pricing": 5,
-  "/studio": 3,
+  // 4 since the calculator moved to /pricing/calculator (2026-11-24): its
+  // h2 left the page; /pricing links to it from the footer under the plans.
+  "/pricing": 4,
+  "/studio": 0,
   "/stack": 1,
   "/enterprise": 3,
   "/mcp": 4,
@@ -130,7 +144,10 @@ const MIN_LITERAL_HEADINGS: Record<AgentMarkdownPath, number> = {
   "/compare/kysely": 10,
   "/compare/mongoose": 10,
   "/compare/neon": 10,
+  "/compare/neon-vs-planetscale": 10,
+  "/compare/neon-vs-supabase": 10,
   "/compare/planetscale": 10,
+  "/compare/planetscale-vs-supabase": 10,
   "/compare/supabase": 10,
   "/compare/vercel-neon-drizzle": 10,
 };
@@ -307,6 +324,81 @@ test("the product pages inherit their copy from the page's own content object", 
         `${path}: CTA missing: ${cta.label} -> ${cta.href}`,
       );
     }
+  }
+});
+
+test("/studio inherits its copy from the page's own content module", async () => {
+  // Every heading and line page.tsx renders comes from studio-content.ts, so
+  // assert each one reaches the markdown.
+  const {
+    QUICK_ACCESS,
+    STUDIO_COMPARISON,
+    STUDIO_EMBED,
+    STUDIO_FAQ,
+    STUDIO_HERO,
+    STUDIO_TOUR,
+    OPEN_STUDIO_COMMAND,
+    TRY_STUDIO_STEPS,
+  } = await import("@/app/studio/studio-content");
+  const document = renderMarkdownDocument(markdownPages["/studio"], baseUrl);
+  const expect = (text: string, what: string) =>
+    assert.ok(document.includes(text), `/studio: ${what} missing: ${text}`);
+
+  expect(STUDIO_HERO.headline, "hero headline");
+  expect(STUDIO_HERO.subheadline, "hero subheadline");
+  expect(`## ${QUICK_ACCESS.title}`, "quick access heading");
+  expect(`### ${QUICK_ACCESS.local.title}`, "local path heading");
+  expect(`### ${QUICK_ACCESS.console.title}`, "console path heading");
+  for (const point of QUICK_ACCESS.console.points) expect(point, "console point");
+  expect(OPEN_STUDIO_COMMAND, "launch command");
+  for (const step of TRY_STUDIO_STEPS) expect(step, "example step");
+  expect(`## ${STUDIO_TOUR.title}`, "tour heading");
+  for (const stop of STUDIO_TOUR.stops) {
+    expect(`### ${stop.title}`, "tour stop heading");
+    expect(stop.description, "tour stop description");
+  }
+  expect(`## ${STUDIO_EMBED.title}`, "embed heading");
+  expect(STUDIO_EMBED.intro, "embed intro");
+  for (const useCase of STUDIO_EMBED.useCases) expect(useCase, "embed use case");
+  expect(STUDIO_EMBED.facts, "embed facts");
+  expect(STUDIO_EMBED.code, "embed snippet");
+  expect(`## ${STUDIO_COMPARISON.title}`, "comparison heading");
+  // The header links, logos and colour logos are parallel arrays to
+  // `columns`; a column added, removed or reordered in one but not the others
+  // would ship the wrong link or logo with every other check still green.
+  const columnCount = STUDIO_COMPARISON.columns.length;
+  for (const [name, list] of Object.entries({
+    columnLinks: STUDIO_COMPARISON.columnLinks,
+    columnLogos: STUDIO_COMPARISON.columnLogos,
+    columnLogosColor: STUDIO_COMPARISON.columnLogosColor,
+  })) {
+    assert.equal(list.length, columnCount, `/studio: ${name} must have one entry per column`);
+  }
+  for (const row of STUDIO_COMPARISON.rows) {
+    assert.equal(
+      row.cells.length,
+      columnCount,
+      `/studio: "${row.label}" needs one cell per column`,
+    );
+  }
+  for (const src of [...STUDIO_COMPARISON.columnLogos, ...STUDIO_COMPARISON.columnLogosColor]) {
+    if (src) assert.ok(existsSync(join(siteRoot, "public", src)), `/studio: logo missing: ${src}`);
+  }
+  expect(
+    `| ${[
+      STUDIO_COMPARISON.corner,
+      ...STUDIO_COMPARISON.columns.map(
+        (column, i) => `[${column}](${STUDIO_COMPARISON.columnLinks[i]})`,
+      ),
+    ].join(" | ")} |`,
+    "comparison header",
+  );
+  for (const row of STUDIO_COMPARISON.rows) {
+    expect(`| ${[row.label, ...row.cells].join(" | ")} |`, "comparison row");
+  }
+  for (const item of STUDIO_FAQ) {
+    expect(`### ${item.question}`, "FAQ question");
+    expect(item.answer, "FAQ answer");
   }
 });
 

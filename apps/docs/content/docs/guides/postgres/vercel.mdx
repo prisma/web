@@ -17,34 +17,20 @@ The [Vercel Marketplace integration for Prisma Postgres](https://www.vercel.com/
 
 The direct [connection string](/postgres/database/connecting-to-your-database) has the form `postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require`, and the pooled one has the host `pooled.db.prisma.io` instead. Both work with any ORM or database library (Prisma ORM, Drizzle, Kysely, ...). Your app should read the pooled one, and Prisma CLI commands the direct one: see [Use the pooled connection string for application traffic](#use-the-pooled-connection-string-for-application-traffic), which also covers projects that have no `DATABASE_URL_POOLED`.
 
-On some older databases, `PRISMA_DATABASE_URL` still holds a hosted Accelerate URL (`prisma+postgres://accelerate.prisma-data.net/...`), which will be [retired on December 1, 2026](/postgres/database/switch-from-accelerate). Read `DATABASE_URL` in new code.
-
-## Set up with a coding agent
-
-A coding agent can install the integration, create the database, and connect it to your project with the [Vercel CLI](https://vercel.com/docs/cli/integration). Install the CLI and sign in first (`npm i -g vercel@latest`, then `vercel login`), then copy this prompt into your agent from the root of your project:
-
-<AgentPrompt title="Set up Prisma Postgres on Vercel">
-
-```text
-Set up Prisma Postgres for this project through the Vercel Marketplace integration, following https://www.prisma.io/docs/guides/postgres/vercel.md.
-
-1. Load the prisma-postgres-setup skill and follow its Vercel Marketplace reference. If it isn't installed, run `npx skills add prisma/skills --skill prisma-postgres-setup` first.
-2. Check that the project is linked to Vercel (`vercel link`). Run `vercel integration list` and reuse a Prisma Postgres database that is already connected.
-3. Otherwise run `vercel integration add prisma --help` to read the regions and plans, then `vercel integration add prisma/prisma-postgres --name <name> --no-env-pull` (step 4 pulls the variables). Use the `free` plan unless I choose a paid one. If the CLI asks me to accept Prisma's terms in the browser, tell me and wait.
-4. Run `vercel env pull` even if `DATABASE_URL` is already set, because a local value can point at another database. It writes the linked project's Development variables to `.env.local` and keeps variables that exist only in that file. If `.env.local` already exists and the Vercel CLI didn't create it, the pull asks before overwriting it (without a terminal, it stops and asks for `--yes`): ask me first. Then check that `DATABASE_URL` and `DATABASE_URL_POOLED` are set, without printing their values, and that the tools you run next load `.env.local`. If `DATABASE_URL` is still missing, stop and tell me. If `DATABASE_URL_POOLED` is in `.env.local` but the project's Development variables don't include it (`vercel env ls development | grep -qw DATABASE_URL_POOLED` fails), the pull kept an old local value: ask me before using it.
-5. Connect the ORM or driver the project already uses (ask me if there is none). At runtime, read `DATABASE_URL_POOLED` and fall back to `DATABASE_URL`. Read the direct `DATABASE_URL` instead if the app uses the Prisma Postgres serverless driver (`@prisma/ppg` or `@prisma/adapter-ppg`), which takes the direct connection string, depends on session state (`LISTEN`/`NOTIFY`, temporary tables, session-level `SET`, advisory locks), or runs queries longer than 10 minutes, which the pooler stops. Prisma CLI commands keep using `DATABASE_URL`. Run one read-only query such as `select 1`, and show me the result.
-6. Tell me which environments the database is connected to, and check by name that each of them has `DATABASE_URL_POOLED` (`vercel env ls <environment> | grep -qw DATABASE_URL_POOLED`), without printing the listing. Where it's missing, tell me to add the pooled connection string before production traffic, as the guide describes.
-```
-
-</AgentPrompt>
-
-Unless you pass `-e <environment>`, `vercel integration add` connects the new database to the linked project's production, preview, and development environments, then runs `vercel env pull` unless you pass `--no-env-pull`, as the prompt does. One database on all three environments means local development, preview deployments, and production share the same data. To keep them apart, create one database per environment with `-e`.
-
-If Prisma isn't installed on your Vercel team yet, the CLI asks you to accept the integration's terms in the browser. Your agent can't do that step for you.
+On some older databases, `PRISMA_DATABASE_URL` still holds a hosted Accelerate URL (`prisma+postgres://accelerate.prisma-data.net/...`), which is [being phased out](/postgres/database/switch-from-accelerate). Read `DATABASE_URL` in new code.
 
 ## Why Prisma Postgres works well on Vercel
 
-Vercel starts more function instances as traffic grows, and each new instance opens its own database connections, so with a traditional Postgres setup you hit the database's connection limit under load. Every Prisma Postgres database comes with a managed [connection pooler](/postgres/database/connection-pooling), so you don't configure pgBouncer or run a separate pooler: your app connects to the pooled endpoint, `pooled.db.prisma.io`, whose connection string the integration sets as `DATABASE_URL_POOLED`. [Point your app at it](#use-the-pooled-connection-string-for-application-traffic) before production traffic.
+- **Pooling built in.** Vercel starts more function instances as traffic grows, and each new instance opens its own database connections, so with a traditional Postgres setup you hit the database's connection limit under load. Every Prisma Postgres database comes with a managed [connection pooler](/postgres/database/connection-pooling), so you don't configure pgBouncer or run a separate pooler: your app connects to the pooled endpoint, `pooled.db.prisma.io`, whose connection string the integration sets as `DATABASE_URL_POOLED`. [Point your app at it](#use-the-pooled-connection-string-for-application-traffic) before production traffic.
+- **No cold starts.** The first query after an idle period does not wait for the database to wake up.
+- **No instance to size or upgrade.** You pay for operations and storage.
+- **Any Postgres client.** Prisma ORM is optional. Drizzle, Kysely and `node-postgres` work with the same connection strings, and the [templates](#templates) include Drizzle and Kysely starters.
+- **One bill.** A database you create from the Marketplace bills through your Vercel account.
+- **Free to start.** The Free plan includes 200,000 operations a month, 2 GB of storage and 50 databases, with no credit card.
+
+### Preview deployments
+
+The integration does not create a database for each preview deployment. To give each pull request its own new database to test against, with your schema and seed data, use the [GitHub Actions workflow](/guides/integrations/github-actions); it deletes the database when the pull request closes. By default the integration connects one database to production, preview and development, so preview deployments use production's data. To keep previews away from production data, give each environment one database: connect the production database to Production only (and Development, if you like), and connect a second database to Preview only. If the production database is already connected to Preview, remove Preview from that connection first, so Preview gets a single `DATABASE_URL`. If you added `DATABASE_URL_POOLED` to Preview yourself (see [the pooled connection string](#use-the-pooled-connection-string-for-application-traffic)), delete that Preview value too: the integration doesn't manage it, so it still points at production, and the preview database's own `DATABASE_URL_POOLED` can't be added while it exists. Don't work around that with a custom prefix (`--prefix` on `vercel integration add`), since your app would keep reading the production value. Also delete any branch-specific Preview values of `DATABASE_URL`, `DATABASE_URL_POOLED`, `POSTGRES_URL` or `PRISMA_DATABASE_URL` that point at production: Vercel uses a branch-specific value over the environment-wide one. From the CLI, pass `-e` to `vercel integration add` to choose the environments. Run your migrations against the preview database to keep its schema current. To run them from your machine, load the Preview variables with `vercel env pull .env.preview --environment preview` and check that its `DATABASE_URL` is the preview database: a plain `vercel env pull` loads Development, which may still point at production. Pulling only writes the file, so pass that URL to the migration command yourself, for example `DATABASE_URL="<preview connection string>" npx prisma migrate deploy`; a `DATABASE_URL` set this way or already exported in your shell takes precedence over `.env` files. Production data is never copied into it. Vercel applies changed environment variables only to new deployments, so redeploy; preview deployments created before the change keep the production connection.
 
 ## Features
 
@@ -91,7 +77,7 @@ When you connect, you choose the environments that get the variables. From the C
 
 `DATABASE_URL`, `POSTGRES_URL`, and `PRISMA_DATABASE_URL` hold the direct connection string (host `db.prisma.io`). It works for your app, for Prisma CLI commands such as migrations, and for Prisma Studio.
 
-Direct connections are capped per plan: 10 on Free and Starter, and 5 of those are reserved for platform operations (see [Connection limits](/postgres/database/connection-pooling#connection-limits)). Vercel Functions scale out, and each instance opens its own connection, so under load your app should connect through the pooled connection string (host `pooled.db.prisma.io`), which the integration sets as `DATABASE_URL_POOLED`. Read it in your app's database client and fall back to `DATABASE_URL`. Keep `DATABASE_URL` for Prisma CLI commands, for the [serverless driver](/postgres/database/serverless-driver) (`@prisma/ppg`), which takes the direct connection string, for workloads that depend on session state, such as `LISTEN`/`NOTIFY` or temporary tables, and for queries that run longer than 10 minutes (see [When to use each connection type](/postgres/database/connection-pooling#when-to-use-each-connection-type)):
+Direct connections are capped per database: 45 on Free and Starter, 245 on Pro, and 495 on Business. Each database has 50 / 50 / 250 / 500 Postgres connections. 5 are reserved for Prisma's internal admin access, so 45 / 45 / 245 / 495 are available to you, and the pooler's own connections count against that number too (see [Connection limits](/postgres/database/connection-pooling#connection-limits)). Vercel Functions scale out, and each instance opens its own connection, so under load your app should connect through the pooled connection string (host `pooled.db.prisma.io`), which the integration sets as `DATABASE_URL_POOLED`. Read it in your app's database client and fall back to `DATABASE_URL`. Keep `DATABASE_URL` for Prisma CLI commands, for the [serverless driver](/postgres/database/serverless-driver) (`@prisma/ppg`), which takes the direct connection string, for workloads that depend on session state, such as `LISTEN`/`NOTIFY` or temporary tables, and for queries that run longer than 10 minutes (see [When to use each connection type](/postgres/database/connection-pooling#when-to-use-each-connection-type)):
 
 ```ts
 const connectionString = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL;
@@ -169,3 +155,26 @@ Follow these steps to rotate your Prisma integration secrets in Vercel:
    - Monitor application logs for connection errors
 
 Reach out to our [Discord community](https://pris.ly/discord) or on [X](https://pris.ly/x) if you need assistance with this process.
+
+## Use with your agent
+
+A coding agent can install the integration, create the database, and connect it to your project with the [Vercel CLI](https://vercel.com/docs/cli/integration). Install the CLI and sign in first (`npm i -g vercel@latest`, then `vercel login`), then copy this prompt into your agent from the root of your project:
+
+<AgentPrompt title="Set up Prisma Postgres on Vercel">
+
+```text
+Set up Prisma Postgres for this project through the Vercel Marketplace integration, following https://www.prisma.io/docs/guides/postgres/vercel.md.
+
+1. Load the prisma-postgres-setup skill and follow its Vercel Marketplace reference. If it isn't installed, run `npx skills add prisma/skills --skill prisma-postgres-setup` first.
+2. Check that the project is linked to Vercel (`vercel link`). Run `vercel integration list` and reuse a Prisma Postgres database that is already connected.
+3. Otherwise run `vercel integration add prisma --help` to read the regions and plans, then `vercel integration add prisma/prisma-postgres --name <name> --no-env-pull` (step 4 pulls the variables). Use the `free` plan unless I choose a paid one. If the CLI asks me to accept Prisma's terms in the browser, tell me and wait.
+4. Run `vercel env pull` even if `DATABASE_URL` is already set, because a local value can point at another database. It writes the linked project's Development variables to `.env.local` and keeps variables that exist only in that file. If `.env.local` already exists and the Vercel CLI didn't create it, the pull asks before overwriting it (without a terminal, it stops and asks for `--yes`): ask me first. Then check that `DATABASE_URL` and `DATABASE_URL_POOLED` are set, without printing their values, and that the tools you run next load `.env.local`. If `DATABASE_URL` is still missing, stop and tell me. If `DATABASE_URL` or `DATABASE_URL_POOLED` is in `.env.local` but the project's Development variables don't include it (`vercel env ls development | grep -qw DATABASE_URL` or `grep -qw DATABASE_URL_POOLED` fails), the pull kept an old local value: ask me before using it. A `DATABASE_URL` or `DATABASE_URL_POOLED` exported in the shell takes priority over `.env.local`, so check whether either is set there (`[ -n "${DATABASE_URL+x}" ]`), without printing it, and ask me before unsetting it.
+5. Connect the ORM or driver the project already uses (ask me if there is none). At runtime, read `DATABASE_URL_POOLED` and fall back to `DATABASE_URL`. Read the direct `DATABASE_URL` instead if the app uses the Prisma Postgres serverless driver (`@prisma/ppg` or `@prisma/adapter-ppg`), which takes the direct connection string, depends on session state (`LISTEN`/`NOTIFY`, temporary tables, session-level `SET`, advisory locks), or runs queries longer than 10 minutes, which the pooler stops. Prisma CLI commands keep using `DATABASE_URL`. Run one read-only query such as `select 1`, and show me the result.
+6. Tell me which environments the database is connected to, and check by name that each of them has `DATABASE_URL_POOLED` (`vercel env ls <environment> | grep -qw DATABASE_URL_POOLED`), without printing the listing. Where it's missing, tell me to add the pooled connection string before production traffic, as the guide describes.
+```
+
+</AgentPrompt>
+
+Unless you pass `-e <environment>`, `vercel integration add` connects the new database to the linked project's production, preview, and development environments, then runs `vercel env pull` unless you pass `--no-env-pull`, as the prompt does. One database on all three environments means local development, preview deployments, and production share the same data. To keep them apart, create one database per environment with `-e`.
+
+If Prisma isn't installed on your Vercel team yet, the CLI asks you to accept the integration's terms in the browser. Your agent can't do that step for you.

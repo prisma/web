@@ -11,7 +11,7 @@ metaDescription: 'Wire Clerk into a Next.js 16 app on Prisma ORM, store users in
 
 [Clerk](https://clerk.com/) is an auth provider: it handles sign-up, sign-in, user management, and webhooks.
 
-In this guide you wire Clerk into a new [Next.js](https://nextjs.org/) app, keep a copy of each Clerk user in a [Prisma Postgres](/postgres) database, expose a small posts API that only signed-in users can call, and deploy the app to [Prisma Compute](/compute). Every command below was run end to end against a live database.
+In this guide you wire Clerk into a new [Next.js](https://nextjs.org/) app, keep a copy of each Clerk user in a [Prisma Postgres](/postgres) database, expose a small posts API that only signed-in users can call, and deploy the app to [Prisma Compute](/compute).
 
 :::note[Using Prisma ORM 7?]
 
@@ -37,7 +37,7 @@ cd clerk-nextjs-prisma
 
 The scaffold asks three questions, and this guide answers them as follows: write your models in Prisma Schema Language, the `.prisma` syntax you know from Prisma ORM 7 (Prisma ORM 8 calls the file the contract, and step 2 edits it); use npm, to match the commands on this page; and install the Prisma agent skills for the coding agents you use, or none.
 
-Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 24 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
+Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 72 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
 
 ```npm
 npx create-db@latest
@@ -104,20 +104,58 @@ rm -rf migrations
 npx prisma migration plan --name init
 ```
 
-```json no-copy
-"dir": "migrations/app/20261019T0955_init"
+```prisma-output no-copy
+│  contract:    src/prisma/contract.json
+│  migrations:  migrations/app
+│  name:        init
+
+✔ Planned 7 operation(s)
+ℹ No db ref set — planning from an empty database. Run db init, db update, or db sign if a database already exists.
+
+migrations/app/20261120T1059_init
+├─ Create schema "public"
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (clerkId)
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+└─ Add foreign key "Post_authorId_fkey" on "Post"
+
+from:       (baseline)
+to:         16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
+app space:  migrations/app/20261120T1059_init
 ```
+
+The command also prints the SQL the migration will run, under `DDL preview`.
 
 ### 2.4. Create the tables
 
-Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the output calls this signing). It does not replay the migration you just planned; that file is for the deploy:
+Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the `signed with contract` line in the output). It does not replay the migration you just planned; that file is for the deploy:
 
 ```npm
 npm run db:init
 ```
 
-```text no-copy
-"summary": "Applied 6 operation(s) across 1 space(s), database signed"
+```prisma-output no-copy
+✔ Introspecting database schema
+✔ Planning migration
+✔ Initialising database across spaces
+│  contract:  src/prisma/contract.json
+│  database:  postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
+✔ Applied 6 operation(s) across 1 contract space
+
+App space
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (clerkId)
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+├─ Add foreign key "Post_authorId_fkey" on "Post"
+└─ signed with contract 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
+
+✔ Advanced ref "db" → 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
+→ Confirm the space is up to date: prisma migration status
 ```
 
 If `db:init` stops with `Connection terminated unexpectedly`, a database you just created is still starting; wait a few seconds and run it again. The command is safe to repeat.
@@ -480,11 +518,13 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-clerk-nextjs-prisma
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+clerk-nextjs-prisma.app: https://xyz.ewr.prisma.build
+✔ Deployed clerk-nextjs-prisma to production in 1m 24s.
+
+Address                       Deployed
+clerk-nextjs-prisma.database  postgres-database db_abc123
+clerk-nextjs-prisma.app       compute-service cps_abc123
 ```
 
 The deploy creates a project named `clerk-nextjs-prisma` in your Prisma Data Platform workspace, and re-running the deploy reuses it. If the deploy stops with `HostedStateBootstrapError`, a project with that name already exists in your workspace; re-run it with `--name <unique-name>` and use that name in the `project link` command below. The deployed database is separate from the one you used locally, so it starts empty.
@@ -497,7 +537,7 @@ Link the directory to the project the deploy created:
 npx prisma project link clerk-nextjs-prisma
 ```
 
-Then add both secrets to the production role, which is the scope a deploy without `--stage` targets (the one you just ran). Read each value into your shell with `read -rs`, which neither echoes it nor records it in your shell history: paste the secret key at the first prompt and the live endpoint's signing secret at the second, pressing Enter after each. When you pass only the variable name, the CLI reads the value from your shell environment. The values are stored encrypted and are never shown again, so keep your own copy:
+Then add both secrets to the production role, which is the scope a deploy without `--environment` targets (the one you just ran). Read each value into your shell with `read -rs`, which neither echoes it nor records it in your shell history: paste the secret key at the first prompt and the live endpoint's signing secret at the second, pressing Enter after each. When you pass only the variable name, the CLI reads the value from your shell environment. The values are stored encrypted and are never shown again, so keep your own copy:
 
 ```bash
 read -rs CLERK_SECRET_KEY && read -rs CLERK_WEBHOOK_SIGNING_SECRET && export CLERK_SECRET_KEY CLERK_WEBHOOK_SIGNING_SECRET
@@ -557,5 +597,5 @@ Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills
 ## Next steps
 
 - [Learn the fundamentals](/orm/fundamentals/reading-data): filtering, sorting, pagination, and writes.
-- [Deploy on push](/compute/deploy-on-push): connect GitHub and add the deploy workflow so a push to the default branch deploys production and a push to any other branch deploys a preview branch for it.
+- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository in the Console, and Prisma Builds deploys every push: the default branch deploys production and any other branch deploys a preview branch for it.
 - [Clerk Next.js documentation](https://clerk.com/docs/nextjs/getting-started/quickstart) for the rest of the Clerk SDK.

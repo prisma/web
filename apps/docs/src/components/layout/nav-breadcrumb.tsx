@@ -3,18 +3,13 @@ import Link from "fumadocs-core/link";
 import { usePathname } from "fumadocs-core/framework";
 import { getVersionedNavPathname } from "../../lib/version";
 import { useCurrentSection } from "./use-current-section";
-import { useSidebarView } from "./notebook/sidebar-nav";
 
 /**
  * The trailing segment of the navbar's `Prisma / docs` lockup: the top-level
- * section the reader is currently inside, e.g. `Prisma / docs / Composer`.
+ * section the reader is currently inside, e.g. `Prisma / docs / composer`.
  *
- * Renders nothing on pages outside every configured section, such as 404.
- *
- * The section comes from the URL everywhere except the docs root, which is both
- * the docs home and the Getting Started index page. There the crumb follows the
- * sidebar instead: nothing while it shows the grouped "All docs" list, and
- * "Getting Started" once the reader has drilled into that section.
+ * Renders nothing on the docs home, which lists every section, and on pages
+ * outside every configured section, such as 404.
  *
  * Shown at every width — the Prisma lockup drops out below `lg` rather than
  * this segment. `truncate` is the last resort only: on a phone the longest
@@ -24,21 +19,24 @@ import { useSidebarView } from "./notebook/sidebar-nav";
 export function NavBreadcrumb() {
   const pathname = usePathname();
   const section = useCurrentSection();
-  const { view } = useSidebarView();
 
   if (!section) return null;
-  if (pathname === "/" && view === "top") return null;
+  // The docs home is the map of every section, not one of them.
+  if (pathname === "/") return null;
 
   return (
     <span className="flex min-w-0 items-center gap-2.5">
-      <span className="text-fd-muted-foreground" aria-hidden="true">
+      {/* The same light, faint slash as between the lockup and "docs". */}
+      <span className="font-light text-fd-foreground/30" aria-hidden="true">
         /
       </span>
-      {/* Same version-aware target as the sidebar's section row, so the crumb
-          keeps a v7 reader on v7. */}
+      {/* Version-aware, so the crumb keeps a v7 reader on v7. Set exactly
+          like the "docs" wordmark (layout.shared.tsx): the same face, size,
+          weight and ink, and lowercase like it, so `docs / orm` reads as one
+          lockup. Lowercase is CSS only: the link's text stays "ORM". */}
       <Link
         href={getVersionedNavPathname(section.url, pathname)}
-        className="font-mono text-lg block translate-y-px truncate"
+        className="block translate-y-px truncate font-mono text-lg font-medium lowercase text-black dark:text-white"
       >
         {section.title}
       </Link>

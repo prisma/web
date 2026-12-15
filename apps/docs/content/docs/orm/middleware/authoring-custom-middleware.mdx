@@ -1,5 +1,6 @@
 ---
 title: Authoring custom middleware
+sidebarTitle: "Custom middleware"
 description: 'Build, register, and run your own Prisma ORM middleware, step by step, starting with a query logger.'
 url: /orm/middleware/authoring-custom-middleware
 metaTitle: Authoring custom middleware in Prisma ORM
@@ -60,7 +61,7 @@ The built-in middleware and the `SqlMiddleware` type are imported from `@prisma/
 
 The `name` is the label Prisma ORM uses when it talks about your middleware, so it turns up in messages such as `RUNTIME.MIDDLEWARE_FAMILY_MISMATCH` ("Middleware 'query-logger' requires family 'sql' ..."). Nothing checks that names are unique, so pick a name that will mean something to you when you read it in a message.
 
-`activityEnded` also runs for a transaction and for an ORM call, which is why the hook returns early unless `result.kind` is `'statement'`. A statement either returns rows or reports how many rows it changed, and `result.returns` says which: `'rows'` with `result.rowCount`, or `'stats'` with `result.stats.affectedRows`. On the ORM API the calls that report a count are `createAndCount`, `updateAndCount`, and `deleteAndCount`; every other call returns rows, including `create`, `update`, `delete`, `updateAll`, and `deleteAll`. A write that failed has no `result.stats`, so the logger prints `0 affected` for it; check `result.outcome`, which is `'succeeded'`, `'failed'`, or `'stopped'`, when you need to tell the two apart.
+`activityEnded` also runs for a transaction and for an ORM call, which is why the hook returns early unless `result.kind` is `'statement'`. A later 8.x release may add kinds of activity, so a hook that handles each kind in a `switch` needs a `default` branch. To keep the compiler's check of the kinds you know, assign the value there to the type `FutureCase`, which your database package exports. A statement either returns rows or reports how many rows it changed, and `result.returns` says which: `'rows'` with `result.rowCount`, or `'stats'` with `result.stats.affectedRows`. On the ORM API the calls that report a count are `createAndCount`, `updateAndCount`, and `deleteAndCount`; every other call returns rows, including `create`, `update`, `delete`, `updateAll`, and `deleteAll`. A write that failed has no `result.stats`, so the logger prints `0 affected` for it; check `result.outcome`, which is `'succeeded'`, `'failed'`, or `'stopped'`, when you need to tell the two apart.
 
 The SQL query builder is the other way to write a query on the same client, `db.sql.public.User...` in place of `db.orm.public.User...`. With it you build a query and run it in two steps: `.build()` gives you the query as a plain object, the plan, and a method on `db` runs it. `db.query(plan)` returns rows and `db.execute(plan)` reports how many rows the statement changed, and the same two hooks see both.
 
@@ -72,7 +73,7 @@ You register a middleware by adding it to the `middleware` array where you creat
 import postgres from '@prisma/orm-postgres/runtime';
 import { queryLogger } from './query-logger';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres({
@@ -82,9 +83,9 @@ export const db = postgres({
 });
 ```
 
-The only line added here is the `middleware` option. Do not replace the `src/prisma/db.ts` that `npm create prisma@latest` generated with the file above, because the generated file has more in it, such as a `connectDatabase` export that the generated `seed.ts` imports. Instead, add the `middleware` option to each `postgres({ ... })` call in it.
+The only line added here is the `middleware` option. Do not replace the `src/prisma/db.ts` that `npm create prisma@latest` generated with the file above, because the generated file has more in it: when you start the app with `npm run dev:composer`, it takes its client from Prisma Composer, and otherwise it creates one with `postgres({ ... })`. Instead, add the `middleware` option to each `postgres({ ... })` call in it.
 
-The generated project can start the app in two ways, and your middleware runs in only one of them. `npm run dev` starts the app with `DATABASE_URL` exported, so the `postgres({ ... })` calls in `db.ts` create the client and your middleware runs. `npm run dev:composer` runs the app with [Prisma Composer](/composer), which describes your services and databases in TypeScript, and the app then gets its client from Composer instead, so the `middleware` option in `db.ts` is never read. Use `npm run dev` while you follow this guide.
+The generated project can start the app in two ways, and your middleware runs in only one of them. `npm run dev` starts the app without Composer, so the `postgres({ ... })` calls in `db.ts` create the client and your middleware runs. `npm run dev:composer` runs the app with [Prisma Composer](/composer), which describes your services and databases in TypeScript, and the app then gets its client from Composer instead, so the `middleware` option in `db.ts` is never read. Use `npm run dev` while you follow this guide.
 
 If you set your project up by hand, [The data contract](/orm/contract-authoring/the-data-contract) covers where `contract.json` and `contract.d.ts` come from.
 
@@ -272,7 +273,7 @@ import postgres from '@prisma/orm-postgres/runtime';
 import { BinaryExpr, ColumnRef, ParamRef } from '@prisma/orm-postgres/relational-core/ast';
 import { scopeUserSelects } from './scope-user-selects';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const currentName = new AsyncLocalStorage<string>();
@@ -435,7 +436,7 @@ Every hook receives a context object called `ctx`. All the hooks of one activity
 | `ctx.contentHash(plan)` | A promise of a string that is the same for the same statement and parameters, so `await` it |
 | `ctx.contract` | Your contract, for when a hook needs to know what your database looks like |
 | `ctx.signal` | The `AbortSignal` the caller passed, if any |
-| `ctx.log` | The [`log` option](/orm/reference/transactions-and-runtime#postgresoptions) of `postgres(...)`, such as `console`, with `info`, `warn`, and `error` methods. Without that option, what you pass to it is not printed |
+| `ctx.log` | The [`log` option](/orm/reference/transactions-and-runtime#postgresoptions) of `postgres(...)`, such as `console`, with `info`, `warn`, and `error` methods. Without that option, the client's default logger, which prints warnings, errors and info events to the console and drops debug events |
 
 `ctx.scope` is `'runtime'` for a statement you sent on `db` directly, `'transaction'` inside `db.transaction(...)`, and `'connection'` for a statement you sent on a connection you took out of the pool yourself with `db.runtime().connection()`. The cache reads it to leave statements inside a transaction alone.
 
@@ -497,7 +498,7 @@ A statement that failed before `beforeEncode` ran, for example because another m
 
 :::
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent, so you can ask it for the middleware built in the steps above:
 

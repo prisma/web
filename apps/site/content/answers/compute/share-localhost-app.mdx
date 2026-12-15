@@ -5,7 +5,7 @@ summary: "`localhost` always means the computer that opens the link, so the othe
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-10-29"
+updatedAt: "2026-12-14"
 readingTime: "8 min read"
 faq:
   - question: "Can someone on my Wi-Fi open localhost:3000?"
@@ -17,6 +17,8 @@ faq:
   - question: "Do I need to pay to get a link that stays up?"
     answer: "Not necessarily. Several hosts have a free plan; check the limits before you rely on one. [Prisma Compute's Free plan](/pricing) includes 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month, with no credit card."
 related:
+  - title: "Deploy a repo with a database and share a URL"
+    href: "/compute/deploy-repo-with-database"
   - title: "Sending a client a secure HTTPS link to your app"
     href: "/compute/share-app-with-client"
   - title: "Deploying a TypeScript app from Cursor"
@@ -112,44 +114,28 @@ If the app saves data, the database has to be reachable from the host too. A SQL
 
 ## How to deploy it with Prisma Compute
 
-Prisma Compute hosts TypeScript apps built for Node.js, Bun or Next.js, and runs deployed apps on Bun. It can deploy a [Prisma Postgres](/docs/postgres) database in the same project. Prisma ORM is optional; any Postgres client works. You describe the app's services in a [Prisma Composer](/docs/composer) module, and the Prisma CLI deploys it.
+Prisma Compute hosts TypeScript apps built for Node.js, Bun or Next.js, and runs deployed apps on Bun. It can deploy a [Prisma Postgres](/docs/postgres) database in the same project. Prisma ORM is optional; any Postgres client works. `npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts; [Prisma Composer](/docs/composer) is optional, for several services or databases declared in code.
 
-1. **Make the server reachable.** Read the port from `service.port()` and listen on `0.0.0.0`. The [deploy guide](/docs/prisma-compute/deploy) explains why: a server that listens only on the loopback address can't receive outside traffic, which is the same reason your localhost link fails.
+1. **Make the server reachable.** Listen on the port in the `PORT` environment variable and on `0.0.0.0`. A server that listens only on the loopback address can't receive outside traffic, which is the same reason your localhost link fails.
 
    ```ts
-   import service from "./service.ts";
-
    // handler is your existing request handler
-   Bun.serve({ port: service.port(), hostname: "0.0.0.0", fetch: handler });
+   Bun.serve({ port: Number(process.env.PORT), hostname: "0.0.0.0", fetch: handler });
    ```
 
-2. **Declare the app and its build.** Add a `service.ts` for the server and a root `module.ts`, and set a region in `prisma.config.ts` or `PRISMA_REGION`. The [deploy guide](/docs/prisma-compute/deploy) has the files for a new app and for porting an existing one. You need [Bun](https://bun.sh) installed, and Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
-
-   Composer doesn't build your app; it deploys what your build produces. That has to be one self-contained entry file per service, with everything inlined except runtime built-ins, and `service.ts` points at it. Keep your build if it already produces such a file. Otherwise, for a Node.js or Bun server, a build script like the one in the deploy guide does:
-
-   ```json
-   {
-     "scripts": {
-       "build": "bun build src/server.ts --target=bun --outfile dist/server.mjs"
-     }
-   }
-   ```
-
-   For a Next.js app, use the `nextjs` build adapter instead of `node` and set `output: "standalone"` in `next.config`, and add `nextjsBuild()` to the `composer` extensions in `prisma.config.ts`; then `next build` is the whole build ([port an existing app](/docs/composer/porting-an-app)).
-
-3. **Build and deploy.** Run the build script that produces that entry file, sign in, and deploy:
+2. **Deploy.** Sign in, set a region for the first deploy, and deploy. The deploy runs the repo's own install, build and start scripts ([getting started](/docs/compute/getting-started)); you need Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
 
    ```sh
-   npm run build
    npx prisma auth login
+   export PRISMA_REGION=us-east-1
    npx prisma deploy
    ```
 
-   The deploy ends by printing each service and its public URL, an HTTPS address such as `https://xyz.ewr.prisma.build`.
+   The deploy ends by printing the service and its public URL, an HTTPS address such as `https://xyz.ewr.prisma.build`.
 
    Send that URL. It keeps working after you close your laptop.
 
-4. **Optional: a preview URL per branch.** Link the directory to the project with `npx prisma project link <project>`, connect the GitHub repository with `npx prisma git connect <repository-url>`, and add the deploy workflow from [deploy on push](/docs/compute/deploy-on-push). After that, a push to the default branch deploys production, and every other pushed branch gets a preview with its own URL, its own services and new databases for the ones the module declares. Production data isn't copied into previews, and deleting the branch removes its preview.
+3. **Optional: a preview URL per branch.** Connect the GitHub repository to the project in the Prisma Console. That turns on Prisma Builds, with no workflow file ([deploy on push](/docs/compute/deploy-on-push)): a push to the default branch deploys production, and every other pushed branch gets a preview with its own URL and services, and, for databases declared in a Composer module, its own new database. An app that reads `DATABASE_URL` gets a preview only as separate as that variable's preview value. Production data isn't copied into previews, and deleting the branch removes its preview.
 
 For a client review with sign-in and demo data, see [where to publish an app to send a client a secure HTTPS link](/compute/share-app-with-client).
 

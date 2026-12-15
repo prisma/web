@@ -6,8 +6,20 @@ import type { FrameworkMeta, GalleryTemplate } from "../_lib/catalog";
 // from the dev server at 1024x640, or, for a template the registry has no
 // screenshot for yet, a brand panel carrying the framework mark. Either way
 // the framework badge sits in the corner so the stack reads at a glance.
+// Thumbnails render in greyscale so every app reads as one set, whatever
+// colours its screenshot carries; the framework badge keeps its colour.
 
-export function TemplatePreview({ template }: { template: GalleryTemplate }) {
+export function TemplatePreview({
+  template,
+  sizes = "(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw",
+  priority = false,
+}: {
+  template: GalleryTemplate;
+  /** `next/image` sizes; the card's default is a third of the grid, the page hero passes its own. */
+  sizes?: string;
+  /** The page hero's screenshot is above the fold, so it loads eagerly. */
+  priority?: boolean;
+}) {
   return (
     <div className="relative aspect-[16/10] overflow-hidden bg-muted">
       {template.preview ? (
@@ -15,8 +27,9 @@ export function TemplatePreview({ template }: { template: GalleryTemplate }) {
           src={template.preview}
           alt={`${template.name} running in a browser`}
           fill
-          sizes="(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw"
-          className="object-cover object-top transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
+          sizes={sizes}
+          priority={priority}
+          className="object-cover object-top grayscale transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
         />
       ) : (
         <PreviewFallback framework={template.framework} />
@@ -59,7 +72,7 @@ function FrameworkBadge({ framework }: { framework: FrameworkMeta }) {
 // mark on a tile in the middle.
 function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-white">
+    <div className="absolute inset-0 flex items-center justify-center bg-white grayscale">
       <span
         aria-hidden
         className="absolute inset-0"
@@ -82,9 +95,7 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
             className="size-10 object-contain"
           />
         ) : (
-          <span className="font-heading text-2xl text-foreground">
-            {framework.label.charAt(0)}
-          </span>
+          <span className="font-heading text-2xl text-foreground">{framework.label.charAt(0)}</span>
         )}
       </span>
     </div>

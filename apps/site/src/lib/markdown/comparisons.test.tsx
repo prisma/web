@@ -1,6 +1,6 @@
 import * as convex from "@/app/compare/convex/_content";
 import * as kysely from "@/app/compare/kysely/_content";
-import { MARTIN_SOCIALS, comparisonAuthorPerson } from "@/app/compare/byline";
+import { GREGORY_SOCIALS, MARTIN_SOCIALS, comparisonAuthorPerson } from "@/app/compare/byline";
 import { getConvexArticleFields, getConvexFacts } from "@/app/compare/convex/facts";
 import { GET as getConvexFactsResponse } from "@/app/compare/convex.json/route";
 import { getConvexReadingStats } from "@/app/compare/convex/_sections";
@@ -14,6 +14,16 @@ import * as neon from "@/app/compare/neon/_content";
 import { getNeonArticleFields, getNeonFacts } from "@/app/compare/neon/facts";
 import { GET as getNeonFactsResponse } from "@/app/compare/neon.json/route";
 import { getNeonReadingStats } from "@/app/compare/neon/_sections";
+import * as neonVsPlanetscale from "@/app/compare/neon-vs-planetscale/_content";
+import { getNeonVsPlanetscaleFacts } from "@/app/compare/neon-vs-planetscale/facts";
+import { GET as getNeonVsPlanetscaleFactsResponse } from "@/app/compare/neon-vs-planetscale.json/route";
+import * as neonVsSupabase from "@/app/compare/neon-vs-supabase/_content";
+import { getNeonVsSupabaseFacts } from "@/app/compare/neon-vs-supabase/facts";
+import { GET as getNeonVsSupabaseFactsResponse } from "@/app/compare/neon-vs-supabase.json/route";
+import * as planetscaleVsSupabase from "@/app/compare/planetscale-vs-supabase/_content";
+import { getPlanetscaleVsSupabaseFacts } from "@/app/compare/planetscale-vs-supabase/facts";
+import { GET as getPlanetscaleVsSupabaseFactsResponse } from "@/app/compare/planetscale-vs-supabase.json/route";
+import { RIVAL_AUTHOR } from "@/app/compare/rival";
 import * as planetscale from "@/app/compare/planetscale/_content";
 import { getPlanetScaleArticleFields, getPlanetScaleFacts } from "@/app/compare/planetscale/facts";
 import { GET as getPlanetScaleFactsResponse } from "@/app/compare/planetscale.json/route";
@@ -73,7 +83,10 @@ for (const entry of COMPARISONS) {
       kysely,
       mongoose,
       neon,
+      "neon-vs-planetscale": neonVsPlanetscale,
+      "neon-vs-supabase": neonVsSupabase,
       planetscale,
+      "planetscale-vs-supabase": planetscaleVsSupabase,
       supabase,
       "vercel-neon-drizzle": vercelNeonDrizzle,
     }[entry.slug];
@@ -1026,7 +1039,7 @@ test("Convex Markdown carries the byline, disclosure, and Sources on the shared 
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked October 2026."));
+  assert.ok(markdown.includes("Checked November 2026."));
   assert.ok(markdown.includes(`dateModified: ${convex.CONVEX_UPDATED.iso}`));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
@@ -1065,7 +1078,7 @@ test("convex JSON facts carry a source and dateChecked on every value", async ()
   const facts = getConvexFacts();
   assert.equal(facts.path, "/compare/convex");
   assert.equal(facts.dateChecked, convex.CONVEX_UPDATED.iso);
-  assert.equal(facts.tools.convex.softwareVersion, "1.47.0");
+  assert.equal(facts.tools.convex.softwareVersion, "1.49.0");
   assert.equal(facts.features.length, convex.COMPARE_ROWS.length);
   for (const row of [...facts.features, ...facts.pricing]) {
     assert.match(row.convex.source, /^https?:\/\//);
@@ -1113,7 +1126,7 @@ test("Neon Markdown carries the byline, disclosure, and Sources on the shared ch
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked October 2026."));
+  assert.ok(markdown.includes("Checked December 2026."));
   assert.ok(markdown.includes(`dateModified: ${neon.NEON_UPDATED.iso}`));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
@@ -1124,6 +1137,10 @@ test("Neon Markdown carries the byline, disclosure, and Sources on the shared ch
   );
   assert.match(choose, /^\| Neon \| Prisma Postgres \|$/m);
   assert.doesNotMatch(choose, /### Neon/);
+  // CHOOSE_PRISMA is longer than CHOOSE_NEON: its last rows render with an empty Neon cell.
+  assert.match(choose, /Vercel Marketplace/);
+  assert.match(choose, /no cold starts/);
+  assert.match(choose, /hard spend limit/);
   assert.ok(markdown.includes("\n## How do Neon and Prisma Postgres compare?\n"));
   assert.ok(markdown.includes("\n## Where does each one fit?\n"));
   assert.ok(markdown.includes("\n## How much do Neon and Prisma Postgres cost?\n"));
@@ -1133,7 +1150,7 @@ test("Neon Markdown carries the byline, disclosure, and Sources on the shared ch
   assert.ok(markdown.includes("$0.222"));
   assert.ok(markdown.includes("$0.35"));
   assert.doesNotMatch(markdown, /database branching/);
-  assert.doesNotMatch(markdown, /one plan|one bill|three bills|three accounts/);
+  assert.doesNotMatch(markdown, /one[- ]plan|three bills|three accounts/);
   assert.doesNotMatch(markdown, /\]\(here\)|\[here\]/);
   assert.doesNotMatch(markdown, /always ready|first serverless/);
   assert.doesNotMatch(markdown, /requires Prisma ORM/);
@@ -1223,7 +1240,7 @@ test("Supabase Markdown carries the byline, disclosure, and Sources on the share
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked October 2026."));
+  assert.ok(markdown.includes("Checked November 2026."));
   assert.ok(markdown.includes(`dateModified: ${supabase.SUPABASE_UPDATED.iso}`));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
@@ -1250,7 +1267,7 @@ test("Supabase Markdown carries the byline, disclosure, and Sources on the share
     /HIPAA starts with Pro|HIPAA from Pro|HIPAA support starts with Pro/,
   );
   assert.doesNotMatch(markdown, /database branching/);
-  assert.doesNotMatch(markdown, /one plan|one bill|three bills|three accounts/);
+  assert.doesNotMatch(markdown, /one[- ]plan|three bills|three accounts/);
   assert.doesNotMatch(markdown, /\]\(here\)|\[here\]/);
   assert.doesNotMatch(markdown, /zero cold starts|no cold starts/);
   assert.doesNotMatch(markdown, /requires Prisma ORM/);
@@ -1325,7 +1342,7 @@ test("PlanetScale Markdown carries the byline, disclosure, and Sources on the sh
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked October 2026."));
+  assert.ok(markdown.includes("Checked November 2026."));
   assert.ok(markdown.includes(`dateModified: ${planetscale.PLANETSCALE_UPDATED.iso}`));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
@@ -1348,7 +1365,7 @@ test("PlanetScale Markdown carries the byline, disclosure, and Sources on the sh
   assert.ok(markdown.includes("platform preview"));
   assert.doesNotMatch(markdown, /500 MB storage on Free/);
   assert.doesNotMatch(markdown, /database branching/);
-  assert.doesNotMatch(markdown, /one plan|one bill|three bills|three accounts/);
+  assert.doesNotMatch(markdown, /one[- ]plan|three bills|three accounts/);
   assert.doesNotMatch(markdown, /\]\(here\)|\[here\]/);
   assert.doesNotMatch(markdown, /zero cold starts|no cold starts/);
   assert.doesNotMatch(markdown, /requires Prisma ORM/);
@@ -1424,7 +1441,7 @@ test("Vercel + Neon + Drizzle Markdown carries the byline, disclosure, and Sourc
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked October 2026."));
+  assert.ok(markdown.includes("Checked November 2026."));
   assert.ok(
     markdown.includes(`dateModified: ${vercelNeonDrizzle.VERCEL_NEON_DRIZZLE_UPDATED.iso}`),
   );
@@ -1450,7 +1467,7 @@ test("Vercel + Neon + Drizzle Markdown carries the byline, disclosure, and Sourc
   assert.doesNotMatch(markdown, /\/compare\/drizzle/);
   assert.doesNotMatch(markdown, /500 MB storage on Free/);
   assert.doesNotMatch(markdown, /database branching/);
-  assert.doesNotMatch(markdown, /one plan|one bill|three bills|three accounts/);
+  assert.doesNotMatch(markdown, /one[- ]plan|three bills|three accounts/);
   assert.doesNotMatch(markdown, /\]\(here\)|\[here\]/);
   assert.doesNotMatch(markdown, /zero cold starts|no cold starts/);
   assert.doesNotMatch(markdown, /requires Prisma ORM/);
@@ -1522,4 +1539,107 @@ test("vercel-neon-drizzle metadata advertises Markdown and JSON alternates", () 
   assert.ok(types);
   assert.match(types["text/markdown"] ?? "", /\/compare\/vercel-neon-drizzle\.md$/);
   assert.match(types["application/json"] ?? "", /\/compare\/vercel-neon-drizzle\.json$/);
+});
+
+const RIVAL_PAGES = [
+  {
+    slug: "neon-vs-supabase",
+    columns: "| Neon | Prisma Postgres | Supabase |",
+    disclosure: "Neon and Supabase figures come from the pages listed under Sources",
+    keys: ["neon", "prisma", "supabase"],
+    facts: getNeonVsSupabaseFacts,
+    response: getNeonVsSupabaseFactsResponse,
+  },
+  {
+    slug: "neon-vs-planetscale",
+    columns: "| Neon | PlanetScale | Prisma Postgres |",
+    disclosure: "Neon and PlanetScale figures come from the pages listed under Sources",
+    keys: ["neon", "planetscale", "prisma"],
+    facts: getNeonVsPlanetscaleFacts,
+    response: getNeonVsPlanetscaleFactsResponse,
+  },
+  {
+    slug: "planetscale-vs-supabase",
+    columns: "| PlanetScale | Prisma Postgres | Supabase |",
+    disclosure: "PlanetScale and Supabase figures come from the pages listed under Sources",
+    keys: ["planetscale", "prisma", "supabase"],
+    facts: getPlanetscaleVsSupabaseFacts,
+    response: getPlanetscaleVsSupabaseFactsResponse,
+  },
+] as const;
+
+for (const rival of RIVAL_PAGES) {
+  test(`${rival.slug} Markdown carries the byline, disclosure, three columns, and dated Sources`, () => {
+    const page = getMarkdownPage(`/compare/${rival.slug}`);
+    assert.ok(page);
+    const markdown = renderMarkdownDocument(page);
+    const plain = plainMarkdown(markdown);
+    assert.ok(
+      markdown.includes(`By [${RIVAL_AUTHOR.name}](${RIVAL_AUTHOR.path}) · Updated December 2026`),
+    );
+    for (const social of GREGORY_SOCIALS) {
+      assert.ok(markdown.includes(`[${social.label}](${social.href})`), `missing ${social.label}`);
+    }
+    assert.ok(plain.includes("Prisma makes Prisma Postgres."));
+    assert.ok(plain.includes(`${rival.disclosure}, checked 2026-12-09.`));
+    assert.ok(
+      plain.includes(
+        "Every competitor figure on this page comes from these pages, checked 2026-12-09.",
+      ),
+    );
+    assert.ok(markdown.includes("\n## Sources\n"));
+    assert.ok(markdown.includes(`| Feature ${rival.columns}`));
+    assert.ok(markdown.includes(`| Cost ${rival.columns}`));
+    assert.ok(plain.includes("npx create-db@latest"));
+    assert.ok(plain.includes("deleted at the time its output shows unless you claim it"));
+    assert.ok(plain.includes("pg, Drizzle, Kysely, and psql"));
+    assert.ok(markdown.includes("\n## When is Prisma Postgres the wrong choice?\n"));
+    assert.doesNotMatch(markdown, /create-db[^.]*\b\d+ hours\b/);
+    assert.doesNotMatch(markdown, /database branching|copy-on-write branch(es)? (in|on) Prisma/);
+    assert.doesNotMatch(
+      markdown,
+      /one[- ]plan|one bill|same host|no cold starts|always ready|first serverless/,
+    );
+    assert.doesNotMatch(
+      markdown,
+      /requires Prisma ORM|the only|the first|the best|our pick|\(tie\)/,
+    );
+    assert.doesNotMatch(markdown, /listed in one place|millions of developers/);
+    assert.doesNotMatch(markdown, /Copy link|Copied/);
+    const ai = readFileSync(join(compareDir, "page-ai-actions.tsx"), "utf8");
+    assert.ok(ai.includes(`pageMdUrl.includes("/compare/${rival.slug}.md")`));
+  });
+
+  test(`${rival.slug} JSON facts carry a source and dateChecked on every value`, async () => {
+    const facts = rival.facts();
+    assert.equal(facts.path, `/compare/${rival.slug}`);
+    assert.equal(facts.dateChecked, "2026-12-09");
+    for (const row of [...facts.features, ...facts.pricing]) {
+      for (const key of rival.keys) {
+        const cell = (row as unknown as Record<string, { source: string; dateChecked: string }>)[
+          key
+        ];
+        assert.match(cell.source, /^https?:\/\//);
+        assert.equal(cell.dateChecked, "2026-12-09");
+      }
+    }
+    const response = rival.response();
+    assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
+    assert.deepEqual(await response.json(), facts);
+  });
+
+  test(`${rival.slug} metadata advertises Markdown and JSON alternates`, () => {
+    const types = getComparisonMetadata(rival.slug).alternates?.types;
+    assert.ok(types);
+    assert.ok((types["text/markdown"] ?? "").endsWith(`/compare/${rival.slug}.md`));
+    assert.ok((types["application/json"] ?? "").endsWith(`/compare/${rival.slug}.json`));
+  });
+}
+
+test("comparison authors carry their own sameAs profiles", () => {
+  const person = comparisonAuthorPerson(RIVAL_AUTHOR, getBaseUrl());
+  assert.deepEqual(
+    person.sameAs,
+    GREGORY_SOCIALS.map((social) => social.href),
+  );
 });

@@ -1,4 +1,6 @@
 import { pageContent } from "@prisma-docs/ui/lib/page-content";
+import { AGENT_RETRIEVAL_MARKDOWN_NOTE } from "@/lib/agent-retrieval";
+import { decodeStrayPunctuationReferences } from "@/lib/llm-character-references";
 import { source } from "@/lib/source";
 import {
   normalizeProcessedMarkdown,
@@ -172,7 +174,7 @@ function formatRelatedPages(relatedPages: RelatedPageLink[]) {
   const links = relatedPages
     .map((page) => {
       const description = page.description ? `: ${page.description}` : "";
-      return `- [\`${page.title}\`](${page.href})${description}`;
+      return `- [${page.title}](${page.href})${description}`;
     })
     .join("\n");
 
@@ -235,7 +237,11 @@ export async function getLLMText(page: DocsPage) {
     }
   }
   const processed = absolutizeInBodyLinks(
-    normalizeProcessedMarkdown(await content.getText("processed"), { headingDepths }),
+    normalizeProcessedMarkdown(
+      // Before the link rewrite: a stray `&#x29;` hides a link's closing paren.
+      decodeStrayPunctuationReferences(await content.getText("processed")),
+      { headingDepths },
+    ),
     page,
     baseUrl,
   );
@@ -249,7 +255,7 @@ export async function getLLMText(page: DocsPage) {
   const related = formatRelatedPages(relatedPages);
 
   const llmsTxtUrl = `${baseUrl}${withDocsBasePath("/llms.txt")}`;
-  const directive = `> For the complete Prisma documentation index, see [llms.txt](${llmsTxtUrl}). A markdown version of any docs page is available by appending \`.md\` to its URL.`;
+  const directive = `> For the complete Prisma documentation index, see [llms.txt](${llmsTxtUrl}). A markdown version of any docs page is available by appending \`.md\` to its URL. ${AGENT_RETRIEVAL_MARKDOWN_NOTE}`;
 
   const description =
     typeof page.data.description === "string" && page.data.description.trim().length > 0

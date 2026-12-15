@@ -1,28 +1,35 @@
 ---
 title: Prisma Accelerate
-description: Prisma Accelerate is a global database cache with built-in connection pooling that helps improve database performance in Serverless and Edge applications
+description: Prisma Accelerate for databases outside Prisma Postgres was retired on December 1, 2026. We recommend moving to Prisma Postgres, which includes connection pooling on every plan. Hosted Accelerate connections to Prisma Postgres keep working for now.
 url: /accelerate
 metaTitle: Prisma Accelerate
-metaDescription: Prisma Accelerate is a global database cache with built-in connection pooling that helps improve database performance in Serverless and Edge applications.
+metaDescription: Prisma Accelerate for databases outside Prisma Postgres was retired on December 1, 2026. We recommend moving to Prisma Postgres, which includes connection pooling on every plan. Hosted Accelerate connections to Prisma Postgres keep working for now.
 ---
 
-:::warning[Accelerate retirement]
+## Accelerate retirement: your options [#retirement-options]
 
-Prisma Accelerate, including hosted Accelerate connections for Prisma Postgres, will be retired on December 1, 2026. Choose the path that matches your setup:
+Prisma Accelerate in front of your own database, PostgreSQL or not, was retired on December 1, 2026, and its requests are now blocked. If your database can move to PostgreSQL, we recommend moving it to Prisma Postgres: it pools connections on every plan, so one service replaces Accelerate's pooling and runs the database. Hosted Accelerate connections for Prisma Postgres keep working, so you have more time to move off them. We'll give at least 30 days' notice before a new cutoff, and you can switch now. Accelerate did two jobs: it pooled database connections and it cached query results. The table below shows how to move, by where your database runs today. The caching has no drop-in replacement: Prisma Postgres has no query cache, and query caching is not on our immediate roadmap. If you need caching in your app, the [cache middleware](/orm/middleware/built-in-cache) in Prisma ORM 8, currently a release candidate, serves repeated reads from memory. Each migration guide in the table removes the Accelerate extension and its caching APIs, such as `cacheStrategy`, from your app.
 
-- [Migrate a PostgreSQL database to Prisma Postgres](/prisma-postgres/import-from-existing-database-postgresql)
-- [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
-- [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate)
+| Your database today | What replaces Accelerate | Should you move to Prisma Postgres? |
+| --- | --- | --- |
+| Prisma Postgres, through a `prisma+postgres://accelerate.prisma-data.net` URL | A pooled TCP connection to the same database, or the [serverless driver](/postgres/database/serverless-driver) on edge runtimes | You are already on it. Your data stays where it is, and you change how the app connects: [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate) |
+| PostgreSQL on a host that pools connections on every plan, such as Neon or Supabase | Prisma Postgres, or your host's pooled connection string | Yes, we recommend it. Your host's pooled connection string also replaces Accelerate's pooling, so the reasons to move are the ones a pooler doesn't change: Prisma Postgres has no instance to size or upgrade and you pay for operations and storage, not compute hours; database data transfer is unlimited, with no egress fees; and an app on [Prisma Compute](/compute) can run next to it in one project, on one bill. Move [from Neon](/guides/switch-to-prisma-postgres/from-neon) or [from Supabase](/guides/switch-to-prisma-postgres/from-supabase). To stay where you are, use your host's pooled connection string: [keep your database](/accelerate/keep-your-database) |
+| PostgreSQL with no pooler, such as a self-hosted server | Prisma Postgres, which includes PgBouncer pooling on every plan, or a pooler you add in front of your database | Yes, we recommend it. [Import from PostgreSQL](/prisma-postgres/import-from-existing-database-postgresql) moves a database on PostgreSQL 9.5 to 17 with `pg_dump` and `pg_restore`, then removes Accelerate from your app; it does not cover PostgreSQL 18. To stay, add a pooler in front of your database or, for a long-running server that stays within the database's connection limit, [connect directly](/accelerate/keep-your-database#1-choose-how-your-application-will-connect) |
+| MySQL, MariaDB, MongoDB or CockroachDB | Prisma Postgres if you can move to PostgreSQL, or a direct or pooled connection string from your provider | If you can move to PostgreSQL, yes. With writes to MySQL stopped until your app points at Prisma Postgres, [Import from MySQL](/v7/prisma-postgres/import-from-existing-database-mysql) moves the data with `pgloader`. Then follow steps 1 to 4 of [Keep your database](/accelerate/keep-your-database#1-choose-how-your-application-will-connect) with your Prisma Postgres connection strings, choosing the PostgreSQL driver adapter in step 3. MariaDB, MongoDB and CockroachDB have no import guide. Otherwise, [keep your database](/accelerate/keep-your-database) |
 
-:::
+If you use Accelerate with your own database and it can move to PostgreSQL, we recommend moving to Prisma Postgres if you want any of these: no instance to size, with billing per operation and storage; unlimited database data transfer with no egress fees; or your database and app hosting from one provider, on one bill.
 
-[Prisma Accelerate](https://www.prisma.io/accelerate) is a managed connection pool and global cache for your database. It works with Prisma ORM and supports PostgreSQL, MySQL, MongoDB, and more.
+The Prisma Postgres Free plan includes 2 GB of storage per workspace and needs no credit card; daily backups start on the Starter plan. Prisma ORM 8 does not use hosted Accelerate, so a project on Prisma ORM 8 has nothing to switch. Neon and Supabase details checked on 2026-11-26.
 
-Prisma ORM supports connection pooling and query caching through Accelerate, so you don't need a separate pooler or caching layer. [Prisma Postgres](/postgres) includes connection pooling. Query caching is not supported by Prisma Postgres and is not on our immediate roadmap.
+## How Accelerate works
 
-**Connection pooling.** Accelerate manages a global connection pool across 15+ regions. This matters most in serverless and edge environments, where connection exhaustion is a real failure mode. Prisma ORM routes through the pool automatically once you swap in the Accelerate connection string.
+[Prisma Accelerate](https://www.prisma.io/accelerate) is a managed connection pool and query cache that Prisma ORM reaches through a `prisma+postgres://accelerate.prisma-data.net` connection string. Today it works only with Prisma Postgres: Accelerate in front of other databases was retired on December 1, 2026. This section describes how it works for apps that still use a hosted Accelerate connection to Prisma Postgres.
 
-**Query caching.** Add a `cacheStrategy` to any Prisma ORM query to cache results at the edge using TTL or stale-while-revalidate. Results are served from 300+ cache locations, so you don't need Redis, Memcached, or a separate caching service.
+[Prisma Postgres](/postgres) includes connection pooling without Accelerate. Query caching is not supported by Prisma Postgres itself and is not on our immediate roadmap.
+
+**Connection pooling.** Accelerate manages a connection pool in front of your database. This matters most in serverless and edge environments, where connection exhaustion is a real failure mode. Prisma ORM routes through the pool automatically once you use the Accelerate connection string.
+
+**Query caching.** Add a `cacheStrategy` to a Prisma ORM query to cache its results using TTL or stale-while-revalidate. This works only while your app connects through a hosted Accelerate connection to Prisma Postgres.
 
 ```typescript title="src/lib/posts.ts"
 const posts = await prisma.post.findMany({
@@ -32,14 +39,7 @@ const posts = await prisma.post.findMany({
 
 ## Supported databases
 
-Accelerate works with the database you already have, whether it is publicly accessible, or via an IP allowlist.
-
-- PostgreSQL
-- MySQL
-- MariaDB
-- PlanetScale
-- CockroachDB
-- MongoDB
+Accelerate works only with Prisma Postgres, through hosted `prisma+postgres://accelerate.prisma-data.net` connections. Accelerate in front of PostgreSQL, MySQL, MariaDB, PlanetScale, CockroachDB, and MongoDB databases hosted elsewhere was retired on December 1, 2026: see [your options](#retirement-options).
 
 ## Getting started
 

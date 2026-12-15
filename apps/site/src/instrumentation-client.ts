@@ -1,5 +1,8 @@
+import { POSTHOG_API_HOST } from "@prisma-docs/ui/lib/posthog-config";
 import { captureBrowserAcquisition } from "@prisma-docs/ui/lib/acquisition.browser";
 import { onCtaClick } from "@prisma-docs/ui/lib/analytics";
+import { recordExperimentExposure } from "@prisma-docs/ui/lib/experiments";
+import { labelHomepageEvent } from "@/lib/homepage-experiment-client";
 import posthog from "posthog-js";
 import { hasAnalyticsConsent, onAnalyticsConsentChange } from "@prisma-docs/ui/lib/consent";
 import { getPaidPersonProperties, onAttributionChange } from "@prisma-docs/ui/lib/attribution";
@@ -18,12 +21,22 @@ const acquisitionProperties = () => captureBrowserAcquisition("website", hasAnal
 acquisitionProperties();
 
 posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
-  before_send: (event) => {
-    if (event?.event === "$pageview")
+  before_send: (captured) => {
+    // The homepage hero test has ended, so events carry no version: a null
+    // strips posthog-js's own `$feature/homepage-hero-infra` and drops any
+    // `$feature_flag_called` for it, so nothing new reaches the experiment.
+    // While a test runs, pass `readHomepageVariant()` here (see
+    // lib/homepage-experiment-client.ts). A null event is dropped.
+    const event = captured && labelHomepageEvent(captured, null);
+    if (!event) return null;
+    if (event.event === "$pageview")
       event.properties = { ...event.properties, ...acquisitionProperties() };
+    // Remember the experiment variants this visitor saw, so the Console link
+    // carries them to signup (see `UtmPersistence`).
+    if (event.event === "$feature_flag_called") recordExperimentExposure(event.properties);
     return event;
   },
-  api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  api_host: POSTHOG_API_HOST,
   capture_pageview: "history_change",
   defaults: "2025-11-30",
   // ChatGPT ad clicks land with `oppref` and no UTM params. Treating it as a
