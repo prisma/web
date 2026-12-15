@@ -1,6 +1,6 @@
 ---
 title: Supported versions
-description: 'The versions of Node.js, Bun, Deno, PostgreSQL, MongoDB, and TypeScript that Prisma ORM 8 needs, and the tsconfig settings it expects.'
+description: 'The versions of Node.js, Bun, PostgreSQL, MongoDB, and TypeScript that Prisma ORM 8 needs, and the tsconfig settings it expects.'
 url: /orm/supported-versions
 metaTitle: Versions supported by Prisma ORM 8
 metaDescription: 'Prisma ORM 8 needs Node.js 22.18, 24.11, or 26, PostgreSQL 15, MongoDB 8.0, and TypeScript 5.9. It ships ES modules only. The tsconfig settings it expects, the Temporal polyfill for PostgreSQL Temporal types on Node.js 22 and 24, and how to check your versions.'
@@ -14,11 +14,10 @@ Prisma ORM 8 is a [release candidate](/orm/release-status). This page lists the 
 | --- | --- |
 | Node.js | 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer. Node.js 23 and 25 are not supported. 24 is recommended. |
 | Bun | 1.3 or newer. See [Bun](/guides/runtimes/bun). |
-| Deno | 2.6 or newer. Deno support is experimental. See [Deno](/guides/runtimes/deno). |
 
-Node.js is the main runtime and gets the most testing. Bun and Deno work, and Deno support is experimental. Any package manager works: the npm that comes with these Node.js releases, pnpm, Bun, or Yarn 4.10 or newer.
+Node.js is the main runtime and gets the most testing. Bun works too. Deno is not supported, because development of the Deno runtime is ending ([The New Stack](https://thenewstack.io/cloudflare-acquires-deno-ryan-dahl/)): Prisma ORM 8 is not tested on Deno, and Deno-specific issues will not be fixed. Any package manager works: the npm that comes with these Node.js releases, pnpm, Bun, or Yarn 4.10 or newer.
 
-On PostgreSQL, Prisma ORM 8 reads and writes a `DateTime` field as a JavaScript `Date`, as on MongoDB, and needs no polyfill for it. A field you type to read a `Temporal` value, such as `DateTime(as: temporal)` or `TimestamptzTemporal`, needs a global `Temporal`. `Temporal` is built into Node.js 26, Bun 1.4, and Deno 2.7 and later; Node.js 22 and 24, Bun 1.3, and Deno 2.6 do not have it. Check in the runtime that runs your app, because Homebrew's build of Node.js 26 leaves it out: `node -p "typeof Temporal"`, `bun -p "typeof Temporal"`, or `deno eval "console.log(typeof Temporal)"`. Wherever that prints `undefined`, install the polyfill with your package manager:
+On PostgreSQL, Prisma ORM 8 reads and writes a `DateTime` field as a JavaScript `Date`, as on MongoDB, and needs no polyfill for it. A field you type to read a `Temporal` value, such as `DateTime(as: temporal)` or `TimestamptzTemporal`, needs a global `Temporal`. `Temporal` is built into Node.js 26 and Bun 1.4 and later; Node.js 22 and 24 and Bun 1.3 do not have it. Check in the runtime that runs your app, because Homebrew's build of Node.js 26 leaves it out: `node -p "typeof Temporal"` or `bun -p "typeof Temporal"`. Wherever that prints `undefined`, install the polyfill with your package manager:
 
 ```npm
 npm install temporal-polyfill
@@ -62,6 +61,6 @@ npx prisma --version
 psql "$DATABASE_URL" -c "SELECT version();"
 ```
 
-`psql --version` on its own prints the version of the `psql` program, not the server. For MongoDB, run `db.version()` in `mongosh`. For Bun or Deno, run `bun --version` or `deno --version`.
+`psql --version` on its own prints the version of the `psql` program, not the server. For MongoDB, run `db.version()` in `mongosh`. For Bun, run `bun --version`.
 
 `prisma` is the command-line tool, installed as a dev dependency beside the library, and the two are versioned separately. The versions on this page were last checked on 22 October 2026.
