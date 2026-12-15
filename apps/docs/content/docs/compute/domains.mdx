@@ -12,7 +12,7 @@ A custom domain is a hostname, such as `shop.acme.com`, that routes to one app o
 
 A custom domain starts serving your app when four things are true: your workspace has proved it owns the hostname, the hostname's DNS points at Prisma, the app has a live deployment, and Prisma has issued a TLS certificate. You do the first two by publishing a TXT record and a CNAME record. Prisma issues the certificate.
 
-The workspace's proof that it owns a hostname is called a **domain ownership**, and the TXT record is what proves it. When you add a custom domain, Prisma creates a domain ownership for that exact hostname. It skips this when the workspace already has a domain ownership for the hostname, or a verified wildcard domain ownership, such as `*.acme.com`, that covers it. The CLI has no commands to list or delete domain ownerships; `show` prints the TXT record a custom domain still needs and when its domain ownership expires.
+The workspace's proof that it owns a hostname is called a **domain ownership**, and the TXT record is what proves it. When you add a custom domain, Prisma creates a domain ownership for that exact hostname. It skips this when the workspace already has a domain ownership for the hostname, or a verified wildcard domain ownership, such as `*.acme.com`, that covers it. The CLI has no commands to list or delete domain ownerships; `show` prints the TXT record a custom domain still needs and when its domain ownership expires. Workspace Admins can add, check and delete domain ownerships, including wildcards such as `*.acme.com`, in the workspace settings in the [Prisma Console](https://console.prisma.io).
 
 ## Before you start
 
@@ -80,7 +80,7 @@ Switchboard is the routing layer that sits in front of your Compute app. Switchb
 npx prisma service domain wait shop.acme.com --service web
 ```
 
-`wait` blocks until the custom domain's state is `active`, up to 15 minutes (`--timeout` changes that). It stops at once, with `SERVICE.DOMAIN_VERIFICATION_FAILED`, when the certificate could not be issued or the app was deleted, because waiting cannot fix either. While the custom domain is waiting for your DNS records, `wait` asks the platform to look them up again every 30 seconds, so you can start it before the records have propagated.
+`wait` blocks until the custom domain's state is `active`, up to 15 minutes (`--timeout` changes that). It stops at once, with `SERVICE.DOMAIN_VERIFICATION_FAILED`, when the certificate could not be issued, the app was deleted, or no domain ownership covers the hostname, because waiting cannot fix any of them. While the custom domain is waiting for your DNS records, `wait` asks the platform to look them up again every 30 seconds, so you can start it before the records have propagated.
 
 For a single read of the state, use `--timeout 0`:
 
@@ -88,7 +88,7 @@ For a single read of the state, use `--timeout 0`:
 npx prisma service domain wait shop.acme.com --service web --timeout 0 --json
 ```
 
-A single read exits non-zero while the custom domain is not yet active: with `SERVICE.DOMAIN_VERIFICATION_FAILED` in those two cases, and with `SERVICE.DOMAIN_VERIFICATION_TIMEOUT` otherwise. Automation should read the status event rather than the exit code. In `--json` mode, `wait` streams newline-delimited status events, one per change of state, so an agent can track the custom domain as it progresses.
+A single read exits non-zero while the custom domain is not yet active: with `SERVICE.DOMAIN_VERIFICATION_FAILED` in those three cases, and with `SERVICE.DOMAIN_VERIFICATION_TIMEOUT` otherwise. Automation should read the status event rather than the exit code. In `--json` mode, `wait` streams newline-delimited status events, one per change of state, so an agent can track the custom domain as it progresses.
 
 ## Check a custom domain
 
@@ -131,7 +131,7 @@ A custom domain reports two fields. `status` is `pending` until the custom domai
 | `no_domain_ownership`      | No domain ownership in the workspace covers the hostname, for example because a workspace Admin deleted it | Delete the custom domain and add it again, which creates the domain ownership |
 | `not_verified`             | The domain ownership is not verified                 | Publish the TXT record                         |
 | `waiting_for_dns`          | The hostname's DNS does not point at Prisma          | Publish the CNAME record                       |
-| `no_live_deployment`       | The app has no live deployment                       | Deploy the app, or promote a deployment        |
+| `no_live_deployment`       | The app has no live deployment                       | [Deploy the app, or promote a deployment](/compute/deployments) |
 | `no_service`               | The app the custom domain pointed at was deleted     | Delete the custom domain and add it to another app |
 | `in_use_elsewhere`         | Another app holds the hostname                       | Delete the custom domain from that app if it is yours. This app takes the hostname once the other gives it up |
 | `provisioning_certificate` | The TLS certificate is being issued                  | Nothing                                        |
