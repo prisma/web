@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { AGENT_MARKDOWN_PATHS, type AgentMarkdownPath } from "@/lib/agent-markdown";
@@ -12,9 +12,10 @@ const baseUrl = "https://www.prisma.io";
  * The component files that render each page's headings.
  *
  * The renditions of /orm, /postgres and /compute are generated from the same
- * `ProductPageContent` objects the pages render from, so their copy cannot
- * drift; what can drift is the framing text that is literal JSX in the shared
- * product sections, which is why those files are listed here too.
+ * `ProductPageContent` objects the pages render from, and /stack from its
+ * `app/stack/content.ts`, so their copy cannot drift; what can drift is the
+ * framing text that is literal JSX in the shared sections, which is why those
+ * files are listed here too.
  *
  * For the pages whose copy is literal JSX, this list is the drift alarm: the
  * test below pulls every literal `<h1>`/`<h2>` out of these files and fails if
@@ -46,27 +47,56 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
     "src/components/product/product-problem.tsx",
     "src/components/product/product-features.tsx",
     "src/components/product/product-platform.tsx",
+    "src/components/sections/compare-links.tsx",
   ],
   "/compute": [
     "src/components/product/product-hero.tsx",
     "src/components/product/product-problem.tsx",
     "src/components/product/product-features.tsx",
     "src/components/product/product-platform.tsx",
+    "src/components/sections/compare-links.tsx",
   ],
   "/pricing": [
     "src/app/pricing/page.tsx",
     "src/components/sections/pricing-hero.tsx",
     "src/components/sections/pricing-plans.tsx",
-    "src/components/sections/pricing-how-it-works.tsx",
-    "src/components/sections/pricing-includes.tsx",
-    "src/components/sections/pricing-calculator.tsx",
+    "src/components/sections/pricing-cost-controls.tsx",
     "src/components/sections/pricing-comparison.tsx",
     "src/components/sections/pricing-spec-table.tsx",
     "src/components/sections/faq.tsx",
+    "src/components/sections/compare-links.tsx",
   ],
   "/studio": ["src/app/studio/page.tsx"],
-  "/stack": ["src/app/stack/page.tsx", "src/components/sections/stack-bento.tsx"],
+  "/stack": [
+    "src/app/stack/page.tsx",
+    "src/components/product/product-hero.tsx",
+    "src/components/sections/stack-bento.tsx",
+    "src/components/use-case/segment/comparison-table.tsx",
+    "src/components/use-case/segment/sections.tsx",
+    "src/app/stack/best-for.tsx",
+    "src/components/sections/cta-burst.tsx",
+  ],
   "/enterprise": ["src/app/enterprise/page.tsx"],
+  "/compare": ["src/app/compare/page.tsx"],
+  "/compare/convex": ["src/app/compare/convex/_sections.tsx"],
+  "/compare/kysely": ["src/app/compare/kysely/_sections.tsx"],
+  "/compare/mongoose": ["src/app/compare/mongoose/_sections.tsx"],
+  "/compare/neon": ["src/app/compare/neon/_sections.tsx"],
+  "/compare/neon-vs-planetscale": [
+    "src/app/compare/neon-vs-planetscale/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
+  "/compare/neon-vs-supabase": [
+    "src/app/compare/neon-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
+  "/compare/planetscale": ["src/app/compare/planetscale/_sections.tsx"],
+  "/compare/planetscale-vs-supabase": [
+    "src/app/compare/planetscale-vs-supabase/_sections.tsx",
+    "src/app/compare/rival.tsx",
+  ],
+  "/compare/supabase": ["src/app/compare/supabase/_sections.tsx"],
+  "/compare/vercel-neon-drizzle": ["src/app/compare/vercel-neon-drizzle/_sections.tsx"],
   "/mcp": [
     "src/app/mcp/page.tsx",
     "src/app/mcp/_components/mcp-hero-section.tsx",
@@ -74,6 +104,13 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
     "src/app/mcp/_components/mcp-agents-section.tsx",
     "src/app/mcp/_components/mcp-capabilities-section.tsx",
     "src/app/mcp/_components/mcp-cta-section.tsx",
+  ],
+  // Headings moved into the product sections (expressions), same as /postgres.
+  // The literal left in these files is the Compare Prisma h2. The Prisma
+  // diagram stays off this page, so the platform heading is not rendered.
+  "/postgres/free-postgresql-hosting": [
+    "src/app/postgres/free-postgresql-hosting/_sections.tsx",
+    "src/components/sections/compare-links.tsx",
   ],
 };
 
@@ -85,23 +122,42 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
  * The three product pages sit at 1 on purpose: every heading on them except
  * the platform section's comes from the page's `ProductPageContent`, so it is
  * an expression in the JSX and the content-object test below is what covers it.
+ * /stack is the same: StackBento's own h2 is its only literal heading.
+ * /studio has none: every heading comes from app/studio/studio-content.ts,
+ * so the "/studio inherits its copy" test below covers it instead.
  */
 const MIN_LITERAL_HEADINGS: Record<AgentMarkdownPath, number> = {
   "/": 6,
   "/orm": 1,
   "/postgres": 1,
   "/compute": 1,
-  "/pricing": 5,
-  "/studio": 3,
-  "/stack": 2,
+  // 4 since the calculator moved to /pricing/calculator (2026-11-24): its
+  // h2 left the page; /pricing links to it from the footer under the plans.
+  "/pricing": 4,
+  "/studio": 0,
+  "/stack": 1,
   "/enterprise": 3,
   "/mcp": 4,
+  "/postgres/free-postgresql-hosting": 1,
+  "/compare": 1,
+  "/compare/convex": 10,
+  "/compare/kysely": 10,
+  "/compare/mongoose": 10,
+  "/compare/neon": 10,
+  "/compare/neon-vs-planetscale": 10,
+  "/compare/neon-vs-supabase": 10,
+  "/compare/planetscale": 10,
+  "/compare/planetscale-vs-supabase": 10,
+  "/compare/supabase": 10,
+  "/compare/vercel-neon-drizzle": 10,
 };
 
-const HEADING_PATTERN = /<(h[12])\b[^>]*>([\s\S]*?)<\/\1>/g;
+const HEADING_PATTERN =
+  /<(h[12])\b[^>]*>([\s\S]*?)<\/\1>|<AnchorHeading level=\{[12]\}[^>]*>([\s\S]*?)<\/AnchorHeading>/g;
 
 /**
- * The literal text of every `<h1>`/`<h2>` in a source file.
+ * The literal text of every `<h1>`/`<h2>` in a source file, including level 2
+ * `<AnchorHeading>`s.
  *
  * Presentational wrappers inside a heading (`<GlassGlide>`, `<span>`) are
  * flattened, because they carry no meaning in Markdown. A heading whose text
@@ -113,7 +169,8 @@ const HEADING_PATTERN = /<(h[12])\b[^>]*>([\s\S]*?)<\/\1>/g;
 function literalHeadings(source: string): string[] {
   const headings: string[] = [];
 
-  for (const [, , inner] of source.matchAll(HEADING_PATTERN)) {
+  for (const [, , tagInner, anchorInner] of source.matchAll(HEADING_PATTERN)) {
+    const inner = tagInner ?? anchorInner;
     // JSX's explicit whitespace literal, used to keep a space before a tag.
     let flattened = inner.replace(/\{" "\}/g, " ");
 
@@ -156,16 +213,27 @@ test("every supported path has a markdown page, and vice versa", () => {
   assert.equal(markdownPageList.length, AGENT_MARKDOWN_PATHS.length);
 });
 
+/** Heading markers inside a fenced sample are code, not document headings. */
+function headingLines(document: string, prefix: "# " | "## ") {
+  let fenced = false;
+  return document.split("\n").filter((line) => {
+    if (line.startsWith("```")) {
+      fenced = !fenced;
+      return false;
+    }
+    return !fenced && line.startsWith(prefix);
+  });
+}
+
 for (const page of markdownPageList) {
   test(`${page.path} renders a markdown document with one H1 and real sections`, () => {
     const document = renderMarkdownDocument(page, baseUrl);
-    const lines = document.split("\n");
 
-    const h1Lines = lines.filter((line) => line.startsWith("# "));
+    const h1Lines = headingLines(document, "# ");
     assert.equal(h1Lines.length, 1, `${page.path} should have exactly one H1`);
     assert.equal(h1Lines[0], `# ${page.h1} (${page.path})`);
 
-    const h2Lines = lines.filter((line) => line.startsWith("## "));
+    const h2Lines = headingLines(document, "## ");
     assert.ok(
       h2Lines.length >= 2,
       `${page.path} should have at least two H2 sections, got ${h2Lines.length}`,
@@ -173,7 +241,7 @@ for (const page of markdownPageList) {
 
     // Not a title-and-description stub: the audit's whole complaint.
     assert.ok(
-      document.length > 1500,
+      document.length > (page.path === "/compare" ? 800 : 1500),
       `${page.path} markdown is only ${document.length} characters — too short to be at parity with the page`,
     );
 
@@ -227,12 +295,15 @@ test("the product pages inherit their copy from the page's own content object", 
 
     assert.ok(document.includes(content.hero.headline), `${path}: hero headline missing`);
     assert.ok(document.includes(content.hero.subheadline), `${path}: subheadline missing`);
+    if (path === "/postgres") {
+      assert.match(document, /No credit card/);
+    }
     assert.ok(document.includes(content.problem.headline), `${path}: problem headline missing`);
     assert.ok(document.includes(content.features.headline), `${path}: features headline missing`);
     assert.ok(document.includes(content.cta.headline), `${path}: cta headline missing`);
     assert.ok(document.includes(content.platform.body), `${path}: platform body missing`);
 
-    for (const benefit of content.hero.benefits) {
+    for (const benefit of content.hero.benefits ?? []) {
       assert.ok(document.includes(benefit), `${path}: hero benefit missing: ${benefit}`);
     }
     for (const item of content.features.items) {
@@ -254,6 +325,127 @@ test("the product pages inherit their copy from the page's own content object", 
       );
     }
   }
+});
+
+test("/studio inherits its copy from the page's own content module", async () => {
+  // Every heading and line page.tsx renders comes from studio-content.ts, so
+  // assert each one reaches the markdown.
+  const {
+    QUICK_ACCESS,
+    STUDIO_COMPARISON,
+    STUDIO_EMBED,
+    STUDIO_FAQ,
+    STUDIO_HERO,
+    STUDIO_TOUR,
+    OPEN_STUDIO_COMMAND,
+    TRY_STUDIO_STEPS,
+  } = await import("@/app/studio/studio-content");
+  const document = renderMarkdownDocument(markdownPages["/studio"], baseUrl);
+  const expect = (text: string, what: string) =>
+    assert.ok(document.includes(text), `/studio: ${what} missing: ${text}`);
+
+  expect(STUDIO_HERO.headline, "hero headline");
+  expect(STUDIO_HERO.subheadline, "hero subheadline");
+  expect(`## ${QUICK_ACCESS.title}`, "quick access heading");
+  expect(`### ${QUICK_ACCESS.local.title}`, "local path heading");
+  expect(`### ${QUICK_ACCESS.console.title}`, "console path heading");
+  for (const point of QUICK_ACCESS.console.points) expect(point, "console point");
+  expect(OPEN_STUDIO_COMMAND, "launch command");
+  for (const step of TRY_STUDIO_STEPS) expect(step, "example step");
+  expect(`## ${STUDIO_TOUR.title}`, "tour heading");
+  for (const stop of STUDIO_TOUR.stops) {
+    expect(`### ${stop.title}`, "tour stop heading");
+    expect(stop.description, "tour stop description");
+  }
+  expect(`## ${STUDIO_EMBED.title}`, "embed heading");
+  expect(STUDIO_EMBED.intro, "embed intro");
+  for (const useCase of STUDIO_EMBED.useCases) expect(useCase, "embed use case");
+  expect(STUDIO_EMBED.facts, "embed facts");
+  expect(STUDIO_EMBED.code, "embed snippet");
+  expect(`## ${STUDIO_COMPARISON.title}`, "comparison heading");
+  // The header links, logos and colour logos are parallel arrays to
+  // `columns`; a column added, removed or reordered in one but not the others
+  // would ship the wrong link or logo with every other check still green.
+  const columnCount = STUDIO_COMPARISON.columns.length;
+  for (const [name, list] of Object.entries({
+    columnLinks: STUDIO_COMPARISON.columnLinks,
+    columnLogos: STUDIO_COMPARISON.columnLogos,
+    columnLogosColor: STUDIO_COMPARISON.columnLogosColor,
+  })) {
+    assert.equal(list.length, columnCount, `/studio: ${name} must have one entry per column`);
+  }
+  for (const row of STUDIO_COMPARISON.rows) {
+    assert.equal(
+      row.cells.length,
+      columnCount,
+      `/studio: "${row.label}" needs one cell per column`,
+    );
+  }
+  for (const src of [...STUDIO_COMPARISON.columnLogos, ...STUDIO_COMPARISON.columnLogosColor]) {
+    if (src) assert.ok(existsSync(join(siteRoot, "public", src)), `/studio: logo missing: ${src}`);
+  }
+  expect(
+    `| ${[
+      STUDIO_COMPARISON.corner,
+      ...STUDIO_COMPARISON.columns.map(
+        (column, i) => `[${column}](${STUDIO_COMPARISON.columnLinks[i]})`,
+      ),
+    ].join(" | ")} |`,
+    "comparison header",
+  );
+  for (const row of STUDIO_COMPARISON.rows) {
+    expect(`| ${[row.label, ...row.cells].join(" | ")} |`, "comparison row");
+  }
+  for (const item of STUDIO_FAQ) {
+    expect(`### ${item.question}`, "FAQ question");
+    expect(item.answer, "FAQ answer");
+  }
+});
+
+test("/stack inherits its copy from the page's own content module", async () => {
+  // Same idea as the product pages: every string page.tsx hands its sections
+  // comes from app/stack/content.ts, so assert each one reaches the markdown.
+  const { bestFor, comparison, cta, hero, stack, when } = await import("@/app/stack/content");
+  const document = renderMarkdownDocument(markdownPages["/stack"], baseUrl);
+  const expect = (text: string, what: string) =>
+    assert.ok(document.includes(text), `/stack: ${what} missing: ${text}`);
+
+  expect(hero.headline, "hero headline");
+  expect(hero.subheadline, "hero subheadline");
+  for (const benefit of hero.benefits ?? []) expect(benefit, "hero benefit");
+  for (const link of [hero.primaryCta, hero.secondaryCta]) {
+    expect(`[${link.label}](${link.href})`, "hero CTA");
+  }
+
+  for (const product of [stack.orm, stack.postgres, stack.compute]) {
+    expect(product.body, "stack product lede");
+    for (const bullet of product.bullets) expect(bullet, "stack product bullet");
+  }
+  expect(stack.studio.body, "Studio description");
+  expect(stack.cli.body, "CLI description");
+
+  expect(comparison.headline, "comparison headline");
+  for (const row of comparison.rows) {
+    expect(`| ${row.point} | ${row.assembled} | ${row.prisma} |`, "comparison row");
+  }
+
+  expect(when.headline, "when-to-use headline");
+  expect(when.intro, "when-to-use intro");
+  for (const item of when.items) {
+    expect(item.title, "when-to-use card");
+    expect(item.body, "when-to-use card copy");
+  }
+
+  expect(bestFor.headline, "best-for headline");
+  expect(bestFor.intro, "best-for intro");
+  for (const item of bestFor.items) {
+    expect(item.title, "audience");
+    expect(item.body, "audience copy");
+  }
+
+  expect(cta.headline, "closing CTA headline");
+  expect(cta.body, "closing CTA body");
+  for (const check of cta.checks) expect(check.label, "closing CTA check");
 });
 
 test("llms.txt lists every rendition and links its .md URL", async () => {

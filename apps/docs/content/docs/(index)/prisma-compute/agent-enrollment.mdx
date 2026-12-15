@@ -1,8 +1,9 @@
 ---
-title: Enroll your agent
+title: "Enroll your coding agent: it works on preview branches and asks before changing production"
+sidebarTitle: "Enroll a coding agent"
 description: Give a coding agent its own Prisma credential and a permission policy you control, so it asks you before sensitive API actions and every request it makes is logged.
 url: /prisma-compute/agent-enrollment
-metaTitle: "Agent enrollment: give your AI agent its own Prisma credential"
+metaTitle: "Enroll a coding agent: works on previews, asks before production"
 metaDescription: Enroll a coding agent into Prisma with a pairing code. The agent gets its own credential and permission policy, asks for your approval before production writes, and every request it makes is audited.
 ---
 
@@ -16,7 +17,7 @@ An enrolled agent gets its own credential instead, so you can pause or revoke it
 
 - A [Prisma account](https://pris.ly/pdp). You approve the enrollment while signed in to [Prisma Console](https://console.prisma.io), Prisma's web dashboard.
 - A coding agent that can make HTTP requests and write files in your project, such as Claude Code, Codex, or Cursor.
-- To deploy, a GitHub repository for your app. An enrolled agent deploys through a GitHub Actions workflow.
+- To deploy, a GitHub repository for your app. An enrolled agent connects it to a project, and Prisma then builds and deploys every push.
 
 ## How enrollment works
 
@@ -33,7 +34,7 @@ Under **No pairing code yet?**, click **Copy instructions**. The instructions te
 - request a pairing code and wait for your approval
 - save its credential to a file that Git ignores (the instructions suggest `.prisma/agent-token`), and reuse the credential in later sessions
 - handle requests that need your approval
-- connect a GitHub repository and deploy through GitHub Actions
+- connect a GitHub repository so that every push deploys
 
 ## 2. Give the instructions to your agent
 
@@ -104,7 +105,7 @@ Every agent starts with the default policy, which decides what happens to each R
 | Production branches, write | Creating or changing anything on a production branch, including linking a GitHub repository to the project | Ask     |
 | Admin actions              | Deleting anything, creating a workspace, and creating service tokens (workspace API keys) or database connection strings | Ask     |
 
-These rules refer to the branches of a Prisma project. The branch a project starts with (usually `main`) is its production branch, and every other branch is a preview branch with its own databases and apps. See [Branching](/compute/branching) for how they relate to your Git branches.
+These rules refer to the branches of a Prisma project. The branch a project starts with (usually `main`) is its production branch, and every other branch is a preview branch with its own databases and apps. See [Environments](/compute/branching) for how they relate to your Git branches.
 
 A preview app still connects to whatever database its `DATABASE_URL` points to. If a preview's `DATABASE_URL` points at your production database, changes the policy allows on that preview can reach production data. Give each preview its own preview-scoped `DATABASE_URL`, as described in [Environment variables](/compute/environment-variables).
 
@@ -195,20 +196,19 @@ If you already deployed the app from your terminal, tell the agent the names of 
 1. It finds or creates a workspace and a project. Creating a workspace asks for your approval.
 2. It creates a Prisma Postgres database for production, which asks for your approval.
 3. It connects your GitHub repository. If the Prisma GitHub App isn't installed on the repository yet, the agent gets a link from Prisma for you to open and install it. Linking the repository to the project also asks.
-4. It adds a `.github/workflows/prisma-deploy.yml` workflow that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action). Because the repository is connected to Prisma, the workflow can sign in to Prisma without a token stored in the repository.
+4. Connecting starts the first production build. Prisma builds and deploys every push from the connected repository, so the repository needs no workflow file and no token.
 5. It pushes to GitHub, using the Git access already set up on your machine. Pushes to your default Git branch deploy to the project's production branch, and pushes to other Git branches deploy to preview branches.
 
 :::warning
 
-A push to your default Git branch deploys to production without asking you, because the deploy runs with the workflow's credential, not the agent's. To review production deploys first, [protect your default branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) in GitHub and tell the agent to open pull requests instead of pushing to it. You can put that rule in your prompt or in `AGENTS.md`, for example: `Never push to main. Open a pull request for every change.`
+A push to your default Git branch deploys to production without asking you, because the push starts the deploy, not a request with the agent's credential. To review production deploys first, [protect your default branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) in GitHub and tell the agent to open pull requests instead of pushing to it. You can put that rule in your prompt or in `AGENTS.md`, for example: `Never push to main. Open a pull request for every change.`
 
 :::
 
-See [Deploy on push](/compute/deploy-on-push) for how the workflow deploys and cleans up preview branches.
+See [Deploy on push](/compute/deploy-on-push) for how pushes deploy and how preview branches are cleaned up.
 
 ## Limitations
 
-- Agent credentials work with the Prisma REST API. The Prisma MCP server (Prisma's tool server for AI assistants) doesn't accept them yet.
 - You learn about pending approvals from the link the agent sends you and from Prisma Console. Email and mobile notifications aren't available yet.
 - Prisma doesn't offer agents read-only connection strings for production databases yet. Creating any connection string is an admin action, so each one asks for your approval.
 
@@ -220,6 +220,6 @@ To show the sponsor why the agent needs an action, send a `Prisma-Agent-Reason` 
 
 ## Next steps
 
-- [Deploy on push](/compute/deploy-on-push): how the GitHub workflow deploys production and preview branches.
+- [Deploy on push](/compute/deploy-on-push): how pushes deploy production and preview branches.
 - [REST API](/rest-api): the API your agent calls.
 - [Deploy your first app](/prisma-compute/deploy): deploy from your own terminal instead.

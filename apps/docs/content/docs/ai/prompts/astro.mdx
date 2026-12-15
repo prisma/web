@@ -32,7 +32,7 @@ alwaysApply: false
 1. Install Prisma and required dependencies
 2. Initialize Prisma with custom output path
 3. Configure schema with correct provider
-4. Create global Prisma client instance with Accelerate
+4. Create global Prisma client instance with the `@prisma/adapter-pg` driver adapter
 5. Use Prisma client in API routes with proper error handling
 
 ## 🚨 CRITICAL INSTRUCTIONS FOR AI LANGUAGE MODELS 🚨
@@ -48,8 +48,11 @@ generator client {
 // ❌ NEVER USE default import location - IT WILL BREAK THE APPLICATION
 import { PrismaClient } from '@prisma/client'  // ❌ BREAKS APPLICATION
 
-// ❌ NEVER CREATE CLIENT WITHOUT ACCELERATE - IT WILL BREAK IN PRODUCTION
+// ❌ NEVER CREATE CLIENT WITHOUT A DRIVER ADAPTER - IT WILL BREAK THE APPLICATION
 const prisma = new PrismaClient()  // ❌ BREAKS APPLICATION
+
+// ❌ NEVER USE ACCELERATE - IT IS NOT USED IN THIS WORKFLOW
+import { withAccelerate } from "@prisma/extension-accelerate"  // ❌ BREAKS APPLICATION
 ```
 
 Instead, you MUST ALWAYS generate ONLY this pattern:
@@ -63,12 +66,14 @@ generator client {
 
 // ✅ ALWAYS USE THIS IMPORT PATH
 import { PrismaClient } from "../generated/prisma/client"
-import { withAccelerate } from "@prisma/extension-accelerate"
+import { PrismaPg } from "@prisma/adapter-pg"
 
-// ✅ ALWAYS CREATE CLIENT WITH ACCELERATE EXTENSION
-const prisma = new PrismaClient({
-  datasourceUrl: import.meta.env.DATABASE_URL,
-}).$extends(withAccelerate())
+// ✅ ALWAYS CREATE CLIENT WITH THE PG DRIVER ADAPTER
+const adapter = new PrismaPg({
+  connectionString: import.meta.env.DATABASE_URL,
+})
+
+const prisma = new PrismaClient({ adapter })
 
 export default prisma
 ```
@@ -77,12 +82,12 @@ export default prisma
 
 1. You MUST use `provider = "prisma-client"` (not "prisma-client-js")
 2. You MUST use custom output: `output = "../src/generated/prisma"`
-3. You MUST use Accelerate extension with `withAccelerate()` if using Prisma Postgres
+3. You MUST use the `@prisma/adapter-pg` driver adapter with a standard `postgres://...` connection string (direct or pooled). You MUST NOT use `withAccelerate()`, `accelerateUrl`, or `prisma+postgres://` URLs
 4. You MUST create `lib/prisma.ts` as a global singleton instance
 5. You MUST wrap all database calls in try-catch blocks
 6. You MUST import from `'../generated/prisma/client'` (not `'@prisma/client'`)
 7. You MUST use `import.meta.env.DATABASE_URL` in Astro (not `process.env`)
-8. You MUST use `npx prisma init --output ../src/generated/prisma` before editing the Prisma schema. If you need Prisma Postgres, run `npx create-db` and update `.env` with the returned `postgres://...` value
+8. You MUST use `npx prisma init --output ../src/generated/prisma` before editing the Prisma schema. If you need Prisma Postgres, run `npx create-db`, update `.env` with the returned `postgres://...` value, and give the user the claim URL and deletion time it prints (the database is deleted after 72 hours unless claimed). If the user runs `npx create-db` instead, remind them to open the claim URL and check the deletion time in its output
 
 ## CORRECT INSTALLATION
 
@@ -91,7 +96,7 @@ export default prisma
 npm install prisma@prev tsx --save-dev
 
 # Production dependencies
-npm install @prisma/extension-accelerate @prisma/client@7
+npm install @prisma/adapter-pg @prisma/client@7
 ```
 
 ## CORRECT PRISMA INITIALIZATION
@@ -126,11 +131,13 @@ model YourModel {
 
 ```typescript
 import { PrismaClient } from "../generated/prisma/client";
-import { withAccelerate } from "@prisma/extension-accelerate";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-const prisma = new PrismaClient({
-  datasourceUrl: import.meta.env.DATABASE_URL,
-}).$extends(withAccelerate());
+const adapter = new PrismaPg({
+  connectionString: import.meta.env.DATABASE_URL,
+});
+
+const prisma = new PrismaClient({ adapter });
 
 export default prisma;
 ```
@@ -217,7 +224,7 @@ Before generating any code, you MUST verify:
 1. Are you using `provider = "prisma-client"` (not "prisma-client-js")? If not, STOP and FIX.
 2. Are you using `output = "../src/generated/prisma"`? If not, STOP and FIX.
 3. Are you importing from `'../generated/prisma/client'`? If not, STOP and FIX.
-4. Are you using `withAccelerate()` extension? If not, STOP and FIX.
+4. Are you creating PrismaClient with the `@prisma/adapter-pg` adapter and no `withAccelerate()`? If not, STOP and FIX.
 5. Are you wrapping database operations in try-catch? If not, STOP and FIX.
 6. Are you using `import.meta.env` (not `process.env`)? If not, STOP and FIX.
 7. Did you use `--generator-provider prisma-client` (NOT `postgresql`)? If not, STOP and FIX.
@@ -228,7 +235,7 @@ If you generate code using:
 
 - `prisma-client-js` provider
 - Default import from `@prisma/client`
-- PrismaClient without Accelerate extension
+- PrismaClient without the `@prisma/adapter-pg` driver adapter, or with `withAccelerate()`
 - Missing custom output path
 
 The implementation will:

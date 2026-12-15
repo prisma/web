@@ -1,0 +1,509 @@
+---
+title: Nitro
+description: 'Add Prisma ORM to a Nitro app, read and write a Prisma Postgres database from API routes, and deploy the app to Prisma Compute.'
+url: /guides/frameworks/nitro
+metaTitle: How to use Prisma ORM with Nitro
+metaDescription: 'Scaffold a Nitro app, add Prisma ORM with orm init, create the tables in a Prisma Postgres database, query it from API routes, and deploy to Prisma Compute.'
+---
+
+## Introduction
+
+[Nitro](https://nitro.build) is a server framework that turns the files in `server/` into API routes and builds them into a standalone server. Those routes run on the server, which is where you call Prisma ORM to read from and write to a PostgreSQL database.
+
+In this guide, you scaffold a Nitro app, add Prisma ORM to it with `orm init`, and create a [Prisma Postgres](/postgres) database. You then add two routes that list and create users, run the app in development and as a production build, and deploy it to [Prisma Compute](/compute), where it gets a production database of its own.
+
+Every command, file, and response below was run end to end against a live Prisma Postgres database and a live Prisma Compute deploy, with Nitro 3 and Prisma ORM 8.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) 22.22 or newer on the 22 line, or 24.11 or newer. Nitro 3 needs Node.js 22.22, and [Supported versions](/orm/supported-versions) has every floor for Prisma ORM.
+- A PostgreSQL connection string, or nothing at all, because step 3 creates a Prisma Postgres database for you.
+- [Bun](https://bun.sh), for step 9 only. `prisma dev` runs the built server with Bun, as Prisma Compute does. This guide was tested with Bun 1.4.3.
+- A [Prisma Data Platform account](https://pris.ly/pdp), free to create. You only need it for the deploy in step 10.
+
+## 1. Scaffold the Nitro app
+
+Create the app with the Nitro CLI. When you pass the directory name, the command picks the default template, which pairs the Nitro server with a Vite frontend, and installs the dependencies:
+
+```npm
+npx nitro@latest create my-app
+cd my-app
+```
+
+```text no-copy
+✔ Created a new Nitro project in my-app.
+✔ Dependencies installed.
+
+Summary:
+  Template:         vite (full-stack app with a frontend)
+  Package manager:  npm (detected)
+```
+
+The scaffold has one route, `server/api/hello.ts`, which Nitro serves as `/api/hello`. `nitro.config.ts` sets `serverDir` to `./server`, so every file you add under `server/api/` becomes a route.
+
+## 2. Add Prisma ORM
+
+Run `orm init` from the project root. The flags preselect PostgreSQL and the Prisma Schema Language, and you can drop `--yes` and `--authoring` to answer those questions interactively:
+
+```npm
+npx prisma@latest orm init --yes --target postgres --authoring psl
+```
+
+```prisma-output no-copy
+│  target:     postgres
+│  authoring:  psl
+│  schema:     src/prisma/contract.prisma
+
+written
+├─ src/prisma/contract.prisma
+├─ prisma.config.ts
+├─ src/prisma/db.ts
+├─ prisma-8.md
+├─ .env.example
+├─ tsconfig.json
+├─ .gitignore
+├─ .gitattributes
+└─ package.json
+
+✔ Done. Open prisma-8.md to get started.
+```
+
+The command installs the packages and writes three files you work with in this guide:
+
+- `src/prisma/contract.prisma`: the contract, which is where you declare your models
+- `src/prisma/db.ts`: the Prisma ORM client, created once and imported wherever you query
+- `prisma.config.ts`: tells the CLI where the contract lives and reads `DATABASE_URL` from `.env`
+
+It keeps the `"extends": "nitro/tsconfig"` line in your `tsconfig.json` and adds the compiler options the client needs.
+
+## 3. Create a Prisma Postgres database
+
+Create a database for development. The `--env` flag writes its connection string to `.env` as `DATABASE_URL`, which both the CLI and the app read:
+
+```npm
+npx create-db@latest --env .env
+```
+
+```text no-copy
+Wrote DATABASE_URL and CLAIM_URL to .env
+```
+
+The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use a database you created in the [Prisma Console](https://console.prisma.io), or any empty PostgreSQL database, set `DATABASE_URL` in `.env` to its connection string instead. The Nitro scaffold already lists `.env` in `.gitignore`, so the password stays out of version control.
+
+## 4. Define a model and create the table
+
+Replace the contents of the contract with a single `User` model. Keep the first line, because `contract emit` reads only `.prisma` files that start with it:
+
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  name  String?
+}
+```
+
+Emit the contract, then create the table. `contract emit` writes `src/prisma/contract.json` and `src/prisma/contract.d.ts`, the files your queries are type-checked against, so there is no `prisma generate` step:
+
+```npm
+npx prisma contract emit
+npx prisma db init
+```
+
+```prisma-output no-copy
+✔ Applied 2 operation(s) across 1 contract space
+
+App space
+├─ Create table "User"
+├─ Add unique constraint on "User" (email)
+└─ signed with contract 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+
+✔ Advanced ref "db" → 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+```
+
+`db init` creates the tables your contract declares and writes the `db` ref to `migrations/app/refs/db.json`, which later migrations start from. Commit the `migrations/` directory with your code. If `db init` stops with a connection error, the new database is still starting, so wait a few seconds and run it again.
+
+## 5. Query the database from routes
+
+Nitro maps a file name to a route and an HTTP method, so `server/api/users.get.ts` handles `GET /api/users`. Nitro 3 has no auto-imports, which means you import `defineHandler` from `nitro` and the client from `src/prisma/db.ts` with a relative path:
+
+```ts title="server/api/users.get.ts"
+import { defineHandler } from "nitro";
+import { db } from "../../src/prisma/db.ts";
+
+export default defineHandler(async () => {
+  return db.orm.public.User.orderBy((user) => user.id.asc()).all();
+});
+```
+
+On PostgreSQL, you reach a model through the database schema it is in, so the `User` model in the `public` schema is `db.orm.public.User`. A handler returns the rows as they are, and Nitro sends them as JSON.
+
+Add a second route for `POST /api/users`. The handler reads the JSON body from `event.req`, which is a standard `Request`, and `create()` returns the inserted row with its database defaults:
+
+```ts title="server/api/users.post.ts"
+import { defineHandler } from "nitro";
+import { db } from "../../src/prisma/db.ts";
+
+export default defineHandler(async (event) => {
+  const { email, name } = (await event.req.json()) as {
+    email: string;
+    name?: string;
+  };
+
+  return db.orm.public.User.create({ email, name });
+});
+```
+
+## 6. Run and verify
+
+`nitro fetch` sends one request to your routes without a running server, which makes it a quick way to add a first user:
+
+```npm
+npx nitro fetch /api/users -X POST --json '{"email":"alice@prisma.io","name":"Alice"}'
+```
+
+```json no-copy
+{"email":"alice@prisma.io","id":1,"name":"Alice"}
+```
+
+Then start the dev server:
+
+```npm
+npm run dev
+```
+
+Open [http://localhost:3000/api/users](http://localhost:3000/api/users), or call the route from a second terminal:
+
+```bash
+curl http://localhost:3000/api/users
+```
+
+```json no-copy
+[{"email":"alice@prisma.io","id":1,"name":"Alice"}]
+```
+
+## 7. Run the production build
+
+Build the app. Nitro writes a standalone Node.js server to `.output/`, with Prisma ORM bundled in:
+
+```npm
+npm run build
+```
+
+Start the server from the project root:
+
+```bash
+node .output/server/index.mjs
+```
+
+```text no-copy
+➜ Listening on: http://localhost:3000/ (all interfaces)
+```
+
+Nitro does not load `.env` for the built server. On your machine the server still finds `DATABASE_URL`, because `src/prisma/db.ts` imports `dotenv/config`, which reads `.env` from the directory you start the server in. A host has no `.env` file, so set `DATABASE_URL` as an environment variable there and start the same command. The server reads the port from `PORT`.
+
+## 8. Set the app up for Prisma Compute
+
+Prisma Compute runs the server that `npm run build` writes to `.output/server/index.mjs`, so Nitro needs no deployment preset. You describe the app and its database for [Prisma Composer](/composer) in a few small files, and the deploy creates both. Install the Composer packages:
+
+```npm
+npm install @prisma/composer @prisma/composer-prisma-cloud
+```
+
+Wrap the emitted contract once, so the service and the database share the same schema:
+
+```ts title="src/prisma/composer.ts"
+import { dataContract } from "@prisma/composer-prisma-cloud/orm";
+import type { Contract } from "./contract.d.js";
+import contractJson from "./contract.json" with { type: "json" };
+
+export const appContract = dataContract<Contract>(contractJson);
+```
+
+Declare the service. `dir` is the build output directory and `entry` is the server file inside it. Nitro bundles the app's dependencies into `.output/`, so the service needs nothing else:
+
+```ts title="service.ts"
+import node from "@prisma/composer/node";
+import { compute } from "@prisma/composer-prisma-cloud";
+import { postgres } from "@prisma/composer-prisma-cloud/orm";
+import { appContract } from "./src/prisma/composer.ts";
+
+export default compute({
+  name: "web",
+  deps: { database: postgres(appContract) },
+  build: node({
+    module: import.meta.url,
+    dir: "./.output",
+    entry: "server/index.mjs",
+  }),
+});
+```
+
+Declare the app, which is the service plus the Prisma Postgres database it depends on. The module name becomes the project name on Compute:
+
+```ts title="module.ts"
+import { appRoot, resolve } from "@prisma/composer";
+import { postgres } from "@prisma/composer-prisma-cloud/orm";
+import { appContract } from "./src/prisma/composer.ts";
+import web from "./service.ts";
+
+export default appRoot("my-nitro-app", ({ environment, provision }) => {
+  const database = provision(
+    postgres({
+      name: "database",
+      contract: appContract,
+      config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) => (name === "production" ? "production" : "@contract")),
+    }),
+  );
+  provision(web, { deps: { database } });
+});
+```
+
+`targetRef` names what each run migrates the database to. A production deploy migrates it to the `production` ref, a file in `migrations/app/refs/` that you move forward when you want production to change. Every other environment, including `prisma dev`, migrates it to the contract you last emitted, written `@contract`. The [databases page](/composer/databases) covers other rules.
+
+Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards:
+
+```ts title="prisma.config.ts"
+import 'dotenv/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
+import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
+import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+  composer: composer({ // [!code ++]
+    entry: './module.ts', // [!code ++]
+    extensions: [prismaCloud({ region: 'us-east-1' }), nodeBuild()], // [!code ++]
+    state: prismaState(), // [!code ++]
+  }), // [!code ++]
+});
+```
+
+On Compute there is no `DATABASE_URL` to set. The deploy creates the database and the service receives a client that is already connected to it. Replace `db.ts` with a version that uses that client when the service provides one, and keeps using `DATABASE_URL` everywhere else:
+
+```ts title="src/prisma/db.ts"
+import 'dotenv/config';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import service from '../../service.ts';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+
+export const contract = contractFromJson<Contract>(contractJson);
+
+// On Prisma Compute and under `prisma dev`, the service hands over a client
+// that is already connected. Everywhere else, connect with DATABASE_URL.
+function composerClient() {
+  try {
+    return service.load().database.client;
+  } catch {
+    return undefined;
+  }
+}
+
+export const db =
+  composerClient() ??
+  postgres({
+    contract,
+    url: process.env['DATABASE_URL']!,
+  });
+```
+
+The routes need no change. The built Nitro server already listens on all network interfaces and reads its port from `PORT`, which Compute sets.
+
+Composer writes local state to `.alchemy/` and `.prisma-composer/`. Add both to `.gitignore`:
+
+```bash title=".gitignore"
+.alchemy
+.prisma-composer
+```
+
+A new production database gets its tables from committed migrations, and `db init` in step 4 created the tables without writing one. Plan the first migration now:
+
+```npm
+npx prisma migration plan --name init
+```
+
+```prisma-output no-copy
+→ Review migrations/app/20261207T1458_baseline
+→ Apply the migration: prisma db migrate
+```
+
+The first migration is always named `baseline`, whatever name you pass. Your development database already has these tables, so there is nothing to apply to it. Last, create the `production` ref and point it at that migration, using the directory name `migration plan` printed:
+
+```npm
+npx prisma migration ref set production 20261207T1458_baseline
+```
+
+```prisma-output no-copy
+✔ Set ref "production" → 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+```
+
+This writes `migrations/app/refs/production.json`. Commit it with the migration. Without it, the deploy stops with `MIGRATION.UNKNOWN_REF`.
+
+## 9. Run it the way Compute does
+
+Before you deploy, run the production build locally under Composer. No account is needed:
+
+```npm
+npm run build
+npx prisma dev
+```
+
+```prisma-output no-copy
+dev: ready
+my-nitro-app.web: http://localhost:3000
+```
+
+`prisma dev` starts a local Postgres database, applies the migrations in `migrations/` to it, and runs the built server with Bun and a client connected to that database. The database starts empty and is separate from the one in `.env`. Use the URL that `prisma dev` prints, because the port is often not 3000. Create a user and list the users through that URL, as you did in step 6, then stop `dev` with `Ctrl+C`.
+
+## 10. Deploy to Prisma Compute
+
+Sign in once, which opens your browser:
+
+```npm
+npx prisma auth login
+```
+
+Then build and deploy. The deploy does not build the app for you, so it ships whatever is in `.output/`:
+
+```npm
+npm run build
+npx prisma deploy
+```
+
+```prisma-output no-copy
+my-nitro-app.web: https://abc123.ewr.prisma.build
+✔ Deployed my-nitro-app to production in 33.9s.
+
+Address                Deployed
+my-nitro-app.database  postgres-database db_abc123
+my-nitro-app.web       compute-service cps_abc123
+```
+
+The first deploy creates a project named `my-nitro-app` in your workspace, with its own Prisma Postgres database. Before the app starts, it migrates that database to the `production` ref, which applies your migration. If a project with that name already exists and its deploy state cannot be verified, the deploy stops with `HostedStateBootstrapError`, in which case rename the module in `module.ts` or pass `--name <unique-name>` on every deploy.
+
+Verify the live app by creating a user and reading the list back, with your own URL in place of the example:
+
+```bash
+curl -X POST https://abc123.ewr.prisma.build/api/users \
+  -H "content-type: application/json" \
+  -d '{"email":"alice@prisma.io","name":"Alice"}'
+```
+
+```json no-copy
+{"email":"alice@prisma.io","id":1,"name":"Alice"}
+```
+
+```bash
+curl https://abc123.ewr.prisma.build/api/users
+```
+
+```json no-copy
+[{"email":"alice@prisma.io","id":1,"name":"Alice"}]
+```
+
+Running `npx prisma deploy` again updates the same project and keeps its URL and its data. To deploy on every push instead of from your terminal, see [Deploy on push](/compute/deploy-on-push). For a value such as an API key, add a project variable with `npx prisma project env add NAME=value --role production --project my-nitro-app` and read it from `process.env`. See [Environment variables](/compute/environment-variables).
+
+## Change the schema
+
+Every schema change is a migration. For example, add a `bio` field to the model:
+
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  name  String?
+  bio   String?
+}
+```
+
+Emit the contract, plan the migration, and apply it to your development database:
+
+```npm
+npx prisma contract emit
+npx prisma migration plan --name add-user-bio
+npx prisma db migrate
+```
+
+```prisma-output no-copy
+✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
+
+App space
+├─ Add column "bio" to "User"
+└─ signed with contract 03b8f46940d5edebca2ac8ca4d6b013b980ca14be9ad51a501055ab618a43be5
+
+✔ Advanced ref "db" → 03b8f46940d5edebca2ac8ca4d6b013b980ca14be9ad51a501055ab618a43be5
+```
+
+`migration plan` writes the change as a new migration in `migrations/app/`, and `db migrate` applies it. `GET /api/users` now returns `"bio":null` for every user.
+
+If you deployed to Compute, move the `production` ref to the new migration, so the next deploy applies it too. Use the directory name `migration plan` printed:
+
+```npm
+npx prisma migration ref set production 20261207T1501_add_user_bio
+```
+
+Then build and deploy again. The deploy applies the new migration to the production database before it starts the new version of the app:
+
+```npm
+npm run build
+npx prisma deploy
+```
+
+## Common gotchas
+
+- **`Postgres driver not connected. Call connect(binding) before acquireConnection or execute.`** The server started without `DATABASE_URL`. Set it in the environment of the process that runs `.output/server/index.mjs`, or start the server from the directory that has your `.env` (step 7).
+- **`SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'`.** The CLI and the server print this warning. It comes from the `pg` driver and is harmless. To silence it, change `sslmode=require` to `sslmode=verify-full` in the `DATABASE_URL` in `.env`.
+- **Every route returns a 502 after a deploy.** The server crashed while starting. Run `npx prisma service logs my-nitro-app.web --project my-nitro-app` to read the error.
+- **The deploy stops with `MIGRATION.UNKNOWN_REF`.** `migrations/app/refs/production.json` is missing. Create it with `npx prisma migration ref set production <migration directory>` (step 8).
+- **`migration plan` prints `No changes detected` after you edit the contract.** The emitted contract is stale. Run `npx prisma contract emit` first, then plan again.
+- **Don't call `db.close()` in a route handler.** The client is created once and its connection pool is shared across requests.
+
+## Use with your agent
+
+To delegate this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Create a Nitro app that stores users in Prisma Postgres through Prisma ORM, and deploy it to Prisma Compute. Follow https://www.prisma.io/docs/guides/frameworks/nitro.md.
+
+1. Scaffold: `npx nitro@latest create my-app`, then `cd my-app`.
+2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
+3. Get a database: use the connection string I give you as `DATABASE_URL` in `.env`, or run `npx create-db@latest --env .env` and show me the claim URL it writes to `.env`.
+4. Replace the models in `src/prisma/contract.prisma` with the `User` model from the guide, keeping the `// use prisma-8` first line. Run `npx prisma contract emit`, then `npx prisma db init`.
+5. Add `server/api/users.get.ts` and `server/api/users.post.ts` exactly as the guide shows. Nitro 3 has no auto-imports: import `defineHandler` from "nitro" and `db` from "../../src/prisma/db.ts".
+6. Verify with `npx nitro fetch /api/users -X POST --json '{"email":"alice@prisma.io","name":"Alice"}'` and `npx nitro fetch /api/users`. Then run `npm run build` and check that `node .output/server/index.mjs`, started from the project root, serves `/api/users`.
+7. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts`, and update `prisma.config.ts`, `src/prisma/db.ts`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration plan --name init`, then `npx prisma migration ref set production <the baseline migration directory>`.
+8. Run `npm run build` and `npx prisma dev --detach`, check `/api/users` on the URL it prints, and run `npx prisma dev stop`. `prisma dev` needs Bun.
+9. Check `npx prisma auth whoami`. If I am not signed in, ask me to run `npx prisma auth login`. Then run `npm run build` and `npx prisma deploy`, verify `POST /api/users` and `GET /api/users` on the live URL, and give me the URL.
+```
+
+</AgentPrompt>
+
+The prompt runs [`npx prisma@latest init`](/cli/init), which installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. If you follow the steps by hand, run it once yourself. Prompts that map to this guide:
+
+- "Using the prisma-8 skill, add a `DELETE /api/users/:id` route that deletes a user."
+- "Using the prisma-8 skill, add a `Post` model that belongs to `User`, plan the migration, and deploy it."
+
+## Next steps
+
+- [Learn the fundamentals](/orm/fundamentals/reading-data): filtering, sorting, pagination, and writes.
+- [Read the Prisma ORM overview](/orm) for the concepts behind contracts and typed queries.
+- [Prisma Compute](/compute) and [Prisma Composer](/composer) for environments, logs, and deploys on push.
+- [Nitro documentation](https://nitro.build/docs) for routing, configuration, and deployment presets.

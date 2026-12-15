@@ -1,9 +1,8 @@
-"use client";
-
 import { AuthorAvatarGroup } from "@/components/AuthorAvatarGroup";
 import { formatDate, formatTag } from "@/lib/format";
 import { withBlogBasePathForImageSrc } from "@/lib/url";
 import { cn } from "@prisma-docs/ui/lib/cn";
+import { versionPublicImage } from "@/lib/public-image-version";
 
 type PostCardItem = {
   url: string;
@@ -24,11 +23,10 @@ type PostCardItem = {
  * carries a whole page.
  *
  * Resting state is deliberately quiet — a hairline `stroke-neutral` ring on the
- * page surface, 14px radius, a single-pixel shadow. On hover the hairline fades
- * to transparent while `.spectrum-border` lights that same ring with the
- * sliding prism gradient and the shadow lifts: one gesture, 500ms. The utility
- * ships its own `prefers-reduced-motion` guard for the gradient slide; the
- * transitions declared here carry an explicit `motion-reduce:` of their own.
+ * page surface, 14px radius, a single-pixel shadow. On hover only the shadow
+ * lifts (500ms); the hairline stays. The prism ring that used to light on
+ * hover was removed as too much (client, 2026-11-24). The transition carries
+ * an explicit `motion-reduce:` of its own.
  *
  * Three shapes, one surface language:
  * - default  — feed card in the 3-up grid.
@@ -65,7 +63,9 @@ export function PostCard({
   const date = formatDate(post.date);
   const updatedAt = post.updatedAt ? formatDate(post.updatedAt) : "";
 
-  const imageSrc = post.imageSrc ? withBlogBasePathForImageSrc(post.imageSrc) : null;
+  const imageSrc = post.imageSrc
+    ? versionPublicImage(withBlogBasePathForImageSrc(post.imageSrc))
+    : null;
 
   // The featured slot only splits into two columns when there is an image to
   // put in the second one; without one it falls back to the upright card so no
@@ -132,8 +132,8 @@ export function PostCard({
     <a
       href={post.url}
       className={cn(
-        "spectrum-border group flex h-full flex-col overflow-hidden rounded-square-high border border-stroke-neutral shadow-box-low",
-        "transition-[box-shadow,border-color] duration-500 hover:border-transparent hover:shadow-box",
+        "group flex h-full flex-col overflow-hidden rounded-square-high border border-stroke-neutral shadow-box-low",
+        "transition-shadow duration-500 hover:shadow-box",
         "motion-reduce:transition-none",
         // In dark mode the card lifts to the docs' surface step —
         // `background-neutral-weak` is #1a1a1a on the #0f0f0f page, the same
@@ -158,6 +158,7 @@ export function PostCard({
             alt={post.imageAlt ?? post.title}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             loading={featured ? "eager" : "lazy"}
+            fetchPriority={featured ? "high" : "auto"}
           />
         </div>
       ) : null}
