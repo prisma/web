@@ -1,15 +1,13 @@
 ---
 title: Back up Supabase before migrate deploy
 description: Dump a Supabase database before prisma migrate deploy, restore the dump into a throwaway container, and check the copy before the migration runs
-url: /guides/integrations/supabase-backup-before-migrate
+url: /guides/v7/integrations/supabase-backup-before-migrate
 metaTitle: Back up and test-restore a Supabase database before prisma migrate deploy
 metaDescription: Learn how to take a pg_dump of a Supabase database before prisma migrate deploy, test-restore it into a throwaway Supabase Postgres container, and run both steps in GitHub Actions.
 ---
 
 :::note[This guide uses Prisma ORM 7]
-
-The migration commands on this page are Prisma ORM 7 commands. Prisma ORM 8 replaces `migrate deploy` with `npx prisma db migrate`, as described in [Rollbacks and recovery](/orm/migrations/rollbacks-and-recovery). The `pg_dump` and `pg_restore` steps work the same with either version, but step 4 uses `prisma migrate status`, which is a Prisma ORM 7 command.
-
+The migration commands on this page are Prisma ORM 7 commands. In Prisma ORM 8, `npx prisma db migrate` applies migrations, as described in [Applying a migration](/orm/migrations/applying-a-migration). The `pg_dump` and `pg_restore` steps work the same with either version, but step 4 uses `prisma migrate status`, which is a Prisma ORM 7 command.
 :::
 
 ## Introduction
@@ -311,7 +309,7 @@ To verify the workflow, push a commit that adds a migration. In the run log, the
 aws s3 ls "s3://$BACKUP_BUCKET/prisma-migrate/"
 ```
 
-The dump covers the `public` schema only. Supabase Auth users, Storage files and project settings aren't in it, so it gets back data your migrations change but doesn't replace a backup of the whole project. For backups on a schedule that can include Storage files, see [Automatic Supabase backups with GitHub Actions](https://backupdrill.com/guides/supabase-backup-github-actions).
+The dump covers the `public` schema only. Supabase Auth users, Storage files and project settings aren't in it, so it gets back data your migrations change but doesn't replace a backup of the whole project. For backups of the whole project, see [Database backups](https://supabase.com/docs/guides/platform/backups) in the Supabase docs.
 
 ## Next steps
 
