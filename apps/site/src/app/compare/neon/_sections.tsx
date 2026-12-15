@@ -143,12 +143,17 @@ function buildNeonPage(minutes: number) {
         <Link href="/docs/compute" className={INLINE}>
           Prisma Compute
         </Link>{" "}
-        hosting the TypeScript app as HTTP services in the same Prisma project. Pick{" "}
+        hosting the TypeScript app as HTTP services in the same Prisma project. Prisma Postgres has
+        no cold starts, and a Next.js app on Vercel can add it from the{" "}
+        <Link href="/docs/guides/postgres/vercel" className={INLINE}>
+          Vercel Marketplace
+        </Link>
+        . Pick{" "}
         <a href="https://neon.com/docs/get-started/backend-overview" className={INLINE}>
           Neon
         </a>{" "}
         when you want Postgres plus Functions, Managed Better Auth, Object Storage, and AI Gateway,
-        with the UI on a host such as Vercel or Netlify.
+        or previews that start from a copy-on-write clone that includes parent data.
       </p>
       {comparisonHeroCtas("postgres")}
       {comparisonByline({ author: NEON_AUTHOR, updated: NEON_UPDATED, minutes })}
@@ -157,6 +162,14 @@ function buildNeonPage(minutes: number) {
         checked: CHECKED,
         prismaProduct: "Prisma Postgres",
       })}
+      <p className="mt-4 max-w-3xl text-pretty text-base leading-relaxed text-foreground">
+        <strong>Short answer for a Next.js app with Prisma ORM: Prisma Postgres.</strong> Users
+        never wait on a database wake-up, idle time costs nothing extra because billing is per
+        operation, it is in the Vercel Marketplace, the Free plan has 2 GB of storage (Neon Free: 1
+        GB per project), and paid plans have a hard spend limit you set in the Console. Neon is the
+        better pick when previews need a copy of production data or when you want Neon&apos;s
+        Functions, Auth and Object Storage next to the database.
+      </p>
     </div>,
     <div key="body" className={BODY}>
       <section className={SECTION}>

@@ -67,16 +67,16 @@ npx prisma project env delete DATABASE_URL --role preview
 
 `add` never overwrites: it fails if the key already exists in that scope, so use `update` to change a value. Every `project env` subcommand also accepts `--project <id-or-name>` to target a project other than the linked one.
 
-## Values are write-only
+## Reading values back
 
-Once you save a variable, its value is encrypted at rest and never returned: not by the CLI, the API, or the Console. In practice:
+Once you save a variable, its value is encrypted at rest. The CLI and the API never return it. In the Console, workspace Admins and Developers with access to the project can reveal a stored value; Viewers and Billing members cannot (see [workspace access](/console/workspace-access)). In practice:
 
 - `project env list` shows keys and metadata, not values.
 - There's no command to pull values into a local `.env`.
 - To rotate a secret, `project env update` it and redeploy.
 - To confirm an app sees a value, redeploy and check its behavior or logs.
 
-Keep your own copy of every value in a secret manager. Treat Prisma as the place values are *injected*, not a store you read back from.
+Keep your own copy of every value in a secret manager. Treat Prisma as the place values are *injected*, not a store your tooling reads back from.
 
 ## Rules
 
