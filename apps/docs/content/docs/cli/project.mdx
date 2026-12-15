@@ -35,7 +35,7 @@ Use `project variable` commands to manage branch variables: the variables stored
 
 | Command | Description |
 | --- | --- |
-| `project variable add [KEY=value\|KEY]` | Add a variable to a group. Pass only `KEY` to read the value from your environment, or omit the assignment and pass `--file` |
+| `project variable add [KEY=value\|KEY]` | Add a variable to a group. Pass only `KEY` to read the value from the environment variable of that name, or omit the assignment and pass `--file` |
 | `project variable update [KEY=value\|KEY]` | Replace the value of a variable that exists in a group |
 | `project variable delete <key>` | Delete a variable from a group |
 | `project variable list` | List the keys of every group, of one group, or of what one branch receives |
@@ -53,7 +53,7 @@ Creates a branch variable in a group. The key must not exist in the group yet, s
 
 | Argument or flag | Description |
 | --- | --- |
-| `KEY=value` or `KEY` | The variable. With only `KEY`, the value comes from the variable of that name in your current environment. Omit it when you pass `--file` |
+| `KEY=value` or `KEY` | The variable. With only `KEY`, the value comes from the environment variable of that name in your shell. Omit it when you pass `--file` |
 | `--group <name>` | The group to add the variable to: `production`, `preview`, or a custom group |
 | `--file <path>` | Read `KEY=VALUE` assignments from a dotenv file, to add many variables at once |
 
@@ -144,7 +144,7 @@ Creates a custom group. A branch that its rule matches receives this group inste
 
 | Argument or flag | Description |
 | --- | --- |
-| `<name>` | The group's name: lowercase letters and digits, with a single `-` or `/` between them, such as `staging` or `feat/eu` |
+| `<name>` | The group's name: 1 to 64 lowercase letters, digits and hyphens, with a letter or digit on both sides of each hyphen, such as `staging` or `staging-eu`. It cannot contain `/`, but a rule can, such as `--starts-with feat/` |
 | `--equals <branch-name>` | Match the branch whose Git name is exactly this value. Cannot be used with `--starts-with` |
 | `--starts-with <prefix>` | Match every branch whose Git name starts with this prefix. Cannot be used with `--equals` |
 
@@ -167,7 +167,7 @@ Renames a custom group, replaces its rule, or does both.
 | `--starts-with <prefix>` | A new `startsWith` rule. Cannot be used with `--equals` |
 
 ```npm
-npx prisma project variable group update staging --name staging/eu
+npx prisma project variable group update staging --name staging-eu
 npx prisma project variable group update features --starts-with feature/
 ```
 
@@ -188,12 +188,12 @@ npx prisma project variable group delete staging --confirm staging
 
 :::
 
-Use `project env` commands to manage environment variables for the linked project. Every write requires an explicit scope: pass exactly one of `--role <production|preview>` or `--branch <git-name>`. A write without a scope fails with `PROJECT.USAGE_ERROR`, so a write targets production only when you ask for it.
+Use `project env` commands to manage variables for the linked project. Every write requires an explicit scope: pass exactly one of `--role <production|preview>` or `--branch <git-name>`. A write without a scope fails with `PROJECT.USAGE_ERROR`, so a write targets production only when you ask for it.
 
 | Command                               | Description                                                | Replacement |
 | ------------------------------------- | ----------------------------------------------------------- | --- |
-| `project env add [KEY=value\|KEY]`    | Create a variable. Pass just `KEY` to read the value from your environment, or omit the assignment and pass `--file` | `project variable add --group <role>`. With `--branch`, none: use a custom group or a service variable |
-| `project env update [KEY=value\|KEY]` | Replace an existing variable's value. A bare `KEY` also reads from your environment | `project variable update --group <role>`. With `--branch`, none: use a custom group or a service variable |
+| `project env add [KEY=value\|KEY]`    | Create a variable. Pass only `KEY` to read the value from the environment variable of that name, or omit the assignment and pass `--file` | `project variable add --group <role>`. With `--branch`, none: use a custom group or a service variable |
+| `project env update [KEY=value\|KEY]` | Replace an existing variable's value. A bare `KEY` also reads the environment variable of that name | `project variable update --group <role>`. With `--branch`, none: use a custom group or a service variable |
 | `project env list`                    | List variable names and metadata for a scope, never values   | `project variable list`, with `--group <role>` in place of `--role <role>`, and the same `--branch` |
 | `project env delete <key>`            | Delete a variable from a scope                               | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
 

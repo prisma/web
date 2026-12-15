@@ -1,12 +1,12 @@
 ---
 title: Environment variables
-description: Configuration your services receive when they deploy, as branch variables in variable groups and as service variables on one service.
+description: How each service gets its variables at deploy time, from the variable group its branch receives and from its own service variables.
 url: /compute/environment-variables
 metaTitle: Environment variables | Prisma Compute
-metaDescription: Set environment variables for Prisma Compute services with variable groups. Store branch variables in the production, preview and custom groups, and service variables on one service.
+metaDescription: Set environment variables for Prisma Compute services with variable groups. A rule on the Git branch name gives each branch one group, such as production, preview, staging or a group for each developer, and service variables give one service its own values.
 ---
 
-Your services receive their environment variables when they deploy. You store the values on the project, and each deploy gives a service the values for its branch. This is also how you connect your app to a database that the deploy does not create: set its connection string as a variable such as `DATABASE_URL`.
+A deploy gives each service its variables, and the running app reads them as environment variables, such as `process.env.DATABASE_URL`. You store most values in variable groups on the project, and a value that only one service needs on that service. This is also how you connect your app to a database that the deploy does not create: set its connection string as a variable such as `DATABASE_URL`.
 
 :::warning[Branch overrides and `prisma project env` are deprecated]
 
@@ -16,14 +16,44 @@ Branch overrides, the `prisma project env` commands and the `/v1/environment-var
 
 ## How it works
 
-You set two kinds of variables:
+Two kinds of variables reach a service:
 
-1. **Branch variables** are stored in a variable group on the project. Each branch receives exactly one group, and every service on that branch gets the group's values.
-2. **Service variables** are stored on one service. For that service only, they win over branch variables with the same key.
+1. **Branch variables** are stored in a variable group on the project. Each branch receives exactly one group, and every service on that branch gets the group's variables.
+2. **Service variables** are stored on one service, and only that service gets them. For that service, a service variable replaces a branch variable with the same key.
 
-Prefer branch variables. A new Git branch that a group's rule matches gets that group's values on its first deploy, with no manual step. Use a service variable for a value that belongs to one service, such as a key that only that service reads.
+The two work together. A group holds the values that every service on a branch shares, such as a database URL or a payment provider's test key. A service variable holds a value for one service only, such as a key that only the API reads.
+
+Prefer branch variables. A new Git branch that a group's rule matches gets that group's variables on its first deploy, with no manual step.
+
+### Where variables live
+
+Resources sit in four levels:
+
+1. A **workspace** holds projects. It holds no variables.
+2. A **project** holds the variable groups: the built-in `production` and `preview` groups, and any custom groups you create.
+3. A **branch** owns its own services, deployments and any databases created on it. It holds no group of its own: it receives exactly one of the project's groups. It can also hold [branch overrides](#branch-overrides-deprecated), which are deprecated.
+4. A **service** belongs to one branch, and it can hold its own service variables.
+
+So a service receives the variables of its branch's group, plus its own service variables. A branch's infrastructure and the group it receives make up an environment. For example, a `staging` branch with its own services and database, and a `staging` group whose rule matches it, are a staging environment.
 
 <ConceptAnimation name="env-layers" />
+
+### How this compares with other platforms
+
+Other hosting platforms commonly structure projects, services and variables in one of two ways:
+
+1. A project has several environments, and each environment has its own copy of the services and its own variables. A service uses a variable that its environment shares only through a reference that you add to the service. A new environment, such as one for a pull request, starts as a copy of another one.
+2. A project is one app, so a frontend and an API are two projects. Each variable is a record that targets one or more environments, such as production, preview or a custom environment. At deploy time, the Git branch picks one environment, and the deployment gets every record that targets it. A value that several projects use is stored once for the team and linked to each project, and a project's own value wins over it.
+
+Prisma Compute is structured differently:
+
+1. One project holds all of an app's services. Every service on a branch gets the branch's group without a reference, so you set a shared value once.
+2. Each branch has its own services and deployments, and any databases created on it. A rule on the branch's Git name picks its group at every deploy, so a new branch gets the right values on its first deploy, and nothing is copied from another branch.
+3. A change to a group reaches each branch that receives it, at that branch's next deploy.
+4. The `production` group reaches only the production branch. No rule can give it to another branch, or give another group to production.
+5. A service variable gives one service its own value, without a new environment or project.
+
+Groups do not inherit from each other, so a key that several groups need is set in each of them. With early access, the Console's **Variable groups** page lists the keys that some groups are missing.
 
 ### Variable groups
 
@@ -35,9 +65,9 @@ Every project has two built-in groups:
 A project can also have up to ten custom groups. Each custom group has one rule on the branch's Git name:
 
 1. An `equals` rule matches the one branch with that name, such as `staging`.
-2. A `startsWith` rule matches every branch whose name starts with a prefix, such as `feature/`.
+2. A `startsWith` rule matches every branch whose name starts with a prefix, such as `alice/`.
 
-Custom groups, service variables and the Console's **Variables** pages for them are in early access. Without access, your workspace has the `production` and `preview` groups, and the `prisma project variable` commands work with those two. To request access, contact [Prisma support](/console/more/support).
+Custom groups, service variables and the new Console pages for them are in early access. Without access, your workspace has the `production` and `preview` groups, and the `prisma project variable` commands work with those two. To request access, contact [Prisma support](/console/more/support).
 
 ### Which group a branch receives
 
@@ -50,11 +80,35 @@ Groups do not inherit from each other. A branch that receives a custom group get
 
 ### How a deploy combines variables
 
-A deploy builds each service's variables in three layers. For the same key, a later layer wins:
+A deploy builds each service's variables from three sources, in this order. For the same key, the later source wins:
 
-1. The variables of the group the branch receives.
-2. The branch's [overrides](#branch-overrides-deprecated), if it has any.
+1. The group that the service's branch receives.
+2. The branch's overrides, if it has any.
 3. The service's own service variables.
+
+The order runs from the widest source to the narrowest. A group can serve many branches, an override belongs to one branch, and a service variable belongs to one service.
+
+For example, the `staging` branch receives the `staging` group and has one override, and its `api` service has one service variable:
+
+| Key | Where it is set | `web` receives | `api` receives |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | The `staging` group | The group's value | The group's value |
+| `API_BASE_URL` | The `staging` group, and an override | The override | The override |
+| `STRIPE_KEY` | The `staging` group, and a service variable on `api` | The group's value | The service variable |
+
+:::warning[Branch overrides are deprecated]
+
+A deploy still applies a branch's existing overrides, after its group and before its service variables. An override reaches every service on its branch, and a service variable replaces it for that one service. To stop using an override, put its value in a custom group whose `equals` rule matches the branch, or in a service variable, then delete the override. [Replace a branch override](/compute/migrate-to-variable-groups#replace-a-branch-override) has the steps.
+
+:::
+
+In the Console, a service's **Variables** page has a section for each source:
+
+1. **Variable group** names the group the branch receives, and links to it.
+2. **Overrides** lists the branch's overrides. It appears only when the branch has some.
+3. **Service variables** lists the service's own variables.
+
+A row whose value a later source replaces is marked **Sourced from override** or **Sourced from service variable**. In the terminal, `prisma project variable list --branch <git-name> --service <name>` shows where each key comes from.
 
 Values are resolved at deploy time and saved with the deployment. Changing a variable with the CLI does not change a deployment that already exists, and it does not start a deploy. The new value applies the next time the service deploys.
 
@@ -68,7 +122,7 @@ npx prisma project variable add DATABASE_URL=postgresql://preview --group previe
 npx prisma project variable add FEATURE_FLAG=enabled --group staging
 ```
 
-To keep a secret out of your shell history, pass only the key, and the CLI reads the value from your environment:
+To keep a secret out of your shell history, pass only the key, and the CLI reads the value from the environment variable of that name:
 
 ```bash
 DATABASE_URL=postgresql://example npx prisma project variable add DATABASE_URL --group production
@@ -82,22 +136,52 @@ npx prisma project variable add --file .env.production --group production
 
 In a project that has a custom group, the `preview` group no longer reaches every preview branch, because a branch that a custom group matches receives that group instead. Add a value to every group whose branches need it.
 
-With early access, the project's **Variables** page in the [Prisma Console](https://console.prisma.io) shows the branch variables of every group. A value you save in the `preview` group or a custom group applies at each branch's next deploy. A change to the `production` group is saved with **Save and deploy**, which also redeploys the services on the production branch.
+With early access, the project's **Variable groups** page in the [Prisma Console](https://console.prisma.io) shows the branch variables of every group. The project's sidebar lists it as **Variables**. A value you save in the `preview` group or a custom group applies at each branch's next deploy. A change to the `production` group is saved with **Save and deploy**, which also redeploys the services on the production branch.
 
 ## Give a branch its own values
 
-Create a custom group whose rule matches the branch, then add every variable that branch needs:
+Create a custom group whose rule matches the branch, then add every variable the branch needs. The group must hold every key, not only the ones that differ, because [groups do not inherit](#which-group-a-branch-receives) from each other.
+
+### A long-lived branch, such as staging
+
+An `equals` rule gives one branch its own group. These commands give the `staging` branch a `staging` group:
 
 ```npm
 npx prisma project variable group create staging --equals staging
 npx prisma project variable add --file .env.staging --group staging
 ```
 
-To match every branch whose name starts with a prefix, use `--starts-with`:
+[A long-lived staging environment](/compute/deploy-on-push#a-long-lived-staging-environment) shows how to keep the branch and deploy it on every push.
+
+### Each developer's branches
+
+A `startsWith` rule gives one group to every branch whose name starts with a prefix. If each developer starts their branch names with a prefix, such as `alice/`, a group for each developer gives their previews their own values, such as the keys of their test accounts:
 
 ```npm
-npx prisma project variable group create features --starts-with feature/
+npx prisma project variable group create alice --starts-with alice/
+npx prisma project variable add --file .env.alice --group alice
 ```
+
+Every branch whose name starts with `alice/`, such as `alice/search`, receives the `alice` group. A group's name cannot contain `/`, but its rule can.
+
+### Branches that coding agents push
+
+Have coding agents name their branches with a prefix of their own, such as `agent/`, and give those branches a group. Fill it with values that are safe for an agent's preview, such as a payment provider's test key, so the preview cannot charge a card:
+
+```npm
+npx prisma project variable group create agents --starts-with agent/
+npx prisma project variable add --file .env.agents --group agents
+```
+
+With these three custom groups, each branch receives one group:
+
+| Git branch | Group it receives | Why |
+| --- | --- | --- |
+| `main` | `production` | It is the production branch |
+| `staging` | `staging` | The rule `equals staging` matches |
+| `alice/search` | `alice` | The rule `startsWith alice/` matches |
+| `agent/fix-login` | `agents` | The rule `startsWith agent/` matches |
+| `fix/typo` | `preview` | No rule matches |
 
 `prisma project variable group list` shows every group, its rule and how many branches it serves. `group update` renames a custom group or changes its rule, and `group delete` deletes a custom group and all its variables. The built-in groups cannot be renamed, changed or deleted. Without early access, `group create` fails with `VARIABLE.GROUPS_NOT_ENABLED`.
 
@@ -105,7 +189,7 @@ npx prisma project variable group create features --starts-with feature/
 
 A service variable changes only together with a deploy of its service, so you set it where a deploy starts:
 
-1. In the Console, open the service's **Variables** page, add or change the variable, and choose **Save and deploy**. The Console saves the change only if it can create the new deployment.
+1. In the Console, open the service's **Variables** page. In its **Service variables** section, add or change the variable, and choose **Save and deploy**. The Console saves the change only if it can create the new deployment. The service must have deployed once before the Console can set its service variables.
 2. With the REST API, send the `variables` field with `POST /v1/services/{serviceId}/deployments`, which the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) marks experimental. A string sets a key, `null` deletes it, and a key you leave out keeps its value.
 3. [Prisma Composer](/composer) 0.43.0 sets its own `COMPOSER_` keys as service variables on every deploy.
 
@@ -149,10 +233,11 @@ Keep your own copy of every value in a secret manager. Treat Prisma as the place
 
 1. Keys must match `[A-Z_][A-Z0-9_]*`, up to 256 characters.
 2. Values must be non-empty, up to 8,192 bytes.
-3. A group name uses lowercase letters and digits, with a single `-` or `/` between them, up to 64 characters, such as `staging` or `feat/eu`. The built-in groups use the names `production` and `preview`.
-4. A project can have up to ten custom groups, and no two groups can have the same rule.
-5. A service can hold up to 50 service variables.
-6. Keys that start with `COMPOSER_` belong to Prisma Composer. The CLI and the Console show them as "Managed by Prisma". Do not move or delete them.
+3. A group's name has 1 to 64 lowercase letters, digits and hyphens, with a letter or digit on both sides of each hyphen, such as `staging` or `staging-eu`. It cannot contain `/`, and it cannot be `production` or `preview`, the names of the built-in groups.
+4. A rule's value has 1 to 255 characters: letters, digits, `.`, `_`, `-` and `/`, such as `staging` or `alice/`. It cannot contain `..`.
+5. A project can have up to ten custom groups. No two groups can have the same rule, such as two `equals staging` rules.
+6. A service can hold up to 50 service variables.
+7. Keys that start with `COMPOSER_` belong to Prisma Composer. The CLI and the Console show them as "Managed by Prisma". Do not move or delete them.
 
 ## In CI and agents
 
@@ -166,16 +251,12 @@ Don't build anything that depends on reading a value back. Pass the source value
 
 ## Branch overrides (deprecated)
 
-:::warning[Deprecated]
+Branch overrides are deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, in the order that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
 
-Branch overrides and `prisma project env` are deprecated, and a future release will remove them. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace them.
-
-:::
-
-A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply: a deploy applies them after the group's values and before service variables. `prisma project variable list --branch <git-name>` marks them "Override". To delete one, run `npx prisma project env delete <KEY> --branch <git-name>`, or delete it on a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable.
+To delete one, run `npx prisma project env delete <KEY> --branch <git-name>`, or use the **Overrides** section of a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace each one.
 
 ## Next steps
 
 1. [Migrate to variable groups](/compute/migrate-to-variable-groups): replace `prisma project env` and branch overrides.
 2. [Deployments](/compute/deployments): redeploy to apply new values.
-3. [Environments](/compute/branching): how preview branches work.
+3. [Environments](/compute/branching): how each branch gets its own services and databases.

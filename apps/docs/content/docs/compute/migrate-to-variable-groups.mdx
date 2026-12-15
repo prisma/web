@@ -37,14 +37,7 @@ You manage them with `prisma project env add`, `update`, `delete` and `list`, an
 
 ## The new system
 
-The new system has two kinds of variables:
-
-1. **Branch variables** are stored in a variable group on the project. Each branch receives exactly one group, and every service on that branch gets the group's values.
-2. **Service variables** are stored on one service. For that service only, they win over branch variables with the same key.
-
-Every project has two built-in groups, `production` and `preview`, and can add up to ten custom groups. A custom group has one rule on the branch's Git name: `equals` matches one branch, and `startsWith` matches every branch whose name starts with a prefix. The production branch always receives `production`. Any other branch receives the custom group that matches its name, or `preview` when none matches. [Environment variables](/compute/environment-variables#which-group-a-branch-receives) has the full rules.
-
-Groups do not inherit from each other. A branch that receives a custom group gets none of the `preview` group's values.
+The new system stores branch variables in variable groups on the project, and a value for one service in a service variable. [How it works](/compute/environment-variables#how-it-works) explains the model: which group each branch receives, and the order in which a deploy applies a group, overrides and service variables. This table maps each old scope to its replacement:
 
 | To set a value for | Old system | New system |
 | --- | --- | --- |
@@ -55,16 +48,6 @@ Groups do not inherit from each other. A branch that receives a custom group get
 | One service | Not possible | A service variable |
 
 Your existing values are already in the new system. Values you set with `--role production` are in the `production` group, and values you set with `--role preview` are in the `preview` group. Only branch overrides need work.
-
-## How a deploy combines variables
-
-A deploy builds a service's variables from three layers. For the same key, a later layer wins:
-
-1. The variables of the group the branch receives.
-2. The branch's overrides, if it has any.
-3. The service's own service variables.
-
-A change reaches a service on its next deploy.
 
 ## Before you start
 
@@ -153,23 +136,26 @@ npx prisma project variable group create features --starts-with feature/
 When only one service reads a value, store the value on that service. A service belongs to one branch, so its service variables apply to that branch only.
 
 1. In the [Prisma Console](https://console.prisma.io), open the project, switch to the branch, open the service, and open its **Variables** page.
-2. Add the variable and choose **Save and deploy**. The Console saves the value only if it can create the new deployment.
-3. Delete the override, either on the same **Variables** page, which lists the branch's overrides, or with `npx prisma project env delete <KEY> --branch <git-name>`. The service variable already wins over the override for this service, but the override reaches the branch's other services until you delete it.
+2. In the **Service variables** section, add the variable and choose **Save and deploy**. The Console saves the value only if it can create the new deployment.
+3. Delete the override, either in the **Overrides** section of the same page, or with `npx prisma project env delete <KEY> --branch <git-name>`. The service variable already replaces the override for this service, but the override reaches the branch's other services until you delete it.
 
 The `prisma project variable` commands do not set service variables.
 
 ## Move from the REST API
 
-The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to these endpoints, which the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) marks experimental:
+The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to the endpoints below. They are experimental: the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) marks them so, and the generated [REST API reference](/rest-api) leaves them out. The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
 
 | Task | Endpoint |
 | --- | --- |
-| List, create, change or delete groups | `/v1/variable-groups` and `/v1/variable-groups/{groupId}` |
-| List, create, change or delete branch variables | `/v1/variable-groups/{groupId}/variables` and `/v1/variable-groups/{groupId}/variables/{variableId}`. The built-in groups have the ids `production` and `preview`, and requests for them need a `projectId` |
-| See what a branch or a service receives | `GET /v1/projects/{projectId}/resolved-variables`, with an optional `branchId` and `serviceId`. Without `branchId`, it reads the production branch. It returns keys and their sources, never values |
+| List the groups, or create a custom group | `GET` or `POST /v1/projects/{projectId}/variable-groups` |
+| Read, change or delete a group | `GET`, `PATCH` or `DELETE /v1/projects/{projectId}/variable-groups/{groupName}`. The built-in groups cannot be changed or deleted |
+| List the keys in a group | `GET /v1/projects/{projectId}/variable-groups/{groupName}/variables` |
+| Read, set or delete one key in a group | `GET`, `PUT` or `DELETE /v1/projects/{projectId}/variable-groups/{groupName}/variables/{key}`. `PUT` creates the key and returns 201, or replaces its value and returns 200 |
+| See what every service on a branch receives | `GET /v1/branches/{branchId}/variables`. Each key has its source: the branch's group, or an override |
+| See what one service receives | `GET /v1/services/{serviceId}/variables`. Each key has its source: the group, an override, or the service |
 | Set or delete service variables | The `variables` field of `POST /v1/services/{serviceId}/deployments`. A string sets a key, `null` deletes it, and a key you leave out keeps its value |
 
-Creating a custom group and sending `variables` need early access for your workspace.
+No endpoint returns a value. Creating a custom group and sending `variables` need early access for your workspace.
 
 ## Upgrade Prisma Composer
 

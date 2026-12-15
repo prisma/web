@@ -17,7 +17,7 @@ When the workflow from this guide runs, each Git branch you push, other than the
 
 - **Its own deployment and URL.** The deploy action deploys the branch as a preview named after it, and the workflow run prints the preview's URL in its deploy report.
 - **The whole app, not only the frontend.** Every service your module declares, such as a frontend and an API, runs in the preview as its own service. The services, databases and buckets your module declares are separate from production; anything the app reaches through an environment variable, such as a database at `DATABASE_URL` or an API at `API_BASE_URL`, is only as separate as that variable's value in the branch's variable group, so check those values too.
-- **Preview environment variables.** Every preview receives the `preview` variable group, unless a custom group's rule matches its branch name. The `production` group reaches production only. See [Environment variables](/compute/environment-variables).
+- **Variables from its group.** Every preview receives the `preview` variable group, unless a custom group's rule matches its branch name. The `production` group reaches production only. See [Environment variables](/compute/environment-variables).
 - **Its own databases.** Each Prisma Postgres database your module declares is created for the branch, so what you write in the preview stays out of the production database. Production data is not copied into it; [What a preview database starts with](#what-a-preview-database-starts-with) lists what is in it. If the app reads its connection string from a variable such as `DATABASE_URL` instead, the preview is only as separate as that value, so set a `DATABASE_URL` in the `preview` group that points at a non-production database.
 - **Production stays on the default branch.** The workflow deploys production only from the default branch, so a push to any other branch never touches production. If a production deploy goes wrong, `npx prisma service version rollback <service>` puts the previous version back without a rebuild; see [Deployments](/compute/deployments#promote-and-roll-back).
 - **Teardown with the branch.** Deleting the Git branch removes the preview's services, databases and buckets. Automated cleanup never touches production or the default branch.
@@ -42,7 +42,7 @@ npx prisma project variable group create staging --equals staging
 npx prisma project variable add API_BASE_URL=https://staging-api.example.com --group staging
 ```
 
-Custom groups are in early access; see [Environment variables](/compute/environment-variables#variable-groups).
+Custom groups are in early access. [Give a branch its own values](/compute/environment-variables#give-a-branch-its-own-values) also shows groups for each developer's branches and for the branches coding agents push.
 
 When a release is ready, merge `staging` into the default branch, and that push updates production. On Compute, the staging services cost money only while they do work, such as serving traffic, because creating a preview branch is free and an idle app scales to zero; see [Compute pricing](/compute/pricing#what-is-not-billed-separately). Without GitHub, `npx prisma deploy --environment staging` deploys the same kind of persistent staging environment from your terminal or another CI system, as [Deploying](/composer/deploying#environments) shows.
 
@@ -173,7 +173,7 @@ The action deploys the branch as an [environment](/composer/deploying#environmen
 npx prisma service list --branch feature/search
 ```
 
-Further pushes to the branch update the same preview. Its configuration comes from the branch's [environment variables](/compute/environment-variables), so a preview receives the `preview` group, or a custom group that matches its name, and never the `production` group.
+Further pushes to the branch update the same preview. Its variables come from the branch's [variable group](/compute/environment-variables#which-group-a-branch-receives), so a preview receives the `preview` group, or a custom group that matches its name, and never the `production` group.
 
 ## 7. Delete the branch to clean up
 
