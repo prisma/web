@@ -66,7 +66,8 @@ export default function ExtensionsPage() {
               covers its entry points, its name, and how to publish it.
             </p>
             <p>
-              Every community extension lists the keyword <code className={MONO}>prisma-orm-extension</code> in its{" "}
+              Every community extension lists the keyword{" "}
+              <code className={MONO}>prisma-orm-extension</code> in its{" "}
               <code className={MONO}>package.json</code>, so you can{" "}
               <a href={NPM_KEYWORD_SEARCH} className={LINK} rel="noopener noreferrer">
                 find them all on npm
