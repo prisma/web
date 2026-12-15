@@ -92,7 +92,13 @@ A database that already has tables needs adopting first. Adopting means telling 
 npx prisma db sign 20260929T1558_baseline
 ```
 
-`db sign` checks the tables against the state that migration ends at. If they differ, it signs nothing and stops with `CONTRACT.SCHEMA_VERIFICATION_FAILED`, which lists the differences. Once it has signed, `db migrate` applies only the migrations after that one. Without `--db`, `db sign` signs the database in `prisma.config.ts` and also points the `db` ref at the signed state; for any other database, add `--db <url>` and `--no-advance-ref`, as [`db sign`](/cli/db-sign) explains.
+To choose the migration, start with the one the tables most likely match, usually the newest migration that was applied to that database. `db sign` checks the tables against the state that migration ends at. If they differ, it signs nothing and stops with `CONTRACT.SCHEMA_VERIFICATION_FAILED`, which lists the differences, so you can try another. Once it has signed, `db migrate` applies only the migrations after that one.
+
+Without `--db`, `db sign` signs the database in `prisma.config.ts` and also points the `db` ref at the signed state. For any other database, pass its connection string with `--db` and add `--no-advance-ref`, so that the `db` ref keeps following your local development database:
+
+```npm
+npx prisma db sign 20260929T1558_baseline --db "$DATABASE_URL" --no-advance-ref
+```
 
 On PostgreSQL, `migration status` reads the database's policies from `prisma.config`. When the role it runs as cannot read that table, it warns with `CONTRACT.DATABASE_POLICIES_READ_FAILED` and still gives its report. When the tables Prisma keeps for itself are not up to date with the installed release of Prisma, it stops with `CONTRACT.PRISMA_SPACE_BEHIND`, because it only reads the database; run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first.
 
@@ -110,7 +116,7 @@ With `--json`, the command prints one `"kind": "result"` line. Inside its `envel
 
 - `result.summary` is the sentence the human output ends with, such as `Up to date` or a count of pending migrations.
 - `result.spaces[].migrations[]` lists each migration on disk with a `status`: `pending` (on the way to the target, not yet applied), `applied` (on the way to the target, already applied), or `null` (not on the way to the target).
-- `diagnostics[]`, beside `result` rather than inside it, lists each problem found. Each entry has a `code`, for example `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, a `summary`, and a `severity`, which this command always sets to `warn`.
+- `diagnostics[]`, beside `result` rather than inside it, lists each problem found. Each entry has a `code`, for example `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, a `summary`, and a `severity`: `info` for `CONTRACT.SIGNATURE_MISSING`, and `warn` for every other entry this command reports.
 
 The exit code is 0 even when `diagnostics` is not empty. A non-zero exit code means the command itself failed, for example with `MIGRATION.REF_NOT_FOUND` when `--to` names a ref that does not exist.
 
