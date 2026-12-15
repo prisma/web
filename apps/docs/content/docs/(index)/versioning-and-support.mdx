@@ -94,23 +94,26 @@ Each Prisma CLI release includes one exact Composer version, and each Composer r
   "@prisma/orm-family-sql": "8.0.0-rc.28",
   "@prisma/orm-framework": "8.0.0-rc.28",
   "@prisma/orm-target-postgres": "8.0.0-rc.28",
-  "@prisma/orm-toolchain": "8.0.0-rc.28"
+  "@prisma/orm-toolchain": "8.0.0-rc.28",
+  "pg": "^8.22.0",
+  "temporal-polyfill": "^1.0.8"
 },
 "devDependencies": {
+  "@types/pg": "^8.20.0",
   "prisma": "8.0.0-rc.43"
 }
 ```
 
-To find the versions, ask npm. In the output of `npm view prisma@8.0.0-rc.43 dependencies`, the `@prisma/composer` line is the Composer version that `prisma` release includes. In the output of `npm view @prisma/composer-prisma-cloud@0.43.0 peerDependencies`, the `@prisma/orm-postgres` line is the Prisma ORM version that Composer release works with. Composer's databases are PostgreSQL databases, so this is the only Prisma ORM database package it names. List every Prisma ORM package at that same exact version, as in the example, even after Prisma ORM 8.0. Composer and Prisma ORM also need `pg`, `@types/pg` and `temporal-polyfill`, which your package manager may ask you to add. You do not list `@prisma/composer-cli`: `prisma` installs it. The Composer commands stop when your project has a second copy of `@prisma/composer`, as described under [Prisma CLI](#prisma-cli).
+To find the versions, ask npm. In the output of `npm view prisma@8.0.0-rc.43 dependencies`, the `@prisma/composer` line is the Composer version that `prisma` release includes. In the output of `npm view @prisma/composer-prisma-cloud@0.43.0 peerDependencies`, the `@prisma/orm-postgres` line is the Prisma ORM version that Composer release works with. Composer's databases are PostgreSQL databases, so this is the only Prisma ORM database package it names. List every Prisma ORM package at that same exact version, as in the example, even after Prisma ORM 8.0. The ranges on `pg`, `@types/pg` and `temporal-polyfill` are the ones Prisma ORM asks for in its own `peerDependencies`. You do not list `@prisma/composer-cli`: `prisma` installs it. The Composer commands stop when your project has a second copy of `@prisma/composer`, as described under [Prisma CLI](#prisma-cli).
 
 From its first Generally Available release, Composer will follow this policy. Within a major version, that will cover:
 
 - the TypeScript API that your code imports from `@prisma/composer` and `@prisma/composer-prisma-cloud`, except import paths that contain `internal`, such as `@prisma/composer/internal/converge`;
-- Composer's error codes, from the commands and from the functions in `@prisma/composer/control`;
+- Composer's error codes, from the commands and from the functions in `@prisma/composer/control` that [run a deploy from your own code](/composer/deploying#driving-deploys-from-code);
 - the `deploy` section of `prisma.config.ts`;
 - the commands Composer adds to the Prisma CLI, such as `prisma deploy` and `prisma dev`: their flags and the data they print with `--json`;
-- the environment variables Composer sets for a service you describe in `prisma.config.ts`, such as `API_URL` and `DATABASE_URL`;
-- your deployed environments: after an upgrade, deploying the same code again updates their services and databases in place, and never replaces or deletes them. That includes the tables Composer's own modules, such as its auth module, keep in your database.
+- the environment variables Composer sets for the services and databases you list in `prisma.config.ts`, named after each entry, such as `API_URL` for a service named `api` and `DATABASE_URL` for a database named `database`;
+- your deployed environments: after an upgrade, deploying the same code again updates their services and databases in place, and never replaces or deletes them. That includes any tables Composer itself creates in your databases.
 
 It will not cover `@prisma/composer-cli`, which only the Prisma CLI uses, or the databases and files `prisma dev` keeps on your machine.
 
