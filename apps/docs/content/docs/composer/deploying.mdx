@@ -123,13 +123,14 @@ Before it creates any service or database, the deploy's `check environment varia
 
 A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
 
-```text no-copy
-Deploy failed. 1 platform variable a service needs has no value:
+```prisma-output no-copy
+✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
   - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
   - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+  docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
 The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
@@ -169,21 +170,22 @@ Before the deploy can attach a named hostname, two DNS records must be published
 
 ## What a deploy prints
 
-A deploy ends by printing what it made, in your own terms: the names you authored, what each one became on the platform, and the public URLs:
+A deploy ends by printing what it made, in your own terms: the public URL of each service that has one, then each name you authored next to what it became on the platform:
 
-```text no-copy
-storefront-auth
-├─ auth
-│  └─ api   compute-service cps_abc123
-│           https://xyz.ewr.prisma.build
-├─ db       postgres-database db_def456
-└─ web      compute-service cps_ghi789
-            https://uvw.ewr.prisma.build
+```prisma-output no-copy
+storefront-auth.auth.api: https://xyz.ewr.prisma.build
+storefront-auth.web: https://uvw.ewr.prisma.build
+✔ Deployed storefront-auth to production in 2m 4s.
+
+Address                   Deployed
+storefront-auth.db        postgres-database db_def456
+storefront-auth.auth.api  compute-service cps_abc123
+storefront-auth.web       compute-service cps_ghi789
 ```
 
-The tree is your module structure: `storefront-auth.auth.api` is the `api` service inside the `auth` Module. Under each name is the platform resource it became and its ID, the thing to search for in the Console when you need it.
+Each address follows your module structure: `storefront-auth.auth.api` is the `api` service inside the `auth` Module. The `Deployed` column shows the platform resource it became and its ID, the thing to search for in the Console when you need it.
 
-URLs appear for publicly reachable endpoints. That is why a Compute service prints one and a database does not: a database has a connection string, not a public endpoint. Secrets are left out entirely, so a node whose only output is a keypair prints no resource line. A node that deployed but published nothing reportable still appears in the tree, marked `(no entities reported)`.
+URLs appear for publicly reachable endpoints. That is why a Compute service prints one and a database does not: a database has a connection string, not a public endpoint. Secret values are never printed. A node that deployed but published nothing reportable still gets a row, with an empty `Deployed` column.
 
 ## Removing resources
 

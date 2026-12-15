@@ -45,10 +45,11 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 
 The [ref](/cli/migration-ref) named `db` records which contract state your development database is at, which is the database `db.connection` in `prisma.config.ts` connects to. So when you run `db update` without `--db`, it uses that connection and points the `db` ref at the contract it just applied, unless the CLI detects CI. When you pass `--db`, `db update` treats the URL as some other database and leaves the `db` ref alone, even when the URL is the same one the config holds. This is the rule [`db migrate`](/cli/db-migrate) follows too.
 
-The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in a notice with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
 
-```text no-copy
-Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```prisma-output no-copy
+ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
 ```
 
 Pass `--advance-ref <name>` to update that ref in every case, also with `--db` and in CI; a CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. If you see the notice on a development machine, a variable in your shell, or in a `.env` file that `prisma.config.ts` loads, made the CLI detect CI: unset it, or set `CI=false`.

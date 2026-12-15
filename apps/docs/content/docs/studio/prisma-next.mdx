@@ -45,18 +45,35 @@ The database expires after 72 hours unless you claim it; `create-db` prints a cl
 
 ## Apply the first migration
 
-The scaffolded [contract](/orm/contract-authoring/the-data-contract) defines a `User` and a `Post` model. Compile it, [plan a migration](/orm/migrations/generating-a-migration), and [apply it](/orm/migrations/applying-a-migration):
+The scaffolded [contract](/orm/contract-authoring/the-data-contract) defines a `User` and a `Post` model, and the scaffold already [planned the migration](/orm/migrations/generating-a-migration) that creates them, as `migrations/app/<timestamp>_init`. Compile the contract and [apply the migration](/orm/migrations/applying-a-migration):
 
 ```npm
 npx prisma contract emit
-npx prisma migration plan --name init_users_posts
 npx prisma db migrate
 ```
 
 The CLI confirms the apply:
 
-```text
-Applied 6 operation(s) across 1 contract space
+```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
+▸ Running migration plan across spaces
+✔ Running migration plan across spaces
+│  migrations:  migrations
+│  database:    postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
+✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+
+App space
+├─ Create schema "public"
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+├─ Add foreign key "Post_authorId_fkey" on "Post"
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+
+✔ Advanced ref "db" → de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+→ Check every space against the database: prisma migration status
 ```
 
 `db migrate` also points the `db` [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) at the contract your database is now at, so the next plan contains only your next change instead of recreating every table. It does this because it reads the connection from `prisma.config.ts` on your machine; [The `db` ref](/cli/db-migrate#the-db-ref) lists the cases where it leaves the ref unchanged, such as in CI.

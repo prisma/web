@@ -30,15 +30,25 @@ Without `--branch`, domain commands pick a branch the same way as other `service
 npx prisma service domain add shop.acme.com --service web
 ```
 
-The command succeeds before any DNS is set up. Among the rows it prints are the custom domain's [state](#states), what it is waiting on, and the DNS records to publish:
+The command succeeds before any DNS is set up. It prints the custom domain's [state](#states), what it is waiting on, the DNS records to publish, and the commands to run next:
 
-```text
-hostname    shop.acme.com
-status      pending
-state       not_verified
-waiting on  Proof in DNS that this workspace owns the domain.
-dns TXT     _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
-dns CNAME   shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
+```prisma-output no-copy
+✔ Added shop.acme.com to web.
+
+workspace:   Acme
+project:     shop
+branch:      main
+service:     web
+hostname:    shop.acme.com
+status:      pending
+state:       not_verified
+waiting on:  Proof in DNS that this workspace owns the domain.
+dns TXT:     _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+dns CNAME:   shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
+
+→ Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a… and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
+→ Wait for activation: prisma service domain wait shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
+→ Show the domain: prisma service domain show shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
 ```
 
 Re-running `add` for a custom domain the app already has is safe: it shows the existing custom domain with its current state.
@@ -129,10 +139,25 @@ A custom domain reports two fields. `status` is `pending` until the custom domai
 
 ## When a custom domain fails
 
-When a certificate cannot be issued, the CLI prints the reason the platform reported, exactly as it was given:
+When a certificate cannot be issued, `show` prints the reason the platform reported in its `failure` row, exactly as it was given:
 
-```text
-failure  Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
+```prisma-output no-copy
+ℹ Showing custom domain status.
+
+workspace:     Acme
+project:       shop
+branch:        main
+service:       web
+hostname:      shop.acme.com
+status:        pending
+state:         certificate_failed
+failure:       Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
+cert expires:  not yet issued
+created:       2026-12-15T09:00:00Z
+dns TXT:       _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+dns CNAME:     shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
+
+→ Retry the certificate: prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
 ```
 
 When the platform gave no reason, the CLI says that provisioning failed for reasons it is not sure about, and that you can try again or contact support.

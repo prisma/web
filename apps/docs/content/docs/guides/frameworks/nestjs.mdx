@@ -108,11 +108,13 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-my-nest-api
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+my-nest-api.app: https://xyz.ewr.prisma.build
+✔ Deployed my-nest-api to production in 1m 15s.
+
+Address               Deployed
+my-nest-api.database  postgres-database db_abc123
+my-nest-api.app       compute-service cps_abc123
 ```
 
 The first deploy creates a project in your workspace named after your module, which is the first argument to `module()` in `module.ts` (`my-nest-api` here). The project gets its own Prisma Postgres database, declared in `module.ts`. The deploy does not use the `DATABASE_URL` from your local steps, and the deployed database seeds on the app's first query. Running `npx prisma deploy` again updates that same project.
