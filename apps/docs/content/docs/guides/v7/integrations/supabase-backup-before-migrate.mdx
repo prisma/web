@@ -85,7 +85,7 @@ docker run -d --rm --name restore-check \
   -p 127.0.0.1:55432:5432 \
   supabase/postgres:17.6.1.084
 
-export RESTORE_URL="postgresql://postgres:check@127.0.0.1:55432/postgres"
+export RESTORE_URL="postgresql://postgres:check@127.0.0.1:55432/postgres?connect_timeout=5"
 # Wait up to two minutes for the container to accept connections. If it never
 # does, the last psql call prints the connection error.
 for attempt in $(seq 120); do
@@ -196,7 +196,7 @@ diff tables-production.txt tables-copy.txt && echo "Same tables, same empty and 
 Same tables, same empty and non-empty tables
 ```
 
-This compares table names and whether each table has rows, not row counts or contents. If `diff` prints a line, that table is missing from the copy or came back empty. Look for its name in `restore.log`.
+This compares table names and whether each table has rows, not row counts or contents. If `diff` prints a line, that table is missing from the copy or came back empty. Look for its name in `restore.log`. The production query runs after the dump, so a table that got its first row in between also shows up; run the check again before you treat it as a failed restore.
 
 When both checks pass, remove the container:
 
@@ -301,7 +301,7 @@ jobs:
         run: npx prisma migrate deploy
 ```
 
-If you added `--schema` flags in step 2, add them to the **Dump the database** step as well. The PostgreSQL install step is there because the client that ships on the runner can be older than your Supabase Postgres. For Cloudflare R2 or another S3-compatible store, add `--endpoint-url` with your provider's endpoint to the `aws s3 cp` command.
+The **Install dependencies** step assumes npm and a committed `package-lock.json`; with pnpm or Yarn, use `pnpm install --frozen-lockfile` or `yarn install --immutable`. If you added `--schema` flags in step 2, add them to the **Dump the database** step as well. The PostgreSQL install step is there because the client that ships on the runner can be older than your Supabase Postgres. For Cloudflare R2 or another S3-compatible store, add `--endpoint-url` with your provider's endpoint to the `aws s3 cp` command.
 
 To verify the workflow, push a commit that adds a migration. In the run log, the **Check the dump restores** step ends with `Restore finished with only the expected Supabase errors.`, the **Apply pending migrations** step ends with `All migrations have been successfully applied.`, and the bucket has a new object:
 
