@@ -37,7 +37,7 @@ cd clerk-nextjs-prisma
 
 The scaffold asks three questions, and this guide answers them as follows: write your models in Prisma Schema Language, the `.prisma` syntax you know from Prisma ORM 7 (Prisma ORM 8 calls the file the contract, and step 2 edits it); use npm, to match the commands on this page; and install the Prisma agent skills for the coding agents you use, or none.
 
-Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 24 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
+Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 72 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
 
 ```npm
 npx create-db@latest
@@ -104,7 +104,7 @@ rm -rf migrations
 npx prisma migration plan --name init
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        init
@@ -122,7 +122,7 @@ migrations/app/20261120T1059_init
 └─ Add foreign key "Post_authorId_fkey" on "Post"
 
 from:       (baseline)
-to:         0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+to:         16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 app space:  migrations/app/20261120T1059_init
 ```
 
@@ -130,13 +130,13 @@ The command also prints the SQL the migration will run, under `DDL preview`.
 
 ### 2.4. Create the tables
 
-Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the `marker` line in the output). It does not replay the migration you just planned; that file is for the deploy:
+Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the `signed with contract` line in the output). It does not replay the migration you just planned; that file is for the deploy:
 
 ```npm
 npm run db:init
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -152,9 +152,9 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+└─ signed with contract 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 
-✔ Advanced ref "db" → 0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+✔ Advanced ref "db" → 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 → Confirm the space is up to date: prisma migration status
 ```
 
@@ -595,5 +595,5 @@ Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills
 ## Next steps
 
 - [Learn the fundamentals](/orm/fundamentals/reading-data): filtering, sorting, pagination, and writes.
-- [Deploy on push](/compute/deploy-on-push): connect GitHub and add the deploy workflow so a push to the default branch deploys production and a push to any other branch deploys a preview branch for it.
+- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository in the Console, and Prisma Builds deploys every push: the default branch deploys production and any other branch deploys a preview branch for it.
 - [Clerk Next.js documentation](https://clerk.com/docs/nextjs/getting-started/quickstart) for the rest of the Clerk SDK.

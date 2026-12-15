@@ -15,7 +15,7 @@ import { Texture } from "@/components/brand/texture";
 //    its avatar was a placeholder anyway and TestimonialsReveal already carries
 //    testimonials further down the page.
 //  - The subhead, which defined an operation. The plan cards and the
-//    calculator carry the definition ("1 query = 1 operation"), so the
+//    calculator carry the definition ("1 SQL statement = 1 operation"), so the
 //    explanation still lands, just after the prices rather than before them.
 //    That inversion is the point of the ask.
 //  - The three checkmarks. "Free tier, no credit card required" is on the Free

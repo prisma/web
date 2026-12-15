@@ -1,10 +1,17 @@
 import type { ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+export type AuthorSocial = {
+  label: "X" | "LinkedIn" | "GitHub";
+  href: string;
+};
+
 export type ComparisonAuthor = {
   name: string;
   path: string;
   image: string;
+  /** Confirmed profiles for the byline icons and `sameAs`. Defaults to Martin's. */
+  socials?: readonly AuthorSocial[];
 };
 
 export type ComparisonDate = {
@@ -23,7 +30,18 @@ export const MARTIN_SOCIALS = [
   { label: "X", href: "https://x.com/vanrensbird" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/martjvr/" },
   { label: "GitHub", href: "https://github.com/vanrensbird" },
-] as const;
+] as const satisfies readonly AuthorSocial[];
+
+/**
+ * Gregory's profiles from the same blog author bios
+ * (`apps/blog/src/lib/author-bios.ts`). GitHub was checked live: the
+ * `gregory-boch-prisma` account is named Gregory Boch and lists @prisma.
+ */
+export const GREGORY_SOCIALS = [
+  { label: "X", href: "https://x.com/gr1b" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/griib/" },
+  { label: "GitHub", href: "https://github.com/gregory-boch-prisma" },
+] as const satisfies readonly AuthorSocial[];
 
 const ICON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground/80 transition-colors hover:bg-muted/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground/70";
@@ -61,15 +79,15 @@ function GithubMark() {
   );
 }
 
-function socialIcon(label: (typeof MARTIN_SOCIALS)[number]["label"]): ReactNode {
+function socialIcon(label: AuthorSocial["label"]): ReactNode {
   if (label === "LinkedIn") return <LinkedInMark />;
   if (label === "GitHub") return <GithubMark />;
   return <XMark />;
 }
 
 /** Confirmed profile URLs for Article JSON-LD `author.sameAs`. */
-export function authorSameAs() {
-  return MARTIN_SOCIALS.map((social) => social.href);
+export function authorSameAs(author?: ComparisonAuthor) {
+  return (author?.socials ?? MARTIN_SOCIALS).map((social) => social.href);
 }
 
 /** Person node for Article JSON-LD. `sameAs` is only the confirmed profiles. */
@@ -78,11 +96,11 @@ export function comparisonAuthorPerson(author: ComparisonAuthor, baseUrl: string
     "@type": "Person" as const,
     name: author.name,
     url: new URL(author.path, baseUrl).toString(),
-    sameAs: authorSameAs(),
+    sameAs: authorSameAs(author),
   };
 }
 
-/** Byline with reading time and Martin's profile icons. Called as a function so Markdown sees the tree. */
+/** Byline with reading time and the author's profile icons. Called as a function so Markdown sees the tree. */
 export function comparisonByline({
   author,
   updated,
@@ -120,7 +138,7 @@ export function comparisonByline({
       </span>
       <TooltipProvider delayDuration={300}>
         <span role="group" aria-label={`${author.name} on the web`} className="flex items-center">
-          {MARTIN_SOCIALS.map((social) => (
+          {(author.socials ?? MARTIN_SOCIALS).map((social) => (
             <Tooltip key={social.href}>
               <TooltipTrigger asChild>
                 <a

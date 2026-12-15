@@ -15,7 +15,7 @@ const PLANS = [
   {
     name: "Free",
     price: "$0",
-    tagline: "Free forever, no credit card",
+    tagline: "Production apps within its limits",
     compute: "1M requests, 360 GB-hours memory, 4 active vCPU-hours a month",
     postgres: "200k operations a month, 2 GB storage, 50 databases",
     platform: "No usage billing",
@@ -23,7 +23,7 @@ const PLANS = [
   {
     name: "Starter",
     price: "$10",
-    tagline: "Your first production app",
+    tagline: "Daily backups and a spend limit",
     compute: "5M requests a month, then metered",
     postgres: "1M operations a month, 10 GB storage, 1,000 databases, daily backups",
     platform: "Spend limits",

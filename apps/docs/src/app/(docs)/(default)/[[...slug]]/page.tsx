@@ -1,3 +1,4 @@
+import { DatabaseCrumb } from "@/components/database-switcher";
 import { pageContent } from "@prisma-docs/ui/lib/page-content";
 import { getPageImage, source } from "@/lib/source";
 import { getPageTitleText } from "@/lib/page-title";
@@ -21,7 +22,7 @@ import {
   EditOnGitHub,
   PageLastUpdate,
 } from "@/components/layout/notebook/page";
-import { TechArticleSchema, BreadcrumbSchema } from "@/components/structured-data";
+import { TechArticleSchema, BreadcrumbSchema, FaqSchema } from "@/components/structured-data";
 
 interface PageParams {
   slug?: string[];
@@ -51,10 +52,12 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
       {hideSidebar && (
         // Server-rendered so the sidebar never flashes in. Desktop-only: the
         // mobile drawer stays available behind the hamburger. Pages remain in
-        // nav, search, sitemap, and llms.txt.
+        // nav, search, sitemap, and llms.txt. The header shows search, Ask AI
+        // and the theme toggle, which otherwise live in the sidebar.
         <style>{`@media (min-width: 768px){
 #nd-notebook-layout{--fd-sidebar-col:0px !important}
 #nd-sidebar,#nd-notebook-layout div:has(> #nd-sidebar){display:none !important}
+#nd-subnav [data-no-sidebar-controls]{display:flex !important}
 }`}</style>
       )}
       {/* The hidden llms.txt directive for AI agents lives in the root layout
@@ -62,6 +65,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           audits require it near the top of the HTML, before the sidebar. */}
       <TechArticleSchema page={{ ...page, data: content }} />
       <BreadcrumbSchema page={page} />
+      <FaqSchema page={page} />
       <DocsPage
         // The page's path above the title (section › group › folder), as
         // quiet links: where the page sits, and a way back up.
@@ -71,6 +75,9 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           enabled: page.slugs.length > 0,
           includeRoot: true,
           includeSeparator: true,
+          // On pages whose examples come in several databases, the path ends
+          // with the database they show: ORM › Data modeling › PostgreSQL.
+          trailing: <DatabaseCrumb />,
         }}
         tableOfContent={{
           style: "normal",

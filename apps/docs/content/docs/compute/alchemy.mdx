@@ -25,11 +25,11 @@ The Prisma resources moved out of the `alchemy` package into `@alchemy.run/prism
 Alchemy runs on Node.js 24.11.1 or later, or on Bun. Install Alchemy, the Prisma package, and Effect:
 
 ```npm title="Terminal"
-npm install alchemy @alchemy.run/prisma effect @effect/platform-node
+npm install alchemy @alchemy.run/prisma effect @effect/platform-bun @effect/platform-node
 printf '\n.alchemy/\n' >> .gitignore
 ```
 
-Install the `effect` and `@effect/*` versions that your Alchemy version requires.
+Alchemy loads `@effect/platform-bun` when it runs under Bun and `@effect/platform-node` under Node.js. Install the `effect` and `@effect/*` versions that your Alchemy version requires.
 
 Create a Prisma [service token](/rest-api/authentication#service-tokens) in your workspace settings, then add Prisma to your local Alchemy profile:
 
@@ -240,6 +240,8 @@ return {
 - `env` values are stored in Alchemy state. Wrap secrets in `Redacted.make(...)` from `effect/Redacted`.
 
 Prisma checks the domain's `CNAME` record when the custom domain is created. Before deploying, point `app.example.com` at your app's regional endpoint, `switchboard.<region>.prisma.build`. The returned `dnsRecords` list the records Prisma expects. Certificate provisioning continues after the deploy, so check the domain's `status` before you send production traffic to it.
+
+A custom domain can attach to an application on any [branch](/compute/branching) of the Prisma project, not only production. `Prisma.Compute` deploys to the project's default branch, which serves production. To deploy to another branch, and give it its own domain, set `branchGitName` to that branch's name, such as `branchGitName: "staging"`.
 
 The package also exports `Prisma.Website` constructors, such as `Prisma.Website.Nextjs`, for framework sites. These also need `@vercel/nft` installed. See the [examples](https://github.com/alchemy-run/alchemy/tree/main/examples) whose names start with `prisma-website-`.
 

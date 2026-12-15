@@ -22,29 +22,29 @@ It uses the `hono` template so you get a small API you can verify with curl at e
 
 :::note[Already have an app?]
 
-Keep your code and add a small Prisma Composer declaration next to it: a `service.ts` for each server and one `module.ts`. The server reads its port from `service.port()` and binds `0.0.0.0`; [Port an existing app](/composer/porting-an-app) lists the other changes and has an agent prompt that makes them, and [Bring an app you already have](/prisma-compute/deploy#bring-an-app-you-already-have) is a worked example. A SvelteKit app needs `@sveltejs/adapter-node`, and its `service.ts` sets `build: node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, with `node` imported from `@prisma/composer/node`; adapter-node's server reads the port from `PORT` itself, so it needs no `service.port()` call. Once `npm run build` and `npx prisma dev` run it, continue at [step 5](#5-deploy-app-and-database-to-prisma-compute). Deno apps do not deploy to Prisma Compute yet.
+A single-service app deploys with `npx prisma deploy` and no Composer config: the CLI runs the repository's own install, build, and start scripts, and the server must listen on the port in `PORT`. See [Getting started with Compute](/compute/getting-started). To get the declared database and per-branch databases this tutorial shows, add a small Prisma Composer declaration next to your code instead: a `service.ts` for each server and one `module.ts`. The server reads its port from `service.port()` and binds `0.0.0.0`; [Port an existing app](/composer/porting-an-app) lists the other changes and has an agent prompt that makes them, and [Bring an app you already have](/prisma-compute/deploy#bring-an-app-you-already-have) is a worked example. A SvelteKit app needs `@sveltejs/adapter-node`, and its `service.ts` sets `build: node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, with `node` imported from `@prisma/composer/node`; adapter-node's server reads the port from `PORT` itself, so it needs no `service.port()` call. Once `npm run build` and `npx prisma dev` run it, continue at [step 5](#5-deploy-app-and-database-to-prisma-compute). Deno apps do not deploy to Prisma Compute yet.
 
 :::
 
 ## What the Free plan includes
 
-Everything in this tutorial runs on the Free plan: $0 a month, no credit card, no time limit, and no usage billing. The limits below are the ones on the [pricing page](https://www.prisma.io/pricing), which also lists the paid plans. They apply to your whole [workspace](/console/concepts#workspace), the billing unit of your Prisma account that holds all of your projects and databases, so each number is shared across everything in the workspace, not granted to each database.
+Everything in this tutorial runs on the Free plan: $0 a month, no credit card, no time limit, and no usage billing. The limits below are the ones on the [pricing page](https://www.prisma.io/pricing), which also lists the paid plans. Operations, storage, and the database count apply to your whole [workspace](/console/concepts#workspace), the billing unit of your Prisma account that holds all of your projects and databases, so each of those numbers is shared across everything in the workspace, not granted to each database. Connection limits are the exception: they apply per database, so every database gets them in full.
 
 Prisma ORM is optional on both products: Prisma Postgres works with any PostgreSQL client, and Compute runs apps that do not use Prisma ORM. See [Do I need Prisma ORM to use Compute?](/compute/faq#do-i-need-prisma-orm-to-use-compute). The scaffold in this tutorial uses Prisma ORM 8, which is a release candidate; see [Release status](/orm/release-status).
 
 ### Prisma Postgres
 
-| Limit              | Free plan       |
-| ------------------ | --------------- |
-| Operations         | 200,000 a month |
-| Storage            | 2 GB         |
-| Databases          | 50              |
-| Data transfer      | Unlimited       |
-| Pooled connections | 10              |
-| Direct connections | 10              |
-| Automated backups  | None            |
+| Limit                            | Free plan                   |
+| -------------------------------- | --------------------------- |
+| Operations                       | 200,000 a month (workspace) |
+| Storage                          | 2 GB (workspace)            |
+| Databases                        | 50                          |
+| Data transfer                    | Unlimited                   |
+| Pooled connections, per database | 500                         |
+| Direct connections, per database | 45                          |
+| Automated backups                | None                        |
 
-Each query is one operation, whether it reads or writes. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open, and 5 of the 10 are reserved for platform operations; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and Prisma Postgres cannot yet restore a database to an earlier point in time, so keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
+Each SQL statement your app sends is one operation, whether it reads or writes, and `BEGIN` and `COMMIT` count too. See [What is an operation?](/postgres/faq#what-is-an-operation). Direct connections are the ones PostgreSQL tools such as `pg_dump` open. On Free, each database allows up to 45 of them, plus 500 pooled connections: each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections to Postgres (up to 25) count against the 45, so a busy pooler leaves 20 for direct connections. Connection limits are per database, not shared across the workspace; see [Connection limits](/postgres/database/connection-pooling#connection-limits). The Free plan has no automated backups, and its [point-in-time recovery](/postgres/database/point-in-time-recovery) reaches back 12 hours, so on Free keep your own copies with `pg_dump`, the PostgreSQL command-line backup tool, over a direct connection. See [Backups](/postgres/database/backups).
 
 ### Prisma Compute
 
@@ -86,13 +86,13 @@ If you work with a coding agent, run [`npx prisma@latest init`](/cli/init) once.
 Start with the declaration, because it is what every later command operates on. The scaffold declares the whole app in two files, and `prisma.config.ts` holds the deploy config. `module.ts` is the app: it provisions a Prisma Postgres database and the service, and wires one to the other:
 
 ```ts title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 
 import { appContract } from "./src/prisma/composer.ts";
 import app from "./service.ts";
 
-export default module("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ provision }) => {
   const database = provision(
     postgres({
       name: "database",
@@ -224,7 +224,7 @@ my-app
 
 :::warning[The module name must be unique in your workspace]
 
-`deploy` looks the module name up in your workspace and reuses the project this module deployed before rather than creating another. If a `my-app` project exists whose hosted state the CLI cannot verify (one deployed from a different checkout, for example), the deploy stops with `HostedStateBootstrapError` and names a project id you did not choose. Deploy under a different name with [`--name`](/cli/deploy#flags), or rename the module in `module.ts`:
+`deploy` looks the module name up in your workspace and reuses the project this module deployed before rather than creating another. If a `my-app` project exists whose hosted state the CLI cannot verify (one you created by hand and added a database to, or one an older version of Composer deployed, for example), the deploy stops with `HostedStateBootstrapError` and names a project id you did not choose. Deploy under a different name with [`--name`](/cli/deploy#flags), or rename the module in `module.ts`:
 
 ```npm
 npx prisma deploy --name my-app-tutorial
@@ -337,4 +337,4 @@ The prompt uses npm and Node.js. On Bun, replace `npm create prisma@latest --` w
 - [Pick your framework](/guides): the same journey for Next.js, Nuxt, Astro, NestJS, TanStack Start, and more.
 - [Environments](/compute/branching): how each branch gets its own isolated environment.
 - [Learn the fundamentals](/orm/fundamentals/reading-data): reading, writing, relations, and transactions.
-- [Deploy on push](/compute/deploy-on-push): connect GitHub and add a deploy workflow so a push to the default branch deploys production and a push to any other branch deploys a preview environment for it.
+- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository in the Console, and Prisma Builds deploys every push: the default branch deploys production and any other branch deploys a preview environment for it.

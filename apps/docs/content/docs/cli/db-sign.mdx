@@ -6,7 +6,7 @@ metaTitle: db sign | Prisma ORM CLI
 metaDescription: Learn how to sign a database once it matches the current Prisma ORM contract.
 ---
 
-`db sign` checks that the database matches the emitted contract and, if it does, writes the database's marker: the record in the database of which contract state it matches. Signing a database means writing that marker.
+`db sign` checks that the database matches the emitted contract and, if it does, writes the database's contract signature: the record in the database of which contract state it matches. Signing a database means writing that contract signature. On PostgreSQL the contract signatures are rows of the table `prisma.signatures`; [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists where each database keeps them.
 
 It signs every contract space: your application's contract, and the contract of each extension that ships one, such as pgvector or PostGIS. It verifies each space, then signs every space that verified, in one transaction on PostgreSQL and SQLite. A space that fails verification is not signed: the command prints its differences and exits with code `4`. A PostgreSQL extension the contract declares, such as pgvector's `vector`, is part of that check, so a database without it fails. A space whose head ref needs an invariant, an id a migration records when it runs, is refused with `MIGRATION.SIGN_INVARIANTS_MISSING` unless the database already records it, because only `db migrate` can run that migration; the error names the space and the missing invariants.
 
@@ -42,7 +42,7 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 | --- | --- |
 | `0` | Every contract space was signed. |
 | `2` | The command could not run: a contract reference it could not resolve, no emitted contract, or a database it could not reach. Also used when it signed the database but could not write every ref. |
-| `4` | The check against the contract failed for a space, or another process changed that space's marker while `db sign` ran. That space's marker was not written. |
+| `4` | The check against the contract failed for a space, or another process changed that space's contract signature while `db sign` ran. That space's contract signature was not written. |
 
 ## Data lines
 
@@ -76,17 +76,15 @@ With `--json`, `db sign` prints one JSON object per line, as every command does 
 
 | Status | Meaning |
 | --- | --- |
-| `created` | The space had no marker, and now has one. |
-| `updated` | The marker held other hashes, now in `previous`. |
-| `unchanged` | The marker already held the contract's hashes. |
+| `created` | The space had no contract signature, and now has one. |
+| `updated` | The contract signature held other hashes, now in `previous`. |
+| `unchanged` | The contract signature already held the contract's hashes. |
 | `failed` | Verification failed. The entry has `schema`, the verification result, and `ok` is `false`. |
-| `conflict` | Another process, such as `db migrate`, changed the marker while `db sign` ran. The entry has `expected` and `found`, the hashes `db sign` read and the ones it found. Run `db sign` again once that process has finished. |
+| `conflict` | Another process, such as `db migrate`, changed the contract signature while `db sign` ran. The entry has `expected` and `found`, the hashes `db sign` read and the ones it found. Run `db sign` again once that process has finished. |
 
 `advancedRefs` lists each ref the command updated. It is empty with `--no-advance-ref`.
 
 When a space fails verification, the `--json` output has a diagnostic with the code `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and its `meta.schemaIssues` lists the differences. [Schema differences in JSON output](/cli/db-verify#schema-differences-in-json-output) describes each field.
-
-Since `8.0.0-rc.15`, the document has this shape. Before, it was `{ ok, summary, contract, target, marker }` for the application's space only.
 
 ## Example
 
@@ -116,12 +114,6 @@ Use `db sign` only after you believe the live database already matches the emitt
 - a database restore that you need to mark as matching the current contract
 - a Prisma ORM upgrade that changes your contract's storage hash but not the database
 
-When you upgrade from a release before `8.0.0-rc.19` and emit the contract again, the contract's storage hash can change even though the database does not. The storage hash is the `storageHash` value in `contract.json`, and `db sign` records it in the database. It changes for these contracts:
-
-- a SQLite contract with a datetime or JSON column
-- a PostgreSQL contract whose defaults `contract emit` now writes in another form
-- a contract that used `@noCheck`, which this release removes
-
-Until you sign, the database still holds the old hash, so `db migrate` fails with `MIGRATION.MARKER_MISMATCH` and `db verify` fails with `CONTRACT.MARKER_MISMATCH`. So after you emit the new contract, run `db sign` against every database that Prisma ORM 8 has already signed or migrated, which usually means development, staging, and production. Add `--no-advance-ref` for every database other than your development database.
+When an upgrade changes your contract's storage hash, the database still holds the old hash until you sign, so `db migrate` fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` and `db verify` fails with `CONTRACT.SIGNATURE_MISMATCH`. So after you emit the new contract, run `db sign` against every database that Prisma ORM 8 has already signed or migrated, which usually means development, staging, and production. Add `--no-advance-ref` for every database other than your development database.
 
 Do not use `db sign` to hide drift. If verification fails for a contract space, `db sign` does not sign that space, and it offers two ways out. One changes the database: run `prisma db update` to make the database match the contract, then sign again. The other leaves the database as it is: change the contract source to describe the database, run `contract emit` again, then sign again.
