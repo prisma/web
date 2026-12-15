@@ -231,6 +231,7 @@ const config = {
         destination: "/postgres/free-postgresql-hosting.md",
         permanent: true,
       },
+      { source: "/lp/start", destination: "/postgres", permanent: false },
       // Short URL for the HIPAA page.
       { source: "/hipaa", destination: "/postgres/hipaa", permanent: true },
       // Search Console 404s: published docs URLs missing the /docs base path.
