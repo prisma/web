@@ -10,7 +10,7 @@ Section 1 lists passages that make the reader do something extra, avoid somethin
 
 Will, 2026-11-22: the docs must never work around a defect in a Prisma tool; the tool gets fixed. The rule is in `apps/docs/AGENTS.md` since prisma/web#8893 (merged 2026-11-22). Each docs passage below is removed when a release contains its fix.
 
-| Entry | Fix | State on 2026-12-04 |
+| Entry | Fix | State on 2026-12-15 |
 | --- | --- | --- |
 | O1 | prisma/orm#31169: `db migrate` advances the `db` ref when the connection comes from the config and CI is not detected | in `v8.0.0-rc.25`. Docs passages removed by prisma/web#8896; the last redundant `--advance-ref db` (MongoDB existing-database page) by prisma/web#8946. |
 | O3, O4, parts of O8 and O13 | prisma/orm#31174: when the CLI tells you to run `migration plan`, the command it prints works (after #31130 fixed the first case) | in `v8.0.0-rc.25`. O3 and O4 passages removed by prisma/web#8896. The O8 and O13 passages still on the pages are still needed. |
@@ -21,7 +21,12 @@ Will, 2026-11-22: the docs must never work around a defect in a Prisma tool; the
 | O43 | prisma/orm#31060: `pg` and `@types/pg` are peer dependencies | in `v8.0.0-rc.25`; the pinned versions were already gone from the docs. |
 | O8, O12 (error only), O13, O15 | prisma/orm#31284 and prisma/orm#31288: advice wording, the `migration status` notice, offline `--from`; one parser for contract arguments, so migration directory paths work, `migration new --from` matches `migration plan`, and reserved refs are refused clearly | in `v8.0.0-rc.26`. The docs passages are not yet removed. |
 | none (follows O1) | prisma/orm#31291: `db init` and `db update` follow `db migrate`'s rule for the `db` ref: no ref written in CI, `--no-advance-ref`, and a ref that cannot be written is a warning | in `v8.0.0-rc.26`. O10 is still open (TML-4022). |
-| O8 | prisma/orm#31319: the advice printed when a command stops works as written: `contract emit` after each contract change, re-runs that drop only the flags that no longer apply, `--advance-ref` after `db update` | merged 2026-12-04, not yet released. |
+| O8 | prisma/orm#31319: the advice printed when a command stops works as written: `contract emit` after each contract change, re-runs that drop only the flags that no longer apply, `--advance-ref` after `db update` | merged 2026-12-04; in dev builds, not yet in a release candidate. |
+| O7 | none in the ORM: the warning after a rollback is accurate and says what to do | prisma/web#9126 deletes the section telling readers to ignore it; open. |
+| O11 | prisma/orm#31438: when a ref points at a contract not in the migration graph, the refusal says so in those words and prints the plan that adds it (plus `db update` when the development database is behind); `migration plan` then suggests `db update`, not `db migrate`, while the `db` ref is outside the graph | open, in review. Once released, the guides' `--from` paragraphs shrink to "follow the command `migration plan` prints". |
+| O9 | prisma/orm#31438: on MongoDB a new required `DateTime`, ObjectId or `Json` field gets a temporary value; binary, Bson, vector and enum fields get a planner warning naming `--backfill` | open, in review. Once released, delete the sentence. |
+| O6 | none yet: needs an explicit "database current time" value users can write in a backfill | in the Prisma 8 GA plan, not decided. |
+| index sort order | none yet: the SQL contract can't record index sort order | in the Prisma 8 GA plan, required for GA, owned by Serhii. |
 
 **Release check of 2026-11-26.** Every entry owned by prisma/orm, the `prisma` CLI and `create-prisma` (O1 to O45, C1 to C14, P1 to P9) was checked against the published ORM `8.0.0-rc.25`, `prisma` `8.0.0-rc.35` and `create-prisma` `0.14.10`, from the code at each tag and, for most, by running the published packages. The findings, one section per entry, are in `release-check-2026-11-26/`. Every entry not in the table above is still present in those releases, so its passage stays. Section 4 and the Composer, Compute, Prisma Postgres, Studio and Accelerate entries were not checked.
 
