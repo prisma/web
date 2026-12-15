@@ -62,8 +62,8 @@ Found on 4 December while colouring CLI output. Each block needs the real output
 Found while preparing prisma/web#9123. The docs show the output as it is and do not work around any of these; each needs fixing in its tool.
 
 - prisma/orm: `refNotAdvancedInCIDiagnostic` (`MIGRATION.REF_NOT_ADVANCED_IN_CI`) has severity `info` but its summary says "Silence this warning with --no-advance-ref". It also offers only the way to silence it, not `--advance-ref db`.
-- prisma-cli: after `service domain add`, the first next step says to run `service domain retry` once the DNS records are published (`domainStateGuidance`, `not_verified`). The command's help text, its second next step and the docs say `service domain wait`, which already re-checks DNS.
-- prisma-cli: for a certificate that failed because of a CAA record, `service domain show` still suggests `retry`, which cannot succeed until the record changes and uses one of the 10 certificate orders allowed per hour. The docs cannot say which certificate authority to allow in the CAA record: nothing in our sources names it. Someone who owns Compute's certificates needs to.
+- Fixed: after `service domain add`, the CLI's first next step said `retry`; it now says `service domain wait` (prisma/prisma-cli#454, merged 15 December, not yet released).
+- prisma/pdp-control-plane: the Management API sends a certificate's failure reason only when it starts with `dns:` (`isDnsFailureReason`), so a CAA refusal reaches the CLI as no reason at all, and `show` suggests `retry`, which can't succeed until the CAA record changes. The control plane has to report a CAA refusal before the CLI can name it, and nobody has named the certificate authority a CAA record must allow. The docs example that showed a CAA reason is corrected in prisma/web#9132.
 - prisma/orm: the error links in ORM output use `https://docs.prisma.io/docs/orm/v8/reference/error-reference/…`, which works only through a redirect, while Composer's use `https://www.prisma.io/docs/cli/error-reference/…`.
 
 ### After each release of any of our tools
@@ -87,13 +87,13 @@ Counted as entries in `workarounds-inventory.md`; one entry is one defect, which
 | Tool | Entries | State |
 | --- | --- | --- |
 | Prisma ORM (prisma/orm) | 46 | 6 fixed and released by `8.0.0-rc.25`, 2 partly; `8.0.0-rc.26` fixed O8 (in part), O12 (the error only), O13 and O15. As of 4 December, the agent session hypnos-20 is fixing the rest, one pull request at a time, and records each in the inventory. New on 2 December: `orm init` writes caret ranges under npm (`^8.0.0-rc.26`), because `formatAddArgs` and `formatAddDevArgs` in `cli/src/commands/init/detect-package-manager.ts` pass no exact-save flag, while the versioning policy lists release candidates exactly; hypnos-20 fixes it for rc.27 |
-| The `prisma` command-line tool (prisma/prisma-cli) | 14 | Not started. The largest: it has no `studio` command, so about ten pages send readers to the Prisma ORM 7 tool |
+| The `prisma` command-line tool (prisma/prisma-cli) | 14 | Not started. The largest, the missing `studio` command, shipped in `prisma@8.0.0-rc.42` on 8 December, and no current page still sends readers to the Prisma ORM 7 tool for Studio; recheck the rest against the current release |
 | Composer | 12 | Not started. Five are filed as prisma/composer#467 to #471, all still open on 14 December |
 | create-prisma | 9 | Not started |
 | Studio | 3 | Not started |
 | Compute and Prisma Postgres | 10 | Not started |
 
-Only the five Composer entries are filed as issues. The rest are recorded only in the inventory.
+Only the five Composer entries are filed as issues. The rest are recorded only in the inventory. As of 15 December no session owns the entries outside prisma/orm.
 
 ### Out of date with the calendar
 
