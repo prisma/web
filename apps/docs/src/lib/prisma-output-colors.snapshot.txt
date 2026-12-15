@@ -379,19 +379,20 @@ quotes-app.quotes: http://localhost:3000
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --role preview
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --branch 'staging'
   «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
 
 ## composer/deploying.mdx#2
-storefront-auth.auth.api: https://xyz.ewr.prisma.build
-storefront-auth.web: https://uvw.ewr.prisma.build
-«ok:✔» Deployed «emphasis:storefront-auth» to production in 2m 4s.
+shop.email: https://abc.ewr.prisma.build
+shop.web: https://xyz.ewr.prisma.build
+shop.site: https://xyz.ewr.prisma.build
+«ok:✔» Deployed «emphasis:shop» to staging in 1m 12s.
 
-«heading:Address                 »  «heading:Deployed»
-storefront-auth.db        postgres-database db_def456
-storefront-auth.auth.api  compute-service cps_abc123
-storefront-auth.web       compute-service cps_ghi789
+«heading:Address   »  «heading:Deployed»
+shop.email  compute-service cps_abc123
+shop.web    compute-service cps_def456
+shop.site   public-url cps_def456
 
 ## composer/deploying.mdx#3
 Alchemy could not load the required peer dependency "@effect/platform-node".
@@ -419,8 +420,8 @@ my-app.quotes: http://localhost:3000
   - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_…' --role preview
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_…' --branch 'staging'
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --role preview
+  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --branch 'staging'
   «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
 
 ## compute/deploy-on-push.mdx#1
@@ -442,12 +443,12 @@ my-app.api  compute-service cps_abc123
 «heading:status:    »  pending
 «heading:state:     »  not_verified
 «heading:waiting on:»  Proof in DNS that this workspace owns the domain.
-«heading:dns TXT:   »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+«heading:dns TXT:   »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
 «heading:dns CNAME: »  shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
 
-«heading:→» Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a… and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
-«heading:→» Wait for activation: «identifier:prisma service domain wait shop.acme.com --service svc_abc123 --project proj_abc123 --branch main»
-«heading:→» Show the domain: «identifier:prisma service domain show shop.acme.com --service svc_abc123 --project proj_abc123 --branch main»
+«heading:→» Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
+«heading:→» Wait for activation: «identifier:prisma service domain wait shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
+«heading:→» Show the domain: «identifier:prisma service domain show shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
 
 ## compute/domains.mdx#2
 «info:ℹ» Showing custom domain status.
@@ -462,10 +463,10 @@ my-app.api  compute-service cps_abc123
 «heading:failure:     »  Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
 «heading:cert expires:»  not yet issued
 «heading:created:     »  «muted:2026-12-15T09:00:00Z»
-«heading:dns TXT:     »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+«heading:dns TXT:     »  _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
 «heading:dns CNAME:   »  shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
 
-«heading:→» Retry the certificate: «identifier:prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main»
+«heading:→» Retry the certificate: «identifier:prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main»
 
 ## guides/authentication/clerk/nextjs.mdx#1
 «structure:│»  «heading:contract:  »  src/prisma/contract.json

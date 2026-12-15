@@ -128,12 +128,12 @@ A variable that a service's input schema requires, but that has no value, fails 
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --role preview
+  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --branch 'staging'
   docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
-The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
+The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, including preview environments created later. Run the second command instead only to give this one environment its own value.
 
 A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
 
@@ -170,22 +170,23 @@ Before the deploy can attach a named hostname, two DNS records must be published
 
 ## What a deploy prints
 
-A deploy ends by printing what it made, in your own terms: the public URL of each service that has one, then each name you authored next to what it became on the platform:
+A deploy ends by printing what it made. For the `shop` app on this page, with the email service from [Platform variables](#platform-variables) and the public URL from [Make a service public](#make-a-service-public), `npx prisma deploy --environment staging` ends like this:
 
 ```prisma-output no-copy
-storefront-auth.auth.api: https://xyz.ewr.prisma.build
-storefront-auth.web: https://uvw.ewr.prisma.build
-✔ Deployed storefront-auth to production in 2m 4s.
+shop.email: https://abc.ewr.prisma.build
+shop.web: https://xyz.ewr.prisma.build
+shop.site: https://xyz.ewr.prisma.build
+✔ Deployed shop to staging in 1m 12s.
 
-Address                   Deployed
-storefront-auth.db        postgres-database db_def456
-storefront-auth.auth.api  compute-service cps_abc123
-storefront-auth.web       compute-service cps_ghi789
+Address     Deployed
+shop.email  compute-service cps_abc123
+shop.web    compute-service cps_def456
+shop.site   public-url cps_def456
 ```
 
-Each address follows your module structure: `storefront-auth.auth.api` is the `api` service inside the `auth` Module. The `Deployed` column shows the platform resource it became and its ID, the thing to search for in the Console when you need it.
+The lines above the summary are URLs: every Compute service prints its `prisma.build` URL, because the platform gives every service one, whether or not you declared a public URL for it. Each public URL you declare prints a line of its own: in `staging` this one uses `publicUrl.prismaBuild()`, so it prints the `web` service's URL again, and in `production` it would print `https://shop.com`. A database prints no URL, because it has a connection string, not a public endpoint.
 
-URLs appear for publicly reachable endpoints. That is why a Compute service prints one and a database does not: a database has a connection string, not a public endpoint. Secret values are never printed. A node that deployed but published nothing reportable still gets a row, with an empty `Deployed` column.
+The table lists each part of the app by its address. An address starts with the name of the app's root module, `shop`, followed by the ID it was provisioned under, so `shop.site` is the public URL with the ID `site`. A part provisioned inside another module has that module's name in its address too, such as `shop.auth.api` for an `api` service inside an `auth` module. The `Deployed` column shows the platform resource each part became and its ID, the thing to search for in the Console when you need it. Platform variables and other values get no row, and secret values are never printed. A part that creates nothing with an ID of its own, such as a pair of access keys, gets a row with an empty `Deployed` column.
 
 ## Removing resources
 

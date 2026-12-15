@@ -30,7 +30,7 @@ Without `--branch`, domain commands pick a branch the same way as other `service
 npx prisma service domain add shop.acme.com --service web
 ```
 
-The command succeeds before any DNS is set up. It prints the custom domain's [state](#states), what it is waiting on, the DNS records to publish, and the commands to run next:
+The command succeeds before any DNS is set up. It prints the custom domain's `status` and `state` (see [States](#states)), what it is waiting on, the DNS records to publish, and the commands to run next:
 
 ```prisma-output no-copy
 ✔ Added shop.acme.com to web.
@@ -43,12 +43,12 @@ hostname:    shop.acme.com
 status:      pending
 state:       not_verified
 waiting on:  Proof in DNS that this workspace owns the domain.
-dns TXT:     _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+dns TXT:     _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
 dns CNAME:   shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
 
-→ Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a… and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
-→ Wait for activation: prisma service domain wait shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
-→ Show the domain: prisma service domain show shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
+→ Publish TXT _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 and CNAME shop.acme.com -> switchboard.cdg.prisma.build at your DNS provider, then run prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main. At an apex domain, publish the CNAME as an ALIAS, ANAME or flattened CNAME with the same target.
+→ Wait for activation: prisma service domain wait shop.acme.com --service cps_abc123 --project proj_abc123 --branch main
+→ Show the domain: prisma service domain show shop.acme.com --service cps_abc123 --project proj_abc123 --branch main
 ```
 
 Re-running `add` for a custom domain the app already has is safe: it shows the existing custom domain with its current state.
@@ -59,7 +59,7 @@ Add both records at your DNS provider.
 
 | Type  | Name                                 | Value                          | TTL | What it does                               |
 | ----- | ------------------------------------ | ------------------------------ | --- | ------------------------------------------ |
-| TXT   | `_prisma-verification.shop.acme.com` | `prisma-verification=3f9a…`    | 300 | Verifies your domain ownership record      |
+| TXT   | `_prisma-verification.shop.acme.com` | `prisma-verification=3f9a6c1e8b2d4f70` | 300 | Verifies your domain ownership record      |
 | CNAME | `shop.acme.com`                      | `switchboard.cdg.prisma.build` | 300 | Points the hostname at `switchboard.{region}.prisma.build` |
 
 The CLI prints each record name as a full hostname. If your DNS provider expects a relative name, enter just the labels before your domain (`shop` and `_prisma-verification.shop`).
@@ -139,7 +139,7 @@ A custom domain reports two fields. `status` is `pending` until the custom domai
 
 ## When a custom domain fails
 
-When a certificate cannot be issued, `show` prints the reason the platform reported in its `failure` row, exactly as it was given:
+When a certificate cannot be issued, `show` prints the platform's reason unchanged in its `failure` row, after `Provisioning failed. The platform reported:`
 
 ```prisma-output no-copy
 ℹ Showing custom domain status.
@@ -154,13 +154,13 @@ state:         certificate_failed
 failure:       Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
 cert expires:  not yet issued
 created:       2026-12-15T09:00:00Z
-dns TXT:       _prisma-verification.shop.acme.com -> prisma-verification=3f9a… (ttl 300)
+dns TXT:       _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
 dns CNAME:     shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
 
-→ Retry the certificate: prisma service domain retry shop.acme.com --service svc_abc123 --project proj_abc123 --branch main
+→ Retry the certificate: prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main
 ```
 
-When the platform gave no reason, the CLI says that provisioning failed for reasons it is not sure about, and that you can try again or contact support.
+When the platform gave no reason about the certificate but did report one about the hostname's DNS, the row reads `Provisioning failed. About the hostname's DNS, the platform reported:` followed by that reason. When it gave neither, the row reads `Provisioning failed for reasons we are not sure about. You can try again, or contact support.`
 
 ## Limits
 

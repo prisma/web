@@ -37,7 +37,7 @@ Before anything else, `db init` creates or updates the tables Prisma keeps for i
 
 `db init` follows the same rule as [`db migrate`](/cli/db-migrate). Run without `--db`, it takes the connection from `db.connection` in `prisma.config.ts` and advances the [ref](/cli/migration-ref) named `db` to the contract it just applied, unless the CLI detects CI. Pass `--db` and that advancement is suppressed, even when the URL is the same one the config holds.
 
-The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in a notice with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When the CLI detects CI and you pass none of `--db`, `--advance-ref` and `--no-advance-ref`, the command leaves the `db` ref where it is and prints this notice on standard error:
 
 ```prisma-output no-copy
 ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
