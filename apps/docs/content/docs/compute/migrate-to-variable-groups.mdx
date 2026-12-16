@@ -31,19 +31,19 @@ In the old system, each variable lives in one scope:
 
 1. `production`, which production deploys use.
 2. `preview`, which every preview branch shares.
-3. A branch override, which sets a value for one preview branch on top of the `preview` values.
+3. A branch override, which sets a value for one preview branch and takes priority over the `preview` value with the same key.
 
 You manage them with `prisma project env add`, `update`, `delete` and `list`, and choose the scope with `--role production`, `--role preview` or `--branch <git-name>`. The REST API endpoints under `/v1/environment-variables` take a `class`, `production` or `preview`, and an optional `branchId` for an override.
 
 ## The new system
 
-The new system stores branch variables in variable groups on the project, and a value for one service in a service variable. [How it works](/compute/environment-variables#how-it-works) explains the model: which group each branch receives, and the order in which a deploy applies a group, overrides and service variables. This table maps each old scope to its replacement:
+The new system stores branch variables in variable groups on the project, and a value for one service in a service variable. [How it works](/compute/environment-variables#how-it-works) explains the model: which group each branch receives, and the priority of service variables, overrides and groups when more than one sets a key. This table maps each old scope to its replacement:
 
 | To set a value for | Old system | New system |
 | --- | --- | --- |
 | Production | The `production` scope | The `production` group |
 | Every preview branch | The `preview` scope | The `preview` group |
-| One preview branch | A branch override on top of `preview` | A custom group with an `equals` rule, which the branch receives instead of `preview` |
+| One preview branch | A branch override, which takes priority over `preview` | A custom group with an `equals` rule, which the branch receives instead of `preview` |
 | Every branch whose name starts with a prefix | Not possible | A custom group with a `startsWith` rule |
 | One service | Not possible | A service variable |
 
@@ -107,7 +107,7 @@ These steps move the overrides of a branch named `staging` into a custom group, 
    npx prisma project variable add --file .env.staging --group staging
    ```
 
-4. Delete each override, because an override wins over the group's value for as long as it exists:
+4. Delete each override, because an override takes priority over the group's value for as long as it exists:
 
    ```npm
    npx prisma project env delete API_BASE_URL --branch staging --confirm API_BASE_URL
@@ -136,7 +136,7 @@ When only one service reads a value, store the value on that service. A service 
 
 1. In the [Prisma Console](https://console.prisma.io), open the project, switch to the branch, open the service, and open its **Variables** page.
 2. In the **Service variables** section, add the variable and choose **Save and deploy**. The Console saves the value only if it can create the new deployment.
-3. Delete the override, either in the **Overrides** section of the same page, or with `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`. The service variable already replaces the override for this service, but the override reaches the branch's other services until you delete it.
+3. Delete the override, either in the **Overrides** section of the same page, or with `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`. The service variable already takes priority over the override for this service, but the override still reaches the branch's other services until you delete it.
 
 The `prisma project variable` commands do not set service variables.
 

@@ -19,7 +19,7 @@ Branch overrides, the `prisma project env` commands and the `/v1/environment-var
 Two kinds of variables reach a service:
 
 1. **Branch variables** are stored in a variable group on the project. Each branch receives exactly one group, and every service on that branch gets the group's variables.
-2. **Service variables** are stored on one service, and only that service gets them. For that service, a service variable replaces a branch variable with the same key.
+2. **Service variables** are stored on one service, and only that service gets them. For that service, a service variable takes priority over a branch variable with the same key. The branch variable stays as it is, and the branch's other services still receive it.
 
 The two work together. A group holds the values that every service on a branch shares, such as a database URL or a payment provider's test key. A service variable holds a value for one service only, such as a key that only the API reads.
 
@@ -43,7 +43,7 @@ So a service receives the variables of its branch's group, plus its own service 
 Other hosting platforms commonly structure projects, services and variables in one of two ways:
 
 1. A project has several environments, and each environment has its own copy of the services and its own variables. A service uses a variable that its environment shares only through a reference that you add to the service. A new environment, such as one for a pull request, starts as a copy of another one.
-2. A project is one app, so a frontend and an API are two projects. Each variable is a record that targets one or more environments, such as production, preview or a custom environment. At deploy time, the Git branch picks one environment, and the deployment gets every record that targets it. A value that several projects use is stored once for the team and linked to each project, and a project's own value wins over it.
+2. A project is one app, so a frontend and an API are two projects. Each variable is a record that targets one or more environments, such as production, preview or a custom environment. At deploy time, the Git branch picks one environment, and the deployment gets every record that targets it. A value that several projects use is stored once for the team and linked to each project, and a project's own value takes priority over it.
 
 Prisma Compute is structured differently:
 
@@ -78,13 +78,13 @@ Groups do not inherit from each other. A branch that receives a custom group get
 
 ### How a deploy combines variables
 
-A deploy builds each service's variables from three sources, in this order. For the same key, the later source wins:
+For each key, a deploy gives a service the value from the highest-priority source that sets the key. The sources, highest priority first:
 
-1. The group that the service's branch receives.
+1. The service's own service variables.
 2. The branch's overrides, if it has any.
-3. The service's own service variables.
+3. The group that the service's branch receives.
 
-The order runs from the widest source to the narrowest. A group can serve many branches, an override belongs to one branch, and a service variable belongs to one service.
+Each source is stored separately, and the deploy changes none of them. The priority runs from the narrowest source to the widest: a service variable belongs to one service, an override belongs to one branch, and a group can serve many branches.
 
 For example, the `staging` branch receives the `staging` group and has one override, and its `api` service has one service variable:
 
@@ -96,7 +96,7 @@ For example, the `staging` branch receives the `staging` group and has one overr
 
 :::warning[Branch overrides are deprecated]
 
-A deploy still applies a branch's existing overrides, after its group and before its service variables. An override reaches every service on its branch, and a service variable replaces it for that one service. To stop using an override, put its value in a custom group whose `equals` rule matches the branch, or in a service variable, then delete the override. [Replace a branch override](/compute/migrate-to-variable-groups#replace-a-branch-override) has the steps.
+A deploy still uses a branch's existing overrides. For every service on the branch, an override takes priority over the group's value for the same key. A service's own service variable takes priority over the override, for that service only. To stop using an override, put its value in a custom group whose `equals` rule matches the branch, or in a service variable, then delete the override. [Replace a branch override](/compute/migrate-to-variable-groups#replace-a-branch-override) has the steps.
 
 :::
 
@@ -106,7 +106,7 @@ In the Console, a service's **Variables** page has a section for each source:
 2. **Overrides** lists the branch's overrides. It appears only when the branch has some.
 3. **Service variables** lists the service's own variables.
 
-A row whose value a later source replaces is marked **Sourced from override** or **Sourced from service variable**. In the terminal, `prisma project variable list --branch <git-name> --service <name>` shows where each key comes from.
+When a higher-priority source also sets a row's key, the row is marked with the source the service receives the value from: **Sourced from override** or **Sourced from service variable**. In the terminal, `prisma project variable list --branch <git-name> --service <name>` shows where each key comes from.
 
 Values are resolved at deploy time and saved with the deployment. Changing a variable with the CLI does not change a deployment that already exists, and it does not start a deploy. The new value applies the next time the service deploys.
 
@@ -251,7 +251,7 @@ Don't build anything that depends on reading a value back. Pass the source value
 
 ## Branch overrides (deprecated)
 
-Branch overrides are deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, in the order that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
+Branch overrides are deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, with the priority that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
 
 To delete one, run `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`, or use the **Overrides** section of a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace each one.
 

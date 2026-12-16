@@ -397,7 +397,7 @@ const envLayers: FlowScene = {
       rowOverrides: { "r-feature": [PREVIEW_DB, PREVIEW_STRIPE] },
     },
     {
-      title: "3. A custom group replaces preview",
+      title: "3. A custom group instead of preview",
       caption:
         "The custom group features has the rule starts-with feature/, so feature/search now receives features instead of preview. Groups do not combine, so feature/search has no STRIPE_KEY until you add it to features. bug/fix-issue still receives preview.",
       nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug", "s-custom"],
