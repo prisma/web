@@ -199,24 +199,6 @@ const config = {
       { source: "/pulse/:path+", destination: "/postgres", permanent: true },
       { source: "/data-platform/pulse/:path+", destination: "/postgres", permanent: true },
       { source: "/postgres/real-time-events", destination: "/postgres", permanent: true },
-      // Accelerate's first docs (2023) sat under /data-platform/accelerate.
-      // vercel.json already sends that section's other pages to /accelerate;
-      // these four go to the Accelerate page on the same topic.
-      {
-        source: "/data-platform/accelerate/api-reference",
-        destination: "/accelerate/reference/api-reference",
-        permanent: true,
-      },
-      {
-        source: "/data-platform/accelerate/:page(faq|feedback)",
-        destination: "/accelerate/more/:page",
-        permanent: true,
-      },
-      {
-        source: "/data-platform/accelerate/:page(limitations|current-limitations)",
-        destination: "/accelerate/more/known-limitations",
-        permanent: true,
-      },
       // Prisma Data Platform, its classic projects and the first Platform
       // Console docs (2022 to 2024) were retired. Their pages go to the Console
       // page on the same topic, or the Console overview; Data Proxy pages go to
