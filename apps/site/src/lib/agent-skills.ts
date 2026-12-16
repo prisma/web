@@ -236,8 +236,8 @@ Run the Prisma CLI with \`npx prisma\`. The typical workflow for a new project:
 
    Show the user the claim URL and the deletion time from the output. An
    unclaimed database is deleted at that time; claiming it with a free Prisma
-   account keeps it, so they should claim it before then and before they deploy
-   or share the app.
+   account into a Free workspace keeps it on the Free plan, so they should
+   claim it before then and before they deploy or share the app.
 
 4. **Create and apply a migration** after defining models in
    \`prisma/schema.prisma\`. This creates the database tables based on your schema:
