@@ -79,7 +79,15 @@ When you change your contract later:
 
 Because the migration runs before the new code is live, the code that is still live must keep working against the new tables. Adding a column or a table is safe. To rename or remove a column the live code reads, add the new column first and remove the old one in a later deploy, as [Data migration](/guides/database/data-migration) shows.
 
-Do not run `db migrate` in Vercel's build command. If the build applied a migration and `next build` then failed, the database would have the new tables while the live site still ran the old code. The build also runs for every preview deployment. In a pipeline, apply migrations in a CI step instead; [Applying a migration](/orm/migrations/applying-a-migration#development-vs-production) shows the commands for that, and [GitHub Actions](/guides/integrations/github-actions) shows a workflow. When Vercel deploys on every push, a CI step on the same push runs at the same time as Vercel's build, so nothing stops Vercel from making the new code live before the migration finishes. Add the CI job as a [Deployment Check](https://vercel.com/docs/deployment-checks) in the Vercel project: Vercel then builds the deployment but makes it live only after the job succeeds.
+Do not run `db migrate` against your production database in Vercel's build command. If the build applied a migration and `next build` then failed, the database would have the new tables while the live site still ran the old code. The build also runs for every preview deployment. In a pipeline, apply migrations in a CI step instead; [Applying a migration](/orm/migrations/applying-a-migration#development-vs-production) shows the commands for that, and [GitHub Actions](/guides/integrations/github-actions) shows a workflow. When Vercel deploys on every push, a CI step on the same push runs at the same time as Vercel's build, so nothing stops Vercel from making the new code live before the migration finishes. Add the CI job as a [Deployment Check](https://vercel.com/docs/deployment-checks) in the Vercel project: Vercel then builds the deployment but makes it live only after the job succeeds.
+
+Previews that use [preview databases](/guides/postgres/vercel#preview-databases) from the Prisma Postgres integration are the exception. Each Git branch Vercel deploys as a preview gets its own new, empty database, so the preview build applies the migrations to that database before `next build`. Gate the step on Vercel's environment so production builds keep the rule above:
+
+```bash
+if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+```
+
+A failed preview build only breaks that preview; production and its database stay as they were.
 
 ## 3. Create the Vercel project and set the connection string
 
@@ -93,7 +101,7 @@ To set it from the command line instead, after the project exists, run `npx verc
 npx vercel env add DATABASE_URL --environment production
 ```
 
-The command prompts for the value. If your preview deployments should reach a database, run it again with `--environment preview`, and give previews a separate database from production, because previews run code from branches that nobody has reviewed yet. Apply the migrations to that database too, with the `db migrate` command from step 2 and its connection string, before you deploy a preview that needs them.
+The command prompts for the value. If your preview deployments should reach a database, give previews a separate database from production, because previews run code from branches that nobody has reviewed yet. With Prisma Postgres, turn on [preview databases](/guides/postgres/vercel#preview-databases): each Git branch Vercel deploys as a preview gets its own new, empty database, and you add no preview variable. For another database, run the command again with `--environment preview`, and apply the migrations to that database with the `db migrate` command from step 2 and its connection string before you deploy a preview that needs them.
 
 ## 4. Deploy and check
 

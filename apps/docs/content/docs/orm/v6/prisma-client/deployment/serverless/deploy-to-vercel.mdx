@@ -111,7 +111,8 @@ By default, your application will have a single _production_ environment associa
 
 Vercel uses the `DATABASE_URL` environment variable you define when you import the project for both the production and preview environments. This causes problems if you create a pull request with a database schema migration because the pull request will change the schema of the production database.
 
-To prevent this, use a _second_ hosted database to handle preview deployments. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
+If your database is Prisma Postgres from the [Vercel Marketplace integration](/guides/postgres/vercel), turn on [preview databases](/guides/postgres/vercel#preview-databases) on the project's connection to the database (**Create Preview Database**). Each Git branch Vercel deploys as a preview gets its own new, empty database, and the integration sets its connection string for you; run your migrations only on preview builds, for example `if [ "$VERCEL_ENV" = "preview" ]; then prisma migrate deploy; fi && next build`. A preview database is deleted when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, and each one counts toward your workspace's database limit.
+For another provider, use a _second_ hosted database to handle preview deployments. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
 
 1. Click the **Settings** tab of your Vercel project.
 
