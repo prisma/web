@@ -216,14 +216,18 @@ A few settings to be aware of:
 
 When the repository has a `prisma` devDependency, the action deploys with that installed version, so keep it current. The action's [README](https://github.com/prisma/cloud-deploy-action) documents the remaining inputs, including `module` for an entry file that is not `module.ts` and `working-directory` for monorepos.
 
-Each run ends with the same deploy report you know from your terminal, in the repository's **Actions** tab:
+Each run's log, in the repository's **Actions** tab, shows what the deploy made: the URL of each service, a line that names the environment it deployed to, and a table of each part of the app next to the platform resource it became:
 
-```text no-copy
-my-app
-├─ db    postgres-database db_def456
-└─ api   compute-service cps_abc123
-         https://xyz.ewr.prisma.build
+```prisma-output no-copy
+my-app.api: https://xyz.ewr.prisma.build
+✔ Deployed my-app to production in 1m 11s.
+
+Address     Deployed
+my-app.db   postgres-database db_def456
+my-app.api  compute-service cps_abc123
 ```
+
+A run for a branch other than the default branch deploys that branch's preview, so the line names the branch instead of `production`, such as `✔ Deployed my-app to feature/search in 1m 11s.`
 
 `npx prisma build list` lists these runs too, and `npx prisma build logs` prints a run's log. `build logs` reads only GitHub Actions runs; for a Prisma Builds build, see its log in the Console.
 

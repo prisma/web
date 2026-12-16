@@ -119,11 +119,13 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-my-app
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+my-app.app: https://xyz.ewr.prisma.build
+✔ Deployed my-app to production in 1m 21s.
+
+Address          Deployed
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
 ```
 
 The first deploy creates a project in your workspace named after your module, which is the first argument to `module()` in `module.ts` (`my-app` here). The project gets its own Prisma Postgres database, declared in `module.ts`. The deploy does not use the `DATABASE_URL` from your local steps, and the deployed database seeds on the app's first query. Running `npx prisma deploy` again updates that same project.
@@ -142,10 +144,10 @@ For previews per Git branch and deploy on push, see [Deploy on push](/compute/de
 
 The scaffold also writes a first migration to the `migrations/` directory. A deploy changes the hosted database only by applying the migrations in that directory, so every schema change needs a migration of its own.
 
-`migration:plan` writes each new migration as a step after the migration that `migrations/app/refs/db.json` names. That file is the `db` ref, and `db:init` creates it. If you have not run `db:init` in this checkout, for example because you only use `npm run dev:composer`, point the `db` ref at the first migration once. Pass the directory name only, without `migrations/app/` in front: `ls migrations/app` lists it, and its name ends in `_init`, such as `20261120T1011_init`. A path such as `migrations/app/20261120T1011_init` fails with `MIGRATION.REF_NOT_FOUND`.
+`migration:plan` writes each new migration as a step after the migration that `migrations/app/refs/db.json` names. That file is the `db` ref, and `db:init` creates it. If `migrations/app/refs/db.json` does not exist, for example because you only use `npm run dev:composer`, `migration:plan` stops with `MIGRATION.PLAN_ORIGIN_UNKNOWN` and writes no migration. So create the ref once. Point it at the newest migration your local database has applied. If you only use `npm run dev:composer`, that is the newest migration in `migrations/app/`, because it applies the committed migrations each time it starts. `ls migrations/app` lists the migrations, oldest first. Right after scaffolding there is only one, and its name ends in `_init`, such as `20261120T1011_init`. `migration ref set` only writes the ref file, so it needs no database connection.
 
 ```npm
-npx prisma migration ref set db <your init directory>
+npx prisma migration ref set db <migration directory>
 ```
 
 After you edit `src/prisma/contract.prisma`, for example to add a `bio String?` field to `User`, run:
@@ -172,12 +174,6 @@ npx prisma migration ref set db <new migration directory>
 Nuxt builds on Vite, so the [Vite plugin](/cli/contract-emit#run-it-automatically) can do the `contract:emit` step for you whenever the contract changes while the dev server runs: import `prismaVitePlugin` from `@prisma/orm-postgres/vite-plugin-contract-emit` and add `vite: { plugins: [prismaVitePlugin("../prisma.config.ts")] }` to `nuxt.config.ts`. The path is needed because Nuxt runs Vite from the `app/` directory, one level below `prisma.config.ts`.
 
 Commit the `migrations/` directory with your change, including `migrations/app/refs/db.json`, then deploy again with `npm run build` and `npx prisma deploy`. The deploy applies the new migration to the hosted database before it starts the new version of your app. If you skip `migration:plan`, the deploy stops with `MIGRATION_PATH_NOT_FOUND`, because no migration in `migrations/` leads to your new schema.
-
-If you changed your database with `db:update`, which makes the database match the schema without writing a migration, `migration:plan` stops with `MIGRATION.HASH_NOT_IN_GRAPH`. Pass the newest migration with `--from`: it is the first migration name in the graph that `npx prisma migration list` prints, such as `20261120T1124_add_user_bio`. Then apply the migration as above:
-
-```npm
-npm run migration:plan -- --from <your newest migration directory> --name add-user-bio
-```
 
 ## Use with your agent
 
