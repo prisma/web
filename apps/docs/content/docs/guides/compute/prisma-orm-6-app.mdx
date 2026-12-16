@@ -1,0 +1,142 @@
+---
+title: Deploy an app on Prisma ORM 6 to Prisma Compute
+sidebarTitle: "Deploy a Prisma ORM 6 app"
+description: 'Use when an app that still uses Prisma ORM 6 should run on Prisma Compute before it upgrades: deploy it with the Prisma 8 CLI, set its database URL, and connect the repository so every push deploys'
+url: /guides/compute/prisma-orm-6-app
+metaTitle: How to deploy a Prisma ORM 6 app to Prisma Compute without upgrading first
+metaDescription: 'Step-by-step guide to deploying a Next.js app on Prisma ORM 6 to Prisma Compute: keep Prisma Client 6 and your DATABASE_URL, deploy with one command from the Prisma 8 CLI, generate the Linux query engine, and deploy on every push.'
+---
+
+This guide deploys a Next.js app that uses Prisma ORM 6 to [Prisma Compute](/compute) without upgrading the ORM. The app keeps its `schema.prisma`, its migrations, Prisma Client 6 and its `DATABASE_URL`. You add no Prisma 8 package and no new file to the repository.
+
+Deploying needs the Prisma 8 CLI, because `prisma deploy` does not exist in Prisma ORM 6. You run it by its version, next to the Prisma ORM 6 CLI the project already has. Every step was run with Next.js 16.4.6, Prisma ORM 6.19.1 and `prisma@8.0.0-rc.43`, from a laptop and with [Prisma Builds](/compute/deploy-on-push).
+
+:::note[What you get, and what waits for Prisma 8]
+
+The app runs on Compute as one service and reads its database from `DATABASE_URL`, as it does today. You keep running `prisma migrate deploy` yourself, and every preview uses the database its `DATABASE_URL` points at. A database that the deploy creates and migrates for each branch needs Prisma 8. To move the app there, start at [Upgrade to Prisma 8](/guides/upgrade-prisma-orm), then follow [Deploy an existing app](/guides/compute/deploy-existing-app).
+
+:::
+
+## Prerequisites
+
+- **A Next.js app on Prisma ORM 6** with a committed lockfile and a `start` script that runs `next start`. The steps were tested with Prisma ORM 6.19.1.
+- **Node.js 24.**
+- **A PostgreSQL database the app can reach from the internet**, such as [Prisma Postgres](/postgres), with your migrations applied.
+- **A [Prisma Console](https://console.prisma.io) account**, and the app in a GitHub repository for step 4.
+
+## 1. Make the build generate Prisma Client
+
+The deploy installs from your lockfile and runs the `build` script of `package.json`, so that script has to generate Prisma Client:
+
+```json title="package.json (excerpt)"
+{
+  "scripts": {
+    "build": "prisma generate && next build",
+    "start": "next start"
+  }
+}
+```
+
+Compute runs your app on Linux. Prisma Client 6 ships a query engine for the system that ran `prisma generate`, so an app built on macOS or Windows starts and then fails every query:
+
+```text no-copy
+Prisma Client could not locate the Query Engine for runtime "debian-openssl-3.0.x".
+This happened because Prisma Client was generated for "darwin-arm64", but the actual deployment required "debian-openssl-3.0.x".
+```
+
+Add Compute's target to the generator, so that a deploy from your own machine works too:
+
+```prisma title="prisma/schema.prisma (excerpt)"
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+```
+
+If `next build` needs a secret or the database, the build stops, because project variables exist only in the running app. [Build a Next.js app without its runtime secrets](/guides/compute/nextjs-build-time-secrets) shows the changes.
+
+## 2. Deploy from your machine
+
+Sign in once, then deploy to a preview environment. The first deploy creates the project, named after `name` in `package.json`, in the region you set:
+
+```bash
+npx prisma@8.0.0-rc.43 auth login
+PRISMA_REGION=us-east-1 npx prisma@8.0.0-rc.43 deploy --environment staging
+```
+
+The deploy runs `npm ci` and `npm run build`, then uploads the standalone output of `next build`. The region cannot change after the first deploy, and [Limitations](/compute/limitations#runtime) lists the ones you can choose.
+
+**Expected result:** the deploy prints the service's URL.
+
+```text no-copy
+storefront.web: https://<id>.ewr.prisma.build
+✔ Deployed storefront to staging in 45.6s.
+```
+
+:::note[Why the version is in the command]
+
+In this project `npx prisma` is the Prisma ORM 6 CLI, because npm runs the `prisma` that is installed in the project. `npx prisma@8.0.0-rc.43` runs the Prisma 8 CLI by its version. Keep using `npx prisma` for Prisma ORM 6 itself, such as `npx prisma migrate deploy`.
+
+:::
+
+## 3. Set the database URL and other variables
+
+The app reads `DATABASE_URL` from the project's environment variables. Link the directory to the project the deploy created, then set each variable the app reads, for previews and for production. `read -rs` asks for the value without showing it, and given only the variable's name, `project env add` reads the value from your environment:
+
+```bash
+npx prisma@8.0.0-rc.43 project link storefront
+read -rs DATABASE_URL && export DATABASE_URL # paste the preview database URL, then press Enter
+npx prisma@8.0.0-rc.43 project env add DATABASE_URL --role preview
+read -rs DATABASE_URL && export DATABASE_URL # paste the production database URL, then press Enter
+npx prisma@8.0.0-rc.43 project env add DATABASE_URL --role production
+unset DATABASE_URL
+```
+
+Give previews a database of their own. The deploy runs no migrations against a database the app reaches through `DATABASE_URL`, so apply them with the Prisma ORM 6 CLI as you do today, with `npx prisma migrate deploy` against each database.
+
+Variables are read at deploy time, so deploy again and check the app:
+
+```bash
+npx prisma@8.0.0-rc.43 deploy --environment staging
+```
+
+**Expected result:** a request that queries the database succeeds against the URL the deploy prints. If it fails, `npx prisma@8.0.0-rc.43 service logs storefront.web --branch staging` shows the app's output. [Environment variables](/compute/environment-variables) covers scopes and branch overrides.
+
+## 4. Deploy on every push
+
+Push the app to its GitHub repository, then connect the repository to the project. The command opens your browser to install the Prisma GitHub App if the repository does not have it yet:
+
+```bash
+npx prisma@8.0.0-rc.43 git connect https://github.com/you/storefront
+```
+
+From then on Prisma Builds builds and deploys every push. The repository needs no workflow file. A push to the default branch deploys production, and a push to any other branch deploys a preview named after it:
+
+```bash
+git push
+npx prisma@8.0.0-rc.43 build list
+```
+
+**Expected result:** the build of your commit succeeds, and the commit on GitHub shows a passed **Prisma Cloud deploy** check.
+
+```text no-copy
+Id        State      Branch  Commit   Created
+bld_<id>  succeeded  main    6cdb6b8  2026-12-14T18:09:58.916Z
+```
+
+A build by Prisma Builds reads only the repository, so it has no `.env` file and no project variables. [Deploy on push](/compute/deploy-on-push) explains what a build runs, previews, production and branch cleanup.
+
+## Troubleshooting
+
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| `Failed to install dynamic subcommand via npm`, with a 404 for `@prisma/cli-deploy` | `npx prisma deploy` ran the Prisma ORM 6 CLI, which has no `deploy` command. | Run the Prisma 8 CLI by its version, as in step 2. |
+| `could not locate the Query Engine for runtime "debian-openssl-3.0.x"` | Prisma Client was generated on another operating system. | Add the binary target from step 1 and deploy again. |
+| The build fails on a missing environment variable | `next build` read a value that exists only in the running app. | Follow [Build a Next.js app without its runtime secrets](/guides/compute/nextjs-build-time-secrets). |
+| Every query fails with `Environment variable not found: DATABASE_URL` | The variable is not set for that scope, or the app was deployed before you set it. | Set it as in step 3 and deploy again. |
+
+## Next steps
+
+- [Build a Next.js app without its runtime secrets](/guides/compute/nextjs-build-time-secrets): what exists at build time and at runtime.
+- [Upgrade to Prisma 8](/guides/upgrade-prisma-orm): move the app to Prisma 8, and get a database for each branch that the deploy creates and migrates.
+- [Environments](/compute/branching): how previews relate to Git branches.
