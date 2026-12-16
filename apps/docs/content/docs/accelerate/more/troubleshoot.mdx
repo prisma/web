@@ -66,7 +66,7 @@ Periodically review and refine your essential queries and verify that their tabl
 
 See the [`P6009`](/orm/v7/reference/error-reference#p6009-responsesizelimitexceeded) and [`P6004`](/orm/v7/reference/error-reference#p6004-querytimeout) entries in the Prisma ORM error reference for the full descriptions.
 
-For runtimes that support Prisma ORM natively, you could consider creating two `PrismaClient` Instances. One with the Accelerate connection string (prefixed with `prisma://`) and the other one with the direct database connection string (prefixed with `postgres://`). The main idea behind this approach is to bypass Accelerate for certain specific queries.
+For runtimes that support Prisma ORM natively, you could consider creating two `PrismaClient` Instances. One with the Accelerate connection string (prefixed with `prisma+postgres://`) and the other one with the direct database connection string (prefixed with `postgres://`). The main idea behind this approach is to bypass Accelerate for certain specific queries.
 
 However, please note that the available connections would be split between both of your `PrismaClient` Instances. Managing multiple instances has consequences for direct database connections. Using a `PrismaClient` instance with a direct database connection string means that this connection will interact directly with your database.
 
@@ -76,7 +76,7 @@ Direct connections can also affect your database's performance and availability.
 
 If your application's runtime environment supports Prisma ORM natively and you're considering this strategy to circumvent P6009 and P6004 errors, you might create two `PrismaClient` instances:
 
-1. An instance using the Accelerate connection string (prefixed with `prisma://`) for general operations.
+1. An instance using the Accelerate connection string (prefixed with `prisma+postgres://`) for general operations.
 2. Another instance with the direct database connection string (prefixed with `postgres://`) for specific operations anticipated to exceed the configured query timeout limit or to result in responses larger than the configured query response size limit.
 
 ```ts
