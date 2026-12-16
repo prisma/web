@@ -67,7 +67,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Next.js on Vercel",
     neon: "Neon's Vercel integrations can create a database branch for each preview deployment; in the Vercel-Managed integration, once Preview is selected. Preview branches start from the Neon project's default branch.",
     prisma:
-      "Prisma Postgres is in the [Vercel Marketplace](/docs/guides/postgres/vercel). The integration sets pooled and direct connection strings on the environments you connect (production, preview, and development by default), and usage bills through your Vercel account. Next.js starters cover Prisma ORM, Drizzle, and Kysely. It does not create a database per preview deployment: connect a separate database to Preview to keep previews away from production data.",
+      "Prisma Postgres is in the [Vercel Marketplace](/docs/guides/postgres/vercel). The integration sets pooled and direct connection strings on the environments you connect (production, preview, and development by default), and usage bills through your Vercel account. Next.js starters cover Prisma ORM, Drizzle, and Kysely. Preview databases are off by default: turn on \"Create Preview Database\" on the project's connection and each Git branch Vercel deploys as a preview gets its own new, empty database, migrated by the build. Without them, connect a separate database to Preview to keep previews away from production data.",
     sources: {
       neon: "https://neon.com/docs/guides/vercel-overview",
       prisma: "https://www.prisma.io/docs/guides/postgres/vercel",

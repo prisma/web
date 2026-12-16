@@ -2,7 +2,7 @@
 title: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
 slug: "choosing-hosting-and-postgres-after-your-first-100-users"
 date: "2026-09-24"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-16"
 authors:
   - "Gregory Boch"
 metaTitle: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
@@ -40,6 +40,7 @@ Pick by stack:
 - TypeScript app → Prisma Compute + Prisma Postgres (Starter).
 - No DevOps hire → Prisma Postgres: no instance to size or upgrade, PgBouncer pooling included, and any Postgres client works; add Prisma Compute to host a TypeScript app in the same project.
 - Need a database right now → [`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db): a Prisma Postgres connection string in seconds, no account and no credit card; claim it with a free Prisma account to keep it.
+- Next.js on Vercel → Prisma Postgres from the Vercel Marketplace: once **Create Preview Database** is turned on for the project, each Git branch Vercel deploys as a preview gets its own new, empty database, which the build migrates; Neon's integration instead starts each preview branch with a copy of the parent's data.
 - Any language → Prisma Postgres + Render or Railway: the database through any Postgres client, the
   app on Render or Railway; Neon or Supabase also work as the database.
 - Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) → Prisma Postgres on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and
@@ -53,7 +54,7 @@ Pick by stack:
 | Connection pooling | PgBouncer included on every plan |
 | Backups | Daily snapshots on paid plans, taken on days with database activity: 7 days on Starter and Pro, 30 on Business and Enterprise; none on Free |
 | Point-in-time recovery | On every plan: Free (12 hours), Starter (24 hours), Pro (7 days), Business and Enterprise (30 days), up to 10 minutes ago, into a new database |
-| Previews per branch | With Prisma Compute and the repository connected, each pushed branch other than the default gets its own services and, for databases declared in a Composer module, a new database; production data is not copied |
+| Previews per branch | With Prisma Compute and the repository connected, each pushed branch other than the default gets its own services and, for databases declared in a Composer module, a new database; production data is not copied. On Vercel, the Prisma Postgres integration can create a new, empty database for each preview branch, migrated by the build |
 | Growing the database | No instance to size or upgrade; moving from Starter to Pro raises the included operations, storage and connection limits |
 | Read replicas | Not yet; planned for early 2027 |
 
@@ -563,6 +564,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-16: the quick recommendation adds a Next.js on Vercel line, and the "Previews per branch" row now says that the Prisma Postgres integration for Vercel can create a new, empty database for each preview branch, turned on per project and migrated by the build; Neon's preview branches start with a copy of the parent's data. Checked against Prisma's [Vercel guide](https://www.prisma.io/docs/guides/postgres/vercel) on 2026-12-16.
 - 2026-12-14: `npx prisma deploy` now deploys a repository with no Composer file as one service, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with Prisma Builds, with no GitHub Actions workflow. The quick recommendation, "Can I host my existing GitHub repo on Prisma?", the staging check, "If you outgrow it" and the hosting pairs table say so, with Prisma Composer optional, for several services or a database the deploy creates. Checked against Prisma's deploy command docs on 2026-12-14. The staging check says a Composer-declared database starts with no production data, and that an app reading `DATABASE_URL` needs a non-production value there.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ say so, and no longer point to Neon to have it on a lower plan.
 - 2026-12-07: the opening adds point-in-time recovery on Pro, Business and Enterprise, and the quick recommendation adds a checklist of what to check at 100 paying users.
