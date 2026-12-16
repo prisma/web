@@ -82,13 +82,13 @@ npx prisma service domain wait shop.acme.com --service web
 
 `wait` blocks until the custom domain's state is `active`, up to 15 minutes (`--timeout` changes that). It stops at once, with `SERVICE.DOMAIN_VERIFICATION_FAILED`, when the certificate could not be issued, the app was deleted, or no domain ownership covers the hostname, because waiting cannot fix any of them. While the custom domain is waiting for your DNS records, `wait` asks the platform to look them up again every 30 seconds, so you can start it before the records have propagated.
 
-For a single read of the state, use `--timeout 0`:
+In `--json` mode, `wait` streams newline-delimited status events, one per change of state, so an agent can track the custom domain as it progresses.
+
+To read the state once without waiting, use `show`, which exits 0 whatever the state is. [Check a custom domain](#check-a-custom-domain) describes what it prints:
 
 ```npm
-npx prisma service domain wait shop.acme.com --service web --timeout 0 --json
+npx prisma service domain show shop.acme.com --service web --json
 ```
-
-A single read exits non-zero while the custom domain is not yet active: with `SERVICE.DOMAIN_VERIFICATION_FAILED` in those three cases, and with `SERVICE.DOMAIN_VERIFICATION_TIMEOUT` otherwise. Automation should read the status event rather than the exit code. In `--json` mode, `wait` streams newline-delimited status events, one per change of state, so an agent can track the custom domain as it progresses.
 
 ## Check a custom domain
 
