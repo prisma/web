@@ -101,8 +101,16 @@ export function PrismButton({
   size = "default",
   target,
   rel,
-}: PrismButtonProps) {
-  const reduce = useReducedMotion();
+  still = false,
+}: PrismButtonProps & {
+  /**
+   * Keep the spectrum halo but hold it still: no resting drift, no hover
+   * burst or lift, as under reduced motion (/studio's hero).
+   */
+  still?: boolean;
+}) {
+  const reducedMotion = useReducedMotion();
+  const reduce = reducedMotion || still;
   const [hover, setHover] = useState(false);
   const burstOn = hover && !reduce;
   const MotionComp = href ? motion.a : motion.button;
@@ -126,8 +134,13 @@ export function PrismButton({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      {/* spectrum glow */}
-      <span aria-hidden className="absolute inset-0 overflow-hidden rounded-full blur-[3.2px]">
+      {/* spectrum glow. A still button's only hover cue: the halo grows a
+          touch (eased, and instant under reduced motion). */}
+      <span
+        aria-hidden
+        className="absolute inset-0 overflow-hidden rounded-full blur-[3.2px] transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={still && hover ? { transform: "scale(1.015, 1.06)" } : undefined}
+      >
         <motion.span
           className="absolute inset-y-0 block w-[240%]"
           style={{ backgroundImage: SPECTRUM }}
