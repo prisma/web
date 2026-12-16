@@ -112,7 +112,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Branches and previews",
     neon: "A branch is a copy-on-write clone that includes the parent's data. Object Storage, Functions, and AI Gateway branch with it, and Neon's Vercel integrations create a branch per preview deployment.",
     prisma:
-      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, with your committed migrations applied. Production data is not copied.",
+      "A Prisma [preview branch](/docs/compute/branching) can own its Compute services and databases. A `postgres()` database the Composer module declares is created new for the preview, with your committed migrations applied. Production data is not copied. On Vercel, the Prisma Postgres integration can create a new, empty database for each preview branch, once Create Preview Database is turned on for the project; your build runs your migrations.",
     supabase:
       "Each branch is a separate environment with its own instance and API credentials. Branches start without data by default; a seed file or the Include data option adds it. Preview branches are deleted when the pull request is merged or closed.",
     sources: {
