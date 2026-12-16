@@ -101,6 +101,8 @@ These steps move the overrides of a branch named `staging` into a custom group, 
 
    From its next deploy, the branch receives the `staging` group instead of the group it receives now, even when a prefix rule also matches it.
 
+   Skip this step if the branch already receives a custom group with the rule `equals staging`. A project can have only one group for each rule, so `group create` would fail with `VARIABLE.GROUP_ALREADY_EXISTS`. Add the override values to that existing group in step 3 instead, with `update` for a key it already has. `prisma project variable group list` shows each group's rule.
+
 3. Add every key the branch needs to the new group. Groups do not inherit, so add the values the branch still uses from the group it receives now, as well as its override values. The CLI never shows values, so take them from your own copy, or reveal them in the [Prisma Console](https://console.prisma.io). A dotenv file adds them all in one command:
 
    ```npm
@@ -122,7 +124,7 @@ These steps move the overrides of a branch named `staging` into a custom group, 
    npx prisma project variable list --branch staging
    ```
 
-   Every key now has the source `group:staging`, and no key is marked "Override".
+   Every key now has the source of the branch's group, such as `group:staging`, and no key is marked "Override".
 
 To give a set of branches their own values, use a prefix rule instead. This group applies to every branch whose name starts with `feature/`:
 
