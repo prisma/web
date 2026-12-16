@@ -125,10 +125,10 @@ On PostgreSQL, you reach a model through the database schema it is in: `db.orm.p
 
 The scaffold also writes a first migration to the `migrations/` directory. A deploy changes the hosted database only by applying the migrations in that directory, so every schema change needs a migration of its own.
 
-`migration:plan` writes each new migration as a step after the migration that `migrations/app/refs/db.json` names. That file is the `db` ref, and `db:init` creates it. If you have not run `db:init` in this checkout, for example because you only use `npm run dev:composer`, point the `db` ref at the first migration once. Pass the directory name only, without `migrations/app/` in front: `ls migrations/app` lists it, and its name ends in `_init`, such as `20261120T1011_init`. A path such as `migrations/app/20261120T1011_init` fails with `MIGRATION.REF_NOT_FOUND`.
+`migration:plan` writes each new migration as a step after the migration that `migrations/app/refs/db.json` names. That file is the `db` ref, and `db:init` creates it. If `migrations/app/refs/db.json` does not exist, for example because you only use `npm run dev:composer`, `migration:plan` stops with `MIGRATION.PLAN_ORIGIN_UNKNOWN` and writes no migration. So create the ref once. Point it at the newest migration your local database has applied. If you only use `npm run dev:composer`, that is the newest migration in `migrations/app/`, because it applies the committed migrations each time it starts. `ls migrations/app` lists the migrations, oldest first. Right after scaffolding there is only one, and its name ends in `_init`, such as `20261120T1011_init`. `migration ref set` only writes the ref file, so it needs no database connection.
 
 ```npm
-npx prisma migration ref set db <your init directory>
+npx prisma migration ref set db <migration directory>
 ```
 
 After you edit `src/prisma/contract.prisma`, for example to add a `bio String?` field to `User`, run:

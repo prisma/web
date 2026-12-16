@@ -1,7 +1,7 @@
 export const NEON_PATH = "/compare/neon";
 
 export const NEON_TITLE =
-  "Prisma Postgres vs Neon: TypeScript app hosting or Neon backend primitives?";
+  "Prisma Postgres vs Neon: how do Prisma ORM, branching and app hosting compare?";
 
 export const NEON_DESCRIPTION =
   "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM), no cold starts, and Prisma Compute in one project. Pick Neon for Functions, Auth, Object Storage, and AI Gateway. Checked December 2026.";

@@ -178,7 +178,7 @@ export const postgresContent: ProductPageContent = {
       question: "Can I use PostgreSQL online without installing anything?",
       group: "Getting started",
       answer:
-        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in Prisma Studio in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
+        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in [Prisma Studio](/studio) in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
     },
     {
       question: "Is Prisma Postgres a cloud Postgres database?",

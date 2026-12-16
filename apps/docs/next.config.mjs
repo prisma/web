@@ -259,8 +259,9 @@ const config = {
       { source: "/platform/limits", destination: "/console", permanent: true },
       // Single pages that moved.
       {
-        source: "/getting-started/prisma-postgres/upgrade-from-early-access",
-        destination: "/postgres/migrate-from-ea-to-ga",
+        source:
+          "/:page(getting-started/prisma-postgres/upgrade-from-early-access|postgres/migrate-from-ea-to-ga)",
+        destination: "/postgres",
         permanent: true,
       },
       { source: "/composer/cli-reference", destination: "/cli", permanent: true },
