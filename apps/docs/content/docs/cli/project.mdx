@@ -37,7 +37,7 @@ Use `project variable` commands to manage branch variables: the variables stored
 | --- | --- |
 | `project variable add [KEY=value\|KEY]` | Add a variable to a group. Pass only `KEY` to read the value from the environment variable of that name, or omit the assignment and pass `--file` |
 | `project variable update [KEY=value\|KEY]` | Replace the value of a variable that exists in a group |
-| `project variable delete <key>` | Delete a variable from a group |
+| `project variable delete <key>` | Delete a variable from a group, after you confirm |
 | `project variable list` | List the keys of every group, of one group, or of what one branch receives |
 | `project variable group ...` | List groups, and create, change, or delete custom groups. See [project variable group](#project-variable-group) |
 
@@ -71,7 +71,7 @@ npx prisma project variable add API_URL --group production
 unset API_URL
 ```
 
-The CLI checks every key before it writes anything. If a key already exists in the group, the command fails with `VARIABLE.ALREADY_EXISTS`, lists the keys, and writes nothing. With `--file`, keys are written one at a time in file order, and the import stops at the first write that fails. A `VARIABLE.FILE_IMPORT_STOPPED` warning then names the keys already written. Remove those keys from the file, fix the cause, and run the command again.
+The CLI checks every key before it writes anything. If a key already exists in the group, the command fails with `VARIABLE.ALREADY_EXISTS`, lists the keys, and writes nothing. With `--file`, keys are written one at a time in file order, and the import stops at the first write that fails. A `VARIABLE.FILE_IMPORT_STOPPED` warning then names the keys already written, and a key that may have been written when its request got no answer. Remove the keys the group now has from the file, fix the cause, and run the command again. `prisma project variable list --group <name>` shows the keys the group has.
 
 ### `project variable update`
 
@@ -93,11 +93,14 @@ Deletes a variable from the group. Services lose the value on their next deploy.
 | --- | --- |
 | `<key>` | The key to delete |
 | `--group <name>` | The group to delete it from |
+| `--confirm <key>` | The key again, as your confirmation, to run the command without a prompt |
 
 ```npm
 npx prisma project variable delete STRIPE_KEY --group production
-npx prisma project variable delete STRIPE_KEY --group staging
+npx prisma project variable delete STRIPE_KEY --group staging --confirm STRIPE_KEY
 ```
+
+The command reads the key before it asks you to confirm. A key that the group does not have fails with `VARIABLE.NOT_FOUND`, and a group that does not exist fails with `VARIABLE.GROUP_NOT_FOUND`, before any prompt. A non-interactive run without `--confirm <key>` fails with `CLI.CONSENT_REQUIRED`, and `--yes` does not stand in for it.
 
 ### `project variable list`
 
