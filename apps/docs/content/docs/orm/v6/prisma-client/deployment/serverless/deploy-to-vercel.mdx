@@ -75,7 +75,7 @@ generator client {
 
 ### Deploying Prisma in Monorepos on Vercel
 
-If you are using Prisma inside a monorepo (e.g., with TurboRepo) and deploying to Vercel, you may encounter issues where required files—such as `libquery_engine-rhel-openssl-3.0.x.so.node` are missing from the deployed bundle. This is because Vercel aggressively optimizes serverless deployments, sometimes stripping out necessary Prisma files. To resolve this, use the [@prisma/nextjs-monorepo-workaround-plugin](https://www.npmjs.com/package/@prisma/nextjs-monorepo-workaround-plugin) plugin, which ensures that Prisma engine files are correctly included in the final bundle.
+If you are using Prisma inside a monorepo (e.g., with TurboRepo) and deploying to Vercel, you may encounter issues where required files, such as `libquery_engine-rhel-openssl-3.0.x.so.node`, are missing from the deployed bundle. This is because Vercel aggressively optimizes serverless deployments, sometimes stripping out necessary Prisma files. To resolve this, use the [@prisma/nextjs-monorepo-workaround-plugin](https://www.npmjs.com/package/@prisma/nextjs-monorepo-workaround-plugin) plugin, which ensures that Prisma engine files are correctly included in the final bundle.
 For more details on how Prisma interacts with different bundlers like Webpack and Parcel, see our [Module bundlers](/orm/v6/prisma-client/deployment/module-bundlers#overview) page.
 
 The usage of this plugin becomes obsolete if:
@@ -87,22 +87,24 @@ The usage of this plugin becomes obsolete if:
 
 In a more sophisticated CI/CD environment, you may additionally want to update the database schema with any migrations you have performed during local development. You can do this using the [`prisma migrate deploy`](/orm/v6/reference/prisma-cli-reference#migrate-deploy) command.
 
-In that case, you could create a custom build command in your `package.json` (e.g. called `vercel-build`) that looks as follows:
+In that case, you could create a custom build command in your `package.json` (e.g. called `migrate-and-build`; don't call it `vercel-build`, because Vercel can run a script with that name during its own build, production included) that looks as follows:
 
 ```json title="package.json"
 {
   ...
   "scripts" {
-    "vercel-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
+    "migrate-and-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
   }
   ...
 }
 ```
 
+Run it only in a CI/CD pipeline, never as Vercel's build command: Vercel runs its build command for production deployments too. Even in CI, a migration that succeeds before a failed `next build` leaves production on the new schema with the old code, so keep each migration compatible with the code that is still live, as [Deploy to Vercel](/guides/deployment/vercel) explains. With Prisma Postgres [preview databases](/guides/postgres/vercel#preview-databases), migrate only on preview builds, as shown below.
+
 You can invoke this script inside your CI/CD pipeline using the following command:
 
 ```npm
-npm run vercel-build
+npm run migrate-and-build
 ```
 
 ## Add a separate database for preview deployments
@@ -111,7 +113,8 @@ By default, your application will have a single _production_ environment associa
 
 Vercel uses the `DATABASE_URL` environment variable you define when you import the project for both the production and preview environments. This causes problems if you create a pull request with a database schema migration because the pull request will change the schema of the production database.
 
-To prevent this, use a _second_ hosted database to handle preview deployments. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
+If your database is Prisma Postgres from the [Vercel Marketplace integration](/guides/postgres/vercel), turn on [preview databases](/guides/postgres/vercel#preview-databases) on the project's connection to the database (**Create Preview Database**). Each Git branch Vercel deploys as a preview gets its own new, empty database, and the integration sets its connection string for you; run your migrations only on preview builds, for example `if [ "$VERCEL_ENV" = "preview" ]; then prisma migrate deploy; fi && next build`. A preview database is deleted when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, and each one counts toward your workspace's database limit.
+For another provider, use a _second_ hosted database to handle preview deployments. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
 
 1. Click the **Settings** tab of your Vercel project.
 
