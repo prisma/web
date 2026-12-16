@@ -56,15 +56,15 @@ The last cause is easy to miss, because the preview does have its own database: 
 
 ## How do I fix it?
 
-If the app runs on Vercel with Prisma Postgres from the [Vercel integration](/docs/guides/postgres/vercel), the shortest fix is [preview databases](/docs/guides/postgres/vercel#preview-databases). On the project's connection to the database in Vercel, select **Create Preview Database** (it is off by default). Each Git branch that Vercel deploys as a preview then gets its own new, empty Prisma Postgres database, reused by later preview deployments of that branch, and the integration sets the deployment's connection string for you. Production and its database are not touched. Run your migrations, and a seed with fictional records if your tests need data, in the build, on preview builds only:
+If the app runs on Vercel with Prisma Postgres from the [Vercel integration](/docs/guides/postgres/vercel), the shortest fix is [preview databases](/docs/guides/postgres/vercel#preview-databases). On the project's connection to the database in Vercel, select **Create Preview Database** (it is off by default). Each Git branch that Vercel deploys as a preview then gets its own new, empty Prisma Postgres database, reused by later preview deployments of that branch, and the integration sets the deployment's connection string for you. Production and its database are not touched. Run your migrations in the build, on preview builds only, after the database check from step 5 and before `next build`; if your tests need data, put a seed with fictional records in the same condition:
 
 ```bash
-if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+node scripts/check-database.mjs && if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`.
+With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`; with another client, run its migration command in the same place.
 
-A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, and when the Prisma Postgres resource is deleted in Vercel. It works on every plan, Free included, and each preview database counts toward the workspace's database limit (50 on Free); when the limit is reached, the preview deployment fails. Still restrict access first (step 1), redeploy previews that are already running, and keep the build check (step 5).
+A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, and when the Prisma Postgres resource is deleted in Vercel. It works on every plan, Free included, and each preview database counts toward the workspace's database limit (50 on Free); when the limit is reached, the preview deployment fails. Still restrict access first (step 1), and redeploy previews that are already running.
 
 On any other host or database, follow these steps:
 

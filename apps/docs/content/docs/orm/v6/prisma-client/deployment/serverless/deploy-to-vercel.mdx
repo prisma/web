@@ -99,6 +99,8 @@ In that case, you could create a custom build command in your `package.json` (e.
 }
 ```
 
+Run this script from a CI/CD pipeline step, not as Vercel's build command: Vercel runs its build command for production deployments too, and if `next build` failed after the migration, the production database would have the new schema while the live site still ran the old code. With Prisma Postgres [preview databases](/guides/postgres/vercel#preview-databases), migrate only on preview builds, as shown below.
+
 You can invoke this script inside your CI/CD pipeline using the following command:
 
 ```npm
