@@ -25,25 +25,26 @@ export type SiteResourceLink = { label: string; href: string; external?: boolean
  * The "Resources" menu, as the blog had it (client, 2026-11-25: "you have
  * removed resources, please add it back to the blog and to the home page",
  * then "make the icons the same"). Same entries, order and glyphs in both
- * headers; the menu lays them out two to a row.
+ * headers; the menu lays them out two to a row. Kept in alphabetical order by
+ * label (client, 2026-12-16, adding Changelog): add new entries in place.
  */
 export const SITE_RESOURCES = [
-  { label: "MCP", href: "/mcp" },
   { label: "Affiliate Program", href: "/affiliates" },
-  { label: "Tutorials", href: "/docs/guides" },
-  {
-    label: "Examples",
-    href: "https://github.com/prisma/prisma-examples",
-    external: true,
-  },
-  { label: "Stack", href: "/stack" },
-  { label: "Ecosystem", href: "/ecosystem" },
+  { label: "Changelog", href: "/changelog" },
   { label: "Customer stories", href: "/customers" },
   {
     label: "Data guide",
     href: "https://www.prisma.io/dataguide",
     external: true,
   },
+  { label: "Ecosystem", href: "/ecosystem" },
+  {
+    label: "Examples",
+    href: "https://github.com/prisma/prisma-examples",
+    external: true,
+  },
+  { label: "MCP", href: "/mcp" },
+  { label: "Tutorials", href: "/docs/guides" },
 ] as const satisfies readonly SiteResourceLink[];
 
 export type SiteNavItem =

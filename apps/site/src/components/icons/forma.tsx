@@ -236,6 +236,36 @@ export function Github(props: IconProps) {
   );
 }
 
+// RSS and Markdown have no Forma Thin glyphs. Both are drawn as 1-unit strokes
+// on the 24-unit grid, the weight Forma Thin's outlines land at, so they sit
+// beside the Github mark above without looking heavier.
+export function Rss(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="none" stroke="currentColor" strokeWidth={1} strokeLinecap="round">
+      <path d="M4.5 11.5a8 8 0 0 1 8 8" />
+      <path d="M4.5 4.5a15 15 0 0 1 15 15" />
+      <circle cx="5.5" cy="18.5" r="1" />
+    </svg>
+  );
+}
+
+export function Markdown(props: IconProps) {
+  return (
+    <svg
+      {...base(props)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="1.5" y="5.5" width="21" height="13" rx="2" />
+      <path d="M5.5 15V9l2.5 3 2.5-3v6" />
+      <path d="M16.5 9v6m-2.5-2.5 2.5 2.5 2.5-2.5" />
+    </svg>
+  );
+}
+
 // Discord has no Forma Thin glyph, and its brand mark only ships solid — which
 // next to the Github outline above reads about twice as heavy. So the official
 // mark (path: simple-icons) is stroked rather than filled: Forma Thin draws its
