@@ -42,7 +42,7 @@ A merged pull request is not a shipped feature. Each product has its own check.
 
 ## 5. Find the public source for each item
 
-For every feature you keep, find the docs page that documents it. In `apps/docs/content/docs/`, the URL of a page is its file path: `postgres/migrate-from-ea-to-ga.mdx` is served at `/docs/postgres/migrate-from-ea-to-ga`, and a folder name in parentheses is dropped from the URL.
+For every feature you keep, find the docs page that documents it. In `apps/docs/content/docs/`, the URL of a page is its file path: `postgres/import-from-existing-database.mdx` is served at `/docs/postgres/import-from-existing-database`, and a folder name in parentheses is dropped from the URL.
 
 A feature with a docs page gets a link to it. A feature with no docs page and no public pull request is described by its effect, gets no link, and goes into the triage note as "no public PR" so a reviewer can confirm it is live.
 
