@@ -415,7 +415,7 @@ export const FREE_POSTGRES_INCLUDED_ROWS: readonly FreePostgresIncludedRow[] = [
   {
     label: "Connections",
     value:
-      "500 pooled for the app, and 45 direct for migrations, Studio, and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you. The pooler's own connections (up to 25) count against those 45.",
+      "500 pooled for the app, and 45 direct for migrations, [Studio](/studio), and pg_dump, per database. Each database has 50 Postgres connections, and 5 are reserved for Prisma's internal admin access, so 45 are available to you. The pooler's own connections (up to 25) count against those 45.",
   },
   { label: "Data transfer", value: "No meter on what the database sends or receives." },
   {

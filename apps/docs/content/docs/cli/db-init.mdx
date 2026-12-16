@@ -37,11 +37,18 @@ Before anything else, `db init` creates or updates the tables Prisma keeps for i
 
 `db init` follows the same rule as [`db migrate`](/cli/db-migrate). Run without `--db`, it takes the connection from `db.connection` in `prisma.config.ts` and advances the [ref](/cli/migration-ref) named `db` to the contract it just applied, unless the CLI detects CI. Pass `--db` and that advancement is suppressed, even when the URL is the same one the config holds.
 
-The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When the CLI detects CI and you pass none of `--db`, `--advance-ref` and `--no-advance-ref`, the command leaves the `db` ref where it is. When the run succeeds, it says so in a notice on standard error. In a CI job:
 
-```text no-copy
-Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```npm
+npx prisma db init
 ```
+
+```prisma-output no-copy
+ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
+```
+
+With `--dry-run`, the notice says the ref `would not be advanced`.
 
 Pass `--advance-ref <name>` to advance that ref in every case, also with `--db` and in CI. A CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. A ref is also how `db init` stores a snapshot of the contract it applied, which a later [`db update`](/cli/db-update) with statements such as `--rename` reads, so a pipeline that runs one later passes `--advance-ref <name>` here.
 
