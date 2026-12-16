@@ -260,6 +260,12 @@ const config = {
       // Single pages that moved.
       {
         source:
+          "/:page(accelerate/static-ip|guides/v7/integrations/neon-accelerate|guides/v7/integrations/supabase-accelerate)",
+        destination: "/accelerate",
+        permanent: true,
+      },
+      {
+        source:
           "/:page(getting-started/prisma-postgres/upgrade-from-early-access|postgres/migrate-from-ea-to-ga)",
         destination: "/postgres",
         permanent: true,
@@ -755,7 +761,11 @@ const config = {
       { source: "/guides/next", destination: "/guides", permanent: true },
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
-      { source: "/guides/runtimes/deno", destination: "/orm/supported-versions#runtimes", permanent: true },
+      {
+        source: "/guides/runtimes/deno",
+        destination: "/orm/supported-versions#runtimes",
+        permanent: true,
+      },
       {
         source: "/orm/versioning-and-support",
         destination: "/versioning-and-support",
