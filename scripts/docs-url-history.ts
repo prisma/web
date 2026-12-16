@@ -243,7 +243,7 @@ export function buildHistory(): HistoryEntry[] {
   return out;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const history = buildHistory();
   const count = (s: string) => history.filter((h) => h.status === s).length;
   console.log(
