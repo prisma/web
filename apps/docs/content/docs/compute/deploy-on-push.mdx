@@ -62,7 +62,7 @@ Deploy on push needs one thing: a connection between a Prisma project and a GitH
 1. **Every push is built and deployed by Prisma.** Prisma Builds checks out the pushed commit, builds it in a short-lived sandbox, and deploys it the way [`npx prisma deploy`](/cli/deploy) would. A repository without a Composer configuration deploys as one service, with its own install, build and start scripts; see [Deploy one service without Composer](/cli/deploy#deploy-one-service-without-composer). A repository with a Composer module deploys every service, database and bucket the module declares. A push to the default branch deploys production, and a push to any other branch deploys a preview named after it.
 2. **Branch events keep the project in sync.** Deleting a Git branch tears down its preview.
 
-The repository needs no Prisma file, no setup pull request and no GitHub Actions workflow. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request that holds only the code fix it needs, and merging it starts the production build.
+The repository needs no Prisma file, no setup pull request and no GitHub Actions workflow. If Prisma cannot build the repository as it is, the Console offers the [setup agent](/compute/setup-agent). When you start it, it opens a pull request with the changes the deploy needs, and merging it starts the production build.
 
 You can connect in the [Console](https://pris.ly/pdp), from the project's import or create page, or from the CLI with [`npx prisma git connect`](/cli/git).
 
@@ -134,7 +134,7 @@ npx prisma build list
 
 When the build succeeds, the app is live in production, and the Console shows its URL. Every later push to the default branch updates production the same way, as if you had run `deploy` yourself.
 
-If the build fails, the Console shows the log. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request with the code fix; merge it to start the production build again. A common cause for a service without Composer is a server that does not listen on the port in `PORT`.
+If the build fails, the Console shows the log. If Prisma cannot build the repository as it is, the Console offers the setup agent. When you start it, it opens a pull request with the changes the deploy needs; merge it to start the production build again. A common cause for a service without Composer is a server that does not listen on the port in `PORT`.
 
 ## 5. Preview a branch
 
