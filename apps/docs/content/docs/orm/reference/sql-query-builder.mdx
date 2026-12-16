@@ -917,7 +917,7 @@ Give a value its type by hand, for a value with no column to take the type from,
 
 #### Remarks
 
-- Import `param` from `@prisma/orm-postgres/relational-core/expression`.
+- Import `param` from `@prisma/orm-postgres/runtime`.
 - Values passed to `insert()`, `update()`, and comparison functions such as `fns.eq(f.col, value)` each take their type from the column they are used with, so you rarely need `param()`. Reach for it when the type the builder would pick is not the one the column needs. Inside `fns.raw` no column lends its type, so a bare string becomes `pg/text@1` and a value compared there with a `uuid` column needs `param(id, { codecId: 'pg/uuid@1' })`. A `Date` or a `Temporal.Instant` cannot be interpolated bare at all.
 - The option is called `codecId`, but it takes the same type id used everywhere else on this page. [Binding a bare value with `param()`](/orm/reference/raw-queries#binding-a-bare-value-with-param) lists the type id each kind of JavaScript value gets, which is where to look for a date, a uuid, a boolean, or an array.
 
@@ -939,7 +939,7 @@ Give a value its type by hand, for a value with no column to take the type from,
 ##### Bind a literal inside a raw fragment
 
 ```ts
-import { param } from '@prisma/orm-postgres/relational-core/expression';
+import { param } from '@prisma/orm-postgres/runtime';
 
 const targetId = param('11111111-1111-1111-1111-111111111111', { codecId: 'pg/uuid@1' });
 const plan = db.sql.public.user
