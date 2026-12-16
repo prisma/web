@@ -131,7 +131,7 @@ Add Prisma ORM to an app that already exists:
 npx prisma@latest orm init --target postgres
 ```
 
-For a database that already has tables, follow with `npx prisma contract infer --output ./src/prisma/contract.prisma`, review the contract, then `contract emit` and `db sign`. Two things to check in the review: `orm init` keeps `"type": "commonjs"` if your `package.json` declares it and adds `"type": "module"` if there is no `"type"` field (a new project should use `"type": "module"`; an existing CommonJS app follows [In a CommonJS project](/cli/orm-init#in-a-commonjs-project)), and `contract infer` writes `DateTime(precision: 6)` for `timestamptz` columns, read as a JavaScript `Date`, which drops microseconds and needs no `Temporal` on Node.js.
+For a database that already has tables, follow with `npx prisma contract infer --output ./src/prisma/contract.prisma`, review the contract, then `contract emit` and `db sign`. Two things to check in the review: `orm init` keeps the `"type"` your `package.json` declares; with no `"type"` field, it adds `"type": "module"` only when `package.json` lists no dependencies, and otherwise leaves the field out and prints a warning (a new project should use `"type": "module"`; an existing CommonJS app follows [In a CommonJS project](/cli/orm-init#in-a-commonjs-project)), and `contract infer` writes `DateTime(precision: 6)` for `timestamptz` columns, read as a JavaScript `Date`, which drops microseconds and needs no `Temporal` on Node.js.
 
 ### Runtime instantiation
 
@@ -141,7 +141,7 @@ Show the scaffolded `src/prisma/db.ts` rather than writing a client by hand:
 import "dotenv/config";
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./contract.d";
+import type { Contract } from "./contract.d.js";
 import contractJson from "./contract.json" with { type: "json" };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -202,7 +202,7 @@ If a topic cannot be ported because Prisma ORM 8 does not support it yet (for ex
 | Category | Directory | Description | Examples |
 |----------|-----------|-------------|----------|
 | **Framework** | `guides/frameworks/` | Integrate Prisma ORM with frameworks | [Next.js](/guides/frameworks/nextjs), [Hono](/guides/frameworks/hono), [React Router](/guides/frameworks/react-router-7) |
-| **Runtime** | `guides/runtimes/` | Run Prisma ORM on a runtime | [Bun](/guides/runtimes/bun), [Deno](/guides/runtimes/deno) |
+| **Runtime** | `guides/runtimes/` | Run Prisma ORM on a runtime | [Bun](/guides/runtimes/bun) |
 | **Deployment** | `guides/deployment/` | Deploy apps and set up monorepos | [Docker](/guides/deployment/docker), [Cloudflare Workers](/guides/deployment/cloudflare-workers), [Turborepo](/guides/deployment/turborepo) |
 | **Build on Compute** | `guides/compute/` | Build a complete app and deploy it to Prisma Compute | [Marketing site with Astro](/guides/compute/astro-marketing-site) |
 | **Integration** | `guides/integrations/` | Use Prisma ORM with platforms and tools | [GitHub Actions](/guides/integrations/github-actions), [AI SDK](/guides/integrations/ai-sdk) |

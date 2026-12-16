@@ -13,8 +13,6 @@ In this guide, you add Prisma ORM to a Cloudflare Worker, create tables in a Pos
 
 Cloudflare Workers do not expose raw TCP sockets by default, which is why most PostgreSQL drivers cannot run in them. With the `nodejs_compat` compatibility flag enabled, the `pg` driver that `@prisma/orm-postgres` uses connects through Cloudflare's Node.js socket API, so Prisma ORM runs inside the Worker without a special build. This works with [Prisma Postgres](/postgres), which pools connections for you, with any PostgreSQL server reachable over TCP and TLS, and with [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) in front of your own database.
 
-Every command, code block, and output below was run with `wrangler dev` against a local PostgreSQL 17 database, and the same Worker was also run against a Prisma Postgres database over TLS.
-
 :::note[Using Prisma ORM 7?]
 
 Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/deployment/cloudflare-workers](/guides/v7/deployment/cloudflare-workers).
@@ -71,12 +69,13 @@ Prisma ORM has no Prisma Client to generate, no driver adapter package, and no q
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-With `--yes`, the command asks no questions and uses the default for anything the flags do not set, such as the schema path `src/prisma/contract.prisma`. It installs the packages and emits the contract. `@prisma/cli-engine` is the library the `prisma` commands are built on, not a query engine:
+With `--yes`, the command asks no questions and uses the default for anything the flags do not set, such as the schema path `src/prisma/contract.prisma`. It installs `@prisma/orm-postgres` with the platform packages it is built from and its other peer dependencies, and emits the contract. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why `package.json` lists the platform packages. The output ends like this:
 
-```text no-copy
-✔ npm add @prisma/orm-postgres dotenv
-✔ npm add -D prisma@latest @types/node
-✔ npm add -D @prisma/cli-engine@0.10.0
+```prisma-output no-copy
+Updated tsconfig.json with required compiler options.
+✔ npm add @prisma/orm-postgres dotenv pg
+✔ npm add @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
+✔ npm add -D prisma@latest
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -93,12 +92,22 @@ written
 ├─ package.json
 └─ README.md
 installed
-├─ @prisma/orm-postgres
+├─ @prisma/orm-postgres@8.0.0-rc.28
+├─ @prisma/orm-family-sql@8.0.0-rc.28
+├─ @prisma/orm-framework@8.0.0-rc.28
+├─ @prisma/orm-target-postgres@8.0.0-rc.28
+├─ @prisma/orm-toolchain@8.0.0-rc.28
 ├─ dotenv
-├─ prisma@latest (dev)
-├─ @types/node (dev)
-└─ @prisma/cli-engine@0.10.0 (dev)
+├─ @types/pg@^8.20.0
+├─ pg
+├─ temporal-polyfill@^1.0.8
+└─ prisma@latest (dev)
 ✔ Done. Open prisma-8.md to get started.
+→ Set DATABASE_URL in your environment (export it or add it to .env)
+→ Edit your schema at src/prisma/contract.prisma, then emit again
+→ Open prisma-8.md for a quick reference on writing your first typed query
+→ Set up the Prisma agent skills for your coding agent: prisma init
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.28, synced none). Run: prisma skills sync
 ```
 
 The important files:
@@ -110,6 +119,8 @@ The important files:
 - `prisma-8.md`: a short quick reference for writing your first typed query.
 
 `orm init` also sets `"type": "module"` in `package.json` and adds a `contract:emit` script. Whenever you edit `src/prisma/contract.prisma`, run `npm run contract:emit` to refresh the emitted files.
+
+The last line of the output is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this project yet. Run `npx prisma@latest init` once to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
 
 ### 2.2. Enable Node.js compatibility
 
@@ -145,11 +156,28 @@ Both tools read this one file: the Prisma CLI through `prisma.config.ts`, and `w
 npx prisma db init
 ```
 
-```text no-copy
-"summary": "Applied 5 operation(s) across 1 space(s), database signed"
+```prisma-output no-copy
+✔ Introspecting database schema
+✔ Planning migration
+✔ Initialising database across spaces
+│  contract:  src/prisma/contract.json
+│  database:  postgres://****:****@localhost:5432/mydb
+
+✔ Applied 5 operation(s) across 1 contract space
+
+App space
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+├─ Add foreign key "Post_authorId_fkey" on "Post"
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+
+✔ Advanced ref "db" → de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+→ Confirm the space is up to date: prisma migration status
 ```
 
-`db init` creates the `user` and `post` tables from the contract and signs the database, which records that it matches the emitted contract. There is no `prisma migrate dev` in Prisma ORM; use [`db update`](/cli/db-update) for later schema changes during development and [`migration plan`](/cli/migration-plan) when you want a checked-in migration.
+`db init` creates the `User` and `Post` tables from the contract and signs the database, which records that it matches the emitted contract. There is no `prisma migrate dev` in Prisma ORM; use [`db update`](/cli/db-update) for later schema changes during development and [`migration plan`](/cli/migration-plan) when you want a checked-in migration.
 
 ## 3. Query the database from the Worker
 
@@ -158,7 +186,7 @@ Replace `src/index.ts` with a handler that creates a user and counts all users:
 ```typescript title="src/index.ts"
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./prisma/contract.d";
+import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json" with { type: "json" };
 
 const contract = contractFromJson<Contract>(contractJson);
@@ -245,9 +273,9 @@ Wrangler does not upload `.env`. Store the production connection string as a Wor
 npx wrangler secret put DATABASE_URL
 ```
 
-Paste the connection string when prompted. In production, the database must accept TCP connections with TLS from Cloudflare's network. A Prisma Postgres direct connection string (`postgres://...@db.prisma.io:5432/postgres?sslmode=require`) works as is and pools connections on the database side, so a Worker creating one client per request stays within the connection limit.
+Paste the connection string when prompted. In production, the database must accept TCP connections with TLS from Cloudflare's network. For Prisma Postgres, store the pooled connection string, the one with the host `pooled.db.prisma.io` (`postgres://...@pooled.db.prisma.io:5432/postgres?sslmode=require`). The Worker creates one client per request, so concurrent requests open many connections at once, and the pooler shares them across a few database connections. The direct string (host `db.prisma.io`) has no pooler and a much lower [connection limit](/postgres/database/connection-pooling#connection-limits). Keep it for `prisma db` commands, migrations, and `psql`. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
 
-If the production database is not the one in your `.env`, its tables do not exist yet. Create them before you deploy. Set `PRODUCTION_DATABASE_URL` in your shell to the same connection string you stored as the secret, then run:
+If the production database is not the one in your `.env`, its tables do not exist yet. Create them before you deploy. Set `PRODUCTION_DATABASE_URL` in your shell to the production database's direct connection string (for Prisma Postgres, host `db.prisma.io`), then run:
 
 ```npm
 npx prisma db init --db "$PRODUCTION_DATABASE_URL"
@@ -261,7 +289,7 @@ npx prisma db init --db "$PRODUCTION_DATABASE_URL"
 npm run deploy
 ```
 
-Wrangler bundles the Worker (about 1.4 MB, 300 KB gzipped, with Prisma ORM included) and prints the live URL, `https://prisma-cloudflare-worker.<your-subdomain>.workers.dev`. Open it: the Worker creates a user in your production database on every request, exactly as it did locally. The upload itself was not run while validating this guide; the bundle size comes from `wrangler deploy --dry-run`, and the production path (TLS to Prisma Postgres from inside `workerd`) was verified with `wrangler dev`.
+Wrangler bundles the Worker (about 1.4 MB, 300 KB gzipped, with Prisma ORM included) and prints the live URL, `https://prisma-cloudflare-worker.<your-subdomain>.workers.dev`. Open it: the Worker creates a user in your production database on every request, exactly as it did locally.
 
 ### 4.3. Optional: connect through Hyperdrive
 
@@ -271,7 +299,7 @@ If your database is not Prisma Postgres, [Hyperdrive](https://developers.cloudfl
 npx wrangler hyperdrive create prisma-cloudflare-worker --connection-string="postgres://user:password@host:5432/database"
 ```
 
-Add the binding it prints to `wrangler.jsonc`. The `localConnectionString` is what `wrangler dev` uses instead of Hyperdrive. The `hyperdrive create` command was not run while validating this guide; the local binding below was:
+Add the binding it prints to `wrangler.jsonc`. The `localConnectionString` is what `wrangler dev` uses instead of Hyperdrive:
 
 ```json title="wrangler.jsonc"
 {
@@ -315,7 +343,7 @@ You can also use `postgresServerless` from `@prisma/orm-postgres/serverless` in 
 ```typescript title="src/index.ts"
 import postgresServerless from "@prisma/orm-postgres/serverless";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./prisma/contract.d";
+import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json" with { type: "json" };
 
 const contract = contractFromJson<Contract>(contractJson);
@@ -361,7 +389,7 @@ Add Prisma ORM to a new Cloudflare Worker, query PostgreSQL from it, and prepare
 
 </AgentPrompt>
 
-The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. Prompts you can give your agent after this guide:
+The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. Because `orm init` already wrote a `prisma.config.ts`, `init` leaves that file alone and warns `INIT.CONFIG_KEPT`, suggesting a `skills` setting for it. You can ignore the warning: the setting it suggests names the same four agents the CLI uses when there is no setting, so nothing in this guide changes. Add it only to choose fewer agents; see [Agent skills](/cli/configuration#agent-skills). Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, add a `GET /users` route to the Worker that returns all users as JSON."
 - "Add a `POST /users` route that creates a user from the request body and returns 201."

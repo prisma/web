@@ -52,7 +52,8 @@ export function ChangelogHero() {
                 The <GlassGlide>Changelog</GlassGlide>
               </h1>
               <p className="mt-6 max-w-[54ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-                Latest features, improvements, and fixes across Prisma ORM, Prisma Postgres, Prisma Compute, and the Platform.
+                Latest features, improvements, and fixes across Prisma ORM, Prisma Postgres, Prisma
+                Compute, and the Platform.
               </p>
             </div>
           </div>

@@ -8,7 +8,7 @@ metaDescription: 'Learn how to set, list, and delete named Prisma ORM contract r
 
 A ref is a name, such as `staging` or `production`, for the contract state an environment should match. The contract is your schema as [`contract emit`](/cli/contract-emit) writes it to `contract.json`, and each version of it has a hash. Use refs when an environment should be migrated to a state you choose instead of to your latest migration. Other commands then take the name in place of a contract hash: [`db migrate --to production`](/cli/db-migrate), [`db update --to production`](/cli/db-update), or [`db sign production`](/cli/db-sign).
 
-`migration ref set` accepts only a contract that one of your migrations produces, so plan a migration for a change before you set a ref to it. `db init`, `db update`, and `db sign` can update a ref to a contract that no migration produces. Each ref is a file in your migrations folder, by default `migrations/app/refs/<name>.json`, so commit it with your migrations. The `migration ref` commands change only these files and never connect to a database.
+`migration ref set` accepts only a contract that one of your migrations produces, so plan a migration for a change before you set a ref to it. `db init`, `db update`, and `db sign` can update a ref to a contract that no migration produces. Each ref is a file in your migrations folder, by default `migrations/app/refs/<name>.json`, so commit it with your migrations. A ref file can also declare, in a `policies` key, the [policies](/orm/migrations/database-policies#declare-policies-in-a-ref) its database should have. The commands that rewrite a ref file keep that key. The `migration ref` commands change only these files and never connect to a database.
 
 ## The db ref
 
@@ -16,9 +16,8 @@ The `db` ref records the contract state you expect your local database to match.
 
 These commands update the `db` ref for you:
 
-- [`db init`](/cli/db-init) and [`db update`](/cli/db-update) update it when they take the connection from `prisma.config.ts`. When you pass `--db`, they update it only if you also pass `--advance-ref db`. With `--advance-ref <name>`, they update that ref instead.
+- [`db init`](/cli/db-init), [`db update`](/cli/db-update) and [`db migrate`](/cli/db-migrate) update it when they take the connection from `prisma.config.ts` and do not detect CI. With `--db` or in CI, they update it only if you also pass `--advance-ref db`; in CI they say so with `MIGRATION.REF_NOT_ADVANCED_IN_CI`. With `--advance-ref <name>`, they update that ref instead, and `--no-advance-ref` stops them in every case. A CI run, or a run with `--db`, therefore leaves your repository unchanged, while a deploy that is not a CI job and reads its connection from `prisma.config.ts` needs `--no-advance-ref`.
 - [`db sign`](/cli/db-sign) updates it after it succeeds, with or without `--db`. Pass `--no-advance-ref` to stop it, or `--advance-ref <name>` to update that ref instead.
-- [`db migrate`](/cli/db-migrate) updates it only when you pass `--advance-ref db`. Without that flag it never changes the file, so a deploy or CI run leaves your repository unchanged. In CI, run `db init` and `db update` with `--db` for the same reason.
 
 You can also set it yourself with `migration ref set db <contract>`.
 
@@ -51,7 +50,7 @@ A refused subcommand changes nothing and exits with code `2`. The error code is 
 | `set` or `delete` with a name that breaks the rules above | [`MIGRATION.INVALID_REF_NAME`](/orm/reference/error-reference#MIGRATION.INVALID_REF_NAME) | Choose a name that follows the rules. |
 | `set` with a contract reference that matches nothing | [`MIGRATION.REF_NOT_FOUND`](/orm/reference/error-reference#MIGRATION.REF_NOT_FOUND) | Check the hash, or the names in `migration ref list`. |
 | `set` with a hash that no migration produces, such as the hash of a change you have not planned yet | [`MIGRATION.HASH_NOT_IN_GRAPH`](/orm/reference/error-reference#MIGRATION.HASH_NOT_IN_GRAPH) | Run [`migration plan`](/cli/migration-plan) first, or pass the name of an existing migration. |
-| `set` with `@db`, which means the live database | [`MIGRATION.HASH_NOT_IN_GRAPH`](/orm/reference/error-reference#MIGRATION.HASH_NOT_IN_GRAPH) | Pass a hash or a migration directory name, because `migration ref` never reads the database. |
+| `set` with `@db`, which means the state the database is at, or `@contract`, the contract you last emitted | [`MIGRATION.REF_WRONG_GRAMMAR`](/orm/reference/error-reference#MIGRATION.REF_WRONG_GRAMMAR) | A ref points at a contract that one of your migrations produces, and these two words name no migration: they stand for whatever the database or `contract.json` holds when a command runs. For `@db`, run `npx prisma migration status --db <url>` and pass the hash on its `@db` row. For `@contract`, pass the directory name of the migration that produces it, planning one first with [`migration plan`](/cli/migration-plan) if none does. |
 | `set` with `@empty`, or with `<dir>^` for your first migration, which both mean an empty database | [`MIGRATION.REF_SET_EMPTY_SENTINEL`](/orm/reference/error-reference#MIGRATION.REF_SET_EMPTY_SENTINEL) | Point the ref at a migration. |
 | `delete` with a ref that does not exist | [`MIGRATION.UNKNOWN_REF`](/orm/reference/error-reference#MIGRATION.UNKNOWN_REF) | Check the names in `migration ref list`. |
 
@@ -81,20 +80,20 @@ npx prisma migration ref list | cut -f1
 
 ## Contract references each command accepts [#contract-reference-forms]
 
-Several commands take a contract reference: a hash, a ref name, a migration directory name, or one of the tokens `@contract` (the contract you last emitted), `@db` (the state the database's marker records), and `@empty` (an empty database). [Name important states with refs](/orm/migrations/the-migration-graph#name-important-states-with-refs) explains each form. Not every command accepts every form, and this table lists what each one accepts:
+Several commands take a contract reference: a hash, a ref name, a migration directory name, or one of the tokens `@contract` (the contract you last emitted), `@db` (the state the database's contract signature records), and `@empty` (an empty database). [Name important states with refs](/orm/migrations/the-migration-graph#name-important-states-with-refs) explains each form. Not every command accepts every form, and this table lists what each one accepts:
 
 | Command and option | Accepts |
 | --- | --- |
 | `migration plan --from` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, or `@empty` |
 | `migration plan --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
-| `migration new --from` | a hash, or a prefix of one, that an existing migration ends at |
+| `migration new --from` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, or `@empty` |
 | `migration ref set <name> <contract>` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 | `migration status --from`, `--to` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
 | `db migrate --to`, and `--from` with `--show` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
 | `db update --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 | `db sign [contract]`, `--contract` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 
-A hash prefix is the first 6 or more characters of a hash, and it must match exactly one contract state. For `migration new --from`, it must also match exactly one migration, as [`migration new`](/cli/migration-new) explains. None of these options accepts a file path.
+Every command reads a contract reference the same way. A hash prefix is the first 6 or more characters of a hash, and it must match exactly one contract state, counting the states a migration starts from as well as those it ends at; a prefix that matches several fails with `MIGRATION.REF_AMBIGUOUS`, and a reference that matches nothing fails with `MIGRATION.REF_NOT_FOUND`. Wherever a migration directory name works, a path to that directory works too, such as `migrations/app/20261130T1230_init`. The path is resolved from the folder you run the command in, and must name a folder directly inside the space's migrations folder. `@db` and `@contract` passed to a command that does not take them fail with `MIGRATION.REF_WRONG_GRAMMAR`. `migration ref set` does not take `@db`, because it does not connect to a database: name the contract the database is at by its hash, ref or migration directory instead.
 
 The table lists only what you can pass. To read what an option does, open the command's page in the [CLI reference](/cli), such as [`migration status`](/cli/migration-status).
 

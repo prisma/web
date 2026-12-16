@@ -44,7 +44,7 @@ Run `orm init` from the project root. The `--schema-path` flag puts the contract
 npx prisma@latest orm init --yes --target postgres --authoring psl --schema-path ./prisma/users/contract.prisma
 ```
 
-The command installs `@prisma/orm-postgres` and `dotenv`, adds `prisma` as a dev dependency, sets `"type": "module"` in `package.json`, updates `tsconfig.json`, and writes these files:
+The command installs `@prisma/orm-postgres`, the platform packages it is built from, `dotenv`, `pg`, `@types/pg` and `temporal-polyfill`, adds `prisma` as a dev dependency, updates `tsconfig.json`, and writes these files:
 
 ```text no-copy
 prisma/users/contract.prisma
@@ -68,12 +68,15 @@ Point it at the users contract, a users-only migrations folder, and a `USERS_DAT
 
 ```typescript title="prisma.users.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/users/contract.prisma",
+    contract: {
+      path: "./prisma/users/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     migrations: { // [!code ++]
       dir: "./prisma/users/migrations", // [!code ++]
     }, // [!code ++]
@@ -109,7 +112,7 @@ Change `prisma/users/db.ts` to read `USERS_DATABASE_URL` and export a name you c
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -132,12 +135,15 @@ mkdir -p prisma/posts
 
 ```typescript title="prisma.posts.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: "./prisma/posts/contract.prisma",
+    contract: {
+      path: "./prisma/posts/contract.prisma",
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
     migrations: {
       dir: "./prisma/posts/migrations",
     },
@@ -166,7 +172,7 @@ model Post {
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -212,14 +218,16 @@ Emit the contract artifacts for both databases. This step is offline:
 npm run contract:emit
 ```
 
-```text no-copy
-✔ Emitted contract.json and contract.d.ts
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
 │  types:     prisma/users/contract.d.ts
 
 ✔ Emitted contract.json and contract.d.ts
+...
 │  contract:  prisma/posts/contract.json
 │  types:     prisma/posts/contract.d.ts
+
+✔ Emitted contract.json and contract.d.ts
 ```
 
 Create the tables in both databases and sign each one with its contract:
@@ -228,54 +236,60 @@ Create the tables in both databases and sign each one with its contract:
 npm run db:init
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
-│  database:  postgres://****@localhost:5432/users
+│  database:  postgres://****:****@localhost:5432/users
 
 ✔ Applied 2 operation(s) across 1 contract space
 
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker f340195186d0acf8e9914097e58af0375650e7251358382aa9ad3ed5b724daf7
+└─ signed with contract 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
 
+✔ Advanced ref "db" → 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a
+...
 │  contract:  prisma/posts/contract.json
-│  database:  postgres://****@localhost:5432/posts
+│  database:  postgres://****:****@localhost:5432/posts
 
 ✔ Applied 1 operation(s) across 1 contract space
 
 App space
 ├─ Create table "Post"
-└─ marker a0c012793cc392569087d82d7ea41686c8e60586b63c7a131391b99717157804
+└─ signed with contract 7339999f7d83aba6e4f783ddb4c017e952bd3174a31d14caadbc78a474ccbd3a
+
+✔ Advanced ref "db" → 7339999f7d83aba6e4f783ddb4c017e952bd3174a31d14caadbc78a474ccbd3a
 ```
 
-Each database now carries a marker with the hash of the contract it was initialized from. Confirm both match:
+Each database now carries a contract signature with the hash of the contract it was initialized from. Confirm both match:
 
 ```npm
 npm run db:verify
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:  prisma/users/contract.json
-│  database:  postgres://****@localhost:5432/users
+│  mode:      full (signature + schema, tolerant)
+│  database:  postgres://****:****@localhost:5432/users
 
-✔ Database marker and schema match contract
-
+✔ The database's contract signature and schema match the contract
+...
 │  contract:  prisma/posts/contract.json
-│  database:  postgres://****@localhost:5432/posts
+│  mode:      full (signature + schema, tolerant)
+│  database:  postgres://****:****@localhost:5432/posts
 
-✔ Database marker and schema match contract
+✔ The database's contract signature and schema match the contract
 ```
 
-The marker is also what protects you from crossing the wires. Verifying the users contract against the posts database stops immediately:
+The contract signature is also what protects you from crossing the wires. Verifying the users contract against the posts database stops immediately:
 
 ```npm
 npx prisma db verify --config ./prisma.users.config.ts --db "$POSTS_DATABASE_URL"
 ```
 
-```text no-copy
-✘ [CONTRACT.MARKER_MISMATCH] Hash mismatch
-  why: Contract storageHash does not match database marker
+```prisma-output no-copy
+✘ [CONTRACT.SIGNATURE_MISMATCH] The database is signed with a different contract
+  why: The database's contract signature records contract 7339999f7d83aba6e4f783ddb4c017e952bd3174a31d14caadbc78a474ccbd3a, and this contract is 0c954bec5a05f2df45d433e5b7c8918432169d447e369d873ca91c7de73d775a: the database has not been brought to this contract, or this contract is older than the database's.
 ```
 
 ## 5. Query both databases from the app
@@ -443,13 +457,13 @@ Set both variables before the first deploy. Each config file reads its variable 
 
 :::
 
-Open the live URL. The page renders the same two lists from the same two databases. The Vercel deploy was not run while validating this guide; the `npm run build` it executes is the one from step 5.
+Open the live URL. The page renders the same two lists from the same two databases.
 
 ## Common gotchas
 
 :::warning
 
-Commands without `--config` fail once the default config is gone. Running `npx prisma contract emit` with no `./prisma.config.ts` (or with one that has no `orm` section) stops with `[CONFIG.FILE_NOT_FOUND]` and a hint that the `orm` config section is absent. Use the package scripts from step 4, or pass `--config` explicitly.
+Commands without `--config` fail once the default config is gone. Running `npx prisma contract emit` with no `./prisma.config.ts`, or with one that has no `orm` section, stops with `[CLI.CONFIG_SECTION_INVALID] The 'orm' section is missing`. Use the package scripts from step 4, or pass `--config` explicitly.
 
 :::
 

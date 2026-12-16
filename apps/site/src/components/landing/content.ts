@@ -121,7 +121,7 @@ const DEPLOY_STOP: ProductTourStop = {
 const LIVE_STOP: ProductTourStop = {
   label: "Live",
   caption:
-    "Production, plus a preview per feature branch with its own app and its own database once deploy on push is set up.",
+    "Production, plus a preview per feature branch with its own app once the GitHub repo is connected.",
   illustration: "deployments",
 };
 
@@ -154,13 +154,13 @@ export const computeLanding: LandingContent = {
       {
         label: "Connect",
         caption:
-          "Deploy from your machine, or connect the GitHub repo and add the deploy workflow so every push deploys.",
+          "Deploy from your machine, or connect the GitHub repo so every push deploys. No workflow file.",
         illustration: "repoConnect",
       },
       {
         label: "Apps",
         caption:
-          "Bring a Next.js, Hono or Bun app, or an agent: wrap the server code you already have in a short declaration, then deploy.",
+          "Bring a Next.js, Hono or Bun app, or an agent: deploy runs its own install, build and start.",
         illustration: "runApps",
       },
     ],
@@ -183,7 +183,7 @@ export const computeLanding: LandingContent = {
         icon: "gitBranch",
         name: "No shared test database",
         description:
-          "Deploy on push and every feature branch gets its own app and its own new database, deleted with the branch.",
+          "Connect the repo and every feature branch gets its own app, plus a new database for each one Composer declares, deleted with the branch.",
       },
       {
         icon: "database",
@@ -203,7 +203,7 @@ export const computeLanding: LandingContent = {
     {
       question: "Can I deploy an app I already have?",
       answer:
-        "Yes, if it is a TypeScript service for Node.js, Bun or Next.js. Add a declaration (a service.ts and a module.ts) around the server code you already have, name module.ts as the entry in the composer section of prisma.config.ts, then run npx prisma deploy. The docs include a prompt your coding agent can write the declaration from.",
+        "Yes, if it is a TypeScript service for Node.js, Bun or Next.js. Run npx prisma deploy in the repository: it deploys the app as one service with its own install, build and start scripts, and the server must listen on the port in PORT. Connect the GitHub repo in the Prisma Console and every push deploys, with no workflow file. Prisma Composer is optional, for several services or databases declared in code.",
     },
     {
       question: "What does it cost?",
@@ -310,7 +310,7 @@ export const postgresLanding: LandingContent = {
     {
       question: "Is Prisma Postgres free to use?",
       answer:
-        "Yes. The Free plan costs $0, needs no credit card and includes 200,000 operations a month across up to 50 databases. An operation is one query, read or write, and usage resets at the start of each calendar month. Idle databases cost nothing, and the next query wakes one. Backups and spend limits start on the Starter plan at $10 a month.",
+        "Yes. The Free plan costs $0, needs no credit card and includes 200,000 operations a month across up to 50 databases. An operation is one SQL statement, read or write, BEGIN and COMMIT included, and usage resets at the start of each calendar month. Idle databases cost nothing, and the next query wakes one. Backups and spend limits start on the Starter plan at $10 a month.",
     },
     {
       question: "What happens when I reach the Free plan limit?",
@@ -550,7 +550,7 @@ export const providersLanding: LandingContent = {
   },
   plans: {
     headline: "Starter or Pro?",
-    body: "Starter fits a first production app: 1M database operations, 10 GB of storage and 5M app requests a month. Pro fits real traffic: ten times the operations, 50 GB of storage, 20M requests and lower overage rates. Both include 1,000 databases, daily backups and a spend limit.",
+    body: "Starter fits an app that needs backups or has outgrown Free: 1M database operations, 10 GB of storage and 5M app requests a month. Pro fits real traffic: ten times the operations, 50 GB of storage, 20M requests and lower overage rates. Both include 1,000 databases, daily backups and a spend limit.",
     highlight: "Starter",
     include: ["Starter", "Pro"],
   },

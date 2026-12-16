@@ -26,6 +26,8 @@ Exactly when to run `prisma migrate deploy` depends on your platform. For exampl
 
 Ideally, `migrate deploy` should be part of an automated CI/CD pipeline, and we do not generally recommend running this command locally to deploy changes to a production database (for example, by temporarily changing the `DATABASE_URL` environment variable). It is not generally considered good practice to store the production database URL locally.
 
+The production database has to be one your pipeline and your app can reach. A database that runs on your machine, such as `npx prisma dev`, PostgreSQL in Docker or a SQLite file, is not. Use a hosted database, such as Prisma Postgres or another hosted PostgreSQL provider.
+
 Beware that in order to run the `prisma migrate deploy` command, you need access to the `prisma` dependency that is typically added to the `devDependencies`. Some platforms like Vercel, prune development dependencies during the build, thereby preventing you from calling the command. This can be worked around by making the `prisma` a production dependency, by moving it to `dependencies` in your `package.json`.
 For more information about the `migrate deploy` command, see:
 

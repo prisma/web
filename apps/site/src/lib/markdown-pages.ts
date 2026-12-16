@@ -133,7 +133,7 @@ export const markdownPages: Record<AgentMarkdownPath, MarkdownPage> = {
     path: "/studio",
     title: "Prisma Studio | Free Postgres GUI to View and Edit Data",
     description:
-      "Prisma Studio is a free visual editor for PostgreSQL, MySQL and SQLite. Browse and edit rows, run SQL and map your schema, locally or in Prisma Console.",
+      "Prisma Studio is a PostgreSQL GUI that opens in your browser. Browse and edit rows, run SQL, map your schema and find slow queries, locally or in Prisma Console.",
     h1: STUDIO_H1,
     subheadline: STUDIO_SUBHEADLINE,
     renderBody: renderStudioMarkdown,
