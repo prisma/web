@@ -46,14 +46,6 @@ See the [`P6004` entry in the Prisma ORM error reference](/orm/v7/reference/erro
 
 This error could be caused by numerous reasons. Some of the prominent ones are:
 
-#### High traffic and insufficient connections
-
-If the application is receiving very high traffic and there are not a sufficient number of connections available to the database, then the queries would need to wait for a connection to become available. This situation can lead to queries waiting longer than the configured query timeout limit for a connection, ultimately triggering a timeout error if they do not get serviced within this duration.
-
-**Suggested solution**: Review and possibly increase the `connection_limit` specified in the connection string parameter when setting up Accelerate in a platform environment. This limit should match your database's maximum number of connections.
-
-By default, the connection limit is set to 10 unless a different `connection_limit` is specified in your database connection string.
-
 #### Long-running queries
 
 Queries may be slow to respond, hitting the configured query timeout limit even when connections are available. This could happen if a very large amount of data is being fetched in a single query or if appropriate indexes are missing from the table.
@@ -74,7 +66,7 @@ Periodically review and refine your essential queries and verify that their tabl
 
 See the [`P6009`](/orm/v7/reference/error-reference#p6009-responsesizelimitexceeded) and [`P6004`](/orm/v7/reference/error-reference#p6004-querytimeout) entries in the Prisma ORM error reference for the full descriptions.
 
-For runtimes that support Prisma ORM natively, you could consider creating two `PrismaClient` Instances. One with the Accelerate connection string (prefixed with `prisma://`) and the other one with the direct database connection string (prefixed with `postgres://`, `mysql://` etc). The main idea behind this approach is to bypass Accelerate for certain specific queries.
+For runtimes that support Prisma ORM natively, you could consider creating two `PrismaClient` Instances. One with the Accelerate connection string (prefixed with `prisma://`) and the other one with the direct database connection string (prefixed with `postgres://`). The main idea behind this approach is to bypass Accelerate for certain specific queries.
 
 However, please note that the available connections would be split between both of your `PrismaClient` Instances. Managing multiple instances has consequences for direct database connections. Using a `PrismaClient` instance with a direct database connection string means that this connection will interact directly with your database.
 
@@ -85,7 +77,7 @@ Direct connections can also affect your database's performance and availability.
 If your application's runtime environment supports Prisma ORM natively and you're considering this strategy to circumvent P6009 and P6004 errors, you might create two `PrismaClient` instances:
 
 1. An instance using the Accelerate connection string (prefixed with `prisma://`) for general operations.
-2. Another instance with the direct database connection string (e.g., prefixed with `postgres://`, `mysql://`, etc.) for specific operations anticipated to exceed the configured query timeout limit or to result in responses larger than the configured query response size limit.
+2. Another instance with the direct database connection string (prefixed with `postgres://`) for specific operations anticipated to exceed the configured query timeout limit or to result in responses larger than the configured query response size limit.
 
 ```ts
 export const prisma = new PrismaClient({
@@ -109,23 +101,7 @@ This error indicates that Prisma Accelerate cannot establish a connection to you
 
 See the [`P6008` entry in the Prisma ORM error reference](/orm/v7/reference/error-reference#p6008-connectionerrorenginestarterror) for the full description.
 
-#### Unreachable Database Host/Port
-
-If the database's server address (hostname) and port are incorrect or unreachable then you may encounter this error.
-
-**Suggested solution:** Verify the hostname/port of the database connection string that was provided while creating the Prisma Accelerate project. Then try to connect to the database using a Database GUI tool (e.g., [Prisma Studio](https://www.prisma.io/studio), [TablePlus](https://tableplus.com/), or [DataGrip](https://www.jetbrains.com/datagrip/)) for further investigation.
-
-#### Incorrect username/password/database name
-
-This error can happen when the wrong credentials are provided to Prisma Accelerate, preventing it from establishing a connection to your database.
-
-**Suggested solution:** Verify the correctness of your database's username, password, and name in the connection string provided to Prisma Accelerate. Ensure that these credentials match those required by your database. Testing the connection using a direct database GUI tool can also help in confirming if the provided credentials are correct.
-
-#### Database taking too long to respond
-
-If the database is taking too long to respond to the connection request, Prisma Accelerate may timeout and throw this error. This could happen if the database is not active or is waking up from sleep mode.
-
-**Suggested solution:** Verify that the database is active and reachable. If the database is in sleep mode, try to wake it up by sending a request to it using a direct database GUI tool or wake it up using the database's management console.
+Accelerate connects to your Prisma Postgres database for you, so there is no connection string or credential on your side to check. Look at the [status page](https://pris.ly/data-platform-status) and, if it reports no incident, contact [support](/console/more/support).
 
 ## `P5011` (`TooManyRequests`)
 

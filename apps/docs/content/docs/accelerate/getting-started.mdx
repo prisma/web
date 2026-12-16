@@ -8,7 +8,7 @@ metaDescription: Learn how to get up and running with Prisma Accelerate.
 
 :::warning[Accelerate retirement]
 
-Prisma Accelerate in front of your own database was retired on December 1, 2026, so the steps on this page no longer work for databases outside Prisma Postgres. Hosted Accelerate connections for Prisma Postgres keep working for now, with at least 30 days' notice before any new cutoff. Choose the path that matches your setup:
+This page is for apps on Prisma Postgres that connect through a hosted Accelerate connection. Those connections keep working for now, and we'll give at least 30 days' notice before any new cutoff. Accelerate in front of your own database was retired on December 1, 2026. Choose the path that matches your setup:
 
 - [Migrate a PostgreSQL database to Prisma Postgres](/prisma-postgres/import-from-existing-database-postgresql)
 - [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
@@ -22,31 +22,19 @@ To get started with Accelerate, you will need the following:
 
 - A [Prisma Data Platform account](https://console.prisma.io)
 - A project that uses [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction) `4.16.1` or higher. If your project is using interactive transactions, you need to use `5.1.1` or higher. (We always recommend using the latest version of Prisma.)
-- A hosted PostgreSQL, MySQL/MariaDB, PlanetScale, CockroachDB, or MongoDB database
+- A Prisma Postgres database and its hosted Accelerate connection string, which starts with `prisma+postgres://accelerate.prisma-data.net`
 
-## 1. Enable Accelerate
+## 1. Add Accelerate to your application
 
-Navigate to your Prisma Data Platform project, choose an environment, and enable Accelerate by providing your database connection string and selecting the region nearest your database.
+### 1.1. Set your connection string
 
-## 2. Add Accelerate to your application
-
-### 2.1. Update your database connection string
-
-Once enabled, you'll be prompted to generate a connection string that you'll use to authenticate requests.
-
-Replace your direct database URL with your new Accelerate connection string.
+Put the Accelerate connection string in `DATABASE_URL`, the variable the code in step 1.4 reads:
 
 ```bash title=".env"
-# New Accelerate connection string with generated API_KEY
-DATABASE_URL="prisma://accelerate.prisma-data.net/?api_key=__API_KEY__"
-
-# Previous (direct) database connection string
-# DATABASE_URL="postgresql://user:password@host:port/db_name?schema=public"
+DATABASE_URL="prisma+postgres://accelerate.prisma-data.net/?api_key=__API_KEY__"
 ```
 
-Prisma Client reads the `prisma://` URL from `DATABASE_URL` at runtime, while Prisma CLI commands use the connection string defined in `prisma.config.ts`.
-
-### 2.2. Install the Accelerate Prisma Client extension
+### 1.2. Install the Accelerate Prisma Client extension
 
 :::info
 
@@ -62,9 +50,9 @@ Install the latest version of Prisma Client and Accelerate Prisma Client extensi
 npm install @prisma/client@latest @prisma/extension-accelerate
 ```
 
-### 2.3. Generate Prisma Client for Accelerate
+### 1.3. Generate Prisma Client for Accelerate
 
-If you're using Prisma version `5.2.0` or greater, Prisma Client will automatically determine how it should connect to the database depending on the protocol in the database connection string. If the connection string in the `DATABASE_URL` starts with `prisma://`, Prisma Client will try to connect to your database using Prisma Accelerate.
+If you're using Prisma version `5.2.0` or greater, Prisma Client will automatically determine how it should connect to the database depending on the protocol in the database connection string. If the connection string in the `DATABASE_URL` starts with `prisma://` or `prisma+postgres://`, Prisma Client will try to connect to your database using Prisma Accelerate.
 
 When using Prisma Accelerate in long-running application servers, such as a server deployed on AWS EC2, you can generate the Prisma Client by executing the following command:
 
@@ -96,7 +84,7 @@ npx prisma generate --data-proxy
 
 :::
 
-### 2.4. Extend your Prisma Client instance with the Accelerate extension
+### 1.4. Extend your Prisma Client instance with the Accelerate extension
 
 Add the following to extend your existing Prisma Client instance with the Accelerate extension:
 
@@ -128,7 +116,7 @@ Since [extensions are applied one after another](/orm/v7/prisma-client/client-ex
 
 [Query Insights](/query-insights) does not use a client extension, so you do not need to add it to this chain. It is built into Prisma Postgres, and you open it from the [Prisma Console](https://console.prisma.io).
 
-### 2.5. Use Accelerate in your database queries
+### 1.5. Use Accelerate in your database queries
 
 The `withAccelerate` extension primarily does two things:
 
