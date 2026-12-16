@@ -6,6 +6,7 @@ import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
 import convert from "npm-to-yarn";
 import remarkConsoleUtm from "@/lib/remark-console-utm";
+import remarkDarkImage from "@/lib/remark-dark-image";
 import { docsLastModified } from "@/lib/last-modified";
 import { BADGE_TYPES } from "@/lib/badge-types";
 import { rehypeCodeOptions } from "@prisma-docs/ui/mdx/rehype-code-options";
@@ -116,6 +117,7 @@ export default defineConfig({
         },
       ],
       [remarkImage, { useImport: false }],
+      remarkDarkImage,
       remarkMdxFiles,
       remarkConsoleUtm,
     ],
