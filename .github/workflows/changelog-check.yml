@@ -1,0 +1,54 @@
+name: Changelog Check
+
+# Checks every changelog entry a pull request adds or changes: frontmatter,
+# length, headings, tables, dashes, and that each link and anchor loads.
+
+on:
+  pull_request:
+    paths:
+      - "apps/site/content/changelog/**"
+      - ".claude/skills/content-write-changelog/scripts/**"
+      - ".github/workflows/changelog-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Changelog Entry
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Full history, to compare with the base branch.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter "site..."
+
+      - name: Check changed entries
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          failed=0
+          while IFS= read -r file; do
+            node .claude/skills/content-write-changelog/scripts/check-entry.mjs "$file" --links || failed=1
+          done < <(git diff --name-only --diff-filter=AM "$BASE_SHA"...HEAD -- "apps/site/content/changelog/*.mdx")
+          exit $failed

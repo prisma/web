@@ -15,6 +15,8 @@ gh api --paginate 'search/repositories?q=org:prisma+topic:loggy-core&per_page=10
   --jq '.items[] | "\(.full_name)\t\(.private)"'
 ```
 
+Some public repositories ship developer tools and do not carry the topic, so add them: `prisma/prisma-cli`, `prisma/composer`, `prisma/create-db`, `prisma/create-prisma`, `prisma/cloud-deploy-action`, and `prisma/language-tools`.
+
 The second column tells you which repositories are private. Changes from those are published without a link, as `filtering.md` explains. If the search returns only public repositories, your `gh` session cannot see the private ones. Say so in the pull request, because the Console, the REST API, and most of Prisma Compute and Prisma Postgres will be missing.
 
 ## 3. List the merged pull requests

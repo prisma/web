@@ -2,7 +2,8 @@
 // Checks a changelog entry before it goes into a pull request.
 // Usage: node check-entry.mjs apps/site/content/changelog/2026-10-02.mdx [--links] [--modules <dir>]
 //
-// Always checked: required frontmatter, slug and version equal to date, the file name, em dashes
+// Always checked: required frontmatter, slug and version equal to date, the file name, the length
+// (from the December 18, 2026 entry on), heading levels, tables without a header row, em dashes
 // and emoji, private pull request links, images on disk with alt text, and that the MDX compiles.
 // With --links: every link returns 200, pull request links included, and every #anchor exists on
 // the page it points to.
@@ -62,6 +63,27 @@ lines.forEach((line, i) => {
 
 const prose = body.replace(/```[\s\S]*?```/g, "");
 if (/^##\s/m.test(prose.trimStart().split("\n")[0])) fail("body: open with a paragraph, not a heading");
+
+// Entries before this date were written to the older, longer format.
+const MAX_WORDS = 900;
+if (date && date >= "2026-12-18") {
+  const words = prose.match(/\S+/g)?.length ?? 0;
+  if (words > MAX_WORDS) fail(`body: ${words} words, cut to ${MAX_WORDS}`);
+}
+
+let level = 1;
+for (const [heading, hashes] of prose.matchAll(/^(#{1,6})\s.*$/gm)) {
+  if (hashes.length === 1) fail(`heading "${heading}": the page title is the only H1, use ##`);
+  else if (hashes.length > level + 1) fail(`heading "${heading}": skips a level`);
+  level = hashes.length;
+}
+
+const isRow = (line) => line?.trimStart().startsWith("|");
+prose.split("\n").forEach((line, i, all) => {
+  if (isRow(line) && !isRow(all[i - 1]) && !/^\s*\|?\s*:?-{3,}/.test(all[i + 1] ?? "")) {
+    fail(`table "${line.trim().slice(0, 40)}": the row under the header must be | --- | --- |`);
+  }
+});
 
 const links = [...prose.matchAll(/(?<!!\[[^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)|href="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
 const privateRepos = new Set();

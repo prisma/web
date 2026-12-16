@@ -14,7 +14,7 @@ Read all three before you write. The rest of this file is what is specific to th
 
 For each change, say what it means for the reader before you say how it works. Three habits do most of the work.
 
-**Start from the reader's situation.** Open a headline section with what the reader does today and what was wrong with it, and only then say what is new. "When a coding agent works in Prisma today, it uses your CLI session. As far as Prisma can tell, the agent is you" tells a reader why enrollment matters. "Agents can now be enrolled with a credential and a policy" does not.
+**Say what the reader can do now, then why they would.** "You can now restore a database to the minute before a bad migration. Until now a restore went back to the last daily backup, so you lost the hours in between." The news comes first, and one sentence about the old situation is enough for a reader to recognize their problem.
 
 **Walk through it as a scenario.** Put the reader in the sentence: "When a deploy goes wrong, you can ask your AI tool to read the deployment's runtime logs, and then ask it to roll the app back." A list of tool names leaves the reader to imagine that for themselves.
 
@@ -24,9 +24,9 @@ Say what was true before when it helps a reader recognize their own problem: "Yo
 
 ## Prose for reasoning, lists for scanning
 
-Use a paragraph when you are explaining why something matters or how the pieces fit together. Headline sections, and product sections with a handful of related changes, are paragraphs.
+Use a short paragraph to explain why something matters. Use a list for everything a reader scans: audiences, breaking changes, small features, fixes, and guides. Use numbers when the order matters, and a table when you compare the same attributes across several things. `structure.md` has the rules.
 
-Use a list when the items are the same kind of thing and the reader will scan for the one that applies to them: the audiences under "What you need to do", breaking changes, a product's new features, fixes, and guides. In a list, each item is still one or more full sentences that explain the change.
+In a list, each item is still a full sentence that explains the change. Short does not mean clipped: cut the sentences a reader does not need, and keep the "so" and "because" in the ones that stay.
 
 Introduce a list by what its items have in common ("Connecting a repository takes fewer steps as well:"), never by how many there are ("Three smaller changes:").
 
@@ -49,6 +49,18 @@ Use the names in the positioning doc, in full. Check two things against the docs
 
 - **The name.** Follow what the docs call the product today. For example, the docs say "Prisma ORM" and add a version number only when two versions are being contrasted, as in "Prisma ORM 8 can now read your Prisma 7 `schema.prisma` file".
 - **The maturity.** Early Access, release candidate, and generally available mean different things to a reader. State a product's maturity once per entry, in the docs' wording, and do not repeat it in headings.
+
+## Cut what reads as generated
+
+These are the habits that make an entry long without telling the reader more. Delete them on sight:
+
+- a sentence that announces what the next one says, or repeats what the last one said
+- a closing sentence that sums up the paragraph, or says why the change is valuable in general
+- a setup followed by a reveal ("Enrolling the agent changes that.")
+- a list of exactly three, used for rhythm
+- "not just X, but Y", "whether you are X or Y", and "from X to Y"
+- "seamless", "powerful", "robust", "effortless", "streamlined", "enhanced", "leverage", and "unlock"
+- an edge case that only a few readers will meet, when the docs page covers it
 
 ## Titles and headings
 
