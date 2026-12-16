@@ -5,7 +5,6 @@ import CustomSearchDialog from "@/components/search";
 import type { ReactNode } from "react";
 import { TrackingProvider } from "@/components/tracking-provider";
 import { UtmPersistence } from "@/components/utm-persistence";
-import { ChatgptStartBar } from "@prisma-docs/ui/components/chatgpt-start-bar";
 import { DatabaseProvider } from "@/components/database-provider";
 
 export function Provider({ children }: { children: ReactNode }) {
@@ -18,7 +17,6 @@ export function Provider({ children }: { children: ReactNode }) {
       >
         <TrackingProvider />
         <UtmPersistence />
-        <ChatgptStartBar />
         <DatabaseProvider>{children}</DatabaseProvider>
       </RootProvider>
     </NextProvider>

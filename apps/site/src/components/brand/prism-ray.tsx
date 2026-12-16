@@ -18,6 +18,9 @@ const MASKS = {
   both: "linear-gradient(to right, transparent 2%, black 18%, black 82%, transparent 98%)",
   start: "linear-gradient(to right, transparent 2%, black 22%)",
   end: "linear-gradient(to right, black 78%, transparent 98%)",
+  // Fades the far (right) end out by 70% of the length, for a ray that would
+  // otherwise run past the edge of a full-bleed hero and be cut by it.
+  "short-end": "linear-gradient(to right, transparent 2%, black 18%, black 48%, transparent 70%)",
   none: undefined,
 } as const;
 
