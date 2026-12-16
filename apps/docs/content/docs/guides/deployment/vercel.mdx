@@ -87,7 +87,7 @@ Previews that use [preview databases](/guides/postgres/vercel#preview-databases)
 if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-A failed preview build only breaks that preview; production and its database stay as they were.
+The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
 ## 3. Create the Vercel project and set the connection string
 

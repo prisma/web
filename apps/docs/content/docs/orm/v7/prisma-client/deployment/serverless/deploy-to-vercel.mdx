@@ -42,24 +42,24 @@ If you see `prisma: command not found` errors during your deployment to Vercel, 
 
 In a more sophisticated CI/CD environment, you may additionally want to update the database schema with any migrations you have performed during local development. You can do this using the [`prisma migrate deploy`](/orm/v7/reference/prisma-cli-reference#migrate-deploy) command.
 
-In that case, you could create a custom build command in your `package.json` (e.g. called `vercel-build`) that looks as follows:
+In that case, you could create a custom build command in your `package.json` (e.g. called `migrate-and-build`; don't call it `vercel-build`, because Vercel can run a script with that name during its own build, production included) that looks as follows:
 
 ```json title="package.json"
 {
   ...
   "scripts" {
-    "vercel-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
+    "migrate-and-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
   }
   ...
 }
 ```
 
-Run this script from a CI/CD pipeline step, not as Vercel's build command: Vercel runs its build command for production deployments too, and if `next build` failed after the migration, the production database would have the new schema while the live site still ran the old code. With [preview databases](#with-prisma-postgres-preview-databases), migrate only on preview builds, as shown below.
+Run it only in a CI/CD pipeline, never as Vercel's build command: Vercel runs its build command for production deployments too. Even in CI, a migration that succeeds before a failed `next build` leaves production on the new schema with the old code, so keep each migration compatible with the code that is still live, as [Deploy to Vercel](/guides/deployment/vercel) explains. With [preview databases](#with-prisma-postgres-preview-databases), migrate only on preview builds, as shown below.
 
 You can invoke this script inside your CI/CD pipeline using the following command:
 
 ```npm
-npm run vercel-build
+npm run migrate-and-build
 ```
 
 ## Add a separate database for preview deployments

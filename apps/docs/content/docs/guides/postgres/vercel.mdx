@@ -42,7 +42,7 @@ With it on:
   if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
   ```
 
-  With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition. Production builds skip the step, so keep applying production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build only breaks that preview.
+  With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition. The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. Production builds skip the step, so keep applying production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
 - A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch. It is also deleted when you delete the Prisma Postgres resource in Vercel.
 
