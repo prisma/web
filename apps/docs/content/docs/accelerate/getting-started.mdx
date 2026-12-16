@@ -21,7 +21,7 @@ If your app connects to Prisma Postgres through a hosted Accelerate connection, 
 To get started with Accelerate, you will need the following:
 
 - A [Prisma Data Platform account](https://console.prisma.io)
-- A project that uses [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction) `4.16.1` or higher. If your project is using interactive transactions, you need to use `5.1.1` or higher. (We always recommend using the latest version of Prisma.)
+- A project that uses [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction)
 - A Prisma Postgres database and the hosted Accelerate connection string your app already uses, which starts with `prisma+postgres://accelerate.prisma-data.net`
 
 ## Set up Accelerate in your application
@@ -40,9 +40,7 @@ Prisma Client reads this URL from `DATABASE_URL` at runtime. Prisma CLI commands
 
 :::info
 
-💡 Accelerate requires [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction) version `4.16.1` or higher and [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate) version `1.0.0` or higher.
-
-💡 Accelerate extension [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate) version `2.0.0` and above requires Node.js version `18` or higher.
+The Accelerate extension, [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate), requires Node.js 18 or higher.
 
 :::
 
@@ -53,8 +51,6 @@ npm install @prisma/client@latest @prisma/extension-accelerate
 ```
 
 ### 3. Generate Prisma Client for Accelerate
-
-If you're using Prisma version `5.2.0` or greater, Prisma Client will automatically determine how it should connect to the database depending on the protocol in the database connection string. If the connection string in the `DATABASE_URL` starts with `prisma://`, Prisma Client will try to connect to your database using Prisma Accelerate.
 
 When using Prisma Accelerate in long-running application servers, such as a server deployed on AWS EC2, you can generate the Prisma Client by executing the following command:
 
@@ -69,22 +65,6 @@ npx prisma generate --no-engine
 ```
 
 The `--no-engine` flag prevents a Query Engine file from being included in the generated Prisma Client, this ensures the bundle size of your application remains small.
-
-:::warning
-
-If your Prisma version is below `5.2.0`, generate Prisma Client with the `--accelerate` option:
-
-```npm
-npx prisma generate --accelerate
-```
-
-If your Prisma version is below `5.0.0`, generate Prisma Client with the `--data-proxy` option:
-
-```npm
-npx prisma generate --data-proxy
-```
-
-:::
 
 ### 4. Extend your Prisma Client instance with the Accelerate extension
 
