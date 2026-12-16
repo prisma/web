@@ -212,11 +212,7 @@ If you run `migration plan` before `db sign` instead, there is no `db` ref and n
 
 `db update` compares the live database with the emitted contract and applies the difference directly, with no migration file. It then signs the database. When the connection comes from `prisma.config.ts`, it also points the `db` ref at the new contract hash. `--dry-run` shows what it would change, and it asks before an operation that would destroy data.
 
-Because no migration ends at the contract `db update` applied, a later `db migrate` on that database stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`. Applying a migration from a branch you later abandoned leaves the same problem behind, because the signature then names a contract that no migration on your main branch ends at. After `db update`, a plain `migration plan` also finds no change, because the `db` ref already names the new contract. To turn what `db update` applied into a committed migration, plan from your newest migration instead, as [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) shows:
-
-```npm
-npx prisma migration plan --from <newest-migration-dir> --name <name>
-```
+Because no migration ends at the contract `db update` applied, a later `db migrate` on that database stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`. Applying a migration from a branch you later abandoned leaves the same problem behind, because the signature then names a contract that no migration on your main branch ends at. After `db update`, `migration plan` stops, because the `db` ref names a contract that is not in your migration graph. It prints the `migration plan` command that records what `db update` applied as a migration.
 
 ### If you know Git
 
