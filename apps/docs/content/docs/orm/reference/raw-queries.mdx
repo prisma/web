@@ -77,7 +77,7 @@ const rows = await db.query(plan);
 
 ### Binding a bare value with `param()`
 
-Interpolate a plain `number`, `string`, `boolean`, `bigint`, or `Uint8Array` directly. For anything else, such as a point in time or a decimal you want stored as `numeric`, wrap the value in `param(value, { codecId })` and name the type id yourself. Import `param` from `@prisma/orm-postgres/relational-core/expression`.
+Interpolate a plain `number`, `string`, `boolean`, `bigint`, or `Uint8Array` directly. For anything else, such as a point in time or a decimal you want stored as `numeric`, wrap the value in `param(value, { codecId })` and name the type id yourself. Import `param` from `@prisma/orm-postgres/runtime`.
 
 A bare value that you do interpolate directly gets the type id Prisma ORM picks from its JavaScript type:
 
@@ -94,7 +94,7 @@ A bare value that you do interpolate directly gets the type id Prisma ORM picks 
 A type id is `pg/`, a name, and `@1`. The name is usually the PostgreSQL type, and a few carry a suffix that says which JavaScript type you get, such as `pg/int8number@1` for a `number`, `pg/timestamptz-date@1` for a `Date` and `pg/timestamptz-temporal@1` for a `Temporal.Instant`. Between those two, pick `pg/int8@1` when the value can exceed 2^53. Three more you are likely to write are `pg/uuid@1`, `pg/numeric@1`, and `pg/jsonb@1`. Those are the common ones, not the whole set. For any column, `db.sql.public.<table>.columns.<column>.codecId` is its id, and the same ids are in `contract.json` under `storage.namespaces.<schema>.entries.table.<table>.columns.<column>.codecId`. A point in time is the case `param()` exists for: `pg/timestamptz-date@1` takes a `Date`, and `pg/timestamptz-temporal@1` takes a `Temporal.Instant`, which needs a global `Temporal`, as [Supported versions](/orm/supported-versions#runtimes) shows.
 
 ```ts
-import { param } from '@prisma/orm-postgres/relational-core/expression';
+import { param } from '@prisma/orm-postgres/runtime';
 
 const cutoff = param(new Date('2024-01-01T00:00:00Z'), { codecId: 'pg/timestamptz-date@1' });
 const plan = db.sql.public.user
