@@ -93,7 +93,7 @@ Only the five Composer entries are filed as issues. The rest are recorded only i
 
 ### Out of date with the calendar
 
-- Done: the Accelerate pages now say Accelerate in front of your own database was retired on 1 December. prisma/web#9139 removes what described only that setup: A1 (MongoDB IPv4), A2 (MySQL `ssl-mode`), A3 (the whole Static IP page, redirected to `/accelerate`), the own-database steps of Accelerate Getting started and the own-database `P6008` and `P6004` causes. A4 (`P6000`, fetch fewer rows) and the Accelerate items in sections 2 and 4 stay, because they apply to hosted Accelerate on Prisma Postgres.
+- Done: the Accelerate pages now say Accelerate in front of your own database was retired on 1 December. prisma/web#9139 removes what described only that setup: A1 (MongoDB IPv4), A2 (MySQL `ssl-mode`), A3 (the whole Static IP page, redirected to `/accelerate`), the Prisma ORM 7 Neon and Supabase Accelerate guides (also redirected to `/accelerate`), the own-database steps of Accelerate Getting started and the own-database `P6008` and `P6004` causes. A4 (`P6000`, fetch fewer rows) and the Accelerate items in sections 2 and 4 stay, because they apply to hosted Accelerate on Prisma Postgres.
 - Done: the early access migration guide, which said early access databases "will be deleted on 1 November 2026", was deleted in prisma/web#9128.
 
 ### Waiting on other people
