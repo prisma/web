@@ -82,7 +82,7 @@ export const postgresContent: ProductPageContent = {
     // of prose that mostly restated the hero, so the second paragraph's point
     // now lives in the hero tour's captions and the platform section.
     body: [
-      "When your database and your hosting come from separate vendors, the things that should be automatic (end-to-end test setups, single-config deploys) turn into work you have to do. Prisma Postgres gives each Git branch its own new, empty database on Prisma Compute, and on Vercel too once Create Preview Database is turned on for the project.",
+      "When your database and your hosting come from separate vendors, the things that should be automatic (end-to-end test setups, single-config deploys) turn into work you have to do. On Prisma Compute with deploy on push, every pushed branch other than the default one gets a new, empty database for each database its Composer module declares; on Vercel, each preview branch gets one once Create Preview Database is turned on for the project.",
     ],
     outcomes: [
       { icon: "gitBranch", label: "A preview database per feature branch" },
