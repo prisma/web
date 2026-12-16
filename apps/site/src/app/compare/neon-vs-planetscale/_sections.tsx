@@ -180,8 +180,8 @@ function buildNeonVsPlanetscalePage(minutes: number) {
         <p className="max-w-[68ch]">
           Neon builds serverless compute and data branches around Postgres. PlanetScale sells sized
           clusters, from a single node to High Availability, Metal, and sharded Vitess and Neki.
-          Prisma Postgres bills per operation and sits next to an optional ORM and Prisma Compute.
-          Columns are in alphabetical order.
+          Prisma Postgres bills per operation and works with any Postgres client, Prisma ORM
+          included, and adds Prisma Compute. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"

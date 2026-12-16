@@ -16,7 +16,7 @@ export const SUPABASE_AUTHOR = {
 } as const;
 
 export const SUPABASE_PUBLISHED = { iso: "2026-10-19", label: "October 2026" } as const;
-export const SUPABASE_UPDATED = { iso: "2026-12-16", label: "December 2026" } as const;
+export const SUPABASE_UPDATED = { iso: "2026-11-30", label: "November 2026" } as const;
 
 export const CHOOSE_PRISMA = [
   "You want managed Postgres that any Postgres client can use (pg, Drizzle, Kysely or [Prisma ORM](/docs/orm)), with a first-party ORM on the same platform if you want one.",

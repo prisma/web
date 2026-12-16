@@ -171,8 +171,9 @@ function buildSupabasePage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           Supabase and Prisma Postgres are both managed PostgreSQL. Supabase adds Auth, Storage,
-          Realtime, APIs, and Edge Functions around the database. Prisma Postgres sits next to an
-          optional ORM and Prisma Compute. Columns are Supabase, then Prisma Postgres.
+          Realtime, APIs, and Edge Functions around the database. Prisma Postgres works with any
+          Postgres client, Prisma ORM included, and adds Prisma Compute. Columns are Supabase, then
+          Prisma Postgres.
         </p>
         <CompareTable
           labelledBy="feature-table"

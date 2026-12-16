@@ -168,8 +168,9 @@ function buildPlanetScalePage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           PlanetScale and Prisma Postgres are both managed PostgreSQL. PlanetScale sells
-          database-first cluster SKUs, including Metal and Neki. Prisma Postgres sits next to an
-          optional ORM and Prisma Compute. Columns are in alphabetical order.
+          database-first cluster SKUs, including Metal and Neki. Prisma Postgres works with any
+          Postgres client, Prisma ORM included, and adds Prisma Compute. Columns are in alphabetical
+          order.
         </p>
         <CompareTable
           labelledBy="feature-table"
