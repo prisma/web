@@ -126,11 +126,11 @@ function buildPlanetScalePage(minutes: number) {
         <Link href="/docs/postgres" className={INLINE}>
           Prisma Postgres
         </Link>{" "}
-        when you want managed PostgreSQL with{" "}
+        when you want managed PostgreSQL that works with any Postgres client (pg, Drizzle, Kysely or{" "}
         <Link href="/docs/orm" className={INLINE}>
           Prisma ORM
-        </Link>{" "}
-        optional, and{" "}
+        </Link>
+        ), and{" "}
         <Link href="/docs/compute" className={INLINE}>
           Prisma Compute
         </Link>{" "}
