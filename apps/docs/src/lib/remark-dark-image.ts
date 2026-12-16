@@ -20,7 +20,14 @@ export default function remarkDarkImage({
       const ext = extname(node.url);
       if (!ext) return;
       const darkUrl = `${node.url.slice(0, -ext.length)}-dark${ext}`;
-      if (!existsSync(join(publicDir, decodeURI(darkUrl)))) return;
+      let darkPath: string;
+      try {
+        darkPath = decodeURI(darkUrl);
+      } catch {
+        // A stray `%` in an image URL: leave the image as it is.
+        return;
+      }
+      if (!existsSync(join(publicDir, darkPath))) return;
       node.data ??= {};
       node.data.hProperties ??= {};
       node.data.hProperties.dataDarkSrc = darkUrl;
