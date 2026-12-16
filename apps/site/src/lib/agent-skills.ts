@@ -155,7 +155,7 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   {
     name: "create_prisma_variable_group",
     description:
-      "Create a custom variable group with an `equals` or `startsWith` rule on the branch's Git name. A project can have up to 10 custom groups, and custom groups are in early access.",
+      "Create a custom variable group with an `equals` or `startsWith` rule on the branch's Git name. A project can have up to 10 custom groups.",
   },
   {
     name: "update_prisma_variable_group",
