@@ -83,7 +83,7 @@ In a project that has a custom group, the `preview` group no longer reaches ever
 
 A branch override gives one preview branch its own value. In the new system, you give that branch its own custom group instead. When only one service reads the value, use a service variable; see [Replace an override with a service variable](#replace-an-override-with-a-service-variable).
 
-These steps move the overrides of a branch named `staging` into a custom group, also named `staging`. Do steps 2 to 4 before the branch deploys again. If it deploys after step 2 and before step 3, its services get the empty group and the overrides, but none of the `preview` values.
+These steps move the overrides of a branch named `staging` into a custom group, also named `staging`. Do steps 2 to 4 before the branch deploys again. If it deploys after step 2 and before step 3, its services get the empty group and the overrides, but none of the values of the group it receives now.
 
 1. List what the branch receives today:
 
@@ -91,7 +91,7 @@ These steps move the overrides of a branch named `staging` into a custom group, 
    npx prisma project variable list --branch staging
    ```
 
-   Keys with the source `override` and the note "Override" are the branch's overrides. The other keys come from the `preview` group. Leave keys that start with `COMPOSER_` alone: Composer writes them, and the first deploy with Composer 0.45.0 deletes them.
+   Keys with the source `override` and the note "Override" are the branch's overrides. The other keys come from the group the branch receives now, which their source names: `group:preview`, or `group:<name>` when a custom group already matches the branch. Leave keys that start with `COMPOSER_` alone: Composer writes them, and the first deploy with Composer 0.45.0 deletes them.
 
 2. Create a custom group whose rule matches the branch name:
 
@@ -99,9 +99,9 @@ These steps move the overrides of a branch named `staging` into a custom group, 
    npx prisma project variable group create staging --equals staging
    ```
 
-   From its next deploy, the branch receives the `staging` group instead of `preview`.
+   From its next deploy, the branch receives the `staging` group instead of the group it receives now, even when a prefix rule also matches it.
 
-3. Add every key the branch needs to the new group. Groups do not inherit, so add the `preview` values the branch still uses as well as its override values. The CLI never shows values, so take them from your own copy, or reveal them in the [Prisma Console](https://console.prisma.io). A dotenv file adds them all in one command:
+3. Add every key the branch needs to the new group. Groups do not inherit, so add the values the branch still uses from the group it receives now, as well as its override values. The CLI never shows values, so take them from your own copy, or reveal them in the [Prisma Console](https://console.prisma.io). A dotenv file adds them all in one command:
 
    ```npm
    npx prisma project variable add --file .env.staging --group staging
@@ -136,7 +136,7 @@ When only one service reads a value, store the value on that service. A service 
 
 1. In the [Prisma Console](https://console.prisma.io), open the project, switch to the branch, open the service, and open its **Variables** page.
 2. In the **Service variables** section, add the variable and choose **Save and deploy**. The Console saves the value only if it can create the new deployment.
-3. Delete the override, either in the **Overrides** section of the same page, or with `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`. The service variable already takes priority over the override for this service, but the override still reaches the branch's other services until you delete it.
+3. Delete the override, either in the **Overrides** section of the same page, or with `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`. The service variable already takes priority over the override for this service. The branch's other services keep the override's value until you delete the override and each of them deploys again.
 
 The `prisma project variable` commands do not set service variables.
 
@@ -158,7 +158,11 @@ No endpoint returns a value.
 
 ## Upgrade Prisma Composer
 
-If you deploy with [Prisma Composer](/composer), upgrade to Composer 0.45.0. Every Composer app can upgrade, and the upgrade comes before you create a custom group or replace an override.
+If you deploy with [Prisma Composer](/composer), upgrade to Composer 0.45.0 before you create a custom group or replace an override. Every workspace can use Composer 0.45.0. An app on an older Composer first makes the changes that each release it skips needs:
+
+1. On Composer 0.37 to 0.39: [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
+2. On Composer 0.40.0 or 0.41: [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes).
+3. From Composer 0.44.0 on: the notes of each release, as [Prisma Composer](/versioning-and-support#prisma-composer) describes.
 
 Composer before 0.45.0 works with the old system:
 
