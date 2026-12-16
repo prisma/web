@@ -110,6 +110,16 @@ When a higher-priority source also sets a row's key, the row is marked with the 
 
 Values are resolved at deploy time and saved with the deployment. Changing a variable with the CLI does not change a deployment that already exists, and it does not start a deploy. The new value applies the next time the service deploys.
 
+## Build time and runtime
+
+A variable you set in a group or on a service exists in the running deployment, where your code reads it as an environment variable, such as from `process.env`. It does not exist while your app builds, however the app is built:
+
+1. By [Prisma Builds](/compute/deploy-on-push#what-a-build-runs), on every push.
+2. In your own GitHub Actions workflow.
+3. On your machine, when you run `prisma deploy`.
+
+A build that needs a value, such as a `NEXT_PUBLIC_` environment variable that Next.js writes into the client bundle, gets it from the repository when Prisma Builds builds it, for example from the `build` script in `package.json`. If you [build in your own GitHub Actions](/compute/deploy-on-push#build-in-your-own-github-actions-instead), it can also come from the `env:` block of the workflow step that runs the deploy action, usually from a GitHub Actions secret. A value that only request handlers need stays in a variable group or a service variable, and the build must not depend on it. If your build fails because such a value is missing, see [Build a Next.js app without its runtime secrets](/guides/compute/nextjs-build-time-secrets).
+
 ## Set a branch variable
 
 Every write names its group with `--group <name>`, such as `--group production`, `--group preview` or the name of a custom group. No write picks a group by default, so a value cannot reach production by accident:
