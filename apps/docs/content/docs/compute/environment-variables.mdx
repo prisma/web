@@ -122,10 +122,10 @@ npx prisma project variable add DATABASE_URL=postgresql://preview --group previe
 npx prisma project variable add FEATURE_FLAG=enabled --group staging
 ```
 
-To keep a secret off the command line and out of your shell history, read it into an exported environment variable with `read -rs`, which does not show what you type, then pass only the key. The CLI reads the value from the environment variable of that name:
+To keep a secret off the command line and out of your shell history, read it into an exported environment variable with `IFS= read -rs`, which does not show what you type and keeps the value exactly as typed, then pass only the key. The CLI reads the value from the environment variable of that name:
 
 ```bash
-read -rs DATABASE_URL && export DATABASE_URL
+IFS= read -rs DATABASE_URL && export DATABASE_URL
 npx prisma project variable add DATABASE_URL --group production
 unset DATABASE_URL
 ```
@@ -255,7 +255,7 @@ Don't build anything that depends on reading a value back. Pass the source value
 
 Branch overrides are deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, in the order that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
 
-To delete one, run `npx prisma project env delete <KEY> --branch <git-name>`, or use the **Overrides** section of a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace each one.
+To delete one, run `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`, or use the **Overrides** section of a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable. [Migrate to variable groups](/compute/migrate-to-variable-groups) shows how to replace each one.
 
 ## Next steps
 

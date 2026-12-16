@@ -60,12 +60,12 @@ The deploy does not copy values from your shell or `.env` files to Prisma Comput
 npx prisma project create feedback-board --region eu-central-1
 ```
 
-Then set the values in the `production` and `preview` variable groups. `read -rs` asks for a value without showing it, and given only the variable's name, `project variable add` reads the value from the exported environment variable of that name, so the secret stays off the command line and out of your shell history:
+Then set the values in the `production` and `preview` variable groups. `IFS= read -rs` asks for a value without showing it and keeps it exactly as typed, and given only the variable's name, `project variable add` reads the value from the exported environment variable of that name, so the secret stays off the command line and out of your shell history:
 
 ```bash
-read -rs DATABASE_URL && export DATABASE_URL # the production database's connection string
+IFS= read -rs DATABASE_URL && export DATABASE_URL # the production database's connection string
 npx prisma project variable add DATABASE_URL --group production
-read -rs DATABASE_URL && export DATABASE_URL # a non-production database for previews
+IFS= read -rs DATABASE_URL && export DATABASE_URL # a non-production database for previews
 npx prisma project variable add DATABASE_URL --group preview
 unset DATABASE_URL
 ```
@@ -297,12 +297,12 @@ const SESSION_SECRET = process.env.SESSION_SECRET!; // [!code --]
 const SESSION_SECRET = service.input().sessionSecret.expose(); // [!code ++]
 ```
 
-Set each value for production and for previews. `read -rs` asks for the value without showing it, and given only the variable's name, `project variable add` reads the value from the exported environment variable of that name, so the secret stays off the command line and out of your shell history:
+Set each value for production and for previews. `IFS= read -rs` asks for the value without showing it and keeps it exactly as typed, and given only the variable's name, `project variable add` reads the value from the exported environment variable of that name, so the secret stays off the command line and out of your shell history:
 
 ```bash
-read -rs SESSION_SECRET && export SESSION_SECRET # type the production value, then press Enter
+IFS= read -rs SESSION_SECRET && export SESSION_SECRET # type the production value, then press Enter
 npx prisma project variable add SESSION_SECRET --group production
-read -rs SESSION_SECRET && export SESSION_SECRET # type the preview value, then press Enter
+IFS= read -rs SESSION_SECRET && export SESSION_SECRET # type the preview value, then press Enter
 npx prisma project variable add SESSION_SECRET --group preview
 unset SESSION_SECRET
 ```
@@ -318,7 +318,7 @@ npm run build
 npx prisma deploy
 ```
 
-That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `read -rs` commands from step 5, adding `--project <id>` with that id, then run `npx prisma deploy` again. After it succeeds, commit the Composer files and the `.gitignore` change, and push the default branch, so the builds that start when you connect read the Composer module:
+That first deploy creates the project, named `feedback-board` after the app. Because `SESSION_SECRET` has no value on the new project yet, the deploy then stops and prints a `prisma project env add 'SESSION_SECRET=<value>' --project '<id>' --role production` command with the new project's id. Set the value for production and for previews with the `IFS= read -rs` commands from step 5, adding `--project <id>` with that id, then run `npx prisma deploy` again. After it succeeds, commit the Composer files and the `.gitignore` change, and push the default branch, so the builds that start when you connect read the Composer module:
 
 ```bash
 git add -A
