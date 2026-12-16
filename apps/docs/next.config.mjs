@@ -258,7 +258,12 @@ const config = {
       { source: "/concepts/data-platform/:path*", destination: "/console", permanent: true },
       { source: "/platform/limits", destination: "/console", permanent: true },
       // Single pages that moved.
-      { source: "/accelerate/static-ip", destination: "/accelerate", permanent: true },
+      {
+        source:
+          "/:page(accelerate/static-ip|guides/v7/integrations/neon-accelerate|guides/v7/integrations/supabase-accelerate)",
+        destination: "/accelerate",
+        permanent: true,
+      },
       {
         source:
           "/:page(getting-started/prisma-postgres/upgrade-from-early-access|postgres/migrate-from-ea-to-ga)",
