@@ -122,10 +122,12 @@ npx prisma project variable add DATABASE_URL=postgresql://preview --group previe
 npx prisma project variable add FEATURE_FLAG=enabled --group staging
 ```
 
-To keep a secret out of your shell history, pass only the key, and the CLI reads the value from the environment variable of that name:
+To keep a secret off the command line and out of your shell history, read it into an exported environment variable with `read -rs`, which does not show what you type, then pass only the key. The CLI reads the value from the environment variable of that name:
 
 ```bash
-DATABASE_URL=postgresql://example npx prisma project variable add DATABASE_URL --group production
+read -rs DATABASE_URL && export DATABASE_URL
+npx prisma project variable add DATABASE_URL --group production
+unset DATABASE_URL
 ```
 
 To import many variables at once, pass a dotenv file with `--file` instead of a `KEY=value` argument. It works for `add` and `update`:
@@ -237,7 +239,7 @@ Keep your own copy of every value in a secret manager. Treat Prisma as the place
 4. A rule's value has 1 to 255 characters: letters, digits, `.`, `_`, `-` and `/`, such as `staging` or `alice/`. It cannot contain `..`.
 5. A project can have up to ten custom groups. No two groups can have the same rule, such as two `equals staging` rules.
 6. A service can hold up to 50 service variables.
-7. Keys that start with `COMPOSER_` belong to Prisma Composer. The CLI and the Console show them as "Managed by Prisma". Do not move or delete them.
+7. Keys that start with `COMPOSER_` belong to Prisma Composer, which writes them on every deploy. Do not move or delete them. [`project variable list`](/cli/project#project-variable-list) shows how the CLI marks them.
 
 ## In CI and agents
 

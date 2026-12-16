@@ -63,10 +63,12 @@ npx prisma project variable add STRIPE_KEY=sk_test_xxx --group staging
 npx prisma project variable add --file .env --group preview
 ```
 
-To keep a value out of your shell history, pass only the key:
+To keep a value off the command line and out of your shell history, read it into an exported environment variable with `read -rs`, which does not show what you type, then pass only the key:
 
 ```bash
-API_URL=https://api.example npx prisma project variable add API_URL --group production
+read -rs API_URL && export API_URL
+npx prisma project variable add API_URL --group production
+unset API_URL
 ```
 
 The CLI checks every key before it writes anything. If a key already exists in the group, the command fails with `VARIABLE.ALREADY_EXISTS`, lists the keys, and writes nothing. With `--file`, keys are written one at a time in file order. If a write fails, the import stops with `VARIABLE.FILE_APPLY_FAILED`, which names the keys already written.
@@ -115,7 +117,7 @@ npx prisma project variable list --branch feature/foo
 npx prisma project variable list --branch feature/foo --service api
 ```
 
-With `--branch`, each key's source is `group:<name>`, `override`, or `service:<id>`. A key marked "Override" is a branch override, which is deprecated; see [Branch overrides](/compute/environment-variables#branch-overrides-deprecated). A key marked "Managed by Prisma" is one that Prisma sets, such as a key that starts with `COMPOSER_`.
+With `--branch`, each key's source is `group:<name>`, `override`, or `service:<id>`. A key from a group or a service variable is marked "Managed by Prisma" when Prisma sets it, such as a key that starts with `COMPOSER_`. Every override is marked "Override", including a `COMPOSER_` key that a Composer release before 0.45.0 wrote as an override. Branch overrides are deprecated; see [Branch overrides](/compute/environment-variables#branch-overrides-deprecated).
 
 ## project variable group
 
@@ -123,7 +125,7 @@ Use `project variable group` commands to list a project's variable groups, and t
 
 | Command | Description |
 | --- | --- |
-| `project variable group list` | List the project's groups, with each group's name, class, rule, and the number of branches it serves |
+| `project variable group list` | List the project's groups, with each group's name, type (`built-in` or `custom`), rule, and the number of branches it serves |
 | `project variable group create <name>` | Create a custom group with a rule that picks its branches |
 | `project variable group update <current-name>` | Rename a custom group, change its rule, or both |
 | `project variable group delete <name>` | Delete a custom group and every variable in it |
@@ -154,6 +156,8 @@ npx prisma project variable group create features --starts-with feat/
 ```
 
 When a branch matches both kinds of rule, the `equals` rule wins. When it matches several `startsWith` rules, the longest prefix wins. The production branch always receives `production`.
+
+The CLI checks the name and the rule before it calls the API. A name that breaks the rules above, or is `production` or `preview`, fails with `VARIABLE.GROUP_INVALID_NAME`. A rule's value uses letters, digits, `.`, `_`, `-` and `/` only, contains no `..`, and has at most 255 characters. Any other value fails with `VARIABLE.GROUP_RULE_INVALID`. `group update` checks a new name and a new rule the same way.
 
 ### `project variable group update`
 
@@ -198,5 +202,7 @@ Use `project env` commands to manage variables for the linked project. Every wri
 | `project env delete <key>`            | Delete a variable from a scope                               | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
 
 `add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`.
+
+`project env list --branch` lists the `preview` values and the branch's overrides. On a branch that receives a custom group, it fails with `PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP` and suggests `project variable list --branch <git-name>`, which shows what the branch receives.
 
 Values are encrypted at rest, and the CLI cannot read them back. A deployment picks up the values at deploy time. Redeploy to apply changes.
