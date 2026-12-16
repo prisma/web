@@ -45,7 +45,7 @@ Merging the pull request deploys production. With Prisma Builds, the pull reques
 
 The agent runs in a sandbox that Prisma starts for that run on [E2B](https://e2b.dev). The sandbox has internet access, so installs and builds work as they do in your CI. E2B shuts the sandbox down at most 40 minutes after it starts.
 
-The sandbox gets a copy of the repository and nothing else from your project. It has no access to your databases, or to the environment variables and secrets you set in Console. Files committed to the repository, such as a `.env` file, are part of the copy. For an app with a Composer setup, the start check runs the app with `prisma dev`, which uses a local database, and gives each variable your Composer module declares a throwaway value.
+The sandbox gets a copy of the repository and nothing else from your project. Prisma gives it no credentials for your databases, and none of the environment variables and secrets you set in Console. Files committed to the repository, such as a `.env` file, are part of the copy, so commands in the sandbox can use any credentials those files contain. For an app with a Composer setup, the start check runs the app with `prisma dev`, which uses a local database, and gives each variable your Composer module declares a throwaway value.
 
 The agent has no GitHub credentials. Prisma reads the changes from the sandbox, and the Prisma GitHub App creates the commit and the pull request.
 
@@ -53,7 +53,7 @@ The agent has no GitHub credentials. Prisma reads the changes from the sandbox, 
 
 Two providers receive your repository's code during a run:
 
-- [E2B](https://e2b.dev) hosts the sandbox, which holds the full copy of the repository. Prisma shuts the sandbox down when the run ends, and [E2B destroys a sandbox when it shuts down](https://e2b.dev/security).
+- E2B hosts the sandbox, which holds the full copy of the repository. Prisma shuts the sandbox down when the run ends, and [E2B destroys a sandbox when it shuts down](https://e2b.dev/security).
 - [Fireworks AI](https://fireworks.ai) runs the model. Each model request contains the files and command output the agent has read so far. Fireworks AI [doesn't store prompts or responses](https://docs.fireworks.ai/guides/security_compliance/data_handling) for the open models the agent uses, and [doesn't train on them](https://fireworks.ai/privacy-policy). It keeps them in memory while it answers a request, and for a few minutes when it caches a prompt.
 
 ## Next steps
