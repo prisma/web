@@ -24,9 +24,9 @@ The next actions, none of them blocked:
 
 1. Done: prisma/web#9122, merged 15 December, removed the passages whose fixes shipped in ORM `8.0.0-rc.26` (O13, the O12 error code, and the `CONTRACT.SIGNATURE_MISSING` notice on `migration status`). prisma/web#9028 had already removed most of them. O8 needs prisma/orm#31319, which is not released.
 2. Done: prisma/web#9123, merged 15 December, replaced the out-of-date `prisma deploy` output and the other printed output listed below with the current releases' output. The two sections below are kept as the record of what it covered.
-3. Correct the early access page under "Out of date with the calendar". It waits on Will confirming what happened to early access databases on 1 November.
+3. Done: prisma/web#9128, merged 16 December, deleted the early access migration guide and redirects its address to the Prisma Postgres overview.
 
-Also open: prisma/web#9040, which makes the full-stack tutorial move the `production` ref on a schema change, as apps from `create-prisma` 0.14.12 need. It was approved on 4 December with every check passing, and has not merged. It needs its owning session, or this project, to merge it.
+Done: prisma/web#9040, which makes the full-stack tutorial move the `production` ref on a schema change, merged on 15 December.
 
 Everything else waits on a release, on a tool fix, or on someone else.
 
@@ -98,7 +98,7 @@ Only the five Composer entries are filed as issues. The rest are recorded only i
 ### Out of date with the calendar
 
 - Done: the Accelerate pages now say Accelerate in front of your own database was retired on 1 December. Not yet checked: whether the four Accelerate workarounds (A1 to A4 in the inventory) describe only that retired setup and can come out.
-- Still open: `apps/docs/content/docs/postgres/migrate-from-ea-to-ga.mdx`, on moving a Prisma Postgres database from early access to general availability, says early access databases "will be deleted on 1 November 2026". Say what happened instead.
+- Done: the early access migration guide, which said early access databases "will be deleted on 1 November 2026", was deleted in prisma/web#9128.
 
 ### Waiting on other people
 
