@@ -133,13 +133,13 @@ A custom domain reports two fields. `status` is `pending` until the custom domai
 | `in_use_elsewhere`         | Another app holds the hostname                       | Delete the custom domain from that app if it is yours. This app takes the hostname once the other gives it up |
 | `provisioning_certificate` | The TLS certificate is being issued                  | Nothing                                        |
 | `updating`                 | The platform is bringing the custom domain up to date, or waiting for the [hourly certificate limit](#limits) | Nothing                                        |
-| `certificate_failed`       | The certificate could not be issued                  | Read the platform's reason, then run `retry`   |
+| `certificate_failed`       | The certificate could not be issued                  | See [When a custom domain fails](#when-a-custom-domain-fails) |
 | `update_failed`            | The platform's last update failed and is being retried | Nothing, or run `retry` to try again now     |
 | `active`                   | The custom domain serves your app                    | Nothing                                        |
 
 ## When a custom domain fails
 
-When a certificate cannot be issued, `show` prints the platform's reason unchanged in its `failure` row, after `Provisioning failed. The platform reported:`
+When a certificate cannot be issued, the custom domain's state is `certificate_failed`. Run `show` and read its `failure` row. The row gives a reason only when the problem is in the hostname's DNS. For any other cause, it says only that provisioning, the setup of the certificate, failed:
 
 ```prisma-output no-copy
 ℹ Showing custom domain status.
@@ -151,16 +151,15 @@ service:       web
 hostname:      shop.acme.com
 status:        pending
 state:         certificate_failed
-failure:       Provisioning failed. The platform reported: acme: CAA record for acme.com prevents issuance
+failure:       Provisioning failed for reasons we are not sure about. You can try again, or contact support.
 cert expires:  not yet issued
 created:       2026-12-15T09:00:00Z
 dns TXT:       _prisma-verification.shop.acme.com -> prisma-verification=3f9a6c1e8b2d4f70 (ttl 300)
-dns CNAME:     shop.acme.com -> switchboard.cdg.prisma.build (ttl 300)
 
 → Retry the certificate: prisma service domain retry shop.acme.com --service cps_abc123 --project proj_abc123 --branch main
 ```
 
-When the platform gave no reason about the certificate but did report one about the hostname's DNS, the row reads `Provisioning failed. About the hostname's DNS, the platform reported:` followed by that reason. When it gave neither, the row reads `Provisioning failed for reasons we are not sure about. You can try again, or contact support.`
+When the problem is in the hostname's DNS, the row says what the platform found wrong in your DNS, after `Provisioning failed.` Fix it at your DNS provider before you run `retry`, because each retry orders a new certificate and counts toward the [hourly certificate limit](#limits). When the row gives no reason, run `retry` once, and if the certificate fails again, contact [support](/console/more/support) with the hostname. After `retry`, run `wait` to follow the custom domain until it is active.
 
 ## Limits
 
