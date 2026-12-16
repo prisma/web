@@ -70,11 +70,7 @@ Found while preparing prisma/web#9123. The docs show the output as it is and do 
 
 Remove the workaround passages whose fixes the release contains. The progress section of `workarounds-inventory.md` lists each fix and the passages it unblocks.
 
-Released in ORM `8.0.0-rc.26` (2 December), passages not yet removed:
-
-- prisma/orm#31284: migration advice tells you to adopt an existing database with `db sign` first. No passage comes out; the generated error reference changes.
-- prisma/orm#31288: every command accepts a migration directory path wherever it accepts a migration name, and `migration new --from` takes what `migration plan --from` takes. Two workarounds come out.
-- prisma/orm#31291: `db init` and `db update` leave the `db` ref alone in CI. The pages' tables of which command moves the `db` ref change with it.
+Released in ORM `8.0.0-rc.26` (2 December): checked on 16 December against the code at `v8.0.0-rc.28`, and `main` already matches. prisma/orm#31288 (directory paths, `migration new --from`) had its passages removed by prisma/web#9028 and #9122; the pages on the `db` ref already describe prisma/orm#31291 (`db init` and `db update` leave it alone in CI); prisma/orm#31284 needs only the generated error reference.
 
 Waiting for an ORM release:
 
@@ -97,7 +93,7 @@ Only the five Composer entries are filed as issues. The rest are recorded only i
 
 ### Out of date with the calendar
 
-- Done: the Accelerate pages now say Accelerate in front of your own database was retired on 1 December. Not yet checked: whether the four Accelerate workarounds (A1 to A4 in the inventory) describe only that retired setup and can come out.
+- Done: the Accelerate pages now say Accelerate in front of your own database was retired on 1 December. prisma/web#9139 removes what described only that setup: A1 (MongoDB IPv4), A2 (MySQL `ssl-mode`), A3 (the whole Static IP page, redirected to `/accelerate`), the own-database steps of Accelerate Getting started and the own-database `P6008` and `P6004` causes. A4 (`P6000`, fetch fewer rows) and the Accelerate items in sections 2 and 4 stay, because they apply to hosted Accelerate on Prisma Postgres.
 - Done: the early access migration guide, which said early access databases "will be deleted on 1 November 2026", was deleted in prisma/web#9128.
 
 ### Waiting on other people
