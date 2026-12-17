@@ -3,7 +3,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote, type MDXRemoteProps } from "next-mdx-remote/rsc";
-import { rehypeCode } from "fumadocs-core/mdx-plugins";
+import { rehypeCode, remarkGfm } from "fumadocs-core/mdx-plugins";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { ArrowRight } from "@/components/icons/forma";
 import { getContentSlugs } from "@/lib/content";
@@ -31,9 +31,9 @@ type Props = {
 // consumed in globals.css) and fall back to plain text for fences like
 // ```npm whose language shiki does not know. remarkChangelogHeadingIds gives
 // each h2 and h3 the id the index's highlight links and the table of contents
-// point at.
+// point at. Without remarkGfm a table renders as a paragraph of pipes.
 const mdxOptions: NonNullable<MDXRemoteProps["options"]>["mdxOptions"] = {
-  remarkPlugins: [remarkChangelogHeadingIds],
+  remarkPlugins: [remarkGfm, remarkChangelogHeadingIds],
   rehypePlugins: [[rehypeCode, { icon: false, tab: false, fallbackLanguage: "plaintext" }]],
 };
 
@@ -66,6 +66,12 @@ const components = {
   h2: sectionHeading("h2"),
   h3: sectionHeading("h3"),
   pre: ChangelogCodeBlock,
+  // A table wider than a phone scrolls inside its own box, not with the page.
+  table: (props: React.ComponentProps<"table">) => (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
+      <table {...props} />
+    </div>
+  ),
 };
 
 export async function generateStaticParams() {
