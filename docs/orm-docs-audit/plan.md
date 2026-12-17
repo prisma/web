@@ -74,6 +74,8 @@ Released in ORM `8.0.0-rc.26` (2 December): checked on 16 December against the c
 
 Waiting for an ORM release:
 
+- The MongoDB ORM's `update()` is renamed `updateFirst()` on prisma/orm `main` (`packages/2-mongo-family/5-query-builders/orm/src/collection.ts`). Not in `v8.0.0-rc.28`, so the MongoDB examples in `orm/` still use `update()`. At the next ORM release, change them.
+
 - prisma/orm#31319 (merged 4 December): the advice printed when a command stops works as written. More of O8 comes out.
 
 ### Fix the tool defects behind the remaining workarounds
