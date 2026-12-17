@@ -81,9 +81,10 @@ if (/^##\s/m.test(prose.trimStart().split("\n")[0]))
   fail("body: open with a paragraph, not a heading");
 
 // Entries before this date were written to the older, longer format.
-const MAX_WORDS = 450;
+const MAX_WORDS = 300;
 const MAX_BLOCK_WORDS = 50;
-const MAX_TOPICS = 9;
+// Three topics, plus breaking changes and fixes.
+const MAX_TOPICS = 5;
 const MAX_LIST = 6;
 // Sentence shapes that read as generated. check-ai-signs.sh covers the vocabulary.
 const TELLS = [

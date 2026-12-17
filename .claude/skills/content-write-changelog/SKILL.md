@@ -36,7 +36,7 @@ Stop and tell the operator if one of these is missing.
 - **Every claim has a source you have read.** Use a public one wherever it exists: a release note, a docs page, a blog post, or a public pull request. A change built in a private repository often has none yet. In that case the merged pull request is your source, the entry describes the effect without a link, and the item goes into the triage note as "no public PR" so that a reviewer confirms it in the product before the entry is merged. Quote dates, limits, and prices from the source and never from memory.
 - **Full product names on every mention**, as the positioning doc spells them. Check the name and the maturity of each product against the docs when you write, because both change between entries.
 - **Most impactful first, at every level.** The title is the biggest change. Topics, bullets, and fixes are each ordered by how many readers they reach and how much they change.
-- **Built to scan.** One topic per `##` heading, with bullets, numbered steps, and tables where they fit. At most 450 words. The page turns the `##` headings into a table of contents. `references/structure.md` has the rules.
+- **Built to scan.** One topic per `##` heading, with bullets, numbered steps, and tables where they fit. At most 300 words. The page turns the `##` headings into a table of contents. `references/structure.md` has the rules.
 - **Friday at 10:00 in Berlin is the cutoff.** What shipped before it is in that Friday's entry, and what shipped later waits for the next one. The entry carries the Friday's date.
 - **Never pad.** A window with a few fixes gets a few lines. A window with nothing user-facing gets no entry, and you report that instead.
 - **No em dashes, no emoji, no vague adjectives, and no vocabulary from the source code.** State the behavior the reader will observe, in words the reader already has.
@@ -70,7 +70,7 @@ Stop and tell the operator if one of these is missing.
 - [ ] Every breaking change says what to write instead. Every deprecation names the replacement and the date.
 - [ ] Every documented surface links its docs page, and every link and anchor was checked against production.
 - [ ] Every technical identifier is in backticks, and every term a reader of the previous version would not know is replaced or explained where it first appears.
-- [ ] The entry is under 450 words, and no sentence can be deleted without losing something.
+- [ ] The entry is under 300 words, and no sentence can be deleted without losing something.
 - [ ] No AI tell from `references/voice.md` is left.
 - [ ] Every `##` heading makes sense on its own in the table of contents. There is no `#` heading, and no level is skipped.
 - [ ] Unordered items are bullets, steps are numbered, and comparisons are tables.

@@ -4,6 +4,8 @@ Run this on every draft, as a separate step, after it is written and before its 
 
 ## 1. Does each item earn its place?
 
+A busy week is no reason for a longer entry. Keep what most readers of the product will notice, and drop the rest: the release notes have it.
+
 Ask of every bullet and section: **what would the reader do, or stop doing, because of this?** When there is no answer, delete it. Then delete:
 
 - a change that only someone who works at Prisma would notice
