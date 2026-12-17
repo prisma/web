@@ -10,7 +10,7 @@ metaDescription: Learn how to embed Prisma Studio in your own applications so yo
 
 Prisma Studio can be embedded in your own application via the [`@prisma/studio-core`](https://www.npmjs.com/package/@prisma/studio-core) package.
 
-It provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an executor that calls a `/studio` endpoint in your backend. The backend uses your `DATABASE_URL` (connection string) to connect to the correct database instance (PostgreSQL, SQLite, or MySQL) and execute the SQL query.
+It provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component takes an adapter for your database type, and the adapter sends Studio's SQL queries to a `/studio` endpoint in your backend. The backend uses your `DATABASE_URL` (connection string) to connect to the correct database instance (PostgreSQL, SQLite, or MySQL) and run the queries.
 
 :::tip
 If you want to see what embedded Studio looks like, **[check out the demo](https://github.com/prisma/studio-core-demo) on GitHub**!
@@ -53,7 +53,7 @@ npm install @prisma/studio-core
 
 ### Additional dependencies
 
-Your backend also needs the driver for your database. SQLite needs no extra package: Studio uses the `node:sqlite` module built into Node.js.
+Your backend also needs the driver for your database. SQLite needs no extra package: Studio uses the `node:sqlite` module built into Node.js 22.13 and later, which prints an experimental-feature warning when it loads.
 
 ```npm
 # For PostgreSQL support
@@ -65,7 +65,7 @@ npm install mysql2
 
 ## Frontend setup
 
-In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _executor_ which is responsible for packaging the current SQL query in an HTTP request (also allowing for custom headers/payloads) and sending it to the `/studio` endpoint in your backend.
+In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _adapter_ for your database type. The adapter is built on an _executor_, created with `createStudioBFFClient`, which packages Studio's SQL queries in HTTP requests (also allowing for custom headers/payloads) and sends them to the `/studio` endpoint in your backend. Your backend creates an executor of its own, for its database driver, to run those queries.
 
 The implementation varies slightly depending on your database type. Choose the appropriate section below:
 
@@ -255,7 +255,9 @@ Your backend needs to expose a `/studio` endpoint where the frontend sends its r
 - `query`: one SQL query. Every database sends these.
 - `sequence`: two queries in order, such as a write and then a read of the written row. The MySQL adapter sends these when you edit a row.
 - `transaction`: several queries in one database transaction. Studio sends these when you save edits to more than one row.
-- `sql-lint`: an error check for the SQL editor. If your backend does not support it, Studio checks the SQL another way.
+- `sql-lint`: an error check for the SQL editor. If your backend answers it with an error whose message says it is "not supported", as the handler below does, Studio checks the SQL by running `EXPLAIN` itself.
+
+Studio also has an optional `query-insights` request for its **Queries** view, which it sends only when you turn that view on; the examples on this page leave it off.
 
 An endpoint that handles only `query` breaks editing: saving edits to several rows fails on every database, and on MySQL every edit fails.
 
@@ -289,6 +291,7 @@ export async function handleStudioRequest(executor: Executor, request: StudioBFF
     // Several queries in one database transaction: Studio sends these when you save edits to more than one row
     case "transaction": {
       if (!executor.executeTransaction) {
+        // Keep "not supported" in this message: Studio looks for those words
         return new Response("Transactions are not supported", { status: 501 });
       }
       const [error, results] = await executor.executeTransaction(request.queries);
@@ -298,6 +301,7 @@ export async function handleStudioRequest(executor: Executor, request: StudioBFF
     // Error checking for the SQL editor: Studio falls back to its own check when the executor has none
     case "sql-lint": {
       if (!executor.lintSql) {
+        // Keep "not supported" in this message: Studio falls back to its own check when it sees them
         return new Response("SQL lint is not supported", { status: 501 });
       }
       const [error, result] = await executor.lintSql({
@@ -340,6 +344,8 @@ const app = new Hono().use("*", cors());
 // 2. Pass each request from Studio to the handler
 app.post("/studio", async (c) => handleStudioRequest(executor, await c.req.json()));
 ```
+
+These examples define the Hono `app`. To run it on Node.js, serve it with [`@hono/node-server`](https://github.com/honojs/node-server), for example `serve({ fetch: app.fetch, port: 4242 })`, on the port your frontend's `createStudioBFFClient` URL uses.
 
 ### SQLite backend implementation
 
@@ -421,14 +427,14 @@ app.post("/studio", async (c) => {
   // PostgreSQL: open one connection for this request and close it afterwards
   // This suits low traffic. In production, reuse one client per database URL
   // and close it with sql.end() when you stop using that database
+  // SQLite: use createNodeSQLiteExecutor and close the database with database.close()
+  // MySQL: use createMySQL2Executor and close the pool with pool.end()
   const sql = postgres(url, { max: 1 });
   try {
     return await handleStudioRequest(createPostgresJSExecutor(sql), request);
   } finally {
     await sql.end();
   }
-  // SQLite: create the executor with createNodeSQLiteExecutor instead
-  // MySQL: create the executor with createMySQL2Executor instead
 });
 ```
 
@@ -436,8 +442,8 @@ app.post("/studio", async (c) => {
 
 - Request: Names its kind in `procedure` and carries the SQL queries and parameters from Studio
 - Custom payload: Additional data sent with each request
-- Database client: Executes queries against your database (PostgreSQL, SQLite, or MySQL)
-- Error handling: Properly serialize errors for Studio to display
+- Executor: Runs the queries against your database (PostgreSQL, SQLite, or MySQL), created for your database driver
+- Request handler: Answers each kind of request and serializes errors for Studio to display
 
 ## Execution flow
 

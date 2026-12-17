@@ -8,7 +8,7 @@ metaDescription: Learn how to use Prisma Accelerate in a development environment
 
 Prisma Accelerate provides connection pooling and a global database cache for production traffic.
 
-In development environments, you may want to use a local database to minimize expenses. You can extend Prisma Client with the Accelerate client extension once, so that the same code uses a local database in development and a hosted database with Accelerate's connection pooling and caching in production. The only switch is how the client connects, which the connection string decides.
+In development environments, you may want to use a local database to minimize expenses. You can extend Prisma Client with the Accelerate client extension once, so that the same code uses a local database in development and a hosted database with Accelerate's connection pooling and caching in production. Only the connection string differs between development and production.
 
 This guide will explain how to use Prisma Accelerate client extension in a development environment with a local database.
 
@@ -50,7 +50,7 @@ The following steps outline how to use Prisma ORM and Prisma Accelerate with a l
    const url = process.env.DATABASE_URL!;
 
    const prisma = (
-     url.startsWith("prisma+postgres://")
+     url.startsWith("prisma://") || url.startsWith("prisma+postgres://")
        ? new PrismaClient({ accelerateUrl: url })
        : new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) })
    ).$extends(withAccelerate());
