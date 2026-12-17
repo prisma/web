@@ -172,8 +172,8 @@ With `--json`, the `error` object of the result has a `meta` object that holds `
 Each operation checks the database before and after it runs, as [How migrations work](/orm/migrations/how-migrations-work#every-operation-checks-itself) explains. When a check fails, `db migrate` stops and its `why` says which check failed and, when the check names one object, what the database already has or lacks:
 
 ```prisma-output
-✘ [MIGRATION.PRECHECK_FAILED] Operation table.user failed during precheck: ensure table "user" does not exist
-  why: Before operation table.user runs, it checks: ensure table "user" does not exist. That check failed: the database already has table "user". The failed apply changed nothing.
+✘ [MIGRATION.PRECHECK_FAILED] Operation renameColumn.User.phone failed during precheck: ensure column "mobile" does not exist
+  why: Before operation renameColumn.User.phone runs, it checks: ensure column "mobile" does not exist. That check failed: the database already has column "mobile" on "User". The failed apply changed nothing.
 ```
 
 Some checks name no object, such as a check about data. For those, `why` says only "That check failed on this database."
@@ -185,10 +185,10 @@ With `--json`, the error's `meta` holds the same facts:
 ```json
 {
   "failedCheck": {
-    "operationId": "table.user",
+    "operationId": "renameColumn.User.phone",
     "phase": "precheck",
-    "description": "ensure table \"user\" does not exist",
-    "expectation": { "expects": "absent", "object": "table \"user\"" }
+    "description": "ensure column \"mobile\" does not exist",
+    "expectation": { "expects": "absent", "object": "column \"mobile\" on \"User\"" }
   },
   "failingSpace": "app",
   "databaseUnchanged": true

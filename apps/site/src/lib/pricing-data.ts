@@ -315,7 +315,7 @@ export const comparisonSections: Array<{
     ],
   },
   {
-    // Accelerate in front of other databases was retired on December 1, 2026.
+    // Accelerate in front of other databases was retired on December 8, 2026.
     // Hosted Accelerate connections to Prisma Postgres keep working (at least
     // 30 days' notice before any cutoff) and bill as below, so the rows stay.
     // /docs/accelerate#retirement-options gives the switch path.
@@ -398,7 +398,7 @@ export const faqs: Array<{ question: string; answer: string }> = [
   {
     question: "Can I get the power of Prisma with my own database?",
     answer:
-      '<p>Yes. Prisma ORM is open source and works with your own database at no cost.</p><p>Prisma Accelerate in front of your own database was retired on December 1, 2026. The Accelerate rows on this page apply only to hosted Accelerate connections to Prisma Postgres, which keep working for now. See <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="/docs/accelerate#retirement-options">how to switch</a>.</p>',
+      '<p>Yes. Prisma ORM is open source and works with your own database at no cost.</p><p>Prisma Accelerate in front of your own database was retired on December 8, 2026. The Accelerate rows on this page apply only to hosted Accelerate connections to Prisma Postgres, which keep working for now. See <a class="underline underline-offset-2 decoration-[var(--color-foreground-ppg)] text-foreground-neutral hover:text-foreground-neutral-weak" href="/docs/accelerate#retirement-options">how to switch</a>.</p>',
   },
   {
     question: "I'm an early stage startup, do you offer any discounts?",

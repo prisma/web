@@ -44,14 +44,16 @@ policy_update document_owner_write {
 
 `using` decides which existing rows the operation sees, and `withCheck` decides which new or changed rows it accepts. The `role` block has nothing inside its braces, and it goes in `namespace unbound` because a role belongs to the whole database server, not to one schema. From this, `migration plan` writes the statements that turn row-level security on and create the two policies, and [`db verify`](/cli/db-verify) checks that they exist in the database.
 
-The role itself is yours to create. Prisma ORM never creates or drops a role; the `role` block only names one, and `db verify` fails if it is missing. Create it once, with a login, and grant it exactly the operations your policies allow, here `SELECT` and `UPDATE`:
+The role itself is yours to create. Prisma ORM never creates or drops a role; the `role` block only names one, and `db verify` fails if it is missing. Create it once, with a login, and grant it exactly the operations your policies allow, here `SELECT` and `UPDATE`. Your app's client, the `db` that `src/prisma/db.ts` creates, also reads the contract signature in the table `prisma.signatures` before its first query, to check that the database matches your contract. When `app_user` is not allowed to read that table, the client logs a `CONTRACT.SIGNATURE_READ_FAILED` warning and your queries still run, but the check is skipped. Grant the last two privileges so the check works:
 
 ```sql
 CREATE ROLE app_user LOGIN PASSWORD '...';
 GRANT SELECT, UPDATE ON "public"."document" TO app_user;
+GRANT USAGE ON SCHEMA prisma TO app_user;
+GRANT SELECT ON prisma.signatures TO app_user;
 ```
 
-Order matters: the `CREATE POLICY` statements in the migration name `app_user`, so create the role before you run `db migrate`, and run the `GRANT` after it, once the table exists. Run the two statements by hand, or put the `GRANT` in a migration that holds only SQL, which [Limitations](#limitations) shows how to create.
+Order matters: the `CREATE POLICY` statements in the migration name `app_user`, so create the role before you run `db migrate`, and run the `GRANT` statements after it, once the tables exist. Run the statements by hand, or add the `GRANT` statements as a raw SQL step at the end of the migration that creates the tables, as [Limitations](#limitations) shows.
 
 Policies apply to the role a connection logs in as, and the table's owner bypasses them. So your app needs a connection string that logs in as `app_user`, while the CLI keeps the owner's. The CLI reads `db.connection` in `prisma.config.ts`, and your app reads the `url` in `src/prisma/db.ts`, so give the two different values.
 
@@ -97,7 +99,7 @@ model Task {
 }
 ```
 
-`expression:` replaces the field list, and `where:` is the condition without the `WHERE` keyword. `unique:` makes a unique index, and `type:` picks the index method, such as `"gin"` for a list column. The index in the database is named after `name:` with a short suffix, such as `user_email_lower_000a85d8`. Changing `name:` later renames the index; it does not rebuild it. `map:` is for an index that already exists in the database, and sets its exact name; for a new index, use `name:`. [Indexes](/orm/contract-authoring/psl-syntax#indexes) has every option, and [Full-text indexes](/orm/contract-authoring/psl-syntax#full-text-indexes) covers search.
+`expression:` replaces the field list, and `where:` is the condition without the `WHERE` keyword. `unique:` makes a unique index, and `type:` picks the index method, such as `"gin"` for a list column. The index in the database is named after `name:` with a short suffix, such as `user_email_lower_f84d49fd`. Changing `name:` later renames the index; it does not rebuild it. `map:` is for an index that already exists in the database, and sets its exact name; for a new index, use `name:`. [Indexes](/orm/contract-authoring/psl-syntax#indexes) has every option, and [Full-text indexes](/orm/contract-authoring/psl-syntax#full-text-indexes) covers search.
 
 ## A value the database must reject
 
@@ -191,7 +193,7 @@ model Setting {
 
 ## Limitations
 
-These are the gaps, each with what to do instead. Anything the contract cannot say yet goes in a raw SQL step in a migration, which runs the statements you give it. `npx prisma migration new --name <name> --from <hash>` creates a migration with no operations; [`migration new`](/cli/migration-new) explains `--from`, which the command needs when the contract has not changed. The step goes in its `operations` list, with `rawSql` imported from `@prisma/orm-postgres/migration`. Recompile the file afterwards, as [Editing a migration](/orm/migrations/editing-a-migration) shows. `operationClass` is `additive`, `widening`, `destructive`, or `data`, and the `GRANT` below loosens a rule, so it is `widening`. [Raw SQL](/orm/reference/migration-api#raw-sql) in the migration API reference has the full shape:
+These are the gaps, each with what to do instead. Anything the contract cannot say yet goes in a raw SQL step, which runs the statements you give it. Put the step in a migration that `npx prisma migration plan` wrote for a change to your contract: add it to that migration's `operations` list, after the operations the command wrote, with `rawSql` imported from `@prisma/orm-postgres/migration`. Recompile the file afterwards, as [Editing a migration](/orm/migrations/editing-a-migration) shows. When there is no change to your contract to go with the SQL, run the SQL by hand instead. `operationClass` is `additive`, `widening`, `destructive`, or `data`. The `GRANT` statements below, added to the migration that creates the `document` table, are the ones [Rows that belong to a user](#rows-that-belong-to-a-user) runs by hand. They loosen a rule, so the step is `widening`. The schema `prisma` and its table `prisma.signatures` already exist when the step runs, because `db migrate` creates Prisma's own tables before it applies your migrations. [Raw SQL](/orm/reference/migration-api#raw-sql) in the migration API reference has the full shape:
 
 ```ts title="migration.ts (excerpt)"
 rawSql({
@@ -199,13 +201,17 @@ rawSql({
   label: 'Grant app_user access to "document"',
   operationClass: 'widening',
   target: { id: 'postgres' },
-  execute: [{ description: 'grant', sql: 'GRANT SELECT, UPDATE ON "public"."document" TO app_user' }],
+  execute: [
+    { description: 'grant table', sql: 'GRANT SELECT, UPDATE ON "public"."document" TO app_user' },
+    { description: 'grant schema prisma', sql: 'GRANT USAGE ON SCHEMA prisma TO app_user' },
+    { description: 'grant signatures', sql: 'GRANT SELECT ON prisma.signatures TO app_user' },
+  ],
   precheck: [],
   postcheck: [],
 }),
 ```
 
-- **Roles and `GRANT` are not part of the contract.** Prisma ORM creates policies but never creates a role or grants privileges to one. Create the role and run the `GRANT` statements in a raw SQL step, or by hand.
+- **Roles and `GRANT` are not part of the contract.** Prisma ORM creates policies but never creates a role or grants privileges to one. Create the role and run the `GRANT` statements by hand, as [Rows that belong to a user](#rows-that-belong-to-a-user) shows, or put the `GRANT` statements in a raw SQL step of the migration that creates the table.
 - **`FORCE ROW LEVEL SECURITY` is not part of the contract.** Row-level security as Prisma ORM declares it does not apply to the table's owner. To make it apply to the owner too, run `ALTER TABLE ... FORCE ROW LEVEL SECURITY` in a raw SQL step. Even then a superuser, or a role with `BYPASSRLS`, is never filtered, so the role your app logs in as must be neither.
 - **Triggers and functions are not part of the contract.** Create them in a raw SQL step.
 - **A sort order inside `@@index` is refused.** `@@index([createdAt(sort: Desc)])` fails with "Expected a field name" ([prisma/orm#30270](https://github.com/prisma/orm/issues/30270)). Create such an index in a raw SQL step.

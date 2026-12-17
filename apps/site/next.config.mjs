@@ -624,7 +624,7 @@ const config = {
         permanent: true,
       },
       // Point straight at the final 200 destination, matching vercel.json:
-      // Accelerate keeps its docs until it retires on December 1, 2026, and
+      // Accelerate keeps its docs until it retires on December 8, 2026, and
       // Optimize was replaced by Query Insights (there is no /optimize page in
       // apps/docs). /pulse goes to /postgres.
       {

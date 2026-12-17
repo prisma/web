@@ -305,6 +305,7 @@ npx prisma db migrate
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    postgresql://****:****@localhost:5432/postgres
@@ -540,17 +541,13 @@ docker compose down -v
 
 ### 3.5. Bonus: browse the database with Prisma Studio
 
-[Prisma Studio](/studio) lets you view and edit your data in the browser. With the Compose stack running, the database is published on port `5432`, so run Studio on your machine against it. Studio ships with the Prisma ORM 7 CLI and takes the connection string directly; run it from a directory outside the project, because that CLI cannot read the Prisma ORM 8 `prisma.config.ts`:
+[Prisma Studio](/studio) lets you view and edit your data in the browser. With the Compose stack running, the database is published on port `5432`, so run Studio on your machine against it:
 
-```bash
-cd .. && npx prisma@prev studio --url "postgresql://postgres:prisma@localhost:5432/postgres"
+```npm
+npx prisma studio --db "postgresql://postgres:prisma@localhost:5432/postgres"
 ```
 
-```text no-copy
-Prisma Studio is running at: http://localhost:5555
-```
-
-Open [`http://localhost:5555`](http://localhost:5555) to browse the `User` table. Once the database has an applied migration, Studio also shows a **Migrations** view with the history `db migrate` recorded; see [Studio with Prisma ORM](/studio/prisma-next).
+Studio opens in your browser at `http://localhost:5555`, or at another port if that one is taken. Browse the `User` table there. Once the database has an applied migration, Studio also shows a **Migrations** view with the history `db migrate` recorded; see [Studio with Prisma ORM](/studio/prisma-next).
 
 Running Studio as a Compose service, as the Prisma ORM 7 guide did, does not work from the host: the Studio server binds to `127.0.0.1` inside its container, so a published port never reaches it.
 
@@ -563,7 +560,7 @@ Do not call `db.close()` in a route handler. The client's connection pool is sha
 :::
 
 - **`db.ts` will not load.** If `orm init` warned about `"type": "commonjs"`, set `"type": "module"` in `package.json`. The scaffolded `db.ts` imports `contract.json` with an ES module import attribute.
-- **The image is larger than the app.** The built image measured 637 MB on disk on `node:24-alpine` and 747 MB on `node:24-slim` (the `DISK USAGE` column of `docker image ls`), much of it the `prisma` dev dependency. The image needs the CLI because it runs `db migrate` at start.
+- **The image is larger than the app.** The built image measured 1.08 GB on disk on `node:24-alpine` (the `DISK USAGE` column of `docker image ls`), much of it the `prisma` dev dependency. The image needs the CLI because it runs `db migrate` at start.
 - **`docker run --env-file` keeps the quotes.** Compose strips the quotes around `DATABASE_URL` in `.env.prod`; plain `docker run --env-file` does not, and the Prisma CLI then rejects the URL. Pass `-e DATABASE_URL=...` without quotes when you run the image by hand.
 - **Port 3000 or 5432 is already in use.** Change the host side of the port mapping (`"3100:3000"`) or stop the service that holds the port; the container side stays the same.
 

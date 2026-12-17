@@ -96,7 +96,7 @@ alwaysApply: false
   - Remove any `previewFeatures = ["driverAdapters"]` and any `engineType` attributes.
 
   - Update the `datasource db` block:
-    - **Goal:** keep the existing `provider` value, but **remove any `url = …` entry**.
+    - **Goal:** keep the existing `provider` value, but **remove any `url = …`, `directUrl = …`, and `shadowDatabaseUrl = …` entries**.
 
     - Example (for illustration only — do not insert comments into the user's schema):
       - Before:
@@ -118,8 +118,9 @@ alwaysApply: false
 
     - Rules:
       - Preserve the existing `provider` value exactly as-is (e.g. `"postgresql"`, `"mysql"`, `"sqlite"`, etc.).
-      - Remove only the `url = ...` line from the `datasource db` block.
-      - Preserve any other properties on the datasource (for example: `shadowDatabaseUrl`, `relationMode`, `schemas`, `extensions`, `directUrl`, etc.).
+      - Remove the `url = ...`, `directUrl = ...`, and `shadowDatabaseUrl = ...` lines from the `datasource db` block. Prisma ORM 7 rejects them in the schema.
+      - If the schema had `directUrl`, use that connection string as `datasource.url` in `prisma.config.ts`, because the Prisma CLI runs migrations with it. If it had `shadowDatabaseUrl`, set `datasource.shadowDatabaseUrl` in `prisma.config.ts`.
+      - Preserve any other properties on the datasource (for example: `relationMode`, `schemas`, `extensions`, etc.).
       - Do **not** add explanatory comments into the schema; comments in this prompt are hints for you, not code to emit.
 
 - After edits, run `prisma generate`.
@@ -195,7 +196,7 @@ Continue generating examples using Direct TCP with an adapter, but **do not repl
 
 ```tsx
 import "dotenv/config";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient } from "./generated/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
@@ -220,7 +221,7 @@ const prisma = new PrismaClient({ adapter });
 
 ```
 Prisma Accelerate in front of your own database was retired on
-December 1, 2026, and its requests are now blocked.
+December 8, 2026, and its requests are now blocked.
 
 Switch to a direct or pooled connection string from your database
 provider, with the matching driver adapter:

@@ -182,13 +182,13 @@ docker compose -f docker-compose.postgres.yml exec postgres psql -U postgres -d 
 
 Inside `psql`, `\dt` lists your tables. A table is named after its model, or after the model's `@@map` if it has one, so the starter contract's `User` model is the `"User"` table: `\d "User"` shows its columns, and `SELECT * FROM "User";` prints its rows. The quotes matter, because PostgreSQL lowercases a name written without them.
 
-[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from the directory above your project and pass the connection string:
+[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from your project directory, with `DATABASE_URL` set as above. Your `prisma.config.ts` reads it:
 
-```bash
-cd .. && npx prisma@prev studio --url "$DATABASE_URL"
+```npm
+npx prisma studio
 ```
 
-Studio works with Prisma ORM 8 databases, but it still ships with the Prisma ORM 7 command-line tool, which `prisma@prev` installs. That tool stops with an error inside a Prisma ORM 8 project, so run it from the directory above and `cd` back afterwards. Studio prints the address it serves on, usually `http://localhost:5555`. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
+Studio opens the database your `prisma.config.ts` names, in your browser at `http://localhost:5555`, or at another port if that one is taken. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
 
 A database editor such as pgAdmin, TablePlus, DBeaver, or DataGrip asks for the parts of the connection string. For the Docker setup they are the host `localhost`, the port `5432`, the user `postgres`, the password `prisma`, the database `postgres`, and SSL off. [Viewing data](/guides/postgres/viewing-data) shows the connection dialogs of several editors.
 
