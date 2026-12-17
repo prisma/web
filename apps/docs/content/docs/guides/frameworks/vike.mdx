@@ -307,13 +307,13 @@ export default appRoot("my-vike-app", ({ environment, provision }) => {
 
 `targetRef` names what each run migrates the database to. A production deploy migrates it to the `production` ref, a file in `migrations/app/refs/` that you move forward when you want production to change. Every other environment migrates it to the contract this commit emits, written `@contract`. Under `prisma dev`, that is the contract you last emitted. This rule needs no ref for preview environments, which [deploy on push](/compute/deploy-on-push) names after each Git branch. The [databases page](/composer/databases) shows a rule that gives every environment its own ref, and [A ref for each new environment](/composer/deploying#a-ref-for-each-new-environment) compares the two.
 
-Add a `composer` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards:
+Add a `deploy` section to the config that `orm init` wrote. The `region` applies when the first deploy creates the project, and it cannot change afterwards:
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
 import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
+import { defineConfig } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
 
@@ -327,7 +327,7 @@ export default definePrismaConfig({
       connection: process.env['DATABASE_URL']!,
     },
   }),
-  composer: composer({ // [!code ++]
+  deploy: defineConfig({ // [!code ++]
     entry: './module.ts', // [!code ++]
     extensions: [prismaCloud({ region: 'us-east-1' }), nodeBuild()], // [!code ++]
     state: prismaState(), // [!code ++]
