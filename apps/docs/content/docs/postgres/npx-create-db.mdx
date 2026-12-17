@@ -173,8 +173,6 @@ npx create-db@latest --json
 
 The agent reads `connectionString` and sets it as `DATABASE_URL` for the task. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL again in its last message when the task is done. Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
 
-If the service returns an error, the JSON has `"success": false` and a `message`, and the command exits with code 1. If a flag value is invalid or the service can't be reached, the command prints an error to stderr instead of JSON and exits with code 1.
-
 To write `DATABASE_URL` and `CLAIM_URL` to a separate env file instead of printing JSON, or to let the database expire sooner than 72 hours:
 
 ```npm
@@ -205,6 +203,26 @@ Claude Code doesn't always read `AGENTS.md`, for example when your project also 
 
 For the reasoning behind these rules and more examples, see [Give your agent a database](https://www.prisma.io/blog/give-your-agent-a-database) and [What to put in your AGENTS.md so your agent handles the database right](https://www.prisma.io/blog/agents-md-for-databases). To compare how coding agents create, connect and migrate a database with each provider's CLI, see [Postgres for coding agents](https://www.prisma.io/postgres/coding-agent-postgres-cli).
 
+### Handle JSON errors
+
+When creation fails with `--json`, the CLI exits with code 1 and writes one JSON object to stdout. Check `success` first. If it's `false`, use `error` to identify the failure and `message` and `hint` to explain what to do next.
+
+Before you retry, check for a `claimUrl`. If it's present, the database already exists. Give the user the link and `deletionDate`. Running the command again creates another database.
+
+| `error` | `retryable` | What to do |
+| --- | --- | --- |
+| `invalid_flag` | `false` | Check the flags with `--help`. |
+| `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
+| `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |
+| `interactive_needs_tty` | `false` | Run in a terminal or replace `--interactive` with `--region`. |
+| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. |
+| `rate_limited` | `true` | Wait for `retryAfterSeconds` if provided, or try again later. |
+| `api_error` | Varies | Check `retryable`. Correct a client error before retrying. A server error may be temporary. |
+| `no_connection_string` | `true` | Use `claimUrl` to claim the existing database and get its connection string in Console. |
+| `unexpected_error` | `false` | Check the message and [report the error](https://github.com/prisma/create-db/issues) without credentials. |
+
+With `--json --env`, creation can succeed even if the file write fails. In that case, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
+
 ## Deploy or share your app with a create-db database
 
 When you or your agent deploy an app, or put it online to share, the app needs a hosted database that keeps running. A create-db database can back that app if you claim it before its deletion time:
@@ -233,14 +251,14 @@ You can prevent this by **claiming the database** using the claim URL shown in t
 │    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 ```
 
-To claim your database and make it permanent:
+Claim your database in your Prisma account before the deletion time shown in the CLI.
 
 1. Copy the **claim URL** from the CLI output.
 2. Open it in your browser and click **Claim database**.
 3. Log in to Prisma with GitHub, Google or your email, or [sign up](https://console.prisma.io/sign-up) if you don't have an account yet.
 4. In **Workspace**, choose a workspace that has capacity for creating new projects.
 5. Click **Authorize** to confirm.
-6. You'll be redirected to a success page. Then, click **Go use your database** to view and manage the claimed database in your workspace.
+6. When you see **Your database is saved**, click **Open in Console** to manage it in your workspace.
 
 When you claim a database:
 
