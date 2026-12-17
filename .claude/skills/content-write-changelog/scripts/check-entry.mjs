@@ -83,9 +83,14 @@ const cells = (line = "") => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(
 // GFM renders a table only when both rows have the same number of cells.
 const isDelimiterFor = (line, header) =>
   cells(line).every((cell) => /^\s*:?-+:?\s*$/.test(cell)) && cells(line).length === cells(header).length;
+let inTable = false;
 prose.split("\n").forEach((line, i, all) => {
-  if (isRow(line) && !isRow(all[i - 1]) && !isDelimiterFor(all[i + 1], line)) {
-    fail(`table "${line.trim().slice(0, 40)}": the row under the header needs one --- cell for each column`);
+  if (line.trim() === "") inTable = false;
+  else if (!inTable && isRow(line)) {
+    inTable = true;
+    if (!isDelimiterFor(all[i + 1], line)) {
+      fail(`table "${line.trim().slice(0, 40)}": the row under the header needs one --- cell for each column`);
+    }
   }
 });
 
