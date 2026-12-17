@@ -12,6 +12,7 @@ const ready: PullRequest = {
   files: ["apps/site/content/changelog/2026-12-18.mdx"],
   reviews: [{ login: REVIEWERS[0] ?? "", state: "APPROVED", commit: "new" }],
   unresolvedThreads: 0,
+  truncated: false,
   checks: [
     { name: "Changelog Entry", workflow: "Changelog Check", state: "SUCCESS" },
     { name: "merge", workflow: "Changelog Publish", state: null },
@@ -42,14 +43,15 @@ test("the approval of a bot, of someone else, or of an older commit is not enoug
   );
 });
 
-test("waits for checks, and stops when one fails", () => {
+test("waits for checks and open threads, and stops when a check fails", () => {
+  assert.equal(action({ unresolvedThreads: 1 }), "wait");
   assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: null }] }), "wait");
   assert.equal(action({ checks: [] }), "wait");
   assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: "FAILURE" }] }), "stop");
 });
 
-test("stops on open threads, requested changes, drafts, forks, and other files", () => {
-  assert.equal(action({ unresolvedThreads: 1 }), "stop");
+test("stops on requested changes, drafts, forks, other files, and partial data", () => {
+  assert.equal(action({ truncated: true }), "stop");
   assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "stop");
   assert.equal(action({ isDraft: true }), "stop");
   assert.equal(action({ isFork: true }), "stop");

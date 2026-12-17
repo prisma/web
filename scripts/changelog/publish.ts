@@ -36,6 +36,8 @@ export interface PullRequest {
   files: string[];
   reviews: { login: string; state: string; commit: string }[];
   unresolvedThreads: number;
+  /** GitHub had more files, reviews, threads or checks than were read. */
+  truncated: boolean;
   /** One check run or commit status each. `state` is null while it runs. */
   checks: { name: string; workflow: string | null; state: string | null }[];
 }
@@ -49,6 +51,7 @@ export function decide(pull: PullRequest): Decision {
     return stop("this is not a branch of the changelog automation");
   }
   if (pull.isDraft) return stop("the pull request is still a draft");
+  if (pull.truncated) return stop("it is too large to check completely, so merge it by hand");
   const entries = pull.files.filter((file) => ENTRY.test(file));
   if (entries.length !== 1 || pull.files.some((file) => !ENTRY.test(file) && !IMAGE.test(file))) {
     return stop("it changes more than one changelog entry and its images, so merge it by hand");
@@ -67,14 +70,15 @@ export function decide(pull: PullRequest): Decision {
   if (pull.reviewDecision !== "APPROVED") {
     return stop("another reviewer still requests changes");
   }
-  if (pull.unresolvedThreads > 0) {
-    return stop(`${pull.unresolvedThreads} review threads are not resolved`);
-  }
 
   const checks = pull.checks.filter((check) => check.workflow !== OWN_WORKFLOW);
   const failed = checks.filter((check) => check.state !== null && !PASSED.has(check.state));
   if (failed.length > 0) {
     return stop(`checks failed: ${failed.map((check) => check.name).join(", ")}`);
+  }
+  // Resolving a thread starts no workflow, so this run waits for it.
+  if (pull.unresolvedThreads > 0) {
+    return { action: "wait", reason: `${pull.unresolvedThreads} review threads are not resolved` };
   }
   const running = checks.filter((check) => check.state === null);
   if (running.length > 0 || checks.length === 0) {
@@ -108,10 +112,10 @@ const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       state isDraft isCrossRepository headRefName headRefOid reviewDecision
-      files(first: 100) { nodes { path } }
-      reviews(last: 100) { nodes { author { login } state commit { oid } } }
-      reviewThreads(first: 100) { nodes { isResolved } }
-      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
+      files(first: 100) { pageInfo { hasNextPage } nodes { path } }
+      reviews(last: 100) { pageInfo { hasPreviousPage } nodes { author { login } state commit { oid } } }
+      reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
+      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
         __typename
         ... on CheckRun { name conclusion checkSuite { workflowRun { workflow { name } } } }
         ... on StatusContext { context statusState: state }
@@ -137,7 +141,8 @@ function read(number: number): PullRequest {
     ),
   );
   const pull = answer.data.repository.pullRequest;
-  const contexts: any[] = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+  const rollup = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts;
+  const contexts: any[] = rollup?.nodes ?? [];
   return {
     state: pull.state,
     isDraft: pull.isDraft,
@@ -156,6 +161,9 @@ function read(number: number): PullRequest {
         state: review.state,
         commit: review.commit?.oid ?? "",
       }),
+    ),
+    truncated: [pull.files, pull.reviews, pull.reviewThreads, rollup].some(
+      (list) => list?.pageInfo.hasNextPage || list?.pageInfo.hasPreviousPage,
     ),
     unresolvedThreads: pull.reviewThreads.nodes.filter(
       (thread: { isResolved: boolean }) => !thread.isResolved,
@@ -180,6 +188,7 @@ const POLL_MS = 30_000;
 const MAX_POLLS = 100;
 
 async function merge(number: number): Promise<void> {
+  let waiting = "";
   for (let poll = 0; poll < MAX_POLLS; poll++) {
     const pull = read(number);
     const { action, reason } = decide(pull);
@@ -204,11 +213,15 @@ async function merge(number: number): Promise<void> {
       report(`${dryRun ? "Would merge" : "Merged"} #${number}: ${reason}.`);
       return;
     }
+    waiting = reason;
     console.log(reason);
-    if (dryRun) return;
+    if (dryRun) {
+      report(`Would wait: ${reason}.`);
+      return;
+    }
     await sleep(POLL_MS);
   }
-  report("Not merged: the checks did not finish in time. Run this workflow again with the number.");
+  report(`Not merged in time: ${waiting}. Run this workflow again with the number.`);
   process.exitCode = 1;
 }
 

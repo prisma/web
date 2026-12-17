@@ -120,9 +120,11 @@ if (date && date >= "2026-12-11") {
       );
   }
   for (const section of prose.split(/^#{2,3} /m)) {
-    const bullets = section.match(/^[-*] /gm)?.length ?? 0;
+    const bullets = section.match(/^(?:[-*]|\d+\.) /gm)?.length ?? 0;
     if (bullets > MAX_LIST)
-      fail(`"${section.split("\n")[0]}": ${bullets} bullets, keep the ${MAX_LIST} most important`);
+      fail(
+        `"${section.split("\n")[0]}": ${bullets} items in a list, keep the ${MAX_LIST} most important`,
+      );
   }
   const readable = `${field("title")}\n${field("metaDescription")}\n${prose}`
     .replace(/`[^`\n]+`/g, "")
@@ -161,7 +163,8 @@ prose.split("\n").forEach((line, i, all) => {
   // A blank line or the start of another block ends a table.
   const endsTable =
     line.trim() === "" ||
-    (/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s/.test(line) && !isDelimiterFor(line, all[i - 1]));
+    (/^\s*((#{1,6}|>|[-*+]|\d+[.)])\s|([-*_])(\s*\3){2,}\s*$)/.test(line) &&
+      !isDelimiterFor(line, all[i - 1]));
   if (endsTable) inTable = false;
   else if (!inTable && isRow(line)) {
     inTable = true;
