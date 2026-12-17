@@ -193,7 +193,7 @@ model Setting {
 
 ## Limitations
 
-These are the gaps, each with what to do instead. Anything the contract cannot say yet goes in a raw SQL step, which runs the statements you give it. Put the step in a migration that `npx prisma migration plan` wrote for a change to your contract: add it to that migration's `operations` list, after the operations the command wrote, with `rawSql` imported from `@prisma/orm-postgres/migration`. Recompile the file afterwards, as [Editing a migration](/orm/migrations/editing-a-migration) shows. When there is no change to your contract to go with the SQL, run the SQL by hand instead. `operationClass` is `additive`, `widening`, `destructive`, or `data`. The `GRANT` below, added to the migration that creates the `document` table, loosens a rule, so it is `widening`. [Raw SQL](/orm/reference/migration-api#raw-sql) in the migration API reference has the full shape:
+These are the gaps, each with what to do instead. Anything the contract cannot say yet goes in a raw SQL step, which runs the statements you give it. Put the step in a migration that `npx prisma migration plan` wrote for a change to your contract: add it to that migration's `operations` list, after the operations the command wrote, with `rawSql` imported from `@prisma/orm-postgres/migration`. Recompile the file afterwards, as [Editing a migration](/orm/migrations/editing-a-migration) shows. When there is no change to your contract to go with the SQL, run the SQL by hand instead. `operationClass` is `additive`, `widening`, `destructive`, or `data`. The `GRANT` statements below, added to the migration that creates the `document` table, are the ones [Rows that belong to a user](#rows-that-belong-to-a-user) runs by hand. They loosen a rule, so the step is `widening`. The schema `prisma` and its table `prisma.signatures` already exist when the step runs, because `db migrate` creates Prisma's own tables before it applies your migrations. [Raw SQL](/orm/reference/migration-api#raw-sql) in the migration API reference has the full shape:
 
 ```ts title="migration.ts (excerpt)"
 rawSql({
@@ -201,7 +201,11 @@ rawSql({
   label: 'Grant app_user access to "document"',
   operationClass: 'widening',
   target: { id: 'postgres' },
-  execute: [{ description: 'grant', sql: 'GRANT SELECT, UPDATE ON "public"."document" TO app_user' }],
+  execute: [
+    { description: 'grant table', sql: 'GRANT SELECT, UPDATE ON "public"."document" TO app_user' },
+    { description: 'grant schema prisma', sql: 'GRANT USAGE ON SCHEMA prisma TO app_user' },
+    { description: 'grant signatures', sql: 'GRANT SELECT ON prisma.signatures TO app_user' },
+  ],
   precheck: [],
   postcheck: [],
 }),

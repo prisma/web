@@ -124,9 +124,11 @@ Prisma ORM checks a value against the schema when it reads it, not when it write
 
 Because writes are not checked, a value typed `any` or `unknown`, such as a parsed request body, reaches the database unchecked. What happens next depends on the method:
 
-- `create()` saves the row, then throws `RUNTIME.JSON_SCHEMA_VALIDATION_FAILED` when it reads the row back. The row stays in the database.
-- `update()` does the same: it saves the change, then throws the same error when it reads the row back.
+- `create()` saves the row, then throws `RUNTIME.JSON_SCHEMA_VALIDATION_FAILED` when it reads the row back. Outside a transaction, the row stays in the database.
+- `update()` does the same: it saves the change, then throws the same error when it reads the row back. Outside a transaction, the change stays in the database.
 - `createAndCount()` and `updateAndCount()` do not read rows back, so they save the value and throw nothing.
+
+Inside a `db.transaction(...)` callback, a `create()` or `update()` that throws this error is rolled back when the error escapes the callback.
 
 Check such a value with the arktype type before you write it:
 
