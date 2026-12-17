@@ -209,17 +209,7 @@ When creation fails with `--json`, the CLI exits with code 1 and writes one JSON
 
 Before you retry, check for a `claimUrl`. If it's present, the database already exists. Give the user the link and `deletionDate`. Running the command again creates another database.
 
-| `error` | `retryable` | What to do |
-| --- | --- | --- |
-| `invalid_flag` | `false` | Check the flags with `--help`. |
-| `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
-| `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |
-| `interactive_needs_tty` | `false` | Run in a terminal or replace `--interactive` with `--region`. |
-| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. |
-| `rate_limited` | `true` | Wait for `retryAfterSeconds` if provided, or try again later. |
-| `api_error` | Varies | Check `retryable`. Correct a client error before retrying. A server error may be temporary. |
-| `no_connection_string` | `true` | Use `claimUrl` to claim the existing database and get its connection string in Console. |
-| `unexpected_error` | `false` | Check the message and [report the error](https://github.com/prisma/create-db/issues) without credentials. |
+If there is no `claimUrl`, check the [create-db error codes and retry instructions](/postgres/error-reference#create-db-json-errors) before trying again.
 
 With `--json --env`, creation can succeed even if the file write fails. In that case, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
 
