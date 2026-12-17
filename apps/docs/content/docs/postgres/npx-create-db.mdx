@@ -61,7 +61,7 @@ npx create-db@latest
 
 - The `@latest` tag automatically downloads and runs the latest version of the tool, so no global installation is required.
 - After a few seconds, you'll receive a **connection string** and a **claim URL**.
-- By default, `create-db` looks up your approximate location from your public IP address, with one request to the [ipapi.co](https://ipapi.co) geolocation service (3-second timeout), and provisions the database in the closest of the six regions. If the lookup fails, it uses `us-east-1`. With `--region`, no lookup is made, so use the flag to choose a region yourself. See [the section below](#available-cli-options) to view all the CLI options.
+- By default, `create-db` looks up your approximate location from your public IP address, with one request to the [ipapi.co](https://ipapi.co) geolocation service (3-second timeout), and provisions the database in the closest of the six regions. If the lookup fails, it uses `us-east-1`. With `--region`, no lookup is made, so use the flag to choose a region yourself. See the [create-db CLI reference](/postgres/create-db-reference#creation-options) for all creation options.
 
 #### Option 2: Choose a region interactively
 
@@ -279,87 +279,8 @@ With `--json`, `claim` can return `success: true` and a `claimUrl` without a `st
 
 ## Available CLI options
 
-Here are the CLI flags for the `npx create-db` command:
-
-| Flag                | Shorthand | Description                                                                                                                                                                                                                           |
-| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--region <region>` | `-r`      | AWS region for the database. <br /> **Available regions:** `ap-southeast-1`, `ap-northeast-1`, `eu-central-1`, `eu-west-3`, `us-east-1`, `us-west-1`. Without it, `create-db` picks the region closest to you (fallback `us-east-1`). |
-| `--interactive`     | `-i`      | Run in interactive mode to select a region.                                                                                                                                                                                           |
-| `--json`            | `-j`      | Output machine-readable JSON.                                                                                                                                                                                                         |
-| `--env <file>`      | `-e`      | Write `DATABASE_URL` and `CLAIM_URL` to the specified `.env` file and print the claim URL and deletion time. If the file already sets either variable, the new value replaces the old one; otherwise the line is added at the end.                                                                          |
-| `--ttl <duration>`  | `-t`      | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`.                                                                                                                                                          |
-| `--copy`            | `-c`      | Copy the connection string to your clipboard.                                                                                                                                                                                         |
-| `--quiet`           | `-q`      | Only output the connection string on stdout. The claim URL and deletion time go to stderr.                                                                                                                                            |
-| `--open`            | `-o`      | Open the claim URL in your browser.                                                                                                                                                                                                   |
-| `--help`            | `-h`      | Display help for the command.                                                                                                                                                                                                         |
-
-To list the regions you can create a database in, run the `regions` subcommand. Add `--json` for machine-readable output.
+See the [create-db CLI reference](/postgres/create-db-reference) for commands, flags, regions and help output. To list the regions available to you, run the following command.
 
 ```npm
 npx create-db@latest regions
-```
-
-```
-●  Available Prisma Postgres regions:
-│
-│
-│    ap-southeast-1 - Asia Pacific (Singapore)
-│
-│    ap-northeast-1 - Asia Pacific (Tokyo)
-│
-│    eu-central-1 - Europe (Frankfurt)
-│
-│    eu-west-3 - Europe (Paris)
-│
-│    us-east-1 - US East (N. Virginia)
-│
-│    us-west-1 - US West (N. California)
-```
-
-To view all CLI options, use the `--help` or `-h` flag. The output lists the commands, then the options of the default `create` command:
-
-```npm
-npx create-db@latest --help
-```
-
-```
-Usage: create-db [options] [command]
-
-Instantly create a temporary Prisma Postgres database
-Available subcommands: create (default), regions, status, claim
-
-Options:
-  -V, --version                 output the version number
-  -h, --help                    display help for command
-
-Commands:
-  create [options]              Create a new Prisma Postgres database
-  regions [options]             List available Prisma Postgres regions
-  status [options] <projectId>  Check whether a database is unclaimed, or
-                                already claimed or expired
-  claim [options] <projectId>   Print or open the claim URL of a database
-
-Usage: create-db create [options]
-
-Create a new Prisma Postgres database
-
-Options:
-  -r, --region [string]        AWS region for the database; Alias: r (choices:
-                               "ap-southeast-1", "ap-northeast-1",
-                               "eu-central-1", "eu-west-3", "us-east-1",
-                               "us-west-1")
-  -i, --interactive [boolean]  Run in interactive mode to select a region;
-                               Alias: i (default: false)
-  -j, --json [boolean]         Output machine-readable JSON; Alias: j (default:
-                               false)
-  -e, --env [string]           Write DATABASE_URL and CLAIM_URL to the specified
-                               .env file; Alias: e
-  -t, --ttl [string]           Auto-delete after (30m, 1h-72h); Alias: t
-  -c, --copy [boolean]         Copy the connection string to your clipboard;
-                               Alias: c (default: false)
-  -q, --quiet [boolean]        Only output the connection string; Alias: q
-                               (default: false)
-  -o, --open [boolean]         Open the claim URL in your browser; Alias: o
-                               (default: false)
-  -h, --help                   display help for command
 ```
