@@ -473,7 +473,7 @@ If your database is PostgreSQL, also install the [`postgres`](https://github.com
 npm install postgres
 ```
 
-The `@prisma/studio-core` provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an _adapter_ which sends each SQL query to a custom endpoint in your backend. The backend runs the query against the database in `DATABASE_URL` and returns the result.
+The `@prisma/studio-core` package provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an _adapter_ which sends each SQL query to a custom endpoint in your backend. The backend runs the query against the database in `DATABASE_URL` and returns the result.
 
 ### 3.2. Create a Studio wrapper component
 
@@ -511,11 +511,18 @@ export default function StudioWrapper({ children }: StudioWrapperProps) {
 
 Next, set up a backend endpoint that Prisma Studio can communicate with. This endpoint receives SQL queries from the embedded Studio UI, forwards them to your Prisma Postgres database, and then returns the results (or errors) back to the frontend.
 
-Each request names a `procedure`. `query` runs one statement. `transaction` runs several statements in one transaction, which Studio uses when you save changes to more than one row. `sql-lint` checks the SQL you type in the SQL editor. `sequence` runs two statements in order, which Studio uses on MySQL to read back a row it has just changed. The endpoint answers `Invalid procedure` to a procedure it does not handle, and Studio then checks SQL in the editor itself.
+Each request Studio sends has a `procedure` field that says what to do:
+
+- `query` runs one statement.
+- `transaction` runs several statements in one transaction. Studio sends it when you save changes to more than one row.
+- `sql-lint` checks the SQL you type in Studio's SQL editor.
+- `sequence` runs two statements in order. Studio sends it on MySQL to read back a row it has just changed.
+
+The route below has a tab for each database. Each version returns an `Invalid procedure` error for a procedure it does not handle. The SQLite and MySQL versions do not handle `sql-lint`: with those databases Studio checks the SQL in the editor itself, and your route needs nothing for it.
 
 :::info
 
-If you are using SQLite or MySQL, you can still embed Studio, but your `/api/studio` implementation needs to use the correct executor for your database. The SQLite executor takes a database from Node.js's built-in `node:sqlite` module, which needs Node.js 22.13 or newer.
+If you are using SQLite or MySQL, you can still embed Studio, but your `/api/studio` implementation needs to use the correct executor for your database. An executor is the object from `@prisma/studio-core` that runs SQL on one kind of database; the route below has a tab for each. The SQLite executor takes a database from Node.js's built-in `node:sqlite` module, which needs Node.js 22.13 or newer.
 
 :::
 

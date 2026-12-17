@@ -33,7 +33,7 @@ cd my-monorepo
 pnpm init
 ```
 
-pnpm 12 writes a root `package.json` with `"type": "module"`. Next, create `pnpm-workspace.yaml`:
+pnpm 12 writes a root `package.json` that already has `"type": "module"`, so you do not add it yourself. Next, create `pnpm-workspace.yaml`:
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
@@ -337,7 +337,11 @@ async function UserList() {
 }
 ```
 
-On PostgreSQL you reach a model through its database schema: `db.orm.public.User`, where `public` is the PostgreSQL schema. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which refuses `export const dynamic = "force-dynamic"`. Instead, `await connection()` makes Next.js run the query on each request instead of at build time, so `pnpm build` does not need a reachable database, and the `<Suspense>` boundary lets the rest of the page render while the query runs. Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
+On PostgreSQL you reach a model through its database schema: `db.orm.public.User`, where `public` is the PostgreSQL schema.
+
+`create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which does not allow `export const dynamic = "force-dynamic"`. The page calls `await connection()` instead. It makes Next.js run the query on each request, not at build time, so `pnpm build` does not need a reachable database. The `<Suspense>` boundary lets the rest of the page render while the query runs.
+
+Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
 
 ### 3.3. Add root scripts
 

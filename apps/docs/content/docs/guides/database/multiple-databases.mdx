@@ -414,7 +414,7 @@ async function UsersAndPosts() {
 }
 ```
 
-Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which refuses `export const dynamic = "force-dynamic"`. Instead, `await connection()` keeps Next.js from running the queries at build time, when no database is reachable, and the `<Suspense>` boundary lets the heading render while they run.
+Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which does not allow `export const dynamic = "force-dynamic"`. The page calls `await connection()` instead. Next.js then runs the queries on each request, not at build time, and the build does not need a database. The `<Suspense>` boundary lets the heading render while the queries run.
 
 ### 5.3. Run the development server
 
