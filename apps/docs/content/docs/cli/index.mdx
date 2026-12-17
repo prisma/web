@@ -10,7 +10,7 @@ Prisma ORM ships with a unified Prisma CLI. One binary contains the ORM commands
 
 :::note[Prisma ORM 7 users]
 
-Prisma ORM 8 is the current release, as a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
+Prisma ORM 8 is a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
 
 For what release candidate means, when the final release is expected, and how to stay on version 7, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
 
@@ -25,26 +25,31 @@ npx prisma contract emit
 
 With `prisma` installed in your project, these commands become plain `prisma contract emit` and so on.
 
-For a full app scaffold, use a [Prisma ORM quickstart](/prisma-orm/quickstart/postgresql). That path creates the project files and package scripts for you. This CLI reference is for the lower-level commands those scripts call.
+For a full app scaffold, follow [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql). That path creates the project files and package scripts for you. This CLI reference is for the lower-level commands those scripts call.
 
 ## Platform commands
 
-The platform commands manage the services, databases, and buckets your app runs on. With [`deploy`](/cli/deploy) and [`dev`](/cli/dev) you deploy a [Prisma Composer](/composer) app to [Prisma Compute](/compute) and run it locally; with [`service`](/cli/service) and [`git`](/cli/git) you manage services, their versions, logs, and domains, and the repository connection. With [`postgres`](/cli/postgres) you spin up and manage [Prisma Postgres](/postgres) databases. With [`bucket`](/cli/bucket) you create blob-storage buckets and their access keys. [`auth`](/cli/auth), [`project`](/cli/project), and [`branch`](/cli/branch) handle the account, project, and branch plumbing around them. Each command group has its own page in this section. Deployments are created by a git push to the connected repository, the [Console](https://pris.ly/pdp), or `deploy`, and each deploy produces a service **version**.
+The platform commands manage the services, databases, and buckets your app runs on. With [`deploy`](/cli/deploy) you deploy an app to [Prisma Compute](/compute), as one service or as a [Prisma Composer](/composer) app, and with [`dev`](/cli/dev) you run a Composer app locally; with [`service`](/cli/service) and [`git`](/cli/git) you manage services, their versions, logs, and domains, and the repository connection. With [`postgres`](/cli/postgres) you spin up and manage [Prisma Postgres](/postgres) databases. With [`bucket`](/cli/bucket) you create blob-storage buckets and their access keys. [`auth`](/cli/auth), [`project`](/cli/project), and [`branch`](/cli/branch) handle the account, project, and branch plumbing around them. Each command group has its own page in this section. Deployments are created by `deploy`, by a git push once you [connect the repository](/compute/deploy-on-push) with Prisma Builds or a deploy workflow, or from the [Console](https://pris.ly/pdp), and each deploy produces a service **version**.
 
 ## Common workflows
 
-There are two main entry points. Platform users deploy apps, create databases, and provision buckets with the [platform commands](#platform-commands). ORM users manage their schema, contracts, and migrations with the ORM and migration commands.
+Platform users deploy apps, create databases, and provision buckets with the [platform commands](#platform-commands), while ORM users manage their schema, contracts, and migrations with the ORM and migration commands.
 
 ### Deploy an app
 
-Sign in, create or link a project, and connect the repository; every push then deploys. A [Prisma Composer](/composer) app deploys directly with `deploy`:
+Sign in, then deploy. In a repository without a [Prisma Composer](/composer) configuration, `deploy` runs the repository's own install, build and start scripts and deploys it as one service that listens on the port in `PORT`. `deploy` creates the project on its first run, and a new project needs a region, set as `PRISMA_REGION`; see [`deploy`](/cli/deploy).
 
 ```npm
 npx prisma auth login
-npx prisma project create my-app
-npx prisma git connect
-npx prisma deploy module.ts
 ```
+
+```bash
+PRISMA_REGION=us-east-1 npx prisma deploy
+```
+
+A Composer app deploys every service, database and bucket its module declares; run its build command before `deploy`.
+
+To deploy on every push, connect the repository with Prisma Builds, in the [Console](https://pris.ly/pdp) or with [`git connect`](/cli/git): Prisma then builds and deploys each push, with no workflow file. A repository connected with the GitHub Actions builder deploys through its own workflow instead. See [Deploy on push](/compute/deploy-on-push).
 
 Follow a deploy with [`service logs`](/cli/service) and manage the result with the [`service` commands](/cli/service).
 
@@ -74,18 +79,22 @@ npx prisma contract emit
 npx prisma db init --db "$DATABASE_URL" --advance-ref db
 ```
 
-`db init` and `db update` advance the [ref](/cli/migration-ref) named `db` on their own when you leave `--db` off and let the connection come from `prisma.config.ts`. Passing `--db` suppresses that, so add `--advance-ref db` to keep the ref current. Without it, `--db` leaves any existing `db` ref where it was, and a later [`migration plan`](/cli/migration-plan) starts from that stale contract; if the ref was never created, `migration plan` refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` as soon as migrations exist on disk.
+The [ref](/cli/migration-ref) named `db` is a file in your repository, `migrations/app/refs/db.json`, that records which version of your contract your development database has, and [`migration plan`](/cli/migration-plan) starts from that version. When you leave `--db` off and let the connection come from `prisma.config.ts`, `db init` and `db update` point the `db` ref at the state they applied, unless the CLI detects CI. When you pass `--db`, or in CI, they leave the ref alone, so add `--advance-ref db` as above. Without it, an existing `db` ref keeps naming an older state, and a later `migration plan` starts from that out-of-date contract. If the ref was never created, `migration plan` refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` as soon as migrations exist on disk.
 
 ### Adopt an existing database
 
+Use this when the database already has tables and you want Prisma ORM to describe them instead of creating them. Run it in a project that `orm init` set up. `contract infer` reads the tables and writes them to `src/prisma/contract.prisma`, replacing the starter contract that `contract emit` reads, so commit or copy any changes you made to it first. In general, it writes `contract.prisma` in the folder where `contract emit` writes its files. If your contract is a `contract.ts` file, `contract emit` keeps reading that file until you set `contract` in `prisma.config.ts` to the new `contract.prisma`.
+
 ```npm
-npx prisma contract infer --db "$DATABASE_URL" --output ./prisma/contract.prisma
+npx prisma contract infer --db "$DATABASE_URL"
 npx prisma contract emit
 npx prisma db sign --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL"
 ```
 
-`db sign` also sets the `db` ref to the signed contract, so the next `migration plan` starts from the database you adopted. Pass `--no-advance-ref` to sign without moving a ref.
+If you pass `--output` to write the file somewhere else, set `contract` in `prisma.config.ts` to the same path, or `contract emit` keeps reading the old file.
+
+`db sign` also sets the `db` ref to the signed contract, so the next `migration plan` starts from the database you adopted. Pass `--no-advance-ref` to sign without changing any ref.
 
 ### Use checked-in migrations
 
@@ -97,20 +106,36 @@ npx prisma db migrate --db "$DATABASE_URL" --advance-ref db
 npx prisma db verify --db "$DATABASE_URL"
 ```
 
-Plain `db migrate` never moves a ref; `--advance-ref db` is what keeps the next `migration plan` incremental. Leave it off in deploy and CI applies, where a repository ref should not move.
+When `db migrate` takes its connection from `prisma.config.ts` and does not detect CI, it updates the `db` ref, so the next `migration plan` starts from what you just applied. With `--db`, as above, or in CI, it changes no ref unless you pass `--advance-ref db`.
+
+A deployment should not change the refs in your repository. If it reads its connection from `prisma.config.ts` and does not run as a CI job, pass `--no-advance-ref`:
+
+```npm
+npx prisma db migrate --no-advance-ref
+```
+
+If you keep a ref for each environment, such as `prod`, run `npx prisma db migrate --to <ref> --no-advance-ref` instead.
 
 ## Agent skills
 
-Prisma packages ship [agent skills](/ai/tools/skills): instructions that teach AI coding agents the installed version's commands and APIs. [`init`](/cli/init) prepares a repository once, and [`skills sync`](/cli/skills) keeps the installed copies matching your package versions.
+Prisma packages ship [agent skills](/ai/tools/skills): instructions that teach AI coding agents the installed version's commands and APIs. [`init`](/cli/init) prepares a repository once, and [`skills sync`](/cli/skills) keeps the installed copies matching your package versions. Install after `init`, so the `prisma` dev dependency it adds is in `node_modules`:
 
 ```npm
 npx prisma@latest init
+npm install
 npx prisma skills sync
 ```
 
 ## Other commands
 
-A few commands ship without dedicated pages yet. `contract format` formats your PSL contract source in place, and `lsp` starts the Prisma ORM language server (spawned by editors, not run interactively; see [Editor support](/orm/contract-authoring/editor-support)). The `migration` group also has read-only inspection commands: `migration list` (on-disk migrations per contract space; `--space`, `--ascii`, `--legend`), `migration log` (executed history from the database ledger; `--db`, `--utc`, `--ascii`), `migration graph` (graph topology; `--space`, `--dot` for Graphviz output, `--ascii`, `--legend`), and `migration check [target]` (artifact and graph integrity; `--space`). Run any of them with `--help` for the details.
+A few commands have no page of their own yet. `contract format` formats your `contract.prisma` in place, with the indentation and line endings that [`formatter`](/cli/configuration#schema-formatting) sets. It also formats a Prisma ORM 7 `schema.prisma` that your config reads with `prisma7Schema(...)`. `lsp` starts the Prisma ORM language server, which your editor runs for you, as [Editor support](/orm/contract-authoring/editor-support) describes.
+
+The `migration` group also has commands that only read and change nothing. Run any of them with `--help` for what each option does:
+
+- `migration list` lists the migrations on disk, for each [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page). Options: `--space`, `--ascii`, `--legend`.
+- `migration log` lists the migrations the database has actually applied, and when, from the database's own record of them. Options: `--db`, `--utc`, `--ascii`.
+- `migration graph` draws the chain of migrations. Options: `--space`, `--dot` for Graphviz output, `--ascii`, `--legend`.
+- `migration check [target]` checks that no `ops.json` or `migration.json` was edited by hand, and that every ref names a contract state that exists. Option: `--space`.
 
 ## Global flags
 

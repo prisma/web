@@ -1,0 +1,62 @@
+---
+title: Setup agent
+description: An AI coding agent that changes a repository so it deploys on Prisma Compute, runs in an isolated sandbox, and opens a pull request for you to review.
+url: /compute/setup-agent
+metaTitle: Setup agent | Prisma Compute
+metaDescription: How the Console setup agent changes a repository so it deploys on Prisma Compute, what it checks, where it runs, and which providers process your code.
+---
+
+When you [connect a repository](/compute/github#connect-a-repo), Prisma builds and deploys it as it is, with no pull request. Some repositories need a code change first, for example one with no lockfile or with a server that doesn't start. For those, the [Console](https://pris.ly/pdp) offers the setup agent, which makes the change in a sandbox and opens a pull request that you review and merge.
+
+## When Console offers the agent
+
+The agent starts only when you click one of these buttons in Console:
+
+- **Fix and set up deploys** appears when you connect a repository whose code blocks the deploy.
+- **Fix with agent** appears when a setup without the agent fails.
+- **Fix with agent** appears when the preview of a setup pull request fails. In this case the agent pushes its fix to that pull request's branch instead of opening a new one.
+- **Fix with agent** appears on the page of a failed build, when Prisma ran the build and it failed while installing, building, starting or deploying the app. Only the newest build of a branch has the button.
+
+Each workspace can start up to 5 agent runs a day. The limit resets at midnight UTC.
+
+## What the agent does
+
+Each run starts a new sandbox with a copy of your repository:
+
+1. Prisma runs the checks before the agent changes anything: whether Prisma can deploy the repository, your repository's install, build, type check, tests and lint, and whether the app starts.
+2. The agent reads the code and changes it where the deploy needs it. It runs commands in the sandbox, such as installs and builds, to test its changes.
+3. Prisma runs the checks again. The run passes when Prisma can deploy the repository with the agent's changes, the app starts, and every check of your repository that passed before still passes.
+4. Prisma commits the changes and opens a pull request. If a check still fails, the pull request is a draft and lists the failing checks with the end of their output. A fix for a failed setup preview is pushed only when the checks pass.
+
+What the agent changes depends on how the repository deploys:
+
+- **As one service, without [Prisma Composer](/composer).** The agent changes your code or `package.json` and adds no Composer files.
+- **With Prisma Composer.** The agent also writes or repairs the Composer setup, and tests it with `prisma dev`. For an app on Prisma 8, the migrations must also produce the schema on an empty database.
+
+A run stops after 25 minutes.
+
+## Review and merge the pull request
+
+A setup pull request opens as a draft. When its preview deploys, Prisma marks it ready for review. If the Composer setup declares variables that only you can set, the pull request lists them under "Before you merge"; set them in the project's [environment variables](/compute/environment-variables) first.
+
+Merging the pull request deploys production. With Prisma Builds, the pull request adds no workflow file. If you picked GitHub Actions as the [builder](/compute/deploy-on-push#build-in-your-own-github-actions-instead), it also adds the deploy workflow.
+
+## Where the agent runs
+
+The agent runs in a sandbox that Prisma starts for that run on [E2B](https://e2b.dev). The sandbox has internet access, so installs and builds work as they do in your CI. E2B shuts the sandbox down at most 40 minutes after it starts.
+
+The sandbox gets a copy of the repository and nothing else from your project. Prisma gives it no credentials for your databases, and none of the environment variables and secrets you set in Console. Files committed to the repository, such as a `.env` file, are part of the copy, so commands in the sandbox can use any credentials those files contain. For an app with a Composer setup, the start check runs the app with `prisma dev`, which uses a local database, and gives each variable your Composer module declares a throwaway value.
+
+The agent has no GitHub credentials. Prisma reads the changes from the sandbox, and the Prisma GitHub App creates the commit and the pull request.
+
+## Which providers process your code
+
+Two providers receive your repository's code during a run:
+
+- E2B hosts the sandbox, which holds the full copy of the repository. Prisma shuts the sandbox down when the run ends, and [E2B destroys a sandbox when it shuts down](https://e2b.dev/security).
+- [Fireworks AI](https://fireworks.ai) runs the model. Each model request contains the files and command output the agent has read so far. Fireworks AI [doesn't store prompts or responses](https://docs.fireworks.ai/guides/security_compliance/data_handling) for the open models the agent uses, and [doesn't train on them](https://fireworks.ai/privacy-policy). It keeps them in memory while it answers a request, and for a few minutes when it caches a prompt.
+
+## Next steps
+
+- [GitHub](/compute/github): connect a repository and see what the connection does.
+- [Deploy on push](/compute/deploy-on-push): preview every pushed branch and deploy production from the default branch.

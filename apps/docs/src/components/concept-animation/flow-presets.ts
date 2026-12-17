@@ -8,6 +8,9 @@
  * Coordinates are in viewBox units (roughly pixels at full width).
  */
 
+/** Named icons, kept as strings so scenes stay plain serializable data. */
+export type FlowIconName = "app" | "proxy";
+
 /** Color role for a box. Mapped to theme-aware classes in flow.tsx. */
 export type FlowVariant =
   | "project"
@@ -50,6 +53,11 @@ export interface FlowNode {
   y: number;
   w: number;
   h: number;
+  /**
+   * Icon left of the label: a named icon (mapped in flow.tsx), or a logo path
+   * under the docs public folder, e.g. /img/technologies/postgresql.svg.
+   */
+  icon?: FlowIconName | `/${string}`;
   /** Chips laid out in a row inside the box (used for the infrastructure box). */
   chips?: FlowChip[];
   /** Variable rows rendered inside the box. */
@@ -403,7 +411,7 @@ const envLayers: FlowScene = {
 };
 
 const githubConnection: FlowScene = {
-  label: "How a GitHub connection deploys on push",
+  label: "How deploy on push works: a GitHub connection, then Prisma Builds",
   width: 668,
   height: 256,
   groupLabels: [
@@ -478,7 +486,7 @@ const githubConnection: FlowScene = {
       fromSide: "r",
       to: "repo",
       toSide: "l",
-      label: "git connect",
+      label: "connect",
     },
     {
       id: "e-push",
@@ -502,7 +510,7 @@ const githubConnection: FlowScene = {
     {
       title: "2. Connect a repo",
       caption:
-        "Then each project connects to a single repository with git connect. Connecting wires up automation for future events; it doesn't deploy anything on its own.",
+        "Then each project connects to a single repository, in the Console or with git connect. Connecting starts the first production build.",
       nodes: ["workspace", "ghapp", "project", "repo"],
       edges: ["e-install", "e-connect"],
       emphasize: ["project", "repo"],
@@ -510,10 +518,255 @@ const githubConnection: FlowScene = {
     {
       title: "3. Push to deploy",
       caption:
-        "After that, a push builds the pushed commit and deploys the matching branch, so a push to feature/login deploys that preview. Production stays deliberate: you promote a deployment when you're ready.",
+        "From then on, Prisma Builds builds and deploys each push, with no workflow file in the repository: the default branch updates production, and any other branch deploys a preview named after it. A prisma/cloud-deploy-action workflow is an option for custom build steps.",
       nodes: ["workspace", "ghapp", "project", "repo", "deploy"],
       edges: ["e-install", "e-connect", "e-push"],
       emphasize: ["deploy"],
+    },
+  ],
+};
+
+// Device-flow pairing. The sponsor sits above the agent ↔ auth exchange so the
+// "shows you the code" and "approve" hops route around the paired edges below.
+const agentEnrollment: FlowScene = {
+  label: "How an agent enrolls with a pairing code",
+  width: 720,
+  height: 236,
+  nodes: [
+    {
+      id: "you",
+      label: "You",
+      sub: "Prisma Console",
+      variant: "project",
+      x: 285,
+      y: 16,
+      w: 150,
+      h: 64,
+    },
+    {
+      id: "agent",
+      label: "Your agent",
+      sub: "on your machine",
+      variant: "neutral",
+      x: 20,
+      y: 156,
+      w: 150,
+      h: 64,
+    },
+    {
+      id: "prisma",
+      label: "Prisma",
+      variant: "scope",
+      x: 550,
+      y: 156,
+      w: 150,
+      h: 64,
+    },
+  ],
+  edges: [
+    {
+      id: "e-request",
+      from: "agent",
+      fromSide: "r",
+      fromDy: -12,
+      to: "prisma",
+      toSide: "l",
+      toDy: -12,
+      label: "request code",
+    },
+    {
+      id: "e-show",
+      from: "agent",
+      fromSide: "t",
+      to: "you",
+      toSide: "l",
+      label: "pairing code",
+    },
+    {
+      id: "e-approve",
+      from: "you",
+      fromSide: "r",
+      to: "prisma",
+      toSide: "t",
+      label: "approve",
+    },
+    {
+      id: "e-credential",
+      from: "prisma",
+      fromSide: "l",
+      fromDy: 12,
+      to: "agent",
+      toSide: "r",
+      toDy: 12,
+      label: "credential",
+    },
+  ],
+  steps: [
+    {
+      title: "1. Request",
+      caption:
+        "Your agent asks Prisma to start an enrollment, and Prisma gives it a short pairing code for you to approve.",
+      nodes: ["agent", "prisma"],
+      edges: ["e-request"],
+      emphasize: ["agent"],
+    },
+    {
+      title: "2. Show the code",
+      caption:
+        "The agent shows you the pairing code, for example KQ7M-R4TX. The code is valid for 10 minutes.",
+      nodes: ["agent", "prisma", "you"],
+      edges: ["e-request", "e-show"],
+      emphasize: ["you"],
+    },
+    {
+      title: "3. Approve",
+      caption:
+        "You enter the code in Prisma Console, check the device and the workspaces it will cover, and approve. You are now the agent's sponsor.",
+      nodes: ["agent", "prisma", "you"],
+      edges: ["e-request", "e-show", "e-approve"],
+      emphasize: ["prisma"],
+    },
+    {
+      title: "4. Get a credential",
+      caption:
+        "Once you approve, the agent receives a credential of its own. It saves the credential to a gitignored file and reuses it for about 90 days.",
+      nodes: ["agent", "prisma", "you"],
+      edges: ["e-request", "e-show", "e-approve", "e-credential"],
+      emphasize: ["agent"],
+    },
+  ],
+};
+
+// One gated request. The agent ↔ API link carries three lanes (request, the
+// API's answer, the poll); "response" and "approval required" share the
+// middle lane because no step shows both.
+const agentAskToAct: FlowScene = {
+  label: "How a request that needs approval pauses and resumes",
+  width: 760,
+  height: 140,
+  nodes: [
+    {
+      id: "agent",
+      label: "Your agent",
+      sub: "enrolled",
+      variant: "neutral",
+      x: 16,
+      y: 26,
+      w: 140,
+      h: 88,
+    },
+    {
+      id: "api",
+      label: "Prisma REST API",
+      sub: "checks the policy",
+      variant: "scope",
+      x: 310,
+      y: 26,
+      w: 140,
+      h: 88,
+    },
+    {
+      id: "you",
+      label: "You",
+      sub: "Prisma Console",
+      variant: "project",
+      x: 604,
+      y: 26,
+      w: 140,
+      h: 88,
+    },
+  ],
+  edges: [
+    {
+      id: "e-req",
+      from: "agent",
+      fromSide: "r",
+      fromDy: -24,
+      to: "api",
+      toSide: "l",
+      toDy: -24,
+      label: "request",
+    },
+    {
+      id: "e-ok",
+      from: "api",
+      fromSide: "l",
+      to: "agent",
+      toSide: "r",
+      label: "response",
+    },
+    {
+      id: "e-ask",
+      from: "api",
+      fromSide: "l",
+      to: "agent",
+      toSide: "r",
+      label: "approval required",
+    },
+    {
+      id: "e-poll",
+      from: "agent",
+      fromSide: "r",
+      fromDy: 24,
+      to: "api",
+      toSide: "l",
+      toDy: 24,
+      dashed: true,
+      label: "check",
+    },
+    {
+      id: "e-card",
+      from: "api",
+      fromSide: "r",
+      fromDy: -12,
+      to: "you",
+      toSide: "l",
+      toDy: -12,
+      label: "approval card",
+    },
+    {
+      id: "e-decide",
+      from: "you",
+      fromSide: "l",
+      fromDy: 12,
+      to: "api",
+      toSide: "r",
+      toDy: 12,
+      label: "decision",
+    },
+  ],
+  steps: [
+    {
+      title: "1. Allow",
+      caption:
+        "Prisma checks each request the agent makes against its policy. When the answer is Allow, the request runs and the agent gets a normal response.",
+      nodes: ["agent", "api"],
+      edges: ["e-req", "e-ok"],
+      emphasize: ["api"],
+    },
+    {
+      title: "2. Ask",
+      caption:
+        "When the answer is Ask, Prisma doesn't run the request. It gives the agent an approval link to send you and shows an approval card in Prisma Console.",
+      nodes: ["agent", "api", "you"],
+      edges: ["e-req", "e-ask", "e-card"],
+      emphasize: ["you"],
+    },
+    {
+      title: "3. Decide",
+      caption:
+        "You choose Approve once, Approve for 1 hour, or Deny, and the agent picks up your decision.",
+      nodes: ["agent", "api", "you"],
+      edges: ["e-card", "e-decide", "e-poll"],
+      emphasize: ["api"],
+    },
+    {
+      title: "4. Retry",
+      caption:
+        "After an approval, the agent sends the same request again, and Prisma runs it because it matches your approval. After a denial, the request is not run.",
+      nodes: ["agent", "api", "you"],
+      edges: ["e-req", "e-ok"],
+      emphasize: ["agent"],
     },
   ],
 };
@@ -1566,6 +1819,72 @@ const composerDeployFlow: FlowScene = {
   ],
 };
 
+// Prisma Postgres request path: app, connection proxy, per-tenant PgBouncer, Postgres.
+const postgresPoolerPath: FlowScene = {
+  label: "How a pooled connection reaches Prisma Postgres",
+  width: 728,
+  height: 132,
+  nodes: [
+    {
+      id: "app",
+      label: "Your app",
+      icon: "app",
+      sub: "pooled.db.prisma.io",
+      variant: "neutral",
+      x: 16,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "proxy",
+      label: "Connection proxy",
+      icon: "proxy",
+      sub: "pooled and direct",
+      variant: "neutral",
+      x: 198,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "pgbouncer",
+      label: "PgBouncer",
+      icon: "/img/technologies/pgbouncer.svg",
+      sub: "transaction mode",
+      variant: "neutral",
+      x: 380,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+    {
+      id: "db",
+      label: "PostgreSQL",
+      icon: "/img/technologies/postgresqlsimple.svg",
+      variant: "neutral",
+      x: 562,
+      y: 22,
+      w: 150,
+      h: 88,
+    },
+  ],
+  edges: [
+    { id: "e1", from: "app", fromSide: "r", to: "proxy", toSide: "l" },
+    { id: "e2", from: "proxy", fromSide: "r", to: "pgbouncer", toSide: "l" },
+    { id: "e3", from: "pgbouncer", fromSide: "r", to: "db", toSide: "l" },
+  ],
+  steps: [
+    {
+      title: "Request path",
+      // No caption: the numbered list under the diagram explains the path.
+      caption: "",
+      nodes: ["app", "proxy", "pgbouncer", "db"],
+      edges: ["e1", "e2", "e3"],
+    },
+  ],
+};
+
 /**
  * Names that render as visual flow diagrams. Any name not listed here falls
  * back to the Code Hike token animation in presets.ts.
@@ -1576,6 +1895,8 @@ export const FLOW_SCENES = {
   "composer-deploy-flow": composerDeployFlow,
   "env-layers": envLayers,
   "github-connection": githubConnection,
+  "agent-enrollment": agentEnrollment,
+  "agent-ask-to-act": agentAskToAct,
   "relation-one-to-one": relationOneToOne,
   "relation-one-to-many": relationOneToMany,
   "relation-many-to-many": relationManyToMany,
@@ -1585,6 +1906,7 @@ export const FLOW_SCENES = {
   "migration-loop": migrationLoop,
   "migration-graph": migrationGraph,
   "migration-rollback": migrationRollback,
+  "postgres-pooler-path": postgresPoolerPath,
 } satisfies Record<string, FlowScene>;
 
 export type FlowName = keyof typeof FLOW_SCENES;

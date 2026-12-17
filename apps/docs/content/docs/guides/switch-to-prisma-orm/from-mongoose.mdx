@@ -15,33 +15,16 @@ The examples use a small Express API with three Mongoose models (`User`, `Catego
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is the current release. Prisma ORM 7 remains fully supported but has no MongoDB connector; the Prisma ORM 7 version of this guide, which uses Prisma ORM 6.19 for MongoDB, is at [/guides/v7/switch-to-prisma-orm/from-mongoose](/guides/v7/switch-to-prisma-orm/from-mongoose).
+Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported but has no MongoDB connector; the Prisma ORM 7 version of this guide, which uses Prisma ORM 6.19 for MongoDB, is at [/guides/v7/switch-to-prisma-orm/from-mongoose](/guides/v7/switch-to-prisma-orm/from-mongoose).
 
 :::
 
 ## Prerequisites
 
 - A Mongoose project you want to migrate (this guide uses TypeScript and Express)
-- [Node.js](https://nodejs.org) 24 or later
-- A MongoDB replica set. MongoDB Atlas is one already; locally, start `mongod` with `--replSet rs0` and run `rs.initiate()` once
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
+- MongoDB 8.0 or newer. Prisma ORM also works on a standalone server, but [transactions](#common-gotchas) need a replica set. MongoDB Atlas is one already; locally, start `mongod` with `--replSet rs0` and run `rs.initiate()` once
 - Basic familiarity with Mongoose
-
-## Use with your agent
-
-To delegate this guide to your coding agent, copy the prompt below and hand it over:
-
-<AgentPrompt>
-
-```text
-Migrate this Mongoose app to Prisma ORM against the same MongoDB database, following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-mongoose.md.
-
-1. Run `npx prisma@latest orm init --target mongodb` in the project root, choose PSL, then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Make sure `.env` has DATABASE_URL pointing at the database the Mongoose app already uses.
-2. `contract infer` does not support MongoDB. Write `src/prisma/contract.prisma` by hand from the Mongoose schemas: one model per collection with `id ObjectId @id @map("_id")` and `@@map("<collection>")`, a `type` block per nested schema, `ObjectId` plus `@relation` for each `ref`, and `ObjectId[]` for arrays of refs. Then run `npx prisma contract emit`.
-3. Replace the Mongoose queries route by route with `db.orm.<collection>` calls and `.include(...)` for `populate` on single references. For `populate` on arrays of references, use the pipeline builder with `.lookup(...)`. Run the app and verify every route with curl before and after.
-4. When no code imports mongoose: run `npm uninstall mongoose && npm install mongodb`, remove the `__v` field from all documents, preview the validators with `npx prisma db update --dry-run`, apply the previewed collMod statements, then run `npx prisma db sign` and `npx prisma db verify`.
-```
-
-</AgentPrompt>
 
 ## 1. Prepare for migration
 
@@ -54,7 +37,7 @@ The steps for migrating from Mongoose to Prisma ORM are the same for any applica
 3. Replace Mongoose queries with Prisma ORM queries, one route at a time
 4. Remove Mongoose and let Prisma ORM own the schema
 
-Prisma ORM does not generate a client. There is no `prisma generate` step and no `schema.prisma`: the contract is emitted once to `contract.json` and `contract.d.ts`, and the runtime reads them.
+Prisma ORM does not generate a client. There is no `prisma generate` step and no `schema.prisma`: `contract emit` writes the contract to `contract.json` and `contract.d.ts`, and your app reads those two files.
 
 ### 1.2. The example app
 
@@ -128,10 +111,10 @@ app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
 The database is seeded with two users, two categories, and three posts. With the Mongoose server running, `GET /users` returns:
 
 ```json no-copy
-[{"profile":{"bio":"Writes about databases"},"_id":"6aa2cd2ed97f8d7357dc9bd1","email":"alice@prisma.io","name":"Alice","__v":0},{"_id":"6aa2cd2ed97f8d7357dc9bd2","email":"bob@prisma.io","name":"Bob","__v":0}]
+[{"profile":{"bio":"Writes about databases"},"_id":"6b0020e108ca3763fdf390be","email":"alice@prisma.io","name":"Alice","__v":0},{"_id":"6b0020e108ca3763fdf390bf","email":"bob@prisma.io","name":"Bob","__v":0}]
 ```
 
-Keep this response around. The Prisma ORM version of the route returns the same documents.
+Keep this response to compare against later, because the Prisma ORM version of the route returns the same documents.
 
 ### 1.3. Add Prisma ORM to the project
 
@@ -143,10 +126,10 @@ npx prisma@latest orm init --target mongodb
 
 Choose `PSL` when asked for the contract authoring style and keep the default schema path. The command installs the packages, writes the Prisma ORM files, and emits a starter contract:
 
-```text no-copy
-✔ npm add @prisma/orm-mongo dotenv
+```prisma-output no-copy
+✔ npm add @prisma/orm-mongo dotenv mongodb
+✔ npm add @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
-✔ npm add -D @prisma/cli-engine@0.6.1
 ✔ Emit the contract
 │  target:     mongodb
 │  authoring:  psl
@@ -162,14 +145,21 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-mongo
+├─ @prisma/orm-mongo@8.0.0-rc.28
+├─ @prisma/orm-family-mongo@8.0.0-rc.28
+├─ @prisma/orm-framework@8.0.0-rc.28
+├─ @prisma/orm-target-mongo@8.0.0-rc.28
+├─ @prisma/orm-toolchain@8.0.0-rc.28
 ├─ dotenv
-├─ prisma@latest (dev)
-└─ @prisma/cli-engine@0.6.1 (dev)
+├─ mongodb
+├─ temporal-polyfill@^1.0.8
+└─ prisma@latest (dev)
 ✔ Done. Open prisma-8.md to get started.
 ```
 
-`@prisma/orm-mongo` is the MongoDB runtime. It uses the `mongodb` driver, the same one Mongoose already depends on, so nothing else is installed. If your `package.json` declares `"type": "commonjs"`, `orm init` leaves it alone and prints a warning; the generated files are ES modules, so set `"type": "module"` if you can.
+`@prisma/orm-mongo` is the library your app imports to query MongoDB. It uses the `mongodb` driver, version 7, which `orm init` adds to your dependencies. Mongoose keeps its own copy of the driver until you remove it in step 4. That needs no action.
+
+`orm init` can also change the `module` settings in `tsconfig.json`. It does not add `"type": "module"` to `package.json`: when the field is missing, it prints a warning and leaves the file as it is. If your app is CommonJS, follow [In a CommonJS project](/cli/orm-init#in-a-commonjs-project) before you start the server again.
 
 Install the [Prisma agent skills](/cli/skills) for your coding agent with [`init`](/cli/init), which also adds a `postinstall` hook that resyncs them on every install:
 
@@ -185,8 +175,8 @@ If a later CLI command reports that the skills are out of date, run `npx prisma 
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
 import { defineConfig as ormConfig } from '@prisma/orm-mongo/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
@@ -203,16 +193,19 @@ It also wrote `src/prisma/db.ts`, the client the rest of the app imports. There 
 ```typescript title="src/prisma/db.ts"
 import 'dotenv/config';
 import mongo from '@prisma/orm-mongo/runtime';
-import type { Contract } from './contract.d';
+import { contractFromJson } from '@prisma/orm-mongo/static';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = mongo<Contract>({
-  contractJson,
+export const contract = contractFromJson<Contract>(contractJson);
+
+export const db = mongo({
+  contract,
   url: process.env['DATABASE_URL']!,
 });
 ```
 
-Both read `DATABASE_URL`. Point it at the database your Mongoose app already uses. `orm init` writes an `.env.example` but never touches an existing `.env`:
+Both read `DATABASE_URL`, so point it at the database your Mongoose app already uses. `orm init` writes an `.env.example` but never touches an existing `.env`:
 
 ```bash title=".env"
 DATABASE_URL="mongodb://localhost:27017/blog?replicaSet=rs0&directConnection=true"
@@ -228,7 +221,7 @@ On PostgreSQL, `contract infer` reads the live schema and writes a starter contr
 npx prisma contract infer --output ./src/prisma/contract.prisma
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✘ [CONTRACT.INFER_UNSUPPORTED] contract infer is not supported for this family
   why: The configured family does not implement the PslContractInferCapable capability, so an inferred PSL contract cannot be produced from the live database schema.
 ```
@@ -274,7 +267,7 @@ model Post {
   id          ObjectId   @id @map("_id")
   title       String
   content     String
-  published   Boolean
+  published   Bool
   author      User       @relation(fields: [authorId], references: [id])
   authorId    ObjectId   @map("author")
   categoryIds ObjectId[] @map("categories")
@@ -282,10 +275,10 @@ model Post {
 }
 ```
 
-Two things to know before you go on:
+Before you go on, check these differences from Mongoose:
 
-- Prisma ORM reads and writes MongoDB fields by their stored names. `authorId @map("author")` is exposed by the query API as `author`, the key Mongoose stores, and `.include("author")` fills it with the user document the way `populate("author")` does. `db.orm.posts.where({ authorId })` is a type error.
-- Mongoose adds a `__v` version key to every document. It is not in the contract and Prisma ORM passes it through on reads. You remove it in step 4, before Prisma ORM adds validators.
+- The query API names each field as the contract does. `id ObjectId @id @map("_id")` is `id` in `where`, in rows and in write data, and `authorId ObjectId @map("author")` is `authorId`, although MongoDB stores them as `_id` and `author`. `.include("author")` adds the user document as `author`, the way `populate("author")` does.
+- Mongoose adds a `__v` version key to every document. It is not in the contract, so Prisma ORM leaves it out of the rows it returns. You remove it from the documents in step 4, before Prisma ORM adds validators.
 
 You do not have to model every collection on day one. Start with the ones the routes you migrate first touch.
 
@@ -297,7 +290,7 @@ Turn the contract into the artifacts the runtime and the CLI read:
 npx prisma contract emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Resolving contract source...
 ✔ Emitting contract...
 │  contract:  src/prisma/contract.json
@@ -312,7 +305,7 @@ Run this again whenever you edit `contract.prisma`. Nothing else needs regenerat
 
 ### 3.1. Query equivalents
 
-Prisma ORM addresses collections by their storage name (`db.orm.users`, not `db.orm.User`) and chains a filter before every read or write except `create`:
+Prisma ORM addresses collections by their storage name (`db.orm.users`, not `db.orm.User`) and needs a `.where(...)` filter before every update or delete:
 
 ```typescript tab="Mongoose"
 // Find many, sorted
@@ -342,29 +335,29 @@ const posts = await Post.find({ published: true }).populate("author");
 const users = await db.orm.users.orderBy({ name: 1 }).all();
 
 // Find one by id
-const user = await db.orm.users.where({ _id: id }).first();
+const user = await db.orm.users.where({ id }).first();
 
 // Find one by field
 const alice = await db.orm.users.where({ email: "alice@prisma.io" }).first();
 
-// Create; returns the inserted document with its _id
-const user = await db.orm.users.create({ email: "alice@prisma.io", name: "Alice", profile: null });
+// Create; returns the inserted document with its id
+const user = await db.orm.users.create({ email: "alice@prisma.io", name: "Alice" });
 
 // Update one; returns the updated document
-await db.orm.users.where({ _id: id }).update({ name: "New name" });
+await db.orm.users.where({ id }).update({ name: "New name" });
 
 // Delete one
-await db.orm.users.where({ _id: id }).delete();
+await db.orm.users.where({ id }).delete();
 
 // Populate a single reference
 const posts = await db.orm.posts.where({ published: true }).include("author").all();
 ```
 
-`.where(...)` takes a plain object matched by equality. `.update(...)` and `.delete()` act on one document; use `.updateAll(...)` and `.deleteAll()` for many. Optional fields such as `profile` are required in the `create` input, so pass `null` when there is no value. For filters the object form does not cover, and for anything Mongoose did with `aggregate`, use the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder).
+`.where(...)` takes a plain object matched by equality. `.update(...)` and `.delete()` act on one document; use `.updateAll(...)` and `.deleteAll()` for many. An optional field such as `profile` can be left out of `create`, and the returned document then has `profile: null`. For filters the object form does not cover, and for anything Mongoose did with `aggregate`, use the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder).
 
 ### 3.2. Populate an array of references
 
-`.include(...)` covers a single reference. `populate("categories")` on an array of ids has no `.include` equivalent yet, so express it as a pipeline: `.lookup(...)` is a typed `$lookup`, and MongoDB matches an array on the local side against `_id` on the foreign side. Adding `.unwind("author")` after a lookup on a single reference turns the one-element array `$lookup` produces into the object Mongoose returns:
+`.include(...)` covers a single reference, but `populate("categories")` on an array of ids has no `.include` equivalent yet, so express it as a pipeline: `.lookup(...)` is a typed `$lookup`, and MongoDB matches an array on the local side against `_id` on the foreign side. Adding `.unwind("author")` after a lookup on a single reference turns the one-element array `$lookup` produces into the object Mongoose returns:
 
 ```typescript
 const runtime = await db.runtime();
@@ -386,7 +379,7 @@ const plan = db.query
 const posts = await runtime.query(plan);
 ```
 
-Read plans run with `runtime.query(plan)`. `runtime.execute(plan)` is for write plans and rejects an `aggregate` command.
+Run read plans with `runtime.query(plan)`, because `runtime.execute(plan)` is for write plans and rejects an `aggregate` command.
 
 ### 3.3. Update the routes
 
@@ -405,7 +398,7 @@ app.get("/users", async (_req, res) => {
 });
 
 app.get("/users/:id", async (req, res) => {
-  const user = await db.orm.users.where({ _id: req.params.id }).first();
+  const user = await db.orm.users.where({ id: req.params.id }).first();
   if (!user) return res.status(404).json({ error: "Not found" });
   res.json(user);
 });
@@ -453,18 +446,20 @@ curl http://localhost:3000/users
 ```
 
 ```json no-copy
-[{"profile":{"bio":"Writes about databases"},"__v":0,"_id":"6aa2cd2ed97f8d7357dc9bd1","email":"alice@prisma.io","name":"Alice"},{"__v":0,"_id":"6aa2cd2ed97f8d7357dc9bd2","email":"bob@prisma.io","name":"Bob"}]
+[{"profile":{"bio":"Writes about databases"},"email":"alice@prisma.io","id":"6b0020e108ca3763fdf390be","name":"Alice"},{"profile":null,"email":"bob@prisma.io","id":"6b0020e108ca3763fdf390bf","name":"Bob"}]
 ```
 
-The same documents Mongoose returned, `__v` included, because both read the same collection.
+These are the documents Mongoose returned, because both read the same collection, but the JSON differs in two ways. The id is under `id`, the field name in the contract, instead of `_id`, so update any client of your API that reads `_id`. And `__v` is left out, because the contract does not declare it. Bob's document has no `profile`, and because `profile` is optional in the contract, Prisma ORM returns it as `null`.
 
 ```bash
 curl http://localhost:3000/posts
 ```
 
 ```json no-copy
-[{"_id":"6aa2cd2ed97f8d7357dc9bd5","title":"Hello MongoDB","content":"First post","published":true,"author":{"_id":"6aa2cd2ed97f8d7357dc9bd1","email":"alice@prisma.io","name":"Alice","profile":{"bio":"Writes about databases"},"__v":0},"categories":[{"_id":"6aa2cd2ed97f8d7357dc9bd3","name":"Databases","__v":0}],"__v":0},{"_id":"6aa2cd2ed97f8d7357dc9bd7","title":"Bob's post","content":"Hi","published":true,"author":{"_id":"6aa2cd2ed97f8d7357dc9bd2","email":"bob@prisma.io","name":"Bob","__v":0},"categories":[],"__v":0}]
+[{"_id":"6b0020e108ca3763fdf390c2","title":"Hello MongoDB","content":"First post","published":true,"author":{"_id":"6b0020e108ca3763fdf390be","email":"alice@prisma.io","name":"Alice","profile":{"bio":"Writes about databases"},"__v":0},"categories":[{"_id":"6b0020e108ca3763fdf390c0","name":"Databases","__v":0}],"__v":0},{"_id":"6b0020e108ca3763fdf390c4","title":"Bob's post","content":"Hi","published":true,"author":{"_id":"6b0020e108ca3763fdf390bf","email":"bob@prisma.io","name":"Bob","__v":0},"categories":[],"__v":0}]
 ```
+
+This route still returns `_id` and `__v`, unlike `GET /users`. It reads through the pipeline builder, which returns documents as MongoDB stores them. The `__v` keys go away when you remove them from the documents in step 4.2.
 
 ```bash
 curl -X POST http://localhost:3000/users \
@@ -473,17 +468,17 @@ curl -X POST http://localhost:3000/users \
 ```
 
 ```json no-copy
-{"_id":"6aa2d3fcc0a1a4429529ba2c","email":"carol@prisma.io","name":"Carol","profile":null}
+{"id":"6b00210ec543fa7f92638a2f","email":"carol@prisma.io","name":"Carol","profile":null}
 ```
 
-`.create(...)` returns the inserted document with its server-assigned `_id`, so the handler needs no second query.
+`.create(...)` returns the inserted document with its server-assigned `id`, so the handler needs no second query.
 
 ### 3.4. Run both side by side
 
 You do not have to migrate every route in one go. Mongoose and Prisma ORM can read and write the same collections while you work through the app: Prisma ORM reads Mongoose documents as shown above, and Mongoose reads documents Prisma ORM created. After the `POST /users` call above, the untouched Mongoose `GET /users` route returns Carol too, without a `__v` key:
 
 ```json no-copy
-[{"profile":{"bio":"Writes about databases"},"_id":"6aa2cd2ed97f8d7357dc9bd1","email":"alice@prisma.io","name":"Alice","__v":0},{"_id":"6aa2cd2ed97f8d7357dc9bd2","email":"bob@prisma.io","name":"Bob","__v":0},{"profile":null,"_id":"6aa2d3fcc0a1a4429529ba2c","email":"carol@prisma.io","name":"Carol"}]
+[{"profile":{"bio":"Writes about databases"},"_id":"6b0020e108ca3763fdf390be","email":"alice@prisma.io","name":"Alice","__v":0},{"_id":"6b0020e108ca3763fdf390bf","email":"bob@prisma.io","name":"Bob","__v":0},{"profile":null,"_id":"6b00210ec543fa7f92638a2f","email":"carol@prisma.io","name":"Carol"}]
 ```
 
 Hold off on `db update`, `db sign`, and migrations until step 4. They add strict validators to the collections, and Mongoose writes stop passing them.
@@ -492,18 +487,17 @@ Hold off on `db update`, `db sign`, and migrations until step 4. They add strict
 
 ### 4.1. Remove Mongoose
 
-When no module imports `mongoose`, remove it and keep the driver Prisma ORM needs. `mongodb` was a transitive dependency of Mongoose; make it a direct one:
+When no module imports `mongoose`, remove it. The `mongodb` driver that Prisma ORM needs stays, because `orm init` added it to your dependencies in step 1.3:
 
 ```npm
 npm uninstall mongoose
-npm install mongodb
 ```
 
 Delete the `models/` directory and any `mongoose.connect` call that is left.
 
 ### 4.2. Remove the version key
 
-Mongoose wrote `__v` on every document. The validators Prisma ORM adds in the next step reject fields the contract does not declare, so strip it first. In `mongosh`, against your database:
+Mongoose wrote `__v` on every document. The validators Prisma ORM adds in the next step reject fields the contract does not declare, so strip it first. A deployed copy of the app that still uses Mongoose would write `__v` again and then fail against the validators, so make sure none is running before you go on. In `mongosh`, against your database:
 
 ```javascript
 for (const c of ["users", "posts", "categories"]) {
@@ -518,7 +512,7 @@ posts 3
 categories 2
 ```
 
-If you cannot do this yet, add `v Int? @map("__v")` to every model instead and drop it later. The field must be optional, because documents Prisma ORM creates have no `__v` key.
+If you cannot do this yet, add `v Int32? @map("__v")` to every model instead and drop it later. The field must be optional, because documents Prisma ORM creates have no `__v` key.
 
 ### 4.3. Let Prisma ORM own the schema
 
@@ -528,16 +522,17 @@ Prisma ORM tracks a database by a signature and, on MongoDB, by a `$jsonSchema` 
 npx prisma db update --dry-run
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 3 operation(s) across 1 contract space
 
 App space
-├─ ⚠ Add validator on categories
-├─ ⚠ Add validator on posts
-└─ ⚠ Add validator on users
+├─ Add validator on categories
+├─ Add validator on posts
+└─ Add validator on users
 
-⚠ This migration contains destructive operations that may cause data loss.
+destination:  e5814f5f8c9f639d76031effdcf26457ebfd156b7cdff28ecea3d3f523a25b66
 
+ℹ Would advance ref "db" → e5814f5f8c9f639d76031effdcf26457ebfd156b7cdff28ecea3d3f523a25b66
 ℹ Operation preview
 
 db.runCommand({ collMod: "categories", validator: {"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}, validationLevel: "strict", validationAction: "error" })
@@ -547,29 +542,34 @@ db.runCommand({ collMod: "users", validator: {"$jsonSchema":{"additionalProperti
 ℹ This is a dry run. No changes were applied.
 ```
 
-Adding a validator to a populated collection counts as destructive, so `db update` asks you to type the database name before applying it. On MongoDB it currently cannot resolve that name and stops with `CLI.CONSENT_TOKEN_UNRESOLVED`. Apply the three previewed `collMod` commands yourself: paste them into `mongosh` against your database. Each returns `{ ok: 1 }`.
+A validator applies only to later writes, so adding one loses no data, and `db update` applies it without asking. Before it adds each validator, it checks every document already in the collection. If one does not fit, the command stops before it changes that collection, and it shows one such document, the reason, and the `mongosh` query that finds all of them. Without step 4.2, the `__v` keys stop it:
 
-Then record that the database matches the contract, and verify it:
+```prisma-output no-copy
+✘ [MIGRATION.PRECHECK_FAILED] Operation validator.categories.add stopped: 2 documents in collection categories do not fit the new validator
+  why: This validator change makes "name" required. One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with a dataTransform in migration.ts, or with an update in mongosh. Under db migrate you can instead apply the validator over them: set checkDocuments to false on this operation in that migration.ts, run the file with node, and run db migrate again. db update writes no migration.ts, so there fix the documents first. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. The failed apply changed nothing.
+→ Resolve the cause the failure names, then re-run `prisma db update`
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.PRECHECK_FAILED
+```
+
+The first line names the collection, and the `why:` line names the field that does not fit, here `__v`. The rest of the message is about `db migrate` and `migration.ts`, which `db update` does not use. Run the query it prints, fix or remove each document it returns, and run `db update` again. Validators it already added stay, and it skips them. The documents in this guide fit the validators once `__v` is gone, so apply them:
 
 ```npm
-npx prisma db sign
+npx prisma db update
+```
+
+`db update` applies the three validators and records in the database that it matches the contract. Then verify it:
+
+```npm
 npx prisma db verify
 ```
 
-```text no-copy
-✔ Database signed
-
-from:  none
-to:    7a7760fc1ac91a781b0f6509b8c495fa3f6ae2be1ba2815bceccbf75286b93c6
-```
-
-```text no-copy
-✔ Database marker and schema match contract
+```prisma-output no-copy
+✔ The database's contract signature and schema match the contract
 ```
 
 From here on, schema changes go through the contract: edit `contract.prisma`, run `contract emit`, then `db update` for a direct development update or [`migration plan`](/cli/migration-plan) followed by `db migrate` for a checked-in migration.
 
-The validators are strict. A write that carries a field the contract does not declare now fails, which is what a leftover Mongoose model produces:
+The validators are strict: a write that includes a field the contract does not declare now fails, which is what a leftover Mongoose model produces:
 
 ```text no-copy
 Document failed validation
@@ -578,33 +578,42 @@ Document failed validation
 
 ## Common gotchas
 
-:::warning[Field names are storage names]
+:::warning[Field names are contract names]
 
-The query API uses the field names stored in MongoDB, not the names on the left of `@map`. With `authorId ObjectId @map("author")`, filter with `.where({ author: id })` and read `post.author`. TypeScript rejects the contract-side name.
-
-:::
-
-:::warning[Writing arrays of ObjectIds]
-
-Passing a whole `ObjectId[]` value, such as `categories: [id]`, to `.create(...)` or `.update({...})` fails with `Failed to encode parameter mongo/objectId@1`. Create the document without the array and add ids with a field operation: `db.orm.posts.where({ _id }).update((p) => [p.categories.push(id)])`.
+The ORM query API uses the field names in the contract, not the names in `@map`. With `authorId ObjectId @map("author")`, filter with `.where({ authorId: id })` and read `post.authorId`. TypeScript rejects the stored name. The pipeline builder reads documents as MongoDB stores them, so it uses stored names, such as `_id` and `author`.
 
 :::
 
 :::warning[ObjectId filters in the pipeline builder]
 
-`.match((f) => f._id.eq(id))` and `MongoFieldFilter.eq("_id", id)` send the id as a plain string and match nothing. Filter ObjectId fields through the ORM, `db.orm.posts.where({ _id: id })`, which encodes them for you.
+In the pipeline builder, `.match((f) => f._id.eq(id))` sends the id as a plain string and matches nothing. Filter ObjectId fields through the ORM, `db.orm.posts.where({ id })` or `db.orm.posts.where(MongoFieldFilter.eq("id", id))`, which converts the id for you. Import `MongoFieldFilter` from `@prisma/orm-mongo/query-ast/execution`. In a pipeline, pass an `ObjectId` from the `mongodb` package instead, as the [`match()` reference](/orm/reference/pipeline-builder#match) shows.
 
 :::
 
 :::warning[No transactions on MongoDB yet]
 
-The MongoDB client has no `db.transaction(...)`. For multi-document atomicity, pass your own `MongoClient` to `mongo({ contractJson, mongoClient, dbName })` and use the driver's `session.withTransaction(...)`, as shown in the [transactions](/orm/fundamentals/transactions) docs.
+The MongoDB client has no `db.transaction(...)`. For multi-document atomicity, pass your own `MongoClient` to `mongo({ contract, mongoClient, dbName })` and use the driver's `session.withTransaction(...)`, as shown in the [transactions](/orm/fundamentals/transactions) docs.
 
 :::
 
-## Prompt your coding agent
+## Use with your agent
 
-Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keep them matching your installed packages. Prompts that map to this guide:
+To delegate this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Migrate this Mongoose app to Prisma ORM against the same MongoDB database, following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-mongoose.md.
+
+1. Run `npx prisma@latest orm init --target mongodb` in the project root, choose PSL, then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Make sure `.env` has DATABASE_URL pointing at the database the Mongoose app already uses.
+2. `contract infer` does not support MongoDB. Write `src/prisma/contract.prisma` by hand from the Mongoose schemas: one model per collection with `id ObjectId @id @map("_id")` and `@@map("<collection>")`, a `type` block per nested schema, `ObjectId` plus `@relation` for each `ref`, and `ObjectId[]` for arrays of refs. Then run `npx prisma contract emit`.
+3. Replace the Mongoose queries route by route with `db.orm.<collection>` calls and `.include(...)` for `populate` on single references. For `populate` on arrays of references, use the pipeline builder with `.lookup(...)`. Run the app and verify every route with curl before and after.
+4. When no code imports mongoose, ask me to confirm that no deployed copy of the app still uses Mongoose. Then run `npm uninstall mongoose`, remove the `__v` field from every document in the collections the contract declares, except a collection whose model maps a field to `__v`, preview the validators with `npx prisma db update --dry-run`, and apply them with `npx prisma db update --no-interactive`. If it stops with `MIGRATION.PRECHECK_FAILED`, run the `mongosh` query its message prints to list the documents that do not fit, show them to me, and ask before fixing or removing them; then run `db update` again. Finish with `npx prisma db verify`.
+```
+
+</AgentPrompt>
+
+The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, translate the Mongoose schemas in `src/models` into `src/prisma/contract.prisma` and emit it."
 - "Replace the Mongoose queries in `src/controllers/posts.ts` with `db.orm.posts` calls; use a `.lookup` pipeline for `populate` on arrays."

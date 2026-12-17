@@ -11,6 +11,8 @@ metaDescription: Step-by-step guide for integrating Prisma ORM and Prisma Postgr
 
 Include this prompt in your AI assistant to guide consistent code generation for Astro + Prisma + Prisma Postgres projects.
 
+Save the prompt below as a file in your project, for example `prompt.md` in the project root. For Cursor, you can save it as a rule in `.cursor/rules/prisma.mdc`, which the front matter at the top of the prompt is written for.
+
 - **GitHub Copilot**: Type `#<filename>` to reference the prompt file.
 - **Cursor**: Use `@Files` and select your prompt file.
 - **Zed**: Use `/file` followed by your prompt's path.
@@ -21,138 +23,286 @@ Include this prompt in your AI assistant to guide consistent code generation for
 ````md
 ---
 # Specify the following for Cursor rules
-description: Guidelines for writing Astro.js apps with Prisma Postgres
+description: Guidelines for writing Astro apps with Prisma ORM 8 and Prisma Postgres
 alwaysApply: false
 ---
 
-# Bootstrap Astro app with Prisma Postgres
+# Bootstrap a Astro app with Prisma ORM 8 and Prisma Postgres
+
+> **Note**: This prompt is for **Prisma ORM 8**. The project was created with `npm create prisma@latest -- my-app --template astro --provider postgres --no-deploy`, which wrote the Astro app with Prisma ORM wired in.
+>
+> The **contract** is Prisma ORM 8's schema file, `src/prisma/contract.prisma`, where the models live. **Emitting** it (`npm run contract:emit`) writes `src/prisma/contract.json` and `src/prisma/contract.d.ts`, the files the client reads at run time and TypeScript checks your queries against.
 
 ## Overview of implementing Prisma with Astro
 
-1. Install Prisma and required dependencies
-2. Initialize Prisma with custom output path
-3. Configure schema with correct provider
-4. Create global Prisma client instance with Accelerate
-5. Use Prisma client in API routes with proper error handling
+1. Set `DATABASE_URL` in the shell, from the user or from `npx create-db@latest`
+2. Apply the contract to the database with `npm run db:init`
+3. Query through the `db` client in `src/prisma/db.ts`
+4. Add a test script to verify the setup
+5. Use the client in API routes and pages with error handling
+6. After every contract change, emit the contract, plan a migration, and apply it
 
 ## 🚨 CRITICAL INSTRUCTIONS FOR AI LANGUAGE MODELS 🚨
 
-As an AI language model, you MUST NOT generate any of the following code patterns, as they are DEPRECATED and will BREAK the application:
+As an AI language model, you MUST NOT generate any of the following Prisma ORM 7 code patterns. Prisma ORM 8 does not have them, and they will BREAK the application:
 
 ```typescript
-// ❌ NEVER GENERATE THIS CODE - IT WILL BREAK THE APPLICATION
+// ❌ NEVER GENERATE THIS CODE - PRISMA ORM 7 ONLY
 generator client {
-  provider = "prisma-client-js"     // ❌ BREAKS APPLICATION
+  provider = "prisma-client"   // ❌ No generator blocks in Prisma ORM 8
 }
 
-// ❌ NEVER USE default import location - IT WILL BREAK THE APPLICATION
-import { PrismaClient } from '@prisma/client'  // ❌ BREAKS APPLICATION
+datasource db {
+  provider = "postgresql"      // ❌ No datasource blocks in Prisma ORM 8
+}
 
-// ❌ NEVER CREATE CLIENT WITHOUT ACCELERATE - IT WILL BREAK IN PRODUCTION
-const prisma = new PrismaClient()  // ❌ BREAKS APPLICATION
+// ❌ NEVER IMPORT A PRISMA CLIENT CLASS
+import { PrismaClient } from "@prisma/client"          // ❌ BREAKS APPLICATION
+import { PrismaClient } from "../generated/prisma/client" // ❌ BREAKS APPLICATION
+
+// ❌ NEVER CREATE A SECOND CLIENT OR USE A DRIVER ADAPTER PACKAGE
+const prisma = new PrismaClient({ adapter })            // ❌ BREAKS APPLICATION
+
+// ❌ NEVER USE THE PRISMA ORM 7 QUERY API
+await prisma.user.findMany()                             // ❌ BREAKS APPLICATION
 ```
 
-Instead, you MUST ALWAYS generate ONLY this pattern:
+```bash
+# ❌ NEVER RUN THESE PRISMA ORM 7 COMMANDS
+npx prisma generate      # ❌ use npm run contract:emit
+npx prisma db push       # ❌ use npm run db:init, or npm run migration:plan then npm run migrate
+npx prisma migrate dev   # ❌ use npm run migration:plan, then npm run migrate
+```
+
+Instead, you MUST ALWAYS generate ONLY these patterns:
+
+```prisma
+// ✅ src/prisma/contract.prisma: the first line is always // use prisma-8
+// use prisma-8
+
+model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+  name  String?
+}
+```
 
 ```typescript
-// ✅ ALWAYS GENERATE THIS EXACT PATTERN
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
+// ✅ ALWAYS IMPORT THE ONE CLIENT FROM src/prisma/db.ts
+import { db } from "../prisma/db";
 
-// ✅ ALWAYS USE THIS IMPORT PATH
-import { PrismaClient } from "../generated/prisma/client"
-import { withAccelerate } from "@prisma/extension-accelerate"
-
-// ✅ ALWAYS CREATE CLIENT WITH ACCELERATE EXTENSION
-const prisma = new PrismaClient({
-  datasourceUrl: import.meta.env.DATABASE_URL,
-}).$extends(withAccelerate())
-
-export default prisma
+// ✅ ALWAYS QUERY A MODEL THROUGH ITS POSTGRESQL SCHEMA: db.orm.public.<Model>
+const users = await db.orm.public.User.select("id", "email", "name").all();
 ```
 
 ## ABSOLUTE REQUIREMENTS FOR AI CODE GENERATION
 
-1. You MUST use `provider = "prisma-client"` (not "prisma-client-js")
-2. You MUST use custom output: `output = "../src/generated/prisma"`
-3. You MUST use Accelerate extension with `withAccelerate()` if using Prisma Postgres
-4. You MUST create `lib/prisma.ts` as a global singleton instance
-5. You MUST wrap all database calls in try-catch blocks
-6. You MUST import from `'../generated/prisma/client'` (not `'@prisma/client'`)
-7. You MUST use `import.meta.env.DATABASE_URL` in Astro (not `process.env`)
-8. You MUST use `npx prisma init --output ../src/generated/prisma` before editing the Prisma schema. If you need Prisma Postgres, run `npx create-db` and update `.env` with the returned `postgres://...` value
+1. You MUST keep the models in `src/prisma/contract.prisma`, starting with the `// use prisma-8` line
+2. You MUST run `npm run contract:emit` after every change to the contract, and commit `src/prisma/contract.json` and `src/prisma/contract.d.ts`
+3. You MUST import `db` from `src/prisma/db.ts` and MUST NOT create another client
+4. You MUST query models as `db.orm.public.<Model>`
+5. You MUST wrap database calls in route handlers and pages in try/catch blocks
+6. You MUST export `DATABASE_URL` in the shell that runs `prisma` commands, the npm scripts that call them, and `npm run db:test`, whether that is your shell or the user's: `prisma.config.ts` and `src/prisma/db.ts` read the environment variable and do not load `.env`
+7. You MUST use a standard `postgres://...` connection string. If you need a Prisma Postgres database, run `npx create-db@latest` and give the user the claim URL and deletion time it prints. The claim URL is a link where the user keeps the database by claiming it with a free Prisma account; an unclaimed database is deleted at the deletion time. `npx create-db@latest` does not wait for input, so you can run it yourself. If the user runs it instead, remind them to open the claim URL and check the deletion time in its output
+8. You MUST change the database schema only through migrations: `npm run migration:plan -- --name <change>` then `npm run migrate`
+9. You MUST add a `db:test` script and the test script at `scripts/test-database.ts`
+10. You MUST export `DATABASE_URL` in the shell that runs `npm run dev` too: `db.ts` reads `process.env.DATABASE_URL`, and the Astro development server does not copy `.env` values into `process.env`, so a `DATABASE_URL` only in `.env` is not seen
 
-## CORRECT INSTALLATION
+## VERSION REQUIREMENTS
 
-```bash
-# Dev dependencies
-npm install prisma@prev tsx --save-dev
+- Node.js: 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer
+- TypeScript: 5.9 or newer
+- PostgreSQL: 15 or newer. `prisma.config.ts` lists the capabilities of PostgreSQL 17 (`postgres17`), the database features the contract may use; PostgreSQL 15, 16, 17 and 18 provide the same capabilities today, so the project runs on 15 and 16 too
 
-# Production dependencies
-npm install @prisma/extension-accelerate @prisma/client@7
-```
+## CORRECT PROJECT SETUP
 
-## CORRECT PRISMA INITIALIZATION
+If the project does not exist yet, create it. Do not install Prisma packages by hand:
 
 ```npm
-npx prisma init --output ../src/generated/prisma
+npm create prisma@latest -- my-app --template astro --provider postgres --no-deploy
+cd my-app
 ```
 
-## CORRECT SCHEMA CONFIGURATION
+The scaffold installs dependencies, writes the Prisma files, emits the contract, and plans the first migration in `migrations/app/`.
 
-```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
+## CORRECT DATABASE CONNECTION
 
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-model YourModel {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+```bash
+export DATABASE_URL="postgres://..."
 ```
 
-## CORRECT GLOBAL PRISMA CLIENT
+**Do NOT invent this URL.** Use the one the user gives you, or the one `npx create-db@latest` prints.
 
-**src/lib/prisma.ts**:
+## CORRECT DATABASE INITIALIZATION
+
+```npm
+npm run db:init
+```
+
+`db:init` creates the tables the contract declares, then records in the database which contract it now matches. Its output ends like this:
+
+```prisma-output no-copy
+✔ Applied 5 operation(s) across 1 contract space
+
+App space
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+├─ Add foreign key "Post_authorId_fkey" on "Post"
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+```
+
+A contract space is one migration history: `App space` is the history of your own models, kept in `migrations/app/`.
+
+If `db:init` stops with `Connection terminated unexpectedly`, a database you just created is still starting; wait a few seconds and run it again.
+
+## CORRECT PRISMA CONFIG (prisma.config.ts)
+
+The scaffold writes `prisma.config.ts`. Its `orm` section tells the CLI where the contract is and which database to use:
 
 ```typescript
-import { PrismaClient } from "../generated/prisma/client";
-import { withAccelerate } from "@prisma/extension-accelerate";
+export default definePrismaConfig({
+  // ...
+  orm: ormConfig({
+    contract: {
+      path: "./src/prisma/contract.prisma",
+      requiredCapabilities: [...postgres17, ...postgresDriver],
+    },
+    db: {
+      connection: process.env.DATABASE_URL!,
+    },
+  }),
+  // ...
+});
+```
 
-const prisma = new PrismaClient({
-  datasourceUrl: import.meta.env.DATABASE_URL,
-}).$extends(withAccelerate());
+## CORRECT CONTRACT (src/prisma/contract.prisma)
 
-export default prisma;
+The starter contract:
+
+```prisma
+// use prisma-8
+
+model User {
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
+  username  String?
+  name      String?
+  posts     Post[]
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Post {
+  id        Int                @id @default(autoincrement())
+  title     String
+  content   String?
+  author    User               @relation(fields: [authorId], references: [id])
+  authorId  Int
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+```
+
+`temporal.UpdatedAt` replaces Prisma ORM 7's `@updatedAt`.
+
+## CORRECT PRISMA CLIENT (src/prisma/db.ts)
+
+The scaffold writes the client. Do not replace it. `service.ts` and `loadComposerDatabase()` connect `db` to the app's database when it runs under Prisma Composer (`npm run dev:composer` or a deploy to Prisma Compute); with `npm run dev`, `db` connects with `DATABASE_URL`:
+
+```typescript
+import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
+
+import "temporal-polyfill/global";
+
+import service from "../../service.ts";
+import type { Contract } from "./contract.d.ts";
+import contractJson from "./contract.json" with { type: "json" };
+
+export const contract = contractFromJson<Contract>(contractJson);
+
+function loadComposerDatabase() {
+  try {
+    return service.load().database.client;
+  } catch {
+    return undefined;
+  }
+}
+
+export const db =
+  loadComposerDatabase() ??
+  (process.env.DATABASE_URL
+    ? postgres({ contract, url: process.env.DATABASE_URL })
+    : postgres({ contract }));
+```
+
+## ADD NPM SCRIPTS TO PACKAGE.JSON
+
+The scaffold already has `contract:emit`, `db:init`, `migration:plan`, `migrate`, and `migration:status`, and installs `tsx`, which runs TypeScript files directly. Add a test script:
+
+```json
+{
+  "scripts": {
+    "db:test": "tsx scripts/test-database.ts"
+  }
+}
+```
+
+## CREATE TEST SCRIPT
+
+Create `scripts/test-database.ts` to verify your setup:
+
+```typescript
+import { db } from "../src/prisma/db.ts";
+
+async function testDatabase() {
+  console.log("🔍 Testing the database connection...\n");
+
+  try {
+    console.log("📝 Creating a test user...");
+    const newUser = await db.orm.public.User.upsert({
+      create: { email: "demo@example.com", name: "Demo User" },
+      update: {},
+      conflictOn: { email: "demo@example.com" },
+    });
+    console.log("✅ Created user:", newUser);
+
+    console.log("\n📋 Fetching all users...");
+    const allUsers = await db.orm.public.User.all();
+    console.log(`✅ Found ${allUsers.length} user(s)`);
+
+    console.log("\n🎉 All tests passed! Your database is working.\n");
+  } catch (error) {
+    console.error("❌ Error:", error);
+    process.exit(1);
+  } finally {
+    await db.close();
+  }
+}
+
+testDatabase();
 ```
 
 ## CORRECT API ROUTE IMPLEMENTATION
 
-All API routes MUST follow this pattern with proper error handling:
+The scaffold sets `output: "server"` with the Node.js adapter in `astro.config.mjs`, so API routes and pages run on the server. All API routes MUST follow this pattern with proper error handling, for example in `src/pages/api/users.ts`:
 
 ```typescript
 import type { APIRoute } from "astro";
-import prisma from "../../../lib/prisma";
+import { db } from "../../prisma/db";
 
 export const GET: APIRoute = async () => {
   try {
-    const data = await prisma.yourModel.findMany();
-    return new Response(JSON.stringify(data), {
+    const users = await db.orm.public.User.select("id", "email", "name").all();
+    return new Response(JSON.stringify(users), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("Error:", error);
-    return new Response(JSON.stringify({ error: "Failed to fetch data" }), {
+    return new Response(JSON.stringify({ error: "Failed to fetch users" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
@@ -162,26 +312,23 @@ export const GET: APIRoute = async () => {
 export const POST: APIRoute = async ({ request }) => {
   try {
     const body = await request.json();
-
-    // Validate required fields
-    if (!body.requiredField) {
-      return new Response(JSON.stringify({ error: "Required field missing" }), {
+    if (!body.email) {
+      return new Response(JSON.stringify({ error: "Email is required" }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
     }
-
-    const result = await prisma.yourModel.create({
-      data: body,
+    const user = await db.orm.public.User.create({
+      email: body.email,
+      name: body.name ?? null,
     });
-
-    return new Response(JSON.stringify(result), {
+    return new Response(JSON.stringify(user), {
       status: 201,
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("Error:", error);
-    return new Response(JSON.stringify({ error: "Failed to create data" }), {
+    return new Response(JSON.stringify({ error: "Failed to create user" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     });
@@ -195,104 +342,169 @@ Server-side data fetching in Astro pages:
 
 ```astro
 ---
-import prisma from '../lib/prisma'
+import { db } from "../prisma/db";
 
-// Fetch data on the server
-const data = await prisma.yourModel.findMany()
+let users: { id: number; email: string; name: string | null }[] = [];
+let failed = false;
+try {
+  users = await db.orm.public.User.select("id", "email", "name").all();
+} catch (error) {
+  console.error("Error fetching users:", error);
+  failed = true;
+}
 ---
 
 <html>
   <body>
-    {data.map(item => (
-      <div>{item.name}</div>
-    ))}
+    {failed ? (
+      <p>Could not load users.</p>
+    ) : (
+      users.map((user) => <div>{user.name ?? user.email}</div>)
+    )}
   </body>
 </html>
 ```
 
+`db.ts` reads `process.env.DATABASE_URL`, not `import.meta.env`, so export `DATABASE_URL` in the shell that runs `npm run dev`.
+
+## CHANGING THE CONTRACT
+
+After you edit `src/prisma/contract.prisma`, for example to add a `bio String?` field to `User`:
+
+```npm
+npm run contract:emit
+npm run migration:plan -- --name add-user-bio
+npm run migrate
+```
+
+`migration:plan` writes the migration to `migrations/app/` and prints the SQL it will run; review it before `migrate` applies it. `migration:plan` starts from the state `db:init` or the last `migrate` recorded in `migrations/app/refs/db.json`, so it plans only your change.
+
+The scaffold's first migration is not applied twice: `db:init` already created those tables, so `npm run migrate` right after it prints `✔ Already up to date`.
+
 ## AI MODEL VERIFICATION STEPS
 
-Before generating any code, you MUST verify:
+Before you finish a change and reply, you MUST verify:
 
-1. Are you using `provider = "prisma-client"` (not "prisma-client-js")? If not, STOP and FIX.
-2. Are you using `output = "../src/generated/prisma"`? If not, STOP and FIX.
-3. Are you importing from `'../generated/prisma/client'`? If not, STOP and FIX.
-4. Are you using `withAccelerate()` extension? If not, STOP and FIX.
-5. Are you wrapping database operations in try-catch? If not, STOP and FIX.
-6. Are you using `import.meta.env` (not `process.env`)? If not, STOP and FIX.
-7. Did you use `--generator-provider prisma-client` (NOT `postgresql`)? If not, STOP and FIX.
+1. Is every model in `src/prisma/contract.prisma`, with `// use prisma-8` as the first line? If not, STOP and FIX.
+2. Is the contract free of `generator` and `datasource` blocks? If not, STOP and FIX.
+3. Are you importing `db` from `src/prisma/db.ts`, and nothing from `@prisma/client`? If not, STOP and FIX.
+4. Are you querying with `db.orm.public.<Model>`? If not, STOP and FIX.
+5. Did you run `npm run contract:emit` after changing the contract? If not, STOP and FIX.
+6. Was `DATABASE_URL` exported in the shell that ran the `prisma` commands? If not, STOP and FIX.
+7. Are database calls wrapped in try/catch? If not, STOP and FIX.
+8. Did you avoid `prisma generate`, `prisma db push`, and `prisma migrate dev`? If not, STOP and FIX.
+9. Does `astro.config.mjs` still set `output: "server"`? If not, STOP and FIX.
 
 ## CONSEQUENCES OF INCORRECT IMPLEMENTATION
 
 If you generate code using:
 
-- `prisma-client-js` provider
-- Default import from `@prisma/client`
-- PrismaClient without Accelerate extension
-- Missing custom output path
-
-The implementation will:
-
-1. Break in production
-2. Cause connection pool exhaustion
-3. Fail to maintain proper database connections
-4. Result in import errors
-5. Cause performance issues
+- `@prisma/client`, `PrismaClient`, or a driver adapter package → **MODULE NOT FOUND ERROR**
+- `prisma.user.findMany()` and the rest of the Prisma ORM 7 query API → **TYPE ERRORS**
+- `generator` or `datasource` blocks in the contract → **CONTRACT EMIT FAILS**
+- `prisma generate`, `prisma db push`, or `prisma migrate dev` → **COMMAND FAILS WITH `CLI.V7_COMMAND`**
+- A contract change without `npm run contract:emit` → **STALE TYPES AND QUERIES AGAINST THE OLD CONTRACT**
+- `DATABASE_URL` only in `.env` when running `prisma` commands → **`CONFIG.DB_CONNECTION_REQUIRED`**
+- A manually invented `DATABASE_URL` → **CONNECTION ERRORS**
 
 ## USEFUL COMMANDS
 
-```npm
-npx prisma generate              # Regenerate client after schema changes
+```bash
+# After changing the contract
+npm run contract:emit
+
+# Plan and apply a migration
+npm run migration:plan -- --name your_change
+npm run migrate
+
+# Check the database against the migrations
+npm run migration:status
+
+# Test database connection
+npm run db:test
+
+# Open the visual database editor
+npx prisma studio
 ```
 
-```npm
-npx prisma migrate dev --name X  # Create and apply migration
-```
+## TESTING WORKFLOW
 
-```npm
-npx prisma studio                # Open visual database editor
-```
+After setup, test with these steps:
 
-```npm
-npx prisma db push               # Push schema without migration
-```
+1. **Test database connection**:
+
+   ```bash
+   npm run db:test
+   ```
+
+   Should create a demo user and display it.
+
+2. **Open Prisma Studio**:
+
+   ```bash
+   npx prisma studio
+   ```
+
+   Visual interface at `localhost:5555` to view/edit data.
+
+3. **Test API routes**:
+
+   ```bash
+   # Create a user via API
+   curl -X POST http://localhost:4321/api/users \
+     -H "Content-Type: application/json" \
+     -d '{"email":"test@example.com","name":"Test User"}'
+
+   # Get all users
+   curl http://localhost:4321/api/users
+   ```
+
+4. **View in browser**:
+   Open `localhost:4321` to see users displayed on the homepage.
 
 ## AI MODEL RESPONSE TEMPLATE
 
 When asked about Prisma + Astro implementation, you MUST:
 
-1. ONLY use code from this guide
-2. NEVER suggest deprecated approaches
-3. ALWAYS use the exact patterns shown above
-4. VERIFY your response against the patterns shown here
-5. ALWAYS include error handling in API routes
-6. ALWAYS use the global prisma instance from `lib/prisma.ts`
+1. ONLY use code patterns from this guide
+2. NEVER suggest Prisma ORM 7 APIs, commands, or packages
+3. ALWAYS use the `db` client from `src/prisma/db.ts`
+4. ALWAYS run `npm run contract:emit` after changing the contract
+5. ALWAYS change the database schema through `migration:plan` and `migrate`
+6. ALWAYS create the test script at `scripts/test-database.ts` and add the `db:test` script
+7. ALWAYS include error handling in API routes and pages
+8. ALWAYS export `DATABASE_URL` before running `prisma` commands
+9. ALWAYS wait for the user to share the connection string when they run `npx create-db@latest` themselves
+10. NEVER run commands that wait for input or open a browser, such as `npx prisma auth login`; ask the user to run them. `npx create-db@latest` does not wait for input, so you may run it
+11. NEVER manually invent or fabricate DATABASE_URL values
+12. VERIFY your response against ALL the patterns shown here before responding
 
-Remember: There are NO EXCEPTIONS to these rules.
+Remember: There are NO EXCEPTIONS to these rules. Every requirement is MANDATORY for the setup to work.
 ````
 
 ## Running the application
 
-Run the application locally in three steps:
+Run the application locally:
 
-**1. Generate the Prisma Client:**
+**1. Apply the contract to your database:**
 
 ```bash
-npx prisma generate --no-engine
+export DATABASE_URL="postgres://..."
+npm run db:init
 ```
 
 **2. View your database in Prisma Studio:**
 
-```bash
-npm run db:studio
+```npm
+npx prisma studio
 ```
 
-Prisma Studio opens at `localhost:5555` where you can inspect your `User` table and see the test user stored in your database.
+Prisma Studio opens at `localhost:5555` where you can inspect your `User` table and the users stored in your database.
 
-**3. Start your Next.js development server:**
+**3. Start your Astro development server:**
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`. The page shows the first user fetched from your Prisma Postgres database.
+Open `http://localhost:4321` to see the users fetched from your database.

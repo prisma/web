@@ -21,19 +21,127 @@ model User {
 }
 ```
 
-In the contract you call the field `id`, but in TypeScript it is always `_id`, never `id`, because `@map("_id")` sets the name in the database and in your code alike. So you write `user._id` and `where({ _id })`. `@@map("users")` names the collection and is optional: without it the collection takes the model name exactly as written, so `User`. `@unique` on `email` becomes a unique index when you migrate.
+`@map("_id")` stores the field as the document's `_id`, and your code calls it `id`, its name in the contract. So you write `user.id` and `where({ id })`, and the same goes for `select`, `orderBy`, and the values you write. Any other field with `@map` works the same way: `firstName String @map("first_name")` is `firstName` in your code and `first_name` in the document. Only the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) reads documents as they are stored, so it uses `_id`.
 
-Write `ObjectId` for the key type. That is the contract type only: in TypeScript a document's own `_id` is a plain string, so there is no `ObjectId` to construct. The old `String @db.ObjectId` and `@default(auto())` are no longer allowed.
+`@@map("users")` names the collection and is optional: without it the collection takes the model name exactly as written, so `User`.
+
+`@unique` on `email` becomes a unique index when you migrate. The migration also makes MongoDB check every document you write against its model, so MongoDB refuses a document that has a field the model does not declare, lacks a required field, or holds a value of the wrong type. Documents that are already stored are not checked.
+
+Write `ObjectId` for the key type. That is the contract type only: in TypeScript the id is a plain string, so there is no `ObjectId` to construct. The old `String @db.ObjectId` and `@default(auto())` are no longer allowed.
 
 Leave the id out of the values you pass to `create`, and MongoDB assigns it. In the examples below, `db` is the client created in `src/prisma/db.ts`, and `db.orm` is the ORM client, one of the query APIs on `db` that [the ORM reference](/orm/reference) covers.
 
 ```ts
 import { db } from "./prisma/db";
 const user = await db.orm.users.create({ name: "Ada", email: "ada@example.com" });
-const found = await db.orm.users.where({ _id: user._id }).first();
+const found = await db.orm.users.where({ id: user.id }).first();
 ```
 
 The name after `db.orm.` is the collection name, so with `@@map("users")` you write `db.orm.users`, not `db.orm.user`. The values go straight into `create`, without the `data:` wrapper Prisma ORM 7 used. You `await` the whole chain, and the last call says what you want back: `.first()` for one document or `null`, `.all()` for every matching document.
+
+## Field types
+
+On MongoDB, `Int`, `BigInt`, `Float`, `Decimal`, `Boolean`, `Bytes`, `String` and `Json` are convenience types, named for what the field means. Each becomes one explicit type, named after the BSON type that stores it, and you can write either name. The other types have one name only, and `Vector` stores a BSON array of numbers:
+
+| Type | Explicit type | Stored as | In your code |
+| ---- | ------------- | --------- | ------------ |
+| `String` | `BsonString` | BSON string | `string` |
+| `Int` | `Int32` | BSON int | `number` |
+| `BigInt` | `Int64BigInt` | BSON long | `bigint` |
+| `BigInt(as: number)` | `Int64Number` | BSON long | `number` |
+| `Float` | `Double` | BSON double | `number` |
+| `Decimal` | `Decimal128` | BSON decimal | a string, so that no digit is lost |
+| `Boolean` | `Bool` | BSON bool | `boolean` |
+| `DateTime` | | BSON date | a JavaScript `Date` |
+| `Date` | | BSON date at midnight UTC | a string, such as `"2024-02-29"` |
+| `Time` | | BSON string | a string, such as `"09:30:00.000"` |
+| `Duration` | | BSON string | an ISO 8601 duration, such as `"PT1H30M"` |
+| `Bytes` | `Binary` | BSON binary | `Uint8Array` |
+| `Json` | `PlainJson` | a BSON object, array, string, number, bool or null | a JSON value |
+| `Bson` | | any BSON value | the value the MongoDB driver returns |
+| `ObjectId` | | BSON ObjectId | `string` |
+| `Vector`, `Vector(length)` | | BSON array of numbers | `readonly number[]` |
+
+A `Vector` holds an embedding, such as `embedding Vector(1536)`. The length becomes part of the field's TypeScript type and is not checked when you write a value.
+
+A `Json` field holds only JSON values. A read fails with `RUNTIME.DECODE_FAILED`, and a write with `RUNTIME.ENCODE_FAILED`, when the field holds a `Date`, an `ObjectId`, a `Decimal128`, a `Binary` or another value that is not JSON, at any depth. Type the field `Bson` when it holds such values. A contract whose source is a Prisma ORM 6 schema cannot declare `Bson`.
+
+Every value you write is checked against its field's type. A value of the wrong type, a fraction or a number outside the 32-bit range for an `Int32` field, a value that is not one of the field's enum values, or `null` for a field that is not optional makes the write fail with `RUNTIME.ENCODE_FAILED`, and the error names the field. A value you compare a field with in `.where(...)` is converted the same way, so a filter on a `BigInt` field takes a `bigint`. A filter does accept `null` for a field that is not optional, and a value outside the field's enum, so you can find the documents that hold one. Reads give you each value as the table shows, in included documents and embedded documents too, and an optional field that a document does not have reads as `null`.
+
+`DateTime(as: temporal)` reads an instant as a `Temporal.Instant`, `DateTime(as: string)` as text such as `"2024-01-01T00:00:00.000Z"`, and `Date(as: temporal)` and `Time(as: temporal)` read a `Temporal.PlainDate` and a `Temporal.PlainTime`. The `temporal` forms need the `temporal-polyfill` package, a peer dependency of `@prisma/orm-mongo` that npm, pnpm and bun install for you; with Yarn, or npm with `legacy-peer-deps`, add it to your dependencies yourself.
+
+`Int64` is deprecated: it still works and gives the same contract as `BigInt`, but `contract emit` reports a `PSL_DEPRECATED_SCALAR_NAME` warning for each use, and a later release removes it. `Int`, `Float`, `Boolean`, `BigInt`, `Decimal` and `Bytes` are convenience types, and give the same contract as the explicit types in the table.
+
+For a timestamp that Prisma ORM fills in, type the field `temporal.CreatedAt` or `temporal.UpdatedAt`:
+
+```prisma
+model Post {
+  id        ObjectId           @id @map("_id")
+  title     String
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+  @@map("posts")
+}
+```
+
+With a client created by `mongo()`, `create` sets both fields, and every `update` that changes something sets `updatedAt` again. Both fields are optional in the values you pass to `create`.
+
+`temporal.CreatedAt` and `temporal.UpdatedAt` are built-in [named types](#named-types), so you do not declare them. Write them without parentheses. `temporal.CreatedAt` is a `DateTime` with `@onCreate(now())`, and `temporal.UpdatedAt` is a `DateTime` with `@onCreate(now()) @onUpdate(now())`. You can write those attributes on a `DateTime` field yourself.
+
+### Decimal128
+
+Use `Decimal128` when money or other exact decimals must keep every digit. In your contract it is a scalar field; in TypeScript a read gives you decimal text, not a JavaScript `number`, so nothing is rounded away in transit. For broader money modeling patterns, see [Money and decimals](/orm/data-modeling/money).
+
+```prisma
+model Product {
+  id    ObjectId   @id @map("_id")
+  name  String
+  price Decimal128
+  @@map("products")
+}
+```
+
+**What to pass on writes.** Pass decimal text, such as `"129.99"`, to `create()`, `update()`, and `set()` on a `Decimal128` field. The ORM checks the text the same way it checks a filter value. A JavaScript `number`, malformed text such as `"12.3.4"`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. Do not use `Number(...)` to turn a stored price into a number for arithmetic if you need exact decimals; use a decimal library that works on strings or big decimals, or keep amounts in integer minor units in an `Int32` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
+
+**Reads and filters.** A `where({ price: "19.99" })` object filter takes the same decimal text you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass decimal text there too:
+
+```ts
+import { db } from "./prisma/db";
+import { MongoFieldFilter } from "@prisma/orm-mongo/query-ast/execution";
+
+const product = await db.orm.products.create({ name: "Notebook", price: "129.99" });
+
+const sale = await db.orm.products
+  .where(MongoFieldFilter.gte("price", "100"))
+  .all();
+
+await db.orm.products.where({ id: product.id }).update({ price: "119.99" });
+```
+
+See [`MongoFieldFilter`](/orm/reference/orm-client#mongofieldfilter) for every filter helper and how values are encoded.
+
+**`inc()` and `mul()`.** On a `Decimal128` field, `inc` and `mul` take decimal text, such as `u.price.inc("0.01")`, and the ORM encodes it as a BSON decimal, so the arithmetic in MongoDB stays exact. A JavaScript `number` is a type error here, as it is for `set()`. See [`inc()` and `mul()` (MongoDB)](/orm/reference/orm-client#inc-and-mul-mongodb) for the update form.
+
+**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so decimal text never matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`, as the pipeline reference shows for `ObjectId`: `f.price.gte(new MongoParamRef(Decimal128.fromString("100")))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
+
+### Named types
+
+A `types` block gives a type a name you can reuse on many fields, as on [PostgreSQL](/orm/contract-authoring/psl-syntax#named-types). A named type can set `@onCreate` and `@onUpdate`, and every field typed by it gets them:
+
+```prisma
+types {
+  Stamp = DateTime @onCreate(now()) @onUpdate(now())
+}
+
+model Post {
+  id        ObjectId           @id @map("_id")
+  editedAt  Stamp
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+}
+```
+
+The contract stores each field's own type, not the name. On MongoDB a named type cannot set `@default`, because MongoDB has no database defaults, and `@id` and `@unique` go on the field, not on the named type; each is refused with `PSL_UNSUPPORTED_NAMED_TYPE_ATTRIBUTE`. A field that repeats an attribute its named type already sets is refused with `PSL_DUPLICATE_ATTRIBUTE`, and a list field cannot use a named type that generates a value.
 
 ## Embed or reference
 
@@ -54,7 +162,7 @@ A blog post's comments make it concrete. If you always render them with the post
 
 ## Embedded documents
 
-Describe the shape of embedded data with a `type` block, then use it as a field. An embedded value has no `_id` and no collection of its own, so it is created, loaded, updated, and deleted with the document that holds it.
+Describe the shape of embedded data with a `type` block, then use it as a field. An embedded value has no `_id` and no collection of its own, so it is created, loaded, updated, and deleted with the document that holds it. Its fields cannot take `@map`, because they are always stored under their own names.
 
 ```prisma
 type Address {
@@ -81,8 +189,8 @@ await db.orm.users.create({ name: "Ada", tags: [], address });
 In an `update`, the callback argument `u` builds the changes you want, and because the callback returns an array, several changes go in one call. Use `u.fieldName` to change a top-level field, or `u("path.to.field")` for a field inside an embedded document, written as a string because a dotted path is not a property name. On a list of scalars, `.push(...)` adds values and `.pull(...)` removes them:
 
 ```ts
-await db.orm.users.where({ _id: user._id }).update((u) => [u("address.city").set("Hamburg")]);
-await db.orm.users.where({ _id: user._id }).update((u) => [u.tags.push("admin"), u.tags.pull("new")]);
+await db.orm.users.where({ id: user.id }).update((u) => [u("address.city").set("Hamburg")]);
+await db.orm.users.where({ id: user.id }).update((u) => [u.tags.push("admin"), u.tags.pull("new")]);
 ```
 
 Replace a whole embedded value with `u.address.set({ ... })`, remove it with `u.address.unset()`, and replace a list of embedded values as a whole with `u.addresses.set([ ... ])`. Filtering is more limited: the object form of `.where()` filters on top-level model fields only, so to match on a field inside an embedded document you use the pipeline builder, a chained builder for MongoDB aggregation pipelines:
@@ -97,7 +205,7 @@ Embedded arrays are only a good idea while they stay bounded. An array that grow
 
 ## References across collections
 
-When related records need their own collection, store one document's `_id` on the other and declare the relation with the same `@relation(fields:, references:)` used everywhere in Prisma ORM:
+When related records need their own collection, store one document's `id` on the other and declare the relation with the same `@relation(fields:, references:)` used everywhere in Prisma ORM:
 
 ```prisma
 model User {
@@ -115,10 +223,10 @@ model Post {
 }
 ```
 
-This is a one-to-many by reference: many posts point at one user, and each post is queryable on its own. Note that in `references: [id]` you write the field's contract-side name, `id`, not `_id`. There are no nested writes on MongoDB, so create the user first and then the post with its `authorId`. To load a post together with its author, chain `.include("author")`, which adds the related record to every row you get back:
+This is a one-to-many by reference: many posts point at one user, and each post is queryable on its own. In `references: [id]` you write the field's name in the contract, `id`, not `_id`. There are no nested writes on MongoDB, so create the user first and then the post with its `authorId`. To load a post together with its author, chain `.include("author")`, which adds the related record to every row you get back:
 
 ```ts
-await db.orm.posts.create({ title: "Hello", authorId: user._id });
+await db.orm.posts.create({ title: "Hello", authorId: user.id });
 const posts = await db.orm.posts.include("author").all();
 ```
 
@@ -144,22 +252,22 @@ model Article {
 }
 model Tutorial {
   difficulty String
-  duration   Int
+  duration   Int32
   @@base(Post, "tutorial")
 }
 ```
 
-`@@discriminator(kind)` takes the name of the field that records each document's variant, so write `kind` and not `"kind"`. `@@base(Post, "article")` declares `Article` as the `"article"` variant of `Post`. A variant declares only its own fields, since `id`, `title`, and `kind` come from `Post`, and it uses its base's collection, so it needs no `@@map` of its own.
+`@@discriminator(kind)` takes the name of the field that records each document's variant, so write `kind` and not `"kind"`. `@@base(Post, "article")` declares `Article` as the `"article"` variant of `Post`. A variant declares only its own fields, since `id`, `title`, and `kind` come from `Post`, and it uses its base's collection, so it needs no `@@map` of its own. The discriminator field must be required and not a list, and its type must be text: `String`, a [named type](/orm/contract-authoring/psl-syntax#named-types) for `String`, or an enum whose members store text. When an enum types it, each `@@base` value must be a value one of the enum's members stores. [Base models and variants](/orm/contract-authoring/psl-syntax#base-models-and-variants) lists the rules.
 
-A query for posts returns articles and tutorials together. To reach a single variant, go through the base model: `db.orm.posts.variant("Article")` limits the query to one variant, and it takes the variant's model name, `"Article"`, not the discriminator value `"article"`. Creating through a variant fills in `kind` for you:
+A query for posts returns articles and tutorials together. To reach a single variant, go through the base model: `db.orm.posts.variant("article")` limits the query to one variant, and it takes the discriminator value, `"article"`, not the variant's model name `"Article"`. Creating through a variant fills in `kind` for you:
 
 ```ts
-const article = await db.orm.posts.variant("Article").create({ title: "Hello", summary: "A short post" });
+const article = await db.orm.posts.variant("article").create({ title: "Hello", summary: "A short post" });
 ```
 
 Use one collection when you almost always query the variants together, for example email, SMS, and push notifications that you read as a single feed. Prefer separate collections when the types rarely appear in the same query or need very different indexes.
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8), instruction files for coding agents. In an existing project, run `npx prisma skills sync` to add them. The `prisma-8` skill covers document modeling, so try prompts that map to each section:
 

@@ -8,9 +8,9 @@ metaDescription: Learn how to emit contract.json and contract.d.ts for Prisma OR
 
 `contract emit` reads your contract source (TypeScript or Prisma schema) and writes the generated artifacts used by the runtime, verification, and migration tooling.
 
-The command is offline. It does not need a database connection.
+The command is offline: it does not need a database connection.
 
-A Prisma schema source can be one `.prisma` file or a glob that matches several files; see [Split the schema across several files](/cli/configuration#split-the-schema-across-several-files). `contract emit` reads only the `.prisma` files whose first line is `// use prisma-8`, and skips any other file without a warning. When no file starts with that line, it fails with `CONTRACT.SOURCE_LOAD_FAILED` and reports the problem with the code `PSL_NO_OPTED_IN_SCHEMA_FILES`.
+A Prisma schema source can be one `.prisma` file or a glob that matches several files; see [Split the schema across several files](/cli/configuration#split-the-schema-across-several-files). `contract emit` reads only the `.prisma` files whose first non-blank line is `// use prisma-8`, and skips any other file without a warning. When no file has that line, it fails with `CONTRACT.SOURCE_LOAD_FAILED` and reports the problem with the code `PSL_NO_OPTED_IN_SCHEMA_FILES`.
 
 ## Usage
 
@@ -32,10 +32,13 @@ The command emits:
 
 - `contract.json`, the canonical machine-readable contract
 - `contract.d.ts`, the generated TypeScript contract declarations
+- for each extension pack in the config, such as pgvector, its migrations and its head ref under `migrations/<pack>/`, and a copy of its contract, `contract.json` and `contract.d.ts`, under `migrations/snapshots/<hash>/`. Commit them with your own migrations. After you upgrade or downgrade the pack, the next emit moves them to the installed version. With `--output-path`, which writes the contract outside the project, none are written.
 
-Do not edit these files by hand. Re-run `contract emit` after changing the contract source or extension pack list. The first emit after you upgrade to `8.0.0-rc.12` reorders the entries in `contract.d.ts` to follow the order in `contract.json`, which needs no change to your code.
+Do not edit these files by hand. Re-run `contract emit` after changing the contract source or extension pack list.
 
 When the contract source cannot be read, the command fails with `CONTRACT.SOURCE_LOAD_FAILED` and prints each finding, meaning each problem it found in the source, with the file and line where it knows them. In `--json` output, the findings are the entries of the `envelope.diagnostics` array in the final `result` event, next to `envelope.error`. Each entry has a `code`, a `summary`, and, where known, `where.path` and `where.line`. If an entry's `code` is `CONTRACT.SOURCE_DIAGNOSTIC`, the code of the specific problem, such as `PSL_NO_OPTED_IN_SCHEMA_FILES`, is in its `meta.code`.
+
+A warning in the contract source, such as `PSL_DEPRECATED_SCALAR_NAME` for a MongoDB scalar type name that is deprecated, does not stop the command. It is reported as a diagnostic whose `severity` is `warn`, and the command still writes both files. In `--json` output, the warning is an entry of `envelope.diagnostics` in the final `result` event, with `code` set to `CONTRACT.SOURCE_DIAGNOSTIC` and the warning's own code in `meta.code`.
 
 ## Run it automatically
 
@@ -73,6 +76,57 @@ An emit that fails shows in Vite's error overlay. The plugin does nothing in a p
 npx prisma contract emit
 npx prisma contract emit --output-path ./generated
 npx prisma contract emit --json
+```
+
+## JSON output
+
+With `--json`, standard output gets one JSON object per line. The command first prints a line for each step as it starts and finishes, with `kind` set to `step-started` or `step-finished`. The last line has `kind` set to `result`. When the command succeeds, `envelope.ok` is `true` and `envelope.result` holds what it wrote. Here the line is formatted for reading:
+
+```json
+{
+  "kind": "result",
+  "envelope": {
+    "ok": true,
+    "commandId": "contract.emit",
+    "result": {
+      "ok": true,
+      "storageHash": "de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e",
+      "executionHash": "0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91",
+      "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+      "outDir": "/path/to/project/src/prisma",
+      "files": {
+        "json": "/path/to/project/src/prisma/contract.json",
+        "dts": "/path/to/project/src/prisma/contract.d.ts"
+      },
+      "pinnedFiles": [],
+      "timings": { "total": 179 }
+    },
+    "exitCode": 0,
+    "diagnostics": [],
+    "nextActions": []
+  },
+  "commandId": "contract.emit",
+  "timestamp": "2026-11-20T10:41:24.325Z"
+}
+```
+
+`executionHash` is there only when the contract has values that Prisma ORM generates in your application, such as `@onCreate(now())`; [The content hashes](/orm/contract-authoring/the-contract-artifact#the-content-hashes) explains it. `pinnedFiles` lists the extension pack files and folders this run wrote under `migrations/`, each with the pack's name in `spaceId` and the file's path in `path`, and is empty when they are already up to date.
+
+When the command fails, `envelope.ok` is `false`, `envelope.error.code` holds the error code, and there is no `envelope.result`.
+
+`storageHash` is the contract's hash: the value that [`migration ref set`](/cli/migration-ref) and the `--to` flags accept. To read it in a script, keep only the result line, and use `jq -e` with `pipefail` so that the script stops when emitting fails:
+
+```bash
+set -eo pipefail
+hash=$(npx prisma contract emit --json | jq -er 'select(.kind == "result") | .envelope.result.storageHash')
+```
+
+## Data lines
+
+Without `--json`, standard output gets the path of `contract.json`, then the path of `contract.d.ts`, then one line for each extension pack file or folder the run wrote under `migrations/`, each relative to the working directory. When no pack file changed, that is two lines. The status lines go to standard error. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
+
+```bash
+npx prisma contract emit | head -n 1
 ```
 
 ## Next steps

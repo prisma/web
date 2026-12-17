@@ -39,7 +39,9 @@ model Notes {
 import { PrismaClient } from "@prisma/client";
 import { withAccelerate } from "@prisma/extension-accelerate";
 
-const prisma = new PrismaClient().$extends(withAccelerate());
+const prisma = new PrismaClient({
+  accelerateUrl: process.env.DATABASE_URL,
+}).$extends(withAccelerate());
 
 function calculateStatistics(numbers: number[]): {
   average: number;
@@ -116,7 +118,8 @@ main()
   .then(async () => {
     await prisma.$disconnect();
   })
-  .catch((e) => {
+  .catch(async (e) => {
+    console.error(e);
     await prisma.$disconnect();
     process.exit(1);
   });
@@ -132,7 +135,9 @@ To evaluate Accelerate's edge caching, modify the script above as follows:
 import { PrismaClient } from "@prisma/client";
 import { withAccelerate } from "@prisma/extension-accelerate";
 
-const prisma = new PrismaClient().$extends(withAccelerate());
+const prisma = new PrismaClient({
+  accelerateUrl: process.env.DATABASE_URL,
+}).$extends(withAccelerate());
 
 function calculateStatistics(numbers: number[]): {
   average: number;
@@ -215,7 +220,8 @@ main()
   .then(async () => {
     await prisma.$disconnect();
   })
-  .catch((e) => {
+  .catch(async (e) => {
+    console.error(e);
     await prisma.$disconnect();
     process.exit(1);
   });

@@ -3,12 +3,14 @@ title: db verify
 description: Verify a database against the current Prisma ORM contract.
 url: /cli/db-verify
 metaTitle: db verify | Prisma ORM CLI
-metaDescription: Learn how to verify that a database marker and live schema match the Prisma ORM contract.
+metaDescription: Learn how to verify that a database's contract signature and live schema match the Prisma ORM contract.
 ---
 
-`db verify` checks whether the database marker and live schema match your emitted contract. It verifies the marker first, then checks the schema.
+`db verify` checks whether the database's contract signature and live schema match your emitted contract. The contract signature is the record in the database of which contract it was last signed with. `db verify` checks the signature first, then the schema.
 
-Use it in CI and deployment checks before application code that depends on a contract reaches users.
+Use it in CI and deployment checks before application code that depends on a contract reaches users. The application's own check of the contract signature, on its first use of the database, only logs a warning and runs the query, so `db verify` is the step that stops a deploy when the signature is missing, cannot be read, or names another contract.
+
+On PostgreSQL, the role that runs `db verify` needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, the table that holds the contract signatures.
 
 ## Usage
 
@@ -21,7 +23,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | Option | What it does |
 | --- | --- |
 | `--db <url>` | Connects to the database. |
-| `--marker-only` | Checks only the database marker. |
+| `--signature-only` | Checks only the database's contract signature. |
 | `--schema-only` | Checks only whether the live schema satisfies the contract. |
 | `--strict` | Fails if the database includes schema elements not present in the contract. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
@@ -33,7 +35,7 @@ npx prisma db verify --db "$DATABASE_URL"
 | --- | --- |
 | `0` | The database matches the contract. |
 | `2` | The check could not run: conflicting mode flags, no emitted contract, or unreachable database. |
-| `4` | Drift or a marker finding. |
+| `4` | Drift or a contract signature finding. |
 
 ## Examples
 
@@ -41,7 +43,7 @@ npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL"
 npx prisma db verify --db "$DATABASE_URL" --strict
 npx prisma db verify --db "$DATABASE_URL" --schema-only
-npx prisma db verify --db "$DATABASE_URL" --marker-only
+npx prisma db verify --db "$DATABASE_URL" --signature-only
 ```
 
 Use JSON output in automation:
@@ -50,23 +52,53 @@ Use JSON output in automation:
 npx prisma db verify --db "$DATABASE_URL" --json
 ```
 
+`db verify` prints nothing on standard output, even when piped. Its exit code is the result of the verification, and `--json` carries the findings. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
+
 ## What failures mean
 
 | Failure | Meaning |
 | --- | --- |
-| Marker mismatch | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Contract signature missing (`CONTRACT.SIGNATURE_MISSING`) | The database has never been signed. |
+| Contract signature mismatch (`CONTRACT.SIGNATURE_MISMATCH`) | The database was not signed for the emitted contract, or the contract changed after signing. |
+| Prisma's own tables are behind (`CONTRACT.PRISMA_SPACE_BEHIND`) | The tables Prisma keeps for itself are not up to date with the installed release of Prisma. `db verify` only reads the database, so it does not update them. Run the command the project uses to change the database, `db migrate`, `db update` or `db sign`, which updates them first, then verify again. |
 | Schema mismatch | The live database does not satisfy the emitted contract. |
-| Strict mismatch | The database has extra schema elements not present in the contract. |
-| Extension mismatch | The contract requires an extension that is not wired in the config. |
+| Strict mismatch | The database has extra schema elements not present in the contract. With `--strict`, tables that no contract declares are reported as `CONTRACT.SCHEMA_VERIFICATION_FAILED`, and the result's `unclaimed` list names them. |
+| Extension mismatch | The contract requires an extension pack that is not wired in the config. |
+| Missing PostgreSQL extension | The contract declares a PostgreSQL extension, such as `pg_trgm`, that the database does not have. |
 
 Fix the database or contract, emit again if needed, then verify again.
+
+### Schema differences in JSON output [#schema-differences-in-json-output]
+
+When the live schema does not match the contract, the `--json` output has a diagnostic with the code `CONTRACT.SCHEMA_VERIFICATION_FAILED`. Its `meta.space` names the contract space. Its `meta.schemaIssues` lists each difference as an object with these keys:
+
+- `path`: where the difference is, as a list of names, such as `["database", "public", "users", "column:email"]`.
+- `expected`: what the contract has. A missing object has only `expected`.
+- `actual`: what the database has. An extra object has only `actual`, and a mismatch has both.
+- `explanation`: an optional object with a `text`.
+
+The diagnostic's `why` lists the same differences as text. `db init`, `db update` and `db migrate` report `MIGRATION.SCHEMA_VERIFY_FAILED` with the same `meta.schemaIssues`.
+
+## How column types are compared
+
+`db verify` treats two ways of writing the same column type as equal. So `Decimal(precision: 10)` in your contract matches a `numeric(10,0)` column, and `String(storage: varchar, length: 20)` matches `character varying(20)`. The migration planner compares types the same way, so neither command reports a difference that is only in how a type is written.
+
+When a database column has a type that Prisma ORM has no type for, either for your database or in the extensions listed in `prisma.config.ts`, the message says so:
+
+```text
+The database column is "point", which no data type in the configured stack declares.
+```
+
+"The configured stack" in the message means your database and those extensions. Add the extension that provides the type to your config, or declare the column in your contract with ``Raw(sql`point`)``.
 
 ## How PostgreSQL defaults are compared
 
 When a column default is a literal value, `db verify` reads it as a value before it compares it with your contract, so the casts PostgreSQL adds when it prints the default do not cause a difference. This covers numbers such as `'-1'::integer` and `(5)::smallint`, text and enum values, including an enum value cast to a type in another PostgreSQL schema, `timestamp` values, `true`, `false`, `NULL`, JSON, and lists written as `'{...}'` or `ARRAY[...]`. `db verify` also recognizes `now()`, `clock_timestamp()`, `gen_random_uuid()`, and a sequence default, which it treats as `autoincrement()`.
 
-Any other default is a SQL expression, which you write in your contract as a `sql` default, such as ``@default(sql`(now() + '00:03:00'::interval)`)``. [Default values](/orm/contract-authoring/psl-syntax#default-values) shows how to write one. `db verify` cannot work out whether two SQL expressions give the same value, so it compares their text, ignoring letter case and spaces. PostgreSQL often rewrites an expression when it stores it, for example by adding casts, so write a `sql` default in your contract the way PostgreSQL stores it. To see that form, run `npx prisma contract infer --output ./inferred.prisma` and copy the column's `@default` from that file.
+Any other default is a SQL expression, which you write in your contract as a `sql` default, such as ``@default(sql`(now() + '00:03:00'::interval)`)``. [Default values](/orm/contract-authoring/psl-syntax#default-values) shows how to write one. `db verify` cannot work out whether two SQL expressions give the same value, so it compares their text, ignoring letter case and spaces. PostgreSQL often rewrites an expression when it stores it, for example by adding casts, so write a `sql` default in your contract the way PostgreSQL stores it. To see that form, run `npx prisma contract infer --output ./inferred.prisma` and copy the column's `@default` from that file. When a `sql` default fails the check because PostgreSQL stores it in another form, the message shows both texts and the `sql` literal to write:
 
-Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces.
+```text
+The database reads this default back as sql`(now() - '1 day'::interval)`; the contract declares sql`now() - interval '1 day'`. The database may store a default expression in its own form, so the two can mean the same. If they do, write the default as sql`(now() - '1 day'::interval)`.
+```
 
-If `db verify` reports a difference in a `timestamptz` value inside a check constraint or a partial index's `WHERE` clause, check whether your contract was inferred before `8.0.0-rc.12` from a server that was not set to UTC. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so a value that your contract has in another time zone no longer matches as text. To fix it, copy the new text from a fresh `npx prisma contract infer --output ./inferred.prisma` into your contract, emit the contract, and run `db sign`.
+Check constraints and the `WHERE` clause of a partial index are compared more strictly than `sql` defaults: their text must match exactly, including letter case and spaces. `db verify` reads the database with the time zone set to UTC and dates in ISO format, whatever the server or your database role sets, so write a `timestamptz` value in a check constraint or a partial index's `WHERE` clause in UTC, as `contract infer` writes it.

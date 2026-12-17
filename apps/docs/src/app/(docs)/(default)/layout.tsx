@@ -30,11 +30,23 @@ export default async function Layout({ children }: { children: React.ReactNode }
         nav={{ ...nav }}
         sidebar={{
           collapsible: false,
-          banner: <VersionSwitcher versions={ormVersions} availablePathnames={pageUrls} />,
+          banner: (
+            <div className="flex flex-col gap-1.5">
+              <VersionSwitcher versions={ormVersions} availablePathnames={pageUrls} />
+            </div>
+          ),
           components: { Item: SidebarBadgeItem },
-          footer: ({ className, ...props }: ComponentProps<"div">) => (
-            <div className={cn("flex flex-col p-4 pt-2 gap-3", className)} {...props}>
-              <StatusIndicator />
+          // One row at the foot of the sidebar: system status on the left,
+          // then the community links and the theme toggle the layout passes in.
+          footer: ({ className, children, ...props }: ComponentProps<"div">) => (
+            <div
+              className={cn("flex flex-row items-center gap-1 px-3 pb-4 pt-2", className)}
+              {...props}
+            >
+              <div className="min-w-0 flex-1">
+                <StatusIndicator />
+              </div>
+              <div className="flex shrink-0 items-center">{children}</div>
             </div>
           ),
         }}
