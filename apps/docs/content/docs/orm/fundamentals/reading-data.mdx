@@ -373,7 +373,7 @@ const stats = await db.orm.public.Post
   .aggregate((a) => ({ total: a.count(), newest: a.max("createdAt") }));
 ```
 
-There is no `.count()` method on the query chain, on either database.
+There is no `.count()` that runs a query, on either database. On PostgreSQL, `.count()` on a model works only inside an `.include(...)` callback, where it counts the related records, and it throws anywhere else.
 
 MongoDB has no `.count()` and no `.aggregate(...)`. Count with the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder), `db.query`: `.from("posts")` names the collection, `.count("total")` counts, `.build()` finishes the query, and `(await db.runtime()).query(...)` runs it (on MongoDB `db.runtime()` returns a promise).
 
@@ -433,8 +433,7 @@ await result;
 ```
 
 ```text no-copy
-RuntimeError: AsyncIterableResult iterator has already been consumed via for-await loop.
-Each AsyncIterableResult can only be iterated once.
+Error [RuntimeError]: AsyncIterableResult iterator has already been consumed via for-await loop. Each AsyncIterableResult can only be iterated once.
 ```
 
 `AsyncIterableResult` is the type a query returns before you await it; the error means you read it twice. The error has the code `RUNTIME.ITERATOR_CONSUMED`.

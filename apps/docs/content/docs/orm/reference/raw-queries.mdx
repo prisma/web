@@ -346,11 +346,11 @@ const third = await bump(); // [{ ..., count: 2 }]
 
 ### `findOneAndDelete()`
 
-Atomically delete a matching document and return it. The yielded row is the raw matched document itself, not a wrapper object, so its `_id` is a raw `ObjectId`.
+Atomically delete a matching document and return it. The yielded row is the raw matched document itself, not a wrapper object, so its `_id` is a raw `ObjectId`. `findOneAndDelete()` has no row type parameter, so its rows come back as `unknown`, and you cast them yourself.
 
 ```ts
 const plan = db.raw.collection('users').findOneAndDelete({ _id: new ObjectId(aliceId) }).build();
-const [deleted] = await runtime.query(plan);
+const [deleted] = (await runtime.query(plan)) as { _id: ObjectId }[];
 // deleted is the removed document, and its _id is a raw ObjectId
 const isAlice = String(deleted._id) === aliceId; // true
 ```
