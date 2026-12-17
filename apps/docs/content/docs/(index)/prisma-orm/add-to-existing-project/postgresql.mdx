@@ -214,7 +214,9 @@ You can ignore these warnings on a contract that `contract infer` wrote. They ar
 
 ## 6. Sign the database
 
-`db sign` checks that your database has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database.
+`db sign` checks the database that `DATABASE_URL` points at, the development copy you set in step 3, and confirms that it has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database. You sign only this database: another database with the same tables, such as production, gets your migrations from `db migrate` without being signed, as step 9 shows.
+
+On its first run, `db sign` also creates the tables Prisma keeps for itself, in a PostgreSQL schema named `prisma`, so the line about those records being brought up to date in the output is expected.
 
 ```npm
 npx prisma db sign
@@ -248,11 +250,11 @@ A table or a column that the database has and the contract does not declare is n
   docs: https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED
 ```
 
-To fix it, remove from the contract what the database does not have, run `npx prisma contract emit`, and sign again.
+Of the two fixes the output offers, the first, `prisma db update`, changes the database to match the contract, which here adds the `phone` column, but it writes no migration, so no other database gets the change. Follow it only on a development database, for a change you meant to make. While you set up an existing database, the tables are the ones your app already uses, so take the second fix: remove from `src/prisma/contract.prisma` what the database does not have, run `npx prisma contract emit`, and sign again. To add a column on purpose, do it after signing, with a migration, as step 9 shows.
 
 When the check passes, `db sign` stores a record in the database and writes files into your project:
 
-- A record in the database of which contract it matches, called the contract signature, in the table `prisma.signatures`. Prisma keeps its own tables in the schema `prisma`, so your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
+- A record in the database of which contract it matches, called the contract signature. It is a row in the table `prisma.signatures`, in the PostgreSQL schema `prisma`, where Prisma keeps its own tables. Because Prisma uses that schema, your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
 - A copy of the contract, under `migrations/snapshots/` in your project.
 - The `db` ref, which is the file `migrations/app/refs/db.json`. It holds the same hash. The line `Advanced ref "db"` in the output means that the command wrote this file.
 
