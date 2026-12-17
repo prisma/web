@@ -116,8 +116,8 @@ Adds the changelog entry for {window} at `apps/site/content/changelog/{date}.mdx
 
 ## Review focus
 
-- {Naming or maturity wording a reviewer should confirm.}
-- {Items sourced from private repositories that are worth a look in the product.}
+- {Naming or maturity wording that is easy to get wrong.}
+- {Items sourced from private repositories, and who confirmed them in the product.}
 
 ## Triage notes
 

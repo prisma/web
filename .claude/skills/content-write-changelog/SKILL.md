@@ -8,15 +8,17 @@ metadata:
 
 # Write the changelog entry
 
-Turn everything that shipped since the last entry into one dated MDX file at `apps/site/content/changelog/{YYYY-MM-DD}.mdx`, plus a triage note that lists every candidate you left out and why. Then open a pull request for humans to review. This skill never merges.
+Turn everything that shipped since the last entry into one dated MDX file at `apps/site/content/changelog/{YYYY-MM-DD}.mdx`, plus a triage note that lists every candidate you left out and why. Then open a pull request. Review bots and checks go over it, and no person has to review it, so the entry has to be right before you open it.
 
 The reader is a working developer with no time. A ten-second scan must tell them what is new, what is fixed, and whether they have to act. Most entries need 150 to 250 words.
 
 ## The automation does this every Friday
 
-An internal workflow drafts the entry from these same reference files, and opens one pull request per week on the branch `changelog/{YYYY-MM-DD}`. `changelog-publish.yml` merges it once Martin has approved the latest commit, every check is green, and every review thread is resolved. Check for that pull request before you start a new entry, and continue on its branch when it exists. The workflow stops updating a branch once a person has committed to it.
+An internal workflow drafts the entry from these same reference files, and opens one pull request per week on the branch `changelog/{YYYY-MM-DD}`. No person has to review it: `changelog-publish.yml` merges it once the review bot has approved the latest commit, every check is green, and every review thread is resolved. To hold it back, convert it to a draft. Check for that pull request before you start a new entry, and continue on its branch when it exists. The workflow stops updating a branch once a person has committed to it.
 
-It reads `references/filtering.md`, `references/voice.md`, `references/structure.md`, and `references/editorial-review.md` from the default branch on every run, so a change merged here applies to the next run. Its own documentation, `ChangelogPr.md`, lives next to the workflow.
+A pull request that a person opens does not merge on its own. Once it is green, start **Changelog Publish** with its number, or merge it yourself.
+
+The workflow reads `references/filtering.md`, `references/voice.md`, `references/structure.md`, and `references/editorial-review.md` from the default branch on every run, so a change merged here applies to the next run. Its own documentation, `ChangelogPr.md`, lives next to the workflow.
 
 ## Pre-conditions
 
@@ -33,7 +35,7 @@ Stop and tell the operator if one of these is missing.
 - **Plain and short.** Write like an experienced developer telling another what changed. `references/voice.md` describes how, and lists the AI tells to remove.
 - **Publish what the user can see, wherever the code lives.** A Console workflow, a CLI command, a REST API route, or a docs page is publishable even when its code is private. Describe the effect and link a public docs page, or link nothing. Never link a private pull request and never name a private repository.
 - **Only what is released.** A merged pull request is not a shipped feature. Check each product's release before you write about it, as described in `references/gathering.md`.
-- **Every claim has a source you have read.** Use a public one wherever it exists: a release note, a docs page, a blog post, or a public pull request. A change built in a private repository often has none yet. In that case the merged pull request is your source, the entry describes the effect without a link, and the item goes into the triage note as "no public PR" so that a reviewer confirms it in the product before the entry is merged. Quote dates, limits, and prices from the source and never from memory.
+- **Every claim has a source you have read.** Use a public one wherever it exists: a release note, a docs page, a blog post, or a public pull request. A change built in a private repository often has none yet. In that case the merged pull request is your source, the entry describes the effect without a link, and the item goes into the triage note as "no public PR" and the operator confirms it in the product before you open the pull request. Leave the item out when nobody can. Quote dates, limits, and prices from the source and never from memory.
 - **Full product names on every mention**, as the positioning doc spells them. Check the name and the maturity of each product against the docs when you write, because both change between entries.
 - **Most impactful first, at every level.** The title is the biggest change. Topics, bullets, and fixes are each ordered by how many readers they reach and how much they change.
 - **Built to scan.** One topic per `##` heading, with bullets, numbered steps, and tables where they fit. At most 300 words. The page turns the `##` headings into a table of contents. `references/structure.md` has the rules.
@@ -59,7 +61,7 @@ Stop and tell the operator if one of these is missing.
    Done when both report nothing.
 8. **Open the pull request.** Create the branch `changelog/{YYYY-MM-DD}`, commit the entry and its images as `docs(site): add changelog entry {YYYY-MM-DD}`, push, and open the pull request with the body in `references/structure.md`. If an entry for that date already exists, ask the operator whether to replace it or pick another date.
    Done when the pull request is open and its body carries the triage note.
-9. **Report and stop.** Give the operator the pull request link, the items that need a human decision, and anything you could not verify. Do not merge and do not enable auto-merge.
+9. **Report.** Give the operator the pull request link, the items you held back, and anything you could not verify. Merge only when the operator asks, and only when the checks are green and every review thread is resolved.
 
 ## Checklist before you open the pull request
 

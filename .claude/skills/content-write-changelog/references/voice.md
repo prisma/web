@@ -2,7 +2,7 @@
 
 A changelog is a curated list of changes that matter to the reader. It is not a blog post, a launch announcement, or a docs page. Say what changed, say why it matters when that is not obvious, link the docs, and stop.
 
-These rules take the editorial direction from Martin, who reviews every entry: a clear heading hierarchy, one topic per heading, bullets and numbered lists, real tables, short, and no AI tells. They also draw on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Common Changelog](https://github.com/vweevers/common-changelog): write for people, sort by importance, and leave out what is not important.
+These rules take the editorial direction from Martin: a clear heading hierarchy, one topic per heading, bullets and numbered lists, real tables, short, and no AI tells. They also draw on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Common Changelog](https://github.com/vweevers/common-changelog): write for people, sort by importance, and leave out what is not important.
 
 ## Write each change
 
