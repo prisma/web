@@ -225,16 +225,18 @@ function read(number: number): PullRequest {
 }
 
 /** The bot token may only push, so this uses the token of the workflow. */
-function retry(runs: number[]): void {
+export function retry(runs: number[]): void {
   const env = { ...process.env, GH_TOKEN: process.env.ACTIONS_TOKEN ?? process.env.GH_TOKEN };
+  const api = (...args: string[]): string =>
+    execFileSync("gh", ["api", ...args], { encoding: "utf8", env }).trim();
   for (const run of runs) {
     const path = `repos/${repository}/actions/runs/${run}`;
-    const attempt = Number(gh("api", path, "--jq", ".run_attempt"));
+    const attempt = Number(api(path, "--jq", ".run_attempt"));
     if (attempt >= MAX_RUN_ATTEMPTS) {
       report(`Run ${run} failed ${attempt} times, so it needs a person.`);
       continue;
     }
-    if (!dryRun) execFileSync("gh", ["api", "-X", "POST", `${path}/rerun-failed-jobs`], { env });
+    if (!dryRun) api("-X", "POST", `${path}/rerun-failed-jobs`);
     report(`${dryRun ? "Would start" : "Started"} run ${run} again after attempt ${attempt}.`);
   }
 }
