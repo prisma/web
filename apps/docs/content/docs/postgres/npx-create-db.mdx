@@ -241,7 +241,7 @@ You can prevent this by **claiming the database** using the claim URL shown in t
 │    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 ```
 
-Claim your database in your Prisma account before the deletion time shown in the CLI.
+Claim your database before the deletion time shown in the CLI. If you lost the URL, [recover the link](#recover-a-claim-link) with your project ID.
 
 1. Copy the **claim URL** from the CLI output.
 2. Open it in your browser and click **Claim database**.
@@ -255,6 +255,27 @@ When you claim a database:
 - It's moved into a workspace in your Prisma account ([Console](https://console.prisma.io/)).
 - It's no longer auto-deleted.
 - You can continue using it as a permanent database instance.
+
+### Recover a claim link
+
+If you lost the link, use the `projectId` from the original [JSON output](#use-create-db-with-coding-agents). Replace `proj_abc123` with that ID. Running `npx create-db@latest` without a subcommand creates a different database.
+
+```npm
+npx create-db@latest status proj_abc123 --json
+```
+
+- `unclaimed` means you can still claim the database. Open the returned `claimUrl` before the original deletion time.
+- `claimed_or_deleted` means the service couldn't find that ID among unclaimed databases. The database may already be in your workspace, it may have expired, or the ID may be incorrect.
+
+To get the link even if the status check fails, run the following command.
+
+```npm
+npx create-db@latest claim proj_abc123 --open
+```
+
+Omit `--open` to print the link without opening a browser. Follow the link and sign in to complete the claim or check for an existing claim. If you create a replacement, update your app with its new connection string from Console.
+
+With `--json`, `claim` can return `success: true` and a `claimUrl` without a `state` if the lookup fails. Success means the CLI generated a link. See [JSON errors](/postgres/error-reference#create-db-json-errors) if the command fails.
 
 ## Available CLI options
 
@@ -305,15 +326,18 @@ npx create-db@latest --help
 Usage: create-db [options] [command]
 
 Instantly create a temporary Prisma Postgres database
-Available subcommands: create (default), regions
+Available subcommands: create (default), regions, status, claim
 
 Options:
-  -V, --version      output the version number
-  -h, --help         display help for command
+  -V, --version                 output the version number
+  -h, --help                    display help for command
 
 Commands:
-  create [options]   Create a new Prisma Postgres database
-  regions [options]  List available Prisma Postgres regions
+  create [options]              Create a new Prisma Postgres database
+  regions [options]             List available Prisma Postgres regions
+  status [options] <projectId>  Check whether a database is unclaimed, or
+                                already claimed or expired
+  claim [options] <projectId>   Print or open the claim URL of a database
 
 Usage: create-db create [options]
 
