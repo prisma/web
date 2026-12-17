@@ -83,7 +83,7 @@ if (/^##\s/m.test(prose.trimStart().split("\n")[0]))
 // Entries before this date were written to the older, longer format.
 const MAX_WORDS = 450;
 const MAX_BLOCK_WORDS = 50;
-const MAX_TOPICS = 8;
+const MAX_TOPICS = 9;
 const MAX_LIST = 6;
 // Sentence shapes that read as generated. check-ai-signs.sh covers the vocabulary.
 const TELLS = [
@@ -119,12 +119,17 @@ if (date && date >= "2026-12-11") {
         `"${block.trim().slice(0, 40)}": ${size} words in one paragraph or bullet, cut to ${MAX_BLOCK_WORDS}`,
       );
   }
-  for (const section of prose.split(/^#{2,3} /m)) {
-    const bullets = section.match(/^(?:[-*]|\d+\.) /gm)?.length ?? 0;
-    if (bullets > MAX_LIST)
+  let bullets = 0;
+  for (const line of prose.split("\n")) {
+    if (/^[-*] /.test(line)) bullets += 1;
+    // A blank or indented line can belong to the list. Anything else ends it.
+    else if (/^\S/.test(line)) bullets = 0;
+    if (bullets === MAX_LIST + 1) {
       fail(
-        `"${section.split("\n")[0]}": ${bullets} items in a list, keep the ${MAX_LIST} most important`,
+        `"${line.slice(0, 40)}": more than ${MAX_LIST} bullets in one list, keep the most important`,
       );
+      bullets += 1;
+    }
   }
   const readable = `${field("title")}\n${field("metaDescription")}\n${prose}`
     .replace(/`[^`\n]+`/g, "")

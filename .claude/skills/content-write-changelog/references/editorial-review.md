@@ -28,9 +28,11 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 - Look for the sentence that explains why the previous one is good news. Delete it.
 - Cut adjectives and adverbs that carry no fact.
 
-- Anyone reading must be able to tell whether a change is about them. Name the exact command, function, or screen: "before you call `destroy()`", not "before you destroy production".
+## 4. Can the reader tell whether it is about them?
 
-## 4. Does it sound like a person?
+Name the exact command, function, or screen: "before you call `destroy()`", not "before you destroy production".
+
+## 5. Does it sound like a person?
 
 Read it aloud. Rewrite what you would not say to a colleague:
 
@@ -39,7 +41,7 @@ Read it aloud. Rewrite what you would not say to a colleague:
 - a thought broken into fragments. Join them again
 - a heading that sells ("Deploy with confidence") where it should describe ("Build logs in the CLI")
 
-## 5. Is every claim supported?
+## 6. Is every claim supported?
 
 - Each claim, number, version, and command is in a source. Delete what is not.
 - Nothing is stronger than its source: "can" stays "can", and "some" stays "some".
