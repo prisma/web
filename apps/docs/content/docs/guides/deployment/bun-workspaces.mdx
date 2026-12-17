@@ -142,6 +142,7 @@ bun run db:init
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -290,9 +291,9 @@ Add the shared package as a workspace dependency:
 {
   "dependencies": {
     "database": "workspace:*", // [!code ++]
-    "next": "16.3.4",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
 ```
@@ -323,26 +324,35 @@ Checked 478 installs across 616 packages (no changes) [440.00ms]
 
 ### 4.3. Query the database from a server component
 
-Replace `apps/web/app/page.tsx` with a server component that lists the users. `dynamic = "force-dynamic"` makes the page query the database on every request instead of once at build time:
+Replace `apps/web/app/page.tsx` with a server component that lists the users. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which refuses `export const dynamic = "force-dynamic"`, so the page calls `await connection()` instead: it makes the query run on every request instead of once at build time. The `<Suspense>` boundary lets the rest of the page render while the query runs:
 
 ```tsx title="apps/web/app/page.tsx"
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { db } from "database";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const users = await db.orm.public.User.select("id", "name", "email").all();
-
+export default function Home() {
   return (
     <main>
       <h1>Users</h1>
-      {users.length === 0 && <p>No users have been added to the database yet.</p>}
-      <ul>
-        {users.map((user) => (
-          <li key={user.id}>{`${user.name} (${user.email})`}</li>
-        ))}
-      </ul>
+      <Suspense fallback={<p>Loading users...</p>}>
+        <UserList />
+      </Suspense>
     </main>
+  );
+}
+
+async function UserList() {
+  await connection();
+  const users = await db.orm.public.User.select("id", "name", "email").all();
+
+  if (users.length === 0) return <p>No users have been added to the database yet.</p>;
+  return (
+    <ul>
+      {users.map((user) => (
+        <li key={user.id}>{`${user.name} (${user.email})`}</li>
+      ))}
+    </ul>
   );
 }
 ```
@@ -359,7 +369,7 @@ bun run dev
 
 ```text no-copy
 $ bun run --filter web dev
-web dev: ▲ Next.js 16.3.4 (Turbopack)
+web dev: ▲ Next.js 16.5.2 (Turbopack)
 web dev: - Local:         http://localhost:3000
 web dev: - Network:       http://192.168.1.16:3000
 web dev: - Environments: .env
@@ -385,17 +395,17 @@ bun run build
 ```text no-copy
 $ bun run --filter database contract:emit && bun run --filter web build
 database contract:emit: Exited with code 0
-web build: ▲ Next.js 16.3.4 (Turbopack)
+web build: ▲ Next.js 16.5.2 (Turbopack)
 web build:   Creating an optimized production build ...
 web build: ✓ Compiled successfully in 26.2s
 web build:   Running TypeScript ...
 web build:   Finished TypeScript in 15.8s ...
 web build:
 web build: Route (app)
-web build: ┌ ƒ /
+web build: ┌ ◐ /
 web build: └ ○ /_not-found
 web build:
-web build: ƒ  (Dynamic)  server-rendered on demand
+web build: ◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
 web build: Exited with code 0
 ```
 
@@ -457,7 +467,7 @@ If the app fails with `DRIVER.NOT_CONNECTED` and `Postgres driver not connected`
 
 :::note
 
-Without `export const dynamic = "force-dynamic"`, Next.js prerenders the page at build time and the users list is frozen at whatever the database held during `bun run build`.
+Without `await connection()` before the query, Next.js runs the query at build time and the users list is frozen at whatever the database held during `bun run build`.
 
 :::
 
@@ -478,7 +488,7 @@ Create a Bun workspaces monorepo with a shared Prisma ORM database package and a
 4. Create `packages/database/index.ts` that re-exports `db` from `./src/prisma/db`, and `packages/database/src/prisma/seed.ts` that upserts three users with `db.orm.public.User.upsert({ create, update: {}, conflictOn: { email } })` and ends with `await db.close()`, following https://www.prisma.io/docs/guides/deployment/bun-workspaces.md. Run `bun run db:seed`.
 5. Add root scripts `dev`, `build`, `start`, `db:init`, `db:update` and `seed` that use `bun run --filter <package> <script>`.
 6. In `apps/`, run `bun create next-app@latest web --yes`, delete `apps/web/.git`, add `"database": "workspace:*"` to its dependencies, copy `packages/database/.env` to `apps/web/.env`, and run `bun install` from the root.
-7. Replace `apps/web/app/page.tsx` with a server component that exports `dynamic = "force-dynamic"` and lists users from `db.orm.public.User.select("id", "name", "email").all()`.
+7. Replace `apps/web/app/page.tsx` with a server component that lists users from `db.orm.public.User.select("id", "name", "email").all()`, called after `await connection()` in a component wrapped in `<Suspense>`. Do not export `dynamic`: the app has Cache Components turned on.
 8. Start `bun run dev` from the root in the background, wait until it reports ready, verify `curl http://localhost:3000` returns the seeded users, then stop the dev server.
 
 Use the installed Prisma ORM skills.

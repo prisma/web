@@ -33,7 +33,7 @@ cd my-monorepo
 pnpm init
 ```
 
-pnpm 12 writes a root `package.json` with `"type": "module"` and a pinned `packageManager` field. Next, create `pnpm-workspace.yaml`:
+pnpm 12 writes a root `package.json` with `"type": "module"`. Next, create `pnpm-workspace.yaml`:
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
@@ -68,8 +68,8 @@ Answer the prompts: choose `PSL` for the authoring style and keep the other defa
 
 ```prisma-output no-copy
 ▸ pnpm add @prisma/orm-postgres dotenv pg
-▸ pnpm add @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ pnpm add @prisma/orm-postgres dotenv pg
+▸ pnpm add @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ pnpm add @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ▸ pnpm add -D prisma@latest @types/node
 ✔ pnpm add -D prisma@latest @types/node
@@ -152,6 +152,7 @@ pnpm prisma db init
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -274,9 +275,9 @@ Add the shared package as a dependency of the app:
 ```json title="apps/web/package.json"
 "dependencies": {
   "database": "workspace:*", // [!code ++]
-  "next": "16.3.6",
-  "react": "19.2.8",
-  "react-dom": "19.2.8"
+  "next": "16.5.2",
+  "react": "19.3.1",
+  "react-dom": "19.3.1"
 }
 ```
 
@@ -304,33 +305,39 @@ Done in 1.9s using pnpm v12.7.0
 Replace `apps/web/app/page.tsx` with a server component that queries through the shared client:
 
 ```tsx title="apps/web/app/page.tsx"
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { db } from "database";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const users = await db.orm.public.User.select("id", "email", "name").all();
-
+export default function Home() {
   return (
     <main className="p-8">
       <h1 className="text-2xl font-semibold">Users</h1>
-      {users.length === 0 ? (
-        <p>No users in the database yet.</p>
-      ) : (
-        <ul>
-          {users.map((user) => (
-            <li key={user.id}>
-              {user.name ?? "Anonymous"} ({user.email})
-            </li>
-          ))}
-        </ul>
-      )}
+      <Suspense fallback={<p>Loading users...</p>}>
+        <UserList />
+      </Suspense>
     </main>
+  );
+}
+
+async function UserList() {
+  await connection();
+  const users = await db.orm.public.User.select("id", "email", "name").all();
+
+  if (users.length === 0) return <p>No users in the database yet.</p>;
+  return (
+    <ul>
+      {users.map((user) => (
+        <li key={user.id}>
+          {user.name ?? "Anonymous"} ({user.email})
+        </li>
+      ))}
+    </ul>
   );
 }
 ```
 
-On PostgreSQL you reach a model through its database schema: `db.orm.public.User`, where `public` is the PostgreSQL schema. `force-dynamic` makes Next.js query on each request instead of at build time, so `pnpm build` does not need a reachable database. Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
+On PostgreSQL you reach a model through its database schema: `db.orm.public.User`, where `public` is the PostgreSQL schema. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which refuses `export const dynamic = "force-dynamic"`. Instead, `await connection()` makes Next.js run the query on each request instead of at build time, so `pnpm build` does not need a reachable database, and the `<Suspense>` boundary lets the rest of the page render while the query runs. Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
 
 ### 3.3. Add root scripts
 
@@ -357,7 +364,7 @@ pnpm dev
 
 ```text no-copy
 $ next dev
-▲ Next.js 16.3.6 (Turbopack)
+▲ Next.js 16.5.2 (Turbopack)
 - Local:         http://localhost:3000
 - Environments: .env
 ✓ Ready in 479ms
@@ -374,14 +381,14 @@ pnpm build
 ```text no-copy
 $ prisma contract emit
 $ next build
-▲ Next.js 16.3.6 (Turbopack)
+▲ Next.js 16.5.2 (Turbopack)
 ✓ Compiled successfully in 1026ms
   Running TypeScript ...
   Finished TypeScript in 2.2s ...
 ✓ Generating static pages using 5 workers (3/3) in 519ms
 
 Route (app)
-┌ ƒ /
+┌ ◐ /
 └ ○ /_not-found
 ```
 
@@ -411,7 +418,7 @@ Open the URL Studio prints. The `User` and `Post` tables appear under **Tables**
 
 :::warning
 
-`pnpm dlx prisma@latest` stops at an interactive **Choose which packages to build** prompt, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Either answer the prompt, or run `npx prisma@latest` from a package directory as this guide does. At the workspace root, `npx` itself fails with `EBADDEVENGINES`: pnpm 12's `pnpm init` writes a `devEngines.packageManager` field that npm enforces. Use the package's own CLI (`pnpm prisma ...`) or `pnpm dlx` there.
+`pnpm dlx prisma@latest` stops at an interactive **Choose which packages to build** prompt, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Either answer the prompt, or run `npx prisma@latest` from a package directory as this guide does.
 
 :::
 
@@ -433,7 +440,7 @@ Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a 
 3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints). Run `pnpm prisma db init` in `packages/database`.
 4. Add `src/index.ts` exporting `db` from `./prisma/db`, set `"exports": { ".": "./src/index.ts" }` in the package's package.json, add a `src/seed.ts` that upserts two users with `db.orm.public.User.upsert(...)` and closes with `await db.close()`, and run it with `node src/seed.ts`.
 5. In `apps`, run `pnpm create next-app@latest web --yes --skip-install`, delete `apps/web/.git` and `apps/web/pnpm-workspace.yaml`, add `sharp: false` and `unrs-resolver: false` to `allowBuilds` in the root `pnpm-workspace.yaml`, add `"database": "workspace:*"` to `apps/web/package.json`, copy `packages/database/.env` to `apps/web/.env`, and run `pnpm install` from the workspace root.
-6. Replace `apps/web/app/page.tsx` with a server component that imports `{ db } from "database"`, exports `dynamic = "force-dynamic"`, queries `db.orm.public.User.select("id", "email", "name").all()`, and renders the list.
+6. Replace `apps/web/app/page.tsx` with a server component that imports `{ db } from "database"`, queries `db.orm.public.User.select("id", "email", "name").all()` after `await connection()` in a component wrapped in `<Suspense>`, and renders the list. Do not export `dynamic`: the app has Cache Components turned on.
 7. Add root scripts `dev`, `build`, `start`, `db:init`, `db:update`, and `seed` that filter to the right package, start `pnpm dev` in the background, verify http://localhost:3000 renders the seeded users, then stop it. Finally run `pnpm build` and confirm it completes.
 ```
 

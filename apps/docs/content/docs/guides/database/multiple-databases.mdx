@@ -68,8 +68,8 @@ Point it at the users contract, a users-only migrations folder, and a `USERS_DAT
 
 ```typescript title="prisma.users.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from 'prisma/config';
 import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
@@ -361,12 +361,27 @@ Both clients open their connection pool on the first query. The script closes th
 Replace `app/page.tsx` with a server component that queries each client and joins posts to their authors in memory:
 
 ```tsx title="app/page.tsx"
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { usersDb } from "@/prisma/users/db";
 import { postsDb } from "@/prisma/posts/db";
 
-export const dynamic = "force-dynamic";
+export default function Home() {
+  return (
+    <main className="mx-auto max-w-2xl p-8 font-sans">
+      <h1 className="text-3xl font-bold">Multi-database showcase</h1>
+      <p className="mt-2 text-zinc-600">
+        Users come from one PostgreSQL database, posts from another.
+      </p>
+      <Suspense fallback={<p className="mt-8">Loading...</p>}>
+        <UsersAndPosts />
+      </Suspense>
+    </main>
+  );
+}
 
-export default async function Home() {
+async function UsersAndPosts() {
+  await connection();
   const users = await usersDb.orm.public.User.select("id", "email", "name").all();
   const posts = await postsDb.orm.public.Post
     .select("id", "title", "authorId")
@@ -376,12 +391,7 @@ export default async function Home() {
   const authorById = new Map(users.map((u) => [u.id, u]));
 
   return (
-    <main className="mx-auto max-w-2xl p-8 font-sans">
-      <h1 className="text-3xl font-bold">Multi-database showcase</h1>
-      <p className="mt-2 text-zinc-600">
-        Users come from one PostgreSQL database, posts from another.
-      </p>
-
+    <>
       <h2 className="mt-8 text-xl font-semibold">Users</h2>
       <ul className="mt-2 list-disc pl-6">
         {users.map((user) => (
@@ -399,12 +409,12 @@ export default async function Home() {
           </li>
         ))}
       </ul>
-    </main>
+    </>
   );
 }
 ```
 
-Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `force-dynamic` keeps Next.js from trying to render the page at build time, when no database is reachable.
+Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which refuses `export const dynamic = "force-dynamic"`. Instead, `await connection()` keeps Next.js from running the queries at build time, when no database is reachable, and the `<Suspense>` boundary lets the heading render while they run.
 
 ### 5.3. Run the development server
 

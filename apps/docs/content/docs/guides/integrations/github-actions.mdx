@@ -51,7 +51,7 @@ In this step you add Prisma ORM to the project, define the data model, create th
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-This writes `prisma.config.ts`, `src/prisma/contract.prisma`, `src/prisma/db.ts`, `.env.example`, `tsconfig.json`, and `prisma-8.md`, installs `@prisma/orm-postgres` with the platform packages it is built from, `dotenv`, `pg`, `@types/pg` and `temporal-polyfill`, plus the `prisma` and `@types/node` dev dependencies, and emits `src/prisma/contract.json` and `src/prisma/contract.d.ts`. The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`.
+This writes `prisma.config.ts`, `src/prisma/contract.prisma`, `src/prisma/db.ts`, `.env.example`, `tsconfig.json`, `.gitignore`, `.gitattributes`, and `prisma-8.md`, installs `@prisma/orm-postgres` with the platform packages it is built from, `dotenv`, `pg`, `@types/pg` and `temporal-polyfill`, plus the `prisma` and `@types/node` dev dependencies, and emits `src/prisma/contract.json` and `src/prisma/contract.d.ts`. The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`.
 
 From now on, every `prisma` command you run on your machine ends with this line:
 
@@ -167,6 +167,7 @@ npx prisma db migrate
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    postgres://****:****@localhost:5432/prisma_gha_demo
@@ -347,13 +348,28 @@ npx prisma postgres create pr-test --project proj_abc123def456 --json
       "database": {
         "id": "db_abc123def456",
         "name": "pr-test",
+        "projectId": "proj_abc123def456",
+        "branchId": "br_abc123def456",
+        "branchName": "main",
         "region": "us-east-1",
-        "status": "ready"
+        "status": "ready",
+        "isDefault": false,
+        "createdAt": "2026-12-17T07:30:00.000Z"
       },
-      "connection": { "id": "con_abc123def456", "name": "Prisma Postgres API Key" },
+      "connection": {
+        "id": "con_abc123def456",
+        "name": "Prisma Postgres API Key",
+        "databaseId": "db_abc123def456",
+        "createdAt": "2026-12-17T07:30:00.000Z"
+      },
       "connectionString": "postgres://<credentials>@pooled.db.prisma.io:5432/postgres?sslmode=require"
-    }
-  }
+    },
+    "exitCode": 0,
+    "diagnostics": [],
+    "nextActions": []
+  },
+  "commandId": "postgres.create",
+  "timestamp": "2026-12-17T07:30:01.000Z"
 }
 ```
 

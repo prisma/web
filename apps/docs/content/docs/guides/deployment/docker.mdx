@@ -305,6 +305,7 @@ npx prisma db migrate
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    postgresql://****:****@localhost:5432/postgres
@@ -563,7 +564,7 @@ Do not call `db.close()` in a route handler. The client's connection pool is sha
 :::
 
 - **`db.ts` will not load.** If `orm init` warned about `"type": "commonjs"`, set `"type": "module"` in `package.json`. The scaffolded `db.ts` imports `contract.json` with an ES module import attribute.
-- **The image is larger than the app.** The built image measured 637 MB on disk on `node:24-alpine` and 747 MB on `node:24-slim` (the `DISK USAGE` column of `docker image ls`), much of it the `prisma` dev dependency. The image needs the CLI because it runs `db migrate` at start.
+- **The image is larger than the app.** The built image measured 1.08 GB on disk on `node:24-alpine` (the `DISK USAGE` column of `docker image ls`), much of it the `prisma` dev dependency. The image needs the CLI because it runs `db migrate` at start.
 - **`docker run --env-file` keeps the quotes.** Compose strips the quotes around `DATABASE_URL` in `.env.prod`; plain `docker run --env-file` does not, and the Prisma CLI then rejects the URL. Pass `-e DATABASE_URL=...` without quotes when you run the image by hand.
 - **Port 3000 or 5432 is already in use.** Change the host side of the port mapping (`"3100:3000"`) or stop the service that holds the port; the container side stays the same.
 
