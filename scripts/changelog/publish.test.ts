@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decide, lastFriday, type PullRequest, REVIEW_BOT } from "./publish.ts";
+import { decide, isAutomation, lastFriday, type PullRequest, REVIEW_BOT } from "./publish.ts";
 
 const ready: PullRequest = {
   state: "OPEN",
@@ -64,6 +64,14 @@ test("stops on drafts, forks, other files, and partial data", () => {
   assert.equal(action({ headRefName: "changelog/other" }), "stop");
   assert.equal(action({ files: [...ready.files, "apps/site/src/app/page.tsx"] }), "stop");
   assert.equal(action({ files: [...ready.files, "apps/site/public/changelog/a.png"] }), "merge");
+});
+
+test("knows the pull requests of the automation", () => {
+  assert.equal(isAutomation({ login: "app/prisma-gremlin" }), true);
+  assert.equal(isAutomation({ login: "prisma-gremlin[bot]" }), true);
+  // Anyone can register a plain login.
+  assert.equal(isAutomation({ login: "prisma-gremlin" }), false);
+  assert.equal(isAutomation(null), false);
 });
 
 test("finds the Friday that closed the week, in Berlin", () => {

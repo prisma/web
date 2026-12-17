@@ -37,6 +37,13 @@ const IMAGE = /^apps\/site\/public\/changelog\/[\w.-]+$/;
 const OWN_WORKFLOW = "Changelog Publish";
 const PASSED = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
 
+/** Null when the account was deleted. */
+type Author = { login: string } | null;
+
+/** `gh` calls an app `app/<name>`. GitHub's REST API calls it `<name>[bot]`. */
+export const isAutomation = (author: Author | undefined): boolean =>
+  author?.login === `app/${AUTOMATION}` || author?.login === `${AUTOMATION}[bot]`;
+
 export interface PullRequest {
   state: string;
   isDraft: boolean;
@@ -234,7 +241,7 @@ function reasonFor(number: number): string {
 
 /** Every open entry that the automation wrote. Other authors merge their own. */
 function sweep(): void {
-  const open: { number: number; headRefName: string; author: { login: string } }[] = JSON.parse(
+  const open: { number: number; headRefName: string; author: Author }[] = JSON.parse(
     gh(
       "pr",
       "list",
@@ -250,9 +257,7 @@ function sweep(): void {
       "number,headRefName,author",
     ),
   );
-  const own = open.filter(
-    (pull) => pull.author.login === `app/${AUTOMATION}` && BRANCH.test(pull.headRefName),
-  );
+  const own = open.filter((pull) => isAutomation(pull.author) && BRANCH.test(pull.headRefName));
   if (own.length === 0) report("No changelog pull request is waiting.");
   for (const pull of own) {
     // One that GitHub refuses must not hold up the others, or hide that it failed.
@@ -271,21 +276,20 @@ function watch(): void {
     report(`The ${friday} entry is published.`);
     return;
   }
-  const pulls: { number: number; state: string; url: string; author: { login: string } }[] =
-    JSON.parse(
-      gh(
-        "pr",
-        "list",
-        "--repo",
-        repository,
-        "--head",
-        `changelog/${friday}`,
-        "--state",
-        "all",
-        "--json",
-        "number,state,url,author",
-      ),
-    );
+  const pulls: { number: number; state: string; url: string; author: Author }[] = JSON.parse(
+    gh(
+      "pr",
+      "list",
+      "--repo",
+      repository,
+      "--head",
+      `changelog/${friday}`,
+      "--state",
+      "all",
+      "--json",
+      "number,state,url,author",
+    ),
+  );
   const open = pulls.find((pull) => pull.state === "OPEN");
   if (pulls.length > 0 && !open) {
     report(`The ${friday} entry was merged or closed: ${pulls[0]?.url}`);
@@ -294,10 +298,9 @@ function watch(): void {
   const title = open
     ? `The changelog entry for ${friday} is not published`
     : `No changelog pull request for ${friday}`;
-  const next =
-    open?.author.login === `app/${AUTOMATION}`
-      ? "Fix that, and it merges within 15 minutes during working hours."
-      : "A person opened it, so it does not merge on its own. Fix that, then run **Changelog Publish** with its number.";
+  const next = isAutomation(open?.author)
+    ? "Fix that, and it merges within 15 minutes during working hours."
+    : "A person opened it, so it does not merge on its own. Fix that, then run **Changelog Publish** with its number.";
   const body = open
     ? `${open.url} is still open: ${reasonFor(open.number)}.\n\n${next} To drop the entry, close the pull request.`
     : `The changelog automation opened no pull request for the week that closed on ${friday} at 10:00 in Berlin.\n\nEither nothing user-facing shipped, and you can close this issue, or the run failed. The troubleshooting section of the automation's \`ChangelogPr.md\` says how to start it again.`;
