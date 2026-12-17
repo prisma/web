@@ -15,19 +15,21 @@ share:
   active: true
   content: "Look at this page: "
 ---
-`prisma dev`, which runs your Prisma Compute app on your machine, can now [run in the background](https://www.prisma.io/docs/composer/local-development). With `--detach`, it returns once every service answers, so a script or coding agent can carry on:
+`prisma dev`, which runs your Prisma Compute app on your machine, can now [run in the background](https://www.prisma.io/docs/composer/local-development). With `--detach`, it returns once every service answers, so a script or agent can carry on:
 
 ```bash title="Terminal"
 npx prisma dev module.ts --detach
 ```
 
-`module.ts` is your app's entry file. `prisma dev stop` stops the app and keeps its data. You need Prisma CLI 8.0.0-rc.24 or newer.
+`module.ts` is your app's entry file. `prisma dev stop` stops the app and keeps its data. It needs Prisma CLI 8.0.0-rc.24.
 
 ## A wrong shadow database URL can drop your Prisma ORM 7 schema
 
 Before Prisma ORM 7.10.1, `prisma migrate diff --from-migrations` drops your real schema if the shadow database URL points at your main database. [Version 7.10.1](https://github.com/prisma/orm/releases/tag/7.10.1) refuses that setup.
 
-Update too if you nest `$transaction` calls. Reusing their options object could run a later transaction inside another request's transaction.
+## Nested transactions can mix up requests in Prisma ORM 7
+
+Update to 7.10.1 too if you nest `$transaction` calls. Reusing their options object could run a later transaction inside another request's transaction.
 
 ## Accelerate for your own database is ending
 
