@@ -1,59 +1,34 @@
-import GithubSlugger from "github-slugger";
+import { getTableOfContents } from "fumadocs-core/content/toc";
 
 // Headings in changelog entries: their plain text, the ids the entry page gives
 // them, and the few that make an entry's "highlights" on the index.
 //
 // The index links each highlight to its section on the entry page
-// (/changelog/<slug>#<id>), so both sides must derive the same id from the
-// same heading. Both use `headingId` over the heading's plain text, numbering
-// repeats the way GitHub does (`fixes`, `fixes-1`), in document order: the
-// index by reading the raw MDX here, the entry page through
-// `remarkChangelogHeadingIds` over the parsed tree.
+// (/changelog/<slug>#<id>), so both sides must agree on the id. They do because
+// both come from fumadocs' remarkHeading: the entry page renders with it (see
+// changelog-mdx.ts), and getTableOfContents parses the same Markdown with it.
+// That parse also skips code fences and keeps a `#` that belongs to the text.
 
 export type ChangelogHeading = { depth: 2 | 3; text: string; id: string };
 export type ChangelogHighlight = { text: string; id: string };
 
 const MAX_HIGHLIGHTS = 4;
 
-// Markdown inline syntax and emoji stripped from a raw `## ...` line, leaving
-// the text a reader sees. Keeps inline code's content (`prisma@latest`).
-export function headingText(raw: string): string {
-  return raw
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\\([\\`*_{}[\]()#+\-.!<>])/g, "$1")
+// The heading as a reader sees it in a list: emoji dropped, spacing tidied.
+export function headingText(title: string): string {
+  return title
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-/** Every h2 and h3 outside code fences, with the id the entry page gives it. */
+/** Every h2 and h3 of an entry, with the id the entry page gives it. */
 export function extractHeadings(content: string): ChangelogHeading[] {
-  const slugger = new GithubSlugger();
-  const headings: ChangelogHeading[] = [];
-  let fence: string | null = null;
-
-  for (const line of content.split("\n")) {
-    const fenceMatch = /^\s*(```|~~~)/.exec(line);
-    if (fenceMatch) {
-      if (fence === null) fence = fenceMatch[1];
-      else if (fenceMatch[1] === fence) fence = null;
-      continue;
-    }
-    if (fence !== null) continue;
-
-    const match = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (!match) continue;
-    const text = headingText(match[2]);
-    if (!text) continue;
-    headings.push({ depth: match[1].length as 2 | 3, text, id: slugger.slug(text) });
-  }
-
-  return headings;
+  return getTableOfContents(content).flatMap((item) => {
+    if (item.depth !== 2 && item.depth !== 3) return [];
+    const text = headingText(String(item.title));
+    return text ? [{ depth: item.depth, text, id: item.url.slice(1) }] : [];
+  });
 }
 
 // Sections every entry has, which say nothing about what this release brings:
@@ -134,46 +109,4 @@ export function extractHighlights(content: string): ChangelogHighlight[] {
     if (items.length === MAX_HIGHLIGHTS) break;
   }
   return items;
-}
-
-/** The entry page's "In this release" list: its h2s. */
-export function tableOfContents(content: string): ChangelogHeading[] {
-  return extractHeadings(content).filter((h) => h.depth === 2);
-}
-
-// --- remark plugin --------------------------------------------------------
-
-type MdastNode = {
-  type: string;
-  depth?: number;
-  value?: string;
-  children?: MdastNode[];
-  data?: { hProperties?: Record<string, unknown> };
-};
-
-function nodeText(node: MdastNode): string {
-  if (typeof node.value === "string" && node.type !== "html") return node.value;
-  return (node.children ?? []).map(nodeText).join("");
-}
-
-/**
- * Gives every h2 and h3 of an entry the id `extractHeadings` computes for it,
- * so the index's highlight links and the table of contents land on it.
- */
-export function remarkChangelogHeadingIds() {
-  return (tree: MdastNode) => {
-    const slugger = new GithubSlugger();
-    const visit = (node: MdastNode) => {
-      if (node.type === "heading" && (node.depth === 2 || node.depth === 3)) {
-        const text = headingText(nodeText(node));
-        if (text) {
-          node.data ??= {};
-          node.data.hProperties = { ...node.data.hProperties, id: slugger.slug(text) };
-        }
-        return;
-      }
-      node.children?.forEach(visit);
-    };
-    visit(tree);
-  };
 }

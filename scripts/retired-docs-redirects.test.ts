@@ -260,11 +260,34 @@ test("every Prisma 7 cutover URL and its .md copy reach the page in one permanen
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
+test("moved pages reach their page in one redirect from their /v8 and /next copies", () => {
+  // The version-segment wildcards would send these to the old unversioned
+  // URL, which redirects again; exact entries above the wildcards prevent it.
+  const failures: string[] = [];
+  for (const version of ["v8", "next"]) {
+    for (const [from, to] of [
+      [`/docs/cli/${version}/migration-apply`, "/docs/cli/db-migrate"],
+      [`/docs/cli/${version}/migration-apply.md`, "/docs/cli/db-migrate.md"],
+      [`/docs/guides/${version}/runtimes/deno`, "/docs/orm/supported-versions#runtimes"],
+      [`/docs/guides/${version}/runtimes/deno.md`, "/docs/orm/supported-versions.md#runtimes"],
+    ]) {
+      const first = hop(from);
+      if (!first || first.location !== to || first.status !== 308)
+        failures.push(`${from}: ${first ? `${first.status} ${first.location}` : "no redirect"}`);
+      else if (hop(to.replace(/#.*$/, ""))) failures.push(`${to}: redirects again`);
+    }
+  }
+  assert.ok(pages.has("/docs/cli/db-migrate"));
+  assert.ok(pages.has("/docs/orm/supported-versions"));
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
 test("/guides/upgrade-prisma-orm/v8 is a temporary redirect to the upgrade guide", () => {
   // prisma/orm#31151 links the Prisma 7 CLI's update notice here, and
   // a dedicated v8 page may take the URL later, so a browser must not cache
-  // this redirect. Either table may answer it (prisma/web#8889 adds the same
-  // rule to vercel.json).
+  // this redirect. The next.config.mjs entry is the only rule for the URL
+  // (prisma/web#8889, which would have added a twin to vercel.json, was
+  // closed).
   const failures: string[] = [];
   for (const [from, to] of [
     ["/docs/guides/upgrade-prisma-orm/v8", "/docs/guides/upgrade-prisma-orm"],
@@ -336,4 +359,22 @@ test("the pre-v7 URL of every Prisma 7 page reaches a page in one permanent redi
   }
   assert.ok(checked > 100, `expected the Prisma 7 pages, checked ${checked}`);
   assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("URL history follows redirects before counting compatibility stubs as pages", async () => {
+  const { resolveHistory } = await import("./docs-url-history");
+  const sample = { first: "ref", last: "ref", months: 0 };
+  const result = resolveHistory(
+    new Map([
+      ["/docs/postgres/iac/alchemy", sample],
+      ["/docs/prisma-orm", sample],
+    ]),
+  );
+  assert.deepEqual(
+    result.map(({ status, hops, target }) => [status, hops, target]),
+    [
+      ["redirect", 1, "/docs/compute/alchemy"],
+      ["redirect", 1, "/docs/prisma-postgres/quickstart/prisma-orm"],
+    ],
+  );
 });

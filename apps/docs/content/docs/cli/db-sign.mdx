@@ -29,6 +29,7 @@ npx prisma db sign --db "$DATABASE_URL"
 | `--contract <contract>` | The same value as `[contract]`, passed as an option in place of the argument. |
 | `--advance-ref <name>` | After signing, points this ref instead of `db` at the signed contract state. |
 | `--no-advance-ref` | Signs without writing any ref or snapshot. Cannot be combined with `--advance-ref`. |
+| `--force` | Signs a database whose [change policy](/orm/migrations/database-policies) permits only migrations. It overrides only that refusal: the schema is still checked against every contract, and the database's policies stay as they are. |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
 | `--json` | Prints a machine-readable result, with one outcome per contract space. See [JSON output](#json-output). |
 
@@ -42,7 +43,7 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 | --- | --- |
 | `0` | Every contract space was signed. |
 | `2` | The command could not run: a contract reference it could not resolve, no emitted contract, or a database it could not reach. Also used when it signed the database but could not write every ref. |
-| `4` | The check against the contract failed for a space, or another process changed that space's contract signature while `db sign` ran. That space's contract signature was not written. |
+| `4` | The check against the contract failed for a space, another process changed that space's contract signature while `db sign` ran, or the space needs invariants its contract signature does not record (`MIGRATION.SIGN_INVARIANTS_MISSING`). That space's contract signature was not written. |
 
 ## Data lines
 

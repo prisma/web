@@ -270,9 +270,9 @@ The DDL preview lists only the schema statements; the data transform's SQL is in
 {
   "id": "data_migration.backfill-post-status",
   "operationClass": "data",
-  "precheck": [{ "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"published\" = $1 AND \"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }],
-  "execute": [{ "sql": "UPDATE \"public\".\"Post\" SET \"status\" = $1 WHERE (\"published\" = $2 AND \"status\" != $3)", "params": ["Published", true, "Published"] }],
-  "postcheck": [{ "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"published\" = $1 AND \"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }]
+  "precheck": [{ "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"Post\".\"published\" = $1 AND \"Post\".\"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }],
+  "execute": [{ "sql": "UPDATE \"public\".\"Post\" SET \"status\" = $1 WHERE (\"Post\".\"published\" = $2 AND \"Post\".\"status\" != $3)", "params": ["Published", true, "Published"] }],
+  "postcheck": [{ "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"Post\".\"published\" = $1 AND \"Post\".\"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }]
 }
 ```
 

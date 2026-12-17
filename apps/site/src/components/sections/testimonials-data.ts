@@ -19,7 +19,7 @@
  *
  * Solin's quote about Accelerate caching was retired 2026-09-30: Prisma
  * Postgres has no query cache and Accelerate is being retired (December 1,
- * 2026 for other databases; hosted Prisma Postgres connections later, with at
+ * 2026 for other databases, later moved to December 8; hosted Prisma Postgres connections later, with at
  * least 30 days' notice), so the page must not sell caching. Fluidwave's Prisma Postgres quote took its
  * slot so testimonials-reveal.tsx keeps six unique quotes per row.
  */

@@ -17,6 +17,7 @@ It uses the `hono` template so you get a small API you can verify with curl at e
 
 - Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended), or Bun
 - If you use npm, the npm that ships with your Node.js release (npm 10 on Node.js 22)
+- [Bun](https://bun.sh) on your `PATH`, even if you use Node.js: `prisma dev` runs your services under Bun, the runtime of Prisma Compute
 - A [Prisma Data Platform account](https://pris.ly/pdp) for the deploy step, free to create, with no credit card needed on the [Free plan](#what-the-free-plan-includes)
 - No database needed: local runs provision a local Prisma Postgres, and deploys provision a real one, both from your Composer declaration
 
@@ -276,7 +277,7 @@ npx prisma contract emit
 npx prisma migration plan --name add-user-role --from production
 ```
 
-`--from` names the contract the new migration builds on. Here that is the `production` ref, because production is at that contract when the migration runs. It is required, because neither `prisma deploy` nor `prisma dev` sets the `db` ref that `migration plan` chains from by default. The [`migration plan`](/cli/migration-plan) and [`migration ref`](/cli/migration-ref) references cover the default, the ref, and how to keep plans chaining on their own.
+`--from` names the contract the new migration builds on. Here that is the `production` ref, because production is at that contract when the migration runs. Without `--from`, `migration plan` starts from the state of a development database you migrate yourself. `prisma dev` and `prisma deploy` don't record that state, so in this tutorial you always pass `--from production`. The [`migration plan`](/cli/migration-plan) and [`migration ref`](/cli/migration-ref) references cover the default, the ref, and how to keep plans chaining on their own.
 
 The plan is your change and nothing else. Review it like any other diff, with [`migration show`](/cli/migration-show) or by reading the generated package:
 
@@ -292,7 +293,7 @@ const users = await db.orm.public.User.select("id", "email", "username", "name",
 
 This is the Prisma ORM loop: the contract is the source of truth, the emit step regenerates the types, and the compiler points at every query the change touches.
 
-A production deploy migrates the database only as far as the `production` ref, so move the ref to the new migration, using the directory name `migration plan` printed:
+A production deploy migrates the database only as far as the `production` ref, so point the ref at the new migration, using the directory name `migration plan` printed:
 
 ```npm
 npx prisma migration ref set production <timestamp>_add_user_role

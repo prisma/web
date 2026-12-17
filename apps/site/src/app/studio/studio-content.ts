@@ -9,17 +9,12 @@
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const STUDIO_VSCODE_URL =
   "https://www.prisma.io/docs/studio/integrations/vscode-integration";
-// Studio ships only in the Prisma ORM 7 CLI (npm tag `prev`), and Prisma ORM 8
-// has no studio command, so the project-agnostic form is the one that works
-// everywhere. Inside a Prisma ORM 8 project it must run from outside the
-// project folder (QUICK_ACCESS.local.note). See
-// apps/docs/content/docs/studio/prisma-next.mdx.
-export const OPEN_STUDIO_COMMAND = 'npx prisma@prev studio --url "postgresql://..."';
+export const OPEN_STUDIO_COMMAND = 'npx prisma studio --db "postgresql://..."';
 
 // Hero copy follows the 2026-11 SEO review: the primary query is "prisma
 // studio", so the H1 carries the name and the subheadline is the definition
 // (a Postgres GUI in the browser, with or without Prisma ORM). Facts checked
-// against apps/docs/content/docs/studio: any database via --url, no Prisma ORM
+// against apps/docs/content/docs/studio: any database via --db, no Prisma ORM
 // required, local server on port 5555.
 export const STUDIO_HERO = {
   headline: "Prisma Studio: see and edit your database",
@@ -44,7 +39,7 @@ export const QUICK_ACCESS = {
     title: "On your machine",
     description:
       "Point Studio at any database with one command. It opens in your browser at localhost:5555.",
-    note: "In a Prisma ORM 8 project, run the Any database command from the parent folder.",
+    note: "In a Prisma ORM project, run npx prisma studio with no connection string to open the database your prisma.config.ts names.",
   },
   console: {
     title: "In Prisma Console",
@@ -132,7 +127,7 @@ export const STUDIO_TOUR = {
 // Docs pages the comparison and FAQ link to.
 export const STUDIO_PRISMA_ORM_URL = "https://www.prisma.io/docs/studio/prisma-next";
 export const STUDIO_EMBED_URL = "https://www.prisma.io/docs/studio/integrations/embedding";
-export const STUDIO_CLI_URL = "https://www.prisma.io/docs/cli/studio";
+export const STUDIO_GETTING_STARTED_URL = "https://www.prisma.io/docs/studio/getting-started";
 
 /**
  * Embedding Studio with `@prisma/studio-core`, between the tour and the
@@ -337,14 +332,14 @@ export const STUDIO_FAQ = [
   },
   {
     question: "How do I open Prisma Studio?",
-    answer: `In a Prisma ORM 7 project, run \`npx prisma studio\`. It opens in your browser at http://localhost:5555. For any database, pass a connection string instead: \`npx prisma@prev studio --url "postgresql://..."\`. Prisma ORM 8 has no studio command of its own, so run that from a directory outside your project. See [Studio with Prisma ORM](${STUDIO_PRISMA_ORM_URL}).`,
+    answer: `In a Prisma ORM project, run \`npx prisma studio\`. It opens the database your \`prisma.config.ts\` names, in your browser at http://localhost:5555. For any other database, pass a connection string: \`npx prisma studio --db "postgresql://..."\`. See [Studio with Prisma ORM](${STUDIO_PRISMA_ORM_URL}).`,
   },
   {
     // The desktop app's last release was v0.474.0 on 2022-09-12
     // (github.com/prisma/studio/releases); none since.
     question: "Is there a Prisma Studio download or desktop app?",
     answer:
-      'No download is needed. Studio opens in your browser with one command, `npx prisma@prev studio --url "postgresql://..."`, or inside Prisma Console. The old desktop app stopped getting updates in 2022.',
+      'No download is needed. Studio opens in your browser with one command, `npx prisma studio --db "postgresql://..."`, or inside Prisma Console. The old desktop app stopped getting updates in 2022.',
   },
   {
     question: "Does Prisma Studio work with any PostgreSQL database?",
@@ -354,11 +349,11 @@ export const STUDIO_FAQ = [
   {
     question: "Do I need Prisma ORM to use Prisma Studio?",
     answer:
-      "No. Start it with `--url` and a connection string, and Studio reads the tables straight from your database. It works the same whether or not the project uses [Prisma ORM](/orm).",
+      "No. Start it with `--db` and a connection string, and Studio reads the tables straight from your database. It works the same whether or not the project uses [Prisma ORM](/orm).",
   },
   {
     question: "Can I change the port Prisma Studio runs on?",
-    answer: `Yes. Studio uses port 5555 by default; pass \`--port\` to pick another, and \`--browser none\` to start it without opening a browser tab. See the [studio command reference](${STUDIO_CLI_URL}).`,
+    answer: `Yes. Studio uses port 5555 by default; pass \`--port\` to pick another, and \`--no-browser\` to start it without opening a browser tab. See [Getting started with Studio](${STUDIO_GETTING_STARTED_URL}).`,
   },
   {
     question: "Can my team use Prisma Studio together?",

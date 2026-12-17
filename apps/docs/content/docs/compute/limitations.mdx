@@ -11,7 +11,7 @@ This page lists what Prisma Compute can and can't do.
 ## CLI
 
 - The quickest way to run the CLI is `npx prisma <command>` (or `bunx`/`pnpm dlx`), with Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
-- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, [`build`](/cli/build), `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`deploy`](/cli/deploy) verb, which deploys one service or a Composer app, and [`dev`](/cli/dev) for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
+- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, [`build`](/cli/build), and `service` (including `service version` and `service domain`), plus the root-level [`deploy`](/cli/deploy) verb, which deploys one service or a Composer app, and [`dev`](/cli/dev) for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
 - Commands are targeted by parameters, not ambient state: the subject resource is the first positional argument, and there is no interactive picker. A missing target fails with a structured error (exit 2) before any network call.
 - No config file is required. Without Composer, `deploy` reads the repository's own scripts, and an optional `service` section in `prisma.config.ts` replaces them; a Composer app describes itself, including each service's build, in its module. `.prisma/local.json` is gitignored and only stores your local link to the workspace and project. In CI, pass `--project` and the service name on each command; the CLI does not read a project or service from the environment.
 
@@ -51,7 +51,7 @@ This page lists what Prisma Compute can and can't do.
 ## Logs
 
 - `service logs <service>` reads a version's logs (`--version-id <id>` selects one); build output for a deploy is available in the Console.
-- It returns `FEATURE_UNAVAILABLE` when the platform can't serve logs for the resolved version.
+- It fails with `SERVICE.LOGS_FAILED` when the platform can't serve logs for the resolved version.
 - Logs stream in time-bounded segments, so direct API clients should expect to reconnect.
 
 ## Runtime

@@ -1,12 +1,13 @@
+import type { ComponentProps } from "react";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MDXRemote, type MDXRemoteProps } from "next-mdx-remote/rsc";
-import { rehypeCode } from "fumadocs-core/mdx-plugins";
+import { MDXRemote } from "next-mdx-remote/rsc";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { ArrowRight } from "@/components/icons/forma";
 import { getContentSlugs } from "@/lib/content";
+import { changelogMdxOptions, getChangelogSections } from "@/lib/changelog-mdx";
 import {
   type ChangelogFrontmatter,
   changelogAnchor,
@@ -15,7 +16,6 @@ import {
   getChangelogNeighbours,
   rewriteChangelogAssets,
 } from "@/lib/changelog";
-import { remarkChangelogHeadingIds, tableOfContents } from "@/lib/changelog-headings";
 import { categoriesForTags } from "@/lib/changelog-meta";
 import { ChangelogProductPills } from "@/components/sections/changelog-product-pills";
 import { ChangelogCodeBlock, CopyLinkButton } from "@/components/sections/changelog-copy";
@@ -25,23 +25,11 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-// next-mdx-remote ships no syntax highlighting of its own, so code blocks
-// rendered plain `<pre><code>`. Reuse fumadocs' rehype-code (the docs app's
-// pipeline: shiki, github-light/github-dark as `--shiki-*` CSS variables,
-// consumed in globals.css) and fall back to plain text for fences like
-// ```npm whose language shiki does not know. remarkChangelogHeadingIds gives
-// each h2 and h3 the id the index's highlight links and the table of contents
-// point at.
-const mdxOptions: NonNullable<MDXRemoteProps["options"]>["mdxOptions"] = {
-  remarkPlugins: [remarkChangelogHeadingIds],
-  rehypePlugins: [[rehypeCode, { icon: false, tab: false, fallbackLanguage: "plaintext" }]],
-};
-
 // Section headings carry a copy-link button after their text (shown on hover
 // or focus, always on touch screens), so a team member can share a link to
 // one part of a release.
 function sectionHeading(Tag: "h2" | "h3") {
-  return function SectionHeading({ id, children, ...props }: React.ComponentProps<"h2">) {
+  return function SectionHeading({ id, children, ...props }: ComponentProps<"h2">) {
     return (
       <Tag id={id} {...props} className="group/heading">
         {children}
@@ -66,6 +54,12 @@ const components = {
   h2: sectionHeading("h2"),
   h3: sectionHeading("h3"),
   pre: ChangelogCodeBlock,
+  // A table wider than a phone scrolls inside its own box, not with the page.
+  table: (props: ComponentProps<"table">) => (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
+      <table {...props} />
+    </div>
+  ),
 };
 
 export async function generateStaticParams() {
@@ -79,7 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = entry.frontmatter.headline ?? entry.frontmatter.title;
   const description =
     entry.frontmatter.metaDescription ??
-    `${title}. New features, improvements, and fixes across Prisma ORM, Prisma Postgres, and the Prisma platform.`;
+    `${title}. New features, improvements, and fixes across Prisma Compute, Prisma Postgres, Prisma ORM, and Prisma Studio.`;
   return createPageMetadata({
     title: `${title} | Changelog`,
     description,
@@ -150,7 +144,8 @@ export default async function ChangelogEntryPage({ params }: Props) {
   const title = entry.frontmatter.headline ?? entry.frontmatter.title;
   const date = formatChangelogDate(entry.frontmatter.date);
   const categories = categoriesForTags(entry.frontmatter.tags);
-  const toc = tableOfContents(entry.content);
+  const sections = getChangelogSections(entry.content);
+  const toc = sections.map((section) => ({ id: section.url.slice(1), text: section.title }));
 
   return (
     <article className="bg-white">
@@ -186,6 +181,31 @@ export default async function ChangelogEntryPage({ params }: Props) {
 
       <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 pb-24 pt-10 sm:px-6 sm:pb-32 md:pt-14 lg:grid-cols-[minmax(0,37.5rem)_16rem] lg:justify-start lg:gap-x-24 xl:gap-x-32 lg:px-10">
         <div className="min-w-0">
+          {/* Below the desktop breakpoint there's no sidebar, so the same
+              sections open the entry as a plain list. */}
+          {sections.length > 1 && (
+            <nav
+              aria-labelledby="changelog-toc-inline"
+              className="mb-10 border-b border-border pb-8 lg:hidden"
+            >
+              <p id="changelog-toc-inline" className="text-sm font-semibold text-foreground">
+                In this release
+              </p>
+              <ul className="mt-3 space-y-2">
+                {sections.map((section) => (
+                  <li key={section.url}>
+                    <a
+                      href={section.url}
+                      className="text-pretty text-[0.9375rem] leading-snug text-muted-foreground decoration-prism-cyan-400/60 decoration-[1.5px] underline-offset-[3.5px] hover:text-foreground hover:underline"
+                    >
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
           {/* Restrained reading hierarchy for a long entry: a slightly larger lede
             paragraph, a hairline above each h2 so sections read as sections,
             quieter h3s for the per-product groups under Fixes, and inline code
@@ -195,7 +215,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
             <MDXRemote
               source={rewriteChangelogAssets(entry.content)}
               components={components}
-              options={{ mdxOptions }}
+              options={{ mdxOptions: changelogMdxOptions }}
             />
           </div>
 
