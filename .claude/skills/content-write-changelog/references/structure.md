@@ -46,7 +46,7 @@ Let the content decide the form. A topic can be one sentence with a link, or a s
 
 Use one only when there is something to put in it.
 
-1. **Something the reader must do** comes right after the opening, under a heading that says so: `## Update Prisma Composer before you destroy production`. Give the deadline in bold when there is one.
+1. **Something the reader must do** gets a heading that says so: `## Update Prisma Composer before you call destroy()`. Start the section with the action, then give the reason. It comes first when it concerns most readers. When it concerns a few, the opening mentions it and the topic from the title comes first. Give the deadline in bold when there is one.
 2. **`## Breaking changes`.** One bullet each: what changed, and what to write instead. Add deprecations here with the replacement and the date.
 3. **The topics**, by importance.
 4. **`## Fixes`.** One bullet each, at most six: what works now, with the product named. Wrong results and lost data come first.
@@ -59,17 +59,17 @@ An entry ends at its last item. Do not add a closing line.
 ```mdx
 ## Build logs in the Prisma CLI
 
-Read the GitHub Actions log of a Prisma Compute build without leaving the terminal:
+Use the [`prisma build` commands](https://www.prisma.io/docs/cli/build) to check your GitHub Actions builds:
 
-- `prisma build list` shows recent builds.
-- `prisma build logs` prints the log of one.
+- `prisma build list` shows your builds, newest first.
+- `prisma build logs` prints the log of a build.
 
-Both need Prisma CLI 8.0.0-rc.40 or later. See the [build reference](https://www.prisma.io/docs/cli/build).
 ```
 
 ## Links
 
 - Docs links are absolute: `https://www.prisma.io/docs/...`. Site pages are relative: `/pricing`, `/extensions`, `/enterprise`.
+- Put the link on the words it explains: "Use the [`prisma build` commands](url) to check your builds". A "See the reference" line at the end of every section reads as a template.
 - One link per change: its docs page, or its public pull request when there is no docs page. Use only paths you have checked against production.
 - A pull request reference goes in parentheses at the end of the sentence, before the period. For the ORM repository write `([#30365](https://github.com/prisma/orm/pull/30365))`. For any other public repository add its name: `([prisma-engines#5851](url))`. Changes from private repositories get no reference.
 - A button that leads to the Console carries UTM parameters, as in `?utm_source=changelog&utm_medium=cta&utm_campaign=agent-enrollment`.

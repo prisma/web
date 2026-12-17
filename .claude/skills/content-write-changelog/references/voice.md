@@ -12,6 +12,8 @@ These rules take the editorial direction from Martin, who reviews every entry: a
 - **Leave the details to the docs.** Options, limits, edge cases, package names, and error codes belong on the page you link. Keep one only when many readers would lose data or break an app without it. When a sentence needs a caveat to be true, say less instead of adding the caveat.
 - **Name what the reader updates.** Give the package in their project, and not only a release that includes it. A fix in `@prisma/composer` does not reach a project that updates just the Prisma CLI.
 - **Use plain verbs.** Add, fix, remove, run, show, accept. Write "you can" where it reads naturally, and not in every line.
+- **Let each sentence stand alone.** A reader who lands on it must know what "it" and "one" are. Always name the product next to a version: "Prisma CLI 8.0.0-rc.42", never "From 8.0.0-rc.42".
+- **Talk to the reader.** "`prisma deploy` uploads the packages your TypeScript server imports" is easier to read than "packages that a TypeScript server imports are uploaded".
 - **Be exact.** "Accepts times with an offset, such as `+07:00`" is better than "improved time zone support".
 - **Say the same thing once.** When the opening already covers a change, its section adds what is new: the version, the command, the link.
 - **Say the version once.** When most changes need the same release, put it in one sentence near the top ("These changes are in Prisma CLI 8.0.0-rc.42"), and name a version again only where it differs.

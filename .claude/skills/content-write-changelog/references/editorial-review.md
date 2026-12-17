@@ -16,7 +16,7 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 
 ## 2. Is the order right?
 
-- The first sentence is the most important change of the week, and the title says the same.
+- The first sentence is the most important change of the week, and the title says the same. The first section covers it, unless something most readers must do comes before it.
 - Anything that can lose data or break an app comes before anything that is nice to have.
 - Each `##` covers one topic, and each heading names the change itself: "The `composer` section is now called `deploy`", not "Describe your app".
 - Changes to the same feature sit under one heading.
@@ -27,6 +27,7 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 - A paragraph of more than two sentences is usually a list, or too long.
 - Look for the sentence that explains why the previous one is good news. Delete it.
 - Cut adjectives and adverbs that carry no fact.
+- In a section that asks for action, the action is the first sentence and the background comes after it.
 
 ## 4. Can the reader tell whether it is about them?
 
