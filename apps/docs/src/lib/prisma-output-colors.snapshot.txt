@@ -2036,6 +2036,9 @@ CREATE TABLE "public"."user" (
   PRIMARY KEY ("id")
 );
 
+«heading:→» Review migrations/app/20260707T1005_init
+«heading:→» Apply the migration: «identifier:prisma db migrate»
+
 ## orm/migrations/generating-a-migration.mdx#2
 «structure:│»  «heading:contract:  »  src/prisma/contract.json
 «structure:│»  «heading:migrations:»  migrations/app
@@ -2053,6 +2056,9 @@ migrations/app/20260707T1006_add_user_phone
 «muted:ℹ» DDL preview
 
 ALTER TABLE "public"."user" ADD COLUMN "phone" text;
+
+«heading:→» Review migrations/app/20260707T1006_add_user_phone
+«heading:→» Apply the migration: «identifier:prisma db migrate»
 
 ## orm/migrations/generating-a-migration.mdx#3
 «structure:│»  «heading:contract:  »  src/prisma/contract.json
@@ -2089,6 +2095,9 @@ migrations/app/20260707T1006_add_user_phone
 
 ALTER TABLE "public"."user" ADD COLUMN "phone" text;
 
+«heading:→» Review migrations/app/20260707T1006_add_user_phone
+«heading:→» Apply the migration: «identifier:prisma db migrate»
+
 ## orm/migrations/how-migrations-work.mdx#2
 «ok:✔» Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
@@ -2111,6 +2120,9 @@ Statements applied
 
 ALTER TABLE "public"."user" DROP COLUMN "displayName";
 
+«heading:→» Review migrations/app/20260707T1010_rollback_display_name
+«heading:→» Apply the migration: «identifier:prisma db migrate»
+
 ## orm/migrations/rollbacks-and-recovery.mdx#2
 «color-1:○»   «identifier:9e8b4fc»  «ref:@»«emphasis:contract» «ref:@db»
 «color-1:│↑»  «color-1:20260707T1006_add_user_phone»  «identifier:a79ba15» «structure:→» «identifier:9e8b4fc»  1 ops  «ok:✓ applied»
@@ -2126,11 +2138,15 @@ ALTER TABLE "public"."user" DROP COLUMN "displayName";
 ## orm/migrations/rollbacks-and-recovery.mdx#4
 «error:✘» «muted:[MIGRATION.SIGNATURE_NOT_IN_GRAPH]» The database is at a contract that is not in the migration graph
   «muted:why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.»
-«heading:→» Unless this database changes only through migrations, as production does, move it with db update; its data stays:
-«heading:→» Preview the changes: «identifier:prisma db update --to 4b1c…e09a --dry-run --db <url>»
-«heading:→» Reconcile the database: «identifier:prisma db update --to 4b1c…e09a --db <url>»
-«heading:→» Otherwise plan a migration from 9f1e02ab… to its current contract, then one to 4b1c…e09a, and deploy again.
-  «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH»
+«heading:→» Preview the changes: «identifier:prisma db update --dry-run --db <url>»
+«heading:→» Reconcile the database: «identifier:prisma db update --db <url>»
+  «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH»
+
+## orm/migrations/rollbacks-and-recovery.mdx#5
+«error:✘» «muted:[MIGRATION.SIGNATURE_NOT_IN_GRAPH]» The database is at a contract that is not in the migration graph
+  «muted:why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.»
+«heading:→» This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from 9f1e02ab… to its current contract, then one from there to 4b1c…e09a. Commit them and deploy again.
+  «muted:docs:» «link:https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH»
 
 ## orm/migrations/the-migration-graph.mdx#1
 «structure:│»  «heading:migrations:»  migrations
