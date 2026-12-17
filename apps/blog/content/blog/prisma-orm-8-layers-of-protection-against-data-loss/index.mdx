@@ -1,7 +1,7 @@
 ---
 title: "Stop AI Agents from Wiping Your Database with Prisma ORM 8"
 slug: "prisma-orm-8-layers-of-protection-against-data-loss"
-date: "2026-11-25"
+date: "2026-12-17"
 authors:
   - "Ankur Datta"
 metaTitle: "Stop AI Agents from Wiping Your Database with Prisma ORM 8"
@@ -59,7 +59,7 @@ Prisma ORM 8 stops and asks which one you meant. Passing `--yes` doesn't answer 
 ```text
 $ npx prisma db update --yes
 
-✘ [CLI.CONSENT_REQUIRED] "User.username" needs a statement, which --yes cannot give.
+✘ [CLI.CONSENT_REQUIRED] This command requires explicit consent for which --yes is not sufficient.
   why: Drop column "username" from "User" would lose the values of field "User.username".
 → Run the command again with --rename User.username:User.handle
 → Run the command again with --delete User.username
@@ -105,8 +105,8 @@ With `change: ["migrate"]`, Prisma refuses `db update` on that database and acce
 $ npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
 
 ✘ [MIGRATION.DATA_PROTECTION_FORBIDS] This database's data protection policy forbids data loss
-  why: The marker records dataLoss: data-loss-forbidden. Drop column "bio" from "User" (public.User.bio), in migration 20261120T1113_drop_bio of contract space "app".
-→ […] To do it anyway, whoever owns the database must first change its data protection policy.
+  why: The database records dataLoss: data-loss-forbidden. Drop column "bio" from "User" (public.User.bio), in migration 20261217T1051_drop_bio of contract space "app".
+→ This database's data protection policy forbids losing data, so these operations cannot run on it. […]
 ```
 
 <PolicyOutcomes />
@@ -180,4 +180,4 @@ Upgrading to Prisma ORM 8 gives you every guardrail above except policies. The r
 1. **Keep production credentials out of the agent's environment.** Most of these incidents started with a production connection string in a development shell. Let your deployment pipeline hold it.
 2. **Record [policies](https://www.prisma.io/docs/orm/migrations/database-policies) on the databases that matter.** Declare `change: ["migrate"]` on production, and add `data-loss-forbidden` where no migration should ever remove data.
 3. **Run `prisma migration check` in CI.** A migration that someone edited by hand then fails before it reaches a deploy.
-4. **Make sure you can restore.** Prisma Postgres takes [daily backups](https://www.prisma.io/docs/postgres/database/backups) on paid plans. Whatever database you use, test a restore before you need one.
+4. **Make sure you can restore.** Prisma Postgres has [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) on every plan, so you can restore the database as it was just before the mistake. The Free plan goes back 12 hours, and paid plans go back further. Whatever database you use, test a restore before you need one.

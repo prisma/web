@@ -1,15 +1,18 @@
+import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { StaticReveals } from "@/components/motion/reveal";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { CompareLinks } from "@/components/sections/compare-links";
 import { PRICING_COMPARE_INTRO } from "@/components/sections/compare-links-data";
 import { CtaBurst } from "@/components/sections/cta-burst";
 import { PricingCostControls } from "@/components/sections/pricing-cost-controls";
+import { PricingAtAGlance } from "@/components/sections/pricing-at-a-glance";
 import { PricingComparison } from "@/components/sections/pricing-comparison";
-import { PricingFaq } from "@/components/sections/pricing-faq";
+import { PRICING_FAQS, PricingFaq } from "@/components/sections/pricing-faq";
 import { PricingHero } from "@/components/sections/pricing-hero";
 import { PricingPlans } from "@/components/sections/pricing-plans";
 import { PricingSpecTable } from "@/components/sections/pricing-spec-table";
 import { TestimonialsReveal } from "@/components/sections/testimonials-reveal";
+import { createBreadcrumbStructuredData, createFaqStructuredData } from "@/lib/structured-data";
 
 export const metadata = createPageMetadata({
   title: "Prisma Pricing | Usage-Based Plans for Postgres and Compute",
@@ -33,11 +36,33 @@ export const metadata = createPageMetadata({
 // PricingSpecTable ("Compare plans") and the FAQ.
 // Still to come: the full limits table Ankur asked for — blocked on the
 // unanswered rows (Free-tier backups, compliance on Free/Starter, support).
+// FAQPage JSON-LD from the same PRICING_FAQS strings the visible FAQ renders,
+// with link and code markup reduced to plain text by the helper. The create-db
+// answer is left out: create-db's lifetime is whatever the tool prints when it
+// creates the database, and the structured data does not repeat a fixed figure
+// for it. The entry is matched on its answer naming create-db, not on the
+// question text, so rewording the question does not bring it back.
+// No Product or Offer markup: the plan prices live in the tables above.
+const pricingFaqStructuredData = createFaqStructuredData(
+  "/pricing",
+  PRICING_FAQS.filter(({ answer }) => !/create-db/.test(answer)).map(({ question, answer }) => ({
+    question,
+    answer,
+  })),
+  "Prisma pricing FAQ",
+);
+const pricingBreadcrumbStructuredData = createBreadcrumbStructuredData([
+  { name: "Prisma", path: "/" },
+  { name: "Pricing", path: "/pricing" },
+]);
+
 export default function PricingPage() {
   return (
     // No scroll-in animation on this page: everything is in place when you
     // get to it (client, 2026-11-22). See StaticReveals in motion/reveal.tsx.
     <StaticReveals>
+      <JsonLd id="pricing-faq-structured-data" data={pricingFaqStructuredData} />
+      <JsonLd id="pricing-breadcrumb-structured-data" data={pricingBreadcrumbStructuredData} />
       {/* The headline and the plans table share the hero's wrapped panel, per
           the client (2026-07-30); the page resumes outside it from the cost
           controls on. */}
@@ -49,6 +74,10 @@ export default function PricingPage() {
           runaway bill is answered next to the prices that raise it. */}
       <PricingCostControls />
       <PricingComparison />
+      {/* One row per plan in plain cells (price, credit card, included
+          operations and storage, databases, backups, point-in-time recovery),
+          read from the hero table's data; see pricing-at-a-glance.tsx. */}
+      <PricingAtAGlance />
       <PricingSpecTable />
       <TestimonialsReveal />
       {/* V2's closing CTA, copy verbatim. CtaBurst is the site's CTA idiom —

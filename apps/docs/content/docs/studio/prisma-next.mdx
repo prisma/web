@@ -10,7 +10,7 @@ Prisma Studio shows the migration history of your [Prisma ORM](/orm) database as
 
 This guide takes you from an empty directory to inspecting your own migration history. For browsing, editing, and filtering data in general, see [Getting Started](/studio/getting-started).
 
-The Migrations view requires `@prisma/studio-core` 0.32.0 or later, which ships in the stable Prisma CLI since 7.9. Run Studio with `npx prisma@prev studio`. See the [Prisma ORM docs](/orm).
+Run Studio with `npx prisma studio` in your project. See the [Prisma ORM docs](/orm).
 
 ## Prerequisites
 
@@ -41,31 +41,52 @@ npx create-db@latest
 export DATABASE_URL="<the connection string create-db printed>"
 ```
 
-The database expires after 24 hours unless you claim it; `create-db` prints a claim URL to keep it and attach it to your Prisma Console account.
+The database expires after 72 hours unless you claim it; `create-db` prints a claim URL to keep it and attach it to your Prisma Console account.
 
 ## Apply the first migration
 
-The scaffolded [contract](/orm/contract-authoring/the-data-contract) defines a `User` and a `Post` model. Compile it, [plan a migration](/orm/migrations/generating-a-migration), and [apply it](/orm/migrations/applying-a-migration):
+The scaffolded [contract](/orm/contract-authoring/the-data-contract) defines a `User` and a `Post` model, and the scaffold already [planned the migration](/orm/migrations/generating-a-migration) that creates them, as `migrations/app/<timestamp>_init`. Compile the contract and [apply the migration](/orm/migrations/applying-a-migration):
 
 ```npm
 npx prisma contract emit
-npx prisma migration plan --name init_users_posts
 npx prisma db migrate
 ```
 
 The CLI confirms the apply:
 
-```text
-Applied 6 operation(s) across 1 contract space
+```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
+▸ Running migration plan across spaces
+✔ Running migration plan across spaces
+│  migrations:  migrations
+│  database:    postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
+✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
+
+App space
+├─ Create schema "public"
+├─ Create table "Post"
+├─ Create table "User"
+├─ Add unique constraint on "User" (email)
+├─ Create index "Post_authorId_idx_e47547ed" on "Post"
+├─ Add foreign key "Post_authorId_fkey" on "Post"
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+
+✔ Advanced ref "db" → de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+→ Check every space against the database: prisma migration status
 ```
 
-`db migrate` also points the `db` [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) at the contract your database is now at, so the next plan contains only your next change instead of recreating every table. It does this because it reads the connection from `prisma.config.ts` on your machine; [The `db` ref](/cli/db-migrate#the-db-ref) lists the cases where it leaves the ref unchanged, such as in CI.
+The first line means Prisma set up its [own tables](/orm/migrations/the-migration-graph#database-specific-details) in the database. The `migrations` line names the folder the command read your migrations from. `App space` is your app's [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page), and the lines under it are the operations the migration ran. The last line under it is the [contract signature](/orm/migrations/the-migration-graph#terms-used-on-this-page) the command wrote, which records in the database which contract it now matches. The `migration status` it suggests is an optional check, and this guide does not need it.
+
+`db migrate` also points the `db` [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) at the contract your database is now at, so the next plan contains only your next change instead of recreating every table. [The `db` ref](/cli/db-migrate#the-db-ref) lists the cases where it leaves the ref unchanged, such as in CI.
 
 ## Update the data model
 
-Add an enum and two fields to `src/prisma/contract.prisma`:
+Replace the contents of `src/prisma/contract.prisma` with the version below, which adds an enum and three fields. Keep the `// use prisma-8` line at the top of the file: `prisma contract emit` only reads contract files that contain it.
 
 ```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
 enum Role {
   USER
   EDITOR
@@ -73,25 +94,25 @@ enum Role {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
   username  String?
   name      String?
   bio       String?
-  role      Role     @default(USER)
+  role      Role               @default(USER)
   posts     Post[]
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   title     String
   content   String?
-  published Boolean  @default(false)
-  author    User     @relation(fields: [authorId], references: [id])
+  published Boolean            @default(false)
+  author    User               @relation(fields: [authorId], references: [id])
   authorId  Int
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 ```
@@ -106,11 +127,7 @@ npx prisma migration plan --name add_roles_and_publishing
 npx prisma db migrate
 ```
 
-Because the `db` ref was advanced in the previous step, the planner produces a delta: four `ALTER TABLE` operations that add the new columns and the enum's check constraint. To edit a planned migration before it runs, for example to add a backfill, see [Editing a migration](/orm/migrations/editing-a-migration).
-
-:::warning[Plans start from empty without a starting point]
-Without a `db` ref and without `--from`, `migration plan` compares against an empty database and recreates every table. If that happens, delete the planned migration directory and re-plan with `--from <previous-migration-dir>`, for example `--from 20260716T1155_init_users_posts`. See [The db ref](/orm/migrations/generating-a-migration#the-db-ref-skipping---from).
-:::
+Because `db migrate` in the previous step recorded which contract your database is at, this migration holds only your changes: four `ALTER TABLE` operations that add the new columns and the enum's check constraint. To edit a planned migration before it runs, for example to add a backfill, see [Editing a migration](/orm/migrations/editing-a-migration).
 
 ## Seed the database
 
@@ -124,13 +141,13 @@ Open the URL the command prints; the seeded users come back through the Prisma O
 
 ## Open Prisma Studio
 
-A Prisma ORM 8 project has no `schema.prisma`, so pass the [connection string](/postgres/database/connecting-to-your-database) with `--url`. Run Studio from a directory outside the project: the Prisma ORM 7 CLI that ships Studio cannot read the Prisma ORM 8 `prisma.config.ts` and fails if it finds one:
+From the project directory, with `DATABASE_URL` still set:
 
-```bash
-cd .. && npx prisma@prev studio --url "$DATABASE_URL"
+```npm
+npx prisma studio
 ```
 
-Studio prints the local URL it serves on. Once the database has at least one applied migration, a **Migrations** item appears in the left navigation.
+Studio opens the database your `prisma.config.ts` names, the one you just migrated, in your browser at `http://localhost:5555`, or at another port if that one is taken. Once the database has at least one applied migration, a **Migrations** item appears in the left navigation.
 
 :::note[History lives in your database]
 Studio reads migration history from the connected database, not from your local `migrations/` directory. Migrations applied from CI or another machine appear automatically.
@@ -140,7 +157,7 @@ Studio reads migration history from the connected database, not from your local 
 
 Open **Migrations**. The timeline lists every applied migration, newest first, with its name, apply time, operation count, and chips summarizing the change: `+1 model`, `~2 models`, `+3 fields`, `+1 enum`, `−1 field`. A ⚠️ marker flags migrations that contain a destructive change, so a dropped column is visible before you select anything. If a destructive migration needs undoing, see [Rollbacks and recovery](/orm/migrations/rollbacks-and-recovery).
 
-![The Prisma Studio Migrations view showing a timeline of six applied migrations and a visual diff canvas of the selected migration.](/img/studio/prisma-next-migrations/studio-migrations-timeline.png)
+![The Prisma Studio Migrations view showing a timeline of seven applied migrations and a visual diff canvas of the selected migration.](/img/studio/prisma-next-migrations/studio-migrations-timeline.png)
 
 The selected migration is part of the URL, so you can link a teammate straight to it:
 
@@ -187,10 +204,12 @@ Your tables are in the same Studio session under **Tables**. Move between what a
 
 ## How migration history works
 
-Prisma ORM records every apply in two tables in your database:
+On PostgreSQL, Prisma ORM records every apply in two tables in your database, in the schema `prisma`:
 
-- `prisma_contract.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
-- `prisma_contract.contract`: each schema version, stored once and keyed by hash.
+- `prisma.ledger`: one row per applied migration, with its name, apply time, executed operations, and the schema versions it moved between.
+- `prisma.contract`: each schema version, stored once and keyed by hash.
+
+Studio reads these tables from the schema `prisma` from version 0.37.0 of `@prisma/studio-core` on. An earlier Studio shows an empty **Migrations** view for a database that keeps them there.
 
 Studio joins the two to build the timeline and the diffs. Because everything is read from the database, the history of any database you connect to is complete, including migrations you never ran yourself. These table names are also where to look if you inspect the history over SQL.
 
@@ -200,13 +219,11 @@ The hashes are the same ones that make Prisma ORM migrations [a graph rather tha
 
 | Surface | Available |
 |---|---|
-| Local Studio (`npx prisma@prev studio`) | Yes, with `@prisma/studio-core` 0.32.0 or later |
+| Local Studio (`npx prisma studio`) | Yes |
 | [Prisma Console](https://console.prisma.io) (embedded Studio) | Yes, for databases with an applied Prisma ORM migration history |
 | Prisma ORM projects using `prisma migrate` | No |
 
 In Prisma Console, open your database's Studio tab and select **Migrations**. The view is the same as local Studio, the selected migration is part of the Console URL, and no local setup is required.
-
-The stable Prisma CLI bundles the Migrations view since 7.9 (`@prisma/studio-core` 0.33.0). Run `npx prisma@prev studio` from a directory outside your Prisma ORM 8 project; the Prisma ORM 7 CLI cannot read the Prisma ORM 8 `prisma.config.ts`.
 
 ## Limitations
 

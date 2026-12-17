@@ -28,7 +28,7 @@ The [Vercel Marketplace integration](/guides/postgres/vercel) creates a [Prisma 
 
 ## 1. Check the app before you deploy
 
-Vercel installs your dependencies and runs `next build`, and Prisma ORM adds nothing to that. Prisma ORM 8 has no `prisma generate` command: if your `package.json` still runs it in `postinstall` or `build` from Prisma ORM 7, remove it, because the command now fails with `CLI.UNKNOWN_COMMAND` and stops the build. The build needs three things from your repository.
+Vercel installs your dependencies and runs `next build`, and Prisma ORM adds nothing to that. Prisma ORM 8 has no `prisma generate` command: if your `package.json` still runs it in `postinstall` or `build` from Prisma ORM 7, remove it, because the command now fails with `CLI.V7_COMMAND` and stops the build. The build needs three things from your repository.
 
 **The contract files are committed.** `npx prisma contract emit` writes `src/prisma/contract.json` and `src/prisma/contract.d.ts`, and `src/prisma/db.ts` imports them, so they must be in Git. Commit the `migrations/` folder in the project root too, because step 2 applies the migrations in it. List what Git tracks:
 
@@ -79,7 +79,15 @@ When you change your contract later:
 
 Because the migration runs before the new code is live, the code that is still live must keep working against the new tables. Adding a column or a table is safe. To rename or remove a column the live code reads, add the new column first and remove the old one in a later deploy, as [Data migration](/guides/database/data-migration) shows.
 
-Do not run `db migrate` in Vercel's build command. If the build applied a migration and `next build` then failed, the database would have the new tables while the live site still ran the old code. The build also runs for every preview deployment. In a pipeline, apply migrations in a CI step instead; [Applying a migration](/orm/migrations/applying-a-migration#development-vs-production) shows the commands for that, and [GitHub Actions](/guides/integrations/github-actions) shows a workflow. When Vercel deploys on every push, a CI step on the same push runs at the same time as Vercel's build, so nothing stops Vercel from making the new code live before the migration finishes. Add the CI job as a [Deployment Check](https://vercel.com/docs/deployment-checks) in the Vercel project: Vercel then builds the deployment but makes it live only after the job succeeds.
+Do not run `db migrate` against your production database in Vercel's build command. If the build applied a migration and `next build` then failed, the database would have the new tables while the live site still ran the old code. The build also runs for every preview deployment. In a pipeline, apply migrations in a CI step instead; [Applying a migration](/orm/migrations/applying-a-migration#development-vs-production) shows the commands for that, and [GitHub Actions](/guides/integrations/github-actions) shows a workflow. When Vercel deploys on every push, a CI step on the same push runs at the same time as Vercel's build, so nothing stops Vercel from making the new code live before the migration finishes. Add the CI job as a [Deployment Check](https://vercel.com/docs/deployment-checks) in the Vercel project: Vercel then builds the deployment but makes it live only after the job succeeds.
+
+Previews that use [preview databases](/guides/postgres/vercel#preview-databases) from the Prisma Postgres integration are the exception. Each Git branch Vercel deploys as a preview gets its own new, empty database, so the preview build applies the migrations to that database before `next build`. Gate the step on Vercel's environment so production builds keep the rule above:
+
+```bash
+if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+```
+
+The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
 ## 3. Create the Vercel project and set the connection string
 
@@ -93,7 +101,7 @@ To set it from the command line instead, after the project exists, run `npx verc
 npx vercel env add DATABASE_URL --environment production
 ```
 
-The command prompts for the value. If your preview deployments should reach a database, run it again with `--environment preview`, and give previews a separate database from production, because previews run code from branches that nobody has reviewed yet. Apply the migrations to that database too, with the `db migrate` command from step 2 and its connection string, before you deploy a preview that needs them.
+The command prompts for the value. If your preview deployments should reach a database, give previews a separate database from production, because previews run code from branches that nobody has reviewed yet. With Prisma Postgres, turn on [preview databases](/guides/postgres/vercel#preview-databases): each Git branch Vercel deploys as a preview gets its own new, empty database, and you add no preview variable. For another database, run the command again with `--environment preview`, and apply the migrations to that database with the `db migrate` command from step 2 and its connection string before you deploy a preview that needs them.
 
 ## 4. Deploy and check
 
@@ -123,11 +131,8 @@ Vercel runs functions on [Fluid compute](https://vercel.com/docs/fluid-compute),
 Install `@vercel/functions`, and `pg` and `@types/pg` if your `package.json` does not list them yet. `@prisma/orm-postgres` takes `pg` and `@types/pg` as peer dependencies, so the pool you create comes from the same copy of `pg` the client uses:
 
 ```npm
-npm install @vercel/functions pg
-npm install --save-dev @types/pg
+npm install @vercel/functions pg @types/pg
 ```
-
-Before `8.0.0-rc.25`, `@prisma/orm-postgres` installed its own `pg` and `@types/pg`, and a pool from a different `@types/pg` version was refused with `Type 'Pool' is not assignable`.
 
 Then replace the contents of `src/prisma/db.ts` with the version below, which creates the client from the pool. If you changed your `db.ts`, carry those changes over; the template's version also had code for running on Prisma Compute, Prisma's own hosting, which a Vercel deployment does not use.
 
@@ -138,7 +143,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import "temporal-polyfill/global";
 
-import type { Contract } from "./contract.d.ts";
+import type { Contract } from "./contract.d.js";
 import contractJson from "./contract.json" with { type: "json" };
 
 export const contract = contractFromJson<Contract>(contractJson);

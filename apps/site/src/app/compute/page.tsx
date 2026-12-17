@@ -1,4 +1,10 @@
+import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { createPageMetadata } from "@/lib/page-metadata";
+import {
+  createBreadcrumbStructuredData,
+  createFaqStructuredData,
+  createSoftwareApplicationStructuredData,
+} from "@/lib/structured-data";
 import { computeContent } from "@/components/product/content/compute";
 import { ProductCta } from "@/components/product/product-cta";
 import { ProductFeatures } from "@/components/product/product-features";
@@ -29,9 +35,37 @@ export const metadata = createPageMetadata({
 // renders for /postgres: the shared "Compare Prisma" list and a visible FAQ,
 // both read from computeContent so lib/markdown/product.ts prints them in the
 // same order.
+// Structured data from the copy this page shows: the product name and hero
+// subheadline (SoftwareApplication, with no operatingSystem or offers, since
+// the page states neither), the path, and the visible FAQ, whose strings feed
+// both the accordion and the FAQPage JSON-LD.
+const computeStructuredData = [
+  createSoftwareApplicationStructuredData({
+    path: "/compute",
+    name: computeContent.name,
+    description: computeContent.hero.subheadline,
+    operatingSystem: null,
+    offers: null,
+  }),
+  createBreadcrumbStructuredData([
+    { name: "Prisma", path: "/" },
+    { name: computeContent.name, path: "/compute" },
+  ]),
+  ...(computeContent.faq
+    ? [
+        createFaqStructuredData(
+          "/compute",
+          computeContent.faq.map(({ question, answer }) => ({ question, answer })),
+          "Prisma Compute FAQ",
+        ),
+      ]
+    : []),
+];
+
 export default function ComputePage() {
   return (
     <>
+      <JsonLd id="compute-structured-data" data={computeStructuredData} />
       <ProductHero
         name={computeContent.name}
         accent={computeContent.accent}

@@ -22,7 +22,7 @@ The output has a **Connection String** line, which is the value for `DATABASE_UR
 export DATABASE_URL="<the connection string create-db printed>"
 ```
 
-The database is deleted after 24 hours unless you claim it: open the claim link and sign in to a Prisma account, and you keep the database for free. To have it deleted sooner, set the lifetime when you create it, for example `npx create-db@latest --ttl 1h`. [create-db](/postgres/npx-create-db) lists the other options.
+The database is deleted after 72 hours unless you claim it: open the claim link and sign in to a Prisma account, and you keep the database for free. To have it deleted sooner, set the lifetime when you create it, for example `npx create-db@latest --ttl 1h`. [create-db](/postgres/npx-create-db) lists the other options.
 
 ## PostgreSQL in Docker
 
@@ -114,8 +114,6 @@ npx prisma dev url my-app.database
 export DATABASE_URL="$(npx prisma dev url my-app.database)"
 ```
 
-`dev url` is in `prisma` since 8.0.0-rc.24, and `npx prisma --version` shows which version your project has.
-
 To empty the database, stop the script, run `npm run build`, and then run `npx prisma dev --fresh`. That deletes the database and its rows and starts the app as the script does. Stop it with `Ctrl-C` when you are done, and use `npm run dev:composer` next time. [Local development](/composer/local-development) covers running the app in the background.
 
 ## MongoDB
@@ -184,13 +182,13 @@ docker compose -f docker-compose.postgres.yml exec postgres psql -U postgres -d 
 
 Inside `psql`, `\dt` lists your tables. A table is named after its model, or after the model's `@@map` if it has one, so the starter contract's `User` model is the `"User"` table: `\d "User"` shows its columns, and `SELECT * FROM "User";` prints its rows. The quotes matter, because PostgreSQL lowercases a name written without them.
 
-[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from the directory above your project and pass the connection string:
+[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from your project directory, with `DATABASE_URL` set as above. Your `prisma.config.ts` reads it:
 
-```bash
-cd .. && npx prisma@prev studio --url "$DATABASE_URL"
+```npm
+npx prisma studio
 ```
 
-Studio works with Prisma ORM 8 databases, but it still ships with the Prisma ORM 7 command-line tool, which `prisma@prev` installs. That tool stops with an error inside a Prisma ORM 8 project, so run it from the directory above and `cd` back afterwards. Studio prints the address it serves on, usually `http://localhost:5555`. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
+Studio opens the database your `prisma.config.ts` names, in your browser at `http://localhost:5555`, or at another port if that one is taken. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
 
 A database editor such as pgAdmin, TablePlus, DBeaver, or DataGrip asks for the parts of the connection string. For the Docker setup they are the host `localhost`, the port `5432`, the user `postgres`, the password `prisma`, the database `postgres`, and SSL off. [Viewing data](/guides/postgres/viewing-data) shows the connection dialogs of several editors.
 

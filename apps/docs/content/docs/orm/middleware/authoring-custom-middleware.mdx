@@ -48,7 +48,9 @@ export function queryLogger(): SqlMiddleware {
       const count =
         result.returns === "rows"
           ? `${result.rowCount} rows`
-          : `${result.stats?.affectedRows ?? 0} affected`;
+          : result.returns === "stats"
+            ? `${result.stats?.affectedRows ?? 0} affected`
+            : "unknown";
       console.log(
         `[query-logger] ${count} in ${Math.round(result.latencyMs)}ms · ${ctx.state(statementSql)["sql"]}`,
       );
@@ -61,7 +63,7 @@ The built-in middleware and the `SqlMiddleware` type are imported from `@prisma/
 
 The `name` is the label Prisma ORM uses when it talks about your middleware, so it turns up in messages such as `RUNTIME.MIDDLEWARE_FAMILY_MISMATCH` ("Middleware 'query-logger' requires family 'sql' ..."). Nothing checks that names are unique, so pick a name that will mean something to you when you read it in a message.
 
-`activityEnded` also runs for a transaction and for an ORM call, which is why the hook returns early unless `result.kind` is `'statement'`. A statement either returns rows or reports how many rows it changed, and `result.returns` says which: `'rows'` with `result.rowCount`, or `'stats'` with `result.stats.affectedRows`. On the ORM API the calls that report a count are `createAndCount`, `updateAndCount`, and `deleteAndCount`; every other call returns rows, including `create`, `update`, `delete`, `updateAll`, and `deleteAll`. A write that failed has no `result.stats`, so the logger prints `0 affected` for it; check `result.outcome`, which is `'succeeded'`, `'failed'`, or `'stopped'`, when you need to tell the two apart.
+`activityEnded` also runs for a transaction and for an ORM call, which is why the hook returns early unless `result.kind` is `'statement'`. A later 8.x release may add kinds of activity, so a hook that handles each kind in a `switch` needs a `default` branch. To keep the compiler's check of the kinds you know, assign the value there to the type `FutureCase`, which your database package exports. A statement either returns rows or reports how many rows it changed, and `result.returns` says which: `'rows'` with `result.rowCount`, or `'stats'` with `result.stats.affectedRows`. Because a later release may add a third value of `result.returns`, TypeScript does not treat every result that is not `'rows'` as `'stats'`, so it lets you read `result.stats` only after you check for `'stats'` yourself. That is why the logger checks for both values by name, and prints `unknown` only for a value of `result.returns` that a later release adds. On the ORM API the calls that report a count are `createAndCount`, `updateAndCount`, and `deleteAndCount`; every other call returns rows, including `create`, `update`, `delete`, `updateAll`, and `deleteAll`. A write that failed has no `result.stats`, so the logger prints `0 affected` for it; check `result.outcome`, which is `'succeeded'`, `'failed'`, or `'stopped'`, when you need to tell the two apart.
 
 The SQL query builder is the other way to write a query on the same client, `db.sql.public.User...` in place of `db.orm.public.User...`. With it you build a query and run it in two steps: `.build()` gives you the query as a plain object, the plan, and a method on `db` runs it. `db.query(plan)` returns rows and `db.execute(plan)` reports how many rows the statement changed, and the same two hooks see both.
 
@@ -73,7 +75,7 @@ You register a middleware by adding it to the `middleware` array where you creat
 import postgres from '@prisma/orm-postgres/runtime';
 import { queryLogger } from './query-logger';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres({
@@ -118,7 +120,7 @@ npm run dev
 The logger reports both queries, and prints the SQL that actually ran:
 
 ```text no-copy
-[query-logger] 1 rows in 18ms · INSERT INTO "public"."User" ("email", "name", "updatedAt") VALUES ($1, $2, $3) RETURNING "User"."createdAt", "User"."email", "User"."id", "User"."name", "User"."updatedAt", "User"."username"
+[query-logger] 1 rows in 18ms · INSERT INTO "public"."User" ("email", "name", "createdAt", "updatedAt") VALUES ($1, $2, $3, $4) RETURNING "User"."createdAt", "User"."email", "User"."id", "User"."name", "User"."updatedAt", "User"."username"
 [query-logger] 1 rows in 17ms · SELECT "User"."id" AS "id", "User"."email" AS "email" FROM "public"."User" LIMIT 5
 fetched 1 users
 ```
@@ -157,7 +159,9 @@ export function queryLogger(options?: QueryLoggerOptions): SqlMiddleware {
       const count =
         result.returns === "rows"
           ? `${result.rowCount} rows`
-          : `${result.stats?.affectedRows ?? 0} affected`;
+          : result.returns === "stats"
+            ? `${result.stats?.affectedRows ?? 0} affected`
+            : "unknown";
       console.log(
         `[query-logger] ${count} in ${Math.round(result.latencyMs)}ms · ${ctx.state(statementSql)["sql"]}`,
       );
@@ -273,7 +277,7 @@ import postgres from '@prisma/orm-postgres/runtime';
 import { BinaryExpr, ColumnRef, ParamRef } from '@prisma/orm-postgres/relational-core/ast';
 import { scopeUserSelects } from './scope-user-selects';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const currentName = new AsyncLocalStorage<string>();
@@ -373,7 +377,7 @@ The last three checks make the fixture answer only a `SELECT` that reads the `Us
 
 `plan.meta.lane` tells you which API built a query, but nothing on the plan says which model or which ORM call it came from, so the table name in the tree is the only thing you have to match on.
 
-The first check, on `ctx.scope`, lets every query inside a transaction, or on a connection you took from the pool, go on to the database, so the fixture answers only queries sent on `db` directly. Keep it, because an ORM `.update()` or `.delete()` reads its row inside a transaction before it writes, and a made-up row there would send the write to the wrong row.
+The first check, on `ctx.scope`, lets every query inside a transaction, or on a connection you took from the pool, go on to the database, so the fixture answers only queries sent on `db` directly. Keep it, because some ORM calls read rows inside a transaction that Prisma ORM opens for them. An `.update()` after `.include(...)`, for example, writes the row and then reads it back with its related rows in one transaction, and a made-up row there would replace the row it wrote.
 
 Return `undefined` and the query carries on to the database as usual. When several middleware implement `intercept.onQuery`, the first one in the array that returns rows answers the query and the rest are not called at all. `activityEnded` still runs either way, with `result.source` set to `'middleware'`, so your logging can tell which statements were answered without a trip to the database. For a call that returns a count, `intercept.onExecute` does the same job and returns `{ stats }`, which only ever holds `affectedRows`, as in `{ stats: { affectedRows: 0 } }`. The [cache middleware](/orm/middleware/built-in-cache) is the implementation to copy from.
 
@@ -436,7 +440,7 @@ Every hook receives a context object called `ctx`. All the hooks of one activity
 | `ctx.contentHash(plan)` | A promise of a string that is the same for the same statement and parameters, so `await` it |
 | `ctx.contract` | Your contract, for when a hook needs to know what your database looks like |
 | `ctx.signal` | The `AbortSignal` the caller passed, if any |
-| `ctx.log` | The [`log` option](/orm/reference/transactions-and-runtime#postgresoptions) of `postgres(...)`, such as `console`, with `info`, `warn`, and `error` methods. Without that option, what you pass to it is not printed |
+| `ctx.log` | The [`log` option](/orm/reference/transactions-and-runtime#postgresoptions) of `postgres(...)`, such as `console`, with `info`, `warn`, and `error` methods. Without that option, the client's default logger, which prints warnings, errors and info events to the console and drops debug events |
 
 `ctx.scope` is `'runtime'` for a statement you sent on `db` directly, `'transaction'` inside `db.transaction(...)`, and `'connection'` for a statement you sent on a connection you took out of the pool yourself with `db.runtime().connection()`. The cache reads it to leave statements inside a transaction alone.
 

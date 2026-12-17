@@ -153,9 +153,24 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     WorkflowLink,
     WorkflowStage,
     Youtube,
-    img: (props: any) => (
-      <ImageZoom {...(props as any)} src={withDocsBasePathForImageSrc((props as any).src)} />
-    ),
+    img: ({ "data-dark-src": darkSrc, ...props }: any) => {
+      const image = (
+        <ImageZoom {...(props as any)} src={withDocsBasePathForImageSrc((props as any).src)} />
+      );
+      if (typeof darkSrc !== "string") return image;
+      // A `-dark` twin of the screenshot exists (remark-dark-image.ts): show
+      // each file in its own theme. The copy for the other theme is
+      // display: none, which also keeps it out of the accessibility tree, so
+      // the alt text is read once in either theme.
+      return (
+        <>
+          <span className="contents dark:hidden">{image}</span>
+          <span className="hidden dark:contents">
+            <ImageZoom {...(props as any)} src={withDocsBasePathForImageSrc(darkSrc)} />
+          </span>
+        </>
+      );
+    },
     input: (props: any) => <Input {...props} />,
     pre: ({ ref: _ref, ...props }) => (
       <CodeBlock {...props}>

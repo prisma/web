@@ -136,7 +136,7 @@ async function Figure({
 const c = (text: string): ReactNode => <code>{text}</code>;
 
 /* ---------------------------------------------------------------------------
-   1. Where each check sits
+   1. What was removed and what was added
 --------------------------------------------------------------------------- */
 
 const REMOVED: RemovedCommand[] = [
@@ -151,8 +151,8 @@ const REMOVED: RemovedCommand[] = [
     did: "Reset the database so that a new schema would fit.",
   },
   {
-    name: "Shadow database",
-    did: "A scratch database that Prisma emptied before each use, including when its URL pointed at real data.",
+    name: "The “shadow” database",
+    did: "A second, temporary database that Prisma emptied before each use. If its URL pointed at real data by mistake, that data was deleted.",
   },
 ];
 
@@ -438,7 +438,7 @@ const RENAME_STEPS: StepSource[] = [
       { kind: "cmd", text: "npx prisma db update --yes" },
       {
         kind: "err",
-        text: '✘ [CLI.CONSENT_REQUIRED] "User.username" needs a statement, which --yes cannot give.',
+        text: '✘ [CLI.CONSENT_REQUIRED] This command requires explicit consent for which --yes is not sufficient.',
       },
       {
         kind: "why",
@@ -494,6 +494,7 @@ export function RenameWalkthrough() {
 --------------------------------------------------------------------------- */
 
 const REF = `{
+  "formatVersion": 1,
   "hash": "8106…7666",
   "invariants": [],
   "policies": {
@@ -505,6 +506,7 @@ const REF = `{
 }`;
 
 const REF_LOOSENED = `{
+  "formatVersion": 1,
   "hash": "8106…7666",
   "invariants": [],
   "policies": {
@@ -559,13 +561,13 @@ const POLICY_STEPS: StepSource[] = [
     filename: "migrations/app/refs/production.json",
     source: REF,
     lang: "json",
-    marks: [{ line: 5 }, { line: 7 }],
+    marks: [{ line: 6 }, { line: 8 }],
     terminal: [
       {
         kind: "cmd",
         text: 'npx prisma db migrate --to production --db "$PRODUCTION_DATABASE_URL" --permit-policy-change',
       },
-      { kind: "ok", text: "✔ Policies updated: dataProtection.dataLoss: data-loss-forbidden" },
+      { kind: "ok", text: "✔ Policies updated: change: migrate; dataProtection.dataLoss: data-loss-forbidden" },
       { text: "" },
       { text: "App space" },
       { text: "├─ (no operations)" },
@@ -585,7 +587,7 @@ const POLICY_STEPS: StepSource[] = [
     filename: "migrations/app/refs/production.json",
     source: REF,
     lang: "json",
-    marks: [{ line: 5, tone: "stop" }],
+    marks: [{ line: 6, tone: "stop" }],
     terminal: [
       { kind: "cmd", text: 'npx prisma db update --db "$PRODUCTION_DATABASE_URL"' },
       {
@@ -594,11 +596,11 @@ const POLICY_STEPS: StepSource[] = [
       },
       {
         kind: "why",
-        text: "  why: The marker records change: migrate, so db update may not move it.",
+        text: "  why: The database records change: migrate, so db update may not move it.",
       },
       {
         kind: "next",
-        text: "→ Author a migration with prisma migration plan, then apply it with prisma db migrate --db <url>.",
+        text: "→ Author a migration with `prisma migration plan […]`, […] and apply it with `prisma db migrate --db <url>`.",
       },
     ],
     db: production("unchanged", "allowed"),
@@ -616,7 +618,7 @@ const POLICY_STEPS: StepSource[] = [
     filename: "migrations/app/refs/production.json",
     source: REF,
     lang: "json",
-    marks: [{ line: 7, tone: "stop" }],
+    marks: [{ line: 8, tone: "stop" }],
     terminal: [
       { kind: "cmd", text: 'npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"' },
       {
@@ -625,11 +627,11 @@ const POLICY_STEPS: StepSource[] = [
       },
       {
         kind: "why",
-        text: '  why: The marker records dataLoss: data-loss-forbidden. Drop column "bio" from "User" (public.User.bio), in migration 20261120T1113_drop_bio of contract space "app".',
+        text: '  why: The database records dataLoss: data-loss-forbidden. Drop column "bio" from "User" (public.User.bio), in migration 20261217T1051_drop_bio of contract space "app".',
       },
       {
         kind: "next",
-        text: "→ […] To do it anyway, whoever owns the database must first change its data protection policy.",
+        text: "→ This database's data protection policy forbids losing data, so these operations cannot run on it. […]",
       },
     ],
     db: production("unchanged", "allowed"),
@@ -648,7 +650,7 @@ const POLICY_STEPS: StepSource[] = [
     filename: "migrations/app/refs/production.json",
     source: REF_LOOSENED,
     lang: "json",
-    marks: [{ line: 5, tone: "stop" }],
+    marks: [{ line: 6, tone: "stop" }],
     terminal: [
       {
         kind: "cmd",
@@ -664,7 +666,7 @@ const POLICY_STEPS: StepSource[] = [
       },
       {
         kind: "next",
-        text: "→ Make the ref match the database, or have whoever owns the database apply the ref's policies.",
+        text: "→ Nothing runs while production declares policies that differ from the database's. Report the difference to whoever owns the database.",
       },
     ],
     db: production("unchanged", "allowed"),
@@ -730,7 +732,7 @@ const APPLY_STEPS: StepSource[] = [
       { text: "" },
       { text: "App space" },
       { text: '├─ Rename column "User"."username" to "handle"' },
-      { text: "└─ marker 8106e4ee…7666" },
+      { text: "└─ signed with contract 8106e4ee…7666" },
     ],
     track: [
       { label: "Recorded state matches the history", state: "done" },

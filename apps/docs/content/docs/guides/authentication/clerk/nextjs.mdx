@@ -37,7 +37,7 @@ cd clerk-nextjs-prisma
 
 The scaffold asks three questions, and this guide answers them as follows: write your models in Prisma Schema Language, the `.prisma` syntax you know from Prisma ORM 7 (Prisma ORM 8 calls the file the contract, and step 2 edits it); use npm, to match the commands on this page; and install the Prisma agent skills for the coding agents you use, or none.
 
-Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 24 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
+Next, create a Prisma Postgres database with `create-db`. It needs no account and prints a connection string and a claim URL; the database is deleted after 72 hours unless you open the claim URL, which adds it to your Prisma Data Platform account:
 
 ```npm
 npx create-db@latest
@@ -94,7 +94,7 @@ npm run contract:emit
 
 ### 2.3. Plan the migration
 
-The template also ships a migration for its demo models. Delete it and plan one that creates your models. `migration plan` writes the migration file without touching the database; the deploy in step 8 builds the production database by replaying `migrations/`, so it needs this file:
+The template also ships a migration for its demo models, and a file, `migrations/app/refs/production.json`, that names the last migration a production deploy applies. That file is the `production` ref, and it points at the demo migration. Delete the whole `migrations/` directory, which holds both, then plan a migration that creates your models. `migration plan` writes the migration file and does not touch the database. The deploy in step 8 needs that file, because it builds the production database by running the migrations in `migrations/`:
 
 ```bash
 rm -rf migrations
@@ -104,7 +104,7 @@ rm -rf migrations
 npx prisma migration plan --name init
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        init
@@ -122,21 +122,33 @@ migrations/app/20261120T1059_init
 └─ Add foreign key "Post_authorId_fkey" on "Post"
 
 from:       (baseline)
-to:         0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+to:         16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 app space:  migrations/app/20261120T1059_init
 ```
 
 The command also prints the SQL the migration will run, under `DDL preview`.
 
+A deploy to production applies migrations up to the one the `production` ref names, and stops with `MIGRATION.UNKNOWN_REF` when there is no ref. Deleting `migrations/` also deleted the ref, so point it at the new migration with `migration ref set`, which writes `migrations/app/refs/production.json`. Pass the migration's directory name, the last part of the path the command printed, such as `20261120T1059_init`:
+
+```npm
+npx prisma migration ref set production <migration directory name>
+```
+
+```prisma-output no-copy
+✔ Set ref "production" → 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
+16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
+```
+
 ### 2.4. Create the tables
 
-Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the `marker` line in the output). It does not replay the migration you just planned; that file is for the deploy:
+Now create the tables in the database from step 1. `db:init` applies the contract directly and records in the database which contract it matches (the `signed with contract` line in the output). It does not replay the migration you just planned; that file is for the deploy:
 
 ```npm
 npm run db:init
 ```
 
-```text no-copy
+```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -152,9 +164,9 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+└─ signed with contract 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 
-✔ Advanced ref "db" → 0262f4e9e969856ac0f374813d388960c604da8f600c785c617f6fcb81d3a335
+✔ Advanced ref "db" → 16c28c7c644b2c43d196151f435e9afccdf0789c60f9700412406c48d48f95ca
 → Confirm the space is up to date: prisma migration status
 ```
 
@@ -179,12 +191,6 @@ Create a `.env.local` file in the project root and paste your keys from the dash
 ```bash title=".env.local"
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=<your-publishable-key>
 CLERK_SECRET_KEY=<your-secret-key>
-```
-
-The template's `.gitignore` lists only `.env`, so add the new file to it:
-
-```bash title=".gitignore"
-.env.local # [!code ++]
 ```
 
 ### 3.2. Add `clerkMiddleware()` as the Next.js proxy
@@ -518,11 +524,13 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-clerk-nextjs-prisma
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+clerk-nextjs-prisma.app: https://xyz.ewr.prisma.build
+✔ Deployed clerk-nextjs-prisma to production in 1m 24s.
+
+Address                       Deployed
+clerk-nextjs-prisma.database  postgres-database db_abc123
+clerk-nextjs-prisma.app       compute-service cps_abc123
 ```
 
 The deploy creates a project named `clerk-nextjs-prisma` in your Prisma Data Platform workspace, and re-running the deploy reuses it. If the deploy stops with `HostedStateBootstrapError`, a project with that name already exists in your workspace; re-run it with `--name <unique-name>` and use that name in the `project link` command below. The deployed database is separate from the one you used locally, so it starts empty.
@@ -563,7 +571,7 @@ This deploys your Clerk application's development instance: the `pk_test_` and `
 
 **The page says `Your user is not in the database yet` right after sign-up.** Clerk delivers the webhook after the sign-up completes, so the first render can beat it. Reload the page. If it persists locally, check the tunnel and endpoint URL as described in step 7.
 
-**Deploy fails with `MIGRATION_PATH_NOT_FOUND`.** The deploy builds the production database by replaying `migrations/`, and `db:init` alone does not write a migration. Run `npx prisma migration plan --name init` as in step 2 and deploy again.
+**Deploy fails with `MIGRATION.UNKNOWN_REF`.** `migrations/app/refs/production.json` is missing: deleting `migrations/` in step 2 removed it, and `db:init` alone writes neither a migration nor that ref. Run `npx prisma migration plan --name init` and `npx prisma migration ref set production <migration directory name>` as in step 2.3, and deploy again.
 
 **`npm run db:init` says `CONFIG.DB_CONNECTION_REQUIRED`.** `DATABASE_URL` is in a file but not exported. The Prisma CLI reads the environment, so run `export DATABASE_URL="..."` in the same shell.
 
@@ -576,9 +584,9 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 ```text
 Add Clerk authentication to a new Next.js app on Prisma ORM, sync users to Prisma Postgres with a webhook, and deploy to Prisma Compute. Follow https://www.prisma.io/docs/guides/authentication/clerk/nextjs.md.
 
-1. Scaffold: `npm create prisma@latest -- clerk-nextjs-prisma --template next --provider postgres --no-deploy --yes`. Then run `npx prisma@latest init` in `clerk-nextjs-prisma` so the Prisma agent skills are installed, and use them. Create a Prisma Postgres database with `npx create-db@latest`, show me the claim URL it prints, and export the connection string as `DATABASE_URL` in the shell.
-2. Replace `src/prisma/contract.prisma` with the `User` and `Post` models from the guide, delete `src/prisma/seed.ts` and `src/prisma/users.ts`, run `npm run contract:emit`, delete `migrations/`, run `npx prisma migration plan --name init`, then `npm run db:init`.
-3. Install `@clerk/nextjs`. Ask me for the publishable key and secret key from the Clerk Dashboard, put them in `.env.local`, and add `.env.local` to `.gitignore`; never print them. Create `src/proxy.ts` with `clerkMiddleware()`, and update `src/app/layout.tsx` with `ClerkProvider`, `Show`, `SignInButton`, `SignUpButton`, and `UserButton` as in the guide.
+1. Scaffold: `npm create prisma@latest -- clerk-nextjs-prisma --template next --provider postgres --no-deploy --yes`. Then run `npx prisma@latest init` in `clerk-nextjs-prisma` so the Prisma agent skills are installed, and use them. Create a Prisma Postgres database with `npx create-db@latest`, show me the claim URL and exact deletion time it prints, and export the connection string as `DATABASE_URL` in the shell.
+2. Replace `src/prisma/contract.prisma` with the `User` and `Post` models from the guide, delete `src/prisma/seed.ts` and `src/prisma/users.ts`, run `npm run contract:emit`, delete `migrations/`, run `npx prisma migration plan --name init`, then `npx prisma migration ref set production <migration directory name>` with the new migration's directory name, then `npm run db:init`.
+3. Install `@clerk/nextjs`. Ask me for the publishable key and secret key from the Clerk Dashboard, put them in `.env.local`, and never print them. Create `src/proxy.ts` with `clerkMiddleware()`, and update `src/app/layout.tsx` with `ClerkProvider`, `Show`, `SignInButton`, `SignUpButton`, and `UserButton` as in the guide.
 4. Create the posts route at `src/app/api/posts/route.ts`, the `PostInputs` component, the home page, and the webhook route at `src/app/api/webhooks/clerk/route.ts` from the guide. Run `npx tsc --noEmit` and fix any errors.
 5. Start `npm run dev`, confirm `GET /` renders "Sign in to post" and `POST /api/posts` returns 401 without a session, then stop and ask me to register the webhook endpoint in Clerk and give you the signing secret for `.env.local`.
 6. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy` and show me the live URL. If the deploy fails with `HostedStateBootstrapError`, re-run it with `--name <a unique name>`.
@@ -595,5 +603,5 @@ Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills
 ## Next steps
 
 - [Learn the fundamentals](/orm/fundamentals/reading-data): filtering, sorting, pagination, and writes.
-- [Deploy on push](/compute/deploy-on-push): connect GitHub and add the deploy workflow so a push to the default branch deploys production and a push to any other branch deploys a preview branch for it.
+- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository in the Console, and Prisma Builds deploys every push: the default branch deploys production and any other branch deploys a preview branch for it.
 - [Clerk Next.js documentation](https://clerk.com/docs/nextjs/getting-started/quickstart) for the rest of the Clerk SDK.

@@ -61,7 +61,7 @@ export function GuideIndex({ product }: { product: AnswerProduct }) {
           <li key={page.url}>
             <Link href={page.url} className="group flex items-start justify-between gap-6 py-8">
               <div>
-                <h2 className="text-balance font-heading text-xl font-medium group-hover:text-prism-cyan-700 sm:text-2xl">
+                <h2 className="text-balance font-heading text-xl font-medium underline decoration-transparent decoration-1 underline-offset-4 transition-[text-decoration-color] duration-[120ms] ease-out group-hover:decoration-prism-cyan-400 group-hover:duration-0 motion-reduce:transition-none sm:text-2xl">
                   {page.title}
                 </h2>
                 <p className="mt-3 max-w-2xl text-pretty leading-relaxed text-muted-foreground">

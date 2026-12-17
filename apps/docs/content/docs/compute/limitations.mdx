@@ -11,9 +11,9 @@ This page lists what Prisma Compute can and can't do.
 ## CLI
 
 - The quickest way to run the CLI is `npx prisma <command>` (or `bunx`/`pnpm dlx`), with Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.
-- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, `service` (including `service version` and `service domain`), and `agent`, plus the root-level [`dev`](/cli/dev) and [`deploy`](/cli/deploy) verbs for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
+- The platform command groups are `auth`, `project` (including `project env`), `postgres`, `bucket`, `branch`, `git`, [`build`](/cli/build), and `service` (including `service version` and `service domain`), plus the root-level [`deploy`](/cli/deploy) verb, which deploys one service or a Composer app, and [`dev`](/cli/dev) for Composer apps. The same binary also carries the [Prisma ORM data commands](/cli) (`contract`, `db`, `migration`). There is no `compute` namespace: Compute is managed through the resource groups above.
 - Commands are targeted by parameters, not ambient state: the subject resource is the first positional argument, and there is no interactive picker. A missing target fails with a structured error (exit 2) before any network call.
-- There is no committed compute config file. A Composer app describes itself, including each service's build, in its module. `.prisma/local.json` is gitignored and only stores your local link to the workspace and project. In CI, pass `--project` and the service name on each command; the CLI does not read a project or service from the environment.
+- No config file is required. Without Composer, `deploy` reads the repository's own scripts, and an optional `service` section in `prisma.config.ts` replaces them; a Composer app describes itself, including each service's build, in its module. `.prisma/local.json` is gitignored and only stores your local link to the workspace and project. In CI, pass `--project` and the service name on each command; the CLI does not read a project or service from the environment.
 
 ## Projects and branches
 
@@ -24,12 +24,13 @@ This page lists what Prisma Compute can and can't do.
 
 ## Frameworks and runtimes
 
-- A [Prisma Composer](/composer) app declares its build explicitly per service (the `node` and `nextjs` build adapters). Neither `deploy` nor the [deploy action](/compute/deploy-on-push) detects your framework or builds for you: you run the build before `deploy`, and the action runs your `build-command` verbatim.
+- Without Composer, `deploy` deploys one service from the repository's own install, build and start scripts. The server must listen on the port in `PORT`, on all interfaces (`0.0.0.0`). A Next.js app whose `start` script is `next start` is uploaded as its standalone output. A member of an npm, pnpm, yarn or Bun workspace cannot be deployed as one service yet.
+- A [Prisma Composer](/composer) app declares its build explicitly per service (the `node` and `nextjs` build adapters). For a Composer app, `deploy` does not build for you: you run the build before `deploy`. The [GitHub Actions deploy action](/compute/deploy-on-push#build-in-your-own-github-actions-instead) runs your `build-command` verbatim.
 - The [framework guides](/guides) cover Next.js, Nuxt, Astro, Hono, NestJS, TanStack Start, Elysia, and Bun, each deployed as a Composer app.
 
 ## Environment variables
 
-- Values are write-only: once saved, they are never returned by any surface, and there is no command to pull them into a local `.env`.
+- The CLI and the API never return a saved value, and there is no command to pull values into a local `.env`. Workspace Admins and Developers can reveal a value in the Console.
 - `project env list` returns keys and metadata only.
 - Values resolve at deploy time; changing one does not mutate existing versions or trigger a redeploy.
 - Production variables can't be branch-scoped.
@@ -38,19 +39,19 @@ This page lists what Prisma Compute can and can't do.
 ## GitHub
 
 - GitHub is the only supported provider, and a project connects to one repository.
-- Pushes deploy only through a workflow in your repository, such as one that runs [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action); see [Deploy on push](/compute/deploy-on-push). Any other CI can deploy with a service token and `deploy`.
-- The connection reacts only to branch created and deleted events. There are no PR comments or PR status automation.
+- In a connected repository, Prisma builds and deploys every push; see [Deploy on push](/compute/deploy-on-push). A repository can build in its own GitHub Actions with [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) instead: each connection has one builder, chosen when you connect it in the Console. Any other CI can deploy with a service token and `deploy`.
+- The connection reacts to pushes, which it builds and deploys, and to branch created and deleted events. There are no PR comments or PR status automation.
 
 ## Domains
 
-- Custom domains are production-only: they attach to the default (production) branch. Routing uses a CNAME record, and a TXT record proves your workspace owns the domain.
+- A custom domain attaches to a service on any branch. Routing uses a CNAME record, and a TXT record verifies your workspace's domain ownership for the hostname.
 - Up to 3 custom domains per service.
-- There is no workspace-wide domain list in the CLI.
+- The CLI has no workspace-wide list of custom domains or domain ownerships.
 
 ## Logs
 
 - `service logs <service>` reads a version's logs (`--version-id <id>` selects one); build output for a deploy is available in the Console.
-- It returns `FEATURE_UNAVAILABLE` when the platform can't serve logs for the resolved version.
+- It fails with `SERVICE.LOGS_FAILED` when the platform can't serve logs for the resolved version.
 - Logs stream in time-bounded segments, so direct API clients should expect to reconnect.
 
 ## Runtime
@@ -58,7 +59,7 @@ This page lists what Prisma Compute can and can't do.
 - This release focuses on HTTP services. Background work between requests is supported through the `@prisma/compute` keep-awake primitives; see [Keeping instances awake](/compute/keeping-instances-awake). Compute has no built-in cron scheduler (native cron is planned for early 2027), persistent filesystem, or edge runtime. Scheduled jobs come from Composer's [`cron` building block](/composer/building-blocks#cron), which adds a scheduler service that never scales to zero, or from an external scheduler that calls your service.
 - Your service has 60 seconds to start responding to a request. If it sends nothing in that time, the client gets `504 Gateway Time-out` and Compute cancels the request, which surfaces in your handler as the request's abort signal rather than an error. The deadline covers the wait for the first bytes, so a response that has started streaming is not cut off. Move longer work out of the request; see [Request timeout](/compute/request-timeout).
 - WebSocket servers are not currently supported; support is planned for early 2027. `waitUntil` and `KeepAwakeGuard` only prevent an instance from scaling to zero; they do not change [connection-lifetime limits](/compute/request-timeout) or guarantee continuity through restarts or deployments.
-- No multi-region deployments. Each service lives in one region, chosen at creation (`service create --region`): `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1`, or `ap-southeast-1`. When you do not choose one, the service takes its project's region, and a project created without a region is in `us-east-1`. The exception is the first [`deploy`](/cli/deploy) of a Composer app: it creates the project only once you set a region, with `prismaCloud({ region })` or `PRISMA_REGION`, and stops with `no deploy region is configured` otherwise.
+- No multi-region deployments. Each service lives in one region, chosen at creation (`service create --region`): `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1`, or `ap-southeast-1`. When you do not choose one, the service takes its project's region, and a project created without a region is in `us-east-1`. The exception is the first [`deploy`](/cli/deploy) of an app: it creates the project only once you set a region, with `PRISMA_REGION` or, in a Composer app, `prismaCloud({ region })`, and stops with `no deploy region is configured` otherwise.
 
 ## Databases and migrations
 
