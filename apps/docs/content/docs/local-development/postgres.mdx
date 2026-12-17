@@ -31,11 +31,10 @@ npx prisma@7 dev
 This starts a local Prisma Postgres server that you can connect to using Prisma ORM or another tool. The output of the command looks like this:
 
 ```text
-$ npx prisma@7 dev
 Loaded Prisma config from prisma.config.ts.
 
 ✔  Your local Prisma Postgres server default is now running 👍
-                                                                                                                                                                                               
+
 🔌 To connect with Prisma ORM use the following connection strings:
 
    DATABASE_URL="postgres://postgres:postgres@localhost:51214/template1?sslmode=disable&connection_limit=10&connect_timeout=0&max_idle_connection_lifetime=0&pool_timeout=0&socket_timeout=0"
@@ -46,20 +45,18 @@ Loaded Prisma config from prisma.config.ts.
    For the best experience, set the maximum number of connections to 10, connect timeout to 0 and
    idle timeout to the smallest positive value supported.
 
-🌊 Prisma Streams is available at:
-
-   PRISMA_STREAM_URL="http://127.0.0.1:51216/v1/stream/prisma-wal"
-
 ┌─────────────────┐
 │ Press q to quit │
 └─────────────────┘
 ```
 
+Pass `--streams` to also start Prisma Streams and Query Insights. They are experimental, and nothing on this page needs them.
+
 You may:
 
 - <kbd>q</kbd> to quit
 
-If you want to connect via Prisma ORM, hit <kbd>h</kbd> on your keyboard and copy both `DATABASE_URL` and `SHADOW_DATABASE_URL` into your `.env` file. Prisma ORM connects through the first one. Prisma Migrate uses the second one as the [shadow database](/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database) when it checks for drift. Without it, the first `prisma migrate dev` run works but later runs fail with a `relation "..." already exists` error.
+If you want to connect via Prisma ORM, copy both `DATABASE_URL` and `SHADOW_DATABASE_URL` from the output into your `.env` file. Prisma ORM connects through the first one. Prisma Migrate uses the second one as the [shadow database](/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database) when it checks for drift. Without it, the first `prisma migrate dev` run works but later runs fail with a `relation "..." already exists` error.
 
 ```text title=".env"
 DATABASE_URL="postgres://postgres:postgres@localhost:51214/template1?sslmode=disable&connection_limit=10&connect_timeout=0&max_idle_connection_lifetime=0&pool_timeout=0&socket_timeout=0"
@@ -106,7 +103,7 @@ npx prisma@7 migrate dev
 
 Make sure the local Prisma Postgres server is running before running the `prisma migrate dev` command.
 
-If you must use a different port for the database, append [`--db-port <number>`](/orm/v7/reference/prisma-cli-reference#dev) to `npx prisma@7 dev` (for example, `npx prisma@7 dev --db-port 5422`), and use the `DATABASE_URL` it prints, which contains that port. `--port` sets the port of the Prisma Dev server itself, not the database's.
+If you must use a different port for the database, append [`--db-port <number>`](/orm/v7/reference/prisma-cli-reference#dev) to `npx prisma@7 dev` (for example, `npx prisma@7 dev --db-port 5422`), and use the `DATABASE_URL` it prints, which contains that port. `--db-port` does not change the shadow database's port. To change that port, pass `--shadow-db-port <number>`. The command prints both connection strings, so copy both into `.env` again after you change a port.
 
 :::
 
@@ -281,8 +278,7 @@ import { startPrismaDevServer } from "@prisma/dev";
 
 async function startLocalPrisma(name: string) {
   return await startPrismaDevServer({
-    name, // required, use a unique name if running tests in parallel
-    port: 51213, // optional, defaults to 51213
+    name, // optional, defaults to 'default'; use a unique name if running tests in parallel
     databasePort: 51214, // optional, defaults to 51214
     shadowDatabasePort: 51215, // optional, defaults to 51215
     persistenceMode: "stateless", // optional, defaults to 'stateless'. Use 'stateful' to persist data between runs
@@ -313,16 +309,17 @@ The `startPrismaDevServer()` function accepts the following options:
 | **Argument**             | **Required** | **Description**                                                                                                                | **Default**   |
 | ------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | **`name`**               | ❌            | Unique identifier for the local Prisma Postgres instance. Use distinct names if running multiple servers in parallel.          | `'default'`   |
-| **`port`**               | ❌            | Port for the Prisma engine server. Throws an error if the port is already in use.                                              | `51213`       |
 | **`databasePort`**       | ❌            | Port for the embedded PostgreSQL database. Used for all Prisma ORM connections.                                                | `51214`       |
 | **`shadowDatabasePort`** | ❌            | Port for the shadow database used during migrations.                                                                           | `51215`       |
 | **`persistenceMode`**    | ❌            | Defines how data is persisted:<br />• `'stateless'`: no data is retained between runs<br />• `'stateful'`: data persists locally | `'stateless'` |
 | **`debug`**              | ❌            | Whether to enable debug logging.                                                                                               | `false`       |
 | **`dryRun`**             | ❌            | Whether to run the server in dry run mode.                                                                                     | `false`       |
-| **`databaseConnectTimeoutMillis`** | ❌ | Connection timeout in milliseconds for pending database connections. Starts ticking for every new client that attempts to connect. When exceeded, the pending client connection is evicted and closed. Use with caution, as it may lead to unexpected behavior. Best used with a pool client that retries connections. | `60000` (1 minute) |
-| **`databaseIdleTimeoutMillis`** | ❌ | Idle timeout in milliseconds for active database connections. Re-starts ticking after each message received on the active connection. When exceeded, the active client connection is closed, and a pending connection is promoted to active. Use with caution, as it may lead to unexpected disconnections. Best used with a pool client that can handle disconnections gracefully. Set it if you suffer from client hanging indefinitely. | Not applied by default |
+| **`databaseConnectTimeoutMillis`** | ❌ | Connection timeout in milliseconds for pending database connections. This option has no effect yet. | `60000` (1 minute) |
+| **`databaseIdleTimeoutMillis`** | ❌ | Idle timeout in milliseconds for a database connection. The server closes a connection that sends no message for this long. Set it if a client hangs. Use a pool client that reconnects, because the server may close connections you still need. | Not applied by default |
 | **`shadowDatabaseConnectTimeoutMillis`** | ❌ | Connection timeout in milliseconds for pending shadow database connections. | Defaults to `databaseConnectTimeoutMillis` |
 | **`shadowDatabaseIdleTimeoutMillis`** | ❌ | Idle timeout in milliseconds for active shadow database connections. | Defaults to `databaseIdleTimeoutMillis` |
+| **`streams`**            | ❌            | Whether to start Prisma Streams and Query Insights alongside the database.                                  | `false`       |
+| **`streamsPort`**        | ❌            | Port for Prisma Streams when `streams` is `true`. Throws an error if the port is already in use.                                | `51216`       |
 
 :::tip
 

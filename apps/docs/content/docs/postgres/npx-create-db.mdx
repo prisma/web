@@ -40,7 +40,7 @@ The [create-db web application](https://create-db.prisma.io) provides a browser-
 #### Getting started:
 
 1. Visit [create-db.prisma.io](https://create-db.prisma.io) in your web browser
-2. Click "Create with the web interface"
+2. Click **Create a database**
 3. Modify your schema and interact with the Studio
 4. Copy the provided connection strings for your project
 5. Claim your database to make it permanent
@@ -108,9 +108,11 @@ Here is an example output:
 │
 │    Keep your database for free:
 │
-│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli
+│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=default
 │
 │    Database will be deleted on <date and time 72 hours from now> if not claimed.
+│
+│    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 │
 └  Done!
 ```
@@ -158,17 +160,18 @@ npx create-db@latest --json
 {
   "success": true,
   "connectionString": "postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require",
-  "claimUrl": "https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli",
+  "claimUrl": "https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json",
   "deletionDate": "2026-10-15T08:44:59.650Z",
   "region": "eu-west-3",
   "name": "2026-10-12T08:44:55.985Z",
   "projectId": "proj_...",
-  "userMessage": "Your Prisma Postgres database is ready: free, no account needed. To keep it, claim it for free with a Prisma account (no card): https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli . Unclaimed, it is deleted on 10/15/2026, 8:44:59 AM UTC. Claim it before you deploy or share an app that uses it.",
-  "nextStep": "Show the user userMessage, word for word, in your reply. The database is deleted at 2026-10-15T08:44:59.650Z unless the user claims it, which keeps it for free. If an app you deploy or share uses this database, the user must claim it before then or the app stops working. Give the user this claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli"
+  "userMessage": "Your Prisma Postgres database is ready: free, no account needed. To keep it, claim it for free with a Prisma account (no card): https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json . Unclaimed, it is deleted on 10/15/2026, 8:44:59 AM UTC. Claim it before you deploy or share an app that uses it.",
+  "nextStep": "Show the user userMessage, word for word, in your reply. The database is deleted at 2026-10-15T08:44:59.650Z unless the user claims it, which keeps it for free. If an app you deploy or share uses this database, the user must claim it before then or the app stops working. Give the user this claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json",
+  "finalStep": "When your task is done, show the user this claim URL again in your final message, even if you showed it before. Unclaimed, the database is deleted at 2026-10-15T08:44:59.650Z. Claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json"
 }
 ```
 
-The agent reads `connectionString` and sets it as `DATABASE_URL` for the task. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. Keep it out of the `.env` file your team shares, so the agent never points at a database someone else is using.
+The agent reads `connectionString` and sets it as `DATABASE_URL` for the task. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL again in its last message when the task is done. Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
 
 If the service returns an error, the JSON has `"success": false` and a `message`, and the command exits with code 1. If a flag value is invalid or the service can't be reached, the command prints an error to stderr instead of JSON and exits with code 1.
 
@@ -223,18 +226,20 @@ You can prevent this by **claiming the database** using the claim URL shown in t
 │
 │    Keep your database for free:
 │
-│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli
+│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=default
 │
 │    Database will be deleted on <date and time 72 hours from now> if not claimed.
+│
+│    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 ```
 
 To claim your database and make it permanent:
 
 1. Copy the **claim URL** from the CLI output.
 2. Open it in your browser and click **Claim database**.
-3. Log in to Prisma with GitHub or Google, or [sign up](https://console.prisma.io/sign-up) if you don't have an account yet.
-4. Choose a **Workspace** that has capacity for creating new projects.
-5. Click **Authorize Prisma Create DB** to confirm.
+3. Log in to Prisma with GitHub, Google or your email, or [sign up](https://console.prisma.io/sign-up) if you don't have an account yet.
+4. In **Workspace**, choose a workspace that has capacity for creating new projects.
+5. Click **Authorize** to confirm.
 6. You'll be redirected to a success page. Then, click **Go use your database** to view and manage the claimed database in your workspace.
 
 When you claim a database:
@@ -317,8 +322,7 @@ Options:
                                false)
   -e, --env [string]           Write DATABASE_URL and CLAIM_URL to the specified
                                .env file; Alias: e
-  -t, --ttl [string]           Auto-delete sooner than the 72h default (30m,
-                               1h-72h); Alias: t
+  -t, --ttl [string]           Auto-delete after (30m, 1h-72h); Alias: t
   -c, --copy [boolean]         Copy the connection string to your clipboard;
                                Alias: c (default: false)
   -q, --quiet [boolean]        Only output the connection string; Alias: q
