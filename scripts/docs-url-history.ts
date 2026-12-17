@@ -1,7 +1,7 @@
 /**
- * Lists every docs URL that existed in an earlier version of the docs, from
- * this repository's history, and reports which of them a www.prisma.io request
- * can no longer reach.
+ * Samples historical docs URLs from monthly snapshots and the requested ref.
+ * Requires full git history. Pages added and removed between samples can be
+ * missed. Resolution uses the redirect tables in the current checkout.
  *
  *   node --import tsx scripts/docs-url-history.ts [--ref origin/main] [--json out.json]
  *
@@ -207,6 +207,12 @@ export function buildHistory(): HistoryEntry[] {
       }
     }
   }
+  return resolveHistory(seen);
+}
+
+export function resolveHistory(
+  seen: Map<string, { first: string; last: string; months: number }>,
+): HistoryEntry[] {
   const pages = currentPages();
   const hop = createRedirectResolver(loadRequestOrderedTables({ markdown: true }));
   const out: HistoryEntry[] = [];
@@ -214,7 +220,8 @@ export function buildHistory(): HistoryEntry[] {
     let at = url;
     let hops = 0;
     const visited = new Set<string>();
-    while (!pages.has(at) && hops < 10 && !visited.has(at)) {
+    // Redirects run before filesystem routes, including compatibility stubs.
+    while (hops < 10 && !visited.has(at)) {
       visited.add(at);
       const next = hop(at);
       if (!next) break;

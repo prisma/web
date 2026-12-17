@@ -360,3 +360,21 @@ test("the pre-v7 URL of every Prisma 7 page reaches a page in one permanent redi
   assert.ok(checked > 100, `expected the Prisma 7 pages, checked ${checked}`);
   assert.deepEqual(failures, [], failures.join("\n"));
 });
+
+test("URL history follows redirects before counting compatibility stubs as pages", async () => {
+  const { resolveHistory } = await import("./docs-url-history");
+  const sample = { first: "ref", last: "ref", months: 0 };
+  const result = resolveHistory(
+    new Map([
+      ["/docs/postgres/iac/alchemy", sample],
+      ["/docs/prisma-orm", sample],
+    ]),
+  );
+  assert.deepEqual(
+    result.map(({ status, hops, target }) => [status, hops, target]),
+    [
+      ["redirect", 1, "/docs/compute/alchemy"],
+      ["redirect", 1, "/docs/prisma-postgres/quickstart/prisma-orm"],
+    ],
+  );
+});
