@@ -63,7 +63,9 @@ export function ChangelogToc({ items }: { items: { id: string; text: string }[] 
     const nav = navRef.current;
     const link = nav?.querySelector<HTMLElement>('[aria-current="location"]');
     if (!nav || !link || nav.scrollHeight <= nav.clientHeight) return;
-    const top = link.offsetTop;
+    // Measured from the nav's own scroll origin, heading and all: the link's
+    // offsetTop would count from the list, which starts below the heading.
+    const top = link.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
     if (top < nav.scrollTop || top + link.offsetHeight > nav.scrollTop + nav.clientHeight) {
       nav.scrollTop = top - nav.clientHeight / 3;
     }

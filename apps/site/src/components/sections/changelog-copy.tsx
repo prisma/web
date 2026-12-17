@@ -9,26 +9,34 @@ import { cn } from "@/lib/utils";
 // Small copy-to-clipboard controls for the changelog: a link to a release or a
 // section of one, and the contents of a code block. Each confirms with a tick
 // and a short label above the button (a tooltip for links), and announces
-// the same words to screen readers.
+// the same words to screen readers. When the browser refuses the clipboard
+// (permissions, an insecure context, an iframe policy), the same label says
+// the copy failed instead.
+
+type CopyStatus = "idle" | "copied" | "failed";
 
 function useCopy(timeout = 2000) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>("idle");
+  // The last outcome, kept after `status` resets so a fading label keeps its words.
+  const [result, setResult] = useState<Exclude<CopyStatus, "idle">>("copied");
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function copy(text: string) {
+    let next: CopyStatus = "copied";
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      return false; // Clipboard unavailable (permissions, insecure context).
+      next = "failed";
     }
-    setCopied(true);
+    setStatus(next);
+    setResult(next);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), timeout);
-    return true;
+    timer.current = window.setTimeout(() => setStatus("idle"), timeout);
+    return next === "copied";
   }
 
-  return { copied, copy };
+  return { status, result, copy };
 }
 
 function CopiedLabel({ show, text }: { show: boolean; text: string }) {
@@ -52,9 +60,10 @@ function CopiedLabel({ show, text }: { show: boolean; text: string }) {
 
 /**
  * Copies an absolute URL for `href` (a path, a path with a hash, or a bare
- * `#id` on this page). A bare hash also becomes the page's own hash, without
- * scrolling, so the address bar matches what was copied. A tooltip names the
- * action on hover or focus ("Copy link") and confirms it after a click.
+ * `#id` on this page). Once copied, a bare hash also becomes the page's own
+ * hash, without scrolling, so the address bar matches what was copied. A
+ * tooltip names the action on hover or focus ("Copy link") and confirms it,
+ * or says it failed, after a click.
  */
 export function CopyLinkButton({
   href,
@@ -65,18 +74,21 @@ export function CopyLinkButton({
   label: string;
   className?: string;
 }) {
-  const { copied, copy } = useCopy();
+  const { status, copy } = useCopy();
   const [open, setOpen] = useState(false);
+  const copied = status === "copied";
+  const message = copied ? "Link copied" : status === "failed" ? "Couldn't copy the link" : "";
 
   async function onClick() {
     const url = new URL(href, window.location.href);
-    if (href.startsWith("#")) window.history.replaceState(null, "", href);
-    await copy(url.href);
+    if ((await copy(url.href)) && href.startsWith("#")) {
+      window.history.replaceState(null, "", href);
+    }
   }
 
   return (
     <TooltipProvider delayDuration={150}>
-      <Tooltip open={open || copied} onOpenChange={setOpen}>
+      <Tooltip open={open || status !== "idle"} onOpenChange={setOpen}>
         <TooltipTrigger asChild>
           <button
             type="button"
@@ -84,7 +96,7 @@ export function CopyLinkButton({
             aria-label={label}
             className={cn(
               "relative inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[color,background-color,opacity] hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              copied && "opacity-100",
+              status !== "idle" && "opacity-100",
               className,
             )}
           >
@@ -96,11 +108,11 @@ export function CopyLinkButton({
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6}>
-          {copied ? "Link copied" : "Copy link"}
+          {message || "Copy link"}
         </TooltipContent>
       </Tooltip>
       <span className="sr-only" aria-live="polite">
-        {copied ? "Link copied" : ""}
+        {message}
       </span>
     </TooltipProvider>
   );
@@ -109,7 +121,8 @@ export function CopyLinkButton({
 /** A code block from the release's MDX with a copy button in its corner. */
 export function ChangelogCodeBlock(props: ComponentProps<"pre">) {
   const ref = useRef<HTMLPreElement>(null);
-  const { copied, copy } = useCopy();
+  const { status, result, copy } = useCopy();
+  const copied = status === "copied";
 
   return (
     <div className="group/code relative">
@@ -121,7 +134,7 @@ export function ChangelogCodeBlock(props: ComponentProps<"pre">) {
         className={cn(
           "absolute right-px top-px flex rounded-tr-[0.7rem] bg-linear-to-r from-white/0 via-white via-30% to-white py-2 pl-6 pr-2 transition-opacity motion-reduce:transition-none",
           "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100",
-          copied && "[@media(hover:hover)]:opacity-100",
+          status !== "idle" && "[@media(hover:hover)]:opacity-100",
         )}
       >
         <button
@@ -135,7 +148,10 @@ export function ChangelogCodeBlock(props: ComponentProps<"pre">) {
           ) : (
             <Copy aria-hidden className="size-4" />
           )}
-          <CopiedLabel show={copied} text="Copied" />
+          <CopiedLabel
+            show={status !== "idle"}
+            text={result === "failed" ? "Couldn't copy" : "Copied"}
+          />
         </button>
       </div>
     </div>
