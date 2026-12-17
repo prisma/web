@@ -6,7 +6,7 @@ metaTitle: Databases | Prisma Composer
 metaDescription: Add Prisma Postgres to a Composer service with rawPostgres() for a plain connection, or postgres() for a Prisma ORM-typed client with deploy-time migrations.
 ---
 
-{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.41.2 pins, and they change when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.43.0 pins, and they change when the Composer pages are ported to a new Composer release. */}
 
 A service gets a [Prisma Postgres](/postgres) database in one of two ways, depending on how much you want the framework to do. Both are dependencies: the service declares the need, the module provisions the resource, and your code receives the result from `service.load()`.
 
@@ -119,7 +119,7 @@ You need the [prerequisites of Getting started](/composer/getting-started#prereq
 
 ### 1. Set up the project
 
-Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.41.2 needs `@prisma/orm-postgres` and its four platform packages at exactly `8.0.0-rc.28`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.43.0 needs the five `@prisma/orm-*` packages in the first command below at exactly `8.0.0-rc.28`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
 
 ```npm
 npm install --save-exact @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
@@ -156,17 +156,17 @@ model Quote {
 }
 ```
 
-`prisma.config.ts` has two sections: the `composer` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is and which database capabilities it requires: Prisma Postgres runs PostgreSQL 17. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
+`prisma.config.ts` has two sections: the `deploy` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is and which database features it needs: Prisma Postgres runs PostgreSQL 17. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { defineConfig as orm, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -367,12 +367,22 @@ A ref can declare [policies](/orm/migrations/database-policies) for its database
 
 ### A `rawPostgres()` database
 
-Composer never creates or changes the tables of a `rawPostgres()` database, locally or on deploy. Under `prisma dev` it starts empty. Apply your schema with your own migration tool. The example in [`rawPostgres()`](#rawpostgres-bring-your-own-client) provisions its database in the root module of the app `my-app`, so the database's address is `my-app.database`:
+Composer never creates or changes the tables of a `rawPostgres()` database itself, locally or on deploy. Under `prisma dev` it starts empty. Apply your schema with your own migration tool. The example in [`rawPostgres()`](#rawpostgres-bring-your-own-client) provisions its database in the root module of the app `my-app`, so the database's address is `my-app.database`:
 
 - **Locally**, `npx prisma dev url my-app.database` prints the database's connection string while `prisma dev` runs. Pass it to your migration tool.
 - **On Prisma Compute**, `npx prisma postgres connection create @my-app.database` creates a new set of credentials for the deployed production database and prints its connection string once. For the environment `staging`, write `@staging:my-app.database`. See [`postgres`](/cli/postgres).
 
-If you want Composer to apply migrations for you, declare the database with `postgres()` instead. The service can still ignore `db.client` and build its own client from `db.url`.
+To have Composer run your migration tool for you, give the database a `migrate` command, with `module: import.meta.url`:
+
+```ts title="module.ts"
+const db = provision(
+  rawPostgres({ name: 'database', module: import.meta.url, migrate: 'npm run migrate' }),
+);
+```
+
+Composer runs the command on the machine that runs `prisma deploy` or `prisma dev`: on every deploy, and each time `prisma dev` starts or applies a rebuild, before the services that depend on the database start. In CI that machine is the CI runner, so the runner needs network access to the database. The command gets the database's connection string as `DATABASE_URL`, and runs in the directory of the file `module` names, or in `dir`, a path relative to that file. It must be safe to run again, because it runs every time. If it fails, the deploy stops and prints its output, with the connection string hidden.
+
+If you want Composer to apply Prisma ORM migrations for you, declare the database with `postgres()` instead. The service can still ignore `db.client` and build its own client from `db.url`.
 
 ## Local databases
 
