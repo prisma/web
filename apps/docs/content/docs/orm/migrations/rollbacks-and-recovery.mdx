@@ -109,12 +109,11 @@ npx prisma db migrate --db "$DATABASE_URL"
   docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
-The printed commands move the database to the run's target. They carry `--to prod` when the run had `--to prod`, and `--to` with a hash when a migration ends at the target. They have no `--to` when the target is the contract in `contract.json`, because that is where `db update` goes when you name nothing.
+The printed commands move the database to the run's target. When the run had `--to prod`, they carry `--to prod`. When the run had no `--to` and a migration in your history ends at your emitted contract, they carry `--to` with that contract's hash. When the run had no `--to` and no migration ends at your emitted contract, they have no `--to`, because `db update` goes to the contract in `contract.json` when you name nothing.
 
-The error prints no command in three cases:
+The error prints no command in these cases:
 
-- The database is already at the target, but no migration ends there, for example after `db update` moved it to your contract without a migration. The `→` line tells you to plan one migration from the last contract state in your history to the target, whatever the change policy.
-- No migration ends at the target, and the target is not your emitted contract, for example `--to @empty`. The `→` line tells you to plan two migrations: one to the database's contract, then one to the target.
+- The database is already at the target, but no migration ends there, for example after `db update` moved it to your contract without a migration. The `→` line tells you to plan one migration from the last contract state in your history to the target, whatever the change policy. When the target is your emitted contract, run `npx prisma migration plan --from <hash> --name <name>` with the hash the `→` line names, commit the migration, and deploy again.
 - The database's change policy is only `migrate`, as a production database's usually is, so `db update` may not change it. The `→` line tells you to plan two migrations, as below:
 
 ```prisma-output
