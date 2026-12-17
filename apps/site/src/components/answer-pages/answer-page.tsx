@@ -275,6 +275,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
         <aside className="hidden lg:block">
           <nav
             aria-label="On this page"
+            data-toc-rail
             className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]"
           >
             {/* Share links, then a hairline, then the contents, as in the

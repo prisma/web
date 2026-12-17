@@ -4,6 +4,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
+import { Text as TextIcon } from "lucide-react";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { ArrowRight } from "@/components/icons/forma";
 import { getContentSlugs } from "@/lib/content";
@@ -19,7 +20,10 @@ import {
 import { categoriesForTags } from "@/lib/changelog-meta";
 import { ChangelogProductPills } from "@/components/sections/changelog-product-pills";
 import { ChangelogCodeBlock, CopyLinkButton } from "@/components/sections/changelog-copy";
-import { ChangelogKeyboardNav, ChangelogToc } from "@/components/sections/changelog-toc";
+import { ChangelogKeyboardNav } from "@/components/sections/changelog-keyboard-nav";
+import { GuideShareList } from "@/components/answer-pages/guide-share-list";
+import { GuideToc } from "@/components/answer-pages/guide-toc";
+import { getBaseUrl } from "@/lib/url";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -145,7 +149,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
   const date = formatChangelogDate(entry.frontmatter.date);
   const categories = categoriesForTags(entry.frontmatter.tags);
   const sections = getChangelogSections(entry.content);
-  const toc = sections.map((section) => ({ id: section.url.slice(1), text: section.title }));
+  const url = new URL(`/changelog/${slug}`, getBaseUrl()).toString();
 
   return (
     <article className="bg-white">
@@ -189,7 +193,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
               className="mb-10 border-b border-border pb-8 lg:hidden"
             >
               <p id="changelog-toc-inline" className="text-sm font-semibold text-foreground">
-                In this release
+                On this page
               </p>
               <ul className="mt-3 space-y-2">
                 {sections.map((section) => (
@@ -227,11 +231,25 @@ export default async function ChangelogEntryPage({ params }: Props) {
           )}
         </div>
 
-        {toc.length > 1 && (
-          <aside className="hidden lg:block lg:pt-5">
-            <ChangelogToc items={toc} />
-          </aside>
-        )}
+        {/* The guide pages' rail (components/answer-pages/answer-page.tsx):
+            share links, a hairline, then "On this page". */}
+        <aside className="hidden lg:block">
+          <div
+            data-toc-rail
+            className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]"
+          >
+            <GuideShareList url={url} text={title} />
+            {sections.length > 1 && (
+              <nav aria-label="On this page" className="mt-4 border-t border-stroke-neutral pt-5">
+                <p className="m-0 mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-fd-muted-foreground">
+                  <TextIcon aria-hidden className="size-4" />
+                  On this page
+                </p>
+                <GuideToc items={sections} />
+              </nav>
+            )}
+          </div>
+        </aside>
       </div>
     </article>
   );
