@@ -11,45 +11,45 @@ tags:
   - "Prisma Compute"
   - "Prisma Postgres"
 canonical: "/changelog#log2026-12-11"
-metaDescription: "Run prisma studio from the Prisma CLI again. Also: a Prisma Composer fix for destroy() on production, and build logs in your terminal."
+metaDescription: "Open Prisma Studio and read build logs from your terminal with Prisma CLI 8.0.0-rc.42. Also: update Prisma Composer before you call destroy()."
 share:
   active: true
   content: "Look at this page: "
 ---
-Prisma Studio is back in the Prisma CLI. If your code calls `destroy()` from Prisma Composer, update its packages first.
+With Prisma CLI 8.0.0-rc.42, you can open Prisma Studio from your terminal again, and read your build logs there too. If your code calls `destroy()` from Prisma Composer, update Prisma Composer first.
 
-## Update Prisma Composer before you call `destroy()`
+## Open Prisma Studio from the CLI
 
-Destroying a production environment used to delete the whole project, including databases you created yourself. From 0.41.3, the project stays when it still holds a database, an app, or a bucket. Update `@prisma/composer` and `@prisma/composer-prisma-cloud` in your project, and follow the [upgrade steps](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) for the version you are on.
-
-## `prisma studio` in Prisma 8
-
-Earlier Prisma 8 release candidates left out the `studio` command. It works with PostgreSQL, MySQL, and SQLite again, and uses the connection in your `prisma.config.ts`, or the one you pass:
+Run [`prisma studio`](https://www.prisma.io/docs/studio/getting-started) to browse and edit the database in your `prisma.config.ts`. It works with PostgreSQL, MySQL, and SQLite. To open a different database, pass its connection string:
 
 ```bash title="Terminal"
 prisma studio --db "$DATABASE_URL"
 ```
 
-It needs Prisma CLI 8.0.0-rc.42 or later. See the [Prisma Studio guide](https://www.prisma.io/docs/studio/getting-started).
+## Update Prisma Composer before you call `destroy()`
 
-## Build logs in the Prisma CLI
+Update `@prisma/composer` and `@prisma/composer-prisma-cloud` in your project to 0.41.3 or later. Follow the [upgrade steps](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) for the version you have now.
 
-From 8.0.0-rc.40, you can read a build's GitHub Actions log in your terminal:
+In older versions, calling `destroy()` on your production environment deleted the whole project, including databases you had created yourself. Now the project stays if it still holds a database, an app, or a bucket.
 
-- `prisma build list` shows recent builds.
-- `prisma build logs` prints the log of one.
+## Read build logs in your terminal
 
-See the [build reference](https://www.prisma.io/docs/cli/build).
+Use the [`prisma build` commands](https://www.prisma.io/docs/cli/build) to check your GitHub Actions builds:
 
-## The `composer` section is now called `deploy`
+- `prisma build list` shows your builds, newest first.
+- `prisma build logs` prints the log of a build.
 
-The old name in `prisma.config.ts` still works. With Prisma CLI 8.0.0-rc.42 and Prisma Composer 0.42.0, you can also define your app in this section, instead of in the file that `entry` names. See the [configuration reference](https://www.prisma.io/docs/cli/configuration).
+## The `composer` config section is now `deploy`
+
+In `prisma.config.ts`, the [`deploy` section](https://www.prisma.io/docs/cli/configuration) replaces `composer`. The old name still works. To rename it, update to Prisma Composer 0.42.0 first.
+
+That version also lets you define your app directly in `prisma.config.ts` instead of a separate file.
 
 ## Fixes
 
-- `prisma deploy` uploads the packages that a TypeScript server imports. They were missing before ([prisma-cli#439](https://github.com/prisma/prisma-cli/pull/439)).
-- A first Prisma Composer deploy works in a project that already has a database you created in the Console.
-- Prisma Postgres [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) accepts times with an offset, such as `+07:00`.
+- `prisma deploy` now uploads the packages your TypeScript server imports ([prisma-cli#439](https://github.com/prisma/prisma-cli/pull/439)).
+- Your first Prisma Composer deploy no longer fails when the project already has a database you created in the Console.
+- Prisma Postgres [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) accepts times with a UTC offset, such as `+07:00`.
 
 ## New guides
 
