@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decide, lastFriday, type PullRequest, REVIEWERS } from "./publish.ts";
+import { decide, isAutomation, lastFriday, type PullRequest, REVIEW_BOTS } from "./publish.ts";
 
 const ready: PullRequest = {
   state: "OPEN",
@@ -10,54 +10,93 @@ const ready: PullRequest = {
   headSha: "new",
   reviewDecision: "APPROVED",
   files: ["apps/site/content/changelog/2026-12-18.mdx"],
-  reviews: [{ login: REVIEWERS[0] ?? "", state: "APPROVED", commit: "new" }],
+  reviews: [
+    {
+      login: REVIEW_BOTS[0] ?? "",
+      isBot: true,
+      association: "NONE",
+      state: "APPROVED",
+      commit: "new",
+    },
+  ],
   unresolvedThreads: 0,
   truncated: false,
   checks: [
-    { name: "Changelog Entry", workflow: "Changelog Check", state: "SUCCESS" },
-    { name: "merge", workflow: "Changelog Publish", state: null },
+    { name: "Changelog Entry", workflow: "Changelog Check", run: 1, state: "SUCCESS" },
+    { name: "merge", workflow: "Changelog Publish", run: 2, state: null },
   ],
 };
 const action = (change: Partial<PullRequest>) => decide({ ...ready, ...change }).action;
-const review = (login: string, state: string, commit = "new") => ({ login, state, commit });
-const person = REVIEWERS[0] ?? "";
+const person = (association: string, commit = "new") => ({
+  login: "someone",
+  isBot: false,
+  association,
+  state: "APPROVED",
+  commit,
+});
+const bot = { login: REVIEW_BOTS[0] ?? "", isBot: true, association: "NONE", state: "APPROVED" };
 
-test("merges an approved, green entry", () => {
+test("merges without a person once the review bot approves", () => {
   assert.equal(action({}), "merge");
-  assert.equal(
-    action({ reviews: [review(person, "APPROVED"), review(person, "COMMENTED")] }),
-    "merge",
-  );
 });
 
-test("the approval of a bot, of someone else, or of an older commit is not enough", () => {
-  assert.equal(action({ reviews: [review("prisma-gizmo", "APPROVED")] }), "stop");
-  assert.equal(
-    action({ reviews: [review("coderabbitai", "APPROVED"), review("x", "APPROVED")] }),
-    "stop",
-  );
-  assert.equal(action({ reviews: [review(person, "APPROVED", "old")] }), "stop");
-  assert.equal(
-    action({ reviews: [review(person, "APPROVED"), review(person, "CHANGES_REQUESTED")] }),
-    "stop",
-  );
+test("takes the approval of a teammate, and of nobody else", () => {
+  assert.equal(action({ reviews: [person("MEMBER")] }), "merge");
+  assert.equal(action({ reviews: [person("NONE")] }), "wait");
+  for (const login of REVIEW_BOTS) {
+    assert.equal(action({ reviews: [{ ...bot, login, commit: "new" }] }), "merge");
+  }
+  assert.equal(action({ reviews: [{ ...bot, login: "other-bot", commit: "new" }] }), "wait");
+  // A person can register the bot's name without being the bot.
+  assert.equal(action({ reviews: [{ ...bot, isBot: false, commit: "new" }] }), "wait");
 });
 
-test("waits for checks and open threads, and stops when a check fails", () => {
+test("waits until the latest commit is approved", () => {
+  assert.equal(action({ reviews: [{ ...bot, commit: "old" }] }), "wait");
+  assert.equal(action({ reviewDecision: "REVIEW_REQUIRED" }), "wait");
+  assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "wait");
+});
+
+test("waits for checks and open threads", () => {
+  const check = (state: string | null) => [
+    ...ready.checks,
+    { name: "CI", workflow: "CI", run: 3, state },
+  ];
   assert.equal(action({ unresolvedThreads: 1 }), "wait");
-  assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: null }] }), "wait");
+  assert.equal(action({ checks: check(null) }), "wait");
   assert.equal(action({ checks: [] }), "wait");
-  assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: "FAILURE" }] }), "stop");
+  assert.equal(
+    action({ checks: [{ name: "CI", workflow: "CI", run: 3, state: "SUCCESS" }] }),
+    "wait",
+  );
 });
 
-test("stops on requested changes, drafts, forks, other files, and partial data", () => {
+test("starts a check again that failed at random, but not a wrong entry", () => {
+  const failed = { name: "Build", workflow: "CI", run: 3, state: "FAILURE" };
+  const checks = [...ready.checks, failed, { ...failed, name: "Docs" }];
+  assert.deepEqual(decide({ ...ready, checks }).runs, [3]);
+  assert.equal(action({ checks }), "retry");
+  // GitHub starts a run again only once all of its jobs are done.
+  assert.equal(action({ checks: [...checks, { ...failed, state: null }] }), "wait");
+  assert.equal(action({ checks: [{ ...failed, run: null }] }), "stop");
+  assert.equal(action({ checks: [{ ...failed, name: "Changelog Entry" }] }), "stop");
+});
+
+test("stops on drafts, forks, other files, and partial data", () => {
   assert.equal(action({ truncated: true }), "stop");
-  assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "stop");
   assert.equal(action({ isDraft: true }), "stop");
   assert.equal(action({ isFork: true }), "stop");
   assert.equal(action({ headRefName: "changelog/other" }), "stop");
   assert.equal(action({ files: [...ready.files, "apps/site/src/app/page.tsx"] }), "stop");
   assert.equal(action({ files: [...ready.files, "apps/site/public/changelog/a.png"] }), "merge");
+});
+
+test("knows the pull requests of the automation", () => {
+  assert.equal(isAutomation({ login: "app/prisma-gremlin" }), true);
+  assert.equal(isAutomation({ login: "prisma-gremlin[bot]" }), true);
+  // Anyone can register a plain login.
+  assert.equal(isAutomation({ login: "prisma-gremlin" }), false);
+  assert.equal(isAutomation(null), false);
 });
 
 test("finds the Friday that closed the week, in Berlin", () => {
