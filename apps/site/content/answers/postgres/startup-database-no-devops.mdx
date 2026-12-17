@@ -5,7 +5,7 @@ summary: "Pick managed Postgres that runs the jobs an operations person would ot
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-11"
+updatedAt: "2026-12-17"
 readingTime: "5 min read"
 tocLabels:
   operations-jobs-a-startup-should-not-run: "Jobs you shouldn't run"
@@ -79,9 +79,9 @@ All four give you a standard PostgreSQL connection string, so the same applicati
 npx create-db@latest
 ```
 
-The command prints a Prisma Postgres connection string and a claim URL in seconds. No account and no credit card are needed to create it. It is deleted at the time the output shows unless you claim it; open the claim URL and sign in with a free Prisma account to keep it on the Free plan. In a project with no `.env` file yet, add `--env .env` to write `DATABASE_URL` into a new one; add `--json` when a coding agent runs the command. See the [create-db docs](/docs/postgres/npx-create-db).
+The command prints a Prisma Postgres connection string and a claim URL in seconds. No account and no credit card are needed to create it. It is deleted at the time the output shows unless you claim it; open the claim URL and sign in with a free Prisma account to keep it on the Free plan. Add `--env .env` to write the connection string and claim URL to `.env` as `DATABASE_URL` and `CLAIM_URL`, replacing either line if it is already there; add `--json` when a coding agent runs the command. See the [create-db docs](/docs/postgres/npx-create-db).
 
-The printed string uses the direct host, `db.prisma.io`. Both hosts share the same credentials, so for app traffic set `DATABASE_URL` to the same string with `pooled.db.prisma.io` as the host, and keep the direct string in a separate variable such as `DIRECT_URL` for migrations ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). Code that relies on session state, such as `LISTEN`, uses the direct string too: the pooler accepts `LISTEN` but doesn't deliver notifications ([connection pooling](/docs/postgres/database/connection-pooling)).
+The connection string create-db gives you, printed or written by `--env` to `DATABASE_URL`, uses the direct host, `db.prisma.io`. Migrations need the direct host, but app traffic should go through the pooled host, `pooled.db.prisma.io`, which takes the same credentials. So keep the direct string in `DIRECT_URL`, point your migration tool's config at that variable, and set `DATABASE_URL` to the pooled string. If you used `--env`, edit `.env`: set `DIRECT_URL` to the value of `DATABASE_URL`, adding the line if the file has none, then change the host in `DATABASE_URL` to `pooled.db.prisma.io` ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). Code that relies on session state, such as `LISTEN`, uses the direct string too: the pooler accepts `LISTEN` but doesn't deliver notifications ([connection pooling](/docs/postgres/database/connection-pooling)).
 
 Then connect with the client your team already uses. Prisma ORM is optional; `pg`, Drizzle and Kysely use the same connection string.
 
