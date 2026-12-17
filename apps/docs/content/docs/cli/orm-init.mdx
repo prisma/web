@@ -43,7 +43,7 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 The exact files depend on the target and authoring style, but a Postgres PSL setup normally includes:
 
 - `prisma.config.ts`
-- a starter contract file such as `src/prisma/contract.prisma`, whose first line is `// use prisma-8`. Keep that line, because `contract emit` reads only `.prisma` files that start with it. After it comes a `capabilities` block that lists the capabilities the contract requires, such as `+postgres18` and `+postgresDriver` on PostgreSQL. A TypeScript starter lists them in `defineContract` instead.
+- a starter contract file such as `src/prisma/contract.prisma`, whose first line is `// use prisma-8`. Keep that line, because `contract emit` reads only `.prisma` files that start with it. After it comes a `capabilities` block that lists the database and connection features the contract requires, such as `+postgres18` and `+postgresDriver` on PostgreSQL. A TypeScript starter lists them in `defineContract` instead.
 - emitted contract artifacts after installation runs
 - a runtime client file (`src/prisma/db.ts`) that loads `contract.json` with `contractFromJson` and creates the client from it
 - `.env.example` and `tsconfig.json`
@@ -58,7 +58,7 @@ The install step adds the database library, such as `@prisma/orm-postgres`, `dot
 
 `orm init` can also change the `module` settings in `tsconfig.json`. It leaves `"type"` in `package.json` as it is, and prints a warning when it is not `"module"`. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
 
-The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`, an entry point of the `prisma` package, as projects created by `create-prisma` and the examples in [Configuration](/cli/configuration) do. Its contract entry is the plain path of the starter contract, such as `contract: './src/prisma/contract.prisma'`, because the contract lists its own capabilities. See [Required capabilities](/orm/contract-authoring/capabilities).
+The generated `prisma.config.ts` imports `definePrismaConfig` from `prisma/config`, an entry point of the `prisma` package, as projects created by `create-prisma` and the examples in [Configuration](/cli/configuration) do. Its contract entry is the plain path of the starter contract, such as `contract: './src/prisma/contract.prisma'`, because the contract itself lists the database features it requires. See [how the contract lists the features it requires](/orm/contract-authoring/capabilities).
 
 ## In a CommonJS project
 

@@ -1469,7 +1469,7 @@ Update every matching row and collect the results.
 
 - Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
-- On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the codec it returns, as in ``fns.raw`${o.amount} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression of another codec, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. The object form takes the same values, expressions too. `updateAndCount()`, `updateFirst()`, and a relation's nested `updateFirst()` and `updateAll()` take the same callback. `upsert()` and a nested `create()` take only plain values.
+- On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the type of value it returns, as in ``fns.raw`${o.amount} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression that returns another type, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. The object form takes the same values, expressions too. `updateAndCount()`, `updateFirst()`, and a relation's nested `updateFirst()` and `updateAll()` take the same callback. `upsert()` and a nested `create()` take only plain values.
 - A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 - On MongoDB, `updateAll()` is not a single operation, and two things follow. If a document begins matching your filter while the call is running, it is updated but not included in the returned rows. If someone else changes a matched document while the call is running, you get their version back, not yours.
@@ -1558,7 +1558,7 @@ Remove the matched row and return it, or `null` if none matches.
 
 #### Options
 
-`deleteFirst()` takes no required arguments. Filter with `where()` first.
+`deleteFirst()` takes no required arguments, and needs a `where()` before it to choose the row.
 
 #### Return type
 

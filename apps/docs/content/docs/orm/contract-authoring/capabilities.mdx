@@ -2,7 +2,7 @@
 title: Required capabilities
 description: 'A contract lists the database and connection features it requires, so Prisma ORM can refuse a database that lacks one and reject an unsupported query early.'
 metaTitle: Required capabilities in Prisma ORM contracts
-metaDescription: 'How a Prisma ORM contract lists the capabilities it requires, where you write the list on each SQL database, what each key controls, and what happens when one is missing.'
+metaDescription: 'How a Prisma ORM contract lists the database and connection features it requires, where you write the list on each SQL database, what each key controls, and what happens when one is missing.'
 url: /orm/contract-authoring/capabilities
 ---
 
@@ -28,7 +28,7 @@ Each key starts with who provides the capability:
 
 Prisma ORM writes this field when you emit the contract, and you never edit it. Extension packages, such as pgvector, add no capabilities.
 
-## Listing the capabilities [#postgresql]
+## Writing the list [#postgresql]
 
 You write the list where the contract is written. Each SQL database package exports one list for each supported database version, and one for what its driver's connection provides:
 
@@ -39,13 +39,13 @@ You write the list where the contract is written. Each SQL database package expo
 | MariaDB | `mariadb10_11` | `mariadbDriver` |
 | SQLite | `sqlite3_38` | `sqliteDriver` |
 
-Include the list of the oldest database version your contract must run on, and the driver's. On PostgreSQL, if production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than the newest list provides what that list provides. Today all four PostgreSQL versions provide the same capabilities, so the version you choose does not change the emitted contract. It will matter when a later release adds a version with new features.
+Include the list of the oldest database version your contract must run on, and the driver's. On PostgreSQL, if production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than the newest list provides what that list provides. Today all four PostgreSQL versions provide the same keys, so the version you choose does not change the emitted contract. It will matter when a later release adds a version with new features.
 
 The list must not be empty. Only `db.` keys are checked against the database and only `conn.` keys against the connection, so write each key with its prefix.
 
 ### A contract in the Prisma schema language [#psl-contract]
 
-A `.prisma` contract lists its capabilities in a `capabilities` block, written once, at the top level of one of its schema files. This is what [`npx prisma orm init`](/cli/orm-init) writes on PostgreSQL:
+A `.prisma` contract lists the features it requires in a `capabilities` block, written once, at the top level of one of its schema files. This is what [`npx prisma orm init`](/cli/orm-init) writes on PostgreSQL:
 
 ```prisma title="src/prisma/contract.prisma (excerpt)"
 // use prisma-8
@@ -64,11 +64,11 @@ To leave a key out, write the keys out yourself and delete it. [`npx prisma cont
 
 On PostgreSQL, a schema with no block still works until Prisma 8.0, as [A contract that does not list them](#default) explains. On MySQL, MariaDB and SQLite, a schema with no block is refused, and the error shows the block to add.
 
-Until Prisma 9.0, a `.prisma` contract may list its capabilities in the config instead, as projects written before the block did: `contract: { path: './src/prisma/contract.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] }`, with the lists imported from `@prisma/orm-postgres/config`. Never list them in both places: a schema with a block whose entry also lists `requiredCapabilities` is refused. To move the list into the block, delete the `requiredCapabilities` line, make the entry a plain path, and add a block that includes the same lists. The emitted contract does not change, so no database needs signing again.
+Until Prisma 9.0, a `.prisma` contract may give the list in the config instead, as projects written before the block did: `contract: { path: './src/prisma/contract.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] }`, with the lists imported from `@prisma/orm-postgres/config`. Never list them in both places: a schema with a block whose entry also lists `requiredCapabilities` is refused. To move the list into the block, delete the `requiredCapabilities` line, make the entry a plain path, and add a block that includes the same lists. The emitted contract does not change, so no database needs signing again.
 
 ### A contract in TypeScript [#typescript-contract]
 
-A [TypeScript contract](/orm/contract-authoring/typescript-schema-builder) lists its capabilities in the first argument of `defineContract`, with the lists imported from the database package's `/contract-builder`, such as `@prisma/orm-postgres/contract-builder`:
+A [TypeScript contract](/orm/contract-authoring/typescript-schema-builder) gives the list in the first argument of `defineContract`, with the lists imported from the database package's `/contract-builder`, such as `@prisma/orm-postgres/contract-builder`:
 
 ```typescript title="src/prisma/contract.ts"
 import { defineContract, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
@@ -107,7 +107,7 @@ contract: prisma7Schema("prisma/schema.prisma", {
 
 ### A contract that does not list them [#default]
 
-On PostgreSQL only, a contract that does not list its capabilities requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract source, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to write: the `capabilities` block for a Prisma schema, otherwise the line and its import. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
+On PostgreSQL only, a contract that gives no list requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract source, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to write: the `capabilities` block for a Prisma schema, otherwise the line and its import. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
 
 ### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
 
@@ -119,7 +119,7 @@ On PostgreSQL only, a contract that does not list its capabilities requires the 
 
 ### The database must provide what the contract requires [#database-check]
 
-`npx prisma db sign`, `npx prisma db verify`, `npx prisma db migrate`, `npx prisma db update` and `npx prisma db init` read the database's version and check that it provides every `db.` capability the contract requires. When it does not, nothing is signed and nothing is changed. `prisma db sign` and `prisma db verify` report `CONTRACT.DATABASE_CAPABILITIES_NOT_PROVIDED`, and the migration commands report `MIGRATION.DATABASE_CAPABILITIES_NOT_PROVIDED`.
+`npx prisma db sign`, `npx prisma db verify`, `npx prisma db migrate`, `npx prisma db update` and `npx prisma db init` read the database's version and check that it provides every `db.` key the contract requires. When it does not, nothing is signed and nothing is changed. `prisma db sign` and `prisma db verify` report `CONTRACT.DATABASE_CAPABILITIES_NOT_PROVIDED`, and the migration commands report `MIGRATION.DATABASE_CAPABILITIES_NOT_PROVIDED`.
 
 A database older than the oldest supported version is always refused: PostgreSQL older than 15, MySQL older than 8.4, MariaDB older than 10.11, and SQLite older than 3.38. On SQLite, the version is that of the SQLite library in the process that runs the command.
 
@@ -131,7 +131,7 @@ A `db.` key that no database version provides, such as a mistyped one, makes the
 
 ## MongoDB [#other-databases]
 
-A MongoDB contract lists no capabilities, so neither check applies on MongoDB.
+A MongoDB contract has no list of required features, so neither check applies on MongoDB.
 
 ## What the list controls [#what-capabilities-gate]
 
