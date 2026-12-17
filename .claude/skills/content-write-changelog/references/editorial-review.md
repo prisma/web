@@ -10,7 +10,7 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 
 - a change that only someone who works at Prisma would notice
 - an edge case, an option, or an error code that the linked page covers
-- a caveat. Make the sentence claim less, and the caveat is not needed
+- a caveat. Make the sentence claim less, and the caveat is not needed. Keep the one that says a database is not supported
 - a second link for the same change
 - an item that says what another item already says, in the opening, a section, or the fixes
 - a version requirement that is already stated once for the whole entry
@@ -43,7 +43,7 @@ Read it aloud. Rewrite what you would not say to a colleague:
 
 - every AI tell in the table in `voice.md`
 - bullets that all have the same shape, or all start with the same words
-- a thought broken into fragments. Join them again with the word that links them: so, but, because, if
+- a thought broken into fragments. Join them again with the word that links them: so, but, because, if, when
 - a sentence that jumps to a new subject. Move it next to what it is about, or delete it
 - a heading that sells ("Deploy with confidence") where it should describe ("Build logs in the CLI")
 

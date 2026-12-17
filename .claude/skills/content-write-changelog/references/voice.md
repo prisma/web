@@ -33,7 +33,7 @@ Short does not mean choppy. Each sentence should lead to the next, so the reader
 
 Before: "Without `--db`, it uses the connection in your `prisma.config.ts`. MongoDB isn't supported."
 
-After: "To open a PostgreSQL, MySQL, or SQLite database, pass its connection string (MongoDB isn't supported). If your project already has its database connection in `prisma.config.ts`, you can leave out `--db`."
+After: "To open a PostgreSQL, MySQL, or SQLite database, pass its connection string to `prisma studio --db` (Prisma Studio doesn't support MongoDB). If your project already has its database connection in `prisma.config.ts`, you can leave out `--db`."
 
 ## Names and terms
 
