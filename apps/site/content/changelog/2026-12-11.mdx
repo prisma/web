@@ -16,11 +16,7 @@ share:
   active: true
   content: "Look at this page: "
 ---
-With Prisma CLI 8.0.0-rc.42, you can open Prisma Studio from your terminal again, and read your build logs there too. If your code calls `destroy()` from Prisma Composer, update Prisma Composer first.
-
-## Open Prisma Studio from the CLI
-
-Run [`prisma studio`](https://www.prisma.io/docs/studio/getting-started) to browse and edit the database in your `prisma.config.ts`. It works with PostgreSQL, MySQL, and SQLite. To open a different database, pass its connection string:
+You can run [`prisma studio`](https://www.prisma.io/docs/studio/getting-started) again to browse and edit your PostgreSQL, MySQL, or SQLite data, starting with Prisma CLI 8.0.0-rc.42. It opens the database in your `prisma.config.ts`, or you can pick another with `--db`:
 
 ```bash title="Terminal"
 prisma studio --db "$DATABASE_URL"
@@ -28,30 +24,18 @@ prisma studio --db "$DATABASE_URL"
 
 ## Update Prisma Composer before you call `destroy()`
 
-Update `@prisma/composer` and `@prisma/composer-prisma-cloud` in your project to 0.41.3 or later. Follow the [upgrade steps](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) for the version you have now.
+In versions before 0.41.3, calling `destroy()` on production deletes the whole project, including databases you created yourself. From 0.41.3, the project stays if it still holds a database, an app, or a bucket.
 
-In older versions, calling `destroy()` on your production environment deleted the whole project, including databases you had created yourself. Now the project stays if it still holds a database, an app, or a bucket.
+To get the fix, update both `@prisma/composer` and `@prisma/composer-prisma-cloud`, following the [upgrade steps](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) for your version.
 
 ## Read build logs in your terminal
 
-Use the [`prisma build` commands](https://www.prisma.io/docs/cli/build) to check your GitHub Actions builds:
+Run `prisma build list` to see your GitHub Actions builds, then [`prisma build logs`](https://www.prisma.io/docs/cli/build) to read the log of the one you need.
 
-- `prisma build list` shows your builds, newest first.
-- `prisma build logs` prints the log of a build.
+## Fixes and improvements
 
-## The `composer` config section is now `deploy`
-
-In `prisma.config.ts`, the [`deploy` section](https://www.prisma.io/docs/cli/configuration) replaces `composer`. The old name still works. To rename it, update to Prisma Composer 0.42.0 first.
-
-That version also lets you define your app directly in `prisma.config.ts` instead of a separate file.
-
-## Fixes
-
+- The `composer` section of `prisma.config.ts` is now called [`deploy`](https://www.prisma.io/docs/cli/configuration). The old name still works. Update to Prisma Composer 0.42.0 before you rename it.
 - `prisma deploy` now uploads the packages your TypeScript server imports ([prisma-cli#439](https://github.com/prisma/prisma-cli/pull/439)).
 - Your first Prisma Composer deploy no longer fails when the project already has a database you created in the Console.
-- Prisma Postgres [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) accepts times with a UTC offset, such as `+07:00`.
-
-## New guides
-
-- [Express on Prisma Compute](https://www.prisma.io/docs/guides/frameworks/express): deploy an API and a static frontend, with a preview for each Git branch.
-- [Nitro](https://www.prisma.io/docs/guides/frameworks/nitro): build an app with Prisma ORM 8 and Prisma Postgres, then deploy it to Prisma Compute.
+- Prisma Postgres [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) now accepts times with a UTC offset, such as `+07:00`.
+- New guides: [Express](https://www.prisma.io/docs/guides/frameworks/express) and [Nitro](https://www.prisma.io/docs/guides/frameworks/nitro) on Prisma Compute.
