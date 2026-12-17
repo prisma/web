@@ -17,7 +17,7 @@ share:
   active: true
   content: "Look at this page: "
 ---
-You can now replace the Prisma branding when you [embed Prisma Studio](https://www.prisma.io/docs/studio/integrations/embedding), our database browser and editor, in your own product. `@prisma/studio-core` is under plain Apache 2.0, so you don't need a commercial license. For now, removing the logo means patching the package.
+You can now replace the Prisma branding when you [embed Prisma Studio](https://www.prisma.io/docs/studio/integrations/embedding), our database browser and editor, in your own product. `@prisma/studio-core` is under plain Apache 2.0, so you don't need a commercial license. The logo has no setting, so removing it means patching the package.
 
 ## Move off Accelerate if your database is outside Prisma Postgres
 
@@ -27,18 +27,18 @@ The retirement date was **December 1, 2026**, so [connect without Accelerate](ht
 
 [Delete Protection](https://www.prisma.io/docs/console/delete-protection) refuses to delete a project's production resources, even when an Admin or a coding agent asks.
 
-It is off by default. In the project's Console **Settings**, turn on **Availability** for Prisma Compute apps and domains, and **Data** for databases, buckets, and the project itself.
+It is off by default, so turn it on in the project's **Settings**. **Availability** covers Prisma Compute apps and domains, and **Data** covers databases, buckets, and the project.
 
 ## Breaking changes
 
 - If you embed Prisma Studio, `@prisma/studio-core` 0.38.0 needs `createPostgresJSExecutor` called before your postgres.js client runs a query ([studio#1614](https://github.com/prisma/studio/pull/1614)).
 - Upgrading to Prisma ORM `8.0.0-rc.28` requires signing each existing database once, which records the schema version it matches. Follow the [upgrade instructions](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/references/upgrade-app.md), or the [steps for Prisma Composer](https://www.prisma.io/docs/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes).
-- After that, don't run an older release candidate, which would apply every migration again.
+- After that, don't run an older release candidate, because it would apply every migration again.
 
 ## Fixes and improvements
 
-- We listed Prisma Postgres connection limits too low. [Each database](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits) allows at least 500 pooled connections on Free and 10,000 on Business.
+- We listed Prisma Postgres connection limits too low: [each database](https://www.prisma.io/docs/postgres/database/connection-pooling#connection-limits) allows at least 500 pooled connections on Free and 10,000 on Business.
 - If you wrote `char(n)[]` columns on PostgreSQL with Prisma ORM `8.0.0-rc.25`, [check them for cut-off values](https://github.com/prisma/orm/blob/v8.0.0-rc.26/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/) ([#31318](https://github.com/prisma/orm/pull/31318)).
 - [Pin any Prisma Compute preview branch](https://www.prisma.io/docs/compute/branching) that has a custom domain, or deleting its Git branch takes the domain down.
-- Keep the `_prisma-verification` TXT record in your DNS for Prisma Compute custom domains. Without it, the domain stops serving after 30 days.
+- Keep the `_prisma-verification` TXT record in your DNS for Prisma Compute custom domains, or the domain stops serving after 30 days.
 - On Prisma ORM 7, use `npx prisma@7` in scripts that run without `prisma` installed.

@@ -15,15 +15,15 @@ share:
   active: true
   content: "Look at this page: "
 ---
-When your schema removes a model or field, `prisma migration plan` and `prisma db update` now ask whether you deleted or renamed it. A rename keeps the rows. In CI, [answer with flags](https://www.prisma.io/docs/cli/migration-plan#renames-and-data-loss):
+When your schema removes a model or field, `prisma migration plan` and `prisma db update` now ask whether you deleted or renamed it, because a rename keeps the rows. In CI, [answer with flags](https://www.prisma.io/docs/cli/migration-plan#renames-and-data-loss) instead:
 
 ```bash title="Terminal"
 npx prisma migration plan --rename User.name:User.fullName --delete Legacy
 ```
 
-This needs `@prisma/orm-postgres` 8.0.0-rc.17 and `prisma` 8.0.0-rc.22. Renames don't work on MongoDB yet.
+This needs `@prisma/orm-postgres` 8.0.0-rc.17 and `prisma` 8.0.0-rc.22, and renames don't work on MongoDB yet.
 
-`prisma@latest` already installs the Prisma 8 CLI. On Prisma ORM 7, use `prisma@7` in scripts and CI.
+`prisma@latest` already installs the Prisma 8 CLI, so on Prisma ORM 7, use `prisma@7` in scripts and CI.
 
 ## Early Access databases and Accelerate have end dates
 
@@ -38,8 +38,8 @@ The page of a [Prisma Compute deployment](https://www.prisma.io/docs/compute/dep
 
 - `prisma deploy` no longer reads `prisma-composer.config.mjs`, starting with Prisma CLI 8.0.0-rc.20. Move its `extensions` and `state` into the `composer` section of `prisma.config.ts` ([composer#328](https://github.com/prisma/composer/pull/328)).
 - From Prisma CLI 8.0.0-rc.22, a `node({ dir, entry })` service on Prisma Compute uploads only its build output. If a package can't be found, add `dependencies: "external"` ([composer#341](https://github.com/prisma/composer/pull/341)).
-- In Prisma ORM 8, `--confirm` no longer accepts data loss. Use `--delete` or `--rename`.
-- In Prisma ORM 8, `deleteAll()` and `updateAll()` now throw if you set a `limit`. They used to ignore it and change every matching row. Select the ids first, then change those ([#30564](https://github.com/prisma/orm/pull/30564)).
+- In Prisma ORM 8, `--confirm` no longer accepts data loss, so use `--delete` or `--rename` instead.
+- In Prisma ORM 8, `deleteAll()` and `updateAll()` used to ignore a `limit` and change every matching row, so they now throw if you set one. Select the ids first instead ([#30564](https://github.com/prisma/orm/pull/30564)).
 
 The release notes for [rc.15](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.15), [rc.16](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.16), and [rc.17](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.17) list the rest, including a contract format change that needs an upgrade script.
 

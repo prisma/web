@@ -21,7 +21,7 @@ share:
 npx prisma dev module.ts --detach
 ```
 
-`module.ts` is your app's entry file. `prisma dev stop` stops the app and keeps its data. It needs Prisma CLI 8.0.0-rc.24.
+This needs Prisma CLI 8.0.0-rc.24, and `module.ts` is your app's entry file. `prisma dev stop` stops the app but keeps its data.
 
 ## A wrong shadow database URL can drop your Prisma ORM 7 schema
 
@@ -29,7 +29,7 @@ Before Prisma ORM 7.10.1, `prisma migrate diff --from-migrations` drops your rea
 
 ## Nested transactions can mix up requests in Prisma ORM 7
 
-Update to 7.10.1 too if you nest `$transaction` calls. Reusing their options object could run a later transaction inside another request's transaction.
+Update to 7.10.1 too if you nest `$transaction` calls, because reusing their options object could run a later transaction inside another request's transaction.
 
 ## Accelerate for your own database is ending
 
@@ -38,7 +38,7 @@ If you use Accelerate in front of your own database, pick a [retirement option](
 ## Breaking changes
 
 - If your app includes Prisma Composer's `auth` module, run `prisma db sign --db <connection string>` against each of its databases after moving to `@prisma/composer` 0.34.0. Until you do, `prisma deploy` and `prisma dev` fail. This needs Prisma CLI 8.0.0-rc.26 or newer ([steps](https://github.com/prisma/composer/blob/main/packages/1-prisma-cloud/2-shared-modules/auth/README.md)).
-- Prisma 8 CLI commands print plain text when piped. Add `--json` if a script reads JSON from them.
+- Prisma 8 CLI commands print plain text when piped, so add `--json` if a script reads JSON.
 - In Prisma ORM 8.0.0-rc.19, ids your app generates use [`@onCreate(uuid())`](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax#generated-values) instead of `@default(uuid())`.
 - The Prisma ORM 8 cache middleware no longer applies `deriveKey` to ORM reads. If it separated tenants, put the tenant in each `cacheAnnotation` key, or one tenant can get another's cached rows ([#30749](https://github.com/prisma/orm/pull/30749)).
 
