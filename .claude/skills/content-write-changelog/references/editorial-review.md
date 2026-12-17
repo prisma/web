@@ -34,7 +34,7 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 
 ## 4. Can the reader tell whether it is about them?
 
-- Someone who has never used the feature understands every heading. Put what happens in the heading, and the function or option name in the text.
+- Someone who has never used the feature understands every heading. Put what happens in the heading, and the function or option name in the text, unless the name itself is what changed.
 - The text names the exact command, function, or screen, and says in a few words what it does: "if you tear down environments with the `destroy()` function".
 
 ## 5. Does it sound like a person?
