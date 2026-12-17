@@ -85,7 +85,9 @@ const isDelimiterFor = (line, header) =>
   cells(line).every((cell) => /^\s*:?-+:?\s*$/.test(cell)) && cells(line).length === cells(header).length;
 let inTable = false;
 prose.split("\n").forEach((line, i, all) => {
-  if (line.trim() === "") inTable = false;
+  // A blank line or the start of another block ends a table.
+  const endsTable = line.trim() === "" || (/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s/.test(line) && !isDelimiterFor(line, all[i - 1]));
+  if (endsTable) inTable = false;
   else if (!inTable && isRow(line)) {
     inTable = true;
     if (!isDelimiterFor(all[i + 1], line)) {
