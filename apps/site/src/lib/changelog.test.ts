@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getChangelogEntries, getChangelogNeighbours } from "./changelog";
+import {
+  formatChangelogDate,
+  formatChangelogMonth,
+  getChangelogEntries,
+  getChangelogNeighbours,
+} from "./changelog";
 
 test("changelog entries are sorted newest first", () => {
   const entries = getChangelogEntries();
@@ -40,4 +45,10 @@ test("an unknown slug has no neighbours", () => {
     newer: undefined,
     older: undefined,
   });
+});
+
+test("dates read in international format, on the calendar day of the entry", () => {
+  assert.equal(formatChangelogDate("2026-12-04"), "4 December 2026");
+  assert.equal(formatChangelogDate("2024-03-13"), "13 March 2024");
+  assert.equal(formatChangelogMonth("2026-12-04"), "December 2026");
 });
