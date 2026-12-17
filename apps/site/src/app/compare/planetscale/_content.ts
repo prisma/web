@@ -98,7 +98,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     planetscale:
       "Resource-based SKUs: cluster size, storage, backups, and network usage. Prices on the pricing page are AWS us-east-1 and vary by region.",
     prisma:
-      "Operations plus storage, with spend limits on paid plans, so an idle database adds no operation charges ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter is $10 a month with 1 million operations and 10 GB included.",
+      "Operations plus storage. You can set spend limits on paid plans. Idle time adds no operation charges, and your first query after idle doesn’t wait for the database to wake up ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter is $10 a month with 1 million operations and 10 GB included.",
     sources: {
       planetscale: "https://planetscale.com/pricing",
       prisma: "https://www.prisma.io/pricing",
