@@ -148,13 +148,42 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
       "Permanently delete an app. To stop and delete its deployments too, set `deleteDeployments` to true; otherwise, active deployments block deletion.",
   },
   {
+    name: "list_prisma_variable_groups",
+    description:
+      "List a project's variable groups, including the built-in `production` and `preview` groups, with the number of branches each one matches.",
+  },
+  {
+    name: "create_prisma_variable_group",
+    description:
+      "Create a custom variable group with an `equals` or `startsWith` rule on the branch's Git name. A project can have up to 10 custom groups.",
+  },
+  {
+    name: "update_prisma_variable_group",
+    description:
+      "Change a custom variable group's name or rule. The built-in groups cannot be changed.",
+  },
+  {
+    name: "delete_prisma_variable_group",
+    description:
+      "Permanently delete a custom variable group and all its variables. It always asks you to approve.",
+  },
+  {
     name: "set_prisma_compute_env_var",
     description:
-      "Set an environment variable for a project's production or preview environment, or override it for one preview branch. Values are encrypted and never returned.",
+      "Create or update a variable in a variable group. `groupId` names the group: `production`, `preview`, or a custom group's id.",
+  },
+  {
+    name: "delete_prisma_group_variable",
+    description: "Permanently delete one variable from a variable group.",
   },
   {
     name: "delete_prisma_compute_env_var",
-    description: "Permanently delete an environment variable by ID.",
+    description: "Permanently delete a variable by ID.",
+  },
+  {
+    name: "get_prisma_resolved_variables",
+    description:
+      "List the keys a branch, or one of its services, receives at deploy time, and where each key comes from. Values are never returned.",
   },
   {
     name: "get_prisma_composer_topology",
