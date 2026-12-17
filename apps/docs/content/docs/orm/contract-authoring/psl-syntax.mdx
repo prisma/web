@@ -24,6 +24,11 @@ The first non-blank line of every contract file is `// use prisma-8`, because `c
 ```prisma title="src/prisma/contract.prisma" tab="PostgreSQL"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 types {
   ShortName = String(storage: varchar, length: 35)
 }
@@ -106,21 +111,31 @@ model Post {
 
 `Uuid` is PostgreSQL's `uuid` type written as a field type. Run `npx prisma contract emit` after any change to refresh `contract.json` and `contract.d.ts`, and then [`npx prisma db init`](/cli/db-init) creates the tables.
 
+## Capabilities
+
+On PostgreSQL, MySQL, MariaDB and SQLite, the `capabilities` block lists the database and connection features the contract requires, such as `RETURNING` clauses or interactive transactions. Write it once, at the top level of one contract file, after the `// use prisma-8` line. Each line holds one member: a key, such as `db.returning`, or a `+` and the name of a list the database package supplies, which includes every key of that list:
+
+```prisma
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+```
+
+Include the list of the oldest database version your contract must run on, such as `+postgres16`, and the driver's list. On MySQL the names are `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_38` and `+sqliteDriver`. A key the block gets twice is an error, so include one version list only. A MongoDB contract has no `capabilities` block. The [editor extension](/orm/contract-authoring/editor-support) completes the block, and [`npx prisma contract print`](/cli/contract-print) prints it with every key written out. [Required capabilities](/orm/contract-authoring/capabilities) explains each key, what the list controls, and how to leave a key out.
+
 ## Point the config at the schema
 
-The config's `contract` path names the file Prisma ORM reads. If the path ends in `.prisma`, Prisma ORM reads it as PSL, and if it ends in `.ts`, as TypeScript. On PostgreSQL, the contract entry also lists the [capabilities the contract requires](/orm/contract-authoring/capabilities). The `db` key holds the connection URL:
+The config's `contract` path names the file Prisma ORM reads. If the path ends in `.prisma`, Prisma ORM reads it as PSL, and if it ends in `.ts`, as TypeScript. The `db` key holds the connection URL:
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -132,13 +147,13 @@ export default definePrismaConfig({
 
 ### Split the contract across several files
 
-Set `contract` to a glob, such as `"./src/prisma/**/*.prisma"`, to write the contract in several files. Every matching file that starts with `// use prisma-8` becomes part of one contract, and a file you add later joins it on the next `contract emit`, with no change to the config. A model in one file can refer to a model in another. `contract emit` writes `contract.json` and `contract.d.ts` into the folder before the first wildcard, here `./src/prisma/`. See [Configuration](/cli/configuration#split-the-schema-across-several-files).
+Set `contract` to a glob, such as `"./src/prisma/**/*.prisma"`, to write the contract in several files. Every matching file that starts with `// use prisma-8` becomes part of one contract, and a file you add later joins it on the next `contract emit`, with no change to the config. A model in one file can refer to a model in another. The `capabilities` block goes in one of the files only. `contract emit` writes `contract.json` and `contract.d.ts` into the folder before the first wildcard, here `./src/prisma/`. See [Configuration](/cli/configuration#split-the-schema-across-several-files).
 
 ## Models and fields
 
 Models declare fields with a type, an optional `?` marker, and attributes. [Scalar fields](/orm/data-modeling#scalar-fields) lists the types a field can hold, among them `String`, `Int`, `Boolean`, `Decimal`, `DateTime`, `Json`, and `Bytes`.
 
-On PostgreSQL, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean`, `Bytes` and `Json` are convenience types, named for what the field means. Each becomes one explicit type, which is named after the database type and sets the column and the kind of value your code reads. Written bare, each gives the type in the first row for it below. For `Int`, `BigInt`, `Float`, `String` and `Json`, the `storage` argument chooses another column. `Decimal`, `Boolean` and `Bytes` have only the one column shown. `as` chooses what your code reads from a `BigInt`:
+On PostgreSQL, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean`, `Bytes` and `Json` are convenience types, named for what the field means. Each becomes one explicit type, which is named after the database type and sets the column and the kind of value your code reads. Written bare, each gives the type in the first row for it below. For `Int`, `BigInt`, `Float`, `String` and `Json`, the `storage` argument chooses another column. `Decimal`, `Boolean` and `Bytes` have only the one column shown. `as` chooses what your code reads from a `BigInt` or a `Decimal`:
 
 | Written | Becomes | Column | Your code reads |
 | --- | --- | --- | --- |
@@ -149,7 +164,8 @@ On PostgreSQL, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean`, `Bytes`
 | `BigInt(storage: numeric)` | `NumericBigInt` | `numeric` | a `bigint` of any size |
 | `Float` | `Float8` | `float8` | a `number` |
 | `Float(storage: float4)` | `Float4` | `float4` | a `number` |
-| `Decimal` | `NumericString` | `numeric` | a decimal string |
+| `Decimal` | `NumericBigNumber` | `numeric` | a `BigNumber`, imported from `@prisma/orm-postgres/runtime` |
+| `Decimal(as: string)` | `NumericString` | `numeric` | a decimal string, such as `"12.50"` |
 | `String` | `Text` | `text` | a `string` |
 | `String(storage: varchar)` | `Varchar` | `varchar` | a `string` |
 | `String(storage: char)` | `Char` | `char` | a `string` |
@@ -158,7 +174,9 @@ On PostgreSQL, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean`, `Bytes`
 | `Json` | `PlainJson` | `json` | a JSON value |
 | `Json(storage: jsonb)` | `Jsonb` | `jsonb` | a JSON value |
 
-`Decimal` also takes `precision` and `scale`, and `String` with `storage: varchar` or `storage: char` takes `length`, as in `Decimal(precision: 10, scale: 2)` and `String(storage: varchar, length: 35)`. Write `precision`, `scale` and `length` by name, because a positional argument fills `storage` first: `Decimal(10, 2)` is refused at `storage`. `String(length: 35)` is refused too, because a bare `String` is a `text` column, which has no length. The contract stores only the explicit type, so you can also write the explicit type itself, such as `Int2`, `Varchar(35)` or `NumericString(10, 2)`.
+`Decimal` also takes `precision` and `scale`, and `String` with `storage: varchar` or `storage: char` takes `length`, as in `Decimal(precision: 10, scale: 2)` and `String(storage: varchar, length: 35)`. Write `precision`, `scale` and `length` by name, because a positional argument fills `as` or `storage` first: `Decimal(10, 2)` is refused at `as`. `String(length: 35)` is refused too, because a bare `String` is a `text` column, which has no length. The contract stores only the explicit type, so you can also write the explicit type itself, such as `Int2`, `Varchar(35)` or `NumericBigNumber(10, 2)`.
+
+A `BigNumber` is a value from the [`bignumber.js`](https://mikemcl.github.io/bignumber.js/) library that keeps every digit. Import it from `@prisma/orm-postgres/runtime`, not from `bignumber.js`: a write takes only an instance of that class, and refuses a string or a `number` with `RUNTIME.ENCODE_FAILED`. Compare values with `eq`, `lt` and `gt`, compute with `plus`, `minus`, `times` and `div`, and print with `toFixed()`. [Money and decimals](/orm/data-modeling/money) shows them in use.
 
 You can also use one of these PostgreSQL types as the field type: `Uuid`, `Inet`, `Bit`, `Varbit`, `Xml`, `Oid`, `Money`, or one of the date and time types below. `Bit(8)` and `Varbit(64)` set a length, and `TimestamptzTemporal(3)` or `DateTime(precision: 6)` sets how many digits of a second are kept. Write each length, precision and scale as a whole number without quotes: `Varchar("35")` and `Varchar(35.0)` are refused with `PSL_VALUE_TYPE_INCOMPATIBLE`. `Xml` reads and writes text and has no equality, so no filter can compare it. `Oid` reads a whole number from 0 to 4294967295. `Money` reads a decimal string with two fraction digits, such as `"-1234.56"`.
 
@@ -184,7 +202,7 @@ The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarCha
 | --- | --- |
 | `SmallInt` | `Int(storage: int2)` |
 | `BigIntNumber` | `BigInt(as: number)` |
-| `Numeric(10, 2)` | `Decimal(precision: 10, scale: 2)` |
+| `Numeric(10, 2)` | `Decimal(as: string, precision: 10, scale: 2)` |
 | `UnboundedInt` | `BigInt(storage: numeric)` |
 | `Real` | `Float(storage: float4)` |
 | `VarChar(12)` | `String(storage: varchar, length: 12)` |
@@ -192,7 +210,7 @@ The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarCha
 
 On every SQL database, write a text column with a length as `sql.Varchar(n)`. `sql.String(n)` also works, but it is deprecated and reports `PSL_DEPRECATED_SCALAR_NAME`, because `String` is the convenience type for text.
 
-The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128`, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB every convenience type works too.
+The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, which reads decimal text, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128BigNumber`, which reads a `BigNumber`, and `Decimal(as: string)` is `Decimal128`, which reads decimal text, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB every convenience type works too, and `Decimal` reads a `BigNumber`, imported from `@prisma/orm-mysql/runtime` or `@prisma/orm-mariadb/runtime`, unless it has `as: string`.
 
 On PostgreSQL, a date or time field is written with one of four types named for what the field means. Each becomes one explicit type, which names the column and the kind of value your code reads. At their defaults they need no `Temporal`:
 
@@ -315,7 +333,7 @@ model Account {
 ```
 
 - A JSON default is a `json` tagged literal: `json` followed by the JSON document in backticks. Write a JSON array the same way, as `tags` shows.
-- A decimal default is a bare number.
+- A decimal default is a bare number. A migration writes it without trailing zeros, so `@default(1.50)` becomes `1.5`; a column with a scale, such as `numeric(10,2)`, still stores `1.50`. A `Decimal(as: string)` field keeps the default as written.
 - `NaN`, `Infinity`, and `-Infinity` are written without quotes, and so are `true` and `false`.
 - A text default is a quoted string.
 - A fixed date, time, or interval is a tagged literal named after the column's PostgreSQL type: `timestamptz` for `DateTime` and the other `timestamptz` types, and `timestamp`, `date`, `time`, `timetz`, and `interval` for the types of those names, as in ``@default(interval`P1D`)``. A `timestamptz` default is a point in time with a UTC offset, such as ``timestamptz`2024-01-01T00:00:00Z` ``, and a `timestamp` default has no offset, such as ``timestamp`2024-01-01 00:00:00` ``. A quoted string on one of these fields is refused, and the message shows the tagged literal to write.
@@ -344,6 +362,7 @@ model User {
 - `where:` makes a partial index; it is the condition as SQL, without the `WHERE` keyword.
 - `unique:` makes a unique index. `@@unique([...])` is a unique constraint, which is the usual way to say a value must be unique; use `unique:` on `@@index` when you also need `expression:` or `where:`.
 - `type:` picks the index method, such as `"hash"` or `"gin"`.
+- A field in the list can be `sort(field, Desc)`, `sort(field, Asc, nulls: First)` or `sort(field, nulls: Last)`, to set its sort direction and where its nulls go, as in `@@index([authorId, sort(createdAt, Desc)])`. PostgreSQL creates the index that way, and `db verify` reports a difference in either. `sort(...)` works only in `@@index`, so write a unique ordered index as `@@index([...], unique: true)`. MySQL, MariaDB and SQLite refuse to plan an index with a `sort(...)` field.
 - `name:` names the index. The name in the database is not exactly what you typed: it gets an eight-character hash on the end, `user_name_active_000a85d8`, and if you change `name:` later, the next `migration plan` renames the index instead of dropping and recreating it. `map:` instead sets the exact name, for an index that already exists in the database, which is what [`contract infer`](/cli/contract-infer) writes for indexes it finds. Give one or the other, not both.
 
 [Advanced PostgreSQL](/orm/contract-authoring/advanced-postgresql) shows when each kind of index is the right one. `expression:` and `where:` take a `sql` tagged literal, as `@default` does; a quoted string there is refused with `PSL_VALUE_TYPE_INCOMPATIBLE`. Inside the literal no quote is escaped, and it may span lines. Prisma ORM stores the SQL with its shared indentation and the blank lines at its start and end removed. The SQL goes into the database as written, so it uses column names, not field names (they differ when a field has `@map`), and you quote the names yourself. Prisma ORM does not check the SQL until the migration runs. On MongoDB, `@@index` takes different arguments; see [MongoDB indexes](#mongodb-indexes).
@@ -665,7 +684,7 @@ namespace audit {
 }
 ```
 
-Models outside any block are in `public`, the same namespace as a `namespace public { }` block, so the top level and that block share one set of names: declaring `Account` in both is `PSL_DUPLICATE_DECLARATION`, and so is a top-level declaration named `public`. On SQLite and MongoDB the same holds for the names `unbound` and `__unbound__`. In queries, the block name is the segment after `db.orm`, so this model is `db.orm.audit.AuditLog`. To rename a namespace, move a model to another one, or remove one from a database that has it, see [Renames and data loss](/cli/migration-plan#renames-and-data-loss). Two `namespace` blocks with the same name in one file are one namespace, so you can open a block again further down the file. A relation can also point at a model that an [extension pack](#extension-types), an npm package you add to your config, declares in a different PostgreSQL schema. Write that model as the relation field's type, in the form `<pack>:<schema>.<Model>`, where `<schema>` is the PostgreSQL schema. For example, the Supabase pack declares `AuthUser` in the `auth` schema:
+Models outside any block are in `public`, the same namespace as a `namespace public { }` block, so the top level and that block share one set of names: declaring `Account` in both is `PSL_DUPLICATE_DECLARATION`, and so is a top-level declaration named `public`. On SQLite and MongoDB the same holds for the name `unbound`. In queries, the block name is the segment after `db.orm`, so this model is `db.orm.audit.AuditLog`. To rename a namespace, move a model to another one, or remove one from a database that has it, see [Renames and data loss](/cli/migration-plan#renames-and-data-loss). Two `namespace` blocks with the same name in one file are one namespace, so you can open a block again further down the file. A relation can also point at a model that an [extension pack](#extension-types), an npm package you add to your config, declares in a different PostgreSQL schema. Write that model as the relation field's type, in the form `<pack>:<schema>.<Model>`, where `<schema>` is the PostgreSQL schema. For example, the Supabase pack declares `AuthUser` in the `auth` schema:
 
 ```prisma title="src/prisma/contract.prisma (excerpt)"
 model Profile {
@@ -730,7 +749,7 @@ model User {
 }
 ```
 
-`sort(field, Asc)` or `sort(field, Desc)` in the field list sets a field's direction; this form is MongoDB only. The `field(sort: Desc)` form is refused. The keys in `weights` are field names, quoted. The named arguments are `type` (`"text"`, `"2dsphere"`, `"2d"`, or `"hashed"`), `sparse`, `expireAfterSeconds`, `filter` (a partial filter expression, written as a JSON string), `default_language` and `languageOverride` for a `type: "text"` index, `include` or `exclude` for a wildcard index, and the collation options `collationLocale`, `collationStrength`, `collationCaseLevel`, `collationCaseFirst`, `collationNumericOrdering`, `collationAlternate`, `collationMaxVariable`, `collationBackwards`, and `collationNormalization`. `@@textIndex` takes `weights`, `language`, `languageOverride`, `filter`, and the same collation options.
+`sort(field, Asc)` or `sort(field, Desc)` in the field list sets a field's direction. The `field(sort: Desc)` form is refused. The keys in `weights` are field names, quoted. The named arguments are `type` (`"text"`, `"2dsphere"`, `"2d"`, or `"hashed"`), `sparse`, `expireAfterSeconds`, `filter` (a partial filter expression, written as a JSON string), `default_language` and `languageOverride` for a `type: "text"` index, `include` or `exclude` for a wildcard index, and the collation options `collationLocale`, `collationStrength`, `collationCaseLevel`, `collationCaseFirst`, `collationNumericOrdering`, `collationAlternate`, `collationMaxVariable`, `collationBackwards`, and `collationNormalization`. `@@textIndex` takes `weights`, `language`, `languageOverride`, `filter`, and the same collation options.
 
 Every index in the contract has the name MongoDB stores it under, and migrations create and drop each index by that name. An index without a name is named after its keys and their directions, such as `email_1`, or `createdAt_-1_authorId_1` for `createdAt` descending and `authorId` ascending. That is the name MongoDB gives an index created without one. To choose the name, write `map:` on `@@index`, `@@unique`, `@@textIndex` or `@unique`:
 

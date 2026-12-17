@@ -209,16 +209,15 @@ const recent = await runtime.query(plan);
 ```
 
 :::warning[`match()` does not convert a hex string to an `ObjectId`]
-`match()` sends each value as you give it. A hex string never matches an `_id`, or another field stored as an `ObjectId`, so `f._id.eq('507f...')` **matches no document**. Pass an `ObjectId` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value` so that the call type-checks:
+`match()` sends each value as you give it. A hex string never matches an `_id`, or another field stored as an `ObjectId`, so `f._id.eq('507f...')` **matches no document**. Pass an `ObjectId` from the `mongodb` package instead:
 
 ```typescript
-import { MongoParamRef } from '@prisma/orm-mongo/value';
 import { ObjectId } from 'mongodb';
 
 const postId = '6650f1c2a1b2c3d4e5f60003';
 const plan = db.query
   .from('posts')
-  .match((f) => f._id.eq(new MongoParamRef(new ObjectId(postId))))
+  .match((f) => f._id.eq(new ObjectId(postId)))
   .build();
 const [post] = await runtime.query(plan);
 ```
@@ -939,7 +938,8 @@ const rows = await runtime.query(plan);
 - "Not equal" has two spellings on this page. The filter method is `MongoFieldFilter.neq` and the expression helper is `fn.ne`.
 - Inside a computed value in `project()` or `addFields()` there is no way to write OR, AND, or NOT. Write that stage yourself with [`pipe()`](#pipe), or write the whole command with [`rawCommand()`](#rawcommand).
 - `fn.slice(array, ...rest)` and `fn.range(start, end, step)` take positional arguments, and so does every helper not listed in the table below. This page does not give the positional order for those helpers. Look each one up in [MongoDB's aggregation operator reference](https://www.mongodb.com/docs/manual/reference/operator/aggregation/). Each argument is an expression from the `f` argument or a `fn.literal(...)` value.
-- **`fn.toObjectId()` cannot take a `fn.literal()` value.** `fn.toObjectId(fn.literal(id))` throws a `TypeError`. There is no way to turn a string id into an `ObjectId` inside a pipeline. Build the `ObjectId` in your own code instead and pass it to [`match()`](#match) in a `MongoParamRef`, as the `match()` warning shows.
+- `fn.toObjectId(fn.literal(id))` turns a hex string into an `ObjectId` inside a pipeline. Its result is an `ObjectId` value.
+- A filter or update operator, such as `eq`, `in` or `set`, takes a BSON value such as an `ObjectId` directly. A BSON value inside an array or document operand, such as `f.refs.set([id])`, still needs a `MongoParamRef` from `@prisma/orm-mongo/value`; the lists of `in`, `nin` and `pullAll` take them directly.
 
 These helpers take one object of named arguments instead of positional ones:
 
@@ -1099,7 +1099,7 @@ After a `match()` filter, `updateMany`, `updateOne`, `deleteMany`, `deleteOne`, 
 - The `match()` filter supplies the write's filter, so you do not repeat it.
 - After `match()`, `upsertOne()` takes the updater callback only (the filter comes from `match()`).
 - `updateOne` / `deleteOne` affect at most one matching document. `updateMany` / `deleteMany` affect all matches. Which document that is, this builder gives you no way to choose.
-- `findOneAndUpdate()` and `findOneAndDelete()` return the document exactly as the `mongodb` driver gives it, so its `_id` is an `ObjectId` from the `mongodb` package even though the TypeScript type says `string`. To get the id as a string, write `String(result._id)`.
+- `findOneAndUpdate()` and `findOneAndDelete()` decode the document they return, as a read does, so its `ObjectId` fields, `_id` included, are hex strings.
 - `findOneAndUpdate()` and `findOneAndDelete()` are offered straight after `match()` and nowhere else. TypeScript withdraws them after every other stage, `sort()` and `skip()` included. If a cast gets one past TypeScript after a `skip()`, it throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`.
 
 #### Examples

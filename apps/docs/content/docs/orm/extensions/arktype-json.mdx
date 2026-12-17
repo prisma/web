@@ -125,10 +125,10 @@ Prisma ORM checks a value against the schema when it reads it, not when it write
 Because writes are not checked, a value typed `any` or `unknown`, such as a parsed request body, reaches the database unchecked. What happens next depends on the method:
 
 - `create()` saves the row, then throws `RUNTIME.JSON_SCHEMA_VALIDATION_FAILED` when it reads the row back. Outside a transaction, the row stays in the database.
-- `update()` does the same: it saves the change, then throws the same error when it reads the row back. Outside a transaction, the change stays in the database.
+- `updateFirst()` does the same: it saves the change, then throws the same error when it reads the row back. Outside a transaction, the change stays in the database.
 - `createAndCount()` and `updateAndCount()` do not read rows back, so they save the value and throw nothing.
 
-Inside a `db.transaction(...)` callback, a `create()` or `update()` that throws this error is rolled back when the error escapes the callback.
+Inside a `db.transaction(...)` callback, a `create()` or `updateFirst()` that throws this error is rolled back when the error escapes the callback.
 
 Check such a value with the arktype type before you write it:
 
@@ -143,7 +143,7 @@ if (meta instanceof type.errors) {
 await db.orm.public.Article.create({ id: 2, title: 'From a form', meta });
 ```
 
-To repair a row that fails to read, overwrite its value: `update()` does not read the old value, so `db.orm.public.Article.where({ id }).update({ meta: { tags: [] } })` works on it. Find such rows with SQL, such as `SELECT id FROM article WHERE meta IS NOT NULL AND jsonb_typeof(meta->'tags') IS DISTINCT FROM 'array'`, which also finds values with no `tags` key; the table is `article` because the contract sets `table: 'article'`.
+To repair a row that fails to read, overwrite its value: `updateFirst()` does not read the old value, so `db.orm.public.Article.where({ id }).updateFirst({ meta: { tags: [] } })` works on it. Find such rows with SQL, such as `SELECT id FROM article WHERE meta IS NOT NULL AND jsonb_typeof(meta->'tags') IS DISTINCT FROM 'array'`, which also finds values with no `tags` key; the table is `article` because the contract sets `table: 'article'`.
 
 ## Next steps
 

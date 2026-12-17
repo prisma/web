@@ -618,16 +618,13 @@ Convert `schema.prisma` into a Prisma ORM 8 contract file:
 npx prisma contract print --output prisma8/contract.prisma
 ```
 
-Then point the config at it, emit, and check that nothing changed:
+The printed file lists the contract's required capabilities in a `capabilities` block after its first line, so the list moves out of the config. Point the config at the file, emit, and check that nothing changed:
 
 ```typescript title="prisma.config.ts (excerpt)"
     contract: prisma7Schema("prisma/schema.prisma", { // [!code --]
       requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
     }), // [!code --]
-    contract: { // [!code ++]
-      path: "prisma8/contract.prisma", // [!code ++]
-      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code ++]
-    }, // [!code ++]
+    contract: "prisma8/contract.prisma", // [!code ++]
 ```
 
 ```npm
@@ -635,7 +632,7 @@ npx prisma contract emit
 npx prisma migration plan --name switch_contract
 ```
 
-**Expected result:** `migration plan` prints `No changes detected` and writes no migration, because the new file describes the same database. Delete `prisma/schema.prisma` and remove `prisma7Schema` from the import in `prisma.config.ts`.
+**Expected result:** `migration plan` prints `No changes detected` and writes no migration, because the new file describes the same database. Delete `prisma/schema.prisma`, and remove `prisma7Schema`, `postgres18` and `postgresDriver` from the import in `prisma.config.ts`.
 
 ## Next steps
 

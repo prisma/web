@@ -68,15 +68,12 @@ Point it at the users contract, a users-only migrations folder, and a `USERS_DAT
 
 ```typescript title="prisma.users.config.ts"
 import 'dotenv/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/users/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/users/contract.prisma",
     migrations: { // [!code ++]
       dir: "./prisma/users/migrations", // [!code ++]
     }, // [!code ++]
@@ -91,10 +88,15 @@ export default definePrismaConfig({
 
 ### 2.2. Define the users contract
 
-Replace the starter contract with a single `User` model:
+Replace the starter contract with a single `User` model, and keep its `capabilities` block, which lists the [capabilities](/orm/contract-authoring/capabilities) the contract requires:
 
 ```prisma title="prisma/users/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int               @id @default(autoincrement())
@@ -136,14 +138,11 @@ mkdir -p prisma/posts
 ```typescript title="prisma.posts.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/posts/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/posts/contract.prisma",
     migrations: {
       dir: "./prisma/posts/migrations",
     },
@@ -156,6 +155,11 @@ export default definePrismaConfig({
 
 ```prisma title="prisma/posts/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model Post {
   id        Int               @id @default(autoincrement())

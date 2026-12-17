@@ -650,7 +650,7 @@ const rows = await db.query(plan);
 
 :::note[What the aggregates give you back]
 - A `count()` or integer `sum()` result larger than 2^53 - 1 throws an error whose `code` is `RUNTIME.DECODE_FAILED`. Use `countBigInt()` or `sumBigInt(field)` when totals can get that large.
-- `avg()` is computed as a floating-point `number`, so a long decimal is rounded. Use `avgDecimal(field)` when you need the exact figure.
+- `avg()` over an integer or floating-point column is computed as a floating-point `number`, so a long decimal is rounded. Use `avgDecimal(field)` when you need the exact figure. Over a `Decimal` column, `avg()` returns an exact `BigNumber`.
 - Every error this page names is an `Error` with a `code` property, so check for one as below.
 :::
 
@@ -990,16 +990,45 @@ const authors = db.sql.public.user
   .build();
 ```
 
+#### Arithmetic
+
+`fns.add(a, b)`, `fns.subtract(a, b)`, `fns.multiply(a, b)` and `fns.divide(a, b)` exist on PostgreSQL, SQLite, MySQL and MariaDB. `fns.integerDivide(a, b)` exists on SQLite, MySQL and MariaDB. Emit a SQLite, MySQL or MariaDB contract again to get them in its types.
+
+- `a` is a numeric column or expression. `b` is an expression of the same type, or a plain value of the type the column takes in a write, such as a `number` for an integer column or a `BigNumber` for a `Decimal`.
+- `add`, `subtract` and `multiply` return the type of `a`. The result can be `null` when either argument can.
+- Each call renders in its own parentheses, so nested calls keep their grouping.
+
+```ts
+await db.query(
+  db.sql.public.post
+    .update((f, fns) => ({ views: fns.add(f.views, 1) }))
+    .where((f, fns) => fns.eq(f.id, id))
+    .build(),
+);
+```
+
+What division returns depends on the database:
+
+| Database | `fns.divide` | `fns.integerDivide` |
+|---|---|---|
+| PostgreSQL | The type of `a`, so two integers truncate: 100 / 3 reads 33. A `Decimal` or floating-point column gives a fraction. | Does not exist. |
+| SQLite | A floating-point `number`: 10 / 3 reads 3.3333333333333335. | An integer of the type of `a`: 10 / 3 reads 3. |
+| MySQL, MariaDB | A `Decimal` column reads as the column does. An integer column's quotient is decimal text, such as `'3.3333'`, and a `Double` column's is a `number`. | An integer of the type of `a`, with `DIV`. |
+
+In an update, a column takes only an expression of its own type. So on SQLite, MySQL and MariaDB, set an integer column from `fns.integerDivide`, not `fns.divide`. A SQLite `Decimal` field is stored as text, so none of these functions take it. Division by zero does what the database does: PostgreSQL raises an error, SQLite returns `NULL`, and MySQL and MariaDB return `NULL` in a read and raise an error in an update.
+
+#### Aggregates
+
 Which aggregate functions exist depends on your database, and PostgreSQL gives you these eight. The contract type is the one you write in `contract.prisma`, and the PostgreSQL type is in brackets:
 
 | Function | Returns |
 |---|---|
 | `count()` / `count(field)` | `number`. With no argument it counts rows. With a field it counts that field's non-null values |
 | `countBigInt()` / `countBigInt(field)` | `bigint`. Use it when the count can pass [2^53 - 1](#group-by-a-column-with-a-count) |
-| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A string over `Decimal` (`numeric`), a `number` over `Float` (`float8`) |
+| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A `BigNumber` over `Decimal` (`numeric`), decimal text over `Decimal(as: string)`, a `number` over `Float` (`float8`) |
 | `sumBigInt(field)` | `bigint`. The sum over an integer column that can pass [2^53 - 1](#group-by-a-column-with-a-count) |
-| `avg(field)` | `number` over an `Int` (`int4`) or `Float` (`float8`) column |
-| `avgDecimal(field)` | An exact decimal string. The version of `avg` that does not round |
+| `avg(field)` | `number` over an `Int` (`int4`) or `Float` (`float8`) column. A `BigNumber` over `Decimal` (`numeric`) |
+| `avgDecimal(field)` | Exact decimal text. The version of `avg` that does not round |
 | `min(field)` | The input column's own type. A `varchar` column gives a `String` (`text`) |
 | `max(field)` | The input column's own type. A `varchar` column gives a `String` (`text`) |
 

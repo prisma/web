@@ -92,10 +92,15 @@ The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.en
 
 ## 4. Define a model and create the table
 
-Replace the contents of the contract with a single `User` model. Keep the first line, because `contract emit` reads only `.prisma` files that start with it:
+Replace the contents of the contract with a single `User` model. Keep the first line, because `contract emit` reads only `.prisma` files that start with it. Keep the `capabilities` block too, which lists the [capabilities](/orm/contract-authoring/capabilities) the contract requires, from the oldest PostgreSQL version it must run on. `orm init` includes those of PostgreSQL 18, `+postgres18`. Prisma Postgres runs PostgreSQL 17, so change it to `+postgres17`:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model User {
   id    Int     @id @default(autoincrement())
@@ -267,7 +272,7 @@ Add a `deploy` section to the config that `orm init` wrote. The `region` applies
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
-import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 import { defineConfig } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
@@ -275,10 +280,7 @@ import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -424,6 +426,11 @@ Every schema change is a migration. For example, add a `bio` field to the model:
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -486,7 +493,7 @@ Create a Nitro app that stores users in Prisma Postgres through Prisma ORM, and 
 1. Scaffold: `npx nitro@latest create my-app`, then `cd my-app`.
 2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
 3. Get a database: use the connection string I give you as `DATABASE_URL` in `.env`, or run `npx create-db@latest --env .env` and show me the claim URL and exact deletion time from the command output.
-4. Replace the models in `src/prisma/contract.prisma` with the `User` model from the guide, keeping the `// use prisma-8` first line. Run `npx prisma contract emit`, then `npx prisma db init`.
+4. Replace the models in `src/prisma/contract.prisma` with the `User` model from the guide, keeping the `// use prisma-8` first line and the `capabilities` block, in which you change `+postgres18` to `+postgres17` because Prisma Postgres runs PostgreSQL 17. Run `npx prisma contract emit`, then `npx prisma db init`.
 5. Add `server/api/users.get.ts` and `server/api/users.post.ts` exactly as the guide shows. Nitro 3 has no auto-imports: import `defineHandler` from "nitro" and `db` from "../../src/prisma/db.ts".
 6. Verify with `npx nitro fetch /api/users -X POST --json '{"email":"alice@prisma.io","name":"Alice"}'` and `npx nitro fetch /api/users`. Then run `npm run build` and check that `node .output/server/index.mjs`, started from the project root, serves `/api/users`.
 7. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts`, and update `prisma.config.ts`, `src/prisma/db.ts`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration plan --name init`, then `npx prisma migration ref set production <the baseline migration directory>`.

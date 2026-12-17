@@ -2,7 +2,7 @@
 title: Required capabilities
 description: 'A contract lists the database and connection features it requires, so Prisma ORM can refuse a database that lacks one and reject an unsupported query early.'
 metaTitle: Required capabilities in Prisma ORM contracts
-metaDescription: 'How a Prisma ORM contract lists the capabilities it requires, where you write the list for PostgreSQL, what each key controls, and what happens when one is missing.'
+metaDescription: 'How a Prisma ORM contract lists the capabilities it requires, where you write the list on each SQL database, what each key controls, and what happens when one is missing.'
 url: /orm/contract-authoring/capabilities
 ---
 
@@ -28,52 +28,47 @@ Each key starts with who provides the capability:
 
 Prisma ORM writes this field when you emit the contract, and you never edit it. Extension packages, such as pgvector, add no capabilities.
 
-## Listing the capabilities on PostgreSQL [#postgresql]
+## Listing the capabilities [#postgresql]
 
-On PostgreSQL, you write the list where the contract is written. `@prisma/orm-postgres/config` and `@prisma/orm-postgres/contract-builder` export one list for each supported PostgreSQL version, `postgres15`, `postgres16`, `postgres17` and `postgres18`, and `postgresDriver`, what a connection of the PostgreSQL driver provides. Spread the list of the oldest PostgreSQL version your contract must run on, and the driver's:
+You write the list where the contract is written. Each SQL database package exports one list for each supported database version, and one for what its driver's connection provides:
 
-```typescript
-requiredCapabilities: [...postgres18, ...postgresDriver],
-```
+| Database | Version lists | Driver list |
+| --- | --- | --- |
+| PostgreSQL | `postgres15`, `postgres16`, `postgres17`, `postgres18` | `postgresDriver` |
+| MySQL | `mysql8_4` | `mysqlDriver` |
+| MariaDB | `mariadb10_11` | `mariadbDriver` |
+| SQLite | `sqlite3_38` | `sqliteDriver` |
 
-If production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than 18 provides what 18 provides. Today all four versions provide the same capabilities, so the version you choose does not change the emitted contract. It will matter when a later release adds a version with new features.
+Include the list of the oldest database version your contract must run on, and the driver's. On PostgreSQL, if production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than the newest list provides what that list provides. Today all four PostgreSQL versions provide the same capabilities, so the version you choose does not change the emitted contract. It will matter when a later release adds a version with new features.
 
-To leave a capability out, filter it out of the list, or write the keys yourself:
-
-```typescript
-requiredCapabilities: [
-  ...postgres18.filter((capability) => capability !== "db.insertOnConflictTarget"),
-  ...postgresDriver,
-],
-```
-
-The list must not be empty, and each entry must be a string. Only `db.` keys are checked against the database and only `conn.` keys against the connection, so write each key with its prefix.
+The list must not be empty. Only `db.` keys are checked against the database and only `conn.` keys against the connection, so write each key with its prefix.
 
 ### A contract in the Prisma schema language [#psl-contract]
 
-A `.prisma` contract lists its capabilities in the contract entry of `prisma.config.ts`. The entry is an object with the contract's `path` and its `requiredCapabilities`. This is what [`npx prisma orm init`](/cli/orm-init) writes:
+A `.prisma` contract lists its capabilities in a `capabilities` block, written once, at the top level of one of its schema files. This is what [`npx prisma orm init`](/cli/orm-init) writes on PostgreSQL:
 
-```typescript title="prisma.config.ts"
-import 'dotenv/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
-import { definePrismaConfig } from 'prisma/config';
+```prisma title="src/prisma/contract.prisma (excerpt)"
+// use prisma-8
 
-export default definePrismaConfig({
-  orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
-    db: {
-      connection: process.env['DATABASE_URL']!,
-    },
-  }),
-});
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 ```
+
+Each line of the block is either a key, such as `db.returning`, or a `+` and the name of one of the lists above, which includes every key of that list. On MySQL the block holds `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_38` and `+sqliteDriver`. The config's contract entry stays a plain path, such as `contract: './src/prisma/contract.prisma'`.
+
+A key the block gets twice is an error, whether it is written twice or included twice. So include one version list only: `+postgres17` and `+postgres18` together are refused, because they hold the same keys.
+
+To leave a key out, write the keys out yourself and delete it. [`npx prisma contract print`](/cli/contract-print) prints your schema with the block written out key by key, so you can copy that block over yours and delete the key.
+
+On PostgreSQL, a schema with no block still works until Prisma 8.0, as [A contract that does not list them](#default) explains. On MySQL, MariaDB and SQLite, a schema with no block is refused, and the error shows the block to add.
+
+Until Prisma 9.0, a `.prisma` contract may list its capabilities in the config instead, as projects written before the block did: `contract: { path: './src/prisma/contract.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] }`, with the lists imported from `@prisma/orm-postgres/config`. Never list them in both places: a schema with a block whose entry also lists `requiredCapabilities` is refused. To move the list into the block, delete the `requiredCapabilities` line, make the entry a plain path, and add a block that includes the same lists. The emitted contract does not change, so no database needs signing again.
 
 ### A contract in TypeScript [#typescript-contract]
 
-A [TypeScript contract](/orm/contract-authoring/typescript-schema-builder) lists its capabilities in the first argument of `defineContract`, with the lists imported from `@prisma/orm-postgres/contract-builder`:
+A [TypeScript contract](/orm/contract-authoring/typescript-schema-builder) lists its capabilities in the first argument of `defineContract`, with the lists imported from the database package's `/contract-builder`, such as `@prisma/orm-postgres/contract-builder`:
 
 ```typescript title="src/prisma/contract.ts"
 import { defineContract, postgres18, postgresDriver } from "@prisma/orm-postgres/contract-builder";
@@ -86,11 +81,20 @@ export const contract = defineContract(
 );
 ```
 
-The config's contract entry for a `.ts` contract stays a plain path, and the config refuses `requiredCapabilities` beside it.
+To leave a capability out, filter it out of the list, or write the keys yourself:
+
+```typescript
+requiredCapabilities: [
+  ...postgres18.filter((capability) => capability !== "db.insertOnConflictTarget"),
+  ...postgresDriver,
+],
+```
+
+The config's contract entry for a `.ts` contract stays a plain path, and the config refuses `requiredCapabilities` beside it. On MySQL, MariaDB and SQLite, `defineContract` without the list is a type error and is refused when it runs.
 
 ### A Prisma 7 schema [#prisma-7-schema]
 
-A Prisma 7 schema read with `prisma7Schema` takes the list in a second argument:
+On PostgreSQL, a Prisma 7 schema read with `prisma7Schema` takes the list in a second argument:
 
 ```typescript title="prisma.config.ts"
 import { postgres18, postgresDriver, prisma7Schema } from "@prisma/orm-postgres/config";
@@ -103,7 +107,7 @@ contract: prisma7Schema("prisma/schema.prisma", {
 
 ### A contract that does not list them [#default]
 
-A PostgreSQL contract that does not list its capabilities requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract source, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to write, with its import. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
+On PostgreSQL only, a contract that does not list its capabilities requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract source, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to write: the `capabilities` block for a Prisma schema, otherwise the line and its import. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
 
 ### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
 
@@ -115,19 +119,19 @@ A PostgreSQL contract that does not list its capabilities requires the list `npx
 
 ### The database must provide what the contract requires [#database-check]
 
-`npx prisma db sign`, `npx prisma db verify`, `npx prisma db migrate`, `npx prisma db update` and `npx prisma db init` read the server's PostgreSQL version and check that it provides every `db.` capability the contract requires. When it does not, nothing is signed and nothing is changed. `prisma db sign` and `prisma db verify` report `CONTRACT.DATABASE_CAPABILITIES_NOT_PROVIDED`, and the migration commands report `MIGRATION.DATABASE_CAPABILITIES_NOT_PROVIDED`.
+`npx prisma db sign`, `npx prisma db verify`, `npx prisma db migrate`, `npx prisma db update` and `npx prisma db init` read the database's version and check that it provides every `db.` capability the contract requires. When it does not, nothing is signed and nothing is changed. `prisma db sign` and `prisma db verify` report `CONTRACT.DATABASE_CAPABILITIES_NOT_PROVIDED`, and the migration commands report `MIGRATION.DATABASE_CAPABILITIES_NOT_PROVIDED`.
 
-A server older than PostgreSQL 15 is always refused:
+A database older than the oldest supported version is always refused: PostgreSQL older than 15, MySQL older than 8.4, MariaDB older than 10.11, and SQLite older than 3.38. On SQLite, the version is that of the SQLite library in the process that runs the command.
 
 ```text
 This release of Prisma requires PostgreSQL 15 or later. This database runs PostgreSQL 14.10. Upgrade the database to PostgreSQL 15 or later.
 ```
 
-A `db.` key that no PostgreSQL version provides, such as a mistyped one, makes these commands refuse every database. Remove it from the list.
+A `db.` key that no database version provides, such as a mistyped one, makes these commands refuse every database. Remove it from the list.
 
-## SQLite, MySQL and MongoDB [#other-databases]
+## MongoDB [#other-databases]
 
-On SQLite, MySQL and MariaDB you do not write the list: the contract requires what your database package provides, and `npx prisma contract emit` writes it. A MongoDB contract's list is empty, so neither check applies on MongoDB.
+A MongoDB contract lists no capabilities, so neither check applies on MongoDB.
 
 ## What the list controls [#what-capabilities-gate]
 

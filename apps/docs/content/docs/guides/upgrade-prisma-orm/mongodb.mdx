@@ -20,7 +20,7 @@ You install Prisma ORM 8 next to Prisma ORM 6 in the same app. Prisma ORM 8 read
 
 :::info
 
-Step 1.2 installs version `8.0.0-rc.28` of the MongoDB packages. MongoDB support in Prisma ORM 8 still changes between release candidates, so a later version may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
+Step 1.2 installs version `8.0.0-rc.29` of the MongoDB packages. MongoDB support in Prisma ORM 8 still changes between release candidates, so a later version may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
 
 :::
 
@@ -92,12 +92,13 @@ Write `prisma@latest`, because `npx prisma` still runs Prisma ORM 6 at this poin
 ✘ [CLI.INIT_PRISMA6_SCHEMA_FOUND] Prisma 6 MongoDB schema found
   why: prisma/schema.prisma is a Prisma 6 MongoDB schema. Prisma 8 can read it as its contract source through prisma6Schema while Prisma 6 keeps running the app, but init does not set that up: both CLIs are published as `prisma`, and the Prisma 6 CLI also reads prisma.config.ts. Nothing was changed. Follow the steps below. Passing --target and --authoring instead sets up a Prisma 8 starter in this same project, which breaks the Prisma 6 CLI: it writes prisma.config.ts, so every Prisma 6 command fails until Prisma 6 gets its own config file, and its install step replaces the Prisma 6 CLI with prisma@latest.
 → In package.json, keep the Prisma 6 CLI under another name: replace the "prisma" dev dependency with "prisma6": "npm:prisma@6.19.3", add the script "prisma6": "node node_modules/prisma6/build/index.js --config prisma6.config.ts", and run every Prisma 6 command through it, as in `npm run prisma6 -- db push` and `npm run prisma6 -- generate`.
+→ In package.json, add the script "postinstall": "node -e \"if (require('fs').existsSync('node_modules/prisma6')) require('child_process').execSync('npm run prisma6 -- generate', { stdio: 'inherit' })\"", so that every install generates the Prisma 6 client, which @prisma/client no longer does once the Prisma 6 CLI is not named prisma. If package.json already has a "postinstall", add this command to it with && instead.
 → Write prisma6.config.ts for the Prisma 6 CLI:
 import 'dotenv/config';
 import { defineConfig } from 'prisma6/config';
 
 export default defineConfig({ schema: 'prisma/schema.prisma' });
-→ Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
+→ Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
 → Install the Prisma 8 CLI, which now takes the name prisma: npm add -D prisma@latest
 → Write prisma.config.ts for Prisma 8:
 import 'dotenv/config';
@@ -112,7 +113,7 @@ export default definePrismaConfig({
 });
 → Read the Prisma 6 schema into a contract: prisma contract emit
 → Sign the database the Prisma 6 app uses: prisma db sign
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#CLI.INIT_PRISMA6_SCHEMA_FOUND
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/CLI.INIT_PRISMA6_SCHEMA_FOUND
 ```
 
 Steps 1.1 to 1.4 follow these steps in order.
@@ -150,7 +151,7 @@ export default defineConfig({ schema: 'prisma/schema.prisma' });
 
 From now on, run every Prisma ORM 6 command through the script, such as `npm run prisma6 -- db push` and `npm run prisma6 -- generate`. Update your scripts, CI jobs and deploy commands the same way.
 
-A fresh install, such as a CI run or a new clone, no longer generates the Prisma ORM 6 client, because `@prisma/client` cannot find a Prisma ORM 6 CLI named `prisma`. The app then fails with `@prisma/client did not initialize yet`. Generate the client after every install with this `postinstall` script:
+A fresh install, such as a CI run or a new clone, does not generate the Prisma ORM 6 client by itself, because `@prisma/client` looks for a Prisma ORM 6 CLI named `prisma`. Generate the client after every install with this `postinstall` script, the second step `orm init` printed:
 
 ```json title="package.json (excerpt)"
 {
@@ -165,7 +166,7 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install --save-exact @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
+npm install --save-exact @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
 npm install mongodb@7 temporal-polyfill dotenv
 npm install --save-dev prisma@latest
 ```
@@ -228,7 +229,7 @@ npx prisma contract emit
 npx prisma db sign
 ```
 
-`contract emit` writes `contract.json` and `contract.d.ts` to `src/prisma/`. `db sign` checks that the database matches the contract and records the contract's hash in a new `_prisma_migrations` collection. It changes nothing else in the database:
+`contract emit` writes `contract.json` and `contract.d.ts` to `src/prisma/`. `db sign` checks that the database matches the contract and records the contract's hash in a new `prisma_signatures` collection, beside `prisma_config` and `prisma_ledger`, which Prisma also creates. It changes nothing else in the database:
 
 ```prisma-output no-copy
 ✔ Connecting to database...
@@ -296,13 +297,13 @@ await db.orm.users.where({ email: 'alice@example.com' }).first();
 const user = await db.orm.users.create({ email: 'a@e.com', role: 'author' });
 
 // Update one
-await db.orm.users.where({ id: user.id }).update({ role: 'author' });
+await db.orm.users.where({ id: user.id }).updateFirst({ role: 'author' });
 
 // Update many
 await db.orm.users.where({ role: 'reader' }).updateAll({ role: 'author' });
 
 // Delete one
-await db.orm.users.where({ id: user.id }).delete();
+await db.orm.users.where({ id: user.id }).deleteFirst();
 ```
 
 ```typescript tab="Before"
@@ -330,7 +331,7 @@ await prisma.user.delete({ where: { id } });
 |-------|----|-----|
 | `db.orm.User` | `db.orm.users` | address by storage name, not model name |
 | `.where({ email: { equals: 'x' } })` | `.where({ email: 'x' })` | `.where(...)` takes a plain equality object |
-| `.update({ ... })` with no `.where(...)` | `.where(...).update({ ... })` | every mutation except `create` needs a `.where(...)` first |
+| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every mutation except `create` needs a `.where(...)` first |
 | `role: 'Author'` | `role: 'author'` | enums read and write their storage value, not the key name |
 
 ### 2b. Relations
@@ -383,7 +384,7 @@ await prisma.post.groupBy({
 
 :::warning[ObjectId filters in the pipeline builder need an ObjectId]
 
-Don't add `.match((f) => f.authorId.eq(authorId))` with the id as a string to filter by an `ObjectId` field (`_id`, or a foreign key like `authorId`): the typed builder sends the id through as a plain string, so the stage silently matches nothing. Pass an `ObjectId` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`: `.match((f) => f.authorId.eq(new MongoParamRef(new ObjectId(authorId))))`. You can also filter ObjectId fields with the ORM client (`db.orm.posts.where({ authorId })` encodes them for you), or run the aggregation as a raw command carrying a real `ObjectId`:
+Don't add `.match((f) => f.authorId.eq(authorId))` with the id as a string to filter by an `ObjectId` field (`_id`, or a foreign key like `authorId`): the typed builder sends the id through as a plain string, so the stage silently matches nothing. Pass an `ObjectId` from the `mongodb` package instead: `.match((f) => f.authorId.eq(new ObjectId(authorId)))`. You can also filter ObjectId fields with the ORM client (`db.orm.posts.where({ authorId })` encodes them for you), or run the aggregation as a raw command carrying a real `ObjectId`:
 
 ```typescript
 import { RawAggregateCommand } from '@prisma/orm-mongo/query-ast/execution';

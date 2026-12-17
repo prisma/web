@@ -157,7 +157,7 @@ Keep the first line, because `contract emit` reads only `.prisma` files that sta
 
 Review the file before you go on. You can rename models, and you can remove the models of tables you do not want to use yet. A model uses the table with exactly the model's name, unless the model has `@@map`. So for the table `user`, `contract infer` wrote the model `User` with `@@map("user")`. Keep the `@@map` lines when you rename a model, so that the model still reads the same table.
 
-A table without a model stays in your database, and later migrations leave it alone. Do not remove the model of a table that has row-level security policies, though. If you do, `db sign` in step 6 fails, because it finds policies that the contract does not declare.
+A table without a model stays in your database, and later migrations leave it alone, together with its row-level security policies.
 
 ### Date and time columns
 
@@ -233,7 +233,7 @@ npx prisma db sign
 ✔ Advanced ref "db" → 493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582
 ```
 
-A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 4. For example, with a `phone` field in the `User` model and no `phone` column in the table:
+A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 2. For example, with a `phone` field in the `User` model and no `phone` column in the table:
 
 ```prisma-output no-copy
 ✘ app: not signed, the schema does not satisfy its contract

@@ -185,7 +185,7 @@ Writes do not clear anything on their own. A `create`, `update`, or `delete` lea
 ```ts title="src/prisma/update-user.ts (excerpt)"
 import { invalidateAnnotation } from '@prisma/orm-extension-middleware-cache';
 
-await db.orm.public.User.where({ id }).update({ email }, (meta) =>
+await db.orm.public.User.where({ id }).updateFirst({ email }, (meta) =>
   meta.annotate(invalidateAnnotation({ keys: [`user:${id}`] })),
 );
 ```
@@ -195,7 +195,7 @@ An ORM write takes the annotation in the same callback a read does, after its ar
 You can also call `invalidate` on the middleware yourself after the write:
 
 ```ts title="src/prisma/update-user.ts (excerpt)"
-await db.orm.public.User.where({ id }).update({ email });
+await db.orm.public.User.where({ id }).updateFirst({ email });
 await cache.invalidate({ keys: [`user:${id}`] });
 ```
 
