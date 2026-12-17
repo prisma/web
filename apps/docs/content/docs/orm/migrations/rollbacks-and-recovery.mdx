@@ -95,7 +95,7 @@ Drift is what you have when your database no longer matches what your migrations
 
 In the first kind, the contract signature records a contract state that no migration starts or ends at. You get there in one of these ways: [`npx prisma db update`](/cli/db-update) made the database match your contract without a migration, or the database applied a migration that was later deleted or planned again. The second often happens when a branch is deployed to a shared database such as staging and then rebased, because planning its migration again gives it a new contract state. The next `db migrate` fails with an error whose `code` is `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs any operation. [`npx prisma migration status`](/cli/migration-status) warns about the same situation ahead of time, with the same code.
 
-The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the way back that the database's [change policy](/orm/migrations/database-policies#change-policy) allows. A database that records no policy allows `db update`, so the error prints the two `db update` commands:
+The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the way back that the database's [change policy](/orm/migrations/database-policies#change-policy) allows. A database that records no policy has the default change policy, `migrate` and `reconcile`, and `reconcile` is the value that lets `db update` change it. So for such a database the error prints two `db update` commands:
 
 ```npm
 npx prisma db migrate --db "$DATABASE_URL"
@@ -109,7 +109,16 @@ npx prisma db migrate --db "$DATABASE_URL"
   docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
-When the database's change policy permits only migrations, as a production database's usually does, the error prints no command: its `→` line says to plan a migration from the last contract state in your history to the database's contract, then one from there to your target.
+When the database's change policy is only `migrate`, as a production database's usually is, `db update` may not change it, so the error prints no command. Its `→` line says to plan two migrations instead:
+
+```prisma-output
+✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
+  why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
+→ This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from 9f1e02ab… to its current contract, then one from there to 4b1c…e09a. Commit them and deploy again.
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
+```
+
+The item **A database that changes only through migrations** below gives the `migration plan` commands for those two migrations, with their flags.
 
 With `--json`, the error's `meta` holds `spaceId`, `signatureHash`, `targetHash`, `change`, the database's change policy, and, when the database's record shows them, `lastGraphHash`, the last contract state in your history that the database reached, and `missingMigrations`, the migrations it applied after that which are no longer on disk.
 

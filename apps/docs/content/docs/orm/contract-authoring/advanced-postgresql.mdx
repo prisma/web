@@ -44,7 +44,7 @@ policy_update document_owner_write {
 
 `using` decides which existing rows the operation sees, and `withCheck` decides which new or changed rows it accepts. The `role` block has nothing inside its braces, and it goes in `namespace unbound` because a role belongs to the whole database server, not to one schema. From this, `migration plan` writes the statements that turn row-level security on and create the two policies, and [`db verify`](/cli/db-verify) checks that they exist in the database.
 
-The role itself is yours to create. Prisma ORM never creates or drops a role; the `role` block only names one, and `db verify` fails if it is missing. Create it once, with a login, and grant it exactly the operations your policies allow, here `SELECT` and `UPDATE`. `db` also reads the contract signature in the table `prisma.signatures` before its first query, and logs `CONTRACT.SIGNATURE_READ_FAILED` when the role may not, so grant that too:
+The role itself is yours to create. Prisma ORM never creates or drops a role; the `role` block only names one, and `db verify` fails if it is missing. Create it once, with a login, and grant it exactly the operations your policies allow, here `SELECT` and `UPDATE`. Your app's client, the `db` that `src/prisma/db.ts` creates, also reads the contract signature in the table `prisma.signatures` before its first query, to check that the database matches your contract. When `app_user` is not allowed to read that table, the client logs a `CONTRACT.SIGNATURE_READ_FAILED` warning and your queries still run, but the check is skipped. Grant the last two privileges so the check works:
 
 ```sql
 CREATE ROLE app_user LOGIN PASSWORD '...';

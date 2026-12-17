@@ -373,7 +373,7 @@ const stats = await db.orm.public.Post
   .aggregate((a) => ({ total: a.count(), newest: a.max("createdAt") }));
 ```
 
-There is no `.count()` that runs a query, on either database. On PostgreSQL, `.count()` on a model works only inside an `.include(...)` callback, where it counts the related records, and it throws anywhere else.
+There is no `.count()` that runs a query, on either database. On PostgreSQL, inside an `.include(...)` callback, `.count()` counts the related records; anywhere else it throws an error whose `code` is `ORM.INCLUDE_INVALID`.
 
 MongoDB has no `.count()` and no `.aggregate(...)`. Count with the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder), `db.query`: `.from("posts")` names the collection, `.count("total")` counts, `.build()` finishes the query, and `(await db.runtime()).query(...)` runs it (on MongoDB `db.runtime()` returns a promise).
 

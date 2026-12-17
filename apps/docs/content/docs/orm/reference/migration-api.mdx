@@ -595,6 +595,30 @@ castField({ collection: 'items', field: 'stock', from: ['int'], to: 'long' }),
 unsetField('items', 'status'),
 ```
 
+The stored key operations change one key inside a [value object](/orm/contract-authoring/psl-syntax#value-objects), which MongoDB stores as an embedded document in a field of the document. `migration plan` writes them for the same `--rename`, `--delete` and `--backfill` of a value object field as on PostgreSQL, described under [Value object fields](#value-object-fields). `field` is the stored name of the top-level field that holds the embedded document, and `path` is a JSONPath that starts at that field's value, `$`, and ends at the key: `'$.lat'` is the key `lat` of the embedded document, and `'$[*].lat'` is the key `lat` of each document in a list. Unlike on PostgreSQL, `[*]` matches only the elements of a list, not the values of an object's members.
+
+- `renameStoredKey` renames the key to `to` in every embedded document that holds it. Its precheck stops the run, before anything changes, while an embedded document holds both the old key and the new one.
+- `removeStoredKey` removes the key from every embedded document that holds it.
+- `fillStoredKey` sets the key to `value` in every embedded document where it is missing or `null`. `value` is an aggregation expression, as in `fillField`, so `{ $toLong: 0 }` stores a long.
+
+```ts
+renameStoredKey({ collection: 'places', field: 'location', path: '$.lat', to: 'latitude' }),
+fillStoredKey({ collection: 'places', field: 'location', path: '$.country', value: 'DE' }),
+```
+
+The stored value operations change one value of an `enum` field, the string or number a member stores. `migration plan` writes them when a member of an `enum` block stores a new value or is removed, and writes `replaceStoredValue` on the discriminator field for `--convert` of a [variant](/orm/contract-authoring/psl-syntax#base-models-and-variants). `field` is the stored name of the top-level field. When the enum field is inside a value object, `path` says where it is, written as for the stored key operations; leave `path` out for a top-level field. When the field holds a list, each element equal to the value counts.
+
+- `replaceStoredValue` changes the value `from` to `to` wherever the field holds it, and in every list element equal to it. `to` is an aggregation expression, so `{ $toDouble: 2 }` stores a double.
+- `removeStoredValue` removes the value: where the field or key equals `value`, the field or key is removed from the document, and in a list, every element equal to `value` is taken out of the list. With `required: true`, which `migration plan` writes for a field that is not optional, the precheck stops the run while any document holds the value outside a list, because removing it would leave a required field empty. `enumValue` names the enum member, so that the failed check names it; `migration plan` fills it in.
+
+```ts
+replaceStoredValue({ collection: 'tasks', field: 'state', from: 'archived', to: 'retired' }),
+```
+
+`deleteDocuments` deletes every document of the collection that `filter` selects. `migration plan` writes it for `--delete` of a variant, with a filter on the discriminator field, such as `{ kind: 'bug' }`. `collation` makes the delete and its check compare strings by that collation instead of the collection's own.
+
+The five stored key and stored value operations write only the documents they change, with `bypassDocumentValidation`, as `renameField` and the others do, and each takes an optional `filter`, a filter document that limits which documents change.
+
 The optional `meta` of `collMod` describes the operation rather than the change. `id` names the operation in error messages, `label` is the text the CLI prints for it, and `operationClass` replaces its class, which is `'widening'` by default. `checkDocuments: true`, on `collMod`'s `meta` or in `setValidation`'s `options`, makes the operation first check that every document in the collection fits the new validator, and stop if one does not. `collMod` refuses `checkDocuments: true` when it sets no validator.
 
 `migration plan` writes each index's name into `createIndex` and `dropIndex`, and MongoDB creates and drops the index by that name:
