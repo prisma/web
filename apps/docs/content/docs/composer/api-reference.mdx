@@ -1,12 +1,12 @@
 ---
 title: API reference
-description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), and dataContract() in @prisma/composer-prisma-cloud 0.43.0.
+description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), dataContract(), and email() in @prisma/composer-prisma-cloud 0.43.0.
 url: /composer/api-reference
 metaTitle: API reference | Prisma Composer
-metaDescription: Every option of compute(), rawPostgres(), postgres(), and dataContract() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
+metaDescription: Every option of compute(), rawPostgres(), postgres(), dataContract(), and email() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
 ---
 
-These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.43.0 types them. `compute()` and `rawPostgres()` come from the package root, and `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`:
+These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.43.0 types them. `compute()` and `rawPostgres()` come from the package root, `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`, and the email Module's [`email()`](#email) from `@prisma/composer-prisma-cloud/email`:
 
 ```ts
 import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
@@ -257,4 +257,47 @@ import type { Contract } from '../contract.d.js';
 import contractJson from '../contract.json' with { type: 'json' };
 
 export const quotesData = dataContract<Contract>(contractJson);
+```
+
+## `email()`
+
+A Module that sends transactional email and stores every message it sends. It runs as its own service, on its own Prisma Postgres database. It comes from `@prisma/composer-prisma-cloud/email`, and [Building blocks](/composer/building-blocks#email) shows it wired into an app.
+
+```ts
+email(opts?: {
+  name?: string;
+  deliveryUrl?: string;
+}): ModuleNode
+```
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | No | The Module's name in the app. Default: `'email'`. |
+| `deliveryUrl` | `string` | Only for SMTP | Where the service sends mail. For `'resend'`, an `http://` or `https://` URL; the default, `'https://api.resend.com'`, is Resend's API. For `'smtp'`, the server as an `smtp://` or `smtps://` URL, such as `'smtps://mailer@smtp.example.com'`. The port defaults to 587 for `smtp://` and 465 for `smtps://`. If the URL has a user name, the service signs in with it and with `deliveryCredential` as the password. |
+
+The provision call binds the Module's `input`:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `deliveryMode` | `'resend'`, `'smtp'`, or `'none'` | Yes | How mail leaves the app. `'none'` stores each message and sends nothing. `emailDeliveryModes`, exported next to `email()`, lists the three values, for a root input field declared with them. |
+| `from` | `string` | Yes | The sender address. |
+| `deliveryCredential` | A platform secret's value, from `variable.secret()` | Yes | The Resend API key, or the SMTP password. Required with `'none'` too; any value works then. |
+
+When the service starts, it checks that `deliveryMode` and `deliveryUrl` agree: `'smtp'` needs an `smtp://` or `smtps://` URL, and `'resend'` an `http://` or `https://` URL. If they do not, the service stops with an error that names the URL. So with `'smtp'`, always pass `deliveryUrl`: the default is Resend's URL.
+
+`provision()` returns two ports: `send`, which sends a message, and `outbox`, which reads stored messages with `getEmail` and `listEmails`.
+
+### Example
+
+```ts title="module.ts"
+import { appRoot } from '@prisma/composer';
+import { variable } from '@prisma/composer-prisma-cloud';
+import { email } from '@prisma/composer-prisma-cloud/email';
+
+export default appRoot('shop', ({ provision }) => {
+  const deliveryCredential = provision(variable.secret({ name: 'EMAIL_DELIVERY_CREDENTIAL' }));
+  const mail = provision(email({ deliveryUrl: 'smtps://mailer@smtp.example.com' }), {
+    input: { deliveryMode: 'smtp', from: 'shop@example.com', deliveryCredential },
+  });
+});
 ```

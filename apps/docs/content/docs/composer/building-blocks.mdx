@@ -99,14 +99,14 @@ export default appRoot('shop', ({ provision }) => {
 });
 ```
 
-`deliveryMode` says how mail leaves the app: `'resend'` sends it through [Resend](https://resend.com), `'smtp'` through an SMTP server, and `'none'` sends nothing. `deliveryCredential` is your Resend API key or SMTP credential, kept as the [platform secret](/composer/service-input#platform-variables) `EMAIL_DELIVERY_CREDENTIAL`. The Module needs that secret even with `'none'`, so give it any placeholder value in that case. The deploy does not copy it from your shell, so set it on Prisma Compute, for production and for preview environments:
+`deliveryMode` says how mail leaves the app: `'resend'` sends it through [Resend](https://resend.com), `'smtp'` through an SMTP server, and `'none'` stores it without sending it. `deliveryCredential` is your Resend API key or SMTP password, kept as the [platform secret](/composer/service-input#platform-variables) `EMAIL_DELIVERY_CREDENTIAL`. SMTP also needs the server's address, passed to `email()` itself; [`email()`](/composer/api-reference#email) in the API reference lists every option and input. The deploy does not copy it from your shell, so set it on Prisma Compute, for production and for preview environments:
 
 ```npm
 npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role production
 npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role preview
 ```
 
-`mail.send` is the port for sending mail; wire it into the services that send email. `mail.outbox` is the port for reading sent messages; wire it only into the services that need to read them, so a service that can send cannot read everything ever sent.
+`mail.send` is the port for sending mail; wire it into the services that send email. `mail.outbox` is the port for reading sent messages; wire it only into the services that need to read them.
 
 ## Auth
 

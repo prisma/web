@@ -259,7 +259,7 @@ export default definePrismaConfig({
 - **`PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` still come from the shell.**
 - **An adapter is any function** that receives the environment's name and returns values, so a project can write its own.
 
-`prisma dev` reads the lists when it starts and again at each rebuild. When a value has changed, `prisma dev` stops and starts again by itself, so your services get the new value.
+`prisma dev` reads the lists when it starts and again at each rebuild. When a value in a `.env` file that `dotenv()` reads has changed, `prisma dev` stops and starts again by itself, so your services get the new value. `environmentVariables()` reads the environment `prisma dev` started with, so to change a shell value, stop `prisma dev` and start it again from a shell that has the new value.
 
 A root input field must not contain a secret's value. `prisma deploy` and `prisma dev` refuse one that does with `CONFIG.SECRET_AS_PLAIN_VALUE`, and `prisma dev` refuses a plain platform variable like that too. The error names the field and the secret, never the value. For example, a database URL with a password in it is a credential as a whole: declare it with `variable.secret({ name: 'APP_DATABASE_URL' })`, pass it to a `secretString()` field, and read it in the service with `.expose()`.
 
