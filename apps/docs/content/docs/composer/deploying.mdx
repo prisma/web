@@ -119,7 +119,15 @@ Prisma Compute copies the variables into a deployment when the deploy creates it
 
 ### Give an environment its own values
 
-To give `staging` other values than your other preview environments, give it a custom variable group whose rule matches the branch `staging`; [Environment variables](/compute/environment-variables) shows how. For a Composer app, the group must hold every platform variable the app declares, also the ones whose value is the same as in `preview`, because an environment that receives a custom group receives nothing from `preview`. Fill the group before its rule matches the branch: create it with a rule named after the group, such as `--equals staging-not-in-use`, add the variables, then change the rule to `--equals staging`. The next `npx prisma deploy --environment staging` stops if a variable a service needs is not in the group.
+To give `staging` other values than your other preview environments, give it a custom variable group whose rule matches the branch `staging`. For a Composer app, the group must hold every platform variable the app declares, also the ones whose value is the same as in `preview`, because an environment that receives a custom group receives nothing from `preview`. Fill the group before its rule matches the branch: create it with a rule that matches no branch, add the variables, then change the rule to `staging`:
+
+```npm
+npx prisma project variable group create staging --equals staging-not-in-use
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging
+npx prisma project variable group update staging --equals staging
+```
+
+`npx prisma project variable list --group preview` lists the names to copy. The next `npx prisma deploy --environment staging` stops if a variable a service needs is not in the group.
 
 To give one service its own value, for example another `STRIPE_KEY` for `billing`, declare a second variable such as `BILLING_STRIPE_KEY` in the root module and pass it to `billing`, and set it in every group the app's environments receive.
 

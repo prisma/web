@@ -121,10 +121,10 @@ The platform commands that take a service, database, bucket or project as their 
 
 For example, `npx prisma service logs @my-app.quotes`. [`dev url`](/cli/dev#dev-url) takes an address without `@`.
 
-When stdout is piped, each row is printed as one line of tab-separated fields. `--json` prints one JSON object, and the rows are the array at its `envelope.result` key. Each row has `address`, `kind`, `platformId`, and `url`, and `platformId` and `url` are `null` where the table leaves a cell empty. To get the rows alone with `jq`:
+When stdout is piped, each platform resource is printed as one line of tab-separated fields. `--json` prints one JSON envelope, whose `result` is `{ nodes }`. Each node has `address` and `kind`, and an `entities` array of the platform resources it owns, each `{ kind, id, url? }`. To get the nodes alone with `jq`:
 
 ```bash
-npx prisma deploy list --json | jq '.envelope.result'
+npx prisma deploy list --json | jq '.result.nodes'
 ```
 
 If nothing is deployed for the app in that environment, the command fails with `DEPLOY.TARGET_NOT_FOUND`.
