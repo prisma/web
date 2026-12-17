@@ -793,6 +793,11 @@ const config = {
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
       {
+        source: "/guides/deployment/bun-workspaces",
+        destination: "/guides/deployment/pnpm-workspaces",
+        permanent: false,
+      },
+      {
         source: "/guides/runtimes/deno",
         destination: "/orm/supported-versions#runtimes",
         permanent: true,
