@@ -12,7 +12,7 @@ This policy is for every Prisma product you install from npm. Prisma ORM and the
 
 Under this policy, a version number tells you what an upgrade may change. Within a major version, upgrading a Generally Available package needs no change to your code, to the files a Prisma product generated, or to your database. Breaking changes wait for the next major version, apart from the few listed under [What may still change](#what-may-still-change).
 
-Prisma ORM, Prisma Composer and the Prisma CLI are released together: a package manager's update gives you a new release of all three at once. You update the CLI together with Prisma ORM. Each product decides for itself when it adopts this policy and the maturity level of each of its packages.
+Prisma ORM, Prisma Composer and the Prisma CLI are released together: each new Prisma ORM or Composer version comes with a version of the CLI that includes it, and you update the CLI together with them. Each product decides for itself when it adopts this policy and the maturity level of each of its packages.
 
 :::note[Not in effect yet]
 
@@ -50,7 +50,7 @@ A function, option, type or class that is less finished than its package starts 
 
 When a function, option or type moves up a level, for example from `preview_search()` to `search()`, the release adds the new name, and the old name keeps working, marked deprecated, until the next major version. There is one exception: if the parameters or the return value change as well, that same release removes the old name. That is allowed because the old name was below GA, and the release notes say when it happens.
 
-A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag that states no level is GA. A command or flag is never at a higher level than its package. A command or flag below GA may change in any release, like a function below GA.
+A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag that states no level is GA, except the Prisma Composer commands, which have no level until Composer is GA. A command or flag is never at a higher level than its package. A command or flag below GA may change in any release, like a function below GA.
 
 ### Prisma ORM
 
@@ -69,7 +69,7 @@ Each database has a database package, which your code imports. It is built on th
 | MongoDB | Early Access | `@prisma/orm-mongo`, `@prisma/orm-target-mongo`, `@prisma/orm-family-mongo` |
 | [Supabase extension](/orm/extensions) | Early Access | `@prisma/orm-extension-supabase` |
 
-The Prisma ORM commands, such as `prisma db migrate`, come from `@prisma/orm-toolchain`, so they have its level, unless one states a lower level. The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its own repository](https://github.com/prisma/orm-extension-paradedb), with its own version numbers and no level, so this policy does not cover it. Every other package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
+The Prisma ORM commands, such as `prisma db migrate`, come from `@prisma/orm-toolchain`, and they are GA unless one states a lower level. The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its own repository](https://github.com/prisma/orm-extension-paradedb), with its own version numbers and no level, so this policy does not cover it. Every other package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
 
 ### Prisma CLI
 
@@ -213,4 +213,4 @@ Give an Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0
 
 If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
 
-Until release 8.0, list every Prisma ORM package at the same exact `8.0.0-rc.N` version, with nothing in front of it, list `prisma` at the exact release candidate that includes that version (`npm view prisma@<version> dependencies` shows which Prisma ORM version a `prisma` version includes), and follow each release candidate's release notes. [Release status](/orm/release-status) explains how to stay on Prisma ORM 7 instead.
+Until release 8.0, list `prisma` at the exact version of its newest release candidate, and every Prisma ORM package at the exact `8.0.0-rc.N` version that `prisma` includes, with nothing in front of either. `npm view prisma@<version> dependencies` shows that version on its `@prisma/orm-toolchain` line. Follow each release candidate's release notes. [Release status](/orm/release-status) explains how to stay on Prisma ORM 7 instead.
