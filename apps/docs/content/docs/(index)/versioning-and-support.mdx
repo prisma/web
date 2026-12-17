@@ -50,7 +50,7 @@ A function, option, type or class that is less finished than its package starts 
 
 When a function, option or type moves up a level, for example from `preview_search()` to `search()`, the release adds the new name, and the old name keeps working, marked deprecated, until the next major version. There is one exception: if the parameters or the return value change as well, that same release removes the old name. That is allowed because the old name was below GA, and the release notes say when it happens.
 
-A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag that states no level is GA, except the Prisma Composer commands, which have no level until Composer is GA: every command under `prisma deploy`, `prisma dev` and `prisma emulator`. A command or flag is never at a higher level than its package. A command or flag below GA may change in any release, like a function below GA.
+A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag that states no level is GA. A command or flag is never at a higher level than its package. [Prisma CLI](#prisma-cli) says which commands are below GA at release 8.0. A command or flag below GA may change in any release, like a function below GA.
 
 ### Prisma ORM
 
@@ -69,11 +69,15 @@ Each database has a database package, which your code imports. It is built on th
 | MongoDB | Early Access | `@prisma/orm-mongo`, `@prisma/orm-target-mongo`, `@prisma/orm-family-mongo` |
 | [Supabase extension](/orm/extensions) | Early Access | `@prisma/orm-extension-supabase` |
 
-The Prisma ORM commands, such as `prisma db migrate`, come from `@prisma/orm-toolchain`, and they are GA unless one states a lower level. The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its own repository](https://github.com/prisma/orm-extension-paradedb), with its own version numbers and no level, so this policy does not cover it. Every other package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
+The Prisma ORM commands, such as `prisma db migrate`, come from `@prisma/orm-toolchain`, and they are GA. The ParadeDB extension, `@prisma/orm-extension-paradedb`, is maintained in [its own repository](https://github.com/prisma/orm-extension-paradedb), with its own version numbers and no level, so this policy does not cover it. Every other package's README states its level, and [Supported databases](/orm/supported-databases) describes what works on each database.
 
 ### Prisma CLI
 
-The [Prisma CLI](/cli) is the `prisma` package. It runs three sets of commands: the Prisma ORM commands, such as `prisma db migrate`, from `@prisma/orm-toolchain`, a package it depends on at one exact version; the Prisma Composer commands, such as `prisma dev` and `prisma deploy`, from `@prisma/composer-cli`; and its own commands for Prisma's hosted services, such as `prisma postgres`, from the CLI itself. From release 8.0, the `prisma` package is GA, and each command and flag has a [maturity level](#maturity-levels): GA, or the lower level its help states. The Prisma Composer commands have no level until Composer is GA, and [Prisma Composer](#prisma-composer) says what holds for them today.
+The [Prisma CLI](/cli) is the `prisma` package. It runs three sets of commands: the Prisma ORM commands, such as `prisma db migrate`, from `@prisma/orm-toolchain`, a package it depends on at one exact version; the Prisma Composer commands, such as `prisma dev` and `prisma deploy`, from `@prisma/composer-cli`; and its own commands for Prisma's hosted services, such as `prisma postgres`, from the CLI itself. From release 8.0, the `prisma` package is GA, and each command and flag has a [maturity level](#maturity-levels): GA, or the lower level its help states. At release 8.0:
+
+- The Prisma ORM commands are GA.
+- The Prisma Composer commands, every command under `prisma deploy`, `prisma dev` and `prisma emulator`, are Preview, because any Composer release may break them. Composer's own packages have no maturity level yet, as [Prisma Composer](#prisma-composer) describes.
+- A command for Prisma's hosted services is Preview while the platform feature it works with is still Preview, and GA otherwise. So the commands under `prisma service`, `prisma build`, `prisma branch`, `prisma git` and `prisma project env` are Preview, and the CLI's other commands, such as `prisma postgres` and `prisma auth`, are GA.
 
 The CLI is published as release candidates today, numbered `8.0.0-rc.N` like Prisma ORM's but counted on their own, so a CLI version does not tell you which Prisma ORM release it includes. Like Prisma ORM's, they are test builds, not the Release Candidate level. Each one may contain breaking changes, including to how it runs the Prisma ORM commands, how it loads `prisma.config.ts`, and the commands' `--json` output and error codes, and only the newest one gets fixes. From release 8.0, a CLI version starts with the major and minor of the Prisma ORM release it includes, as [Versions](#versions) describes. To see exactly which Prisma ORM version a CLI version includes, run `npm view prisma@<version> dependencies` and read the `@prisma/orm-toolchain` line.
 
@@ -83,7 +87,7 @@ When your project has its own copy of the Prisma ORM packages, the CLI runs a Pr
 
 [Prisma Composer](/composer) is a TypeScript framework for describing an application's services and the resources they use, and deploying them. It is three packages, released together at one version: `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli`, which holds the commands the Prisma CLI runs.
 
-Composer is not Generally Available yet and has not adopted this policy: its packages have no maturity level. Its versions are `0.x`, such as `0.43.0`, and today:
+Composer is not Generally Available yet and has not adopted this policy: its packages have no maturity level, and the commands it adds to the Prisma CLI are at Preview. Its versions are `0.x`, such as `0.43.0`, and today:
 
 - **Any release may break your app.** A release may need you to change your code, the `deploy` section of `prisma.config.ts`, or the commands and flags you run. It may also change what Composer stores on Prisma Cloud for a deployed environment, such as `production` or `staging`, so that you have to [destroy the environment](/composer/deploying#destroying) and deploy it again. Destroying an environment deletes its databases and the data in them.
 - **Release notes say what to do.** From release 0.44.0, the one after 0.43.0, each release's notes on [Composer's GitHub releases](https://github.com/prisma/composer/releases) list every breaking change and what you need to change. Read them before you upgrade.
