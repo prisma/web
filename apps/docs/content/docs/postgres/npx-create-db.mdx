@@ -9,7 +9,7 @@ metaDescription: Create a Prisma Postgres database from the terminal with one co
 
 [`create-db`](https://create-db.prisma.io/) is an open-source CLI tool that creates a temporary [Prisma Postgres](/postgres) database from your terminal with a single command, so you or a coding agent have a connection string in seconds.
 
-- **One command:** `npx create-db@latest` prints a standard `postgres://` connection string. Add `--json` when an agent needs machine-readable output. In a project with no `.env` file yet, add `--env .env` to create it with `DATABASE_URL` and `CLAIM_URL`.
+- **One command:** `npx create-db@latest` prints a standard `postgres://` connection string. Add `--json` when an agent needs machine-readable output. Add `--env .env` to write `DATABASE_URL` and `CLAIM_URL` to `.env`; a `DATABASE_URL` already in the file is replaced.
 - **Any Postgres client:** The connection string works with Prisma ORM, Drizzle, `node-postgres` or any other PostgreSQL client; Prisma ORM is optional.
 - **No sign-up to start:** You need no account and no credit card to create a temporary database.
 - **Keep for free:** Claim the database with a Prisma account, using the claim URL in the CLI output. A Free workspace includes 2 GB of storage and 200,000 operations a month.
@@ -40,7 +40,7 @@ The [create-db web application](https://create-db.prisma.io) provides a browser-
 #### Getting started:
 
 1. Visit [create-db.prisma.io](https://create-db.prisma.io) in your web browser
-2. Click "Create with the web interface"
+2. Click **Create a database**
 3. Modify your schema and interact with the Studio
 4. Copy the provided connection strings for your project
 5. Claim your database to make it permanent
@@ -108,9 +108,11 @@ Here is an example output:
 │
 │    Keep your database for free:
 │
-│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli
+│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=default
 │
 │    Database will be deleted on <date and time 72 hours from now> if not claimed.
+│
+│    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 │
 └  Done!
 ```
@@ -140,7 +142,7 @@ $Env:DATABASE_URL = $previousDatabaseUrl
 
 By default, `dotenv` does not replace a variable that is already set, so a project that loads `.env` with `dotenv` uses the value on the command. If the project calls `dotenv` with `override: true`, the `.env` value replaces it, so check that setting first. For Prisma ORM 7 CLI commands, [Verify the upgrade](/guides/upgrade-prisma-orm/v7#verify-the-upgrade) shows the same pattern with `--url`.
 
-If you don't have a `.env` file yet, you can skip the copy step by creating the database with `npx create-db@latest --env .env` instead. This creates the file with `DATABASE_URL` and `CLAIM_URL`, then prints a confirmation and the claim URL with its deletion time. On a file that already exists, `--env` appends both lines without removing an existing `DATABASE_URL`, which leaves two `DATABASE_URL` lines in the file. If the project already has a database, set the string on the command as shown above instead.
+You can skip the copy step by creating the database with `npx create-db@latest --env .env` instead. This writes `DATABASE_URL` and `CLAIM_URL` to `.env`, then prints a confirmation and the claim URL with its deletion time. If the file already has a `DATABASE_URL` or `CLAIM_URL` line, `--env` replaces its value with the new one and leaves every other line as it was. So use `--env` only when you mean to move the project to the new database. If the project also keeps the connection string in another variable, such as `DIRECT_URL` for migrations, set that variable to the new `DATABASE_URL` value from `.env` too, because `--env` changes only `DATABASE_URL` and `CLAIM_URL`. To keep the database you have, set the string on the command as shown above.
 
 You can now follow the [Prisma Postgres quickstart guide](/v7/prisma-orm/quickstart/prisma-postgres) to connect your Prisma project to this database.
 
@@ -158,19 +160,18 @@ npx create-db@latest --json
 {
   "success": true,
   "connectionString": "postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require",
-  "claimUrl": "https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli",
+  "claimUrl": "https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json",
   "deletionDate": "2026-10-15T08:44:59.650Z",
   "region": "eu-west-3",
   "name": "2026-10-12T08:44:55.985Z",
   "projectId": "proj_...",
-  "userMessage": "Your Prisma Postgres database is ready: free, no account needed. To keep it, claim it for free with a Prisma account (no card): https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli . Unclaimed, it is deleted on 10/15/2026, 8:44:59 AM UTC. Claim it before you deploy or share an app that uses it.",
-  "nextStep": "Show the user userMessage, word for word, in your reply. The database is deleted at 2026-10-15T08:44:59.650Z unless the user claims it, which keeps it for free. If an app you deploy or share uses this database, the user must claim it before then or the app stops working. Give the user this claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli"
+  "userMessage": "Your Prisma Postgres database is ready: free, no account needed. To keep it, claim it for free with a Prisma account (no card): https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json . Unclaimed, it is deleted on 10/15/2026, 8:44:59 AM UTC. Claim it before you deploy or share an app that uses it.",
+  "nextStep": "Show the user userMessage, word for word, in your reply. The database is deleted at 2026-10-15T08:44:59.650Z unless the user claims it, which keeps it for free. If an app you deploy or share uses this database, the user must claim it before then or the app stops working. Give the user this claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json",
+  "finalStep": "When your task is done, show the user this claim URL again in your final message, even if you showed it before. Unclaimed, the database is deleted at 2026-10-15T08:44:59.650Z. Claim URL: https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=json"
 }
 ```
 
-The agent reads `connectionString` and sets it as `DATABASE_URL` for the task. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. Keep it out of the `.env` file your team shares, so the agent never points at a database someone else is using.
-
-If the service returns an error, the JSON has `"success": false` and a `message`, and the command exits with code 1. If a flag value is invalid or the service can't be reached, the command prints an error to stderr instead of JSON and exits with code 1.
+The agent reads `connectionString` and sets it as `DATABASE_URL` for the task. As `nextStep` asks, it shows the user `userMessage` word for word, which gives them the claim URL and the deletion time. `finalStep` asks the agent to show the claim URL again in its last message when the task is done. Keep the connection string out of the `.env` file your team shares, so the agent never points at a database someone else is using.
 
 To write `DATABASE_URL` and `CLAIM_URL` to a separate env file instead of printing JSON, or to let the database expire sooner than 72 hours:
 
@@ -202,6 +203,16 @@ Claude Code doesn't always read `AGENTS.md`, for example when your project also 
 
 For the reasoning behind these rules and more examples, see [Give your agent a database](https://www.prisma.io/blog/give-your-agent-a-database) and [What to put in your AGENTS.md so your agent handles the database right](https://www.prisma.io/blog/agents-md-for-databases). To compare how coding agents create, connect and migrate a database with each provider's CLI, see [Postgres for coding agents](https://www.prisma.io/postgres/coding-agent-postgres-cli).
 
+### Handle JSON errors
+
+When creation fails with `--json`, the CLI exits with code 1 and writes one JSON object to stdout. Check `success` first. If it's `false`, use `error` to identify the failure and `message` and `hint` to explain what to do next.
+
+Before you retry, check for a `claimUrl`. If it's present, the database already exists. Give the user the link and `deletionDate`. Running the command again creates another database.
+
+If there is no `claimUrl`, check the [create-db error codes and retry instructions](/postgres/error-reference#create-db-json-errors) before trying again.
+
+With `--json --env`, creation can succeed even if the file write fails. In that case, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
+
 ## Deploy or share your app with a create-db database
 
 When you or your agent deploy an app, or put it online to share, the app needs a hosted database that keeps running. A create-db database can back that app if you claim it before its deletion time:
@@ -223,19 +234,21 @@ You can prevent this by **claiming the database** using the claim URL shown in t
 │
 │    Keep your database for free:
 │
-│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli
+│    https://create-db.prisma.io/claim?projectID=proj_...&utm_source=create-db&utm_medium=cli&utm_content=default
 │
 │    Database will be deleted on <date and time 72 hours from now> if not claimed.
+│
+│    Deploying or sharing an app with it? Claim it first: an unclaimed database is deleted and the app stops working.
 ```
 
-To claim your database and make it permanent:
+Claim your database in your Prisma account before the deletion time shown in the CLI.
 
 1. Copy the **claim URL** from the CLI output.
 2. Open it in your browser and click **Claim database**.
-3. Log in to Prisma with GitHub or Google, or [sign up](https://console.prisma.io/sign-up) if you don't have an account yet.
-4. Choose a **Workspace** that has capacity for creating new projects.
-5. Click **Authorize Prisma Create DB** to confirm.
-6. You'll be redirected to a success page. Then, click **Go use your database** to view and manage the claimed database in your workspace.
+3. Log in to Prisma with GitHub, Google or your email, or [sign up](https://console.prisma.io/sign-up) if you don't have an account yet.
+4. In **Workspace**, choose a workspace that has capacity for creating new projects.
+5. Click **Authorize** to confirm.
+6. When you see **Your database is saved**, click **Open in Console** to manage it in your workspace.
 
 When you claim a database:
 
@@ -252,7 +265,7 @@ Here are the CLI flags for the `npx create-db` command:
 | `--region <region>` | `-r`      | AWS region for the database. <br /> **Available regions:** `ap-southeast-1`, `ap-northeast-1`, `eu-central-1`, `eu-west-3`, `us-east-1`, `us-west-1`. Without it, `create-db` picks the region closest to you (fallback `us-east-1`). |
 | `--interactive`     | `-i`      | Run in interactive mode to select a region.                                                                                                                                                                                           |
 | `--json`            | `-j`      | Output machine-readable JSON.                                                                                                                                                                                                         |
-| `--env <file>`      | `-e`      | Write `DATABASE_URL` and `CLAIM_URL` to the specified `.env` file and print the claim URL and deletion time. If the file exists, the two lines are appended.                                                                          |
+| `--env <file>`      | `-e`      | Write `DATABASE_URL` and `CLAIM_URL` to the specified `.env` file and print the claim URL and deletion time. If the file already sets either variable, the new value replaces the old one; otherwise the line is added at the end.                                                                          |
 | `--ttl <duration>`  | `-t`      | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`.                                                                                                                                                          |
 | `--copy`            | `-c`      | Copy the connection string to your clipboard.                                                                                                                                                                                         |
 | `--quiet`           | `-q`      | Only output the connection string on stdout. The claim URL and deletion time go to stderr.                                                                                                                                            |
@@ -317,8 +330,7 @@ Options:
                                false)
   -e, --env [string]           Write DATABASE_URL and CLAIM_URL to the specified
                                .env file; Alias: e
-  -t, --ttl [string]           Auto-delete sooner than the 72h default (30m,
-                               1h-72h); Alias: t
+  -t, --ttl [string]           Auto-delete after (30m, 1h-72h); Alias: t
   -c, --copy [boolean]         Copy the connection string to your clipboard;
                                Alias: c (default: false)
   -q, --quiet [boolean]        Only output the connection string; Alias: q

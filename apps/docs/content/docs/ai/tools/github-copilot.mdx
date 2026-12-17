@@ -8,33 +8,24 @@ metaDescription: 'Learn about the features available with GitHub Copilot and Pri
 
 GitHub Copilot is an AI coding assistant. With the GitHub Copilot extension in your editor, you can:
 
-- Get Prisma-aware code suggestions as you edit your schema or invoke the client.
+- Get Prisma-aware code suggestions as you edit your contract or write queries.
 - Chat with Copilot about modeling patterns, troubleshoot queries, or explore migration strategies.
-- Run common Prisma CLI commands (e.g. `prisma migrate dev`, `prisma db push`) via Copilot's command-palette interface.
-- Scaffold Prisma schema models and generate Prisma Client code and run migrations directly from the Copilot chat interface.
+- Ask Copilot's agent mode in chat to run common Prisma CLI commands (e.g. `prisma contract emit`, `prisma migration plan`).
+- Scaffold models in your Prisma contract, emit the contract, and run migrations directly from the Copilot chat interface.
 
-GitHub Copilot allows you to query the official docs via the [**Prisma for GitHub Copilot** extension](https://github.com/apps/prisma-for-github-copilot) and also perform automated [actions in VS Code agent mode](/guides/postgres/vscode#agent-mode), such as scaffolding a Prisma schema, running seed scripts, and creating a Prisma Postgres database.
+GitHub Copilot allows you to query the official docs via the [**Prisma for GitHub Copilot** extension](https://github.com/apps/prisma-for-github-copilot) and also perform automated [actions in VS Code agent mode](/guides/postgres/vscode#agent-mode), such as scaffolding a Prisma contract, running seed scripts, and creating a Prisma Postgres database.
 
 ## Query Prisma docs with the Prisma for GitHub Copilot extension
 
-The [Prisma for GitHub Copilot extension](https://github.com/apps/prisma-for-github-copilot) lets you fetch Prisma documentation directly in GitHub Copilot Chat. You can look up schema syntax, client methods, migration commands, and more from your editor.
+The [Prisma for GitHub Copilot extension](https://github.com/apps/prisma-for-github-copilot) lets you fetch Prisma documentation directly in GitHub Copilot Chat. You can look up contract syntax, query methods, migration commands, and more from your editor.
 
 ### How to enable the extension
-
-1. Install the **Prisma for Copilot** from the GitHub Marketplace.
-2. Ensure [GitHub Copilot Chat is installed](https://docs.github.com/en/copilot/using-github-copilot/copilot-chat/asking-github-copilot-questions-in-your-ide) and active in your code editor.
-3. Open a file in your workspace and launch Copilot Chat.
-4. In chat, prefix your question with the `@prisma-for-copilot` keyword:
-
-```
-@prisma-for-copilot How do I define a one-to-many relation?
-```
 
 1. Install the [Prisma for GitHub Copilot](https://github.com/apps/prisma-for-github-copilot) extension.
 2. Open your IDE.
 3. Install the [GitHub Copilot Chat extension](https://docs.github.com/en/copilot/managing-copilot/configure-personal-settings/installing-the-github-copilot-extension-in-your-environment).
 4. Open Copilot Chat and switch to [**Ask** mode](https://code.visualstudio.com/docs/copilot/chat/chat-ask-mode).
-5. Ask: "`@prisma-for-github-copilot` How do I define a one-to-many relation?" (If the `@prisma-for-github-copilot` namespace doesn't show up after a few seconds, reload the chat.)
+5. Ask: "`@prisma-for-github-copilot` How do I define a one-to-many relation?" (If the `@prisma-for-github-copilot` handle doesn't show up after a few seconds, reload the chat.)
 6. When prompted, authorize the Prisma app in your browser, then return to the chat.
 7. After returning to the chat, resend the question.
 8. Copilot returns the answer pulled straight from the Prisma docs.
@@ -44,7 +35,7 @@ The [Prisma for GitHub Copilot extension](https://github.com/apps/prisma-for-git
 GitHub Copilot Chat offers an **Agent** mode in VS Code that can run Prisma commands. You can use the agent chat to:
 
 - Run and inspect migrations.
-- Generate Prisma Client code.
+- Emit the Prisma contract.
 - Create a new Prisma Postgres database and update your `.env` file.
 
 You can type `Create a database named test-db and add its connection string to the .env file.` in the Copilot chat, and it will automatically create a new database named `test-db` and add the connection string to your `.env` file. To learn more about this, visit our [VS Code agent mode documentation](/guides/postgres/vscode#agent-mode).
@@ -64,7 +55,7 @@ You can tailor Copilot Chat's behavior in your repository by [adding a `.github/
 1. **Language**: English only.
 2. **Types**: Declare explicit types; avoid `any`.
 3. **Comments**: Use JSDoc for public methods and classes.
-4. **Exports**: One export per file.
+4. **Exports**: Prefer one main export per module. Framework files that need several named exports, such as Next.js route handlers (`GET`, `POST`), are the exception.
 5. **Naming**:
 
    * **Classes/interfaces** → `PascalCase`
@@ -77,8 +68,11 @@ You can tailor Copilot Chat's behavior in your repository by [adding a `.github/
 
 ## Prisma-Specific Guidelines
 
+This project uses Prisma ORM 8. Do not use Prisma ORM 7 APIs: there is no `@prisma/client`, `PrismaClient`, `schema.prisma`, `prisma generate`, `prisma db push`, or `prisma migrate dev`.
+
 ### 1. Data Modeling
 
+* **Contract file**: the contract is Prisma ORM 8's schema file. Models live in `src/prisma/contract.prisma`, which starts with the `// use prisma-8` line. Run `npx prisma contract emit` after every change; it writes `contract.json` and `contract.d.ts`, which the client and TypeScript read.
 * **Domain-driven model names**: keep them singular (e.g. `User`, `OrderItem`).
 * **Field naming**: use `camelCase` for fields (e.g. `createdAt`, `deletedAt`).
 * **IDs & keys**:
@@ -86,25 +80,23 @@ You can tailor Copilot Chat's behavior in your repository by [adding a `.github/
   ```prisma
   model Post {
     id    Int    @id @default(autoincrement())
-    uuid  String @unique @default(uuid())
+    uuid  String @unique @onCreate(uuid())
   }
-  /```
+  ```
 * **Composite keys & uniques**:
 
   ```prisma
   @@id([userId, role])
   @@unique([email, tenantId])
-  /```
+  ```
 * **Enums & constrained values**: leverage `enum` for fixed domains.
-* **Soft deletes & audit**:
+* **Soft deletes & audit**: add these fields to each model that needs them (there are no base models to inherit from). On `createdAt`, `@default(now())` lets the database fill the column and `@onCreate(now())` has Prisma ORM fill it when it creates the row:
 
   ```prisma
-  model Base {
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-    deletedAt DateTime?
-  }
-  /```
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+  deletedAt DateTime?
+  ```
 
 ### 2. Indexing & Constraints
 
@@ -112,71 +104,72 @@ You can tailor Copilot Chat's behavior in your repository by [adding a `.github/
 
   ```prisma
   @@index([email])
-  /```
+  ```
 * **Compound indexes** for multi-field filters/sorts:
 
   ```prisma
   @@index([status, createdAt])
-  /```
+  ```
 * **Full-text search** (Postgres-only):
 
   ```prisma
-  @@index([title, content], type: Brin)  // or Gin for JSONB
-  /```
+  @@fullTextIndex([title, content], name: "post_search")
+  ```
 
 ### 3. Migrations
 
-* **Descriptive names**: `npx prisma migrate dev --name add-order-totals`
-* **Idempotent steps**: avoid imperative SQL in migrations.
-* **Shadow database**: enable in CI to catch drift.
-* **Never edit** migration SQL after it’s applied to any environment.
+* **Descriptive names**: `npx prisma migration plan --name add-order-totals`, then apply with `npx prisma db migrate`.
+* **Review** the planned migration before applying it: `prisma migration plan` writes each one to a directory in `migrations/app/` and prints its SQL.
+* **Drift**: run `npx prisma db verify` in CI to check the database matches the contract.
+* **Never edit** a migration after it's applied to any environment.
 
 ### 4. Client Instantiation & Connection Management
 
-* **Singleton pattern**
+* **One client**: import `db` from `src/prisma/db.ts`, which the project scaffolder (`npm create prisma`) or `npx prisma orm init` writes. Do not create a second client.
 
   ```ts
-  // prisma.ts
-  import { PrismaClient } from '../prisma/generated/client';
-  export const prisma = global.prisma || new PrismaClient();
-  if (process.env.NODE_ENV !== 'production') global.prisma = prisma;
-  /```
+  import { db } from "./prisma/db";
+  ```
 
 ### 5. Transactions & Batch Operations
 
 * **Multi-step atomicity**:
 
   ```ts
-  const result = await prisma.$transaction([
-    prisma.user.create({ data: { /*…*/ } }),
-    prisma.order.create({ data: { /*…*/ } }),
-  ]);
-  /```
-* **Interactive transactions** for long-running flows.
-* **Bulk writes**: chunk large inserts/updates to avoid timeouts.
+  const result = await db.transaction(async (tx) => {
+    const user = await tx.orm.public.User.create({ /*…*/ });
+    const order = await tx.orm.public.Order.create({ /*…*/ });
+    return { user, order };
+  });
+  ```
+* **Bulk writes**: use `createAll` and chunk large inserts/updates to avoid timeouts.
 
 ### 6. Precise Queries & Performance
 
 * **Select only needed fields**:
 
   ```ts
-  await prisma.user.findUnique({
-    where: { id },
-    select: { id: true, email: true },
-  });
-  /```
-* **Avoid N+1**: use `include` or batch `findMany` with `where: { id: { in: [...] } }` or use database joins in prisma.
-* Use **Cursor-based pagination**
+  await db.orm.public.User
+    .where({ id })
+    .select("id", "email")
+    .first();
+  ```
+* **Avoid N+1**: use `.include(...)` or a single query with `.where((u) => u.id.in([...]))`.
+* Use **cursor-based pagination** with `.orderBy(...)` and `.cursor(...)`.
 
-### 7. Raw Queries & Client Extensions
+### 7. Raw SQL & Middleware
 
-* **Raw SQL** when necessary, safely:
+* **Raw SQL** when necessary, safely, with a type for each column:
 
   ```ts
-  const users = await prisma.$queryRaw`SELECT * FROM "User" WHERE email = ${email}`;
-  /```
-* **Sanitize inputs** with `Prisma.sql` for complex interpolations.
-* **Client extensions**: use preview feature `clientExtensions` to add common helper methods.
+  const user = db.sql.public.User;
+  const query = db.raw.sql`SELECT id, email FROM "User" WHERE email = ${email}`
+    .returnsRow({ id: user.columns.id, email: user.columns.email })
+    .build();
+  const users = await db.query(query);
+  ```
+* **Interpolate values** with `${...}`: they are sent as query parameters.
+* **Middleware**: pass `middleware: [...]` when creating the client in `db.ts` for cross-cutting behavior such as logging. See https://www.prisma.io/docs/orm/middleware/how-middleware-works.
 
 ### 8. Error Handling
 
@@ -186,49 +179,38 @@ You can tailor Copilot Chat's behavior in your repository by [adding a `.github/
   try {
     // …
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError) {
-      // P2002: Unique constraint
+    if (e instanceof Error && "sqlState" in e && e.sqlState === "23505") {
+      // Unique constraint
     }
   }
-  /```
+  ```
 * **Wrap in service-level errors** to add context before bubbling up.
 
 ### 9. Testing
 
-* **In-memory DB** (SQLite) or **Testcontainers** for integration tests.
-* **Mock Prisma Client** for pure unit tests via `jest.mock()` or similar.
+* **Test database** (a local PostgreSQL or a temporary Prisma Postgres database) or **Testcontainers** for integration tests.
+* **Mock your service layer** for pure unit tests via `jest.mock()` or similar.
 
 ### 10. Logging, Monitoring & Metrics
 
-* **Enable query logging** in dev:
-
-  ```ts
-  new PrismaClient({ log: ['query', 'warn', 'error'] });
-  /```
+* **Enable query logging** in dev with a query-logging middleware registered in `db.ts`, built as in https://www.prisma.io/docs/orm/middleware/authoring-custom-middleware.
 * **APM integration** (Datadog, Sentry) – capture latency, errors.
 
 ### 11. Security & Best Practices
 
-* **Never expose** raw Prisma client in HTTP controllers—wrap in a service layer.
+* **Never expose** the raw Prisma ORM client in HTTP controllers—wrap in a service layer.
 * **Validate inputs** (e.g. with Zod) before any DB operation.
-* **Least privilege** DB users: use separate roles for migrations vs. runtime.
+* **Least privilege** DB users: use one role for migrations and another for the app at run time, by giving the `prisma` commands and the running app different `DATABASE_URL` values.
 * **Rotate credentials** and load from secure vault (AWS Secrets Manager, etc.).
 
 ### 12. Environment & Configuration
 
-* **Centralize `DATABASE_URL`** and connection settings in `.env`.
+* **Centralize `DATABASE_URL`**: `prisma.config.ts` reads it for the CLI, and `db.ts` reads it at runtime.
 * **No database yet**: If the project needs a database and has none, and the user names no provider, offer `npx create-db@latest`: a Prisma Postgres database in one command, with no account. Give the user the claim URL and the deletion time it prints; claiming with a free Prisma account keeps the database.
-* **Pin preview features** in `schema.prisma`:
-
-  ```prisma
-  generator client {
-    previewFeatures = ["clientExtensions", "interactiveTransactions"]
-  }
-  /```
-* **Version pinning**: match CLI and client versions in `package.json`.
+* **Version pinning**: keep every `@prisma/orm-*` package in `package.json` on the same version.
 
 ````
 
 </details>
 
-Place this file at the root of your repository under `.github/`. Copilot Chat automatically applies these rules to every conversation in your project.
+Save this file as `.github/copilot-instructions.md` in your repository. Copilot Chat automatically applies these rules to every conversation in your project.

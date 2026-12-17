@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   FILTER_ORDER,
   categoriesForTags,
-  categoryForTags,
   detailedSlugs,
   sortCategories,
   splitReleaseTitle,
@@ -21,10 +20,10 @@ test("an entry belongs to every product area its tags name", () => {
   ]);
 });
 
-test("the colouring area is the most specific one", () => {
-  assert.equal(categoryForTags(["Prisma ORM", "Prisma Postgres"]), "postgres");
-  assert.equal(categoryForTags(["Prisma Postgres", "Prisma Compute"]), "compute");
-  assert.equal(categoryForTags(["Accelerate", "Pulse"]), "postgres");
+test("the most specific area comes first", () => {
+  assert.equal(categoriesForTags(["Prisma ORM", "Prisma Postgres"])[0], "postgres");
+  assert.equal(categoriesForTags(["Prisma Postgres", "Prisma Compute"])[0], "compute");
+  assert.equal(categoriesForTags(["Accelerate", "Pulse"])[0], "postgres");
 });
 
 test("tags that name no product are platform-wide", () => {
@@ -33,7 +32,7 @@ test("tags that name no product are platform-wide", () => {
   assert.deepEqual(categoriesForTags(["Prisma Compute", "Platform"]), ["compute"]);
   assert.deepEqual(categoriesForTags(["Platform"]), ["platform"]);
   assert.deepEqual(categoriesForTags(), ["platform"]);
-  assert.equal(categoryForTags(["MCP"]), "platform");
+  assert.deepEqual(categoriesForTags(["MCP"]), ["platform"]);
 });
 
 test("products always display as Compute, Postgres, ORM, Studio", () => {

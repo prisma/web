@@ -5,7 +5,7 @@ summary: "Go from the repo to a live URL in four commands a coding agent can run
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-17"
 readingTime: "6 min read"
 tocLabels:
   what-the-repo-needs-first: "What the repo needs"
@@ -115,7 +115,7 @@ If the repo already deploys somewhere, you can keep that host and add only the d
 npx create-db@latest --json
 ```
 
-Run your migrations against the printed connection string, then set your host's `DATABASE_URL` and redeploy. The printed string uses the direct host, `db.prisma.io`; for app traffic use the same string with `pooled.db.prisma.io` as the host, which shares the same credentials ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). If the repo has no `.env` file yet, `npx create-db@latest --env .env` writes `DATABASE_URL` and `CLAIM_URL` into a new one instead. On an existing `.env`, `--env` appends both lines and leaves the old `DATABASE_URL` in place, so edit the existing entry instead ([create-db docs](/docs/postgres/npx-create-db)).
+The JSON output gives the connection string as `connectionString`. It uses the direct host, `db.prisma.io`: run your migrations against it. Then set your host's `DATABASE_URL` to the pooled string, which is the same string with `pooled.db.prisma.io` as the host, and redeploy ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). To get the string in a local `.env` as well, run `npx create-db@latest --env .env` in place of the command above: it creates the database and writes `DATABASE_URL` and `CLAIM_URL`, and if the file already has either line, the new value replaces the old one. That command doesn't print the connection string, so use the `DATABASE_URL` value from `.env` in place of `connectionString` ([create-db docs](/docs/postgres/npx-create-db)).
 
 No account or credit card is needed to create the database. It is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before anyone else depends on the app. Any Postgres client works: `pg`, Drizzle, Kysely or Prisma ORM.
 

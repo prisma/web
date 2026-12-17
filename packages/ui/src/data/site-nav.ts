@@ -10,9 +10,12 @@ export type SitePlatformLink = { label: string; href: string; description: strin
 
 /** The "Platform" menu, in the site header's order. */
 export const SITE_PLATFORM = [
-  { label: "Postgres", href: "/postgres", description: "Managed Postgres, provisioned in seconds" },
   { label: "Compute", href: "/compute", description: "Run and scale your app next to your data" },
+  { label: "Postgres", href: "/postgres", description: "Managed Postgres, provisioned in seconds" },
   { label: "ORM", href: "/orm", description: "The type-safe ORM for TypeScript" },
+  // Copy follows the /studio hero (STUDIO_HERO in
+  // apps/site/src/app/studio/studio-content.ts).
+  { label: "Studio", href: "/studio", description: "See and edit your database" },
 ] as const satisfies readonly SitePlatformLink[];
 
 /** The row under the Platform menu's products. */

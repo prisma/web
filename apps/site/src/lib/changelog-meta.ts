@@ -95,11 +95,6 @@ export function categoriesForTags(tags: string[] = []): ChangelogCategory[] {
   return areas.length > 0 ? areas : ["platform"];
 }
 
-/** The most specific of an entry's areas. */
-export function categoryForTags(tags: string[] = []): ChangelogCategory {
-  return categoriesForTags(tags)[0];
-}
-
 // Older ORM entries are titled "Prisma ORM v6.15.0: AI guardrails prevent
 // database resets". In a compact list the product already shows beside the
 // title, so the prefix is split off: the version joins the product label

@@ -72,9 +72,10 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 With `--yes`, the command asks no questions and uses the default for anything the flags do not set, such as the schema path `src/prisma/contract.prisma`. It installs `@prisma/orm-postgres` with the platform packages it is built from and its other peer dependencies, and emits the contract. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why `package.json` lists the platform packages. The output ends like this:
 
 ```prisma-output no-copy
-Updated tsconfig.json with required compiler options.
 ✔ npm add @prisma/orm-postgres dotenv pg
 ✔ npm add @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
+package.json declares no "type", so Node loads the project's .js files as CommonJS. init leaves that alone, because setting it would change how the project's own files load. The scaffolded db.ts is an ES module (it imports the contract with `with { type: 'json' }`): Node still loads it, and CommonJS code can require it, but Node prints a MODULE_TYPELESS_PACKAGE_JSON warning and reparses the file as an ES module; a TypeScript runner such as tsx loads it without the warning. Set "type": "module" in package.json when the project is ready for it, and the warning goes away.
+Updated tsconfig.json with required compiler options.
 ✔ npm add -D prisma@latest
 ✔ Emit the contract
 │  target:     postgres
@@ -118,7 +119,7 @@ The important files:
 - `src/prisma/db.ts`: a module-level client for Node.js scripts. The Worker does not import it; step 3 explains why.
 - `prisma-8.md`: a short quick reference for writing your first typed query.
 
-`orm init` also sets `"type": "module"` in `package.json` and adds a `contract:emit` script. Whenever you edit `src/prisma/contract.prisma`, run `npm run contract:emit` to refresh the emitted files.
+`orm init` also adds a `contract:emit` script to `package.json`. `orm init` does not set `"type": "module"`, as the warning near the top of its output says. The Worker does not need that setting, because Wrangler bundles `src/index.ts` itself. Whenever you edit `src/prisma/contract.prisma`, run `npm run contract:emit` to refresh the emitted files.
 
 The last line of the output is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this project yet. Run `npx prisma@latest init` once to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
 
@@ -131,7 +132,7 @@ Add the `nodejs_compat` flag to `wrangler.jsonc`. It gives the `pg` driver insid
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "prisma-cloudflare-worker",
   "main": "src/index.ts",
-  "compatibility_date": "2026-09-07",
+  "compatibility_date": "2026-12-10",
   "compatibility_flags": ["nodejs_compat"], // [!code ++]
   "observability": {
     "enabled": true
@@ -157,6 +158,7 @@ npx prisma db init
 ```
 
 ```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -244,8 +246,8 @@ npm run dev
 ```text no-copy
 Using secrets defined in .env
 Your Worker has access to the following bindings:
-Binding                            Resource                  Mode
-env.DATABASE_URL ("(hidden)")      Environment Variable      local
+Binding                            Resource      Mode
+env.DATABASE_URL ("(hidden)")      Secret        local
 ⎔ Starting local server...
 [wrangler:info] Ready on http://localhost:8787
 ```
@@ -289,7 +291,7 @@ npx prisma db init --db "$PRODUCTION_DATABASE_URL"
 npm run deploy
 ```
 
-Wrangler bundles the Worker (about 1.4 MB, 300 KB gzipped, with Prisma ORM included) and prints the live URL, `https://prisma-cloudflare-worker.<your-subdomain>.workers.dev`. Open it: the Worker creates a user in your production database on every request, exactly as it did locally.
+Wrangler bundles the Worker (about 2.1 MB, 470 KB gzipped, with Prisma ORM included) and prints the live URL, `https://prisma-cloudflare-worker.<your-subdomain>.workers.dev`. Open it: the Worker creates a user in your production database on every request, exactly as it did locally.
 
 ### 4.3. Optional: connect through Hyperdrive
 
@@ -380,7 +382,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Add Prisma ORM to a new Cloudflare Worker, query PostgreSQL from it, and prepare it for deployment.
 
 1. Scaffold: `npm create cloudflare@latest prisma-cloudflare-worker -- --type=hello-world --lang=ts --git --no-deploy --no-agents`. In `prisma-cloudflare-worker`, run `npx prisma@latest orm init --yes --target postgres --authoring psl`, then `npx prisma@latest init` so the Prisma agent skills are installed and stay current, and use them.
-2. Add `"compatibility_flags": ["nodejs_compat"]` to `wrangler.jsonc`. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL it prints. Write it to `.env` as `DATABASE_URL`; both the Prisma CLI and `wrangler dev` read that file.
+2. Add `"compatibility_flags": ["nodejs_compat"]` to `wrangler.jsonc`. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Write the connection string to `.env` as `DATABASE_URL`; both the Prisma CLI and `wrangler dev` read that file.
 3. Run `npx prisma db init` to create the tables from `src/prisma/contract.prisma`.
 4. Replace `src/index.ts` following https://www.prisma.io/docs/guides/deployment/cloudflare-workers.md: turn the emitted JSON into `const contract = contractFromJson<Contract>(contractJson)` (from `@prisma/orm-postgres/static`) once at module level, without exporting it, and create one `postgres({ contract, url: env.DATABASE_URL })` client per request inside `fetch`, run the queries, and close it with `ctx.waitUntil(db.close())`. Do not import the module-level client from `src/prisma/db.ts` in the Worker; a connection shared across requests hangs the second request. Run `npx wrangler types` so `Env` includes `DATABASE_URL`.
 5. Start `npm run dev` in the background, wait until it reports ready, verify `curl http://localhost:8787` twice returns a created user and a growing count, then stop the dev server.

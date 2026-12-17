@@ -45,19 +45,19 @@ export const COMPARE_PRISMA_LINKS: CompareLink[] = [
     label: "Prisma Postgres vs Neon",
     href: "/compare/neon",
     description:
-      "Managed PostgreSQL compared: optional Prisma ORM and Prisma Compute in one project, or Neon Functions, Auth, Object Storage, and AI Gateway.",
+      "Managed PostgreSQL compared: any Postgres client (pg, Drizzle, Kysely or Prisma ORM) and Prisma Compute in one project, or Neon Functions, Auth, Object Storage, and AI Gateway.",
   },
   {
     label: "Prisma Postgres vs PlanetScale",
     href: "/compare/planetscale",
     description:
-      "Managed PostgreSQL compared: optional Prisma ORM and Prisma Compute in one project, or database-first SKUs, Metal, and Neki.",
+      "Managed PostgreSQL compared: any Postgres client (pg, Drizzle, Kysely or Prisma ORM) and Prisma Compute in one project, or database-first SKUs, Metal, and Neki.",
   },
   {
     label: "Prisma Postgres vs Supabase",
     href: "/compare/supabase",
     description:
-      "Managed PostgreSQL compared: optional Prisma ORM and Prisma Compute in one project, or Auth, Storage, Realtime, and Edge Functions.",
+      "Managed PostgreSQL compared: any Postgres client (pg, Drizzle, Kysely or Prisma ORM) and Prisma Compute in one project, or Auth, Storage, Realtime, and Edge Functions.",
   },
   {
     label: "Prisma vs Vercel + Neon + Drizzle",

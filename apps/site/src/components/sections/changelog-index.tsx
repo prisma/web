@@ -154,21 +154,35 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
   }, []);
 
   // Cut the list once hydrated, unless the URL points at a release or year
-  // that would be cut; then keep everything and scroll to it.
+  // that would be cut; then keep everything and scroll to it. A linked release
+  // wins over a product filter that would hide it: the filter is dropped, so
+  // /changelog?product=compute#log2025-03-13 still lands on that release.
   useEffect(() => {
     const reveal = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (/^(log|year-)/.test(id)) {
-        setCompactLimit(Number.POSITIVE_INFINITY);
-        setPendingAnchor(id);
-        return true;
+      let id: string;
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return false; // A malformed fragment names nothing.
       }
-      return false;
+      if (!/^(log|year-)/.test(id)) return false;
+
+      const linked = allEntries.find((e) => `log${e.slug}` === id);
+      const filter = readProductParam();
+      if (linked && filter && !linked.categories.includes(filter)) {
+        setProduct(null);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("product");
+        window.history.replaceState(null, "", url);
+      }
+      setCompactLimit(Number.POSITIVE_INFINITY);
+      setPendingAnchor(id);
+      return true;
     };
     if (!reveal()) setCompactLimit(COMPACT_STEP);
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
-  }, []);
+  }, [allEntries]);
 
   useEffect(() => {
     if (!focusSlug) return;
@@ -182,12 +196,14 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
     setPendingAnchor(null);
   }, [pendingAnchor, compactLimit]);
 
+  // A year that isn't rendered yet opens the whole list first. Its own history
+  // entry, like a plain anchor jump, so Back returns to where the reader was.
   const openYear = (year: string) => (event: React.MouseEvent) => {
     if (document.getElementById(`year-${year}`)) return;
     event.preventDefault();
     setCompactLimit(Number.POSITIVE_INFINITY);
     setPendingAnchor(`year-${year}`);
-    window.history.replaceState(null, "", `#year-${year}`);
+    window.history.pushState(null, "", `#year-${year}`);
   };
 
   const applyFilter = (next: ChangelogCategory | null) => {
@@ -271,10 +287,11 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
   return (
     <section className="bg-white pb-24 pt-8 sm:pb-32 lg:pt-12">
       <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:px-10">
-        {/* Tablet and mobile: the filter as one scrollable row of chips. */}
+        {/* Tablet and mobile: the filter as one scrollable row of chips, and
+            the year archive as a quiet line of links under it. */}
         <nav
           aria-label="Filter releases by product"
-          className="-mx-4 mb-8 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden"
+          className="-mx-4 mb-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden"
         >
           <ul className="flex w-max gap-2">
             {filters.map((f) => (
@@ -291,6 +308,24 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
                   )}
                 >
                   {f.id ? f.label : "All"}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="Releases by year" className="mb-8 lg:hidden">
+          <ul className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+            <li aria-hidden className="text-muted-foreground">
+              Jump to
+            </li>
+            {allYears.map((y) => (
+              <li key={y.year}>
+                <a
+                  href={`#year-${y.year}`}
+                  onClick={openYear(y.year)}
+                  className="inline-block py-1 font-medium text-foreground tabular-nums decoration-prism-cyan-400/60 decoration-[1.5px] underline-offset-[3.5px] hover:underline"
+                >
+                  {y.year}
                 </a>
               </li>
             ))}
@@ -451,10 +486,13 @@ function MonthHeading({ label, note }: { label: string; note?: string }) {
 }
 
 // An older release in the earlier index: month and products above, the
-// title below. ORM release titles lose their "Prisma ORM vX.Y.Z:" prefix,
-// and the version joins the product label instead.
+// title below. An ORM release title loses its "Prisma ORM vX.Y.Z:" prefix,
+// and the version joins the ORM label instead. A release not tagged ORM has
+// no such label, so it keeps its full title and the version with it.
 function IndexItem({ entry, isNew }: { entry: ChangelogEntry; isNew: boolean }) {
-  const { title, ormVersion } = splitReleaseTitle(entry.title);
+  const { title, ormVersion } = entry.categories.includes("orm")
+    ? splitReleaseTitle(entry.title)
+    : { title: entry.title, ormVersion: undefined };
   const products = sortCategories(entry.categories)
     .filter((id) => id !== "platform")
     .map((id) => (id === "orm" && ormVersion ? `ORM ${ormVersion}` : CATEGORY_LABEL[id]))

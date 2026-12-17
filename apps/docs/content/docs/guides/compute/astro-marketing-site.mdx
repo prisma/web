@@ -229,13 +229,13 @@ export default appRoot("marketing-site", ({ provision }) => {
 The deploy config tells the CLI where to deploy. The `region` is where the first deploy creates the project, and where every deploy creates the app's services and databases. Set it before the first deploy and do not change it afterwards; see [Region](/composer/deploying#region):
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from "@prisma/composer/config";
+import { defineConfig } from "@prisma/composer/config";
 import { nodeBuild } from "@prisma/composer/node/control";
 import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
 import { definePrismaConfig } from "prisma/config";
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: "./module.ts",
     extensions: [prismaCloud({ region: "us-east-1" }), nodeBuild()],
     state: prismaState(),

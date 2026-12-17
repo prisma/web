@@ -135,11 +135,11 @@ function buildNeonPage(minutes: number) {
         <Link href="/docs/postgres" className={INLINE}>
           Prisma Postgres
         </Link>{" "}
-        when you want managed PostgreSQL with{" "}
+        when you want managed PostgreSQL that works with any Postgres client (pg, Drizzle, Kysely or{" "}
         <Link href="/docs/orm" className={INLINE}>
           Prisma ORM
-        </Link>{" "}
-        optional, and{" "}
+        </Link>
+        ), and{" "}
         <Link href="/docs/compute" className={INLINE}>
           Prisma Compute
         </Link>{" "}
@@ -201,8 +201,9 @@ function buildNeonPage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           Neon and Prisma Postgres are both managed PostgreSQL. Neon adds backend primitives next to
-          the database and keeps full-app hosting on a separate platform. Prisma Postgres sits next
-          to an optional ORM and Prisma Compute. Columns are in alphabetical order.
+          the database and keeps full-app hosting on a separate platform. Prisma Postgres works with
+          any Postgres client, Prisma ORM included, and adds Prisma Compute. Columns are in
+          alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"

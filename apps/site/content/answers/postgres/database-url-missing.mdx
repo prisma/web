@@ -5,7 +5,7 @@ summary: "`DATABASE_URL` is the environment variable that holds your database's 
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-19"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-17"
 readingTime: "8 min read"
 faq:
   - question: "Can I commit my .env file so the host gets DATABASE_URL?"
@@ -124,7 +124,7 @@ To catch this before a deploy, commit a `.env.example` that lists `DATABASE_URL`
 
 [Prisma Postgres](/docs/postgres) is managed PostgreSQL 17 with a connection pooler for every database. Your app sees a regular connection string, so any PostgreSQL client works and Prisma ORM is optional. There are three ways to get one:
 
-- **No account, a few seconds:** `npx create-db@latest` (Node.js 20.5 or newer) prints a connection string and a claim URL. `npx create-db@latest --env .env` writes `DATABASE_URL` and `CLAIM_URL` to `.env` instead. If the file exists, it appends both lines without removing an old `DATABASE_URL`, such as a template's placeholder, so delete that line yourself. The database is deleted after 72 hours unless you claim it, and claiming it, which is free, needs a Prisma account. See [create-db](/docs/postgres/npx-create-db).
+- **No account, a few seconds:** `npx create-db@latest` (Node.js 20.12 or newer) prints a connection string and a claim URL. `npx create-db@latest --env .env` also writes them to `.env`, as `DATABASE_URL` and `CLAIM_URL`. If the file already has either line, such as a template's placeholder `DATABASE_URL`, the new value replaces the old one. The database is deleted after 72 hours unless you claim it, and claiming it, which is free, needs a Prisma account. See [create-db](/docs/postgres/npx-create-db).
 - **A database that stays:** create a project and a database in the [Prisma Console](https://console.prisma.io), then click **Connect to your database** to generate the pooled and direct strings. From a terminal, `npx prisma@latest auth login` signs you in, `npx prisma@latest project create <name>` creates a project and links the directory to it, and `npx prisma@latest postgres create <name>` creates a database in that project and [prints its connection URL once](/docs/cli/postgres).
 - **On Vercel:** install the [Prisma Postgres integration](/docs/guides/postgres/vercel) from the Vercel Marketplace, create a database from the Storage tab and connect it to your project. The integration sets `DATABASE_URL` to the direct connection string and `DATABASE_URL_POOLED` to the pooled one on the environments you choose. Before production traffic, point your app's database client at `DATABASE_URL_POOLED`, keep `DATABASE_URL` for migrations and admin tools, and redeploy, as the [Vercel guide](/docs/guides/postgres/vercel#use-the-pooled-connection-string-for-application-traffic) describes. On some older databases `PRISMA_DATABASE_URL` holds a different URL, so don't use it for either. If a database created before October 29, 2026 has no `DATABASE_URL_POOLED`, add the pooled string yourself first. Direct connections are capped per database at 45 on the Free and Starter plans: each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections (up to 25) count against the rest ([connection limits](/docs/postgres/database/connection-pooling#connection-limits)).
 

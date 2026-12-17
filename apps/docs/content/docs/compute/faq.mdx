@@ -122,7 +122,7 @@ A branch is an isolated environment for one line of work. It usually matches a G
 
 ## Does `git connect` deploy my app?
 
-Yes. It links a project to a GitHub repository, and connecting starts the first production build. From then on, Prisma builds and deploys every push, and deleting a Git branch removes its preview. See [Deploy on push](/compute/deploy-on-push), and the [GitHub integration docs](/compute/github) for the connection itself.
+It links a project to a GitHub repository but deploys nothing by itself; Prisma builds and deploys every push from then on. To start the first build, push a commit to the default branch. Importing the repository in the Console starts the first build right away. Deleting a Git branch removes its preview. See [Deploy on push](/compute/deploy-on-push), and the [GitHub integration docs](/compute/github) for the connection itself.
 
 ## What does a GitHub push do?
 
@@ -157,16 +157,15 @@ No, variables resolve at deploy time, so the app picks up a new value only after
 Use a service token and explicit targets:
 
 ```bash
-PRISMA_SERVICE_TOKEN=... npx prisma service show \
+PRISMA_SERVICE_TOKEN=... npx prisma service show web \
   --project my-app \
-  --service web \
   --json \
   --no-interactive
 ```
 
 Passing every target explicitly keeps the run self-contained. `--json` makes the result parseable, and `--no-interactive` turns any prompt into a structured error.
 
-## Why `SERVICE.PROJECT_SETUP_REQUIRED`?
+## Why `PROJECT.SETUP_REQUIRED`?
 
 The current directory isn't linked to a project, and the CLI won't guess one from package or directory names. Create or link a project first with `project create` or `project link`, or name one directly on the command with `--project`.
 
