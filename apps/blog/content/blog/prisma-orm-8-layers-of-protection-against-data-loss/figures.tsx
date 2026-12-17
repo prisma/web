@@ -438,7 +438,7 @@ const RENAME_STEPS: StepSource[] = [
       { kind: "cmd", text: "npx prisma db update --yes" },
       {
         kind: "err",
-        text: '✘ [CLI.CONSENT_REQUIRED] This command requires explicit consent for which --yes is not sufficient.',
+        text: "✘ [CLI.CONSENT_REQUIRED] This command requires explicit consent for which --yes is not sufficient.",
       },
       {
         kind: "why",
@@ -567,7 +567,10 @@ const POLICY_STEPS: StepSource[] = [
         kind: "cmd",
         text: 'npx prisma db migrate --to production --db "$PRODUCTION_DATABASE_URL" --permit-policy-change',
       },
-      { kind: "ok", text: "✔ Policies updated: change: migrate; dataProtection.dataLoss: data-loss-forbidden" },
+      {
+        kind: "ok",
+        text: "✔ Policies updated: change: migrate; dataProtection.dataLoss: data-loss-forbidden",
+      },
       { text: "" },
       { text: "App space" },
       { text: "├─ (no operations)" },
