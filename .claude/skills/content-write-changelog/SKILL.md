@@ -10,7 +10,7 @@ metadata:
 
 Turn everything that shipped since the last entry into one dated MDX file at `apps/site/content/changelog/{YYYY-MM-DD}.mdx`, plus a triage note that lists every candidate you left out and why. Then open a pull request for humans to review. This skill never merges.
 
-The reader is a working developer with no time. A ten-second scan must tell them what is new, what is fixed, and whether they have to act. Most entries need 150 to 350 words.
+The reader is a working developer with no time. A ten-second scan must tell them what is new, what is fixed, and whether they have to act. Most entries need 150 to 250 words.
 
 ## The automation does this every Friday
 
@@ -64,7 +64,7 @@ Stop and tell the operator if one of these is missing.
 ## Checklist before you open the pull request
 
 - [ ] The title names the most useful change. It has no `Prisma:` prefix, no version number, and one claim.
-- [ ] The opening is one or two sentences, and says whether the reader has to act.
+- [ ] The opening is the change in the title, and no section repeats it. Something the reader must do has its own heading.
 - [ ] Each `##` covers one topic, and the most important comes first.
 - [ ] Every item would make some reader do something differently. Nothing is said twice.
 - [ ] Every breaking change says what to write instead. Every deprecation names the replacement and the date.

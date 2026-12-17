@@ -34,9 +34,9 @@ The index page at `/changelog` derives a single category for the entry from its 
 
 Build it as a pyramid: the most important news in the first sentence, the biggest topics next, the small fixes last. A reader who stops anywhere has read the most important part.
 
-- **As short as the week allows.** Most weeks need 150 to 350 words. 450 is the limit, and it is not a target. When an entry runs over, cut the least useful item. Do not squeeze every item.
-- **Opening.** One or two short sentences, with no heading. The first is the change in the title. The second says what the reader has to do, when there is something. It also appears on the index page, so it has to make sense alone.
-- **`##` for each topic.** One topic per heading, the most important first. Two to four topics are normal, and five is the limit. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
+- **As short as the week allows.** Most weeks need 150 to 250 words. 450 is the limit, and it is not a target. When an entry runs over, cut the least useful item. Do not squeeze every item.
+- **Opening.** Start with the change in the title, with no heading. When that change is small, cover it here in full, command included, and give it no section of its own: a title, an opening, and a first section that all say the same thing feel heavy. When it is large, write one or two sentences and give it a section. It also appears on the index page, so it has to make sense alone.
+- **`##` for each topic.** One topic per heading, the most important first. One to three topics are normal, and five is the limit. A change that fits in one or two sentences and is not the week's news is a bullet under `## Fixes and improvements`. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
 - **Bullets** for changes in no particular order, at most six in a list, **numbers** for steps, and a **table** when several things share the same attributes, such as limits per plan or old and new command names. Two columns of prose are not a table.
 - **Paragraphs** of one or two sentences, where one thought reads better than a list.
 
@@ -46,11 +46,11 @@ Let the content decide the form. A topic can be one sentence with a link, or a s
 
 Use one only when there is something to put in it.
 
-1. **Something the reader must do** gets a heading that says so: `## Update Prisma Composer before you call destroy()`. Start the section with the action, then give the reason. It comes first when it concerns most readers. When it concerns a few, the opening mentions it and the topic from the title comes first. Give the deadline in bold when there is one.
+1. **Something the reader must do** gets a heading that says so: `## Update Prisma Composer before you call destroy()`. Name the version that fixes it, and write about older versions in the present tense, because they still behave that way. Never head it as if the problem were gone ("`destroy()` no longer deletes databases"): a reader on an older version would believe it. It comes first when it concerns most readers, otherwise right after the change in the title. Give the deadline in bold when there is one.
 2. **`## Breaking changes`.** One bullet each: what changed, and what to write instead. Add deprecations here with the replacement and the date.
 3. **The topics**, by importance.
-4. **`## Fixes`.** One bullet each, at most six: what works now, with the product named. Wrong results and lost data come first.
-5. **`## New guides`.** At most three, one line each: the link, and what the reader can do after reading it. A guide to a feature covered above is linked there.
+4. **`## Fixes and improvements`.** One bullet each, at most six: what works now, with the product named. Wrong results and lost data come first.
+5. **New guides** are the last bullet of that list, at most three links: "New guides: [Express](url) and [Nitro](url) on Prisma Compute." A guide to a feature covered above is linked there.
 
 An entry ends at its last item. Do not add a closing line.
 
@@ -59,11 +59,7 @@ An entry ends at its last item. Do not add a closing line.
 ```mdx
 ## Build logs in the Prisma CLI
 
-Use the [`prisma build` commands](https://www.prisma.io/docs/cli/build) to check your GitHub Actions builds:
-
-- `prisma build list` shows your builds, newest first.
-- `prisma build logs` prints the log of a build.
-
+Run `prisma build list` to see your GitHub Actions builds, then [`prisma build logs`](https://www.prisma.io/docs/cli/build) to read the log of the one you need.
 ```
 
 ## Links

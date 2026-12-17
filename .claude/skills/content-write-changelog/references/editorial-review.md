@@ -27,7 +27,8 @@ Ask of every bullet and section: **what would the reader do, or stop doing, beca
 - A paragraph of more than two sentences is usually a list, or too long.
 - Look for the sentence that explains why the previous one is good news. Delete it.
 - Cut adjectives and adverbs that carry no fact.
-- In a section that asks for action, the action is the first sentence and the background comes after it.
+- When the title, the opening, and the first section say the same thing, keep one of them besides the title.
+- Two commands in one sentence are lighter than a sentence and two bullets.
 
 ## 4. Can the reader tell whether it is about them?
 
@@ -46,6 +47,7 @@ Read it aloud. Rewrite what you would not say to a colleague:
 
 - Each claim, number, version, and command is in a source. Delete what is not.
 - Nothing is stronger than its source: "can" stays "can", and "some" stays "some".
+- Read the headings alone. Each one is true for a reader who has not updated yet.
 - An edit must not change the meaning. When a shorter sentence says something else, keep the longer one.
 
 ## Done when

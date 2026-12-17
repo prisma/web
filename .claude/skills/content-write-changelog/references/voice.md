@@ -14,6 +14,7 @@ These rules take the editorial direction from Martin, who reviews every entry: a
 - **Use plain verbs.** Add, fix, remove, run, show, accept. Write "you can" where it reads naturally, and not in every line.
 - **Let each sentence stand alone.** A reader who lands on it must know what "it" and "one" are. Always name the product next to a version: "Prisma CLI 8.0.0-rc.42", never "From 8.0.0-rc.42".
 - **Talk to the reader.** "`prisma deploy` uploads the packages your TypeScript server imports" is easier to read than "packages that a TypeScript server imports are uploaded".
+- **Write it the way good changelogs do.** One or two sentences: what you can do now, then when that helps. PlanetScale: "You can now run a different number of dedicated PgBouncers in each availability zone." Add "so you can ..." only when the use is not obvious.
 - **Be exact.** "Accepts times with an offset, such as `+07:00`" is better than "improved time zone support".
 - **Say the same thing once.** When the opening already covers a change, its section adds what is new: the version, the command, the link.
 - **Say the version once.** When most changes need the same release, put it in one sentence near the top ("These changes are in Prisma CLI 8.0.0-rc.42"), and name a version again only where it differs.
