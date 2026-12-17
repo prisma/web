@@ -36,7 +36,7 @@ Build it as a pyramid: the most important news in the first sentence, the bigges
 
 - **As short as the week allows.** Most weeks need 150 to 250 words. 300 is the limit, and it is not a target. When an entry runs over, cut the least useful item. Do not squeeze every item.
 - **Opening.** Start with the change in the title, with no heading. When that change is small, cover it here in full, command included, and give it no section of its own: a title, an opening, and a first section that all say the same thing feel heavy. When it is large, write one or two sentences and give it a section. It also appears on the index page, so it has to make sense alone.
-- **`##` for each topic.** One topic per heading, the most important first. One to three, and three is the limit. A change that fits in one or two sentences and is not the week's news is a bullet under `## Fixes and improvements`. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
+- **`##` for each topic.** One topic per heading, the most important first. One to three, and three is the limit. A change that fits in one or two sentences and is not the week's news is a bullet under `## Fixes and improvements`. Something the reader must do has its own heading, and does not count as one of the three. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
 - **Bullets** for changes in no particular order, at most six in a list, **numbers** for steps, and a **table** when several things share the same attributes, such as limits per plan or old and new command names. Two columns of prose are not a table.
 - **Paragraphs** of one or two sentences, where one thought reads better than a list.
 
@@ -50,7 +50,7 @@ Use one only when there is something to put in it.
 2. **`## Breaking changes`.** One bullet each: what changed, and what to write instead. Add deprecations here with the replacement and the date.
 3. **The topics**, by importance.
 4. **`## Fixes and improvements`.** One bullet each, at most six: what works now, with the product named. Wrong results and lost data come first.
-5. **New guides** are the last bullet of that list, at most three links: "New guides: [Express](url) and [Nitro](url) on Prisma Compute." A guide to a feature covered above is linked there.
+5. **New guides** are the last of those six bullets, at most three links, and the titles are enough: "New guides: [Express](url) and [Nitro](url) on Prisma Compute." A guide to a feature covered above is linked there.
 
 An entry ends at its last item. Do not add a closing line.
 

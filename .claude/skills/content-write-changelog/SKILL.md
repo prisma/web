@@ -70,7 +70,7 @@ Stop and tell the operator if one of these is missing.
 - [ ] Every breaking change says what to write instead. Every deprecation names the replacement and the date.
 - [ ] Every documented surface links its docs page, and every link and anchor was checked against production.
 - [ ] Every technical identifier is in backticks, and every term a reader of the previous version would not know is replaced or explained where it first appears.
-- [ ] The entry is under 300 words, and no sentence can be deleted without losing something.
+- [ ] The entry is at most 300 words, and no sentence can be deleted without losing something.
 - [ ] No AI tell from `references/voice.md` is left.
 - [ ] Every `##` heading makes sense on its own in the table of contents. There is no `#` heading, and no level is skipped.
 - [ ] Unordered items are bullets, steps are numbered, and comparisons are tables.
@@ -78,7 +78,7 @@ Stop and tell the operator if one of these is missing.
 - [ ] No private pull request links, no private repository names, no internal names, no issue-tracker IDs, no customer names, and no description of how a security problem worked.
 - [ ] No CI, dependency, refactor, test, SEO, or analytics items.
 - [ ] Every image has alt text that describes what the screenshot shows.
-- [ ] At most three guides are listed, each with what the reader can do after reading it.
+- [ ] At most three guides are linked, in the last bullet under the fixes.
 - [ ] The triage note lists every flagged and excluded candidate, including the ones with no public pull request.
 
 ## Reference

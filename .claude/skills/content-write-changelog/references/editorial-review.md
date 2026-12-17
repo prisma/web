@@ -49,7 +49,7 @@ Read it aloud. Rewrite what you would not say to a colleague:
 
 - Each claim, number, version, and command is in a source. Delete what is not.
 - Nothing is stronger than its source: "can" stays "can", and "some" stays "some".
-- Read the headings alone. Each one is true for a reader who has not updated yet.
+- Read the headings alone. One about a fixed problem must not tell a reader on an older version that they are safe.
 - An edit must not change the meaning. When a shorter sentence says something else, keep the longer one.
 
 ## Done when

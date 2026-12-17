@@ -83,8 +83,8 @@ if (/^##\s/m.test(prose.trimStart().split("\n")[0]))
 // Entries before this date were written to the older, longer format.
 const MAX_WORDS = 300;
 const MAX_BLOCK_WORDS = 50;
-// Three topics, plus breaking changes and fixes.
-const MAX_TOPICS = 5;
+// Three topics, plus something the reader must do, breaking changes, and fixes.
+const MAX_TOPICS = 6;
 const MAX_LIST = 6;
 // Sentence shapes that read as generated. check-ai-signs.sh covers the vocabulary.
 const TELLS = [
