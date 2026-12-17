@@ -30,13 +30,28 @@ npm run build
 npx prisma dev
 ```
 
-It stands the app up and prints each service's local URL:
+It stands the app up, printing each step as it creates the app's parts, and then prints each service's local URL:
 
 ```prisma-output no-copy
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+✔ created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+✔ created my-app.quotes
+✔ created my-app.gateway
+▸ creating my-app.gateway.deployment
+✔ created my-app.quotes.deployment
+✔ created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
 ```
+
+On a warm start the parts already exist, so it prints no `creating` lines.
 
 `dev` prints `ready` only once every service accepts connections on its port, so a request to a printed URL right away connects. If a service exits before it listens, or does not listen within 30 seconds, `dev` fails instead, stops the app's other services, and names the service, its port, and its log file.
 
