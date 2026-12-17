@@ -23,6 +23,7 @@ Overwriting existing file: src/prisma/contract.prisma
 
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#2
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 «structure:│»  «heading:contract:»  src/prisma/contract.json
@@ -34,15 +35,15 @@ Overwriting existing file: src/prisma/contract.prisma
 «ok:✔» Advanced ref "db" → «identifier:493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582»
 
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#3
-«error:✘» «error:app: not signed, the schema does not satisfy its contract»
-«structure:└─» «error:✘» «error:missing: database/public/user/column:phone»
-
-«error:✘» Database schema does not satisfy contract for space "app"; signed nothing
+«error:✘» «muted:[MIGRATION.SIGN_SPACES_NOT_SIGNED]» Database schema does not satisfy contract for space "app"; signed nothing
+  «muted:why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGN_SPACES_NOT_SIGNED»
 
 «error:✘» «muted:[CONTRACT.SCHEMA_VERIFICATION_FAILED]» Database schema does not satisfy contract (1 failure)
   «muted:why: The live schema differs: missing: database/public/user/column:phone.»
 «heading:→» Change the database to match the contract, then sign again: «identifier:prisma db update»
 «heading:→» Or change the contract source to describe the database as it is, re-run contract emit, then sign again
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED»
 
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#4
 «structure:│»  «heading:contract:  »  src/prisma/contract.json
@@ -168,7 +169,7 @@ ALTER TABLE "public"."User" ADD COLUMN "phone" text;
 «structure:├─» «identifier:dotenv»
 «structure:├─» «identifier:mongodb»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -261,7 +262,7 @@ migrations/app/20261120T1014_add_user_phone
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -923,6 +924,7 @@ ALTER TABLE "public"."User" ADD COLUMN "bestPacmanScore" int4;
 package.json declares no "type", so Node loads the project's .js files as CommonJS. init leaves that alone, because setting it would change how the project's own files load. The scaffolded db.ts is an ES module (it imports the contract with `with { type: 'json' }`): Node still loads it, and CommonJS code can require it, but Node prints a MODULE_TYPELESS_PACKAGE_JSON warning and reparses the file as an ES module; a TypeScript runner such as tsx loads it without the warning. Set "type": "module" in package.json when the project is ready for it, and the warning goes away.
 Updated tsconfig.json with required compiler options.
 ✔ npm add -D prisma@latest
+✔ npm install
 ✔ Emit the contract
 «structure:│»  «heading:target:   »  postgres
 «structure:│»  «heading:authoring:»  psl
@@ -948,7 +950,7 @@ Updated tsconfig.json with required compiler options.
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:└─» «identifier:prisma@latest (dev)»
+«structure:└─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «ok:✔» Done. Open prisma-8.md to get started.
 «heading:→» Set DATABASE_URL in your environment (export it or add it to .env)
 «heading:→» Edit your schema at src/prisma/contract.prisma, then emit again
@@ -983,6 +985,7 @@ If you want the default, set "type": "module" in package.json.
 ✔ npm add @prisma/orm-postgres dotenv pg
 ✔ npm add @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest @types/node
+✔ npm install
 ✔ Emit the contract
 «structure:│»  «heading:target:   »  postgres
 «structure:│»  «heading:authoring:»  psl
@@ -1008,7 +1011,7 @@ If you want the default, set "type": "module" in package.json.
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -1101,7 +1104,7 @@ The records Prisma keeps for itself in this database were brought up to date.
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -1163,7 +1166,7 @@ package.json declares no "type", so Node loads the project's .js files as Common
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -1390,7 +1393,7 @@ my-app.app       compute-service cps_abc123
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:└─» «identifier:prisma@latest (dev)»
+«structure:└─» «identifier:prisma@8.0.0-rc.45 (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
 
@@ -1455,7 +1458,7 @@ my-remix-app.web       compute-service cps_abc123
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
@@ -1484,7 +1487,7 @@ my-remix-app.web       compute-service cps_abc123
 «heading:Skill                        »  «heading:Package             »  «heading:Version    »  «heading:Installed into»
 prisma-8                       @prisma/orm-postgres  8.0.0-rc.29  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
 prisma-composer-core-concepts  @prisma/composer      0.43.0       .claude/skills, .cursor/skills, .agents/skills, .devin/skills
-prisma-platform-core-concepts  prisma                8.0.0-rc.43  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
+prisma-platform-core-concepts  prisma                8.0.0-rc.45  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
 
 «warn:⚠» «muted:[INIT.CONFIG_KEPT]» prisma.config.ts already exists, so init left it alone instead of writing the skills section.
 «heading:→» Add skills: { agents: ["claude", "cursor", "agents", "devin"] } to the object passed to definePrismaConfig in prisma.config.ts.
@@ -1553,7 +1556,7 @@ my-app.app       compute-service cps_abc123
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:└─» «identifier:prisma@latest (dev)»
+«structure:└─» «identifier:prisma@8.0.0-rc.45 (dev)»
 
 «ok:✔» Done. Open prisma-8.md to get started.
 
@@ -1712,6 +1715,7 @@ my-bun-app.app       compute-service cps_abc123
 ✔ npm add @prisma/orm-postgres dotenv pg
 ✔ npm add @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
+✔ npm install
 ✔ Emit the contract
 «structure:│»  «heading:target:   »  postgres
 «structure:│»  «heading:authoring:»  psl
@@ -1746,6 +1750,7 @@ Overwriting existing file: src/prisma/contract.prisma
 
 ## guides/switch-to-prisma-orm/from-drizzle.mdx#4
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 «structure:│»  «heading:contract:»  src/prisma/contract.json
@@ -1766,6 +1771,7 @@ Overwriting existing file: src/prisma/contract.prisma
 ✔ npm add @prisma/orm-mongo dotenv mongodb
 ✔ npm add @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
+✔ npm install
 ✔ Emit the contract
 «structure:│»  «heading:target:   »  mongodb
 «structure:│»  «heading:authoring:»  psl
@@ -1789,7 +1795,7 @@ Overwriting existing file: src/prisma/contract.prisma
 «structure:├─» «identifier:dotenv»
 «structure:├─» «identifier:mongodb»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:└─» «identifier:prisma@latest (dev)»
+«structure:└─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «ok:✔» Done. Open prisma-8.md to get started.
 
 ## guides/switch-to-prisma-orm/from-mongoose.mdx#2
@@ -1856,7 +1862,7 @@ db.runCommand({ collMod: "users", validator: {"$jsonSchema":{"additionalProperti
 «structure:├─» «identifier:@types/pg@^8.20.0»
 «structure:├─» «identifier:pg»
 «structure:├─» «identifier:temporal-polyfill@^1.0.8»
-«structure:├─» «identifier:prisma@latest (dev)»
+«structure:├─» «identifier:prisma@8.0.0-rc.45 (dev)»
 «structure:└─» «identifier:@types/node (dev)»
 
 ## guides/switch-to-prisma-orm/from-sql-orms.mdx#2
@@ -1909,6 +1915,7 @@ export default definePrismaConfig({
 
 ## guides/upgrade-prisma-orm/mongodb.mdx#2
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 «structure:│»  «heading:contract:»  src/prisma/contract.json

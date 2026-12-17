@@ -222,6 +222,7 @@ npx prisma db sign
 
 ```prisma-output no-copy
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 │  contract:  src/prisma/contract.json
@@ -236,15 +237,15 @@ npx prisma db sign
 A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 2. For example, with a `phone` field in the `User` model and no `phone` column in the table:
 
 ```prisma-output no-copy
-✘ app: not signed, the schema does not satisfy its contract
-└─ ✘ missing: database/public/user/column:phone
-
-✘ Database schema does not satisfy contract for space "app"; signed nothing
+✘ [MIGRATION.SIGN_SPACES_NOT_SIGNED] Database schema does not satisfy contract for space "app"; signed nothing
+  why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGN_SPACES_NOT_SIGNED
 
 ✘ [CONTRACT.SCHEMA_VERIFICATION_FAILED] Database schema does not satisfy contract (1 failure)
   why: The live schema differs: missing: database/public/user/column:phone.
 → Change the database to match the contract, then sign again: prisma db update
 → Or change the contract source to describe the database as it is, re-run contract emit, then sign again
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED
 ```
 
 To fix it, remove from the contract what the database does not have, run `npx prisma contract emit`, and sign again.
