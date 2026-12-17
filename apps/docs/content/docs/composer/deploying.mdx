@@ -378,21 +378,17 @@ Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These 
 ## Upgrading to Prisma ORM 8.0.0-rc.29
 
 1. Check whether any file in your project contains `__unbound__`. A PostgreSQL app usually has it only through an extension whose contract declares a database extension, such as pgvector. Prisma ORM `8.0.0-rc.29` renames that namespace to `unbound`, which changes your contract hashes, so every database the app already has must be signed once after the upgrade (step 5). If a file contains it, first deploy with the versions you are on, so every database has every migration you have committed, and make the upgrade a release of its own, with no new migration of yours in it.
-2. Install the new versions. In the package that lists `@prisma/composer`, usually the root, upgrade Composer and the `prisma` CLI, and add `@prisma/composer-cli@0.45.0` to the first command if your app lists it. Upgrade them in one change, each at its exact version: with a `prisma` that uses another Composer version, `prisma deploy` stops with `CLI.SECOND_PACKAGE_COPY`.
+2. Install the new versions together, each at its exact version, with no `^` or `~`. Composer 0.45.0 requires Prisma ORM `8.0.0-rc.29`, and `prisma` `8.0.0-rc.45` requires Composer 0.45.0, so `npm install` of one package at a time stops on the others' old versions (`ERESOLVE`), and a `prisma` that uses another Composer version makes `prisma deploy` stop with `CLI.SECOND_PACKAGE_COPY`. So change the versions in `package.json` first, then install once:
+
+   - In the package that lists `@prisma/composer`, usually the root: `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli` if it is listed, to `0.45.0`; `prisma`, in `devDependencies`, to `8.0.0-rc.45`.
+   - In every package that lists `@prisma/orm-postgres`: `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` to `8.0.0-rc.29`.
 
    ```npm
-   npm install --save-exact @prisma/composer@0.45.0 @prisma/composer-prisma-cloud@0.45.0
-   npm install --save-dev --save-exact prisma@8.0.0-rc.45
-   ```
-
-   Then, in every package that lists `@prisma/orm-postgres`, upgrade the Prisma ORM packages:
-
-   ```npm
-   npm install --save-exact @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+   npm install
    ```
 
    Composer 0.45.0 pins `effect` 4.2.0 and `alchemy` 2.0.0-beta.88. If your app lists either in its own `package.json`, change it to that version, as [When dev or deploy fails on an effect version conflict](#when-dev-or-deploy-fails-on-an-effect-version-conflict) explains.
-3. Follow the Prisma ORM upgrade instructions from `rc.28` to `8.0.0-rc.29`, starting from the [upgrade reference of `8.0.0-rc.29`](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `rc.28` to `8.0.0-rc.29`. Step 2 already installed `8.0.0-rc.29`, so the reference's own bump and install steps are already done. The instructions end with `npx prisma contract emit`, which rewrites each `contract.d.ts` with the new types; commit what it changed. The snapshots under `migrations/snapshots/` need no change.
+3. Follow the Prisma ORM upgrade instructions from `rc.28` to `8.0.0-rc.29`, starting from the [upgrade reference of `8.0.0-rc.29`](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `rc.28` to `8.0.0-rc.29`. Step 2 already installed `8.0.0-rc.29`, so the reference's own bump and install steps are already done. The instructions end with `npx prisma contract emit`, which rewrites each `contract.d.ts` with the new types; commit what it changed. Without `__unbound__`, the snapshots under `migrations/snapshots/` need no change. With it, the instructions' `unbound-namespace-id` script rewrites the hashes in your contracts, snapshots (and their folder names), migrations and refs; commit those changes with the emitted files.
 4. Merge the upgrade and let it deploy. Without `__unbound__` (step 1), that is all.
 5. With `__unbound__`, each database's signature still names the old hashes, so each environment's deploy stops at the migration step, and the service already deployed keeps running. Sign each database once that deploy has stopped: run `npx prisma db sign --no-advance-ref --db <url>` from the directory of each `prisma.config.ts`, from a checkout of the deployed commit, once per environment that existed before the upgrade, and once for the local dev database. Copy each connection string, and add `--force` where the database's change policy permits only migrations, as step 7 of [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes) explains. Then run each environment's deploy again. A database created after the upgrade needs no signing.
 

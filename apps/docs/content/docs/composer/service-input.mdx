@@ -296,7 +296,7 @@ Composer 0.40.0 removed `envParam()`, `envSecret()`, `secretName()`, and `paramN
    ```
 
 2. Build the root module with `appRoot()` instead of `module()`, both from `@prisma/composer`.
-3. Replace each `envParam('NAME')` in an input with a root input field. Add `NAME` to the root's `input` schema, with the type the service needs, and pass `input.NAME` where `envParam('NAME')` was. If you would rather keep the value on Prisma Compute and read it when the service starts, declare `provision(variable({ name: 'NAME' }))` instead, wrap the service's field with `field()`, and set the value with `npx prisma project variable add`, because it has never been stored there.
+3. Replace each `envParam('NAME')` in an input with a root input field. Add `NAME` to the root's `input` schema, with the type the service needs, and pass `input.NAME` where `envParam('NAME')` was. If you would rather keep the value on Prisma Compute and read it when the service starts, declare `provision(variable({ name: 'NAME' }))` instead, wrap the service's field with `field()`, and set the value with `project env add`, because it has never been stored there.
 4. Replace each `envParam('NAME')` in `params` with a root input field, or with a number:
 
    ```ts
@@ -308,7 +308,7 @@ Composer 0.40.0 removed `envParam()`, `envSecret()`, `secretName()`, and `paramN
 5. For each secret name, declare `const key = provision(variable.secret({ name: 'NAME' }))` once in the root, and pass `key` everywhere `envSecret('NAME')` was.
 6. Where the old binding was inside a Module, add a field to the Module's own `input` schema, a `secretString()` field for a secret, pass that field on to the service inside the Module, and bind it from the root. [A Module's input](/composer/apps-and-modules#a-modules-input) shows a Module that does this.
 7. If a test called `secretName()` or `paramName()` to find which variable a binding reads, use the loaded app's graph instead: `graph.valueReads` lists each service and input field that reads a platform variable. A value that became a root input field is not a platform variable, so it has no entry there.
-8. Make sure every platform secret has a value on Prisma Compute, for production and for previews. A deploy before Composer 0.39 copied each `envSecret()` value it was missing, so the secrets an earlier deploy used are usually there already. List what is set with `npx prisma project variable list --group production` and `npx prisma project variable list --group preview`, which show names, never values, and add the rest as [Platform variables](#platform-variables) shows.
+8. Make sure every platform secret has a value on Prisma Compute, for production and for previews. A deploy before Composer 0.39 copied each `envSecret()` value it was missing, so the secrets an earlier deploy used are usually there already. List what is set with `npx prisma project env list --role production` and `npx prisma project env list --role preview`, which show names, never values, and add the rest as [Platform variables](#platform-variables) shows.
 9. Build, then run `npx prisma deploy`. A missing secret stops it with the command to run.
 
 `prisma dev` reads values from the same places as before: root input fields and plain platform variables from the `config` list, and platform secrets from the `secrets` list, under the same names. So `prisma.config.ts` needs no change.
