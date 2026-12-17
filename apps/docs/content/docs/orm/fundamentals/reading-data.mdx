@@ -40,24 +40,24 @@ Your contract is the `contract.prisma` file that replaced `schema.prisma`: it is
 
 You can write `.where`, `.select`, `.orderBy`, `.limit`, and `.offset` in any order, but `.cursor(...)` must come after `.orderBy(...)`.
 
-For Prisma ORM 7 users, `findMany` and `findFirst` / `findUnique` map directly onto `.all()` and `.first()` ([Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) maps the rest of the API):
+For Prisma ORM 7 users, `findMany` maps onto `.all()`, and `findFirst` and `findUnique` map onto `.first()` ([Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) maps the rest of the API):
 
 ```diff
 - const posts = await prisma.post.findMany({ where: { published: true } });
 + const posts = await db.orm.public.Post.where({ published: true }).all();
 
 - const user = await prisma.user.findUnique({ where: { email } });
-+ const user = await db.orm.public.User.where({ email }).first();
++ const user = await db.orm.public.User.whereUnique({ email }).first();
 
 - const page = await prisma.post.findMany({ take: 20, skip: 20 });
 + const page = await db.orm.public.Post.limit(20).offset(20).all();
 ```
 
-`.first()` asks the database for one row. `findUnique` and `findFirst` both become `.first()`, so if several records match you get one of them, in no guaranteed order; add `.orderBy(...)` to choose.
+`.first()` asks the database for one row. After `.where(...)`, as for `findFirst`, several records can match, and you get one of them in no guaranteed order; add `.orderBy(...)` to choose. After `.whereUnique(...)`, as for `findUnique`, TypeScript checks that you named a primary key or unique field, so at most one record matches, and it rejects a call that could return many rows after it, such as `.all()` or `.limit(10)`. `.whereUnique(...)` is not available on MongoDB yet, so there use `.where(...)`.
 
 ## Example schema
 
-All examples on this page are based on the contract below. The file is `contract.prisma`, and it is still written in the Prisma schema language, so it looks like the `schema.prisma` you already know. `@default(cuid(2))` generates a CUID version 2 id.
+All examples on this page are based on the contract below. The file is `contract.prisma`, and it is still written in the Prisma schema language, so it looks like the `schema.prisma` you already know. `@onCreate(cuid(2))` generates a CUID version 2 id.
 
 <details>
 
@@ -65,7 +65,7 @@ All examples on this page are based on the contract below. The file is `contract
 
 ```prisma tab="PostgreSQL"
 model User {
-  id        String   @id @default(cuid(2))
+  id        String   @id @onCreate(cuid(2))
   email     String   @unique
   name      String?
   createdAt DateTime @default(now())
@@ -73,7 +73,7 @@ model User {
 }
 
 model Post {
-  id        String   @id @default(cuid(2))
+  id        String   @id @onCreate(cuid(2))
   title     String
   content   String?
   published Boolean
@@ -88,7 +88,7 @@ model User {
   id        ObjectId @id @map("_id")
   email     String   @unique
   name      String?
-  createdAt Date
+  createdAt DateTime
   posts     Post[]
   @@map("users")
 }
@@ -100,7 +100,7 @@ model Post {
   published Bool
   author    User     @relation(fields: [authorId], references: [id])
   authorId  ObjectId
-  createdAt Date
+  createdAt DateTime
   @@map("posts")
 }
 ```
@@ -108,7 +108,7 @@ model Post {
 </details>
 
 :::note
-On MongoDB, `@map("_id")` renames the field to `_id` everywhere: you filter on `_id`, you select `_id`, and the returned document has an `_id` key. That is why the MongoDB examples below never say `id`.
+On MongoDB, `@map("_id")` stores the field as the document's `_id`, but your code still calls it `id`: you filter on `id`, you select `id`, and the returned document has an `id` key.
 :::
 
 ## Fetch many records or one
@@ -145,16 +145,18 @@ const user = await db.orm.public.User.first({ id: userId });
 ```
 
 ```typescript tab="MongoDB"
-const user = await db.orm.users.where({ _id: userId }).first();
+const user = await db.orm.users.where({ id: userId }).first();
 ```
 
 If you want an error instead of `null` when nothing matches, call `.firstOrThrow()`, the replacement for `findUniqueOrThrow` and `findFirstOrThrow`:
 
 ```typescript
-const user = await db.orm.public.User.where({ email }).limit(1).all().firstOrThrow();
+const user = await db.orm.public.User.firstOrThrow({ email });
 ```
 
-`.limit(1)` keeps it to one row, and `.firstOrThrow()` throws an error with code `RUNTIME.NO_ROWS` when nothing matches. There is no `.firstOrThrow()` on `.first()`. The error is an `Error` with a `code` property, so check `"code" in error` before you read it. The same form works on MongoDB, with `db.orm.users`.
+`.firstOrThrow()` reads one row, as `.first()` does, and throws an error with code `RUNTIME.NO_ROWS` when nothing matches. The error is an `Error` with a `code` property, so check `"code" in error` before you read it. On MongoDB it takes no argument, so write `db.orm.users.where({ email }).firstOrThrow()`.
+
+To read one record by its primary key or a unique field, use `.whereUnique(...)` before `.first()` or `.firstOrThrow()`, as the comparison with `findUnique` at the top of this page shows. On MongoDB, which has no `.whereUnique(...)` yet, use `.where(...)` instead. The [`whereUnique()` reference](/orm/reference/orm-client#whereunique) has the details.
 
 ## Filter records
 
@@ -226,7 +228,7 @@ const junePosts = await db.orm.posts
   .all();
 ```
 
-Each value goes through the field's type, as in a write, so pass the value your code reads from that field. For an `Int64` field that is a `bigint`, which a filter takes wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`, as in `MongoFieldFilter.gt("views", new MongoParamRef(5n))`. A value the field's type refuses throws an error whose `code` is `RUNTIME.ENCODE_FAILED` before the query runs.
+Each value goes through the field's type, as in a write, so pass the value your code reads from that field. For a `BigInt` field that is a `bigint`, which a filter takes wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`, as in `MongoFieldFilter.gt("views", new MongoParamRef(5n))`. A value the field's type refuses throws an error whose `code` is `RUNTIME.ENCODE_FAILED` before the query runs.
 
 Chained `.where(...)` calls combine with AND, the same as on PostgreSQL. Call `.not()` on a filter to invert it, and use `MongoOrExpr.of([...])` from the same import to combine filters with OR:
 
@@ -260,7 +262,7 @@ const users = await db.orm.public.User.select("id", "email").all();
 ```
 
 ```typescript tab="MongoDB"
-const users = await db.orm.users.select("_id", "email").all();
+const users = await db.orm.users.select("id", "email").all();
 ```
 
 ```js no-copy
@@ -371,7 +373,7 @@ const stats = await db.orm.public.Post
   .aggregate((a) => ({ total: a.count(), newest: a.max("createdAt") }));
 ```
 
-There is no `.count()` method on the query chain, on either database.
+There is no `.count()` that runs a query, on either database. On PostgreSQL, inside an `.include(...)` callback, `.count()` counts the related records; anywhere else it throws an error whose `code` is `ORM.INCLUDE_INVALID`.
 
 MongoDB has no `.count()` and no `.aggregate(...)`. Count with the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder), `db.query`: `.from("posts")` names the collection, `.count("total")` counts, `.build()` finishes the query, and `(await db.runtime()).query(...)` runs it (on MongoDB `db.runtime()` returns a promise).
 
@@ -412,7 +414,7 @@ for await (const post of db.orm.public.Post.all()) {
 }
 ```
 
-It does not fetch less: on the standard client (`postgres({...})` in `src/prisma/db.ts`) every row is loaded first. For large tables page with `.limit()` and `.cursor()` (see [Sort and paginate](#sort-and-paginate)). A client created with the `cursor` option, such as `postgres({ contractJson, url, cursor: { batchSize: 100 } })`, reads the rows through a server-side cursor instead, in batches, as your loop asks for them. See [`postgres(options)`](/orm/reference/transactions-and-runtime#postgresoptions).
+It does not fetch less: with the `db` that `postgres({...})` creates in `src/prisma/db.ts`, every row is loaded into memory first. For large tables page with `.limit()` and `.cursor()` (see [Sort and paginate](#sort-and-paginate)). A client created with the `cursor` option, such as `postgres({ contract, url, cursor: { batchSize: 100 } })`, reads the rows through a server-side cursor instead, in batches, as your loop asks for them. See [`postgres(options)`](/orm/reference/transactions-and-runtime#postgresoptions).
 
 The queries on this page also run on the serverless client from `@prisma/orm-postgres/serverless`, through the connection that its `connect({ url })` returns. Its reads load every row first too, unless you create it with `cursor`. See [Serverless client on PostgreSQL](/orm/reference/transactions-and-runtime#serverless-client-on-postgresql).
 
@@ -431,8 +433,7 @@ await result;
 ```
 
 ```text no-copy
-RuntimeError: AsyncIterableResult iterator has already been consumed via for-await loop.
-Each AsyncIterableResult can only be iterated once.
+Error [RuntimeError]: AsyncIterableResult iterator has already been consumed via for-await loop. Each AsyncIterableResult can only be iterated once.
 ```
 
 `AsyncIterableResult` is the type a query returns before you await it; the error means you read it twice. The error has the code `RUNTIME.ITERATOR_CONSUMED`.
@@ -478,7 +479,7 @@ const posts = await db.orm.public.Post.all();
 // posts is a plain array now; read it as often as you like
 ```
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` include the Prisma ORM skills for your coding agent, and in an existing project you run `npx prisma skills sync` to add them. Skills are instruction files a coding agent reads, and the [`prisma-8` skill](/ai/tools/skills#available-skills-for-prisma-8) covers everything on this page, so try prompts that map to each section:
 

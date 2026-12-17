@@ -4,11 +4,12 @@ import type { Metadata } from "next";
 
 import { blog } from "@/lib/source";
 import { getSeriesPosts } from "@/lib/series";
+import { getPostTime } from "@/lib/post-card-item";
 import { getSeriesMetadata, isKnownSeriesKey, seriesRegistry } from "@/lib/series-registry";
 import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 import { BlogGrid, type BlogCardItem } from "@/components/BlogGrid";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
-import { BLOG_HOME_TITLE } from "@/lib/blog-metadata";
+import { blogSeriesTitle } from "@/lib/blog-metadata";
 
 export const revalidate = false;
 
@@ -18,6 +19,10 @@ interface SeriesPageParams {
 
 function buildCardItems(seriesKey: string): BlogCardItem[] {
   const posts = getSeriesPosts(seriesKey);
+  if (getSeriesMetadata(seriesKey).listingOrder === "newest-first") {
+    posts.sort((a, b) => getPostTime(b) - getPostTime(a));
+  }
+
   return posts.map((post) => {
     const data = post.data as {
       title?: string;
@@ -138,7 +143,7 @@ export async function generateMetadata({
   if (!isKnownSeriesKey(key)) return {};
 
   const meta = getSeriesMetadata(key);
-  const title = `${meta.title} — ${BLOG_HOME_TITLE}`;
+  const title = blogSeriesTitle(meta);
   const description = meta.description;
 
   return {

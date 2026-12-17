@@ -6,7 +6,7 @@ import type { SortedResult } from "fumadocs-core/search";
 
 type Source = "all" | "website" | "docs" | "blog";
 const sources = new Set<string>(["all", "website", "docs", "blog"]);
-type Chunk = {
+export type Chunk = {
   type?: string;
   text?: string | null;
   file_id?: string;
@@ -40,6 +40,11 @@ function sourceOfUrl(url: string): Exclude<Source, "all"> {
   if (url === "/blog" || url.startsWith("/blog/")) return "blog";
   return "website";
 }
+function ormVersionFromUrl(url: string): string | undefined {
+  if (!url.startsWith("/docs/orm")) return undefined;
+  const match = url.match(/^\/docs\/orm\/(v\d+)/);
+  return match ? `[ORM ${match[1]}]` : '[ORM Latest]';
+}
 function resultFromChunk(item: Chunk): SortedResult | undefined {
   const fileMetadata =
     typeof item.metadata === "object" && item.metadata !== null
@@ -68,12 +73,15 @@ function resultFromChunk(item: Chunk): SortedResult | undefined {
   path = path.replace(/^\/docs\/orm\/latest(?=\/|$)/, "/docs/orm");
   if (path.length > 1) path = path.replace(/\/$/, "");
   const title = blog ? metadata.metaTitle || metadata.title : metadata.title;
+  const breadcrumbs = [website ? "Website" : blog ? "Blog" : "Docs"];
+  const ormVersion = ormVersionFromUrl(path);
+  if (ormVersion) breadcrumbs.unshift(ormVersion);
   return {
     id: `${item.file_id ?? path}-page`,
     type: "page",
     content: typeof title === "string" && title ? title : "Untitled",
     url: path,
-    breadcrumbs: [website ? "Website" : blog ? "Blog" : "Docs"],
+    breadcrumbs,
   };
 }
 
@@ -121,13 +129,14 @@ export function createUnifiedSearch(getClient: () => Mixedbread) {
     if (!sources.has(source))
       return Response.json({ error: "Invalid search source." }, { status: 400 });
     const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+    const site =
+      process.env.NEXT_SITE_ORIGIN || (local ? "http://localhost:3000" : "https://www.prisma.io");
+    // NEXT_DOCS_ORIGIN and NEXT_BLOG_ORIGIN are the site's rewrite targets, not public URLs.
+    // Outside local development, docs and blog pages are linked under the site origin.
     const origins = {
-      website:
-        process.env.NEXT_SITE_ORIGIN || (local ? "http://localhost:3000" : "https://www.prisma.io"),
-      docs:
-        process.env.NEXT_DOCS_ORIGIN || (local ? "http://localhost:3001" : "https://www.prisma.io"),
-      blog:
-        process.env.NEXT_BLOG_ORIGIN || (local ? "http://localhost:3002" : "https://www.prisma.io"),
+      website: site,
+      docs: local ? process.env.NEXT_DOCS_ORIGIN || "http://localhost:3001" : site,
+      blog: local ? process.env.NEXT_BLOG_ORIGIN || "http://localhost:3002" : site,
     };
     try {
       const results = await searchPages(url.searchParams.get("query") || "", source as Source);

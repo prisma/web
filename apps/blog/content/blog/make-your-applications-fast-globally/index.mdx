@@ -2,7 +2,7 @@
 title: "Make Your Applications Fast Globally"
 slug: "make-your-applications-fast-globally"
 date: "2025-04-22"
-updatedAt: "2026-09-28"
+updatedAt: "2026-12-17"
 authors:
   - "Ankur Datta"
 metaTitle: "Make Your Applications Fast Globally"
@@ -18,7 +18,11 @@ Modern serverless and edge runtimes have made it easier than ever to deploy fast
 
 This post explores common backend bottlenecks that sneak into globally distributed apps: long database round-trips, connection churn, cold starts, and inefficient queries. It also walks through practical solutions like pooling, caching, region-aware deployment, and smarter monitoring—so your app stays fast, no matter where your users are.
 
-> **Updated (September 2026):** An earlier version of this post listed [Prisma Postgres](https://www.prisma.io/docs/postgres) as a database with built-in caching. Prisma Postgres has no query cache of its own. A query's `cacheStrategy` caches results against a Prisma Postgres database only when the app connects through a hosted Accelerate connection with `@prisma/extension-accelerate`, and direct, pooled and serverless driver connections do not cache. [Prisma Accelerate](https://www.prisma.io/docs/accelerate), including hosted Accelerate connections for Prisma Postgres, will be retired on December 1, 2026. If your app uses one, follow the guide to [connect to Prisma Postgres without Accelerate](https://www.prisma.io/docs/postgres/database/switch-from-accelerate), and note that neither replacement connection keeps query caching. The caching section below now covers caching in your application's memory or at the CDN instead.
+When region choice also has a privacy requirement, the [EU Postgres data-residency guide](https://www.prisma.io/postgres/eu-data-residency) explains how to assess resource locations, processing terms, backups and connected services.
+
+> **Updated (September 2026):** An earlier version of this post listed [Prisma Postgres](https://www.prisma.io/docs/postgres) as a database with built-in caching. Prisma Postgres has no query cache of its own. A query's `cacheStrategy` caches results against a Prisma Postgres database only when the app connects through a hosted Accelerate connection with `@prisma/extension-accelerate`, and direct, pooled and serverless driver connections do not cache. [Prisma Accelerate](https://www.prisma.io/docs/accelerate) is being retired: on December 1, 2026 for other databases, and later, with at least 30 days' notice, for hosted Prisma Postgres connections. If your app uses one, follow the guide to [connect to Prisma Postgres without Accelerate](https://www.prisma.io/docs/postgres/database/switch-from-accelerate), and note that neither replacement connection keeps query caching. The caching section below now covers caching in your application's memory or at the CDN instead.
+
+> **Updated (December 2026):** Accelerate kept running for databases outside Prisma Postgres until December 8, 2026, not December 1, so that is the date it was retired for them.
 
 ## What edge and serverless really mean
 
@@ -78,7 +82,7 @@ You can cache database queries using:
 
 - CDN-level caching with proper `Cache-Control` headers
 - In-memory caching inside your application's process, such as a warm serverless function or a service running on [Prisma Compute](https://www.prisma.io/docs/compute)
-- The first-party [cache middleware](https://www.prisma.io/docs/orm/middleware/built-in-cache) in [Prisma ORM 8](https://www.prisma.io/docs/orm) (a release candidate as of September 2026), which you turn on per query and which keeps the returned rows in your application's memory
+- The first-party [cache middleware](https://www.prisma.io/docs/orm/middleware/built-in-cache) in [Prisma ORM 8](https://www.prisma.io/docs/orm), which you turn on per query and which keeps the returned rows in your application's memory
 
 Prisma Postgres does not cache query results for you, so the cache lives in your application or at the CDN in front of it. A cache in your application's memory starts empty in every new instance and after every deploy, so in a serverless or edge function it helps only while an instance stays warm. On Prisma Compute, an instance that scales to zero while idle resumes with its memory intact, so its cache is still there.
 

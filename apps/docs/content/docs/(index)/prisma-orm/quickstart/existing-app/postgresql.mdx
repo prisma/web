@@ -1,5 +1,6 @@
 ---
 title: Add Prisma ORM and PostgreSQL to an existing app
+sidebarTitle: "Existing app, PostgreSQL"
 description: Add Prisma ORM to an app you already have, create the tables in an empty PostgreSQL database, run a first query, and apply a first migration.
 url: /prisma-orm/quickstart/existing-app/postgresql
 metaTitle: Add Prisma ORM and PostgreSQL to an existing app
@@ -8,11 +9,11 @@ metaDescription: 'Add Prisma ORM to an app you already have: run orm init, write
 
 This page uses PostgreSQL. [Use MongoDB instead](/prisma-orm/quickstart/existing-app/mongodb).
 
-Use this page when you already have an app and its database has no tables yet. By the end, your app has one model, the database has a table for it, and a script writes and reads a row. You also change the model once and apply the change to the database with a migration. If your database already has tables, follow [Add Prisma ORM to an existing PostgreSQL database](/prisma-orm/add-to-existing-project/postgresql) instead. If your app uses Prisma ORM 7 today, follow [Prisma ORM 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql).
+Use this page when you already have an app and its database has no tables yet. By the end, your app has one model, the database has a table for it, and a script writes and reads a row. You also change the model once and apply the change to the database with a migration. If your database already has tables, follow [Add Prisma ORM to an existing PostgreSQL database](/prisma-orm/add-to-existing-project/postgresql) instead. If your app uses Prisma ORM 6 or 7 today, follow [Upgrade to Prisma 8](/guides/upgrade-prisma-orm).
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is the current release, as a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
+Prisma ORM 8 is a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
 
 For what release candidate means, when the final release is expected, and how to stay on version 7, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
 
@@ -20,13 +21,13 @@ For what release candidate means, when the final release is expected, and how to
 
 ## Prerequisites
 
-- A project directory with a `package.json`, on Node.js 22.18 or newer.
+- A project directory with a `package.json`, on Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended). [Supported versions](/orm/supported-versions) has every floor.
 - A way to run a TypeScript file. This page uses `tsx`. If your project does not have it, run `npm install --save-dev tsx typescript`.
 - An empty PostgreSQL database, version 15 or newer. Step 2 shows how to get one if you have none.
 
 ## 1. Add Prisma ORM to the project
 
-The `orm init` command below changes your `tsconfig.json` and your `package.json`. In `tsconfig.json`, it sets `module` to `preserve` and `moduleResolution` to `bundler`. If your `package.json` has no `"type"` field, it adds `"type": "module"`. If it has `"type": "commonjs"`, the command keeps it and prints a warning. If your app runs as CommonJS, for example because it loads files with `require` or because `tsc` compiles it to `require` calls, follow [In a CommonJS project](/cli/orm-init#in-a-commonjs-project) before you start your app again. `tsx` runs the scripts on this page in both kinds of app, so you can finish this page first.
+The `orm init` command below changes your `tsconfig.json` and your `package.json`. If you have no `tsconfig.json`, it writes one. If you have one, it turns on `resolveJsonModule`, adds `"node"` to `types`, and may set `module` to `preserve` and `moduleResolution` to `bundler`. [`orm init`](/cli/orm-init) lists the `module` and `moduleResolution` settings it leaves as they are. If your `package.json` has no `"type"` field and nothing under `dependencies` yet, it adds `"type": "module"` (packages under `devDependencies` do not count). If it already lists `dependencies`, or has `"type": "commonjs"`, the command keeps it as it is and prints a warning. If your app runs as CommonJS, for example because it loads files with `require` or because `tsc` compiles it to `require` calls, follow [In a CommonJS project](/cli/orm-init#in-a-commonjs-project) before you start your app again. `tsx` runs the scripts on this page in both kinds of app, so you can finish this page first.
 
 From the root of your project, run:
 
@@ -38,7 +39,7 @@ npx prisma@latest orm init --yes --target postgres --authoring psl --write-env
 
 The command installs the packages, writes the files, and ends with the summary below. In `package.json`, it adds the packages with their current version numbers, and a `contract:emit` script that runs `prisma contract emit`. If your project already has a `tsconfig.json` or a `.gitignore`, the command edits that file and keeps the rest of it.
 
-```text no-copy
+```prisma-output no-copy
 │  target:     postgres
 │  authoring:  psl
 │  schema:     src/prisma/contract.prisma
@@ -55,13 +56,23 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres
+├─ @prisma/orm-postgres@8.0.0-rc.28
+├─ @prisma/orm-family-sql@8.0.0-rc.28
+├─ @prisma/orm-framework@8.0.0-rc.28
+├─ @prisma/orm-target-postgres@8.0.0-rc.28
+├─ @prisma/orm-toolchain@8.0.0-rc.28
 ├─ dotenv
+├─ @types/pg@^8.20.0
+├─ pg
+├─ temporal-polyfill@^1.0.8
 ├─ prisma@latest (dev)
-├─ @types/node (dev)
-└─ @prisma/cli-engine@0.6.2 (dev)
+└─ @types/node (dev)
 
 ✔ Done. Open prisma-8.md to get started.
+→ Set DATABASE_URL in your environment (export it or add it to .env)
+→ Edit your schema at src/prisma/contract.prisma, then emit again
+→ Open prisma-8.md for a quick reference on writing your first typed query
+→ Set up the Prisma agent skills for your coding agent: prisma init
 ```
 
 You work with three of these files:
@@ -77,18 +88,21 @@ You do not need `prisma-8.md` for this page. It is a short reference for writing
 ```typescript title="src/prisma/db.ts"
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const contract = contractFromJson<Contract>(contractJson);
+
+export const db = postgres({
+  contract,
   url: process.env['DATABASE_URL']!,
 });
 ```
 
-The first line loads `.env`, so every file that imports `db` reads `DATABASE_URL` from there. The two `contract` files it imports are written by `contract emit` in step 4.
+The first line loads `.env`, so every file that imports `db` reads `DATABASE_URL` from there. The two `contract` files it imports, `contract.json` and `contract.d.ts`, are already there, because `orm init` emitted them from its starter contract. `contract emit` in step 4 writes them again for your own contract.
 
-From now on, every `prisma` command ends with the line `Prisma agent skills are out of date`. You can ignore it, because it does not change what the command does. Agent skills are instruction files that AI coding tools read, and the line appears because your project has none yet. To add them and stop the line, run [`npx prisma@latest init`](/cli/init). In Prisma ORM 8, `init` adds the skills and a `postinstall` script that keeps them up to date, and it leaves your contract and your `.env` alone. `orm init` is the command that sets up Prisma ORM.
+From now on, every `prisma` command ends with the line `Prisma agent skills are out of date`. It is a notice, not an error: the command has still done its work. Agent skills are instruction files that AI coding tools read, and the notice appears because your project has none yet. To add them, run [`npx prisma@latest init`](/cli/init). It is a different command from the `orm init` you just ran. It adds the skills, and it adds a `postinstall` script to `package.json` that keeps them up to date. It leaves your contract, your `.env` and your `prisma.config.ts` alone. If you don't use a coding agent, run `npx prisma@latest skills sync --disable` instead, which turns the notice off for this project and records that in `.prisma/skills.json`.
 
 ## 2. Set the connection string
 
@@ -98,7 +112,7 @@ If you had no `.env`, `orm init` wrote one with a placeholder, `DATABASE_URL="po
 DATABASE_URL="postgresql://username:password@host:5432/database"
 ```
 
-If you have no database at all, [`npx create-db@latest`](/postgres/npx-create-db) creates a temporary Prisma Postgres database and prints its connection string.
+If you have no database at all, [`npx create-db@latest`](/postgres/npx-create-db) creates a temporary Prisma Postgres database and prints its connection string. For a database on your own machine, see [A database on your machine](/prisma-orm/local-database).
 
 `orm init` added `.env` to `.gitignore`, so the password stays out of version control.
 
@@ -126,13 +140,16 @@ Run `contract emit` after every change to the contract. It takes the place of `p
 npx prisma contract emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Resolving contract source...
 ✔ Emitting contract...
 │  contract:  src/prisma/contract.json
 │  types:     src/prisma/contract.d.ts
 
 ✔ Emitted contract.json and contract.d.ts
+
+storageHash:  20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 ```
 
 The command writes `contract.json` and `contract.d.ts` next to the contract. Commit both files, because `db.ts` imports them.
@@ -143,26 +160,26 @@ The command writes `contract.json` and `contract.d.ts` next to the contract. Com
 npx prisma db init
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
 │  contract:  src/prisma/contract.json
-│  database:  postgres://****@127.0.0.1:54329/app1
+│  database:  postgresql://****:****@127.0.0.1:55432/app1
 
 ✔ Applied 2 operation(s) across 1 contract space
 
 App space
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
-└─ marker b5ae4e66fad1f0b7dd5590568f75a12a6f4576e9f367a787a69a4e729abac1fb
+└─ signed with contract 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
 
-✔ Advanced ref "db" → b5ae4e66fad1f0b7dd5590568f75a12a6f4576e9f367a787a69a4e729abac1fb
+✔ Advanced ref "db" → 20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
 ```
 
 `db init` creates the tables your contract declares. The output names two more things it wrote:
 
-- The `marker` is a record in the database. It holds the hash of your contract, which is the long text in the output, so that later commands can tell which version of the contract the database has.
+- The contract signature, on the `signed with contract` line, is a record in the database. It holds the hash of your contract, which is the long text in the output, so that later commands can tell which version of the contract the database has.
 - The `db` ref is the file `migrations/app/refs/db.json` in your project. It holds the same hash. The line `Advanced ref "db"` means that the command wrote this file. `migration plan` in step 7 reads it to find out which contract your development database has.
 
 You can ignore the word `space` in the output, because all your migrations are in `migrations/app/`.
@@ -174,7 +191,7 @@ Commit the `migrations/` directory together with your code, because `migration p
 Create `script.ts` in the root of your project:
 
 ```typescript title="script.ts"
-import { db } from "./src/prisma/db";
+import { db } from "./src/prisma/db.js";
 
 async function main() {
   const created = await db.orm.public.User.create({
@@ -232,24 +249,24 @@ npx prisma contract emit
 npx prisma migration plan --name add_user_phone
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        add_user_phone
 
 ✔ Planned baseline (3 operation(s)) + 1 operation(s)
 
-migrations/app/20260929T2120_baseline
+migrations/app/20261120T1012_baseline
 ├─ Create schema "public"
 ├─ Create table "User"
 └─ Add unique constraint on "User" (email)
-migrations/app/20260929T2121_add_user_phone
+migrations/app/20261120T1013_add_user_phone
 └─ Add column "phone" to "User"
 
-from:       b5ae4e66fad1f0b7dd5590568f75a12a6f4576e9f367a787a69a4e729abac1fb
-to:         300832575ace8feebb3d3442d1bca52150c46628de3e4c6c32a61cb0ab21100f
-baseline:   migrations/app/20260929T2120_baseline
-app space:  migrations/app/20260929T2121_add_user_phone
+from:       20f81b5c32441a1964f9d5f662d014f0dc4287e8e075232bda78f76838f89509
+to:         58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
+baseline:   migrations/app/20261120T1012_baseline
+app space:  migrations/app/20261120T1013_add_user_phone
 ```
 
 The output continues with a preview of the SQL. The first plan in a project writes two directories. The baseline holds the steps that create the table, which `db init` already ran on your development database. The second directory is your change.
@@ -257,34 +274,34 @@ The output continues with a preview of the SQL. The first plan in a project writ
 Apply the migration:
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Running migration plan across spaces
 │  migrations:  migrations
-│  database:    postgres://****@127.0.0.1:54329/app1
+│  database:    postgresql://****:****@127.0.0.1:55432/app1
 
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
 ├─ Add column "phone" to "User"
-└─ marker 300832575ace8feebb3d3442d1bca52150c46628de3e4c6c32a61cb0ab21100f
+└─ signed with contract 58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
 
-✔ Advanced ref "db" → 300832575ace8feebb3d3442d1bca52150c46628de3e4c6c32a61cb0ab21100f
+✔ Advanced ref "db" → 58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f
 ```
 
-`db migrate` runs only the migrations that the database does not have yet, so here it runs only your change. `--advance-ref db` writes the new hash to the `db` ref, so that the next `migration plan` contains only your next change. Pass it every time you apply a migration to your development database. Commit the `migrations/` directory again.
+`db migrate` runs only the migrations that the database does not have yet, so here it runs only your change. It also writes the new hash to the `db` ref, so that the next `migration plan` contains only your next change. Commit the `migrations/` directory again.
 
-To apply the migrations to any other database, such as production, pass its connection string. Leave out `--advance-ref`, because the `db` ref describes your development database:
+To apply the migrations to any other database, such as production, pass its connection string. With `--db`, `db migrate` leaves the `db` ref alone, because the ref describes your development database:
 
 ```npm
 npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
 ```
 
-`db migrate` runs the migrations that this database does not have yet. An empty database has no marker, so there `db migrate` runs the baseline and then your change.
+`db migrate` runs the migrations that this database does not have yet. An empty database has no contract signature, so there `db migrate` runs the baseline and then your change.
 
-Every later change follows the same four steps, which take the place of `prisma migrate dev`: edit `src/prisma/contract.prisma`, run `npx prisma contract emit`, run `npx prisma migration plan --name <name>`, and run `npx prisma db migrate --advance-ref db`.
+Every later change follows the same four steps, which take the place of `prisma migrate dev`: edit `src/prisma/contract.prisma`, run `npx prisma contract emit`, run `npx prisma migration plan --name <name>`, and run `npx prisma db migrate`.
 
 ## Next steps
 

@@ -1,5 +1,6 @@
 ---
 title: Schema management in teams
+sidebarTitle: "Schema changes in teams"
 description: 'Plan, merge, and apply Prisma ORM migrations when several developers change the schema at the same time.'
 image: /img/guides/schema-migration-cover.png
 url: /guides/database/schema-changes
@@ -15,34 +16,17 @@ Every command and every output below was run against a Git repository with three
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is the current release. Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/database/schema-changes](/guides/v7/database/schema-changes).
+Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/database/schema-changes](/guides/v7/database/schema-changes).
 
 :::
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org) 24 or later
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
 - A Prisma ORM project with a contract and at least one migration ([Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql) gives you one)
 - A PostgreSQL database per developer, reachable as `DATABASE_URL`
 - Basic familiarity with Git branches and merges
 - The [migration loop](/orm/migrations/how-migrations-work): `contract emit`, `migration plan`, `db migrate`
-
-## Use with your agent
-
-To delegate the pull-and-apply part of this guide to your coding agent, copy the prompt below and hand it over:
-
-<AgentPrompt>
-
-```text
-Bring my local database up to date with the migrations on this branch using Prisma ORM, following https://www.prisma.io/docs/guides/database/schema-changes.md.
-
-1. Run `npx prisma migration status` and tell me what is pending. If it reports "Up to date", stop.
-2. If it warns that there is no migration path from the database state to the contract, the graph has two branch tips. Run `npx prisma migration graph`, then plan one merge migration from each tip with `npx prisma migration plan --from <migration-dir> --name merge_<other-change>`, and show me both DDL previews before continuing.
-3. Apply with `npx prisma db migrate --advance-ref db`, then run `npx prisma migration check` and `npx prisma db verify`.
-4. If `migration plan` fails with MIGRATION.PLAN_ORIGIN_UNKNOWN, do not delete any migration directory. Find the contract state the database is on in the `npx prisma migration status` output, pass that hash with `--from`, and show me the error text. If you cannot tell which state the database is on, stop and ask me.
-```
-
-</AgentPrompt>
 
 ## 1. Understand migration basics
 
@@ -73,10 +57,10 @@ Do not commit `.env`. `orm init` already lists it in `.gitignore`.
 
 ### 1.3. Where a plan starts
 
-`migration plan` is offline. It never asks the database which contract state it matches, so you have to tell it which state to plan from. It resolves the origin in this order: an explicit `--from`, otherwise the ref named `db` in `migrations/app/refs/db.json`, otherwise the empty database. Keep the `db` ref pointing at the state your local database matches by applying with `--advance-ref db`:
+`migration plan` is offline: it never asks the database which contract state it matches, so you have to tell it which state to plan from. It resolves the origin in this order: an explicit `--from`, otherwise the ref named `db` in `migrations/app/refs/db.json`. With neither, it plans from an empty database only while `migrations/app/` has no migrations; once it has some, it stops and asks you to name the origin, as [Common gotchas](#common-gotchas) shows. You keep the `db` ref pointing at the state your local database matches by applying migrations with `db migrate`, which updates the ref after each run:
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
 Do that every time you apply, and every plan chains from the right place without flags. Section 3 shows what happens when it cannot.
@@ -95,7 +79,7 @@ model User {
   name      String?
   posts     Post[]
   createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  updatedAt DateTime(as: string) @onCreate(now()) @onUpdate(now())
 }
 
 model Post {
@@ -105,7 +89,7 @@ model Post {
   author    User     @relation(fields: [authorId], references: [id])
   authorId  Int
   createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  updatedAt DateTime(as: string) @onCreate(now()) @onUpdate(now())
 }
 ```
 
@@ -113,10 +97,10 @@ Its first migration was planned and applied on `main` with:
 
 ```npm
 npx prisma migration plan --name init
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
 
 App space
@@ -126,9 +110,9 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
+└─ signed with contract 2bcac79b07c3f8f3ee51b4d56ebeeb54ec660befaf564201c3e80ccf4ef5cb83
 
-✔ Advanced ref "db" → 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
+✔ Advanced ref "db" → 2bcac79b07c3f8f3ee51b4d56ebeeb54ec660befaf564201c3e80ccf4ef5cb83
 → Check every space against the database: prisma migration status
 ```
 
@@ -150,9 +134,9 @@ npx prisma migration status
 
 If nothing changed, you see the whole history marked applied:
 
-```text no-copy
-○   91e7f9f  @contract @db (db)
-│↑  20260910T1543_init         ∅ → 91e7f9f  6 ops  ✓ applied
+```prisma-output no-copy
+○   2bcac79  @contract @db (db)
+│↑  20260910T1543_init         ∅ → 2bcac79  6 ops  ✓ applied
 ○   ∅
 
 ✔ Up to date
@@ -161,7 +145,7 @@ If nothing changed, you see the whole history marked applied:
 `@db` marks the contract state your database matches, `@contract` the emitted contract, and `(db)` the state the `db` ref names. When migrations are pending, the tree flags each one with `⧗ pending` and a summary line tells you how many. Apply them and update the `db` ref in one step:
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
 There is no generate step after applying: your typed client reads `contract.json`, which you just pulled.
@@ -178,7 +162,7 @@ model User {
   name      String?
   posts     Post[]
   createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  updatedAt DateTime(as: string) @onCreate(now()) @onUpdate(now())
 }
 ```
 
@@ -192,7 +176,7 @@ model User {
   bestPacmanScore Int?    // Added by you // [!code ++]
   posts           Post[]
   createdAt       TimestamptzString @default(now())
-  updatedAt       temporal.updatedAtString()
+  updatedAt       DateTime(as: string) @onCreate(now()) @onUpdate(now())
 }
 
 // Added by Javier // [!code ++]
@@ -224,14 +208,14 @@ npx prisma contract emit
 npx prisma migration plan --name add_favorite_color
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1546_add_favorite_color
 └─ Add column "favoriteColor" to "User"
 
-from:       91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
-to:         b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
+from:       2bcac79b07c3f8f3ee51b4d56ebeeb54ec660befaf564201c3e80ccf4ef5cb83
+to:         a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792
 app space:  migrations/app/20260910T1546_add_favorite_color
 
 ℹ DDL preview
@@ -242,17 +226,17 @@ ALTER TABLE "public"."User" ADD COLUMN "favoriteColor" text;
 The `from:` line is the `init` state, taken from the `db` ref. She applies and commits:
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
 ├─ Add column "favoriteColor" to "User"
-└─ marker b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
+└─ signed with contract a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792
 
-✔ Advanced ref "db" → b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
+✔ Advanced ref "db" → a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792
 ```
 
 ```bash
@@ -276,14 +260,14 @@ npx prisma contract emit
 npx prisma migration plan --name add_tag_model
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1547_add_tag_model
 └─ Create table "Tag"
 
-from:       91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
-to:         18b24e59a8b291a37b50e0d82c7afb58b314a2b64920d530627c73bd6e2d9768
+from:       2bcac79b07c3f8f3ee51b4d56ebeeb54ec660befaf564201c3e80ccf4ef5cb83
+to:         b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2
 app space:  migrations/app/20260910T1547_add_tag_model
 
 ℹ DDL preview
@@ -295,7 +279,7 @@ CREATE TABLE "public"."Tag" (
 );
 ```
 
-His plan also starts `from:` the `init` state. He applies with `db migrate --advance-ref db` and commits. Both migrations now leave the same node and arrive at different ones. Neither developer knows about the other yet, and neither needs to.
+His plan also starts `from:` the `init` state. He applies with `db migrate` and commits. Both migrations now leave the same node and arrive at different ones. Neither developer knows about the other yet, and neither needs to.
 
 ### 3.3. Merge both branches
 
@@ -324,10 +308,10 @@ Read the list carefully. `contract.prisma`, the file you author, merged cleanly:
 npx prisma contract emit
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Emitted contract.json and contract.d.ts
 
-storageHash:    1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+storageHash:    937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 ```
 
 - `migrations/app/refs/db.json` records the contract state a local database last matched. Each branch pointed it at its own state, and neither is the state your database matches now. Take either side; you will set it correctly when you apply in section 3.5.
@@ -346,43 +330,43 @@ Draw the graph:
 npx prisma migration graph
 ```
 
-```text no-copy
-○     1e5059c  @contract
+```prisma-output no-copy
+○     937ac0c  @contract
 
-○     b29af39  (db)
-│↑    20260910T1546_add_favorite_color  91e7f9f → b29af39  1 ops
-│ ○   18b24e5
-│ │↑  20260910T1547_add_tag_model       91e7f9f → 18b24e5  1 ops
+○     a49a5da  (db)
+│↑    20260910T1546_add_favorite_color  2bcac79 → a49a5da  1 ops
+│ ○   b96fad2
+│ │↑  20260910T1547_add_tag_model       2bcac79 → b96fad2  1 ops
 │─╯
-○     91e7f9f
-│↑    20260910T1543_init                      ∅ → 91e7f9f  6 ops
+○     2bcac79
+│↑    20260910T1543_init                      ∅ → 2bcac79  6 ops
 ○     ∅
 
 1 space(s), 4 contract(s), 3 migration(s)
 ```
 
-Read it bottom-up. From `init` (`91e7f9f`) two branches leave: Ania's ends at `b29af39`, Javier's at `18b24e5`. The merged contract you just emitted, `1e5059c`, sits at the top with no edge arriving at it. No database can reach it yet. `migration status` draws the same graph and marks where your database is, which is still on `init` (`@db`):
+Read it bottom-up. From `init` (`2bcac79`) two branches leave: Ania's ends at `a49a5da`, Javier's at `b96fad2`. The merged contract you just emitted, `937ac0c`, is at the top, and no migration leads to it. No database can reach it yet. `migration status` draws the same graph and marks the state your database matches, which is still `init` (`@db`):
 
 ```npm
 npx prisma migration status
 ```
 
-```text no-copy
-○     1e5059c  @contract
+```prisma-output no-copy
+○     937ac0c  @contract
 
-○     b29af39  (db)
-│↑    20260910T1546_add_favorite_color  91e7f9f → b29af39  1 ops
-│ ○   18b24e5
-│ │↑  20260910T1547_add_tag_model       91e7f9f → 18b24e5  1 ops
+○     a49a5da  (db)
+│↑    20260910T1546_add_favorite_color  2bcac79 → a49a5da  1 ops
+│ ○   b96fad2
+│ │↑  20260910T1547_add_tag_model       2bcac79 → b96fad2  1 ops
 │─╯
-○     91e7f9f  @db
-│↑    20260910T1543_init                      ∅ → 91e7f9f  6 ops  ✓ applied
+○     2bcac79  @db
+│↑    20260910T1543_init                      ∅ → 2bcac79  6 ops  ✓ applied
 ○     ∅
 
-⚠ No migration path from the database state (91e7f9f03580) to the application's contract (1e5059c1976c). Run `prisma migration plan --name <name>` to author one.
+⚠ No migration path from the database state (2bcac79b07c3) to the application's contract (937ac0c028c8). Run `prisma migration plan --from <contract> --name <name>` to author one. The migration history that continues from where the database is has more than one end, so replace <contract> with one of `b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2`, `a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792`.
 ```
 
-Do not follow that hint literally. Without `--from`, the planner takes the `db` ref as its origin, and after `git checkout --ours` that ref is Ania's tip, so `migration plan --name merge_schema` writes only the half of the merge her branch is missing. Javier's database would still have no path to the top. Had the ref still pointed at `init`, the planner would have started a third branch from the divergence point instead, with a warning that it forks the graph. Neither is the merge. Do not delete either branch's migration directory to get out of this: Ania's and Javier's databases have already applied those migrations. Name the origin yourself, once per tip.
+The two hashes the hint lists are the two tips: `b96fad2` is Javier's and `a49a5da` is Ania's. Ania's database matches her tip and Javier's matches his, so the merge needs a migration from each tip to the merged contract: run the hint's command once for each. In place of a hash, `--from` also accepts the name of the migration that ends at it, which is what the next step passes. Keep both branches' migration directories, because Ania's and Javier's databases have already applied those migrations.
 
 ### 3.5. Close the diamond
 
@@ -392,28 +376,28 @@ Plan one merge migration from each tip. Each one carries the change its branch i
 npx prisma migration plan --from 20260910T1546_add_favorite_color --name merge_add_tag_model
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1550_merge_add_tag_model
 └─ Create table "Tag"
 
-from:       b29af3990b528c7a67809a2ac609305c59aa9c0af1ed0e4591cc0a727b38b1d1
-to:         1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+from:       a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792
+to:         937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 ```
 
 ```npm
 npx prisma migration plan --from 20260910T1547_add_tag_model --name merge_add_favorite_color
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1550_merge_add_favorite_color
 └─ Add column "favoriteColor" to "User"
 
-from:       18b24e59a8b291a37b50e0d82c7afb58b314a2b64920d530627c73bd6e2d9768
-to:         1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+from:       b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2
+to:         937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 ```
 
 `--from` accepts a migration directory name, as here, or a contract hash from the graph. The planner diffs the two contract snapshots and writes exactly the operations that are missing on that side. Review both DDL previews the way you would review any migration. The graph is now a diamond, and every database on either branch has a path to the top:
@@ -422,38 +406,38 @@ to:         1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
 npx prisma migration graph
 ```
 
-```text no-copy
-○     1e5059c  @contract
+```prisma-output no-copy
+○     937ac0c  @contract
 │─╮
-│↑│   20260910T1550_merge_add_tag_model       b29af39 → 1e5059c  1 ops
-│ │↑  20260910T1550_merge_add_favorite_color  18b24e5 → 1e5059c  1 ops
-○ │   b29af39  (db)
-│↑│   20260910T1546_add_favorite_color        91e7f9f → b29af39  1 ops
-│ ○   18b24e5
-│ │↑  20260910T1547_add_tag_model             91e7f9f → 18b24e5  1 ops
+│↑│   20260910T1550_merge_add_tag_model       a49a5da → 937ac0c  1 ops
+│ │↑  20260910T1550_merge_add_favorite_color  b96fad2 → 937ac0c  1 ops
+○ │   a49a5da  (db)
+│↑│   20260910T1546_add_favorite_color        2bcac79 → a49a5da  1 ops
+│ ○   b96fad2
+│ │↑  20260910T1547_add_tag_model             2bcac79 → b96fad2  1 ops
 │─╯
-○     91e7f9f
-│↑    20260910T1543_init                            ∅ → 91e7f9f  6 ops
+○     2bcac79
+│↑    20260910T1543_init                            ∅ → 2bcac79  6 ops
 ○     ∅
 
 1 space(s), 5 contract(s), 5 migration(s)
 ```
 
-Your own database is still on `init`, so two migrations are pending for it. Apply them and let `--advance-ref db` set the `db` ref to where the database actually ends up, which also settles the `db.json` conflict from section 3.3:
+Your own database is still on `init`, so two migrations are pending for it. Apply them and let `db migrate` set the `db` ref to where the database actually ends up, which also settles the `db.json` conflict from section 3.3:
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 2 migration(s) (2 operation(s)) across 1 contract space(s)
 
 App space
 ├─ Add column "favoriteColor" to "User"
 ├─ Create table "Tag"
-└─ marker 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+└─ signed with contract 937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 
-✔ Advanced ref "db" → 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+✔ Advanced ref "db" → 937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 ```
 
 The runner walked `init → add_favorite_color → merge_add_tag_model`. It could equally have walked the other side; both paths end at the same contract. Now commit the merge, the re-emitted contract, both merge migrations, and the `db` ref together:
@@ -465,39 +449,39 @@ git commit -m "Merge javier/tag-model and plan merge migrations"
 
 ### 3.6. Every database runs only the migrations it needs [#36-every-database-catches-up-on-its-own-path]
 
-Ania pulls `main`. Her database matches `b29af39`, so only the migration that adds Javier's table is pending for her:
+Ania pulls `main`. Her database matches `a49a5da`, so only the migration that adds Javier's table is pending for her:
 
 ```npm
 npx prisma migration status
 ```
 
-```text no-copy
-○     1e5059c  @contract (db)
+```prisma-output no-copy
+○     937ac0c  @contract (db)
 │─╮
-│↑│   20260910T1550_merge_add_tag_model       b29af39 → 1e5059c  1 ops  ⧗ pending
-│ │↑  20260910T1550_merge_add_favorite_color  18b24e5 → 1e5059c  1 ops
-○ │   b29af39  @db
-│↑│   20260910T1546_add_favorite_color        91e7f9f → b29af39  1 ops  ✓ applied
-│ ○   18b24e5
-│ │↑  20260910T1547_add_tag_model             91e7f9f → 18b24e5  1 ops
+│↑│   20260910T1550_merge_add_tag_model       a49a5da → 937ac0c  1 ops  ⧗ pending
+│ │↑  20260910T1550_merge_add_favorite_color  b96fad2 → 937ac0c  1 ops
+○ │   a49a5da  @db
+│↑│   20260910T1546_add_favorite_color        2bcac79 → a49a5da  1 ops  ✓ applied
+│ ○   b96fad2
+│ │↑  20260910T1547_add_tag_model             2bcac79 → b96fad2  1 ops
 │─╯
-○     91e7f9f
-│↑    20260910T1543_init                            ∅ → 91e7f9f  6 ops  ✓ applied
+○     2bcac79
+│↑    20260910T1543_init                            ∅ → 2bcac79  6 ops  ✓ applied
 ○     ∅
 
-⚠ 1 pending: run `prisma db migrate --to 1e5059c1976c`
+⚠ 1 pending — run `prisma db migrate --to 937ac0c028c8`
 ```
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
 ├─ Create table "Tag"
-└─ marker 1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
+└─ signed with contract 937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
 ```
 
 Javier does the same, and for him the pending migration is `merge_add_favorite_color`, which adds Ania's column. Nobody re-created anything, and the database's own ledger shows the route each one took:
@@ -506,11 +490,13 @@ Javier does the same, and for him the pending migration is `merge_add_favorite_c
 npx prisma migration log
 ```
 
-```text no-copy
+```prisma-output no-copy
+│  database:  postgres://****:****@localhost:5432/mydb
+
 Applied at                  Migration                          Change             Ops
-2026-09-10 17:45:41 +02:00  20260910T1543_init                 ∅ → 91e7f9f        6 ops
-2026-09-10 17:46:17 +02:00  20260910T1546_add_favorite_color   91e7f9f → b29af39  1 ops
-2026-09-10 17:52:47 +02:00  20260910T1550_merge_add_tag_model  b29af39 → 1e5059c  1 ops
+2026-09-10 17:45:41 +02:00  20260910T1543_init                 ∅ → 2bcac79        6 ops
+2026-09-10 17:46:17 +02:00  20260910T1546_add_favorite_color   2bcac79 → a49a5da  1 ops
+2026-09-10 17:52:47 +02:00  20260910T1550_merge_add_tag_model  a49a5da → 937ac0c  1 ops
 ```
 
 ## 4. Integrate your changes
@@ -542,14 +528,14 @@ npx prisma contract emit
 npx prisma migration plan --name add_best_pacman_score
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 1 operation(s)
 
 migrations/app/20260910T1554_add_best_pacman_score
 └─ Add column "bestPacmanScore" to "User"
 
-from:       1e5059c1976c2439863eae8ac13211916ca411614c917394c413346f0d00f60b
-to:         4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
+from:       937ac0c028c8f9a29c55313600dc8f46fc49a25f20fa65d41a8d418118566fb5
+to:         b95dee676f0335dcb0c010bc68e525eafa0b9018ded06ebaf1a1e47a7775267e
 app space:  migrations/app/20260910T1554_add_best_pacman_score
 
 ℹ DDL preview
@@ -562,27 +548,27 @@ No `--from` was needed: the `db` ref points at the merged state because the last
 ### 4.3. Apply and check
 
 ```npm
-npx prisma db migrate --advance-ref db
+npx prisma db migrate
 npx prisma migration check
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 
 App space
 ├─ Add column "bestPacmanScore" to "User"
-└─ marker 4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
+└─ signed with contract b95dee676f0335dcb0c010bc68e525eafa0b9018ded06ebaf1a1e47a7775267e
 
-✔ Advanced ref "db" → 4961e5b3ceb00cb24a60245343f288095c5a00fc2344d02db1b68509a8b91440
+✔ Advanced ref "db" → b95dee676f0335dcb0c010bc68e525eafa0b9018ded06ebaf1a1e47a7775267e
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ All checks passed
 ```
 
 `migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. A pipeline does not need it, because `db migrate` refuses such a migration too.
 
-`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's marker or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose marker is outside your history with `MIGRATION.MARKER_MISMATCH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
 
 ### 4.4. Commit
 
@@ -608,41 +594,53 @@ const tag = await db.orm.public.Tag.create({ tagName: "arcade", tagCategory: "ga
 
 :::warning
 
-`migration plan` fails with `MIGRATION.PLAN_ORIGIN_UNKNOWN` when the project has migrations but no `db` ref and you passed no `--from`. This happens in a fresh clone that has never run `db migrate --advance-ref db`, or after a merge dropped `refs/db.json`. The error lists the three exits:
+`migration plan` fails with `MIGRATION.PLAN_ORIGIN_UNKNOWN` when the project has migrations but no `db` ref and you passed no `--from`. This happens in a fresh clone that has never run `db migrate` against its own database, or after a merge dropped `refs/db.json`. The error says why, and then lists three exits:
 
-```text no-copy
+```prisma-output no-copy
 ✘ [MIGRATION.PLAN_ORIGIN_UNKNOWN] Cannot determine the plan origin: migrations exist but no origin is named
   why: Migrations exist on disk, but there is no `db` ref and no --from was given, so the plan origin would silently fall back to an empty database and the resulting migration would recreate everything the existing migrations already create.
-→ Point the db ref at the origin contract: prisma migration ref set db <contract>
-→ Plan from an explicit origin: prisma migration plan --from <contract>
-→ Plan from an empty database deliberately: prisma migration plan --from @empty
 ```
 
-Pick the first or second. `--from @empty` over an existing history is only right for a deliberate rebuild.
+The exits are: point the `db` ref at the contract your database is at, with `migration ref set db <contract>`; name the starting contract for this one plan, with `--from <contract>`; or plan from an empty database, with `--from @empty`. The error lists the contracts you can choose from. Pick the first or second. `--from @empty` over an existing history is only right for a deliberate rebuild.
 
 :::
 
 :::warning
 
-Never run `db update` against a database another developer, CI, or production shares. It reconciles the database to your contract directly and leaves no migration behind, so the next `db migrate` from a teammate finds a marker the graph does not know. Use `db update` only on your own throwaway database, and switch to `migration plan` before you open a pull request.
+Never run `db update` against a database that changes only through migrations, such as production. It changes the database to match your contract directly and leaves no migration behind, so when the contract it applied is one no migration starts or ends at, the next `db migrate` there finds a contract signature the graph does not know. Use `db update` only on a database whose migration history does not need to be kept, and switch to `migration plan` before you open a pull request. A `db update` without `--db`, outside CI, points the `db` ref at the contract it applied, and `migration plan` starts from that ref. So, once the project has migrations, the next `migration plan` stops, because that contract is not in your migration graph, and prints the command that records the change as a migration. With no migrations yet, `migration plan` writes a baseline that records the change instead. If a shared database such as staging fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the error's `db update` commands move it back; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains.
 
 :::
 
 :::note
 
-The merge conflict in `migrations/app/refs/db.json` is expected whenever two branches both applied with `--advance-ref db`. The file records where one developer's database was, so no merged value is "correct" for everyone. Resolve it with either side and let your next `db migrate --advance-ref db` write the truth.
+The merge conflict in `migrations/app/refs/db.json` is expected whenever two branches both applied a migration. The file records where one developer's database was, so no merged value is "correct" for everyone. Resolve it with either side and let your next `db migrate` write the truth.
 
 :::
 
 :::note
 
-Renaming a field plans as a destructive drop column plus add column, because the planner has no rename hint yet. Before a rename reaches a shared database, [edit the migration](/orm/migrations/editing-a-migration) to replace the pair with a `rawSql` `ALTER TABLE ... RENAME COLUMN`, then recompile it with `node migration.ts`.
+Renaming a field drops the old column, and its data with it, unless you say it is a rename. `migration plan` asks before it drops a field that holds data; answer with `--rename`, as in `npx prisma migration plan --name rename_full_name --rename User.name:User.fullName`, and the migration renames the column and keeps its values. [Renames and data loss](/cli/migration-plan#renames-and-data-loss) covers models and namespaces too.
 
 :::
 
-## Prompt your coding agent
+## Use with your agent
 
-Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keep them matching your installed packages. Prompts that map to this guide:
+To delegate the pull-and-apply part of this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Bring my local database up to date with the migrations on this branch using Prisma ORM, following https://www.prisma.io/docs/guides/database/schema-changes.md.
+
+1. Run `npx prisma migration status` and tell me what is pending. If it reports "Up to date", stop.
+2. If it warns that there is no migration path from the database state to the contract, the graph has two branch tips. Run `npx prisma migration graph`, then plan one merge migration from each tip with `npx prisma migration plan --from <migration-dir> --name merge_<other-change>`, and show me both DDL previews before continuing.
+3. Apply with `npx prisma db migrate`, then run `npx prisma migration check` and `npx prisma db verify`.
+4. If `migration plan` fails with MIGRATION.PLAN_ORIGIN_UNKNOWN, do not delete any migration directory. Find the contract state the database is on in the `npx prisma migration status` output, pass that hash with `--from`, and show me the error text. If you cannot tell which state the database is on, stop and ask me.
+```
+
+</AgentPrompt>
+
+Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keep them matching your installed packages. Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, check whether my database is behind the migrations on this branch and apply what is pending."
 - "Two branches both added migrations from the same state. Draw the migration graph and plan the merge migrations from each tip."
@@ -650,7 +648,7 @@ Run [`npx prisma@latest init`](/cli/init) once to install the [Prisma ORM skills
 
 ## Next steps
 
-- [The migration graph](/orm/migrations/the-migration-graph): refs, markers, and how `db migrate` finds a path
+- [The migration graph](/orm/migrations/the-migration-graph): refs, contract signatures, and how `db migrate` finds a path
 - [Applying a migration](/orm/migrations/applying-a-migration): the status, preview, apply rhythm for staging and production
 - [Rollbacks and recovery](/orm/migrations/rollbacks-and-recovery): planning a backwards edge when a merged change has to come out
 - [Editing a migration](/orm/migrations/editing-a-migration): backfills and raw SQL when a schema change needs a data step

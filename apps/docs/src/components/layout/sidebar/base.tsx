@@ -81,7 +81,8 @@ export function SidebarProvider({
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
-  const mode: Mode = useMediaQuery("(width < 768px)") ? "drawer" : "full";
+  // Keep in step with `--breakpoint-md`: the menu button and sidebar swap at `md`.
+  const mode: Mode = useMediaQuery("(width < 874px)") ? "drawer" : "full";
 
   useOnChange(pathname, () => {
     if (closeOnRedirect.current) {
@@ -198,14 +199,15 @@ export function SidebarDrawerOverlay(props: ComponentProps<"div">) {
   );
 }
 
-export function SidebarDrawerContent({ className, children, ...props }: ComponentProps<"aside">) {
+export function SidebarDrawerContent({ className, children, ...props }: ComponentProps<"nav">) {
   const { open, mode } = useSidebar();
   const [hidden, setHidden] = useState(!open);
 
   if (open && hidden) setHidden(false);
   if (mode !== "drawer") return;
   return (
-    <aside
+    <nav
+      aria-label="Docs"
       id="nd-sidebar-mobile"
       data-state={open ? "open" : "closed"}
       className={cn(hidden && "invisible", className)}
@@ -215,7 +217,7 @@ export function SidebarDrawerContent({ className, children, ...props }: Componen
       {...props}
     >
       {children}
-    </aside>
+    </nav>
   );
 }
 
@@ -228,7 +230,7 @@ export function SidebarViewport({ className, ...props }: ScrollAreaProps) {
       {...props}
     >
       <ScrollViewport
-        className="p-4 overscroll-contain"
+        className="px-3 py-4 overscroll-contain"
         style={
           {
             maskImage:

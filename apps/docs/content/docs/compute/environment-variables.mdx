@@ -22,6 +22,12 @@ A preview deploy gets the preview variables, with any branch overrides layered o
 
 Values are resolved at deploy time and baked into the deployment. Changing a variable doesn't touch deployments that already exist and doesn't trigger a redeploy. The new value applies the next time you deploy.
 
+## Build time and runtime
+
+A variable you set here exists in the running deployment, where your code reads it from `process.env`. It does not exist while your app builds, whichever way the app is built: by [Prisma Builds](/compute/deploy-on-push#what-a-build-runs) on every push, in your own GitHub Actions workflow, or on your machine when you run `prisma deploy`.
+
+A build that needs a value, such as a `NEXT_PUBLIC_` variable that Next.js writes into the client bundle, gets it from the repository when Prisma Builds builds it, for example from the `build` script in `package.json`. If you [build in your own GitHub Actions](/compute/deploy-on-push#build-in-your-own-github-actions-instead), it can also come from the `env:` block of the workflow step that runs the deploy action, usually from a GitHub Actions secret. A value that only request handlers need stays a project variable, and the build must not depend on it. If your build fails because such a value is missing, see [Build a Next.js app without its runtime secrets](/guides/compute/nextjs-build-time-secrets).
+
 ## Set a variable
 
 Pass `KEY=value` and a role or branch:
@@ -50,7 +56,7 @@ To give your app a database, set its connection string per scope, then redeploy.
 
 :::note
 
-Don't assume production data is copied into preview branches, and don't assume migrations run automatically on deploy. Run migrations yourself against the right database.
+Production data is not copied into preview branches. The deploy runs no migrations against a database you connect through a variable like `DATABASE_URL`, so run migrations yourself against the right database. A `postgres()` database declared in a [Prisma Composer](/composer/databases) module is different: the deploy creates it and applies your `migrations/` before the service starts.
 
 :::
 
@@ -63,20 +69,20 @@ npx prisma project env update DATABASE_URL=postgresql://new --role production
 npx prisma project env delete DATABASE_URL --role preview
 ```
 
-`list --role` shows names and metadata, never values. `list --branch` shows the variables a deploy of that branch would receive. `rm` works as an alias for `remove`.
+`list --role` shows names and metadata, never values. `list --branch` shows the variables a deploy of that branch would receive.
 
 `add` never overwrites: it fails if the key already exists in that scope, so use `update` to change a value. Every `project env` subcommand also accepts `--project <id-or-name>` to target a project other than the linked one.
 
-## Values are write-only
+## Reading values back
 
-Once you save a variable, its value is encrypted at rest and never returned: not by the CLI, the API, or the Console. In practice:
+Once you save a variable, its value is encrypted at rest. The CLI and the API never return it. In the Console, workspace Admins and Developers with access to the project can reveal a stored value; Viewers and Billing members cannot (see [workspace access](/console/workspace-access)). In practice:
 
 - `project env list` shows keys and metadata, not values.
 - There's no command to pull values into a local `.env`.
 - To rotate a secret, `project env update` it and redeploy.
 - To confirm an app sees a value, redeploy and check its behavior or logs.
 
-Keep your own copy of every value in a secret manager. Treat Prisma as the place values are *injected*, not a store you read back from.
+Keep your own copy of every value in a secret manager. Treat Prisma as the place values are *injected*, not a store your tooling reads back from.
 
 ## Rules
 
@@ -97,4 +103,4 @@ Don't build anything that depends on reading a value back. Pass the source value
 ## Next steps
 
 - [Deployments](/compute/deployments): redeploy to apply new values.
-- [Branching](/compute/branching): how preview branches work.
+- [Environments](/compute/branching): how preview branches work.

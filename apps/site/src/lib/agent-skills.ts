@@ -35,8 +35,43 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "delete_prisma_postgres_database",
-    description:
-      "Permanently delete a Prisma Postgres database by ID. This tool cannot delete a project's default database.",
+    description: "Permanently delete a Prisma Postgres database by ID. This tool cannot delete a project's default database.",
+  },
+  {
+    name: "create_prisma_postgres_task_database",
+    description: "Create a separate database for one task, with the same schema and Prisma migration history as an existing database in the project and no other data. Task databases are not deleted automatically; delete them with `delete_prisma_postgres_database` when the task is done.",
+  },
+  {
+    name: "list_prisma_projects",
+    description: "List the projects in the selected workspace, with their IDs and names.",
+  },
+  {
+    name: "create_prisma_project",
+    description: "Create an empty project. This does not create a database or a deployment.",
+  },
+  {
+    name: "list_prisma_branches",
+    description: "List a project's production and preview branches.",
+  },
+  {
+    name: "create_prisma_branch",
+    description: "Create an empty environment for a Git branch. The first branch in an empty project becomes production; later branches are previews.",
+  },
+  {
+    name: "get_prisma_github_setup",
+    description: "Get the Console link where a person installs or connects the Prisma GitHub App to the workspace.",
+  },
+  {
+    name: "list_prisma_github_installations",
+    description: "List the GitHub App installations connected to the workspace.",
+  },
+  {
+    name: "list_prisma_github_repositories",
+    description: "List the repositories a GitHub App installation can see.",
+  },
+  {
+    name: "link_prisma_github_repository",
+    description: "Link a GitHub repository to a Prisma project, so every push is built and deployed. This does not deploy or change the repository.",
   },
   {
     name: "list_prisma_postgres_connection_strings",
@@ -55,8 +90,12 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
     description: "List available automated backups for a Prisma Postgres database.",
   },
   {
+    name: "get_prisma_postgres_pitr_window",
+    description: "Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. The window depends on the plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise.",
+  },
+  {
     name: "create_prisma_postgres_recovery",
-    description: "Restore a Prisma Postgres database to a new database with the given backup id.",
+    description: "Restore a Prisma Postgres database into a new database, from a backup id or, with `targetTime`, as it was at a point in time.",
   },
   {
     name: "introspect_database_schema",
@@ -64,12 +103,23 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "execute_sql_query",
-    description:
-      "Run SQL to read, modify, or delete data in a Prisma Postgres database, without changing its schema.",
+    description: "Run SQL to read, modify, or delete data in a Prisma Postgres database, without changing its schema.",
   },
   {
     name: "execute_prisma_postgres_schema_update",
     description: "Execute a schema update on a Prisma Postgres database with the given id.",
+  },
+  {
+    name: "get_database_schema",
+    description: "Show the database schema recorded by Prisma 8 migrations. On a preview branch, compare it with the matching database on the production branch.",
+  },
+  {
+    name: "get_prisma_postgres_query_insights",
+    description: "List the most expensive queries on a Prisma Postgres database, with the Prisma model and action that sent them, call counts, and execution times.",
+  },
+  {
+    name: "reset_prisma_postgres_query_insights",
+    description: "Start collecting query statistics on a Prisma Postgres database and clear the statistics collected so far, including those shown in Query Insights in the Prisma Console.",
   },
   {
     name: "list_object_store_buckets",
@@ -81,8 +131,7 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "delete_object_store_bucket",
-    description:
-      "Permanently delete an object-store bucket, all objects stored in it, and all its access keys.",
+    description: "Permanently delete an object-store bucket, all objects stored in it, and all its access keys.",
   },
   {
     name: "create_object_store_bucket_key",
@@ -94,13 +143,11 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "search_prisma_documentation",
-    description:
-      "Answer a natural-language question about Prisma using the official Prisma documentation, returning a cited answer with links back to the docs.",
+    description: "Answer a natural-language question about Prisma using the official Prisma documentation, returning a cited answer with links back to the docs.",
   },
   {
     name: "list_prisma_compute_apps",
-    description:
-      "List Prisma Compute apps in the selected workspace, optionally filtered by project.",
+    description: "List Prisma Compute apps in the selected workspace, optionally filtered by project.",
   },
   {
     name: "list_prisma_compute_builds",
@@ -109,6 +156,10 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   {
     name: "list_prisma_compute_deployments",
     description: "List deployments for a Prisma Compute app, newest first.",
+  },
+  {
+    name: "get_prisma_compute_build_logs",
+    description: "Read the GitHub Actions log of a build, to find out why it failed. Builds deployed from the CLI have no log here.",
   },
   {
     name: "get_prisma_compute_deployment_logs",
@@ -124,13 +175,11 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "start_prisma_compute_deployment",
-    description:
-      "Start an existing deployment from an already uploaded build. This tool does not build or upload the app.",
+    description: "Start an existing deployment from an already uploaded build. This tool does not build or upload the app.",
   },
   {
     name: "stop_prisma_compute_deployment",
-    description:
-      "Stop a deployment, disconnecting it from the app's public URL if it is the live version.",
+    description: "Stop a deployment, disconnecting it from the app's public URL if it is the live version.",
   },
   {
     name: "delete_prisma_compute_deployment",
@@ -138,22 +187,51 @@ export const MCP_TOOLS: { name: string; description: string }[] = [
   },
   {
     name: "delete_prisma_compute_app",
-    description:
-      "Permanently delete an app. To stop and delete its deployments too, set `deleteDeployments` to true; otherwise, active deployments block deletion.",
+    description: "Permanently delete an app. To stop and delete its deployments too, set `deleteDeployments` to true; otherwise, active deployments block deletion.",
   },
   {
     name: "set_prisma_compute_env_var",
-    description:
-      "Set an environment variable for a project's production or preview environment, or override it for one preview branch. Values are encrypted and never returned.",
+    description: "Set an environment variable for a project's production or preview environment, or override it for one preview branch. Values are encrypted and never returned.",
   },
   {
     name: "delete_prisma_compute_env_var",
     description: "Permanently delete an environment variable by ID.",
   },
   {
+    name: "list_prisma_variable_groups",
+    description: "List a project's variable groups: the built-in production and preview groups and any custom groups.",
+  },
+  {
+    name: "create_prisma_variable_group",
+    description: "Create a custom variable group that applies to the branches whose Git name equals or starts with a given value.",
+  },
+  {
+    name: "update_prisma_variable_group",
+    description: "Change a custom variable group's name or branch-matching rule.",
+  },
+  {
+    name: "delete_prisma_variable_group",
+    description: "Permanently delete a custom variable group and all its variables.",
+  },
+  {
+    name: "delete_prisma_group_variable",
+    description: "Permanently delete one variable from a variable group.",
+  },
+  {
+    name: "get_prisma_resolved_variables",
+    description: "List the environment variables a service receives at deploy time, in the order they are resolved. Values are never returned.",
+  },
+  {
     name: "get_prisma_composer_topology",
-    description:
-      "Show the saved connections between a project's Composer services and resources, with Console links and stored app URLs. The result may be out of date and does not check whether apps are running.",
+    description: "Show the saved connections between a project's Composer services and resources, with Console links and stored app URLs. The result may be out of date and does not check whether apps are running.",
+  },
+  {
+    name: "get_agent_connection",
+    description: "Read this connection's agent identity, workspace access, and permission policy.",
+  },
+  {
+    name: "get_agent_approval",
+    description: "Read the decision on an approval request this agent is waiting for.",
   },
 ];
 
@@ -227,6 +305,11 @@ Run the Prisma CLI with \`npx prisma\`. The typical workflow for a new project:
    \`\`\`bash
    npx create-db
    \`\`\`
+
+   Show the user the claim URL and the deletion time from the output. An
+   unclaimed database is deleted at that time; claiming it with a free Prisma
+   account into a Free workspace keeps it on the Free plan, so they should
+   claim it before then and before they deploy or share the app.
 
 4. **Create and apply a migration** after defining models in
    \`prisma/schema.prisma\`. This creates the database tables based on your schema:
@@ -315,8 +398,7 @@ version-accurate command and API knowledge without re-reading the docs:
 
 \`\`\`bash
 npx skills add prisma/skills          # Prisma CLI, Prisma Client, Prisma Postgres, Prisma Compute, upgrade guides
-npx skills add prisma/prisma/skills   # Prisma 8 (also installed automatically by \`npx prisma@latest orm init\`)
-npx skills add prisma/composer        # Prisma Composer
+npx prisma@latest skills sync         # Prisma 8 and Prisma Composer: copies the skills that ship inside the installed @prisma/orm-* and @prisma/composer packages
 \`\`\`
 
 The catalog of skills and what each one teaches: ${docsUrl}/ai/tools/skills.md

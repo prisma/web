@@ -35,7 +35,7 @@ Watch this step-by-step walkthrough of the entire build process:
 
 Before starting this tutorial, make sure you have:
 
-- [Node.js 20+](https://nodejs.org) installed
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer
 - A [Clerk account](https://clerk.com) (free tier works)
 - An AI coding assistant ([Cursor](https://cursor.com), [Windsurf](https://windsurf.com), [GitHub Copilot](https://github.com/features/copilot), etc.)
 - Basic familiarity with React and TypeScript
@@ -49,13 +49,34 @@ Use Claude Sonnet 4, Gemini 2.5 Pro, GPT-4o, or a newer model. Older models gene
 
 ## 1. Set up your project
 
-Create a new Next.js application:
+Create a new Next.js application with Prisma ORM:
 
 ```npm
-npx create-next-app@latest app-name
+npm create prisma@latest -- app-name --template next --provider postgres --no-deploy
+cd app-name
 ```
 
-Once the setup is complete, add **Prisma** and **Prisma Postgres** to your project with the prepared setup prompt.
+The contract is Prisma ORM 8's schema file, `src/prisma/contract.prisma`, where your models live. Choose the Prisma schema language when the scaffold asks for the contract authoring style. The scaffold generates the Next.js app with Prisma ORM wired in, under `src/app/`, and installs dependencies. `--no-deploy` skips its offer to deploy the app to Prisma Compute; this tutorial deploys to Vercel at the end.
+
+Create a Prisma Postgres database, which prints a connection string and a claim URL. Claim the database with a free Prisma account to keep it:
+
+```npm
+npx create-db@latest
+```
+
+Export the connection string in the shell you work in, and add the same line to `.env` so the Next.js development server reads it too. In this scaffold, `prisma.config.ts` does not load `.env`, so the `prisma` commands read only the exported variable:
+
+```bash
+export DATABASE_URL="postgres://..."
+```
+
+Create the tables the starter contract declares:
+
+```npm
+npm run db:init
+```
+
+Then give your AI assistant the prepared setup prompt, so it follows Prisma ORM 8's patterns in the rest of the tutorial.
 
 👉 **Find the setup prompt here:** [Next.js + Prisma Prompt](/ai/prompts/nextjs)
 
@@ -65,28 +86,28 @@ Once the setup is complete, add **Prisma** and **Prisma Postgres** to your proje
 2. Copy and paste the prompt content into this file
 3. Ask your AI assistant to follow the instructions in this file
 
-The AI sets up Prisma ORM, creates your database connection, and configures the project.
+The AI adds a test script and checks the database connection.
 
 ### Quick Check
 
 Verify the setup:
 
-1. Start your development server:
+1. Start your development server, and open `http://localhost:3000`. The page lists three starter users:
    ```npm
    npm run dev
    ```
-2. Open Prisma Studio to view your seed data:
+2. Open Prisma Studio to view the starter data:
    ```npm
-   npm run db:studio
+   npx prisma studio
    ```
 
-If both commands run without errors and you can see sample data in Prisma Studio, you're ready to continue.
+If both commands run without errors and you can see the starter users in Prisma Studio, you're ready to continue.
 
 :::tip[Good Practice: Commit Early and Often]
 
 Throughout this tutorial, we'll commit our changes regularly. This makes it easy to track progress and roll back if something goes wrong.
 
-Start by linking your project to GitHub:
+Start by putting your project under Git:
 
 ```bash
 git init
@@ -126,28 +147,45 @@ Since we're building a Linktree clone, we need to update the database schema to 
 - A `User` model with a unique `username` (for public profile URLs like `/username`)
 - A `Link` model to store each user's links
 
-Replace the contents of your `prisma/schema.prisma` file with the following:
+The starter users from the scaffold have no Clerk ID, so delete them first. Create `scripts/clear-database.ts`:
 
-```prisma title="prisma/schema.prisma"
-generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
-}
+```ts title="scripts/clear-database.ts"
+import { db } from "../src/prisma/db.ts";
 
-datasource db {
-  provider = "postgresql"
-}
+await db.orm.public.Post.where({}).deleteAll();
+await db.orm.public.User.where({}).deleteAll();
+await db.close();
+console.log("Deleted all posts and users.");
+```
 
-// Example User model for testing
+Run it:
+
+```npm
+npx tsx scripts/clear-database.ts
+```
+
+Delete the starter helpers that add those users on the first query, `src/prisma/seed.ts` and `src/prisma/users.ts`.
+
+:::warning
+
+The starter page, `src/app/page.tsx`, imports `src/prisma/users.ts`, so the home page shows an error until you replace the page in section 4. That is expected; Prisma Studio still works for the check below.
+
+:::
+
+Replace the contents of your `src/prisma/contract.prisma` file with the following:
+
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  username  String   @unique // Important for the public profile URL
-  clerkId   String   @unique // Links to Clerk Auth
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
+  username  String             @unique // Important for the public profile URL
+  clerkId   String             @unique // Links to Clerk Auth
   name      String?
   links     Link[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
 }
 
 model Link {
@@ -156,24 +194,39 @@ model Link {
   url       String
   userId    Int
   user      User     @relation(fields: [userId], references: [id])
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @onCreate(now())
 }
 ```
 
-Since we're changing the schema structure, we need to reset the database. The existing seed data was just for testing purposes, so it's safe to drop and recreate:
+Emit the contract, so your queries are type-checked against the new models:
 
 ```npm
-npx prisma db push --force-reset
+npm run contract:emit
+```
+
+Then update the database to match. The starter `Post` model is gone, so pass `--delete Post` to confirm that its table and data can go:
+
+```npm
+npm run db:update -- --delete Post
 ```
 
 This command:
 
-- **Drops** the existing database tables
-- **Creates** new tables based on your updated schema
+- **Drops** the `Post` table
+- **Creates** the `Link` table and adds the new `User` columns
 
 :::warning[Use with Caution]
 
-The `--force-reset` flag deletes all existing data. This is fine during prototyping, but never use it on a production database. Once your schema is stable, switch to `prisma migrate dev` for proper migration tracking.
+`db:update` changes the database directly and, with `--delete`, deletes data. This is fine during prototyping, but never use it on a production database.
+
+Once your schema is stable, switch to migrations. First record what `db:update` did as a migration, starting from the scaffold's first migration (`--from production`); `npm run migrate` then reports `✔ Already up to date`, because the database already has those changes:
+
+```npm
+npm run migration:plan -- --name linktree --from production --delete Post
+npm run migrate
+```
+
+After that, for every contract change, run `npm run contract:emit`, `npm run migration:plan -- --name <change>`, then `npm run migrate`.
 
 :::
 
@@ -182,7 +235,7 @@ The `--force-reset` flag deletes all existing data. This is fine during prototyp
 Open Prisma Studio to verify the new schema is applied:
 
 ```npm
-npm run db:studio
+npx prisma studio
 ```
 
 You should see the updated `User` and `Link` tables (they'll be empty, which is expected).
@@ -229,29 +282,29 @@ username String @unique
 clerkId String @unique
 name String?
 links Link[]
-createdAt DateTime @default(now())
-updatedAt DateTime @updatedAt
+createdAt DateTime @default(now()) @onCreate(now())
+updatedAt temporal.UpdatedAt
 }
 
 **Files to create/update:**
 
-1. `app/actions.ts` - Server Action with `claimUsername(formData)`
-2. `app/page.tsx` - Three-state UI (logged out / claim username / dashboard)
-3. `app/api/users/route.ts` - Update POST to accept `clerkId`, `email`, `username`, `name`
+1. `src/app/actions.ts` - Server Action with `claimUsername(formData)`
+2. `src/app/page.tsx` - Three-state UI (logged out / claim username / dashboard)
+3. `src/app/api/users/route.ts` - Update POST to accept `clerkId`, `email`, `username`, `name`
 
 **Requirements:**
 
-- Use `'use server'` directive in `app/actions.ts`
+- Use `'use server'` directive in `src/app/actions.ts`
 - Use `currentUser()` from `@clerk/nextjs/server` to get auth user
 - Store `clerkId`, `email`, `username`, and `name` in User model
 - Use `redirect("/")` after successful profile creation
-- Handle username uniqueness (Prisma will throw if duplicate)
+- Handle username uniqueness (Prisma ORM throws an error whose `sqlState` is `23505` on a duplicate)
 
 **Pattern:**
 
 1. Server Action receives FormData, validates username (min 3 chars, alphanumeric + underscore)
-2. Creates User in Prisma with Clerk's `user.id` as `clerkId`
-3. Page.tsx checks: `currentUser()` → then `prisma.user.findUnique({ where: { clerkId } })`
+2. Creates User with `db.orm.public.User.create(...)`, with Clerk's `user.id` as `clerkId`
+3. Page.tsx checks: `currentUser()` → then `db.orm.public.User.whereUnique({ clerkId }).first()`, with `db` imported from `src/prisma/db.ts`
 4. Render different UI based on auth state and DB state
 
 **Keep it simple:**
@@ -259,13 +312,7 @@ updatedAt DateTime @updatedAt
 - No middleware file needed
 - No webhook sync (user creates profile manually)
 - Basic validation (username length >= 3)
-- Errors just throw (no fancy error UI for MVP)
-```
-
-After the AI generates the code, you may see TypeScript errors. This is because the Prisma Client needs to be regenerated to reflect the schema changes:
-
-```npm
-npx prisma generate
+- Other errors just throw (no fancy error UI for MVP); only a taken username gets a message on the form
 ```
 
 ### Quick Check
@@ -277,7 +324,7 @@ Test the complete flow:
 3. Sign up as a new user through Clerk
 4. You should see the "Claim Username" form
 5. Enter a username and submit
-6. Verify the user appears in Prisma Studio (`npm run db:studio`)
+6. Verify the user appears in Prisma Studio (`npx prisma studio`)
 
 If everything works, commit your changes.
 
@@ -351,10 +398,10 @@ Build a simple dashboard for managing links using Next.js App Router and Server 
 
 **Requirements:**
 
-- Server Component page that fetches user data from database
+- Server Component page that fetches the user and their links with `db` from `src/prisma/db.ts`: `db.orm.public.User.whereUnique({ clerkId }).include("links").first()`
 - "Add Link" form with Title and URL inputs
 - List of existing links with Delete button
-- Use Server Actions (no API routes) for create/delete operations
+- Use Server Actions (no API routes) for create/delete operations: `db.orm.public.Link.create({ title, url, userId })` and `db.orm.public.Link.where({ id, userId }).delete()`
 - Use `revalidatePath("/")` after mutations to refresh the page
 
 **Pattern:**
@@ -397,7 +444,7 @@ Build a public profile page at /[username] using Next.js App Router dynamic rout
 
 **Requirements:**
 
-- Create `app/[username]/page.tsx` as a Server Component
+- Create `src/app/[username]/page.tsx` as a Server Component
 - Fetch user + links from database by username (from URL params)
 - Return 404 if user not found (use `notFound()` from next/navigation)
 - Display: avatar (first letter), username, name, and list of links
@@ -407,7 +454,7 @@ Build a public profile page at /[username] using Next.js App Router dynamic rout
 **Pattern:**
 
 1. Get params: `const { username } = await params`
-2. Query database with `findUnique({ where: { username } })`
+2. Query database with `db.orm.public.User.whereUnique({ username }).include("links").first()`
 3. If no user: call `notFound()`
 4. Render profile with links as clickable buttons
 
@@ -445,11 +492,12 @@ Copy and paste this prompt:
 
 **Pattern:**
 
-1. Create `app/components/copy-button.tsx` with 'use client'
+1. Create `src/app/components/copy-button.tsx` with 'use client'
 2. Accept `url` as a prop
 3. On click: copy to clipboard, set `copied` to true
 4. Use `setTimeout` to reset after 2 seconds
 5. Import and use in your Server Component page
+6. Build the profile URL from `process.env.NEXT_PUBLIC_APP_URL` (e.g. `${process.env.NEXT_PUBLIC_APP_URL}/${username}`), and add `NEXT_PUBLIC_APP_URL=http://localhost:3000` to `.env` for local development
 
 **Keep it simple:**
 
@@ -476,7 +524,7 @@ Create a custom 404 page for Next.js App Router.
 
 **Requirements:**
 
-- Create `app/not-found.tsx` (Server Component)
+- Create `src/app/not-found.tsx` (Server Component)
 - Display: 404 heading, friendly message, "Go home" button
 - Match your app's design (colors, fonts, spacing)
 
@@ -609,6 +657,8 @@ On the public profile page (`/[username]`), display the user's Clerk profile ima
 
 ```typescript
 // Fetch Clerk user to get profile image
+import { clerkClient } from "@clerk/nextjs/server";
+
 const client = await clerkClient();
 const clerkUser = await client.users.getUser(user.clerkId);
 ```
@@ -672,25 +722,17 @@ Follow these steps carefully to avoid deployment errors.
 
 :::
 
-### Step 1: Configure Prisma for Production
+### Step 1: Check the app for production
 
-Add a `postinstall` script to ensure Prisma Client is generated during deployment.
+Commit `src/prisma/contract.json` and `src/prisma/contract.d.ts`: the app imports them at run time. Make sure every page that queries the database has the line `export const dynamic = "force-dynamic"`, so Vercel renders it on each request instead of once at build time.
 
-Add this to your `package.json` scripts section:
+The deployed app uses the same Prisma Postgres database you created in section 1, whose tables `db:update` already changed in section 3, so the production database needs no further step. If you deploy against a different, empty database, create its tables first by running `npm run db:init` with `DATABASE_URL` set to that database. The scaffold's `migrations/` folder holds only the starter models' first migration, because this tutorial changed the database with `db:update` instead of migrations.
 
-```json title="package.json"
-{
-  "scripts": {
-    "postinstall": "prisma generate"
-  }
-}
-```
-
-📖 **Reference:** [Deploy to Vercel - Build Configuration](/orm/v7/prisma-client/deployment/serverless/deploy-to-vercel#build-configuration)
+📖 **Reference:** [Deploy to Vercel](/guides/deployment/vercel)
 
 ### Step 2: Clean Up Development Files
 
-Delete the `scripts/` folder if it exists. This folder was auto-generated during initial setup for seed data, you don't need it in production.
+Delete the `scripts/` folder you created in section 3, "Update your database schema". It only cleared the starter data, and you don't need it in production.
 
 ### Step 3: Deploy to Vercel
 
