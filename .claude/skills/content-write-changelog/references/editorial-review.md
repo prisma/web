@@ -1,0 +1,50 @@
+# Editorial review: the pass that cuts
+
+Run this on every draft, as a separate step, after it is written and before its facts are checked. The editor did not write the draft and owes it nothing. The job is to make it shorter and clearer, and to add nothing.
+
+## 1. Does each item earn its place?
+
+Ask of every bullet and section: **what would the reader do, or stop doing, because of this?** When there is no answer, delete it. Then delete:
+
+- a change that only someone who works at Prisma would notice
+- an edge case, an option, or an error code that the linked page covers
+- a caveat. Make the sentence claim less, and the caveat is not needed
+- a second link for the same change
+- an item that says what another item already says, in the opening, a section, or the fixes
+- a version requirement that is already stated once for the whole entry
+- a guide that does not teach something new this week
+
+## 2. Is the order right?
+
+- The first sentence is the most important change of the week, and the title says the same.
+- Anything that can lose data or break an app comes before anything that is nice to have.
+- Each `##` covers one topic, and each heading names the change itself: "The `composer` section is now called `deploy`", not "Describe your app".
+- Changes to the same feature sit under one heading.
+
+## 3. Is every sentence needed?
+
+- Delete the sentence. When nothing is lost, leave it out.
+- A paragraph of more than two sentences is usually a list, or too long.
+- Look for the sentence that explains why the previous one is good news. Delete it.
+- Cut adjectives and adverbs that carry no fact.
+
+- Anyone reading must be able to tell whether a change is about them. Name the exact command, function, or screen: "before you call `destroy()`", not "before you destroy production".
+
+## 4. Does it sound like a person?
+
+Read it aloud. Rewrite what you would not say to a colleague:
+
+- every AI tell in the table in `voice.md`
+- bullets that all have the same shape, or all start with the same words
+- a thought broken into fragments. Join them again
+- a heading that sells ("Deploy with confidence") where it should describe ("Build logs in the CLI")
+
+## 5. Is every claim supported?
+
+- Each claim, number, version, and command is in a source. Delete what is not.
+- Nothing is stronger than its source: "can" stays "can", and "some" stays "some".
+- An edit must not change the meaning. When a shorter sentence says something else, keep the longer one.
+
+## Done when
+
+A developer can read the entry in under a minute, could act on every item, and would not guess that a model drafted it.

@@ -56,7 +56,7 @@ List the posts in `apps/blog/content/blog/` whose frontmatter `date` falls in th
 
 ## 7. Collect the images
 
-A headline section about something visual carries one screenshot.
+A topic about something visual can carry one screenshot.
 
 - If the docs already publish a screenshot of the feature, copy it from `apps/docs/public/img/` instead of taking a new one.
 - For a public page, capture the live page at a width of 1440 pixels, and crop out cookie banners and announcement bars.

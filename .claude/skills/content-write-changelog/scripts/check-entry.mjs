@@ -3,7 +3,7 @@
 // Usage: node check-entry.mjs apps/site/content/changelog/2026-10-02.mdx [--links] [--modules <dir>]
 //
 // Always checked: required frontmatter, slug and version equal to date, the file name, the length
-// (from the December 11, 2026 entry on), heading levels, tables without a header row, em dashes
+// and the AI tells (from the December 11, 2026 entry on), heading levels, tables without a header row, em dashes
 // and emoji, private pull request links, images on disk with alt text, and that the MDX compiles.
 // With --links: every link returns 200, pull request links included, and every #anchor exists on
 // the page it points to.
@@ -65,10 +65,40 @@ const prose = body.replace(/```[\s\S]*?```/g, "");
 if (/^##\s/m.test(prose.trimStart().split("\n")[0])) fail("body: open with a paragraph, not a heading");
 
 // Entries before this date were written to the older, longer format.
-const MAX_WORDS = 900;
+const MAX_WORDS = 450;
+const MAX_BLOCK_WORDS = 50;
+const MAX_TOPICS = 8;
+const MAX_LIST = 6;
+// Sentence shapes that read as generated. check-ai-signs.sh covers the vocabulary.
+const TELLS = [
+  [/\?(\s|$)/m, "a rhetorical question, state the answer"],
+  [/\b(?:not|isn't|aren't|doesn't) (?:just|only|merely|simply)\b/i, "a contrast (\"not just X\"), say what it does"],
+  [/, (?:making|ensuring|allowing|enabling|helping|giving|letting|keeping) /i, "a claim tacked on with -ing, delete it or state it as a fact"],
+  [/\b(?:powerful|effortless(?:ly)?|unlocks?|simply|smoother|delightful|exciting|whether you're|say goodbye)\b/i, "promotional wording"],
+];
 if (date && date >= "2026-12-11") {
-  const words = prose.match(/\S+/g)?.length ?? 0;
+  for (const name of ["title", "metaDescription"]) {
+    if (/`|\]\(/.test(field(name) ?? "")) fail(`frontmatter: ${name} is shown as plain text, remove the Markdown`);
+  }
+  const count = (text) => text.replace(/\]\([^)]*\)/g, "]").match(/\S+/g)?.length ?? 0;
+  const words = count(prose);
   if (words > MAX_WORDS) fail(`body: ${words} words, cut to ${MAX_WORDS}`);
+  const topics = prose.match(/^## /gm)?.length ?? 0;
+  if (topics > MAX_TOPICS) fail(`body: ${topics} ## sections, keep at most ${MAX_TOPICS}`);
+  for (const block of prose.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)/)) {
+    if (/^\s*[|#<]/.test(block)) continue;
+    const size = count(block);
+    if (size > MAX_BLOCK_WORDS) fail(`"${block.trim().slice(0, 40)}": ${size} words in one paragraph or bullet, cut to ${MAX_BLOCK_WORDS}`);
+  }
+  for (const section of prose.split(/^#{2,3} /m)) {
+    const bullets = section.match(/^[-*] /gm)?.length ?? 0;
+    if (bullets > MAX_LIST) fail(`"${section.split("\n")[0]}": ${bullets} bullets, keep the ${MAX_LIST} most important`);
+  }
+  const readable = `${field("title")}\n${field("metaDescription")}\n${prose}`.replace(/`[^`\n]+`/g, "").replace(/\]\([^)]*\)/g, "]");
+  for (const [pattern, problem] of TELLS) {
+    const hit = readable.match(pattern);
+    if (hit) fail(`"${readable.slice(Math.max(0, hit.index - 25), hit.index + 25).trim().replace(/\s+/g, " ")}": ${problem}`);
+  }
 }
 
 let level = 1;

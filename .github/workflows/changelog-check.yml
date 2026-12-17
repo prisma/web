@@ -1,7 +1,7 @@
 name: Changelog Check
 
 # Checks every changelog entry a pull request adds or changes: frontmatter,
-# length, headings, tables, dashes, and that each link and anchor loads.
+# length, headings, tables, AI writing signs, and that each link and anchor loads.
 
 on:
   pull_request:
@@ -52,5 +52,6 @@ jobs:
             # Older entries predate the rules, so a small edit to one must not fail.
             [[ "$(basename "$file" .mdx)" > "2026-08-01" ]] || continue
             node .claude/skills/content-write-changelog/scripts/check-entry.mjs "$file" --links || failed=1
+            [[ "$(basename "$file" .mdx)" < "2026-12-11" ]] || bash .claude/skills/docs-reader-review/scripts/check-ai-signs.sh "$file" || failed=1
           done < <(git diff --no-renames --name-only --diff-filter=AM "$BASE_SHA"...HEAD -- "apps/site/content/changelog/*.mdx")
           exit $failed
