@@ -65,7 +65,7 @@ npm install mysql2
 
 ## Frontend setup
 
-In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _adapter_ for your database type. The adapter is built on an _executor_, created with `createStudioBFFClient`, which packages Studio's SQL queries in HTTP requests (also allowing for custom headers/payloads) and sends them to the `/studio` endpoint in your backend. Your backend creates an executor of its own, for its database driver, to run those queries.
+In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _adapter_ for your database type. The adapter is built on an _executor_, created with `createStudioBFFClient` (BFF stands for "backend for frontend": your `/studio` endpoint), which packages Studio's SQL queries in HTTP requests (also allowing for custom headers/payloads) and sends them to the `/studio` endpoint in your backend. Your backend creates an executor of its own, for its database driver, to run those queries.
 
 The implementation varies slightly depending on your database type. Choose the appropriate section below:
 
@@ -257,13 +257,13 @@ Your backend needs to expose a `/studio` endpoint where the frontend sends its r
 - `transaction`: several queries in one database transaction. Studio sends these when you save edits to more than one row.
 - `sql-lint`: an error check for the SQL editor. If your backend answers it with an error whose message says it is "not supported", as the handler below does, Studio checks the SQL by running `EXPLAIN` itself.
 
-Studio also has an optional `query-insights` request for its **Queries** view, which it sends only when you turn that view on; the examples on this page leave it off.
+Studio also has an optional `query-insights` request for its **Queries** view, which it sends only when you turn that view on; the examples on this page don't turn it on, so you can ignore it.
 
 An endpoint that handles only `query` breaks editing: saving edits to several rows fails on every database, and on MySQL every edit fails.
 
 ### Request handler
 
-The handler below answers all four kinds of request and works for every database. Put it in your backend, for example as `studio-handler.ts`:
+The handler below answers all four kinds of request and works for every database. It follows the [BFF contract](https://github.com/prisma/studio#bff-contract) in the `@prisma/studio-core` README, which calls each kind of request a procedure. Put it in your backend, for example as `studio-handler.ts`:
 
 ```ts title="studio-handler.ts"
 import type { Executor } from "@prisma/studio-core/data";
@@ -291,7 +291,7 @@ export async function handleStudioRequest(executor: Executor, request: StudioBFF
     // Several queries in one database transaction: Studio sends these when you save edits to more than one row
     case "transaction": {
       if (!executor.executeTransaction) {
-        // Keep "not supported" in this message: Studio looks for those words
+        // Studio shows this error when someone saves edits to more than one row
         return new Response("Transactions are not supported", { status: 501 });
       }
       const [error, results] = await executor.executeTransaction(request.queries);
@@ -333,7 +333,7 @@ import postgres from "postgres";
 import { createPostgresJSExecutor } from "@prisma/studio-core/data/postgresjs";
 import { handleStudioRequest } from "./studio-handler";
 
-// 1. Create the client and the executor once, before the client runs any query
+// 1. Create the client and the executor once, when the server starts, so every request reuses its connections
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is missing");
 const sql = postgres(url);
@@ -345,7 +345,13 @@ const app = new Hono().use("*", cors());
 app.post("/studio", async (c) => handleStudioRequest(executor, await c.req.json()));
 ```
 
-These examples define the Hono `app`. To run it on Node.js, serve it with [`@hono/node-server`](https://github.com/honojs/node-server), for example `serve({ fetch: app.fetch, port: 4242 })`, on the port your frontend's `createStudioBFFClient` URL uses.
+These examples define the Hono `app`. To run it on Node.js, install [`@hono/node-server`](https://github.com/honojs/node-server) with `npm install @hono/node-server`, and serve the app on the port your frontend's `createStudioBFFClient` URL uses:
+
+```ts
+import { serve } from "@hono/node-server";
+
+serve({ fetch: app.fetch, port: 4242 });
+```
 
 ### SQLite backend implementation
 
