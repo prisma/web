@@ -7,7 +7,8 @@
  *
  * `sweep` squash-merges the open entries of the automation. No person has to
  * review them: an entry merges once the review bot or a teammate has approved its
- * latest commit, every check is green, and every review thread is resolved.
+ * latest commit, every check is green, and every review thread is resolved. A
+ * check that failed at random is started again first.
  * GitHub's own auto-merge is not enough, because the ruleset of main requires no
  * check and keeps an approval after a new commit. To hold an entry back, convert
  * its pull request to a draft, request changes, or leave a comment on a line.
@@ -23,8 +24,8 @@ import { appendFileSync, existsSync } from "node:fs";
 
 /** The GitHub App that opens the weekly pull request. */
 const AUTOMATION = "prisma-gremlin";
-/** The GitHub App whose approval is enough, next to that of any teammate. */
-export const REVIEW_BOT = "prisma-gizmo";
+/** GitHub Apps whose approval is enough, next to that of any teammate. Two, so one can be down. */
+export const REVIEW_BOTS = ["prisma-gizmo", "coderabbitai"];
 const TEAMMATE = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
 /** Gets the issue when an entry needs a person. Nobody has to review an entry. */
 const CONTACT = "vanrensbird";
@@ -35,7 +36,17 @@ const ENTRY = /^apps\/site\/content\/changelog\/(\d{4}-\d{2}-\d{2})\.mdx$/;
 const IMAGE = /^apps\/site\/public\/changelog\/[\w.-]+$/;
 /** This workflow's own jobs show up as checks of the pull request. */
 const OWN_WORKFLOW = "Changelog Publish";
+/** Downloads fail now and then in CI, so a failed run gets more chances. */
+const MAX_RUN_ATTEMPTS = 4;
 const PASSED = new Set(["SUCCESS", "SKIPPED", "NEUTRAL"]);
+
+export interface Check {
+  name: string;
+  workflow: string | null;
+  /** The GitHub Actions run it belongs to, if any. */
+  run: number | null;
+  state: string | null;
+}
 
 /** Null when the account was deleted. */
 type Author = { login: string } | null;
@@ -57,10 +68,15 @@ export interface PullRequest {
   /** GitHub had more files, reviews, threads or checks than were read. */
   truncated: boolean;
   /** One check run or commit status each. `state` is null while it runs. */
-  checks: { name: string; workflow: string | null; state: string | null }[];
+  checks: Check[];
 }
 
-export type Decision = { action: "merge" | "wait" | "stop"; reason: string };
+export type Decision = {
+  action: "merge" | "wait" | "stop" | "retry";
+  reason: string;
+  /** For `retry`: the GitHub Actions runs to start again. */
+  runs?: number[];
+};
 
 export function decide(pull: PullRequest): Decision {
   const stop = (reason: string): Decision => ({ action: "stop", reason });
@@ -77,13 +93,17 @@ export function decide(pull: PullRequest): Decision {
   }
 
   const checks = pull.checks.filter((check) => check.workflow !== OWN_WORKFLOW);
-  const failed = checks.filter((check) => check.state !== null && !PASSED.has(check.state));
-  if (failed.length > 0) {
-    return stop(`checks failed: ${failed.map((check) => check.name).join(", ")}`);
-  }
   const running = checks.filter((check) => check.state === null);
   if (running.length > 0) {
     return wait(`waiting for ${running.map((check) => check.name).join(", ")}`);
+  }
+  const failed = checks.filter((check) => check.state !== null && !PASSED.has(check.state));
+  if (failed.length > 0) {
+    const reason = `checks failed: ${failed.map((check) => check.name).join(", ")}`;
+    const runs = [...new Set(failed.flatMap((check) => check.run ?? []))];
+    // A wrong entry fails the same way again. Other checks fail at random.
+    const random = failed.every((check) => check.run !== null && check.name !== ENTRY_CHECK);
+    return random ? { action: "retry", reason, runs } : stop(reason);
   }
   if (!checks.some((check) => check.name === ENTRY_CHECK && check.state === "SUCCESS")) {
     return wait(`waiting for ${ENTRY_CHECK}`);
@@ -97,7 +117,7 @@ export function decide(pull: PullRequest): Decision {
     (review) =>
       review.state === "APPROVED" &&
       review.commit === pull.headSha &&
-      (review.isBot ? review.login === REVIEW_BOT : TEAMMATE.has(review.association)),
+      (review.isBot ? REVIEW_BOTS.includes(review.login) : TEAMMATE.has(review.association)),
   );
   if (!approved || pull.reviewDecision !== "APPROVED") {
     return wait("the latest commit is not approved yet");
@@ -132,7 +152,7 @@ const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
       reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
       commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
         __typename
-        ... on CheckRun { name conclusion checkSuite { workflowRun { workflow { name } } } }
+        ... on CheckRun { name conclusion checkSuite { workflowRun { databaseId workflow { name } } } }
         ... on StatusContext { context statusState: state }
       } } } } } }
     }
@@ -191,21 +211,39 @@ function read(number: number): PullRequest {
         ? {
             name: node.name,
             workflow: node.checkSuite?.workflowRun?.workflow.name ?? null,
+            run: node.checkSuite?.workflowRun?.databaseId ?? null,
             state: node.conclusion,
           }
         : {
             name: node.context,
             workflow: null,
+            run: null,
             state: ["PENDING", "EXPECTED"].includes(node.statusState) ? null : node.statusState,
           },
     ),
   };
 }
 
+/** The bot token may only push, so this uses the token of the workflow. */
+function retry(runs: number[]): void {
+  const env = { ...process.env, GH_TOKEN: process.env.ACTIONS_TOKEN ?? process.env.GH_TOKEN };
+  for (const run of runs) {
+    const path = `repos/${repository}/actions/runs/${run}`;
+    const attempt = Number(gh("api", path, "--jq", ".run_attempt"));
+    if (attempt >= MAX_RUN_ATTEMPTS) {
+      report(`Run ${run} failed ${attempt} times, so it needs a person.`);
+      continue;
+    }
+    if (!dryRun) execFileSync("gh", ["api", "-X", "POST", `${path}/rerun-failed-jobs`], { env });
+    report(`${dryRun ? "Would start" : "Started"} run ${run} again after attempt ${attempt}.`);
+  }
+}
+
 /** Decides about one pull request, and merges it when it is ready. */
 function merge(number: number): Decision {
   const pull = read(number);
   const decision = decide(pull);
+  if (decision.action === "retry") retry(decision.runs ?? []);
   if (decision.action !== "merge") {
     report(`#${number} is not merged: ${decision.reason}.`);
     return decision;

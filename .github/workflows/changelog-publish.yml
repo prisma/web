@@ -36,6 +36,9 @@ jobs:
       github.event_name == 'schedule' && github.event.schedule != '30 17 * * 5'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
     concurrency:
       group: changelog-merge
     steps:
@@ -51,6 +54,8 @@ jobs:
         env:
           # A merge with GITHUB_TOKEN would not start the workflows that deploy main.
           GH_TOKEN: ${{ secrets.BOT_TOKEN_DOCS_COMMIT }}
+          # Starts a check again that failed at random.
+          ACTIONS_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run }}
           NUMBER: ${{ inputs.pull_request }}
