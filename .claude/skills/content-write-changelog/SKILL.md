@@ -12,9 +12,9 @@ Turn everything that shipped since the last entry into one dated MDX file at `ap
 
 The reader is a working developer with no time. In a ten-second scan the entry must answer three questions: what can I do now, what stopped hurting, and do I have to act.
 
-## The automation does this every weekday
+## The automation does this every Friday
 
-An internal workflow drafts the entry from these same reference files, and keeps one draft pull request per week on the branch `changelog/{YYYY-MM-DD}`. Check for that pull request before you start a new entry, and continue on its branch when it exists. The workflow stops updating a branch once a person has committed to it.
+An internal workflow drafts the entry from these same reference files, and opens one pull request per week on the branch `changelog/{YYYY-MM-DD}`. `changelog-publish.yml` merges it once Martin has approved the latest commit, every check is green, and every review thread is resolved. Check for that pull request before you start a new entry, and continue on its branch when it exists. The workflow stops updating a branch once a person has committed to it.
 
 It reads `references/filtering.md`, `references/voice.md`, and `references/structure.md` from the default branch on every run, so a change merged here applies to the next run. Its own documentation, `ChangelogPr.md`, lives next to the workflow.
 
