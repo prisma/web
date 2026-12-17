@@ -43,7 +43,8 @@ Read it aloud. Rewrite what you would not say to a colleague:
 
 - every AI tell in the table in `voice.md`
 - bullets that all have the same shape, or all start with the same words
-- a thought broken into fragments. Join them again
+- a thought broken into fragments. Join them again with the word that links them: so, but, because, if
+- a sentence that jumps to a new subject. Move it next to what it is about, or delete it
 - a heading that sells ("Deploy with confidence") where it should describe ("Build logs in the CLI")
 
 ## 6. Is every claim supported?

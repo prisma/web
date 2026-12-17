@@ -23,6 +23,18 @@ These rules take the editorial direction from Martin, who reviews every entry: a
 
 Vary the sentences the way a person does. A row of bullets that all start with "You can now" reads as generated, and so does a row of three-word sentences.
 
+## Make the sentences follow from each other
+
+Short does not mean choppy. Each sentence should lead to the next, so the reader never has to work out why it is there.
+
+- **Join thoughts that depend on each other** with the word that links them: so, but, because, if, when.
+- **Put a limit next to what it limits.** A database that isn't supported belongs beside the list of the ones that are, not at the end of a paragraph about something else.
+- **Say when an option is useful**, and not only what it does.
+
+Before: "Without `--db`, it uses the connection in your `prisma.config.ts`. MongoDB isn't supported."
+
+After: "To open a PostgreSQL, MySQL, or SQLite database, pass its connection string (MongoDB isn't supported). If your project already has its database connection in `prisma.config.ts`, you can leave out `--db`."
+
 ## Names and terms
 
 - Use full product names: "Prisma Composer", never "Composer".
