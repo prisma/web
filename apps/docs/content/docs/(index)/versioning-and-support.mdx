@@ -12,11 +12,11 @@ This policy is for every Prisma product you install from npm. Prisma ORM and the
 
 Under this policy, a version number tells you what an upgrade may change. Within a major version, upgrading a Generally Available package needs no change to your code, to the files a Prisma product generated, or to your database. Breaking changes wait for the next major version, apart from the few listed under [What may still change](#what-may-still-change).
 
-Prisma ORM, Prisma Composer and the Prisma CLI are released together, and you update the CLI together with Prisma ORM. Each product decides for itself when it adopts this policy and the maturity level of each of its packages.
+Prisma ORM, Prisma Composer and the Prisma CLI are released together: a package manager's update gives you a new release of all three at once. You update the CLI together with Prisma ORM. Each product decides for itself when it adopts this policy and the maturity level of each of its packages.
 
 :::note[Not in effect yet]
 
-Prisma ORM's release 8.0 has not been released, and the [changelog](https://www.prisma.io/changelog) will announce it. Until then, Prisma ORM 8 and the Prisma CLI are published as release candidates numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Each one may contain breaking changes from the one before, and only the newest one gets fixes. These are test builds of the whole of Prisma ORM 8. After 8.0 is released, an `-rc.` in a Prisma ORM version marks one package that is at the Release Candidate level described under [Maturity levels](#maturity-levels).
+Prisma ORM's release 8.0 has not been released, and the [changelog](https://www.prisma.io/changelog) will announce it. Until then, Prisma ORM 8 and the Prisma CLI are published as release candidates numbered `8.0.0-rc.1`, `8.0.0-rc.2` and so on. Each one may contain breaking changes from the one before, and only the newest one gets fixes. So today, `-rc.` in a version means a test build of Prisma 8. After 8.0 is released, `-rc.` in a Prisma ORM version means that one package is at the Release Candidate level described under [Maturity levels](#maturity-levels).
 
 :::
 
@@ -50,7 +50,7 @@ A function, option, type or class that is less finished than its package starts 
 
 When a function, option or type moves up a level, for example from `preview_search()` to `search()`, the release adds the new name, and the old name keeps working, marked deprecated, until the next major version. There is one exception: if the parameters or the return value change as well, that same release removes the old name. That is allowed because the old name was below GA, and the release notes say when it happens.
 
-A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag has its package's level unless it states a lower one, and it is never above its package's level. A command or flag below GA may change in any release, like a function below GA.
+A command or flag can also be less finished than the package it comes from. Its name has no prefix. Instead, when a command or flag is below GA, `prisma <command> --help` states its level, and `prisma --help --json` lists the level of every command and flag. A command or flag that states no level is GA. A command or flag is never at a higher level than its package. A command or flag below GA may change in any release, like a function below GA.
 
 ### Prisma ORM
 
@@ -73,7 +73,7 @@ The Prisma ORM commands, such as `prisma db migrate`, come from `@prisma/orm-too
 
 ### Prisma CLI
 
-The [Prisma CLI](/cli) is the `prisma` package. It runs three sets of commands: the Prisma ORM commands, such as `prisma db migrate`, from `@prisma/orm-toolchain`, a package it depends on at one exact version; the Prisma Composer commands, such as `prisma dev` and `prisma deploy`, from `@prisma/composer-cli`; and its own commands for Prisma's hosted services, such as `prisma postgres`, from the `prisma` package itself. From release 8.0, each command and flag has the [maturity level](#maturity-levels) of the package it comes from, or a lower level that its help states. The Prisma Composer commands have no level until Composer is GA, and [Prisma Composer](#prisma-composer) says what holds for them today.
+The [Prisma CLI](/cli) is the `prisma` package. It runs three sets of commands: the Prisma ORM commands, such as `prisma db migrate`, from `@prisma/orm-toolchain`, a package it depends on at one exact version; the Prisma Composer commands, such as `prisma dev` and `prisma deploy`, from `@prisma/composer-cli`; and its own commands for Prisma's hosted services, such as `prisma postgres`, from the `prisma` package itself. From release 8.0, each command and flag has a [maturity level](#maturity-levels): GA, or the lower level its help states. The Prisma Composer commands have no level until Composer is GA, and [Prisma Composer](#prisma-composer) says what holds for them today.
 
 The CLI is published as release candidates today, numbered `8.0.0-rc.N` like Prisma ORM's but counted on their own, so a CLI version does not tell you which Prisma ORM release it includes. Like Prisma ORM's, they are test builds, not the Release Candidate level. Each one may contain breaking changes, including to how it runs the Prisma ORM commands, how it loads `prisma.config.ts`, and the commands' `--json` output and error codes, and only the newest one gets fixes. From release 8.0, a CLI version starts with the major and minor of the Prisma ORM release it includes, as [Versions](#versions) describes. To see exactly which Prisma ORM version a CLI version includes, run `npm view prisma@<version> dependencies` and read the `@prisma/orm-toolchain` line.
 
@@ -110,7 +110,7 @@ Each Prisma CLI release includes one exact Composer version, and each Composer r
 }
 ```
 
-To find the versions, ask npm. In the output of `npm view prisma@8.0.0-rc.43 dependencies`, the `@prisma/composer` line is the Composer version that `prisma` release includes. In the output of `npm view @prisma/composer-prisma-cloud@0.43.0 peerDependencies`, the `@prisma/orm-postgres` line is the Prisma ORM version that Composer release works with. Composer's databases are PostgreSQL databases, so this is the only Prisma ORM database package it names. List every Prisma ORM package at that same exact version, as in the example. This stays the same after release 8.0, until Composer is GA: then the `prisma` you list is one that includes both your Composer version and your Prisma ORM release, such as `8.3.1` for one that includes Prisma ORM 8.3.0. The ranges on `pg`, `@types/pg` and `temporal-polyfill` are the ones Prisma ORM asks for in its own `peerDependencies`. You do not list `@prisma/composer-cli`: `prisma` installs it. The Composer commands stop when your project has a second copy of `@prisma/composer`, as described under [Prisma CLI](#prisma-cli).
+To find the versions, ask npm. In the output of `npm view prisma@8.0.0-rc.43 dependencies`, the `@prisma/composer` line is the Composer version that `prisma` release includes. In the output of `npm view @prisma/composer-prisma-cloud@0.43.0 peerDependencies`, the `@prisma/orm-postgres` line is the Prisma ORM version that Composer release works with. Composer's databases are PostgreSQL databases, so this is the only Prisma ORM database package it names. List every Prisma ORM package at that same exact version, as in the example. This stays the same after release 8.0 for as long as Composer is `0.x`. The `prisma` you list is then one that includes both your Composer version and your Prisma ORM release, such as `prisma` `8.3.1` that includes Prisma ORM 8.3.0 and Composer 0.43.0. The ranges on `pg`, `@types/pg` and `temporal-polyfill` are the ones Prisma ORM asks for in its own `peerDependencies`. You do not list `@prisma/composer-cli`: `prisma` installs it. The Composer commands stop when your project has a second copy of `@prisma/composer`, as described under [Prisma CLI](#prisma-cli).
 
 From its first Generally Available release, Composer will follow this policy. Within a major version, that will cover:
 
@@ -166,12 +166,27 @@ If an upgrade within a major version breaks something GA, and the change is not 
 
 These rules are for Prisma ORM and the Prisma CLI. An app that uses Prisma Composer lists exact versions instead, as [Prisma Composer](#prisma-composer) shows. Your database package, such as `@prisma/orm-postgres`, takes the place of `@prisma/client`. In a new project, `npx prisma orm init` writes these lines for you.
 
-List the platform packages beside your database package, because some package managers do not install them for you. MariaDB also lists `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. List `prisma` in `devDependencies`. Keep your database package, its platform packages and `prisma` on the same release:
+List the platform packages beside your database package, because some package managers do not install them for you. MariaDB also lists `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. List `prisma` in `devDependencies`. Keep your database package, its platform packages and `prisma` on the same release. An extension's line does not count here: it follows its own rule, described below.
 
 - On a GA database, put a caret on every Prisma ORM line and on `prisma`, such as `"^8.0.1"`. Then `npm update` moves them all to each new release together.
 - On an Early Access database, put a tilde on every Prisma ORM line, the GA ones too, and on `prisma`, and move them all to the next release by hand. A caret would let the GA lines move without the Early Access ones.
 
-On SQLite, for example:
+On PostgreSQL, which is GA, for example:
+
+```json title="package.json"
+"dependencies": {
+  "@prisma/orm-postgres": "^8.0.1",
+  "@prisma/orm-target-postgres": "^8.0.1",
+  "@prisma/orm-family-sql": "^8.0.1",
+  "@prisma/orm-framework": "^8.0.1",
+  "@prisma/orm-toolchain": "^8.0.1"
+},
+"devDependencies": {
+  "prisma": "^8.0.1"
+}
+```
+
+On SQLite, which is Early Access:
 
 ```json title="package.json"
 "dependencies": {
@@ -186,14 +201,16 @@ On SQLite, for example:
 }
 ```
 
+To move this SQLite project to release 8.1, edit every line to it, such as `~8.1.0-ea.0` on the two SQLite packages and `~8.1.0` on the others and on `prisma`, then run your package manager's install command and read the release notes.
+
 This works because a `prisma` version starts with the major and minor of the Prisma ORM release it includes, as [Versions](#versions) describes. A tilde on `prisma` keeps it on CLI releases that include your Prisma ORM release, and a caret moves it to the CLI that includes the release your Prisma ORM lines move to. With any other range, an update can leave `prisma` on a different Prisma ORM release from your project, and every Prisma ORM command stops with [`CLI.SECOND_PACKAGE_COPY`](/cli/error-reference#CLI.SECOND_PACKAGE_COPY).
 
 npm and Yarn write a caret, and pnpm writes an exact version for a package below GA, so on an Early Access database, edit the Prisma ORM lines and `prisma` back to these ranges after adding or updating a package.
 
-A new release's `prisma` can be published some hours after its Prisma ORM packages. npm, pnpm, Yarn 1 and Bun install the version npm tags `latest` whenever your range allows it, and that tag moves to the Prisma ORM, Composer and CLI versions of a release together, so an update gives you all of them at once. Yarn 2 and later install the newest version your range allows as soon as it is published. If an update with Yarn 2 or later moves your Prisma ORM packages to a release whose `prisma` is not published yet, the Prisma ORM commands stop with `CLI.SECOND_PACKAGE_COPY` until you update again once it is.
+A new release's `prisma` can be published some hours after its Prisma ORM packages. npm, pnpm, Yarn 1 and Bun install the version npm tags `latest` whenever your range allows it, and that tag moves to the Prisma ORM, Composer and CLI versions of a release together, so an update gives you all of them at once. Yarn 2 and later install the newest version your range allows as soon as it is published. If an update with Yarn 2 or later moves your Prisma ORM packages to a release whose `prisma` is not published yet, the Prisma ORM commands stop with `CLI.SECOND_PACKAGE_COPY` until you update again once it is. To avoid this, update with Yarn 2 or later only once `npm view prisma version` prints a version that starts with the new release's numbers, such as `8.4`: that is when the release reaches `latest`.
 
 Give an Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, a tilde too, because any release may break it. It does not need to be on the same release as your database package.
 
 If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
 
-Until release 8.0, list every Prisma ORM package at the same exact `8.0.0-rc.N` version, with nothing in front of it, list `prisma` at the exact release candidate that includes that version, and follow each release candidate's release notes. [Release status](/orm/release-status) explains how to stay on Prisma ORM 7 instead.
+Until release 8.0, list every Prisma ORM package at the same exact `8.0.0-rc.N` version, with nothing in front of it, list `prisma` at the exact release candidate that includes that version (`npm view prisma@<version> dependencies` shows which Prisma ORM version a `prisma` version includes), and follow each release candidate's release notes. [Release status](/orm/release-status) explains how to stay on Prisma ORM 7 instead.
