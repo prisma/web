@@ -286,26 +286,9 @@ A deploy does not print the database's URL. Copy the connection string from the 
 
 ## When dev or deploy fails on an effect version conflict
 
-The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. When your installed tree gives it a different `effect`, the commands that run the engine, `prisma dev` and `prisma deploy`, fail. The error depends on the two versions: `prisma.config.ts` can fail to load with `CLI.CONFIG_UNREADABLE`, or the engine can fail while it runs. With `effect` 4.1.7 in the app's own dependencies beside Composer 0.45.0, `prisma dev` prints:
+The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. When your installed tree gives it a different `effect`, the commands that run the engine, `prisma dev` and `prisma deploy`, fail. Depending on the versions, `prisma.config.ts` fails to load with `CLI.CONFIG_UNREADABLE`, or the engine fails while it creates the app's services, and the command ends with `DEV.CONVERGE_FAILED` or a failed deploy.
 
-```prisma-output no-copy
-[dev] compute emulator ready at http://127.0.0.1:4316
-▸ converge
-▸ fail my-app.quotes.deployment
-✘ fail my-app.quotes.deployment
-my-app.quotes.deployment: Unable to get redacted value
-▸ fail my-app.gateway.deployment
-✘ fail my-app.gateway.deployment
-my-app.gateway.deployment: Unable to get redacted value
-✘ converge
-✘ [DEV.CONVERGE_FAILED] The app could not be converged.
-Unable to get redacted value
-  docs: https://www.prisma.io/docs/cli/error-reference/DEV.CONVERGE_FAILED
-```
-
-The command exits with code 2. When `prisma.config.ts` still loads, as here, commands that only read it, such as `prisma dev url`, still run.
-
-This happens when your app, or another dependency of it, pins a different `effect` than `@prisma/composer` does and your package manager hoists that copy where the deploy engine resolves it. A plain Composer app never hits it: `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package the engine would otherwise float, so a fresh install resolves a single `effect`. The fix is to use the same `effect` as Composer: match your own `effect` dependency to `@prisma/composer`'s exact pin (see its `dependencies.effect`), or, when a dependency you cannot change pins another version, force Composer's with your package manager's override setting and reinstall. Each one takes the version in `@prisma/composer`'s `dependencies.effect`.
+This happens when your app, or another dependency of it, pins a different `effect` than `@prisma/composer` does, so your package manager installs more than one copy of `effect`. A plain Composer app never hits it: `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package the engine would otherwise float, so a fresh install resolves a single `effect`. The fix is to use the same `effect` as Composer: match your own `effect` dependency to `@prisma/composer`'s exact pin (see its `dependencies.effect`), or, when a dependency you cannot change pins another version, force Composer's with your package manager's override setting and reinstall. Each one takes the version in `@prisma/composer`'s `dependencies.effect`.
 
 npm reads `overrides` in `package.json`:
 
