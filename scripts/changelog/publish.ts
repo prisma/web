@@ -225,7 +225,7 @@ function read(number: number): PullRequest {
 }
 
 /** The bot token may only push, so this uses the token of the workflow. */
-export function retry(runs: number[]): void {
+function retry(runs: number[]): void {
   const env = { ...process.env, GH_TOKEN: process.env.ACTIONS_TOKEN ?? process.env.GH_TOKEN };
   const api = (...args: string[]): string =>
     execFileSync("gh", ["api", ...args], { encoding: "utf8", env }).trim();
