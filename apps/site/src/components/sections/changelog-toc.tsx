@@ -110,8 +110,8 @@ export function ChangelogToc({ items }: { items: { id: string; text: string }[] 
 
 // ← and → open the older and newer release, as the cards at the foot of the
 // page lay them out. Ignored with a modifier held, while typing, and inside
-// anything that uses the arrow keys itself (a focused code block scrolls
-// sideways with them; menus, tabs and dialogs move between their items).
+// anything that uses the arrow keys itself (a focused code block or wide table
+// scrolls sideways with them; menus, tabs and dialogs move between their items).
 export function ChangelogKeyboardNav({
   olderHref,
   newerHref,
@@ -136,7 +136,7 @@ export function ChangelogKeyboardNav({
       if (
         target?.isContentEditable ||
         target?.closest(
-          'input, textarea, select, pre, [role="menu"], [role="menubar"], [role="tablist"], [role="listbox"], [role="slider"], [role="dialog"]',
+          'input, textarea, select, pre, [role="region"][tabindex], [role="menu"], [role="menubar"], [role="tablist"], [role="listbox"], [role="slider"], [role="dialog"]',
         )
       ) {
         return;

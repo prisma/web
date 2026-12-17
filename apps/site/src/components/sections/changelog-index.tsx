@@ -198,7 +198,9 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
 
   // A year that isn't rendered yet opens the whole list first. Its own history
   // entry, like a plain anchor jump, so Back returns to where the reader was.
+  // Modified clicks keep the browser's own behaviour (a new tab or window).
   const openYear = (year: string) => (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (document.getElementById(`year-${year}`)) return;
     event.preventDefault();
     setCompactLimit(Number.POSITIVE_INFINITY);

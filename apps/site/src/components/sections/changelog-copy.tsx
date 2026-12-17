@@ -81,7 +81,11 @@ export function CopyLinkButton({
 
   async function onClick() {
     const url = new URL(href, window.location.href);
-    if ((await copy(url.href)) && href.startsWith("#")) {
+    // The copy is asynchronous: if the reader has moved to another release by
+    // the time it lands, that page's address is left alone.
+    const page = window.location.pathname + window.location.search;
+    const ok = await copy(url.href);
+    if (ok && href.startsWith("#") && window.location.pathname + window.location.search === page) {
       window.history.replaceState(null, "", href);
     }
   }
