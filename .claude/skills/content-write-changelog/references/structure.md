@@ -46,7 +46,7 @@ Let the content decide the form. A topic can be one sentence with a link, or a s
 
 Use one only when there is something to put in it.
 
-1. **Something the reader must do** gets a heading that says so: `## Update Prisma Composer before you call destroy()`. Name the version that fixes it, and write about older versions in the present tense, because they still behave that way. Never head it as if the problem were gone ("`destroy()` no longer deletes databases"): a reader on an older version would believe it. It comes first when it concerns most readers, otherwise right after the change in the title. Give the deadline in bold when there is one.
+1. **Something the reader must do** gets a heading that names the risk in plain words: `## Older Prisma Composer versions can delete your databases`. A heading such as "Update Prisma Composer before you call `destroy()`" means nothing to a reader who does not know the function. The first sentence says who is affected, and what the function does. Name the version that fixes it, and write about older versions in the present tense, because they still behave that way. Never head it as if the problem were gone ("`destroy()` no longer deletes databases"): a reader on an older version would believe it. It comes first when it concerns most readers, otherwise right after the change in the title. Give the deadline in bold when there is one.
 2. **`## Breaking changes`.** One bullet each: what changed, and what to write instead. Add deprecations here with the replacement and the date.
 3. **The topics**, by importance.
 4. **`## Fixes and improvements`.** One bullet each, at most six: what works now, with the product named. Wrong results and lost data come first.
