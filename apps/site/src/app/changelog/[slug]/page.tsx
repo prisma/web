@@ -4,6 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote, type MDXRemoteProps } from "next-mdx-remote/rsc";
 import { rehypeCode, remarkGfm } from "fumadocs-core/mdx-plugins";
+import { ChevronDown, Text as TextIcon } from "lucide-react";
+import { GuideShareList } from "@/components/answer-pages/guide-share-list";
+import { GuideToc } from "@/components/answer-pages/guide-toc";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { ArrowRight } from "@/components/icons/forma";
 import { getContentSlugs } from "@/lib/content";
@@ -19,7 +22,8 @@ import { remarkChangelogHeadingIds, tableOfContents } from "@/lib/changelog-head
 import { categoriesForTags } from "@/lib/changelog-meta";
 import { ChangelogProductPills } from "@/components/sections/changelog-product-pills";
 import { ChangelogCodeBlock, CopyLinkButton } from "@/components/sections/changelog-copy";
-import { ChangelogKeyboardNav, ChangelogToc } from "@/components/sections/changelog-toc";
+import { ChangelogKeyboardNav } from "@/components/sections/changelog-keyboard-nav";
+import { getBaseUrl } from "@/lib/url";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -67,8 +71,9 @@ const components = {
   h3: sectionHeading("h3"),
   pre: ChangelogCodeBlock,
   // A table wider than a phone scrolls inside its own box, not with the page.
+  // It takes focus so the arrow keys can scroll it.
   table: (props: React.ComponentProps<"table">) => (
-    <div className="overflow-x-auto" role="region" aria-label="Table">
+    <div className="overflow-x-auto" role="region" aria-label="Table" tabIndex={0}>
       <table {...props} />
     </div>
   ),
@@ -156,7 +161,11 @@ export default async function ChangelogEntryPage({ params }: Props) {
   const title = entry.frontmatter.headline ?? entry.frontmatter.title;
   const date = formatChangelogDate(entry.frontmatter.date);
   const categories = categoriesForTags(entry.frontmatter.tags);
-  const toc = tableOfContents(entry.content);
+  const toc = tableOfContents(entry.content).map(({ id, text }) => ({
+    url: `#${id}`,
+    title: text,
+  }));
+  const url = new URL(`/changelog/${slug}`, getBaseUrl()).toString();
 
   return (
     <article className="bg-white">
@@ -192,6 +201,23 @@ export default async function ChangelogEntryPage({ params }: Props) {
 
       <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 pb-24 pt-10 sm:px-6 sm:pb-32 md:pt-14 lg:grid-cols-[minmax(0,37.5rem)_16rem] lg:justify-start lg:gap-x-24 xl:gap-x-32 lg:px-10">
         <div className="min-w-0">
+          {/* Below lg the rail is hidden, so the same contents sit in a
+              collapsed list above the body, as on guides. */}
+          {toc.length > 1 && (
+            <details className="group mb-10 rounded-lg border border-stroke-neutral lg:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-medium text-fd-muted-foreground transition-colors duration-[120ms] ease-out hover:text-fd-foreground motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+                <TextIcon aria-hidden className="size-4" />
+                On this page
+                <ChevronDown
+                  aria-hidden
+                  className="ml-auto size-4 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <div className="border-t border-stroke-neutral px-4 py-3">
+                <GuideToc items={toc} />
+              </div>
+            </details>
+          )}
           {/* Restrained reading hierarchy for a long entry: a slightly larger lede
             paragraph, a hairline above each h2 so sections read as sections,
             quieter h3s for the per-product groups under Fixes, and inline code
@@ -213,11 +239,22 @@ export default async function ChangelogEntryPage({ params }: Props) {
           )}
         </div>
 
-        {toc.length > 1 && (
-          <aside className="hidden lg:block lg:pt-5">
-            <ChangelogToc items={toc} />
-          </aside>
-        )}
+        {/* The guide pages' rail (components/answer-pages/answer-page.tsx):
+            share links, a hairline, then "On this page". */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
+            <GuideShareList url={url} text={title} />
+            {toc.length > 1 && (
+              <nav aria-label="On this page" className="mt-4 border-t border-stroke-neutral pt-5">
+                <p className="m-0 mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-fd-muted-foreground">
+                  <TextIcon aria-hidden className="size-4" />
+                  On this page
+                </p>
+                <GuideToc items={toc} />
+              </nav>
+            )}
+          </div>
+        </aside>
       </div>
     </article>
   );

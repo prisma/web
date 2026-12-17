@@ -136,7 +136,7 @@ export function extractHighlights(content: string): ChangelogHighlight[] {
   return items;
 }
 
-/** The entry page's "In this release" list: its h2s. */
+/** The entry page's "On this page" list: its h2s. */
 export function tableOfContents(content: string): ChangelogHeading[] {
   return extractHeadings(content).filter((h) => h.depth === 2);
 }
