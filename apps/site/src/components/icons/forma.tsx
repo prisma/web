@@ -5,10 +5,10 @@ import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-// The three Platform product glyphs live in the shared UI package so the
-// blog's navbar draws the same ones (client, 2026-11-25: "are these icons the
-// same on the home page as on the blog?").
-export { Code, Database, Server } from "@prisma-docs/ui/components/forma-product-icons";
+// The Platform product glyphs live in the shared UI package so the blog's
+// navbar draws the same ones (client, 2026-11-25: "are these icons the same on
+// the home page as on the blog?").
+export { Code, Database, Server, Table } from "@prisma-docs/ui/components/forma-product-icons";
 
 function base(props: IconProps) {
   return {
@@ -65,14 +65,6 @@ export function Console(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M 5 3 C 3.9009237 3 3 3.9009237 3 5 L 3 6.4199219 A 0.50005 0.50005 0 0 0 3 6.5820312 L 3 20.5 A 0.50005 0.50005 0 0 0 3.5 21 L 20.5 21 A 0.50005 0.50005 0 0 0 21 20.5 L 21 6.5800781 A 0.50005 0.50005 0 0 0 21 6.4179688 L 21 5 C 21 3.9009237 20.099076 3 19 3 L 5 3 z M 5 4 L 19 4 C 19.560924 4 20 4.4390763 20 5 L 20 6 L 4 6 L 4 5 C 4 4.4390763 4.4390763 4 5 4 z M 4 7 L 20 7 L 20 20 L 4 20 L 4 7 z M 7.4941406 9.9941406 A 0.50005 0.50005 0 0 0 7.1464844 10.853516 L 9.7929688 13.5 L 7.1464844 16.146484 A 0.50005 0.50005 0 1 0 7.8535156 16.853516 L 10.853516 13.853516 A 0.50005 0.50005 0 0 0 10.853516 13.146484 L 7.8535156 10.146484 A 0.50005 0.50005 0 0 0 7.4941406 9.9941406 z M 12.5 16 A 0.50005 0.50005 0 1 0 12.5 17 L 16.5 17 A 0.50005 0.50005 0 1 0 16.5 16 L 12.5 16 z" />
-    </svg>
-  );
-}
-
-export function Table(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <path d="M 18.501953 3.0136719 L 4.5019531 3.015625 A 0.50005 0.50005 0 0 0 4.0019531 3.515625 L 4.0019531 21.492188 A 0.50005 0.50005 0 0 0 4.5019531 21.992188 L 18.501953 21.992188 A 0.50005 0.50005 0 0 0 19.001953 21.492188 L 19.001953 3.5136719 A 0.50005 0.50005 0 0 0 18.501953 3.0136719 z M 12 4.0136719 L 18.001953 4.0136719 L 18.001953 20.992188 L 12 20.992188 L 12 16 L 18 16 L 18 15 L 12 15 L 12 10 L 18 10 L 18 9 L 12 9 L 12 4.0136719 z M 5.0019531 4.015625 L 11 4.015625 L 11 9 L 5.0019531 9 L 5.0019531 4.015625 z M 5.0019531 10 L 11 10 L 11 15 L 5.0019531 15 L 5.0019531 10 z M 5.0019531 16 L 11 16 L 11 20.992188 L 5.0019531 20.992188 L 5.0019531 16 z" />
     </svg>
   );
 }
