@@ -10,6 +10,8 @@ Section 1 lists passages that make the reader do something extra, avoid somethin
 
 Will, 2026-11-22: the docs must never work around a defect in a Prisma tool; the tool gets fixed. The rule is in `apps/docs/AGENTS.md` since prisma/web#8893 (merged 2026-11-22). Each docs passage below is removed when a release contains its fix.
 
+**Current state of each entry (2026-12-17):** see `inventory-audit-2026-12-17.md`. It supersedes the status lines below where they differ. Only entries it marks `OPEN-DEFECT` are candidates for new tool work; `NOT-A-DEFECT` entries are out of this project, and `NEEDS-DECISION` entries wait for a design decision.
+
 | Entry | Fix | State on 2026-12-15 |
 | --- | --- | --- |
 | O1 | prisma/orm#31169: `db migrate` advances the `db` ref when the connection comes from the config and CI is not detected | in `v8.0.0-rc.25`. Docs passages removed by prisma/web#8896; the last redundant `--advance-ref db` (MongoDB existing-database page) by prisma/web#8946. |
