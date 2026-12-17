@@ -19,6 +19,8 @@ All examples on this page run against the schema below, except the grouped-aggre
 <summary>Expand for the example schema</summary>
 
 ```prisma tab="PostgreSQL"
+// use prisma-8
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -121,6 +123,8 @@ model Feature {
 ```
 
 ```prisma tab="MongoDB"
+// use prisma-8
+
 enum UserRole {
   @@type("mongo/string@1")
   Admin  = "admin"
@@ -1471,7 +1475,7 @@ Update every matching row and collect the results.
 
 - Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
-- On PostgreSQL, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the codec it returns, as in ``fns.raw`${p.views} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression of another codec, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. `updateAndCount()` takes the same callback. `update()`, `upsert()` and nested writes take only the object form.
+- On PostgreSQL, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the codec it returns, as in ``fns.raw`${o.amount} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression of another codec, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. `updateAndCount()` takes the same callback. `update()`, `upsert()` and nested writes take only the object form.
 - A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 - On MongoDB, `updateAll()` is not a single operation, and two things follow. If a document begins matching your filter while the call is running, it is updated but not included in the returned rows. If someone else changes a matched document while the call is running, you get their version back, not yours.
@@ -1504,14 +1508,16 @@ const updated = await db.orm.users.where({ role: 'author' }).updateAll({ role: '
 
 ##### Set a column from the row's current values (PostgreSQL)
 
+This example uses the `Order` model from the separate schema shown under [Grouped aggregates](#grouped-aggregates).
+
 ```typescript
-const updated = await db.orm.public.Post.where({ userId: aliceId }).updateAll((p, { fns }) => ({
-  title: 'Edited',
-  views: fns.raw`${p.views} + 1`.returns('pg/int4@1'),
+const updated = await db.orm.public.Order.where({ customerId: acmeId }).updateAll((o, { fns }) => ({
+  channel: 'Edited',
+  amount: fns.raw`${o.amount} + 1`.returns('pg/int4@1'),
 }));
 ```
 
-This runs one statement, `UPDATE ... SET "title" = $1, "views" = "posts"."views" + 1 ...`, so no row is read first.
+This runs one statement, `UPDATE "public"."order" SET "channel" = $1, "amount" = "order"."amount" + 1 ...`, so no row is read first.
 
 ### `updateAndCount()`
 

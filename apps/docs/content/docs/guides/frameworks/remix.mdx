@@ -280,14 +280,14 @@ Keep `state: prismaState()` so Composer saves the server and database IDs in the
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud({ region: 'us-east-1' }), nodeBuild()],
     state: prismaState(),

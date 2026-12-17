@@ -82,9 +82,11 @@ The first line means Prisma set up its [own tables](/orm/migrations/the-migratio
 
 ## Update the data model
 
-Add an enum and two fields to `src/prisma/contract.prisma`:
+Replace the contents of `src/prisma/contract.prisma` with the version below, which adds an enum and three fields. Keep the `// use prisma-8` line at the top of the file: `prisma contract emit` only reads contract files that contain it.
 
 ```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
 enum Role {
   USER
   EDITOR
@@ -92,25 +94,25 @@ enum Role {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
   username  String?
   name      String?
   bio       String?
-  role      Role     @default(USER)
+  role      Role               @default(USER)
   posts     Post[]
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   title     String
   content   String?
-  published Boolean  @default(false)
-  author    User     @relation(fields: [authorId], references: [id])
+  published Boolean            @default(false)
+  author    User               @relation(fields: [authorId], references: [id])
   authorId  Int
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 ```

@@ -576,7 +576,7 @@ Restart the app: the Prisma ORM 8 route returns users with `bio`, and the Prisma
 
 Migrate the remaining routes as in phase 3. For `posts` here, that means swapping `prisma.post.findMany(...)` for `db.orm.public.Post.include("author").all()` and `prisma.post.create({ data })` for `db.orm.public.Post.create(data)`.
 
-When nothing imports `generated/prisma` anymore, remove Prisma ORM 7:
+When no route uses `prisma` anymore, delete the Prisma ORM 7 client from `src/db.ts`: the `PrismaPg` and `PrismaClient` imports, `adapter` and `prisma`. Then nothing imports `generated/prisma`, so remove Prisma ORM 7:
 
 ```npm
 npm uninstall @prisma/prisma7 @prisma/client @prisma/adapter-pg
