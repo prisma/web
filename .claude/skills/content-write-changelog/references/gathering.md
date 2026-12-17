@@ -46,7 +46,7 @@ A merged pull request is not a shipped feature. Each product has its own check.
 
 For every feature you keep, find the docs page that documents it. In `apps/docs/content/docs/`, the URL of a page is its file path: `postgres/import-from-existing-database.mdx` is served at `/docs/postgres/import-from-existing-database`, and a folder name in parentheses is dropped from the URL.
 
-A feature with a docs page gets a link to it. A feature with no docs page and no public pull request is described by its effect, gets no link, and goes into the triage note as "no public PR" so a reviewer can confirm it is live.
+A feature with a docs page gets a link to it. A feature with no docs page and no public pull request is described by its effect, gets no link, and goes into the triage note as "no public PR". Publish it only when someone has confirmed it in the product.
 
 Quote every date, limit, and price from the docs page. If a pull request and the docs disagree, the docs win, and the disagreement goes into the triage note.
 
