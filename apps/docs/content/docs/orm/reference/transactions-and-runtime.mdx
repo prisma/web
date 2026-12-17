@@ -111,7 +111,7 @@ const db = postgres({ contract, pg: pool });
 
 ##### Connect with a short-lived token
 
-`DATABASE_URL` has no password here, because the function returns a new token each time the pool opens a connection. A connection that is already open stays logged in after its token expires.
+`DATABASE_URL` has no password here, because the function returns a new token each time the pool opens a connection. A connection that is already open stays logged in after its token expires. RDS accepts a token only over TLS, so the URL turns it on, with the RDS certificate bundle as the certificate to trust: `postgresql://app@app.abc123.eu-west-1.rds.amazonaws.com:5432/app?sslmode=verify-full&sslrootcert=./global-bundle.pem`.
 
 ```typescript
 import postgres from '@prisma/orm-postgres/runtime';

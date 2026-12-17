@@ -104,17 +104,18 @@ model Product {
 
 **What to pass on writes.** Pass a `BigNumber` made from text, such as `new BigNumber("129.99")`, to `create()`, `updateFirst()`, and `set()` on a `Decimal` field. A string, a JavaScript `number`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. A `BigNumber` is written without its trailing zeros, so `1.50` is stored as `1.5`; queries find it either way, because MongoDB compares the numbers. Compute with the value's own methods, such as `plus`, `times` and `dp`, and compare with `eq`, `lt` and `gt`, not with `<`, `>` or `===`. To keep amounts in integer minor units instead, use an `Int` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
 
-**Reads and filters.** A `where({ price: new BigNumber("19.99") })` object filter takes a `BigNumber`, the same type you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass a `BigNumber` there too:
+**Reads and filters.** A `where({ price: new BigNumber("19.99") })` object filter takes a `BigNumber`, the same type you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass the `BigNumber` in a `MongoParamRef`:
 
 ```ts
 import { db } from "./prisma/db";
 import { BigNumber } from "@prisma/orm-mongo/bson";
 import { MongoFieldFilter } from "@prisma/orm-mongo/query-ast/execution";
+import { MongoParamRef } from "@prisma/orm-mongo/value";
 
 const product = await db.orm.products.create({ name: "Notebook", price: new BigNumber("129.99") });
 
 const sale = await db.orm.products
-  .where(MongoFieldFilter.gte("price", new BigNumber("100")))
+  .where(MongoFieldFilter.gte("price", new MongoParamRef(new BigNumber("100"))))
   .all();
 
 await db.orm.products.where({ id: product.id }).updateFirst({ price: new BigNumber("119.99") });

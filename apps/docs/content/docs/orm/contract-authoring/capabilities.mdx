@@ -62,7 +62,7 @@ Each line of the block is either a key, such as `db.returning`, or a `+` and the
 
 A key the block gets twice is an error, whether it is written twice or included twice. So include one version list only: `+postgres17` and `+postgres18` together are refused, because they hold the same keys.
 
-You leave a key out when your setup lacks the feature, or to change how the ORM client runs a query. For example, behind a connection pooler in transaction mode, which cannot hold a connection for a whole transaction, you leave out `conn.interactiveTransactions`. Without `db.jsonAgg`, the ORM client loads includes with one query per relation instead of one query. To leave a key out, run [`contract print`](/cli/contract-print), which prints your contract with the block written out key by key:
+You leave a key out when your setup lacks the feature, or to change how the ORM client runs a query. For example, behind a connection pooler in statement mode, which returns the connection to the pool after each statement and so cannot hold it for a whole transaction, you leave out `conn.interactiveTransactions`. Without `db.jsonAgg`, the ORM client loads includes with one query per relation instead of one query. To leave a key out, run [`contract print`](/cli/contract-print), which prints your contract with the block written out key by key:
 
 ```npm
 npx prisma contract print

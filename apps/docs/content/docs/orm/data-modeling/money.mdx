@@ -53,7 +53,7 @@ order.total.toFixed(2); // "19.99"
 
 An optional field, such as `total Decimal(precision: 10, scale: 2)?`, reads as `null` when it has no value. A write takes a `BigNumber` and nothing else: TypeScript refuses a string or a JavaScript number, and the write fails with `RUNTIME.ENCODE_FAILED` if one gets through.
 
-Make a `BigNumber` from text, as in `new BigNumber("19.99")`, not from a JavaScript number. `new BigNumber(0.1 + 0.2)` is `0.30000000000000004`, because it takes the value of the number. Keep an amount as text from the moment it enters your app until you make the `BigNumber`: read form fields as strings, and ask API clients to send amounts as strings, because parsing `"0.123456789012345678"` as a JSON number already drops digits before your code sees it. `new BigNumber("abc")` is `NaN`, so check `isNaN()` before you write a value from user input.
+Make a `BigNumber` from text, as in `new BigNumber("19.99")`, not from a JavaScript number. `new BigNumber(0.1 + 0.2)` is `0.30000000000000004`, because it takes the value of the number. Keep an amount as text from the moment it enters your app until you make the `BigNumber`: read form fields as strings, and ask API clients to send amounts as strings, because parsing `"0.123456789012345678"` as a JSON number already drops digits before your code sees it. `new BigNumber("abc")` throws an error, so catch it when you make a value from user input. The texts `"NaN"` and `"Infinity"` do not throw, so also check `isFinite()` before you write the value.
 
 To read decimal text instead, write the field as `Decimal(as: string)`, such as `Decimal(as: string, precision: 10, scale: 2)`. It reads and writes text such as `"19.99"`, and the column is the same.
 
