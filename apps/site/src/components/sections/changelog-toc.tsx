@@ -134,7 +134,7 @@ export function ChangelogKeyboardNav({
       if (
         target?.isContentEditable ||
         target?.closest(
-          'input, textarea, select, pre, [role="menu"], [role="menubar"], [role="tablist"], [role="listbox"], [role="slider"], [role="dialog"]',
+          'input, textarea, select, pre, [role="region"], [role="menu"], [role="menubar"], [role="tablist"], [role="listbox"], [role="slider"], [role="dialog"]',
         )
       ) {
         return;

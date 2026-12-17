@@ -68,7 +68,7 @@ const components = {
   pre: ChangelogCodeBlock,
   // A table wider than a phone scrolls inside its own box, not with the page.
   table: (props: React.ComponentProps<"table">) => (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
+    <div className="overflow-x-auto" role="region" aria-label="Table">
       <table {...props} />
     </div>
   ),
