@@ -385,6 +385,23 @@ Prisma agent skills are out of date (installed @prisma/orm-postgres 8.1.0, synce
 Prisma collects anonymous CLI usage data, enabled by default. What's collected and why: https://www.prisma.io/docs/cli. Opt out: run "prisma telemetry disable", set DO_NOT_TRACK=1 or PRISMA_DISABLE_TELEMETRY=1.
 
 ## composer/databases.mdx#1
+[dev] compute emulator ready at http://127.0.0.1:4316
+[dev] postgres emulator ready at http://127.0.0.1:4300
+▸ converge
+▸ creating quotes-app.quotes
+▸ creating quotes-app.database
+«ok:✔» created quotes-app.quotes
+▸ creating quotes-app.database.connection
+«ok:✔» created quotes-app.database
+▸ creating quotes-app.database.warmup
+«ok:✔» created quotes-app.database.connection
+▸ creating quotes-app.database.migration
+«ok:✔» created quotes-app.database.warmup
+quotes-app.database.migration: Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
+▸ creating quotes-app.quotes.deployment
+«ok:✔» created quotes-app.database.migration
+«ok:✔» created quotes-app.quotes.deployment
+✔ converge
 dev: ready
 quotes-app.quotes: http://localhost:3000
 
@@ -393,8 +410,7 @@ quotes-app.quotes: http://localhost:3000
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --branch 'staging'
+  - prisma project variable add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --group 'preview'
   «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
 
 ## composer/deploying.mdx#2
@@ -409,16 +425,59 @@ shop.web    compute-service cps_def456
 shop.site   public-url cps_def456
 
 ## composer/deploying.mdx#3
-Alchemy could not load the required peer dependency "@effect/platform-node".
-Install a compatible version of "@effect/platform-node" in the same project as "alchemy".
+▸ deleting shop.email.deployment
+«ok:✔» deleted shop.email.deployment (1.7s)
+▸ deleting shop.email
+▸ deleting shop.email.service-variable-names
+«ok:✔» deleted shop.email.service-variable-names (305ms)
+«ok:✔» deleted shop.email (576ms)
+
+## composer/deploying.mdx#4
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ fail my-app.quotes.deployment
+✘ fail my-app.quotes.deployment
+my-app.quotes.deployment: Unable to get redacted value
+▸ fail my-app.gateway.deployment
+✘ fail my-app.gateway.deployment
+my-app.gateway.deployment: Unable to get redacted value
+✘ converge
 «error:✘» «muted:[DEV.CONVERGE_FAILED]» The app could not be converged.
+Unable to get redacted value
+  «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEV.CONVERGE_FAILED»
 
 ## composer/getting-started.mdx#1
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+«ok:✔» created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+«ok:✔» created my-app.quotes
+«ok:✔» created my-app.gateway
+▸ creating my-app.gateway.deployment
+«ok:✔» created my-app.quotes.deployment
+«ok:✔» created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
 
 ## composer/local-development.mdx#1
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+«ok:✔» created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+«ok:✔» created my-app.quotes
+«ok:✔» created my-app.gateway
+▸ creating my-app.gateway.deployment
+«ok:✔» created my-app.quotes.deployment
+«ok:✔» created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
@@ -434,8 +493,7 @@ my-app.quotes: http://localhost:3000
   - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --role preview
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --branch 'staging'
+  - prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --group 'preview'
   «muted:docs:» «link:https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED»
 
 ## compute/deploy-on-push.mdx#1
