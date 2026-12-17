@@ -383,37 +383,42 @@ Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These 
    npm install --save-exact @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
    ```
 
-   Composer 0.45.0 pins `effect` 4.2.0 and `alchemy` 2.0.0-beta.88. If your app lists either in its own `package.json`, change it to that version, or the commands fail as [When dev or deploy fails on an effect version conflict](#when-dev-or-deploy-fails-on-an-effect-version-conflict) shows.
+   Composer 0.45.0 pins `effect` 4.2.0 and `alchemy` 2.0.0-beta.88. If your app lists either in its own `package.json`, change it to that version, as [When dev or deploy fails on an effect version conflict](#when-dev-or-deploy-fails-on-an-effect-version-conflict) explains.
 3. Follow the Prisma ORM upgrade instructions from `rc.28` to `8.0.0-rc.29`, starting from the [upgrade reference of `8.0.0-rc.29`](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `rc.28` to `8.0.0-rc.29`. Step 2 already installed `8.0.0-rc.29`, so the reference's own bump and install steps are already done. The instructions end with `npx prisma contract emit`, which rewrites each `contract.d.ts` with the new types; commit what it changed. The snapshots under `migrations/snapshots/` need no change.
-4. Merge the upgrade. Its first deploy to each environment changes how the environment is set up, as the sections below describe: read them before you merge, and deploy the upgrade to every environment before other changes to the app. Without `__unbound__` (step 1), that is all.
+4. Merge the upgrade and let it deploy. Without `__unbound__` (step 1), that is all.
 5. With `__unbound__`, each database's signature still names the old hashes, so each environment's deploy stops at the migration step, and the service already deployed keeps running. Sign each database once that deploy has stopped: run `npx prisma db sign --no-advance-ref --db <url>` from the directory of each `prisma.config.ts`, from a checkout of the deployed commit, once per environment that existed before the upgrade, and once for the local dev database. Copy each connection string, and add `--force` where the database's change policy permits only migrations, as step 7 of [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes) explains. Then run each environment's deploy again. A database created after the upgrade needs no signing.
 
-### Composer's variables move onto each service
+## Upgrading to variables stored on each service
 
-Composer 0.44.0 and earlier stored the variables it sets, such as a service's port, the address of a service it calls and its service keys, in the project: as branch overrides for a preview environment, and as production variables for production. Every service received all of them. Composer 0.45.0 stores each one on the service that reads it, because Prisma Compute is removing branch overrides.
+Composer 0.44.0 and earlier stored the variables it sets, such as a service's port, the address of a service it calls and its service keys, in the project: as branch overrides for a preview environment, and as production variables for production. Every service received all of them. Composer 0.45.0 stores each one as a service variable on the service that reads it, because branch overrides will soon be deprecated.
 
 The first deploy with 0.45.0 gives every service a new deployment that carries its variables. When all of them are live, it deletes the variables the earlier version stored, along with the `COMPOSER__OWNS_…` variables beside them. Your own variables are not touched, and every service keeps its URL and goes on answering. If that deploy stops partway, run it again: it finishes without replacing a service twice. Before you upgrade, know that:
 
-- **An older Composer cannot deploy the environment afterwards.** It stops before it changes any service, with `No provider is registered for resource type 'PrismaCloud.ServiceVariableNames'`. Do not clear the deploy state row the message suggests: the older version would then deploy, and its changes to these variables would have no effect. Upgrade Composer instead.
+- **An older Composer cannot deploy the environment afterwards.** It stops before it changes any service, with `No provider is registered for resource type 'PrismaCloud.ServiceVariableNames'`. Upgrade Composer to deploy the environment.
 - **The upgrade's first deploy should change nothing else.** The earlier version's variables are still in the project while it runs, so if the same deploy also removes a dependency, the service still receives the old address and key until its next deployment.
 - **A service your app does not deploy no longer receives Composer's variables.** If such a service, on the same branch, reads one of them, set it on the platform yourself.
 - **An environment last deployed with a Composer version before 0.35.0** needs one deploy with a version from 0.35.0 to 0.39.0 first, so that no service receives another service's old variable.
 
-### Hostnames that deploy before their DNS
+## Upgrading to hostnames that deploy before their DNS
 
 Composer 0.44.0 and earlier set up a named hostname through the platform's older custom domain routes, which refused it until its DNS records were published. Composer 0.45.0 uses the platform's newer custom domains, which a deploy creates before the DNS exists, as [Before a hostname serves](#before-a-hostname-serves) describes.
 
-The first deploy with 0.45.0 takes over the record the platform already keeps for each hostname, and deletes nothing, so the hostname keeps serving. That deploy must not also change a public URL's hostname or the service it targets: if it does, it fails before changing anything and names the public URL and the old and new values. Deploy once with the hostname and target unchanged, then make the change in a later deploy. `prisma dev` needs nothing.
+The first deploy with 0.45.0 takes over the record the platform already keeps for each hostname, and deletes nothing, so the hostname keeps serving. That deploy must not also change a public URL's hostname or the service it targets: if it does, it fails before changing anything and names the public URL and the old and new values. Deploy once with the hostname and target unchanged, then make the change in a later deploy. `prisma dev` needs nothing. Going back to Composer 0.44.0 or earlier after a deploy with 0.45.0 fails safely: the older version refuses the hostname's existing record and deletes nothing.
 
-### Scripts that read `--json` results or the run report
+## Upgrading to the new `--json` results and run report
 
-`prisma deploy`, `prisma deploy list`, `prisma dev`, `prisma dev url`, `prisma dev stop` and `prisma emulator list` print new `--json` results, so that their names match the other `prisma` commands. A script that reads them needs these changes:
+`prisma deploy`, `prisma deploy list`, `prisma dev`, `prisma dev url`, `prisma dev stop` and `prisma emulator list` print new `--json` results, so that their names match the other `prisma` commands, and the `--report` file changes too. A script that reads them needs these changes:
 
 - `prisma deploy --json`: the result is `{ app: { name }, environment, nodes, durationMs }`, with no `summary`, and is never `null`. Each platform variable with no value is a `DEPLOY.PLATFORM_VARIABLE_UNSET` warning in the envelope's `diagnostics`.
+- A deploy stopped by `Ctrl-C` or SIGTERM ends with `CLI.ABORTED`, with `DEPLOY.INTERRUPTED` in its `diagnostics`. It used to print `DEPLOY.INTERRUPTED` as a message event.
+- A `--report` file that cannot be written after a successful deploy now ends `prisma deploy` with exit status 4, its full result, and `DEPLOY.REPORT_UNWRITABLE` in `diagnostics`. It used to warn and exit 0. After a failed deploy, that code sits beside the deploy's own error.
+- The `--report` file is version 3: `app` is `{ name }`, and `app` and `failure` are left out instead of `null`. `failure` has the shape `prisma` prints a diagnostic in, so `failure.message` is now `failure.summary`, and `failure.reasons` is `failure.meta.reasons`.
 - `prisma deploy list --json`: the result is `{ nodes }`, not an array. Each node's `platformId` and `url` are replaced by `entities: [{ kind, id, url? }]`, named as `prisma deploy` names them. A database's `kind` is `database`, and the root's is `module`. Piped, it writes one line per platform resource, as `prisma deploy` does, instead of one per node.
-- `prisma dev url --json` and `prisma emulator list --json`: `state` is now `status`. `prisma dev stop --json`: `app` is now `{ name }`.
-- A deploy stopped by `Ctrl-C` ends with `CLI.ABORTED`, with `DEPLOY.INTERRUPTED` in its `diagnostics`.
-- The `--report` file is version 3: `failure.message` is now `failure.summary`, `failure.reasons` is `failure.meta.reasons`, and `app` and `failure` are left out instead of `null`. A report that cannot be written after a successful deploy now ends `prisma deploy` with exit status 4 and `DEPLOY.REPORT_UNWRITABLE`, where it used to warn and exit 0.
+- `prisma dev --json`, when stopped, ends with `"ok": true`, an empty result, and exit status 130 (143 for SIGTERM). It used to end with the status of the `dev` process it had restarted, which could report `CLI.CHILD_PROCESS_FAILED`.
+- `prisma dev url --json`: `state` is now `status`. `prisma dev stop --json`: `app` is now `{ name }`.
+- `prisma emulator list --json`: an instance's `state` is now `status`, and an emulator that is not running has no `url`. `error` is gone: an emulator that runs but could not be listed has no `instances`, and is a warning in the envelope's `diagnostics`, with the emulator's kind in `meta.emulator`.
+- A command that does not stream, such as `prisma deploy list`, now prints one bare envelope with `--json`, not a `result` event that wraps it.
+- Code that calls [the control API](/cli/deploy#the-control-api) in `@prisma/composer/control`: `DeploySuccess.summary` is always there. `RunReport` is the version 3 shape above, and `RunReportFailure` is gone: `failure` is a `Diagnostic`, a new export. When `deploy()` cannot write the `reportPath` it was given, a success carries `DEPLOY.REPORT_UNWRITABLE` as `reportFailure`, and a failure carries it as `failure.reportFailure`, on the new `DeployFailure` type. `devUrl()` still returns `state`, and `devStop()` returns `app` as a string.
 
 ## Upgrading to a required `targetRef`
 
