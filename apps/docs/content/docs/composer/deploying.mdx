@@ -52,7 +52,7 @@ Deploy state records what is already provisioned, so a re-deploy applies the dif
 
 Deploying with no `--environment` targets **production**, exactly as `--environment production` does. In platform terms, the app is a project (named after your root module), and production is the project's default branch. The name is looked up in your workspace: a project this module deployed before is reused, and redeploying converges it. If a project with this name holds resources from an earlier deploy, but Composer's record of that deploy is missing, the deploy stops with `HostedStateBootstrapError`. To deploy anyway, deploy under another name with `--name`, which creates a new project, or rename the root module. A project whose resources were all made outside a deploy, such as a database created in the Console, does not stop the deploy: the deploy reuses the project and leaves those resources alone.
 
-`--environment <name>` with any other name deploys a complete, isolated copy of the app as a [preview branch](/compute/branching) of that same project: its own services, its own databases, its own configuration. The only thing an environment shares with production is the code. Composer's *environment* and Compute's *preview branch* are the same object seen from two tools, which is why the environment's variables are the branch's [environment variables](/compute/environment-variables):
+`--environment <name>` with any other name deploys a complete, isolated copy of the app as a [preview branch](/compute/branching) of that same project: its own services, its own databases, its own configuration. The only thing an environment shares with production is the code. Composer's *environment* and Compute's *preview branch* are the same object seen from two tools, which is why an environment receives the [variable group](#platform-variables) its branch receives:
 
 ```npm
 npx prisma deploy                        # production
@@ -100,42 +100,75 @@ export default appRoot('shop', ({ provision }) => {
 });
 ```
 
-The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, at one of three scopes:
+The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable.
+
+Prisma Compute keeps a project's variables in **variable groups**. Every project has a `production` group, which the `production` environment receives, and a `preview` group, which every other environment receives unless you give it a [group of its own](#give-an-environment-its-own-values). Set a variable in either with the `prisma` CLI:
 
 ```npm
 # production
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role production
-# every preview environment
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role preview
-# only the environment named staging, overriding the preview-wide value
-npx prisma project env add 'EMAIL_API_KEY=<value>' --branch staging
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group production
+# every environment that receives the preview group
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group preview
 ```
 
-Every environment other than production is a preview environment, and on Prisma Compute it is a branch with the environment's name, so `--branch staging` is the environment you deploy with `--environment staging`.
+Every environment other than production is a preview environment: on Prisma Compute it is a branch with the environment's name, so `--environment staging` deploys the branch `staging`. A new environment receives its group's variables with no setup.
 
-`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project env list` shows which variables are set, without their values.
+`project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects. `npx prisma project variable list` shows each group's variables, without their values, and `project variable update` changes a value.
 
-Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers the scopes.
+Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set in the `preview` group reaches every environment that receives it the next time it deploys, including a new one such as `pr-42`. That next deploy replaces only the services that read the changed value.
+
+### Give an environment its own values
+
+To give `staging` other values than your other preview environments, add a custom variable group whose rule matches its branch name.
+
+1. Create the group with a rule that matches no branch yet. A group takes effect as soon as its rule matches a branch, so fill it first:
+
+   ```npm
+   npx prisma project variable group create staging --equals not-in-use
+   ```
+
+2. Add **every** variable the app needs to the group, also the ones whose value is the same as in `preview`. Groups do not combine: an environment that receives this group receives nothing from `preview`. `npx prisma project variable list --group preview` lists the names to copy.
+
+   ```npm
+   npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging
+   ```
+
+   `--file <path>` in place of the assignment adds every variable in a dotenv file.
+
+3. Change the rule to the branch name `staging`:
+
+   ```npm
+   npx prisma project variable group update staging --equals staging
+   ```
+
+   `--starts-with pr-` in place of `--equals` matches every branch whose name starts with `pr-`, which gives all those environments this one group.
+
+4. Deploy with `npx prisma deploy --environment staging`. It replaces the services that read a changed variable, and stops if a variable a service needs is not in the group.
+
+From then on, a variable you add to `preview` has to be added to this group as well. When several custom groups match a branch, an exact name wins over the start of one, and a longer start wins over a shorter one. To see what a deployed environment receives, run `npx prisma project variable list --branch staging`: it names the group the branch receives, and where each variable comes from.
+
+To give one service its own value, for example another `STRIPE_KEY` for `billing`, declare a second variable such as `BILLING_STRIPE_KEY` in the root module and pass it to `billing`. Set it in every group the app's environments receive.
+
+Do not add branch overrides, the older way to give one environment its own value with `prisma project env add --branch`, because Prisma Compute is removing them. An override you already have still applies, also in a custom group, and wins over the group's value.
 
 ### What the deploy checks
 
-Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value.
+Before it creates any service or database, the deploy's `check environment variables` step asks Prisma Compute which variables the environment's branch receives, and checks every platform variable the app reads against that list. It reads whether a value exists, never the value.
 
-A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the command that sets it, with `npx` left out:
 
 ```prisma-output no-copy
 ✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --branch 'staging'
+  - prisma project variable add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --group 'preview'
   docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
-The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, including preview environments created later. Run the second command instead only to give this one environment its own value.
+The command sets the variable in the group the environment receives: `production` for production, and for any other environment `preview` or the custom group that matches its branch. If other variables have no value but no service needs them, the message lists them too, so you can set them at the same time.
 
-A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
+A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:` after the step, with the command that sets it, and the deploy goes on. The deploy then ends with a `DEPLOY.PLATFORM_VARIABLE_UNSET` warning for each one. The service starts without that field.
 
 A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
 
@@ -248,7 +281,7 @@ When the PR closes, tear the environment down with the `destroy` operation from 
 
 CI supplies values differently depending on where the app reads them (see [Service input](/composer/service-input)):
 
-- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
+- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once in the `preview` group, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). If the pull request environments need other values than your other previews, give them a [custom group](#give-an-environment-its-own-values) whose rule is `--starts-with pr-`. A variable a service needs that has no value fails the deploy and names it.
 - **Refs** for a `postgres()` database are committed files, so every environment the pipeline deploys needs one before its first deploy, as [A ref for each new environment](#a-ref-for-each-new-environment) explains.
 - **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `deploy` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
 

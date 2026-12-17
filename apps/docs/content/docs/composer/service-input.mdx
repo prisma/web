@@ -79,7 +79,7 @@ A value you supply, rather than write in the code, reaches the app in one of two
 | Who reads the value | Declare it as | Where you set it |
 | --- | --- | --- |
 | The deploy, each time it runs | a **root input field**: a field of the root module's `input` schema | your shell, or CI's environment, when you run `prisma deploy`; `.env` files too if you list them in `prisma.config.ts` |
-| The service, when it starts | a **platform variable**, declared in the root module with `variable({ name })` or `variable.secret({ name })` | on Prisma Compute, once per environment, with `npx prisma project env add`; under `prisma dev`, your shell or `.env` files |
+| The service, when it starts | a **platform variable**, declared in the root module with `variable({ name })` or `variable.secret({ name })` | on Prisma Compute, in the variable group the environment receives, with `npx prisma project variable add`; under `prisma dev`, your shell or `.env` files |
 
 Use a root input field for a plain value that you supply at each deploy, such as a hostname or a feature flag. Because the deploy has its value, a `resolve()` can compute with it, and a public URL can take it as its hostname. Always use a platform variable for a credential, and use one for any value you want to set once on Prisma Compute instead of supplying it at each deploy. The deploy never has a platform variable's value, so a `resolve()` cannot use one.
 
@@ -133,18 +133,18 @@ The `mailer` service's schema declares `smtpHost: field(type('string'))` and `de
 - **Only the root module, built with `appRoot()`, can declare a platform variable.** Variable names are shared by the whole deployed app, so a reusable Module never names one. In a `module()` body, `provision(variable(...))` fails to compile with an error that names `appRoot()`. A Module that needs the value declares a field in its own `input`, and the root passes the value down (see [A Module's input](/composer/apps-and-modules#a-modules-input)).
 - **Pass a platform variable only into `input`, never into `port`.** The deploy needs the [port](#the-reserved-port) before the service exists, so `port` takes a literal or a root input field.
 
-The deploy does not copy a platform variable's value from your shell or `.env` files. You set it on Prisma Compute, for production, for every preview environment, or for one preview environment:
+The deploy does not copy a platform variable's value from your shell or `.env` files. You set it on Prisma Compute, in a variable group: `production` for production, and `preview` for every other environment:
 
 ```npm
 # production
-npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role production
+npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group production
 # every preview environment
-npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role preview
-# only the environment named staging, overriding the preview-wide value
-npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --branch staging
+npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group preview
 ```
 
-`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project env update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
+To give one environment, such as `staging`, values of its own, give it a custom group, as [Give an environment its own values](/composer/deploying#give-an-environment-its-own-values) shows.
+
+`project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project variable update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
 
 Before it creates any service or database, the deploy checks that the environment has a value for every platform variable a service reads. It checks only whether a value exists, never the value itself. When a variable that a service's schema requires has none, the deploy fails and prints what to run:
 
@@ -153,12 +153,11 @@ Before it creates any service or database, the deploy checks that the environmen
   - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --role preview
-  - prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --branch 'staging'
+  - prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --group 'preview'
   docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
-The two commands are alternatives, so run one of them with `npx`. The first sets the value for every preview environment, including the next new one. The second sets it for `staging` only. A deploy to production prints one command, with `--role production`. A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.
+Run the command with `npx`. It sets the value in the group the environment receives: here `preview`, which every preview environment receives, including the next new one. A deploy to production prints `--group 'production'`. A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.
 
 A name is an upper-case letter followed by upper-case letters, digits, and underscores, such as `STRIPE_SECRET_KEY`. Composer reserves `DATABASE_URL`, `DATABASE_URL_POOLED`, `PORT`, `PATH`, `HOME`, and any name that starts with `COMPOSER_`. Declare each name once in an app, and do not give a platform variable the name of a root input field. Either mistake stops the deploy before anything is created, and the error names the variable and both places.
 
@@ -205,7 +204,7 @@ Binding one of them to an unwrapped `'string'` field fails to compile, or fails 
 
 The service's schema decides what a missing value means. If the field is optional, the deploy lists the variable and goes on, and the service runs without that field. If the field is required, the deploy stops before it creates any service or database, as [Platform variables](#platform-variables) shows. So a credential for a feature that is off by default is an ordinary optional `secretString()` field.
 
-`npx prisma project env add` refuses an empty value, so to leave a variable unset, do not add it.
+`npx prisma project variable add` refuses an empty value, so to leave a variable unset, do not add it.
 
 ## Values that differ per environment
 
