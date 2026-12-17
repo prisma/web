@@ -219,6 +219,19 @@ function merge(number: number): Decision {
   return decision;
 }
 
+const message = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/** Why an open entry is not published. Never throws, so the issue always opens. */
+function reasonFor(number: number): string {
+  try {
+    const { action, reason } = decide(read(number));
+    return action === "merge" ? "it is ready, but the merge did not run or was refused" : reason;
+  } catch (error) {
+    return `its state could not be read (${message(error)})`;
+  }
+}
+
 /** Every open entry that the automation wrote. Other authors merge their own. */
 function sweep(): void {
   const open: { number: number; headRefName: string; author: { login: string } }[] = JSON.parse(
@@ -241,7 +254,15 @@ function sweep(): void {
     (pull) => pull.author.login === `app/${AUTOMATION}` && BRANCH.test(pull.headRefName),
   );
   if (own.length === 0) report("No changelog pull request is waiting.");
-  for (const pull of own) merge(pull.number);
+  for (const pull of own) {
+    // One that GitHub refuses must not hold up the others, or hide that it failed.
+    try {
+      merge(pull.number);
+    } catch (error) {
+      report(`#${pull.number} could not be merged: ${message(error)}`);
+      process.exitCode = 1;
+    }
+  }
 }
 
 function watch(): void {
@@ -250,20 +271,21 @@ function watch(): void {
     report(`The ${friday} entry is published.`);
     return;
   }
-  const pulls: { number: number; state: string; url: string }[] = JSON.parse(
-    gh(
-      "pr",
-      "list",
-      "--repo",
-      repository,
-      "--head",
-      `changelog/${friday}`,
-      "--state",
-      "all",
-      "--json",
-      "number,state,url",
-    ),
-  );
+  const pulls: { number: number; state: string; url: string; author: { login: string } }[] =
+    JSON.parse(
+      gh(
+        "pr",
+        "list",
+        "--repo",
+        repository,
+        "--head",
+        `changelog/${friday}`,
+        "--state",
+        "all",
+        "--json",
+        "number,state,url,author",
+      ),
+    );
   const open = pulls.find((pull) => pull.state === "OPEN");
   if (pulls.length > 0 && !open) {
     report(`The ${friday} entry was merged or closed: ${pulls[0]?.url}`);
@@ -272,8 +294,12 @@ function watch(): void {
   const title = open
     ? `The changelog entry for ${friday} is not published`
     : `No changelog pull request for ${friday}`;
+  const next =
+    open?.author.login === `app/${AUTOMATION}`
+      ? "Fix that, and it merges within 15 minutes during working hours."
+      : "A person opened it, so it does not merge on its own. Fix that, then run **Changelog Publish** with its number.";
   const body = open
-    ? `${open.url} did not merge on its own: ${decide(read(open.number)).reason}.\n\nFix that, and it merges within 15 minutes during working hours. To drop the entry, close the pull request.`
+    ? `${open.url} is still open: ${reasonFor(open.number)}.\n\n${next} To drop the entry, close the pull request.`
     : `The changelog automation opened no pull request for the week that closed on ${friday} at 10:00 in Berlin.\n\nEither nothing user-facing shipped, and you can close this issue, or the run failed. The troubleshooting section of the automation's \`ChangelogPr.md\` says how to start it again.`;
   const issues = JSON.parse(
     gh(
