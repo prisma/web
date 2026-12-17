@@ -234,7 +234,10 @@ export default async function ChangelogEntryPage({ params }: Props) {
         {/* The guide pages' rail (components/answer-pages/answer-page.tsx):
             share links, a hairline, then "On this page". */}
         <aside className="hidden lg:block">
-          <div className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]">
+          <div
+            data-toc-rail
+            className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]"
+          >
             <GuideShareList url={url} text={title} />
             {sections.length > 1 && (
               <nav aria-label="On this page" className="mt-4 border-t border-stroke-neutral pt-5">
