@@ -8,8 +8,8 @@ metaDescription: Complete reference for the prisma deploy command, including env
 
 `deploy` deploys the app in the current folder to [Prisma Compute](/compute). What it deploys depends on the repository:
 
-- **Without a Composer configuration**, in a repository with no `composer` section in `prisma.config.ts`, or no `prisma.config.ts` at all, it deploys the folder as one service: one program that answers HTTP requests, or one folder of static files. See [Deploy one service without Composer](#deploy-one-service-without-composer).
-- **With a [Prisma Composer](/composer) configuration**, it loads the module whose default export is the application root, named by `entry` in the `composer` section of `prisma.config.ts`, typically `./module.ts`, and deploys every service, database and bucket the module declares.
+- **Without a Composer configuration**, in a repository with no `deploy` section in `prisma.config.ts` (or `composer`, its former name, which still works), or no `prisma.config.ts` at all, it deploys the folder as one service: one program that answers HTTP requests, or one folder of static files. See [Deploy one service without Composer](#deploy-one-service-without-composer).
+- **With a [Prisma Composer](/composer) configuration**, it loads the module whose default export is the application root, named by `entry` in the `deploy` section of `prisma.config.ts`, typically `./module.ts`, and deploys every service, database and bucket the module declares.
 
 The command streams the deploy pipeline's own output to the terminal. `deploy` and [`dev`](/cli/dev) are root-level commands of the unified Prisma CLI. There is no `composer` command group.
 
@@ -21,13 +21,13 @@ For a Composer app, the `deploy` command does not build your application. Run yo
 
 ## Deploy one service without Composer
 
-In a repository without a `composer` section, `deploy` runs the repository's own commands:
+In a repository without a `deploy` section, `deploy` runs the repository's own commands:
 
 - **Install** comes from the lockfile.
 - **Build** is the `build` script of `package.json`.
 - **Start** is the first of: the `start` script, unless it runs a development server; a server file or static site the build wrote; an entry file such as `index.ts`.
 
-A Next.js app whose `start` script is `next start` is uploaded as the standalone output of `next build`. `.git` and `.env*` files are never uploaded. The server must listen on the port in the `PORT` environment variable, on all interfaces (`0.0.0.0`), not only `127.0.0.1`.
+A Next.js app whose `start` script is `next start` is uploaded as the standalone output of `next build`. `.git`, `.env` and `.env.*` files are never uploaded. The server must listen on the port in the `PORT` environment variable, on all interfaces (`0.0.0.0`), not only `127.0.0.1`.
 
 The service is deployed into the project with its name: `--name`, else `name` in `package.json`, else the folder name. As with any first deploy, set `PRISMA_REGION`:
 
@@ -135,7 +135,7 @@ The unified CLI has no `destroy` or `log` command. Both operations are available
 
 ## The control API
 
-Everything the CLI does is also callable in-process, from `@prisma/composer/control`: typed `deploy`, `destroy`, `dev`, and `log` operations that return structured results instead of printing and exiting:
+Everything the CLI does is also callable in-process, from `@prisma/composer/control`: typed `deploy`, `destroy`, `dev`, `devUrl`, `devStop`, and `log` operations that return structured results instead of printing and exiting:
 
 ```ts
 import { fileURLToPath } from 'node:url';
@@ -145,14 +145,14 @@ import prismaConfig from './prisma.config.ts';
 const result = await deploy({
   environment: 'pr-42',
   config: {
-    value: prismaConfig.composer,
+    value: prismaConfig.deploy,
     file: fileURLToPath(new URL('./prisma.config.ts', import.meta.url)),
   },
 });
 if (!result.ok) console.error(result.failure.message);
 ```
 
-Every operation takes a required `config`: the `composer` section of your `prisma.config.ts` and the path of the file that declares it. `deploy`'s `environment` defaults to `production`; `destroy`'s is required.
+Every operation takes a required `config`: the `deploy` section of your `prisma.config.ts` and the path of the file that declares it. `deploy`'s `environment` defaults to `production`; `destroy`'s is required.
 
 Operations return `{ ok: true, value }` or `{ ok: false, failure }`, and failures come back as structured errors with a dotted `failure.code` and the same fix-naming `message` the CLI renders. The deploy engine's live output still streams to your process's stdio; the operations do not capture it.
 
