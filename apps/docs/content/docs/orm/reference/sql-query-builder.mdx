@@ -23,6 +23,8 @@ The examples run against the schema below and use the `user`, `post`, `post_tag`
 <summary>Expand for the example schema</summary>
 
 ```prisma
+// use prisma-8
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -684,7 +686,7 @@ Filter groups by an aggregate comparison. Build the predicate from the aggregate
 
 #### Remarks
 
-- Compare against a plain JavaScript number, as in `fns.gt(fns.count(), 1)`. Passing a `bigint` literal such as `1n` throws an error whose `code` is `RUNTIME.ENCODE_FAILED` when the query runs. `fns.countBigInt()` and `fns.sumBigInt()` are the other way round: compare those against a `bigint` literal, as in `fns.gt(fns.countBigInt(), 1n)`.
+- Compare against a plain JavaScript number, as in `fns.gt(fns.count(), 1)`. Passing a `bigint` literal such as `1n` throws an error whose `code` is `RUNTIME.ENCODE_FAILED` when the query runs. `fns.countBigInt()`, `fns.sumBigInt()`, and `fns.avgDecimal()` work only in `select()`. In `having()` they throw an error whose `code` is `ORM.AGGREGATE_PROJECTION_ONLY`, so compare with `fns.count()`, `fns.sum()`, or `fns.avg()` there.
 - Do not use a selected alias in `having()`. TypeScript will let you, but PostgreSQL rejects it and the query fails when it runs. Write the aggregate again instead.
 
 #### Options
@@ -1142,7 +1144,7 @@ Recover a built query's row type at the type level.
 
 - Import `ResultType` from `@prisma/orm-postgres/components/runtime`. It works with the ORM client as well as the SQL builder.
 - `ResultType<typeof plan>` is **one row**, not an array. `await db.query(plan)` resolves to `Row[]`, but `ResultType<typeof plan>` is `Row`.
-- It also works on ORM queries: `ResultType<typeof db.orm.public.User.include('posts')>`. `db.orm` is keyed by model name, so the model is `User` there and the table is `user` under `db.sql`. See [Model and result types](/orm/reference/orm-client#model-and-result-types).
+- It also works on ORM queries: after `const usersWithPosts = db.orm.public.User.include('posts')`, `ResultType<typeof usersWithPosts>` is one user with its posts. `db.orm` is keyed by model name, so the model is `User` there and the table is `user` under `db.sql`. See [Model and result types](/orm/reference/orm-client#model-and-result-types).
 
 #### Examples
 

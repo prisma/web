@@ -44,6 +44,9 @@ app space:  migrations/app/20260707T1010_rollback_display_name
 ℹ DDL preview
 
 ALTER TABLE "public"."user" DROP COLUMN "displayName";
+
+→ Review migrations/app/20260707T1010_rollback_display_name
+→ Apply the migration: prisma db migrate
 ```
 
 Read the migration before you apply it, because `db migrate` runs destructive operations without asking you to confirm, and this one drops a column. Open its `migration.ts`, and run `npx prisma migration show 20260707T1010_rollback_display_name` to see its SQL. When you are happy with it, complete the rollback in this order:
@@ -92,7 +95,7 @@ Drift is what you have when your database no longer matches what your migrations
 
 In the first kind, the contract signature records a contract state that no migration starts or ends at. You get there in one of these ways: [`npx prisma db update`](/cli/db-update) made the database match your contract without a migration, or the database applied a migration that was later deleted or planned again. The second often happens when a branch is deployed to a shared database such as staging and then rebased, because planning its migration again gives it a new contract state. The next `db migrate` fails with an error whose `code` is `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs any operation. [`npx prisma migration status`](/cli/migration-status) warns about the same situation ahead of time, with the same code.
 
-The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the ways back, and the first of them says which databases it is for:
+The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the way back. Which one they give depends on the database's [change policy](/orm/migrations/database-policies#change-policy) and on the run's target, which is the state you named with `--to`, or your emitted contract, `contract.json`, when you named none. A database that records no policy has the default change policy, `migrate` and `reconcile`, and `reconcile` is the value that lets `db update` change it. So for such a database the error usually prints two `db update` commands:
 
 ```npm
 npx prisma db migrate --db "$DATABASE_URL"
@@ -101,18 +104,32 @@ npx prisma db migrate --db "$DATABASE_URL"
 ```prisma-output
 ✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
   why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
-→ Unless this database changes only through migrations, as production does, move it with db update; its data stays:
-→ Preview the changes: prisma db update --to 4b1c…e09a --dry-run --db <url>
-→ Reconcile the database: prisma db update --to 4b1c…e09a --db <url>
-→ Otherwise plan a migration from 9f1e02ab… to its current contract, then one to 4b1c…e09a, and deploy again.
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH
+→ Preview the changes: prisma db update --dry-run --db <url>
+→ Reconcile the database: prisma db update --db <url>
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
-With `--json`, the error's `meta` holds `spaceId`, `signatureHash`, `targetHash`, and, when the database's record shows them, `lastGraphHash`, the last contract state in your history that the database reached, and `missingMigrations`, the migrations it applied after that which are no longer on disk.
+The printed commands move the database to the run's target. When the run had `--to prod`, they carry `--to prod`. When the run had no `--to` and a migration in your history ends at your emitted contract, they carry `--to` with that contract's hash. When the run had no `--to` and no migration ends at your emitted contract, they have no `--to`, because `db update` goes to the contract in `contract.json` when you name nothing.
+
+The error prints no command in these cases:
+
+- The database is already at the target, but no migration ends there, for example after `db update` moved it to your contract without a migration. The `→` line tells you to plan one migration from the last contract state in your history to the target, whatever the change policy. When the target is your emitted contract, run `npx prisma migration plan --from <hash> --name <name>` with the hash the `→` line names, commit the migration, and deploy again.
+- The database's change policy is only `migrate`, as a production database's usually is, so `db update` may not change it. The `→` line tells you to plan two migrations, as below:
+
+```prisma-output
+✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
+  why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
+→ This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from 9f1e02ab… to its current contract, then one from there to 4b1c…e09a. Commit them and deploy again.
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
+```
+
+The item **A database that changes only through migrations** below gives the `migration plan` commands for those two migrations, with their flags.
+
+With `--json`, the error's `meta` holds `spaceId`, `signatureHash`, `targetHash`, `change`, the database's change policy, and, when the database's record shows them, `lastGraphHash`, the last contract state in your history that the database reached, and `missingMigrations`, the migrations it applied after that which are no longer on disk.
 
 Do not reset or drop the database to get past this error. Neither way back needs a reset, but both can drop a column or table that the target contract removes, so read what each will do before you run it:
 
-- **A database whose migration history does not need to be kept**, such as a local, development, preview, or staging database, shared or not. Run the two `db update` commands the error prints. The first, with `--dry-run`, shows what would change, so read every drop it lists. `db update` does not run the data transforms of the migrations it skips, so copy any data they would have moved by hand before you run the second command. The next `db migrate` then finds the database at its target.
+- **A database whose migration history does not need to be kept**, such as a local, development, preview, or staging database, shared or not. Run the two `db update` commands the error prints. The first, with `--dry-run`, shows what would change, so read every drop it lists. `db update` does not run the data transforms of the migrations it skips, so copy any data they would have moved by hand before you run the second command. The commands move the database to the target of the failed run, so the next `db migrate` with the same `--to`, or with none, finds the database at its target.
 - **A database that changes only through migrations**, such as production. Plan a migration from `lastGraphHash` to the contract state the database is at. When the error has no `lastGraphHash`, because the database recorded no migration in your history, its advice names the nearest contract in your migration graph, or the empty contract when you have no migrations; start from that. Then plan one from there to your target, commit both, and deploy. `migration plan` plans to the contract you emitted, so for the first migration, put the database's contract in your contract source: check out the contract source from the commit where the deleted migration was planned, run `npx prisma contract emit`, check that the `storageHash` in `contract.json` is the `signatureHash` from the error, and run `npx prisma migration plan --from <lastGraphHash> --name <name>`. Then restore your contract source, emit it again, and run `npx prisma migration plan --from <signatureHash> --name <name>`. A new database could run the first migration, so copy into it the data transforms of the migrations in `missingMigrations`.
 
 When `db update` applied the contract you have now and you want to keep that change, run `npx prisma migration plan`. If it stops because the `db` ref is not in your migration graph, run the command it prints. Either way, the migration it plans ends at the state `db update` applied, so the next `db migrate` there has nothing to run.

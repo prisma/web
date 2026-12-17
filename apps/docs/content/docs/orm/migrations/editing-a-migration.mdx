@@ -76,10 +76,10 @@ A `dataTransform` is where you say what should happen to the rows already in the
 
 ```ts title="migration.ts (filled in)"
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract';
-import endContract from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract.json' with { type: 'json' };
 import type { Contract as Start } from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract';
 import startContract from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract';
+import endContract from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col } from '@prisma/orm-postgres/migration';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
@@ -140,21 +140,21 @@ Now recompile the file with `node migrations/app/20260707T1008_add_display_name/
   "precheck": [
     {
       "description": "Check backfill-user-displayName has work to do",
-      "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"displayName\" IS NULL LIMIT 1) AS ok",
+      "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"user\".\"displayName\" IS NULL LIMIT 1) AS ok",
       "params": []
     }
   ],
   "execute": [
     {
       "description": "Run backfill-user-displayName",
-      "sql": "UPDATE \"public\".\"user\" SET \"displayName\" = $1 WHERE \"displayName\" IS NULL",
+      "sql": "UPDATE \"public\".\"user\" SET \"displayName\" = $1 WHERE \"user\".\"displayName\" IS NULL",
       "params": ["Anonymous"]
     }
   ],
   "postcheck": [
     {
       "description": "Verify backfill-user-displayName resolved all violations",
-      "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"displayName\" IS NULL LIMIT 1) AS ok",
+      "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"user\".\"displayName\" IS NULL LIMIT 1) AS ok",
       "params": [],
       "meta": {
         "requiredColumn": { "table": "user", "column": "displayName", "reason": "backfillMissedRows" }
@@ -312,7 +312,7 @@ dataTransform('Product.status', {
 }),
 ```
 
-The update is a MongoDB update document, such as `{ $set: { status: 'active' } }`, or an aggregation pipeline, such as `[{ $set: { status: { $toLower: '$state' } } }]`, which can read each document's own values, here the old field `state`. `dataTransform`, `rawAggregate` and `rawUpdateMany` come from `@prisma/orm-mongo/target/migration`, and the planned file already imports them. Keep `{ bypassDocumentValidation: true }`: until the validator change after it runs, the collection still has the old validator, which does not allow the new field, so it would refuse the update. Then run `node migration.ts` as on PostgreSQL. [MongoDB operations](/orm/reference/migration-api#mongodb-operations) in the Migration API reference shows a data transform written by hand.
+The update is a MongoDB update document, such as `{ $set: { status: 'active' } }`, or an aggregation pipeline, such as `[{ $set: { status: { $toLower: '$state' } } }]`, which can read each document's own values, here the old field `state`. `dataTransform`, `rawAggregate` and `rawUpdateMany` come from `@prisma/orm-mongo/migration`, and the planned file already imports them. Keep `{ bypassDocumentValidation: true }`: until the validator change after it runs, the collection still has the old validator, which does not allow the new field, so it would refuse the update. Then run `node migration.ts` as on PostgreSQL. [MongoDB operations](/orm/reference/migration-api#mongodb-operations) in the Migration API reference shows a data transform written by hand.
 
 ## Starting from a blank migration
 
