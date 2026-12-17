@@ -28,7 +28,7 @@ share:
 - `metaDescription` is one sentence, or two, that names the biggest change and what else is new.
 - `tags` start with `"Prisma"`, then list each product the entry covers.
 
-The index page at `/changelog` derives a single category for the entry from its tags, in `apps/site/src/lib/changelog-meta.ts`. The first match wins, in this order: a tag containing "Studio", then "Compute", then "Postgres" or "Accelerate", then "ORM". So tag a product only when the entry has real content for it, or the entry lands under the wrong filter.
+The filters on `/changelog` list an entry under every product its tags name, so tag a product only when the entry has real content for it.
 
 ## Shape
 
@@ -36,7 +36,7 @@ Build it as a pyramid: the most important news in the first sentence, the bigges
 
 - **As short as the week allows.** Most weeks need 150 to 250 words. 300 is the limit, and it is not a target. When an entry runs over, cut the least useful item. Do not squeeze every item.
 - **Opening.** Start with the change in the title, with no heading. When that change is small, cover it here in full, command included, and give it no section of its own: a title, an opening, and a first section that all say the same thing feel heavy. When it is large, write one or two sentences and give it a section. It also appears on the index page, so it has to make sense alone.
-- **`##` for each topic.** One topic per heading, the most important first. One to three, and three is the limit. A change that fits in one or two sentences and is not the week's news is a bullet under `## Fixes and improvements`. Something the reader must do has its own heading, and does not count as one of the three. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
+- **`##` for each topic.** One topic per heading, the most important first. The entry page lists every `##` in its contents, and the index shows the first ones, up to `## Breaking changes` or `## Fixes and improvements`, as links under the title. So each heading has to make sense away from its text. One to three, and three is the limit. A change that fits in one or two sentences and is not the week's news is a bullet under `## Fixes and improvements`. Something the reader must do has its own heading, and does not count as one of the three. The page builds its table of contents from these headings, so each one is short and says what is inside: `## Build logs in the Prisma CLI`. Use `###` only to split a long topic. Never write a `#` heading, because the page title is the only one, and never skip a level.
 - **Bullets** for changes in no particular order, at most six in a list, **numbers** for steps, and a **table** when several things share the same attributes, such as limits per plan or old and new command names. Two columns of prose are not a table.
 - **Paragraphs** of one or two sentences, where one thought reads better than a list.
 

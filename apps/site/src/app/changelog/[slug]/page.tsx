@@ -1,14 +1,13 @@
-import type { ComponentProps } from "react";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/page-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import { MDXRemote, type MDXRemoteProps } from "next-mdx-remote/rsc";
+import { rehypeCode } from "fumadocs-core/mdx-plugins";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { ArrowRight } from "@/components/icons/forma";
 import { siteConfig } from "@/lib/config";
 import { getContentSlugs } from "@/lib/content";
-import { changelogMdxOptions, getChangelogSections } from "@/lib/changelog-mdx";
 import {
   type ChangelogFrontmatter,
   formatChangelogDate,
@@ -21,18 +20,18 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+// next-mdx-remote ships no syntax highlighting of its own, so code blocks
+// rendered plain `<pre><code>`. Reuse fumadocs' rehype-code (the docs app's
+// pipeline: shiki, github-light/github-dark as `--shiki-*` CSS variables,
+// consumed in globals.css) and fall back to plain text for fences like
+// ```npm whose language shiki does not know.
+const mdxOptions: NonNullable<MDXRemoteProps["options"]>["mdxOptions"] = {
+  rehypePlugins: [[rehypeCode, { icon: false, tab: false, fallbackLanguage: "plaintext" }]],
+};
+
 // Components changelog MDX may use. PrismButton* are client components; RSC
 // serializes the reference, so passing them straight through is fine.
-const components = {
-  PrismButton,
-  PrismButtonOutline,
-  // A table wider than a phone scrolls inside its own box, not with the page.
-  table: (props: ComponentProps<"table">) => (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
-      <table {...props} />
-    </div>
-  ),
-};
+const components = { PrismButton, PrismButtonOutline };
 
 export async function generateStaticParams() {
   return getContentSlugs("changelog").map((slug) => ({ slug }));
@@ -88,7 +87,6 @@ export default async function ChangelogEntryPage({ params }: Props) {
   if (!entry) notFound();
 
   const { newer, older } = getChangelogNeighbours(slug);
-  const sections = getChangelogSections(entry.content);
 
   return (
     <article className="bg-white px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
@@ -111,36 +109,16 @@ export default async function ChangelogEntryPage({ params }: Props) {
           {entry.frontmatter.headline ?? entry.frontmatter.title}
         </h1>
 
-        {sections.length > 1 && (
-          <nav aria-labelledby="changelog-toc" className="mt-8 border-y border-black/[0.08] py-5">
-            <p id="changelog-toc" className="text-sm font-semibold text-foreground/60">
-              In this entry
-            </p>
-            <ul className="mt-3 space-y-2">
-              {sections.map((section) => (
-                <li key={section.url}>
-                  <a
-                    href={section.url}
-                    className="text-pretty leading-snug text-prism-cyan-700 underline-offset-[3px] hover:underline"
-                  >
-                    {section.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-
         {/* Restrained reading hierarchy for a long entry: a slightly larger lede
             paragraph, a hairline above each h2 so sections read as sections,
             quieter h3s for the per-product groups under Fixes, and inline code
             toned down from the preset's chip (see globals.css) so bullets full
             of identifiers do not shout. */}
-        <div className="changelog-prose prose mt-10 max-w-none prose-headings:font-heading prose-headings:scroll-mt-28 prose-h2:mt-16 prose-h2:border-t prose-h2:border-black/[0.08] prose-h2:pt-10 prose-h2:text-2xl prose-h2:leading-snug prose-h3:mt-10 prose-h3:text-lg prose-h3:leading-snug prose-p:text-pretty prose-a:text-prism-cyan-700 prose-a:decoration-prism-cyan-700/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-prism-cyan-700 prose-strong:font-semibold prose-strong:text-foreground prose-li:text-pretty prose-img:rounded-xl prose-img:border prose-img:border-black/[0.06] prose-hr:border-black/[0.08] [&>p:first-of-type]:text-lg [&>p:first-of-type]:leading-[1.65] [&>p:first-of-type]:text-foreground [&>p:first-of-type>strong]:font-medium">
+        <div className="changelog-prose prose mt-10 max-w-none prose-headings:font-heading prose-h2:mt-16 prose-h2:border-t prose-h2:border-black/[0.08] prose-h2:pt-10 prose-h2:text-2xl prose-h2:leading-snug prose-h3:mt-10 prose-h3:text-lg prose-h3:leading-snug prose-p:text-pretty prose-a:text-prism-cyan-700 prose-a:decoration-prism-cyan-700/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-prism-cyan-700 prose-strong:font-semibold prose-strong:text-foreground prose-li:text-pretty prose-img:rounded-xl prose-img:border prose-img:border-black/[0.06] prose-hr:border-black/[0.08] [&>p:first-of-type]:text-lg [&>p:first-of-type]:leading-[1.65] [&>p:first-of-type]:text-foreground [&>p:first-of-type>strong]:font-medium">
           <MDXRemote
             source={rewriteChangelogAssets(entry.content)}
             components={components}
-            options={{ mdxOptions: changelogMdxOptions }}
+            options={{ mdxOptions }}
           />
         </div>
 
