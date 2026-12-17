@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decide, lastFriday, type PullRequest, REVIEWERS } from "./publish.ts";
+import { decide, lastFriday, type PullRequest, REVIEW_BOT } from "./publish.ts";
 
 const ready: PullRequest = {
   state: "OPEN",
@@ -10,7 +10,9 @@ const ready: PullRequest = {
   headSha: "new",
   reviewDecision: "APPROVED",
   files: ["apps/site/content/changelog/2026-12-18.mdx"],
-  reviews: [{ login: REVIEWERS[0] ?? "", state: "APPROVED", commit: "new" }],
+  reviews: [
+    { login: REVIEW_BOT, isBot: true, association: "NONE", state: "APPROVED", commit: "new" },
+  ],
   unresolvedThreads: 0,
   truncated: false,
   checks: [
@@ -19,40 +21,44 @@ const ready: PullRequest = {
   ],
 };
 const action = (change: Partial<PullRequest>) => decide({ ...ready, ...change }).action;
-const review = (login: string, state: string, commit = "new") => ({ login, state, commit });
-const person = REVIEWERS[0] ?? "";
+const person = (association: string, commit = "new") => ({
+  login: "someone",
+  isBot: false,
+  association,
+  state: "APPROVED",
+  commit,
+});
+const bot = { login: REVIEW_BOT, isBot: true, association: "NONE", state: "APPROVED" };
 
-test("merges an approved, green entry", () => {
+test("merges without a person once the review bot approves", () => {
   assert.equal(action({}), "merge");
-  assert.equal(
-    action({ reviews: [review(person, "APPROVED"), review(person, "COMMENTED")] }),
-    "merge",
-  );
 });
 
-test("the approval of a bot, of someone else, or of an older commit is not enough", () => {
-  assert.equal(action({ reviews: [review("prisma-gizmo", "APPROVED")] }), "stop");
-  assert.equal(
-    action({ reviews: [review("coderabbitai", "APPROVED"), review("x", "APPROVED")] }),
-    "stop",
-  );
-  assert.equal(action({ reviews: [review(person, "APPROVED", "old")] }), "stop");
-  assert.equal(
-    action({ reviews: [review(person, "APPROVED"), review(person, "CHANGES_REQUESTED")] }),
-    "stop",
-  );
+test("takes the approval of a teammate, and of nobody else", () => {
+  assert.equal(action({ reviews: [person("MEMBER")] }), "merge");
+  assert.equal(action({ reviews: [person("NONE")] }), "wait");
+  assert.equal(action({ reviews: [{ ...bot, login: "coderabbitai", commit: "new" }] }), "wait");
+  // A person can register the bot's name without being the bot.
+  assert.equal(action({ reviews: [{ ...bot, isBot: false, commit: "new" }] }), "wait");
+});
+
+test("waits until the latest commit is approved", () => {
+  assert.equal(action({ reviews: [{ ...bot, commit: "old" }] }), "wait");
+  assert.equal(action({ reviewDecision: "REVIEW_REQUIRED" }), "wait");
+  assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "wait");
 });
 
 test("waits for checks and open threads, and stops when a check fails", () => {
+  const check = (state: string | null) => [...ready.checks, { name: "CI", workflow: "CI", state }];
   assert.equal(action({ unresolvedThreads: 1 }), "wait");
-  assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: null }] }), "wait");
+  assert.equal(action({ checks: check(null) }), "wait");
   assert.equal(action({ checks: [] }), "wait");
-  assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: "FAILURE" }] }), "stop");
+  assert.equal(action({ checks: [{ name: "CI", workflow: "CI", state: "SUCCESS" }] }), "wait");
+  assert.equal(action({ checks: check("FAILURE") }), "stop");
 });
 
-test("stops on requested changes, drafts, forks, other files, and partial data", () => {
+test("stops on drafts, forks, other files, and partial data", () => {
   assert.equal(action({ truncated: true }), "stop");
-  assert.equal(action({ reviewDecision: "CHANGES_REQUESTED" }), "stop");
   assert.equal(action({ isDraft: true }), "stop");
   assert.equal(action({ isFork: true }), "stop");
   assert.equal(action({ headRefName: "changelog/other" }), "stop");

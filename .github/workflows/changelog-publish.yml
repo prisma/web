@@ -1,18 +1,24 @@
 name: Changelog Publish
 
-# Publishes the weekly changelog entry after a person has approved it, and opens
-# an issue when a Friday has no entry. scripts/changelog/publish.ts has the rules.
+# Publishes the weekly changelog entry of the automation, without a person, once
+# it is approved, green, and has no open review thread. Opens an issue when a
+# Friday's entry did not go out. scripts/changelog/publish.ts has the rules.
 
 on:
-  pull_request_review:
-    types: [submitted]
   schedule:
-    # Friday, 17:30 or 18:30 in Berlin, after the last retry of the automation.
-    - cron: "30 16 * * 5"
+    # Every 15 minutes in working hours. A run with nothing to merge takes seconds.
+    - cron: "*/15 8-16 * * 1-5"
+    # Friday, 18:30 or 19:30 in Berlin, after the last attempt to merge.
+    - cron: "30 17 * * 5"
   workflow_dispatch:
     inputs:
+      action:
+        description: "publish merges what is ready. watch reports a missing entry."
+        type: choice
+        options: [publish, watch]
+        default: publish
       pull_request:
-        description: "Merge this changelog pull request. Leave empty to check that Friday has an entry."
+        description: "Publish only this changelog pull request, whoever opened it."
         type: string
       dry_run:
         description: "Only report what would happen"
@@ -24,20 +30,14 @@ permissions:
 
 jobs:
   merge:
-    name: Merge approved entry
+    name: Merge entries that are ready
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.pull_request != '') ||
-      (github.event_name == 'pull_request_review' &&
-       github.event.review.state == 'approved' &&
-       github.event.review.user.type == 'User' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       startsWith(github.event.pull_request.head.ref, 'changelog/'))
+      github.event_name == 'workflow_dispatch' && inputs.action == 'publish' ||
+      github.event_name == 'schedule' && github.event.schedule != '30 17 * * 5'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     concurrency:
-      # A dry run must not cancel a real run that waits for checks.
-      group: changelog-merge-${{ github.event.pull_request.number || inputs.pull_request }}-${{ inputs.dry_run && 'dry' || 'live' }}
-      cancel-in-progress: true
+      group: changelog-merge
     steps:
       # The rules come from main, never from the pull request.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -47,24 +47,33 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
-      - name: Merge when approved and green
+      - name: Merge
         env:
           # A merge with GITHUB_TOKEN would not start the workflows that deploy main.
           GH_TOKEN: ${{ secrets.BOT_TOKEN_DOCS_COMMIT }}
           GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run }}
-          NUMBER: ${{ github.event.pull_request.number || inputs.pull_request }}
-        run: node scripts/changelog/publish.ts merge "$NUMBER"
+          NUMBER: ${{ inputs.pull_request }}
+        run: |
+          if [ -n "$NUMBER" ]; then
+            node scripts/changelog/publish.ts merge "$NUMBER"
+          else
+            node scripts/changelog/publish.ts sweep
+          fi
 
   watch:
-    name: Check that Friday has an entry
-    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.pull_request == '')
+    name: Check that Friday's entry is out
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.action == 'watch' ||
+      github.event_name == 'schedule' && github.event.schedule == '30 17 * * 5'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      checks: read
       contents: read
       issues: write
       pull-requests: read
+      statuses: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
