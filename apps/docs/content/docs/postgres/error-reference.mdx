@@ -176,3 +176,19 @@ When you pass the connection string to a command-line tool such as `psql` or `pg
 ```bash title="Terminal"
 psql "postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 ```
+
+## create-db JSON errors
+
+When [`create-db --json`](/postgres/npx-create-db#handle-json-errors) fails to create a database, it exits with code 1 and prints one JSON object to stdout. Use `error` to identify the failure. The `retryable` column shows the value returned by the CLI. Always check for a `claimUrl` first. If the response includes one, the database already exists.
+
+| `error` | `retryable` | What to do |
+| --- | --- | --- |
+| `invalid_flag` | `false` | Check the flags with `--help`. |
+| `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
+| `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |
+| `interactive_needs_tty` | `false` | Run in a terminal or replace `--interactive` with `--region`. |
+| `service_unreachable` | `true` | Check your connection and [Prisma's status](https://www.prisma-status.com/) before retrying. |
+| `rate_limited` | `true` | Wait for `retryAfterSeconds` if provided, or try again later. |
+| `api_error` | Varies | Check `retryable`. Correct a client error before retrying. A server error may be temporary. |
+| `no_connection_string` | `true` | Do not rerun the command. It would create another database. Use `claimUrl` to claim the existing one and get its connection string in Console. |
+| `unexpected_error` | `false` | Check the message and [report the error](https://github.com/prisma/create-db/issues) without credentials. |
