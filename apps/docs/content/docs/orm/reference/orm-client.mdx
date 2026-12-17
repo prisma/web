@@ -2314,8 +2314,7 @@ Filter into a field of an object stored inside the document, rather than in its 
 
 #### Remarks
 
-- MongoDB. Use `MongoFieldFilter.eq('address.city', 'San Francisco')` for a dotted path. It takes the path as a plain `string` and needs no cast.
-- You can also write `.where({ 'address.city': 'San Francisco' })`. That object form runs correctly, but it does not type-check. `.where()` only knows your model's top-level field names, so you must cast.
+- MongoDB. Use `MongoFieldFilter.eq('address.city', 'San Francisco')` for a dotted path. It takes the path as a plain `string`, which TypeScript does not check.
 
 #### Examples
 
@@ -2327,13 +2326,6 @@ import { MongoFieldFilter } from '@prisma/orm-mongo/query-ast/execution';
 const usersInSf = await db.orm.users.where(MongoFieldFilter.eq('address.city', 'San Francisco')).all();
 ```
 
-`MongoFieldFilter.eq` is the recommended form, because the object form needs a cast, and the cast drops type checking for every key in that object:
-
-```typescript
-const usersInSf = await db.orm.users
-  .where({ 'address.city': 'San Francisco' } as unknown as Record<string, unknown>)
-  .all();
-```
 ## Field update operations
 
 On MongoDB, `update()`, `updateAll()`, `updateAndCount()`, and `upsert()` take a callback in place of a data object. The callback gets one argument, the update builder, written `u` in these examples, and returns an array of the operations you want. `updateAndCount()` takes the callback in the same place as `update()`, while `upsert()` takes it as its `update` key, beside `create`. PostgreSQL has no callback form: pass an object to [`update()`](#update) instead.
