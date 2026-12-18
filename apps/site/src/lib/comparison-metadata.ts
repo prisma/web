@@ -22,6 +22,9 @@ export function getComparisonMetadata(slug: ComparisonSlug) {
     slug === "mongoose" ||
     slug === "convex" ||
     slug === "neon" ||
+    slug === "neon-vs-planetscale" ||
+    slug === "neon-vs-supabase" ||
+    slug === "planetscale-vs-supabase" ||
     slug === "planetscale" ||
     slug === "supabase" ||
     slug === "vercel-neon-drizzle"

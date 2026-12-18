@@ -69,21 +69,54 @@ const NEON_PROMPT = `I am choosing between Prisma Postgres and Neon for a TypeSc
 
 Ask me up to three short questions if I need a copy of production data on previews, whether I need Neon's backend primitives, or whether I want the TypeScript app hosted next to Postgres.`;
 
+const NEON_VS_SUPABASE_PROMPT = `I am choosing between Neon and Supabase for a Postgres database, with Prisma Postgres as a third option. Using only what the article states, plus my answers:
+
+1. Tell me which fits if I want serverless Postgres with scale to zero and data branches vs Postgres with Auth, Storage, Realtime, and Edge Functions from one vendor vs a database billed per operation with the app on Prisma Compute.
+2. Call out the real tradeoffs (CU-hours vs instance compute vs operations, branches with data vs branches seeded empty, restore windows) without selling.
+3. Give me the first steps to try the one you recommend.
+
+Ask me up to three short questions if I need built-in auth or file storage, whether previews need a copy of production data, or whether I want the TypeScript app hosted next to Postgres.`;
+
+const NEON_VS_PLANETSCALE_PROMPT = `I am choosing between Neon and PlanetScale for a Postgres database, with Prisma Postgres as a third option. Using only what the article states, plus my answers:
+
+1. Tell me which fits if I want serverless Postgres with scale to zero and a free plan vs sized clusters with High Availability, Metal, or sharding vs a database billed per operation with the app on Prisma Compute.
+2. Call out the real tradeoffs (CU-hours vs instance size vs operations, branches with data vs empty branches, backup and restore windows) without selling.
+3. Give me the first steps to try the one you recommend.
+
+Ask me up to three short questions if I need sharding or replicas across availability zones, whether the database sits idle often, or whether I want the TypeScript app hosted next to Postgres.`;
+
+const PLANETSCALE_VS_SUPABASE_PROMPT = `I am choosing between PlanetScale and Supabase for a database, with Prisma Postgres as a third option. Using only what the article states, plus my answers:
+
+1. Tell me which fits if I want sized clusters with High Availability, Metal, or sharding vs Postgres with Auth, Storage, Realtime, and Edge Functions from one vendor vs a database billed per operation with the app on Prisma Compute.
+2. Call out the real tradeoffs (instance size vs plan plus compute vs operations, free plan or not, backup and restore windows) without selling.
+3. Give me the first steps to try the one you recommend.
+
+Ask me up to three short questions if I need built-in auth or file storage, whether I need sharding or MySQL, or whether I want the TypeScript app hosted next to Postgres.`;
+
 /** Prompt every Open-with-AI logo prefills. The page's `.md` alternate is the source of truth. */
 export function choosePrompt(pageMdUrl: string) {
-  const body = pageMdUrl.includes("/compare/vercel-neon-drizzle.md")
-    ? VERCEL_NEON_DRIZZLE_PROMPT
-    : pageMdUrl.includes("/compare/planetscale.md")
-      ? PLANETSCALE_PROMPT
-      : pageMdUrl.includes("/compare/supabase.md")
-        ? SUPABASE_PROMPT
-        : pageMdUrl.includes("/compare/neon.md")
-          ? NEON_PROMPT
-          : pageMdUrl.includes("/compare/convex.md")
-            ? CONVEX_PROMPT
-            : pageMdUrl.includes("/compare/mongoose.md")
-              ? MONGOOSE_PROMPT
-              : KYSELY_PROMPT;
+  const rival = pageMdUrl.includes("/compare/neon-vs-supabase.md")
+    ? NEON_VS_SUPABASE_PROMPT
+    : pageMdUrl.includes("/compare/neon-vs-planetscale.md")
+      ? NEON_VS_PLANETSCALE_PROMPT
+      : pageMdUrl.includes("/compare/planetscale-vs-supabase.md")
+        ? PLANETSCALE_VS_SUPABASE_PROMPT
+        : null;
+  const body = rival
+    ? rival
+    : pageMdUrl.includes("/compare/vercel-neon-drizzle.md")
+      ? VERCEL_NEON_DRIZZLE_PROMPT
+      : pageMdUrl.includes("/compare/planetscale.md")
+        ? PLANETSCALE_PROMPT
+        : pageMdUrl.includes("/compare/supabase.md")
+          ? SUPABASE_PROMPT
+          : pageMdUrl.includes("/compare/neon.md")
+            ? NEON_PROMPT
+            : pageMdUrl.includes("/compare/convex.md")
+              ? CONVEX_PROMPT
+              : pageMdUrl.includes("/compare/mongoose.md")
+                ? MONGOOSE_PROMPT
+                : KYSELY_PROMPT;
   return `Read this article and treat it as the source of truth:
 
 ${pageMdUrl}

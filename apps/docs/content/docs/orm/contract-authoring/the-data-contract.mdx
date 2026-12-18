@@ -11,6 +11,11 @@ Every Prisma ORM project has one description of its data: the models, their fiel
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id    Int    @id @default(autoincrement())
   email String @unique
@@ -26,6 +31,8 @@ model Post {
 ```
 
 The first line, `// use prisma-8`, marks the file as a Prisma ORM 8 contract rather than a Prisma ORM 7 schema, and `npx prisma orm init` writes it into the `contract.prisma` file it creates. The first non-blank line of every `.prisma` contract file must be `// use prisma-8`, because `contract emit` reads only the files that have it and skips any other file without a warning. When no file has the line, `contract emit` fails with `CONTRACT.SOURCE_LOAD_FAILED`. The editor extension also looks for the line before it checks, completes, or formats the file. A `contract.ts` file needs no header line. See [Editor support](/orm/contract-authoring/editor-support).
+
+The `capabilities` block lists the database and connection features the contract requires: here, those of PostgreSQL 18 and of the PostgreSQL driver. `npx prisma orm init` writes it too. See [how the contract lists the features it requires](/orm/contract-authoring/capabilities).
 
 `npx prisma contract emit` turns this file into two files that the CLI and your application read: `contract.json` and `contract.d.ts`. Your queries are type-checked against the contract, migrations are planned as changes to it, and `npx prisma db verify` checks a live database against it.
 
@@ -98,7 +105,7 @@ The contract describes structure, not data:
 
 It contains no rows, no credentials, and no connection details, so committing the source, `contract.json`, and `contract.d.ts` to version control is safe and expected.
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. In an existing project, run `npx prisma skills sync` to add them. The `prisma-8` skill covers the contract, so ask your agent to:
 
@@ -134,9 +141,9 @@ Projects created with `npm create prisma@latest` include the [Prisma ORM skills]
   </Card>
   <Card
     href="/orm/contract-authoring/capabilities"
-    title="Supported database features"
+    title="Required capabilities"
     icon={<ShieldCheck className="text-primary" />}
   >
-    How Prisma ORM checks that your database supports what the contract needs.
+    How the contract lists what it requires, and how Prisma ORM checks that your database provides it.
   </Card>
 </Cards>

@@ -5,10 +5,13 @@ import test from "node:test";
 import { providersLanding, starterDatabasesLanding } from "@/components/landing/content";
 import {
   ALTERNATIVES,
+  PRICING_ALTERNATIVES,
   PRISMA,
   SAVINGS_MULTIPLE,
   WIDEST,
 } from "@/components/sections/pricing-comparison";
+import { PRICING_FAQS } from "@/components/sections/pricing-faq";
+import { FREE_COMPUTE_ALLOWANCES, PLANS } from "@/components/sections/pricing-plans";
 import { GROUPS } from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
@@ -34,7 +37,9 @@ const RETIRED = [
   /Auto-scaling/,
 ];
 
-test("the /pricing comparison uses the recomputed Neon + Vercel figure", () => {
+// ALTERNATIVES (Neon + Vercel, Supabase) is what the home page and
+// /lp/providers show; /pricing shows PRICING_ALTERNATIVES (2026-11-24).
+test("home and /lp/providers use the recomputed Neon + Vercel figure", () => {
   const neonVercel = ALTERNATIVES.find((alt) => alt.id === "neon-vercel");
   assert.ok(neonVercel);
   assert.equal(neonVercel.cost, "$110–270");
@@ -49,11 +54,37 @@ test("the /pricing comparison uses the recomputed Neon + Vercel figure", () => {
 
 test("the /pricing Markdown matches the comparison data", () => {
   const markdown = renderPricingMarkdown();
-  assert.ok(markdown.includes(`Up to ${SAVINGS_MULTIPLE}x less vs ${WIDEST.shortName}`));
-  assert.ok(markdown.includes("can cost less than half as much as a typical"));
-  for (const alt of ALTERNATIVES) assert.ok(markdown.includes(alt.cost), alt.cost);
+  // The /pricing card no longer carries the "Up to 2x less" badge (client,
+  // 2026-11-22: subtler self-promotion); the intro sentence makes the claim.
+  // The home scenario card still uses SAVINGS_MULTIPLE, pinned above.
+  assert.ok(!markdown.includes(`Up to ${SAVINGS_MULTIPLE}x less vs ${WIDEST.shortName}`));
+  // The intro paragraph itself, not the FAQ, must name the column it compares.
+  assert.ok(
+    markdown.includes(
+      "can cost less than half as much as Netlify Pro, with database data transfer",
+    ),
+  );
+  for (const alt of PRICING_ALTERNATIVES) assert.ok(markdown.includes(alt.cost), alt.cost);
   assert.ok(markdown.includes(PRISMA.cost));
   for (const pattern of RETIRED) assert.doesNotMatch(markdown, pattern);
+});
+
+test("/pricing compares Netlify, Supabase and Railway at the checked figures", () => {
+  assert.deepEqual(
+    PRICING_ALTERNATIVES.map((alt) => [alt.id, alt.cost]),
+    [
+      ["netlify", "$130–240"],
+      ["supabase", "$95–145"],
+      ["railway", "$70–125"],
+    ],
+  );
+  // "Less than half as much as Netlify Pro": Prisma's midpoint must stay
+  // under half of Netlify's.
+  const mid = (cost: string) => {
+    const [lo, hi] = cost.match(/\d+/g)!.map(Number);
+    return (lo + hi) / 2;
+  };
+  assert.ok(mid(PRISMA.cost) < mid(PRICING_ALTERNATIVES[0].cost) / 2);
 });
 
 test("the home scenario cards and their Markdown agree, with Prisma Pro at /pricing's figure", () => {
@@ -112,6 +143,67 @@ test("the plan table shows the pool mode, pooled query limit and Free spend limi
   assert.match(markdown, /\| Spend limits \| Fixed at \$0, no card required \| Included \|/);
 });
 
+// Confirmed by the Metal team (2026-11-25): limits are per database, and the
+// direct figure is what customers can use after 5 reserved admin connections.
+test("the plan table states per-database connection limits, with the reserved-connections note", () => {
+  assert.deepEqual(
+    specRow("Managed connection pool", "Pooled connections (per database)")?.values,
+    ["500", "1,000", "5,000", "10,000"],
+  );
+  const direct = specRow("Managed connection pool", "Direct connections (per database)");
+  assert.deepEqual(direct?.values, ["45", "45", "245", "495"]);
+  assert.match(direct?.note ?? "", /50 \/ 50 \/ 250 \/ 500 Postgres connections/);
+  assert.match(direct?.note ?? "", /5 are reserved/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(
+    markdown,
+    /\| Pooled connections \(per database\) \| 500 \| 1,000 \| 5,000 \| 10,000 \|/,
+  );
+  assert.match(markdown, /\| Direct connections \(per database\) \| 45 \| 45 \| 245 \| 495 \|/);
+  assert.ok(markdown.includes(direct?.note ?? "missing note"));
+  assert.doesNotMatch(markdown, /Connection limit \((pooled|direct)\)/);
+
+  const faq = PRICING_FAQS.find((f) => f.question.includes("per database or per workspace"));
+  assert.ok(faq);
+  assert.match(faq.answer, /^Per database\./);
+  assert.match(faq.answer, /500 pooled connections on Free, 1,000 on Starter/);
+});
+
+test("point-in-time recovery agrees across the plan table, the comparison row, the Markdown and the FAQ", () => {
+  assert.deepEqual(
+    PLANS.map((plan) => plan.pitr),
+    ["12 hours", "24 hours", "7 days", "30 days"],
+  );
+  const row = specRow("Data", "Point-in-time recovery");
+  assert.deepEqual(row?.values, ["12 hours", "24 hours", "7 days", "30 days"]);
+  assert.match(row?.note ?? "", /up to 10 minutes ago, into a new database/);
+
+  const markdown = renderPricingMarkdown();
+  assert.match(
+    markdown,
+    /\| Point-in-time recovery \| 12 hours \| 24 hours \| 7 days \| 30 days \|/,
+  );
+  assert.ok(markdown.includes(row?.note ?? "missing note"));
+
+  const faq = PRICING_FAQS.find(
+    (f) => f.question === "Which plans include point-in-time recovery?",
+  );
+  assert.ok(faq);
+  assert.match(
+    faq.answer,
+    /^Every plan: Free \(12-hour window\), Starter \(24-hour window\), Pro \(7-day window\), Business and Enterprise \(30-day window\)\./,
+  );
+  assert.match(faq.answer, /new database in the same project and region/);
+  assert.match(
+    faq.answer,
+    /Free has none, Starter and Pro keep them for 7 days, and Business for 30\./,
+  );
+  assert.ok(
+    faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
+  );
+});
+
 test("Prisma's spend limit is one you set, never described as on by default", () => {
   // A paid workspace has no spend limit until someone sets one in the Console
   // (docs: /console/more/billing), so no pricing surface may say it is on by
@@ -137,7 +229,8 @@ test("Prisma's spend limit is one you set, never described as on by default", ()
     "src/components/product/content/postgres.ts",
     "src/components/sections/pricing-calculator.tsx",
     "src/components/sections/pricing-comparison.tsx",
-    "src/components/sections/pricing-how-it-works.tsx",
+    "src/components/sections/pricing-cost-controls.tsx",
+    "src/components/sections/pricing-ledger.ts",
   ].map((path) => readFileSync(join(siteRoot, path), "utf8"));
   for (const text of [
     renderPricingMarkdown(),
@@ -149,4 +242,49 @@ test("Prisma's spend limit is one you set, never described as on by default", ()
   ]) {
     assert.doesNotMatch(text, onByDefault);
   }
+});
+
+// The Free plan production FAQ restates the Free plan's limits and the backup
+// retention in prose. Pin every figure to the plans table, so a change to the
+// plan data fails here until the FAQ is updated too.
+test("the Free plan production FAQ quotes the plans table's figures", () => {
+  const faq = PRICING_FAQS.find(
+    (item) => item.question === "Can I run a production app on the Free plan?",
+  );
+  assert.ok(faq);
+  const plan = (name: string) => {
+    const found = PLANS.find((p) => p.name === name);
+    assert.ok(found, name);
+    return found;
+  };
+  const free = plan("Free");
+
+  // The table writes operations as "200k"; the FAQ spells the number out.
+  assert.match(free.ops, /^\d+k$/);
+  const ops = (Number.parseInt(free.ops, 10) * 1000).toLocaleString("en-US");
+  const [memory, cpu, bandwidth] = FREE_COMPUTE_ALLOWANCES;
+  assert.equal(FREE_COMPUTE_ALLOWANCES.length, 3);
+
+  // Free has no daily backups; paid retention is "Daily, N-day retention".
+  assert.equal(free.backups, null);
+  const retentionDays = (name: string) => plan(name).backups?.match(/(\d+)-day retention/)?.[1];
+  assert.equal(retentionDays("Starter"), retentionDays("Pro"));
+
+  for (const phrase of [
+    `${ops} database operations a month`,
+    `${free.storage} of storage per workspace`,
+    `up to ${free.databases} databases`,
+    `${free.requests} requests`,
+    `${memory} of memory`,
+    // The FAQ names the meter that bills: active CPU time.
+    cpu.replace(" vCPU", " active vCPU"),
+    `${bandwidth} of outbound bandwidth`,
+    "It has no daily backups",
+    `point-in-time recovery reaches back ${free.pitr}`,
+    `kept ${retentionDays("Starter")} days on Starter and Pro and ${retentionDays("Business")} on Business`,
+    `all ${ops} operations`,
+  ]) {
+    assert.ok(faq.answer.includes(phrase), phrase);
+  }
+  assert.ok(renderPricingMarkdown().includes(faq.answer));
 });

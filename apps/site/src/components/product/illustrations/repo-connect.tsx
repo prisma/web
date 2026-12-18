@@ -2,14 +2,14 @@ import { ChevronsUpDown, Console, Copy, GitBranch, Github } from "@/components/i
 import { CardChrome, HeroPanel, StatRow } from "./parts";
 
 // Stop one of the /compute hero tour — "Connect". The console's get-started
-// screen as an abstraction: connect the repo for deploy on push (the Console
-// opens the pull request that adds the deploy workflow), or run one command
+// screen as an abstraction: connect the repo for deploy on push (Prisma Builds
+// builds and deploys every push, with no workflow file), or run one command
 // from your machine. Real: the CLI line, the GitHub App install step, the repo
-// and branch shape, the service names a module.ts declares. Abstracted: the
-// project id and the account picker. The repo path is deliberately the loud
-// one, since that is the recommended route in product. Connecting alone deploys
-// nothing (compute/deploy-on-push.mdx), which is why the caption beside this
-// panel names the workflow too.
+// and branch shape, the service names a module.ts declares (this panel shows
+// an app that uses the optional Composer module). Abstracted: the project id
+// and the account picker. The repo path is deliberately the loud one, since
+// that is the recommended route in product. Connecting starts the first
+// production build (compute/deploy-on-push.mdx).
 
 export function RepoConnect() {
   return (

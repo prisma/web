@@ -30,9 +30,8 @@ Embedding Prisma Studio can be useful in scenarios such as:
 
 [**Embeddable Prisma Studio**](/studio/integrations/embedding) is _free_ and licensed under Apache 2.0.
 
-✔️ Free to use in production
-⚠️ Prisma branding must remain visible and unchanged
-🔐 To remove branding or learn about upcoming partner-only features, reach out at [partnerships@prisma.io](mailto:partnerships@prisma.io)
+✔️ Free to use in production  
+✔️ You can remove or replace the Prisma branding without a separate license
 
 Currently, Embedded Prisma Studio supports **PostgreSQL, SQLite, and MySQL** databases.
 
@@ -91,14 +90,14 @@ npm install @prisma/extension-accelerate @prisma/client@7 @prisma/adapter-pg dot
 
 ```npm
 npm install prisma@prev tsx --save-dev
-npm install @prisma/client@7 @prisma/adapter-sqlite dotenv better-sqlite3
+npm install @prisma/client@7 @prisma/adapter-better-sqlite3 dotenv better-sqlite3
 ```
 
 ### MySQL
 
 ```npm
-npm install prisma@prev tsx @types/mysql2 --save-dev
-npm install @prisma/client@7 @prisma/adapter-mysql dotenv mysql2
+npm install prisma@prev tsx --save-dev
+npm install @prisma/client@7 @prisma/adapter-mariadb dotenv mysql2
 ```
 
 :::info
@@ -287,10 +286,10 @@ main()
 
 ```typescript title="prisma/seed.ts" tab="SQLite"
 import { PrismaClient } from "../app/generated/prisma/client";
-import { PrismaSQLite } from "@prisma/adapter-sqlite";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 
-const adapter = new PrismaSQLite({
-  connectionString: process.env.DATABASE_URL!,
+const adapter = new PrismaBetterSqlite3({
+  url: process.env.DATABASE_URL!,
 });
 
 const prisma = new PrismaClient({
@@ -347,11 +346,9 @@ main()
 
 ```typescript title="prisma/seed.ts" tab="MySQL"
 import { PrismaClient } from "../app/generated/prisma/client";
-import { PrismaMySQL } from "@prisma/adapter-mysql";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-const adapter = new PrismaMySQL({
-  connectionString: process.env.DATABASE_URL!,
-});
+const adapter = new PrismaMariaDb(process.env.DATABASE_URL!);
 
 const prisma = new PrismaClient({
   adapter,
@@ -470,18 +467,13 @@ Install the [`@prisma/studio-core` package](https://www.npmjs.com/package/@prism
 npm install @prisma/studio-core
 ```
 
-:::note
-
-If you encounter a dependency resolution error while installing `@prisma/studio-core`, you can force the install with:
+If your database is PostgreSQL, also install the [`postgres`](https://github.com/porsager/postgres) driver, which the Studio API route in step 3.3 uses to run queries:
 
 ```npm
-npm install @prisma/studio-core --force
+npm install postgres
 ```
 
-If you are using yarn, pnpm, or another package manager, use the equivalent flag for your tool.
-:::
-
-The `@prisma/studio-core` provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an _executor_ which accesses a custom endpoint in your backend. The backend uses your API key to identify the correct Prisma Postgres instance and sends the SQL query to it.
+The `@prisma/studio-core` package provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an _adapter_ which sends each SQL query to a custom endpoint in your backend. The backend runs the query against the database in `DATABASE_URL` and returns the result.
 
 ### 3.2. Create a Studio wrapper component
 
@@ -519,9 +511,18 @@ export default function StudioWrapper({ children }: StudioWrapperProps) {
 
 Next, set up a backend endpoint that Prisma Studio can communicate with. This endpoint receives SQL queries from the embedded Studio UI, forwards them to your Prisma Postgres database, and then returns the results (or errors) back to the frontend.
 
+Each request Studio sends has a `procedure` field that says what to do:
+
+- `query` runs one statement.
+- `transaction` runs several statements in one transaction. Studio sends it when you save changes to more than one row.
+- `sql-lint` checks the SQL you type in Studio's SQL editor.
+- `sequence` runs two statements in order. Studio sends it on MySQL to read back a row it has just changed.
+
+The route below has a tab for each database. Each version returns an `Invalid procedure` error for a procedure it does not handle. The SQLite and MySQL versions do not handle `sql-lint`: with those databases Studio checks the SQL in the editor itself, and your route needs nothing for it.
+
 :::info
 
-If you are using SQLite or MySQL, you can still embed Studio, but your `/api/studio` implementation needs to use the correct executor for your database.
+If you are using SQLite or MySQL, you can still embed Studio, but your `/api/studio` implementation needs to use the correct executor for your database. An executor is the object from `@prisma/studio-core` that runs SQL on one kind of database; the route below has a tab for each. The SQLite executor takes a database from Node.js's built-in `node:sqlite` module, which needs Node.js 22.13 or newer.
 
 :::
 
@@ -530,8 +531,12 @@ To do this, create a new folder called `api` inside the `app` directory. Inside 
 
 ```typescript title="app/api/studio/route.ts" tab="PostgreSQL"
 import "dotenv/config";
-import { createPrismaPostgresHttpClient } from "@prisma/studio-core/data/ppg";
-import { serializeError } from "@prisma/studio-core/data/bff";
+import postgres from "postgres";
+import {
+  createPostgresJSConnectionConfig,
+  createPostgresJSExecutor,
+} from "@prisma/studio-core/data/postgresjs";
+import { serializeError, type StudioBFFRequest } from "@prisma/studio-core/data/bff";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*", // Change to your domain in production
@@ -539,8 +544,20 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-// Use dynamic rendering for database operations
-export const dynamic = "force-dynamic";
+// Keep one client and executor per database URL, so requests reuse connections
+const executors = new Map<string, ReturnType<typeof createPostgresJSExecutor>>();
+
+function getExecutor(url: string) {
+  let executor = executors.get(url);
+  if (!executor) {
+    // Applies TLS options such as sslrootcert and removes uselibpqcompat,
+    // which the database would reject as an unknown setting
+    const { connectionString, options } = createPostgresJSConnectionConfig(url);
+    executor = createPostgresJSExecutor(postgres(connectionString, options));
+    executors.set(url, executor);
+  }
+  return executor;
+}
 
 export async function GET() {
   return Response.json({ message: "Studio API endpoint is running" }, { headers: CORS_HEADERS });
@@ -548,16 +565,6 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const query = body.query;
-
-    if (!query) {
-      return Response.json([serializeError(new Error("Query is required"))], {
-        status: 400,
-        headers: CORS_HEADERS,
-      });
-    }
-
     const url = process.env.DATABASE_URL;
     if (!url) {
       const message = "❌ Environment variable DATABASE_URL is missing.";
@@ -567,17 +574,35 @@ export async function POST(request: Request) {
       });
     }
 
-    const [error, results] = await createPrismaPostgresHttpClient({
-      url,
-    }).execute(query);
+    const executor = getExecutor(url);
+    const payload = (await request.json()) as StudioBFFRequest;
 
-    if (error) {
-      return Response.json([serializeError(error)], {
+    if (payload.procedure === "query") {
+      const [error, result] = await executor.execute(payload.query, { schema: payload.schema });
+      return Response.json([error ? serializeError(error) : null, result], {
         headers: CORS_HEADERS,
       });
     }
 
-    return Response.json([null, results], { headers: CORS_HEADERS });
+    if (payload.procedure === "transaction") {
+      const [error, result] = await executor.executeTransaction!(payload.queries);
+      return Response.json([error ? serializeError(error) : null, result], {
+        headers: CORS_HEADERS,
+      });
+    }
+
+    if (payload.procedure === "sql-lint") {
+      const [error, result] = await executor.lintSql!({
+        schema: payload.schema,
+        schemaVersion: payload.schemaVersion,
+        sql: payload.sql,
+      });
+      return Response.json([error ? serializeError(error) : null, result], {
+        headers: CORS_HEADERS,
+      });
+    }
+
+    return new Response("Invalid procedure", { status: 400, headers: CORS_HEADERS });
   } catch (err) {
     return Response.json([serializeError(err)], {
       status: 400,
@@ -594,9 +619,9 @@ export async function OPTIONS() {
 
 ```typescript title="app/api/studio/route.ts" tab="SQLite"
 import "dotenv/config";
+import { DatabaseSync } from "node:sqlite";
 import { createNodeSQLiteExecutor } from "@prisma/studio-core/data/node-sqlite";
-import { serializeError } from "@prisma/studio-core/data/bff";
-import DatabaseSync from "better-sqlite3";
+import { serializeError, type StudioBFFRequest } from "@prisma/studio-core/data/bff";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*", // Change to your domain in production
@@ -604,25 +629,12 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-// Use dynamic rendering for database operations
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   return Response.json({ message: "Studio API endpoint is running" }, { headers: CORS_HEADERS });
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const query = body.query;
-
-    if (!query) {
-      return Response.json([serializeError(new Error("Query is required"))], {
-        status: 400,
-        headers: CORS_HEADERS,
-      });
-    }
-
     const url = process.env.DATABASE_URL;
     if (!url) {
       const message = "❌ Environment variable DATABASE_URL is missing.";
@@ -633,16 +645,24 @@ export async function POST(request: Request) {
     }
 
     const dbPath = url.replace("file:", "");
-    const database = new DatabaseSync(dbPath);
-    const [error, results] = await createNodeSQLiteExecutor(database).execute(query);
+    const executor = createNodeSQLiteExecutor(new DatabaseSync(dbPath));
+    const payload = (await request.json()) as StudioBFFRequest;
 
-    if (error) {
-      return Response.json([serializeError(error)], {
+    if (payload.procedure === "query") {
+      const [error, result] = await executor.execute(payload.query);
+      return Response.json([error ? serializeError(error) : null, result], {
         headers: CORS_HEADERS,
       });
     }
 
-    return Response.json([null, results], { headers: CORS_HEADERS });
+    if (payload.procedure === "transaction") {
+      const [error, result] = await executor.executeTransaction!(payload.queries);
+      return Response.json([error ? serializeError(error) : null, result], {
+        headers: CORS_HEADERS,
+      });
+    }
+
+    return new Response("Invalid procedure", { status: 400, headers: CORS_HEADERS });
   } catch (err) {
     return Response.json([serializeError(err)], {
       status: 400,
@@ -660,7 +680,7 @@ export async function OPTIONS() {
 ```typescript title="app/api/studio/route.ts" tab="MySQL"
 import "dotenv/config";
 import { createMySQL2Executor } from "@prisma/studio-core/data/mysql2";
-import { serializeError } from "@prisma/studio-core/data/bff";
+import { serializeError, type StudioBFFRequest } from "@prisma/studio-core/data/bff";
 import mysql from "mysql2/promise";
 
 const CORS_HEADERS = {
@@ -669,25 +689,12 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
-// Use dynamic rendering for database operations
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   return Response.json({ message: "Studio API endpoint is running" }, { headers: CORS_HEADERS });
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const query = body.query;
-
-    if (!query) {
-      return Response.json([serializeError(new Error("Query is required"))], {
-        status: 400,
-        headers: CORS_HEADERS,
-      });
-    }
-
     const url = process.env.DATABASE_URL;
     if (!url) {
       const message = "❌ Environment variable DATABASE_URL is missing.";
@@ -698,15 +705,37 @@ export async function POST(request: Request) {
     }
 
     const pool = mysql.createPool(url);
-    const [error, results] = await createMySQL2Executor(pool).execute(query);
+    const executor = createMySQL2Executor(pool);
+    const payload = (await request.json()) as StudioBFFRequest;
 
-    if (error) {
-      return Response.json([serializeError(error)], {
+    if (payload.procedure === "query") {
+      const [error, result] = await executor.execute(payload.query);
+      return Response.json([error ? serializeError(error) : null, result], {
         headers: CORS_HEADERS,
       });
     }
 
-    return Response.json([null, results], { headers: CORS_HEADERS });
+    if (payload.procedure === "sequence") {
+      const [first, second] = await executor.executeSequence(payload.sequence);
+      const [firstError, firstResult] = first;
+      if (firstError) {
+        return Response.json([[serializeError(firstError)]], { headers: CORS_HEADERS });
+      }
+      const [secondError, secondResult] = second!;
+      return Response.json(
+        [[null, firstResult], secondError ? [serializeError(secondError)] : [null, secondResult]],
+        { headers: CORS_HEADERS },
+      );
+    }
+
+    if (payload.procedure === "transaction") {
+      const [error, result] = await executor.executeTransaction!(payload.queries);
+      return Response.json([error ? serializeError(error) : null, result], {
+        headers: CORS_HEADERS,
+      });
+    }
+
+    return new Response("Invalid procedure", { status: 400, headers: CORS_HEADERS });
   } catch (err) {
     return Response.json([serializeError(err)], {
       status: 400,

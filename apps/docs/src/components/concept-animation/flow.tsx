@@ -1,8 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import type {
   FlowEdge,
+  FlowIconName,
   FlowNode,
   FlowRow,
   FlowScene,
@@ -10,6 +11,8 @@ import type {
   RowOrigin,
   Side,
 } from "./flow-presets";
+import { AppWindow, Network } from "lucide-react";
+import { withDocsBasePath } from "@/lib/urls";
 import { PlayerShell } from "./shell";
 
 const EDGE_COLOR = "var(--color-fd-muted-foreground)";
@@ -17,79 +20,62 @@ const EDGE_COLOR = "var(--color-fd-muted-foreground)";
 const MONO = "var(--font-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace";
 
 /**
- * Box styling per role. Tailwind `fill-*`/`stroke-*` utilities, theme-aware.
- *
- * The diagram's role hues are data-viz, not brand — except the retired teal,
- * which was remapped onto the prism cyan scale by lightness position.
+ * Box styling per role. Boxes are quiet and neutral: a faint ink lift on the
+ * card with a hairline edge, ink labels and muted sub-lines. A role's colour is
+ * a sprinkle of the Prisma prism palette, not a fill: a thin stripe on the
+ * box's left edge. Cyan, yellow and red keep roles apart where a diagram has
+ * several (production, variables, scopes).
  */
-const BOX: Record<FlowVariant, { rect: string; label: string; sub: string; ring: string }> = {
-  project: {
-    rect: "fill-amber-100 stroke-amber-300 dark:fill-amber-400/15 dark:stroke-amber-400/40",
-    label: "fill-amber-950 dark:fill-amber-50",
-    sub: "fill-amber-700 dark:fill-amber-200/70",
-    ring: "stroke-amber-400 dark:stroke-amber-300",
-  },
-  branch: {
-    rect: "fill-amber-100 stroke-amber-300 dark:fill-amber-400/15 dark:stroke-amber-400/40",
-    label: "fill-amber-950 dark:fill-amber-50",
-    sub: "fill-amber-700 dark:fill-amber-200/70",
-    ring: "stroke-amber-400 dark:stroke-amber-300",
-  },
-  vars: {
-    rect: "fill-emerald-100 stroke-emerald-300 dark:fill-emerald-400/15 dark:stroke-emerald-400/40",
-    label: "fill-emerald-950 dark:fill-emerald-50",
-    sub: "fill-emerald-700 dark:fill-emerald-200/70",
-    ring: "stroke-emerald-400 dark:stroke-emerald-300",
-  },
-  source: {
-    rect: "fill-emerald-100 stroke-emerald-300 dark:fill-emerald-400/15 dark:stroke-emerald-400/40",
-    label: "fill-emerald-950 dark:fill-emerald-50",
-    sub: "fill-emerald-700 dark:fill-emerald-200/70",
-    ring: "stroke-emerald-400 dark:stroke-emerald-300",
-  },
-  production: {
-    rect: "fill-prism-cyan-100 stroke-prism-cyan-300 dark:fill-prism-cyan-400/15 dark:stroke-prism-cyan-400/40",
-    label: "fill-prism-cyan-950 dark:fill-prism-cyan-50",
-    sub: "fill-prism-cyan-700 dark:fill-prism-cyan-200/70",
-    ring: "stroke-prism-cyan-400 dark:stroke-prism-cyan-300",
-  },
-  scope: {
-    rect: "fill-violet-100 stroke-violet-300 dark:fill-violet-400/15 dark:stroke-violet-400/40",
-    label: "fill-violet-950 dark:fill-violet-50",
-    sub: "fill-violet-700 dark:fill-violet-200/70",
-    ring: "stroke-violet-400 dark:stroke-violet-300",
-  },
-  resolved: {
-    rect: "fill-fd-card stroke-stroke-neutral-strong",
-    label: "fill-fd-foreground",
-    sub: "fill-fd-muted-foreground",
-    ring: "stroke-prism-cyan-400 dark:stroke-prism-cyan-300",
-  },
-  infra: {
-    rect: "fill-transparent stroke-stroke-neutral-strong",
-    label: "fill-fd-foreground",
-    sub: "fill-fd-muted-foreground",
-    ring: "stroke-amber-400 dark:stroke-amber-300",
-  },
-  neutral: {
-    rect: "fill-fd-muted stroke-stroke-neutral-strong",
-    label: "fill-fd-foreground",
-    sub: "fill-fd-muted-foreground",
-    ring: "stroke-fd-foreground/40",
-  },
+type Accent = "cyan" | "yellow" | "red" | null;
+
+const ACCENT: Record<FlowVariant, Accent> = {
+  source: "cyan",
+  production: "cyan",
+  vars: "yellow",
+  project: "yellow",
+  branch: "yellow",
+  scope: "red",
+  resolved: null,
+  infra: null,
+  neutral: null,
 };
 
-type ChipKind = "vars" | "scope" | "production";
-const CHIP: Record<ChipKind, string> = {
-  vars: "fill-emerald-100 stroke-emerald-300 dark:fill-emerald-400/20 dark:stroke-emerald-400/40",
-  scope: "fill-violet-100 stroke-violet-300 dark:fill-violet-400/20 dark:stroke-violet-400/40",
-  production:
-    "fill-prism-cyan-100 stroke-prism-cyan-300 dark:fill-prism-cyan-400/20 dark:stroke-prism-cyan-400/40",
+const ACCENT_FILL: Record<Exclude<Accent, null>, string> = {
+  cyan: "fill-prism-cyan-500 dark:fill-prism-cyan-400",
+  yellow: "fill-prism-yellow-500 dark:fill-prism-yellow-400",
+  red: "fill-prism-red-500 dark:fill-prism-red-400",
 };
-const CHIP_TEXT: Record<ChipKind, string> = {
-  vars: "fill-emerald-950 dark:fill-emerald-50",
-  scope: "fill-violet-950 dark:fill-violet-50",
-  production: "fill-prism-cyan-950 dark:fill-prism-cyan-50",
+
+const ACCENT_STROKE: Record<Exclude<Accent, null>, string> = {
+  cyan: "stroke-prism-cyan-500 dark:stroke-prism-cyan-400",
+  yellow: "stroke-prism-yellow-500 dark:stroke-prism-yellow-400",
+  red: "stroke-prism-red-500 dark:stroke-prism-red-400",
+};
+
+const NEUTRAL_BOX = {
+  rect: "fill-fd-foreground/[0.03] stroke-stroke-neutral",
+  label: "fill-fd-foreground",
+  sub: "fill-fd-muted-foreground",
+};
+
+const BOX: Record<FlowVariant, { rect: string; label: string; sub: string }> = Object.fromEntries(
+  (Object.keys(ACCENT) as FlowVariant[]).map((variant) => {
+    return [
+      variant,
+      {
+        ...NEUTRAL_BOX,
+        // Infra boxes stay see-through (dashed, drawn below).
+        rect: variant === "infra" ? "fill-transparent stroke-stroke-neutral" : NEUTRAL_BOX.rect,
+      },
+    ];
+  }),
+) as Record<FlowVariant, { rect: string; label: string; sub: string }>;
+
+type ChipKind = "vars" | "scope" | "production";
+const CHIP_ACCENT: Record<ChipKind, Exclude<Accent, null>> = {
+  vars: "yellow",
+  scope: "red",
+  production: "cyan",
 };
 function chipKind(variant: string): ChipKind {
   if (variant === "vars") return "vars";
@@ -97,16 +83,17 @@ function chipKind(variant: string): ChipKind {
   return "scope";
 }
 
-/** Colored bar drawn beside a variable row, by where its value came from. */
+/** Coloured bar drawn beside a variable row, by where its value came from. */
 const ORIGIN_BAR: Record<RowOrigin, string> = {
-  production: "fill-prism-cyan-500 dark:fill-prism-cyan-400",
-  preview: "fill-emerald-500 dark:fill-emerald-400",
-  override: "fill-amber-500 dark:fill-amber-400",
+  production: ACCENT_FILL.cyan,
+  preview: ACCENT_FILL.yellow,
+  override: ACCENT_FILL.red,
 };
+// Small (10px) labels, so a step darker in light than the bars to clear 4.5:1.
 const ORIGIN_TEXT: Record<RowOrigin, string> = {
-  production: "fill-prism-cyan-700 dark:fill-prism-cyan-300",
-  preview: "fill-emerald-700 dark:fill-emerald-300",
-  override: "fill-amber-700 dark:fill-amber-300",
+  production: "fill-prism-cyan-900 dark:fill-prism-cyan-300",
+  preview: "fill-prism-yellow-900 dark:fill-prism-yellow-300",
+  override: "fill-prism-red-800 dark:fill-prism-red-300",
 };
 
 const ROW_H = 23;
@@ -308,7 +295,9 @@ function Chips({ node }: { node: FlowNode }) {
               height={chipH}
               rx={7}
               strokeWidth={1.25}
-              className={CHIP[kind]}
+              strokeOpacity={0.6}
+              // Neutral like the boxes; the role shows as a thin prism edge.
+              className={`fill-fd-foreground/[0.03] ${ACCENT_STROKE[CHIP_ACCENT[kind]]}`}
             />
             <text
               x={x + w / 2}
@@ -317,7 +306,7 @@ function Chips({ node }: { node: FlowNode }) {
               dominantBaseline="central"
               fontSize={11}
               fontWeight={500}
-              className={CHIP_TEXT[kind]}
+              className="fill-fd-foreground"
             >
               {chip.label}
             </text>
@@ -359,18 +348,6 @@ function Node({
       className="transition duration-[450ms] ease-out motion-reduce:transition-none"
       style={groupStyle}
     >
-      {/* Emphasis ring: brightens the box that changed this step. */}
-      <rect
-        x={node.x - 3}
-        y={node.y - 3}
-        width={node.w + 6}
-        height={node.h + 6}
-        rx={13}
-        fill="none"
-        strokeWidth={2}
-        className={`${style.ring} transition-opacity duration-[450ms] motion-reduce:transition-none`}
-        style={{ opacity: emphasized ? 1 : 0 }}
-      />
       <rect
         x={node.x}
         y={node.y}
@@ -381,6 +358,30 @@ function Node({
         strokeDasharray={node.variant === "infra" ? "4 4" : undefined}
         className={style.rect}
       />
+      {/* The step's focus changes fill under the same hairline edge: true
+          black in dark mode, Eclipse's --secondary grey wash in light (white
+          would vanish on the white card). Shown by fill alone, so nothing is
+          drawn that arrows could run into. */}
+      <rect
+        x={node.x + 0.75}
+        y={node.y + 0.75}
+        width={node.w - 1.5}
+        height={node.h - 1.5}
+        rx={9.25}
+        className="fill-(--eclipse-secondary) transition-opacity duration-[450ms] motion-reduce:transition-none dark:fill-black"
+        style={{ opacity: emphasized ? 1 : 0 }}
+      />
+      {/* The role's colour: a thin prism stripe inside the left edge. */}
+      {ACCENT[node.variant] ? (
+        <rect
+          x={node.x + 1.5}
+          y={node.y + 14}
+          width={2.5}
+          height={Math.max(node.h - 28, 8)}
+          rx={1.25}
+          className={ACCENT_FILL[ACCENT[node.variant] as Exclude<Accent, null>]}
+        />
+      ) : null}
 
       {node.chips ? <Chips node={node} /> : null}
 
@@ -413,7 +414,9 @@ function Node({
           ) : null}
           {hasRows ? <Rows node={node} rows={rows} /> : null}
         </>
-      ) : node.chips ? null : (
+      ) : node.chips ? null : node.icon ? (
+        <IconStack node={node} labelClass={style.label} subClass={style.sub} />
+      ) : (
         <>
           <text
             x={cx}
@@ -441,6 +444,110 @@ function Node({
         </>
       )}
     </g>
+  );
+}
+
+const NAMED_ICONS = { app: AppWindow, proxy: Network } satisfies Record<FlowIconName, unknown>;
+
+const ICON_SIZE = 20;
+// Logos fill their box edge to edge, while Lucide icons keep 2/24 padding on
+// every side, so a Lucide icon is drawn larger to match a logo's visual size.
+const LUCIDE_SIZE = ICON_SIZE * (24 / 20);
+const LABEL_GAP = 20; // icon bottom to label center
+const SUB_GAP = 17; // label center to sub center
+
+/**
+ * Icon, label and optional sub stacked and centered in the box, on fixed
+ * lines so a row of cards lines up.
+ */
+function IconStack({
+  node,
+  labelClass,
+  subClass,
+}: {
+  node: FlowNode;
+  labelClass: string;
+  subClass: string;
+}) {
+  const cx = node.x + node.w / 2;
+  // Always reserve the sub line, so icons and labels line up across a row of
+  // cards whether or not each card has a sub.
+  const groupH = ICON_SIZE + LABEL_GAP + SUB_GAP + 6;
+  const top = node.y + (node.h - groupH) / 2;
+  const labelY = top + ICON_SIZE + LABEL_GAP;
+  return (
+    <>
+      <NodeIcon node={node} x={cx - ICON_SIZE / 2} y={top} />
+      <text
+        x={cx}
+        y={labelY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={14}
+        fontWeight={600}
+        className={labelClass}
+      >
+        {node.label}
+      </text>
+      {node.sub ? (
+        <text
+          x={cx}
+          y={labelY + SUB_GAP}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={10.5}
+          className={subClass}
+        >
+          {node.sub}
+        </text>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A node's icon in the muted text grey: a Lucide icon, or a logo file used as
+ * an alpha mask so its brand colours never show.
+ */
+function NodeIcon({ node, x, y }: { node: FlowNode; x: number; y: number }) {
+  // useId can contain characters that are unsafe inside url(#...).
+  const maskId = `icon-mask-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (!node.icon) return null;
+  if (node.icon.startsWith("/")) {
+    return (
+      <g aria-hidden className="text-fd-muted-foreground">
+        <mask id={maskId} style={{ maskType: "alpha" }}>
+          <image
+            href={withDocsBasePath(node.icon)}
+            x={x}
+            y={y}
+            width={ICON_SIZE}
+            height={ICON_SIZE}
+          />
+        </mask>
+        <rect
+          x={x}
+          y={y}
+          width={ICON_SIZE}
+          height={ICON_SIZE}
+          fill="currentColor"
+          mask={`url(#${maskId})`}
+        />
+      </g>
+    );
+  }
+  const Icon = NAMED_ICONS[node.icon as FlowIconName];
+  const offset = (LUCIDE_SIZE - ICON_SIZE) / 2;
+  return (
+    <Icon
+      x={x - offset}
+      y={y - offset}
+      width={LUCIDE_SIZE}
+      height={LUCIDE_SIZE}
+      strokeWidth={1.75}
+      aria-hidden
+      className="text-fd-muted-foreground"
+    />
   );
 }
 
