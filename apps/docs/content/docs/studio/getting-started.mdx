@@ -55,11 +55,13 @@ When you add a record, each cell you leave empty shows what your database will d
 - `(default) now()`: the column has a default in the database, such as `now()`, `gen_random_uuid()`, `0` or an enum value. Studio leaves the column out when it saves, so the database fills it in.
 - `(auto-increment)` or `(computed)`: the database generates the value.
 - `NULL`: the column is optional and has no default.
-- `(required)`: the column needs a value and has no default in the database. Enter one before you save, or the database rejects the record.
+- `(required)`: the column needs a value and has no default in the database. Enter one before you save. Without one, the database usually rejects the record; MySQL outside strict mode can store an implicit value, such as `0` or an empty string, instead.
 
-Studio reads defaults from your database, not from your Prisma schema. Defaults that only Prisma ORM applies when it writes a record, such as `@default(cuid())`, `@default(ulid())`, `@default(nanoid())`, `@default(uuid())` and `@updatedAt`, don't exist in the database. Studio shows those columns as `(required)`, so enter a value yourself. Defaults that the database applies, such as `@default(now())`, `@default(autoincrement())`, `@default(dbgenerated("gen_random_uuid()"))` and literal values, work without any input.
+Studio reads defaults from your database, not from your Prisma schema. Defaults that only Prisma ORM applies when it writes a record, such as `@default(cuid())`, `@default(ulid())`, `@default(nanoid())`, `@default(uuid())` and `@updatedAt`, don't exist in the database. Studio shows those columns as `(required)`, so enter a value yourself. If the column is optional, Studio shows `NULL`, and saves `NULL` when you leave it empty. Defaults that the database applies, such as `@default(now())`, `@default(autoincrement())`, `@default(dbgenerated("gen_random_uuid()"))` and literal values, work without any input.
 
 To save `NULL` or an empty string in a column that would otherwise get its default, open the cell and choose **NULL** or **empty string** after "Set to" at the bottom of the editor. With the keyboard, press the down arrow from the empty field, then Enter. If you change your mind, clear what you typed in the cell and it goes back to its default.
+
+In an enum column, these are choices in the list instead: `(NULL)` when the column is optional, and `(default value)` or `(required)` to go back to leaving the cell empty.
 
 On MySQL, Studio finds a new record by its primary key, so a primary key that isn't `AUTO_INCREMENT` needs a value before you save.
 
