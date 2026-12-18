@@ -45,11 +45,18 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 
 The [ref](/cli/migration-ref) named `db` records which contract state your development database is at, which is the database `db.connection` in `prisma.config.ts` connects to. So when you run `db update` without `--db`, it uses that connection and points the `db` ref at the contract it just applied, unless the CLI detects CI. When you pass `--db`, `db update` treats the URL as some other database and leaves the `db` ref alone, even when the URL is the same one the config holds. This is the rule [`db migrate`](/cli/db-migrate) follows too.
 
-The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When the CLI detects CI and you pass none of `--db`, `--advance-ref` and `--no-advance-ref`, the command leaves the `db` ref where it is. When the run succeeds, it says so in a notice on standard error. In a CI job:
 
-```text no-copy
-Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```npm
+npx prisma db update
 ```
+
+```prisma-output no-copy
+ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
+```
+
+With `--dry-run`, the notice says the ref `would not be advanced`.
 
 Pass `--advance-ref <name>` to update that ref in every case, also with `--db` and in CI; a CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. If you see the notice on a development machine, a variable in your shell, or in a `.env` file that `prisma.config.ts` loads, made the CLI detect CI: unset it, or set `CI=false`.
 
@@ -142,7 +149,7 @@ On MongoDB, changes inside documents are asked about too: a field a value object
 
 On MongoDB, a field type change that can lose values is asked about, as on SQL. Answer with `--delete` and the field, as in `--delete User.age`, which keeps the field and casts its stored values with `$convert`. To write the conversion yourself, use `migration plan --convert` instead, because `db update` writes no migration for you to edit.
 
-A new required field on MongoDB is filled with a temporary value in the documents that lack it. The exception is a new required field that a unique index covers: it gets no temporary value, because every document would get the same one, so on a collection that has documents the apply stops. Plan that change with `migration plan --backfill` instead, as the error says. A change to a collection's validator checks the documents first and stops with `MIGRATION.PRECHECK_FAILED` while one does not fit; fix those documents, then run `db update` again. See [how migrations work](/orm/migrations/how-migrations-work#the-same-model-for-sql-and-mongodb).
+A new required field on MongoDB is filled with a temporary value in the documents that lack it. The exception is a new required field that a unique index covers: it gets no temporary value, because every document would get the same one, so on a collection that has documents the apply stops. Plan that change with `migration plan --backfill` instead, as the error says. A field whose type has no temporary value, such as `Bytes`, gets none either: `db update` warns and says to plan the change with `migration plan` instead. A change to a collection's validator checks the documents first and stops with `MIGRATION.PRECHECK_FAILED` while one does not fit; fix those documents, then run `db update` again. See [how migrations work](/orm/migrations/how-migrations-work#the-same-model-for-sql-and-mongodb).
 
 On MongoDB, a model rename renames its collection and keeps its documents, indexes and validator, and a field rename renames the field in every document that holds it. `--rename` and `--delete` name fields by their names in the schema, not by the names they are stored under. Removing a field from a model removes it from every document that holds it, so the update asks about it: answer with `--delete <Model>.<field>`, or with `--rename`. Without a stored contract, the field is named by its collection, as in `--delete profiles.nickname`.
 

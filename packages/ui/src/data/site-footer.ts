@@ -16,6 +16,7 @@ export const SITE_FOOTER_LINKS = {
     { label: "Postgres", href: "/postgres" },
     { label: "Compute", href: "/compute" },
     { label: "ORM", href: "/orm" },
+    { label: "Studio", href: "/studio" },
     { label: "Stack", href: "/stack" },
     { label: "Pricing", href: "/pricing" },
     { label: "Changelog", href: "/changelog" },

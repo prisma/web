@@ -305,10 +305,10 @@ function buildVercelNeonDrizzlePage(minutes: number) {
           }))}
           note={
             <>
-              Prisma Postgres and Prisma Compute are on one bill. Neon and Vercel price
-              separately. Prisma ORM is free and open source, and always will be. Prisma Postgres
-              Free is $0 a month for 200,000 operations, 2 GB of storage, and 50 databases. No
-              credit card required. The{" "}
+              Prisma Postgres and Prisma Compute are on one bill. Neon and Vercel price separately.
+              Prisma ORM is free and open source, and always will be. Prisma Postgres Free is $0 a
+              month for 200,000 operations, 2 GB of storage, and 50 databases. No credit card
+              required. The{" "}
               <Link href="/pricing" className={QUIET_LINK}>
                 pricing page
               </Link>{" "}

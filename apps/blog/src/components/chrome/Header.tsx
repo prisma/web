@@ -17,10 +17,11 @@
 import { Button } from "@prisma/eclipse";
 import { useSearchContext } from "@fumadocs/base-ui/contexts/search";
 import { PrismaLogoMenu } from "@prisma-docs/ui/components/prisma-logo-menu";
+import { useScrollThreshold } from "@prisma-docs/ui/hooks/use-scroll-threshold";
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { ArrowRight, Menu, Search } from "lucide-react";
 import { preloadSearch } from "@/components/search";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   PLATFORM_GLYPHS,
   RESOURCE_GLYPHS,
@@ -120,16 +121,13 @@ function SearchButton({ className }: { className?: string }) {
   );
 }
 
+// Float past 24px, dock again below 12px, so trackpad jitter around one
+// boundary cannot restart the transition.
+const SCROLL_THRESHOLD = { enter: 24, exit: 12 };
+
 export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) {
   const [open, setOpen] = useState(false);
-  const [floating, setFloating] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setFloating(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const floating = useScrollThreshold(SCROLL_THRESHOLD);
 
   return (
     <>
@@ -143,10 +141,10 @@ export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) 
             place when you move between the site and the blog. */}
         <div
           className={cn(
-            "mx-auto flex items-center justify-between gap-3 rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "mx-auto flex items-center justify-between gap-3 rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [transform:translateZ(0)] will-change-[max-width,height,margin,padding]",
             floating
               ? "border-stroke-neutral bg-background-default-075 mt-3 h-14 max-w-[calc(100%-1.5rem)] px-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_24px_-8px_rgba(21,21,21,0.16)] backdrop-blur-md sm:max-w-5xl dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_8px_24px_-8px_rgba(0,0,0,0.8)]"
-              : "bg-background-default/0 mt-5 h-16 max-w-[96rem] border-transparent px-10 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-0 sm:mt-7 sm:h-[4.5rem] sm:px-16 lg:px-12 xl:px-16 dark:shadow-[0_1px_2px_rgba(0,0,0,0),0_8px_24px_-8px_rgba(0,0,0,0)]",
+              : "bg-background-default/0 mt-5 h-16 max-w-[96rem] border-transparent px-10 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-none sm:mt-7 sm:h-[4.5rem] sm:px-16 lg:px-12 xl:px-16 dark:shadow-[0_1px_2px_rgba(0,0,0,0),0_8px_24px_-8px_rgba(0,0,0,0)]",
           )}
         >
           {/* Right-clicking the logo opens the shared brand menu (the same one

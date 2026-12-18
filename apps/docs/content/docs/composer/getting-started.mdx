@@ -10,6 +10,8 @@ By the end of this page you will have a working Prisma App: a `quotes` API and a
 
 The app is deliberately tiny, with no database, so you can see the whole shape at once. Adding a Postgres is the natural next step. See [Databases](/composer/databases) when you are ready.
 
+Composer is optional for deploying to Prisma Compute. A single-service app deploys with `npx prisma deploy` and no Composer config (see [Getting started with Compute](/compute/getting-started)). Use Composer when the app has several services, or databases and buckets you want declared in code.
+
 :::note[Working with a coding agent]
 
 Add the Composer skill first, even if you plan to write every line yourself. It ships inside the `@prisma/composer` package, and one command, run after step 1 installs the packages, copies it into the directories your agent reads and stops the agent from inventing an API that does not exist:
@@ -43,7 +45,7 @@ npm install @prisma/composer @prisma/composer-prisma-cloud arktype
 npm install -D typescript @types/bun prisma
 ```
 
-`"type": "module"` matters: Composer loads your entry file as an ES module, and without it every Composer command stops at `COMPOSE.ENTRY_UNLOADABLE` ("Cannot use import statement outside a module").
+`"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads your entry file and `prisma.config.ts` as ES modules; without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for each file.
 
 You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. `prisma dev` and `prisma deploy` then stop when they start the deploy engine; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
 
@@ -70,7 +72,7 @@ This is what you are about to create:
 ```text no-copy
 my-app/
 ├── module.ts                  # the root module: the app itself
-├── prisma.config.ts           # deploy config: the composer section (read only by the CLI)
+├── prisma.config.ts           # deploy config: the deploy section (read only by the CLI)
 └── src/
     ├── quotes/
     │   ├── contract.ts        # the quotes service's public API, as types
@@ -186,12 +188,18 @@ export default appRoot('my-app', ({ provision }) => {
 });
 ```
 
-Next to it goes `prisma.config.ts`, the one config file the Prisma CLI reads. The deploy config is its `composer` section: the entry module whose default export is the app, the extensions that deploy your app, and the store that keeps deploy state. Only the CLI reads this file; your app code never imports it.
+Next to it goes `prisma.config.ts`, the one config file the Prisma CLI reads. Its `deploy` section sets what the CLI deploys and how:
 
-If you ran `prisma init` for the agent skill, `prisma.config.ts` already exists with a `skills` section. Add the `composer` key to its `definePrismaConfig` call and keep `skills`; the `postinstall` hook `init` added reads it. The file then looks like this, with your own agents in `skills`:
+- `entry`: the module whose default export is the app.
+- `extensions`: the packages the deploy uses. `prismaCloud()` creates your services and databases on Prisma Compute and Prisma Postgres, and `nodeBuild()` packages the built file of each `node()` service.
+- `state`: where the deploy keeps its record of what it created, so the next deploy changes only the difference. `prismaState()` keeps a deploy's record in your Prisma workspace.
+
+`defineConfig()` from `@prisma/composer/config` checks the `deploy` section, and `definePrismaConfig()` from `prisma/config` wraps the whole file, which other sections, such as `skills` and `orm`, share. Only the CLI reads this file; your app code never imports it.
+
+If you ran `prisma init` for the agent skill, `prisma.config.ts` already exists with a `skills` section. Add the `deploy` key to its `definePrismaConfig` call. Keep the `skills` section: the `postinstall` script that `prisma init` added reads it. The file then looks like this, with your own agents in `skills`:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
@@ -200,7 +208,7 @@ export default definePrismaConfig({
   skills: {
     agents: ['claude'],
   },
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -208,16 +216,16 @@ export default definePrismaConfig({
 });
 ```
 
-Otherwise create the file with the `composer` section alone:
+Otherwise create the file with the `deploy` section alone:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),

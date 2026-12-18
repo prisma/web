@@ -43,7 +43,7 @@ On PostgreSQL, a model's type name starts with the PostgreSQL schema its table i
 `Scalars<M>` is a row with every scalar field and no relations. It is what `first()` and `all()` return when you call neither `select()` nor `include()`:
 
 ```ts
-import type { Scalars } from "@prisma/orm-postgres/family-contract/types";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 type User = Scalars<Models.public_User>;
 
@@ -71,7 +71,7 @@ type UserWithPosts = ResultType<ReturnType<typeof userWithPosts>>;
 `Shape<M, Spec>` describes a row with the fields and relations you choose, so you can declare what a function returns before you write the query. A user with all of their posts is:
 
 ```ts
-import type { Shape } from "@prisma/orm-postgres/family-contract/types";
+import type { Shape } from "@prisma/orm-postgres/components/runtime";
 
 type UserWithPosts = Shape<Models.public_User, { "+": "posts" }>;
 
@@ -175,8 +175,7 @@ On MongoDB, where the contract has no `namespace` blocks, a model is `Models.unb
 
 | Type | Import from |
 | --- | --- |
-| `Scalars`, `Shape` | `@prisma/orm-mongo/family-contract` |
-| `ResultType` | `@prisma/orm-mongo/components/runtime` |
+| `Scalars`, `Shape`, `ResultType` | `@prisma/orm-mongo/components/runtime` |
 | `CreateInput<Contract, "User">`, `UpdateInput<Contract, "User">` | `@prisma/orm-mongo/orm` |
 | `MongoWhereFilter<Contract, "User">`, the filter for `where()` | `@prisma/orm-mongo/orm` |
 

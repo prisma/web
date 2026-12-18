@@ -186,8 +186,8 @@ function buildPlanetscaleVsSupabasePage(minutes: number) {
         <p className="max-w-[68ch]">
           PlanetScale sells sized database clusters, from a single node to High Availability, Metal,
           and sharded Vitess and Neki. Supabase builds a backend platform on Postgres. Prisma
-          Postgres bills per operation and sits next to an optional ORM and Prisma Compute. Columns
-          are in alphabetical order.
+          Postgres bills per operation and works with any Postgres client, Prisma ORM included, and
+          adds Prisma Compute. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"

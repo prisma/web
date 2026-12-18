@@ -270,9 +270,9 @@ The DDL preview lists only the schema statements; the data transform's SQL is in
 {
   "id": "data_migration.backfill-post-status",
   "operationClass": "data",
-  "precheck": [{ "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"published\" = $1 AND \"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }],
-  "execute": [{ "sql": "UPDATE \"public\".\"Post\" SET \"status\" = $1 WHERE (\"published\" = $2 AND \"status\" != $3)", "params": ["Published", true, "Published"] }],
-  "postcheck": [{ "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"published\" = $1 AND \"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }]
+  "precheck": [{ "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"Post\".\"published\" = $1 AND \"Post\".\"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }],
+  "execute": [{ "sql": "UPDATE \"public\".\"Post\" SET \"status\" = $1 WHERE (\"Post\".\"published\" = $2 AND \"Post\".\"status\" != $3)", "params": ["Published", true, "Published"] }],
+  "postcheck": [{ "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"Post\" WHERE (\"Post\".\"published\" = $1 AND \"Post\".\"status\" != $2) LIMIT 1) AS ok", "params": [true, "Published"] }]
 }
 ```
 
@@ -428,7 +428,9 @@ The data survived the round trip. Drop `published` from the select in `src/posts
 npx prisma migration log
 ```
 
-```text no-copy
+```prisma-output no-copy
+│  database:  postgres://****:****@localhost:5432/expand_contract
+
 Applied at                  Migration                     Change             Ops
 2026-11-20 21:25:27 +11:00  20261120T1025_init            ∅ → 43a98f3        2 ops
 2026-11-20 21:25:59 +11:00  20261120T1025_add_status      43a98f3 → 3410838  3 ops

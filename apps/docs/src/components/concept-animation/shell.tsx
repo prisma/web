@@ -79,8 +79,10 @@ export function PlayerShell({
   steps: ShellStep[];
   children: (active: number) => ReactNode;
 }) {
+  // A single-step diagram is a static figure: no autoplay, counter or stepper.
+  const isStatic = steps.length < 2;
   const [active, setActive] = useState(0);
-  const [autoplay, setAutoplay] = useState(true);
+  const [autoplay, setAutoplay] = useState(!isStatic);
   const [inView, setInView] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
 
@@ -131,7 +133,7 @@ export function PlayerShell({
           diagram is advancing on its own and that more steps are coming. A
           quiet hairline in Eclipse greys: --muted-foreground filling a
           --border-weak track. */}
-      <div className="h-px w-full bg-(--eclipse-border-weak)">
+      <div className={cn("h-px w-full bg-(--eclipse-border-weak)", isStatic && "hidden")}>
         <div
           key={active}
           className="h-full origin-left bg-(--eclipse-muted-foreground)"
@@ -152,7 +154,12 @@ export function PlayerShell({
       {/* Header: what this diagram explains, plus where you are in the steps. */}
       <div className="flex items-center justify-between gap-4 border-b border-stroke-neutral px-4 py-2.5">
         <span className="text-[0.8125rem] font-medium text-fd-foreground">{label}</span>
-        <span className="flex shrink-0 items-center gap-2.5 text-[0.75rem] text-fd-muted-foreground tabular-nums">
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-2.5 text-[0.75rem] text-fd-muted-foreground tabular-nums",
+            isStatic && "hidden",
+          )}
+        >
           <span aria-live="polite">
             Step {active + 1} of {steps.length}
           </span>
@@ -174,7 +181,13 @@ export function PlayerShell({
           readers can jump straight to any named state or walk prev/next. The
           captions are grid-stacked so the footer reserves the tallest one and
           never shifts as you step through. */}
-      <figcaption className="flex flex-col gap-3 border-t border-stroke-neutral px-4 py-3">
+      <figcaption
+        className={cn(
+          "flex flex-col gap-3 border-t border-stroke-neutral px-4 py-3",
+          // A static diagram with no caption needs no footer at all.
+          isStatic && !steps[0]?.caption && "hidden",
+        )}
+      >
         <span className="grid text-[0.8125rem] leading-snug text-fd-muted-foreground">
           {steps.map((step, index) => (
             <span
@@ -189,7 +202,7 @@ export function PlayerShell({
             </span>
           ))}
         </span>
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center gap-2", isStatic && "hidden")}>
           <button
             type="button"
             aria-label="Previous step"

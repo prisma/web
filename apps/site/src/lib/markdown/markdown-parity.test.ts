@@ -338,7 +338,6 @@ test("/studio inherits its copy from the page's own content module", async () =>
     STUDIO_HERO,
     STUDIO_TOUR,
     OPEN_STUDIO_COMMAND,
-    TRY_STUDIO_STEPS,
   } = await import("@/app/studio/studio-content");
   const document = renderMarkdownDocument(markdownPages["/studio"], baseUrl);
   const expect = (text: string, what: string) =>
@@ -351,7 +350,7 @@ test("/studio inherits its copy from the page's own content module", async () =>
   expect(`### ${QUICK_ACCESS.console.title}`, "console path heading");
   for (const point of QUICK_ACCESS.console.points) expect(point, "console point");
   expect(OPEN_STUDIO_COMMAND, "launch command");
-  for (const step of TRY_STUDIO_STEPS) expect(step, "example step");
+  expect(QUICK_ACCESS.local.description, "local path description");
   expect(`## ${STUDIO_TOUR.title}`, "tour heading");
   for (const stop of STUDIO_TOUR.stops) {
     expect(`### ${stop.title}`, "tour stop heading");

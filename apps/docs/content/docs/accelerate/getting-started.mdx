@@ -8,7 +8,7 @@ metaDescription: Learn how to get up and running with Prisma Accelerate.
 
 :::warning[Accelerate retirement]
 
-Prisma Accelerate in front of your own database will be retired on December 1, 2026. Hosted Accelerate connections for Prisma Postgres keep working after that date, with at least 30 days' notice before any new cutoff. Choose the path that matches your setup:
+If your app connects to Prisma Postgres through a hosted Accelerate connection, follow this page: those connections keep working for now, and we'll give at least 30 days' notice before any new cutoff. Accelerate in front of your own database was retired on December 8, 2026. If you used it that way, or want to stop using Accelerate, choose one of these:
 
 - [Migrate a PostgreSQL database to Prisma Postgres](/prisma-postgres/import-from-existing-database-postgresql)
 - [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
@@ -21,73 +21,26 @@ Prisma Accelerate in front of your own database will be retired on December 1, 2
 To get started with Accelerate, you will need the following:
 
 - A [Prisma Data Platform account](https://console.prisma.io)
-- A project that uses [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction) `4.16.1` or higher. If your project is using interactive transactions, you need to use `5.1.1` or higher. (We always recommend using the latest version of Prisma.)
-- A hosted PostgreSQL, MySQL/MariaDB, PlanetScale, CockroachDB, or MongoDB database
+- A project that uses [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction)
+- A Prisma Postgres database and the hosted Accelerate connection string your app already uses, which starts with `prisma+postgres://accelerate.prisma-data.net`
 
-## 1. Enable Accelerate
+## Set up Accelerate in your application
 
-Navigate to your Prisma Data Platform project, choose an environment, and enable Accelerate by providing your database connection string and selecting the region nearest your database.
+### 1. Set your connection string
 
-:::note
-
-If you require IP allowlisting or firewall configurations with trusted IP addresses, enable Static IP. Learn more on [how to enable static IP for Accelerate in the Platform Console](/accelerate/static-ip).
-
-:::
-
-## 2. Add Accelerate to your application
-
-### 2.1. Update your database connection string
-
-Once enabled, you'll be prompted to generate a connection string that you'll use to authenticate requests.
-
-Replace your direct database URL with your new Accelerate connection string.
+Put the Accelerate connection string in `DATABASE_URL`, the variable the code in step 4 reads:
 
 ```bash title=".env"
-# New Accelerate connection string with generated API_KEY
-DATABASE_URL="prisma://accelerate.prisma-data.net/?api_key=__API_KEY__"
-
-# Previous (direct) database connection string
-# DATABASE_URL="postgresql://user:password@host:port/db_name?schema=public"
+DATABASE_URL="prisma+postgres://accelerate.prisma-data.net/?api_key=__API_KEY__"
 ```
 
-Prisma Client reads the `prisma://` URL from `DATABASE_URL` at runtime, while Prisma CLI commands use the connection string defined in `prisma.config.ts`.
+Prisma Client reads this URL from `DATABASE_URL` at runtime. Prisma CLI commands use the connection string in `prisma.config.ts`, and Prisma Migrate and introspection work with this `prisma+postgres://` URL too, so `prisma.config.ts` can read the same `DATABASE_URL`.
 
-Prisma Migrate and Introspection do not work with a `prisma://` connection string. In order to continue using these features add a new variable to the `.env` file named `DIRECT_DATABASE_URL` whose value is the direct database connection string:
-
-```bash title=".env"
-DATABASE_URL="prisma://accelerate.prisma-data.net/?api_key=__API_KEY__"
-DIRECT_DATABASE_URL="postgresql://user:password@host:port/db_name?schema=public" # [!code ++]
-```
-
-Then point `prisma.config.ts` to the direct connection string:
-
-```ts title="prisma.config.ts" showLineNumbers
-import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
-
-export default defineConfig({
-  schema: "prisma/schema.prisma",
-  datasource: {
-    url: env("DIRECT_DATABASE_URL"),
-  },
-});
-```
-
-Migrations and introspections will use the `directUrl` connection string rather than the one defined in `url` when this configuration is provided.
-
-> `directUrl` is useful for you to carry out migrations and introspections. However, you don't need `directUrl` to use Accelerate in your application.
-
-:::note
-If you are using Prisma with PostgreSQL, there is no need for `directUrl`, as Prisma Migrate and Introspection work with the `prisma+postgres://` connection string.
-:::
-
-### 2.2. Install the Accelerate Prisma Client extension
+### 2. Install the Accelerate Prisma Client extension
 
 :::info
 
-💡 Accelerate requires [Prisma Client](/orm/v7/prisma-client/setup-and-configuration/introduction) version `4.16.1` or higher and [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate) version `1.0.0` or higher.
-
-💡 Accelerate extension [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate) version `2.0.0` and above requires Node.js version `18` or higher.
+The Accelerate extension, [`@prisma/extension-accelerate`](https://www.npmjs.com/package/@prisma/extension-accelerate), requires Node.js 18 or higher.
 
 :::
 
@@ -97,41 +50,17 @@ Install the latest version of Prisma Client and Accelerate Prisma Client extensi
 npm install @prisma/client@latest @prisma/extension-accelerate
 ```
 
-### 2.3. Generate Prisma Client for Accelerate
+### 3. Generate Prisma Client for Accelerate
 
-If you're using Prisma version `5.2.0` or greater, Prisma Client will automatically determine how it should connect to the database depending on the protocol in the database connection string. If the connection string in the `DATABASE_URL` starts with `prisma://`, Prisma Client will try to connect to your database using Prisma Accelerate.
-
-When using Prisma Accelerate in long-running application servers, such as a server deployed on AWS EC2, you can generate the Prisma Client by executing the following command:
+Generate Prisma Client:
 
 ```npm
 npx prisma generate
 ```
 
-When using Prisma Accelerate in a Serverless or an Edge application, we recommend you to run the following command to generate Prisma Client:
+Use this command for long-running servers, serverless functions and edge runtimes alike. Do not add `--no-engine`: Prisma ORM 7's `prisma generate` rejects it.
 
-```npm
-npx prisma generate --no-engine
-```
-
-The `--no-engine` flag prevents a Query Engine file from being included in the generated Prisma Client, this ensures the bundle size of your application remains small.
-
-:::warning
-
-If your Prisma version is below `5.2.0`, generate Prisma Client with the `--accelerate` option:
-
-```npm
-npx prisma generate --accelerate
-```
-
-If your Prisma version is below `5.0.0`, generate Prisma Client with the `--data-proxy` option:
-
-```npm
-npx prisma generate --data-proxy
-```
-
-:::
-
-### 2.4. Extend your Prisma Client instance with the Accelerate extension
+### 4. Extend your Prisma Client instance with the Accelerate extension
 
 Add the following to extend your existing Prisma Client instance with the Accelerate extension:
 
@@ -163,7 +92,7 @@ Since [extensions are applied one after another](/orm/v7/prisma-client/client-ex
 
 [Query Insights](/query-insights) does not use a client extension, so you do not need to add it to this chain. It is built into Prisma Postgres, and you open it from the [Prisma Console](https://console.prisma.io).
 
-### 2.5. Use Accelerate in your database queries
+### 5. Use Accelerate in your database queries
 
 The `withAccelerate` extension primarily does two things:
 
@@ -179,7 +108,7 @@ By enabling Accelerate and supplying the Accelerate connection string, your quer
 
 :::info
 
-As of Prisma version `5.2.0` you can use Prisma Studio with the Accelerate connection string.
+Prisma Studio does not open Accelerate connection strings (`prisma://` or `prisma+postgres://`). To browse your data in Studio, pass it a direct connection string to your database.
 
 :::
 

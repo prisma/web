@@ -161,8 +161,10 @@ export const PRICING: readonly {
   },
   {
     label: "Paid plans",
-    convex: "Professional is $25 per developer per month. Business and Enterprise have a $2,500 monthly minimum.",
-    prisma: "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
+    convex:
+      "Professional is $25 per developer per month. Business and Enterprise have a $2,500 monthly minimum.",
+    prisma:
+      "Starter is a $10 monthly base with Compute usage metered on top; Pro ($49) and Business ($129) work the same way. Database operations and storage past each plan's included amount are billed too.",
     sources: {
       convex: "https://www.convex.dev/pricing",
       prisma: "https://www.prisma.io/pricing",
@@ -170,7 +172,8 @@ export const PRICING: readonly {
   },
   {
     label: "Developer seats",
-    convex: "$25 per developer per month on Professional. The [enterprise pricing page](https://www.convex.dev/enterprise/pricing) lists Business with no per-developer fee.",
+    convex:
+      "$25 per developer per month on Professional. The [enterprise pricing page](https://www.convex.dev/enterprise/pricing) lists Business with no per-developer fee.",
     prisma: "None. The pricing page does not list a per-developer fee.",
     sources: {
       convex: "https://www.convex.dev/pricing",
