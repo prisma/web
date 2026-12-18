@@ -156,13 +156,13 @@ The five `@prisma/orm-*` lines are the library and the platform packages it is b
 
 ### 1.3. Define the data model
 
-Replace the starter contract with a single `User` model, and keep its `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities):
+Replace the starter contract with a single `User` model. Keep its `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities), and change `+postgres18` to `+postgres17`, because the database this guide runs is PostgreSQL 17:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
 capabilities {
-  +postgres18
+  +postgres17
   +postgresDriver
 }
 
@@ -582,7 +582,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Containerize a new Express app on Prisma ORM with Docker Compose, following https://www.prisma.io/docs/guides/deployment/docker.md.
 
 1. Create `docker-test`, run `npm init -y` and `npm install express`, then run `npx prisma@latest orm init --yes --target postgres --authoring psl`. Set `"type": "module"` in package.json and add the scripts `start` (`node src/index.ts`), `contract:emit` (`prisma contract emit`), and `db:migrate` (`prisma db migrate --no-advance-ref`). Run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
-2. Replace the models in `src/prisma/contract.prisma` with a single `User` model (id, createdAt, email, name), keeping the `capabilities` block, run `npx prisma contract emit`, and write `src/index.ts`: an Express server whose `GET /` counts users with `db.orm.public.User.aggregate((a) => ({ total: a.count() }))` and reports whether any exist. Read the port from `PORT` with a default of 3000.
+2. Replace the models in `src/prisma/contract.prisma` with a single `User` model (id, createdAt, email, name), keeping the `capabilities` block with `+postgres18` changed to `+postgres17`, run `npx prisma contract emit`, and write `src/index.ts`: an Express server whose `GET /` counts users with `db.orm.public.User.aggregate((a) => ({ total: a.count() }))` and reports whether any exist. Read the port from `PORT` with a default of 3000.
 3. Write `docker-compose.postgres.yml` with a `postgres:17` service on port 5432 (user postgres, password prisma, database postgres, with a pg_isready healthcheck). Start it with `docker compose -f docker-compose.postgres.yml up -d`, set `DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"` in `.env`, run `npx prisma migration plan --name init` then `npx prisma db migrate`, start `npm start` in the background, verify `curl http://localhost:3000` returns "No users have been added yet.", stop the server, and run `docker compose -f docker-compose.postgres.yml down`.
 4. Write a `.dockerignore` (node_modules, .env, .env.prod), a `Dockerfile` based on `node:24-alpine` that runs `npm ci`, copies the project, and uses `CMD ["sh", "-c", "npm run db:migrate && npm start"]`, a `docker-compose.yml` with a `postgres_db` service and a `server` service that builds the Dockerfile, publishes port 3000, waits for the database healthcheck, and loads `.env.prod`, and `.env.prod` with `DATABASE_URL="postgresql://postgres:prisma@postgres_db:5432/postgres"`.
 5. Run `docker compose up --build -d`, verify `curl http://localhost:3000` returns "No users have been added yet.", show me the `server` logs, then run `docker compose down -v`.

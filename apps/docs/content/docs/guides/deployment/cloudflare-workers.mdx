@@ -120,7 +120,7 @@ The important files:
 - `src/prisma/db.ts`: a module-level client for Node.js scripts. The Worker does not import it; step 3 explains why.
 - `prisma-8.md`: a short quick reference for writing your first typed query.
 
-`orm init` also adds a `contract:emit` script to `package.json` and sets `"type": "module"` there, because the Worker has no runtime dependencies yet. Whenever you edit `src/prisma/contract.prisma`, run `npm run contract:emit` to refresh the emitted files.
+`orm init` also adds a `contract:emit` script to `package.json` and sets `"type": "module"` in it. It sets the module type only when `package.json` has no `"type"` field and lists nothing under `dependencies`, as in this new Worker, whose packages are all `devDependencies`. In a project that already has `dependencies`, it leaves the field alone and prints a warning. Whenever you edit `src/prisma/contract.prisma`, run `npm run contract:emit` to refresh the emitted files.
 
 The last line of the output is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this project yet. Run `npx prisma@latest init` once to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
 

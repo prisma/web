@@ -463,7 +463,7 @@ Turn off schema synchronization in the ORM you are leaving once the database is 
 
 :::
 
-- `.updateFirst()` and `.deleteFirst()` change exactly one row, even when the filter matches several. Use `updateAll()` or `deleteAll()` for bulk changes; this is the opposite default from TypeORM's `repo.update(criteria, ...)`, which updates every match.
+- `.updateFirst()` and `.deleteFirst()` change exactly one row, even when the filter matches several: the first in the order of `orderBy()`, or without one, whichever matching row the database returns first. Use `updateAll()` or `deleteAll()` for bulk changes; this is the opposite default from TypeORM's `repo.update(criteria, ...)`, which updates every match.
 - `contract infer` writes `DateTime(precision: 6)` for `timestamptz` columns, so their values are `Date` objects with milliseconds.
 - If `package.json` declares `"type": "commonjs"`, or has no `"type"` field, `orm init` keeps it as it is and prints a warning. A CommonJS app still needs the changes in [In a CommonJS project](/cli/orm-init#in-a-commonjs-project), because of what `orm init` does to `tsconfig.json`.
 - Do not run `db init` or `db update` on the existing database. `db sign` is the step for a database that already has the tables; `db update` and `migration plan` come later, when you change the contract yourself.

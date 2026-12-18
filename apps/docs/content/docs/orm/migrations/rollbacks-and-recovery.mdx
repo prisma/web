@@ -82,7 +82,11 @@ When a migration fails, `db migrate` stops at the operation that failed rather t
   docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED
 ```
 
-The lines that start with `→` are the ways forward, each with the commands to run in order.
+The lines that start with `→` are the three ways forward. Each one lists its commands in the order you run them:
+
+- **Fix the rows yourself.** Give those 3 rows a `nickname`, then run `npx prisma db migrate` again.
+- **Fill the rows from the migration.** Delete the migration's directory, after copying any code you wrote in its `migration.ts`, and plan it again with `--backfill User.nickname`. Put your copied code back, write the backfill in the `migration.ts` the plan writes, recompile it with `node`, and run `db migrate`.
+- **Keep `nickname` optional.** Make the field optional in your contract and run `npx prisma contract emit`. Delete the migration's directory, after copying any code you wrote in it, and plan it again without `--backfill`. If your contract now matches where the migration starts, the plan prints `No changes detected` and writes nothing. In that case, if you had copied code, `prisma migration new` writes an empty migration that starts and ends at the same contract, to hold that code; add the code to it and recompile it. Then run `db migrate`.
 
 How much a failed run leaves behind depends on your database, and [when something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) explains what you are left to clean up on PostgreSQL and on MongoDB before you try again.
 
