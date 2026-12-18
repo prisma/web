@@ -54,7 +54,16 @@ Inference gives you a starting point, not a finished design. Review:
 
 The file starts with `// use prisma-8`, because `contract emit` reads only `.prisma` files that start with that line. Each model is named after its table, and gets `@@map` only when the table name differs from the model name: a table `User` becomes `model User`, and a table `user_profile` becomes `model UserProfile` with `@@map("user_profile")`.
 
-After that line comes a `capabilities` block, in the form `orm init` writes. It lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities): the list for your server's PostgreSQL version, such as `+postgres17` for PostgreSQL 17, and the driver's list, `+postgresDriver`. A server newer than the newest supported version gets the newest version's list. When `prisma.config.ts` lists these features beside the contract's path, the file has no block, because `contract emit` refuses a contract that lists them in both places.
+After that line comes a `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities). For a PostgreSQL 17 server it is:
+
+```prisma
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+```
+
+You do not need to change it: `contract emit` and `db sign` accept the file as written. If `prisma.config.ts` lists these features beside the contract's path, the file has no `capabilities` block, and you do not add one.
 
 Every column default is written in a form `contract emit` accepts, so you can emit the file without editing it. [Default values](/orm/contract-authoring/psl-syntax#default-values) shows those forms.
 
