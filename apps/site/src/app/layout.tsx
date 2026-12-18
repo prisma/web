@@ -3,7 +3,7 @@ import { UnifiedSearchProvider } from "@prisma-docs/ui/components/unified-search
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type React from "react";
-import { Inter, Sora } from "next/font/google";
+import { Geist_Mono, Inter, Sora } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -13,10 +13,11 @@ import { siteConfig } from "@/lib/config";
 import { createSiteStructuredData } from "@/lib/structured-data";
 import { getBaseUrl } from "@/lib/url";
 import { SITE_HOME_DESCRIPTION, SITE_HOME_TITLE } from "@/lib/site-metadata";
-import { BuildersDayBanner } from "@/components/builders-day-banner";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { GoogleTagManager } from "@prisma-docs/ui/components/google-tag-manager";
 import { OpenAiPixel } from "@prisma-docs/ui/components/openai-pixel";
+import { FreebuffPixel } from "@prisma-docs/ui/components/freebuff-pixel";
+import { ToltScript } from "@prisma-docs/ui/components/tolt-script";
 import { PromptwatchScript } from "@prisma-docs/ui/components/promptwatch-script";
 import { FontAwesomeScript as WebFA } from "@prisma/eclipse";
 import "./globals.css";
@@ -36,6 +37,16 @@ const sora = Sora({
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+});
+
+// A true monospace for terminal transcripts (the homepage comparison), where
+// columns have to line up; --font-mono stays Inter for inline code chips.
+// Not preloaded: only pages that render it fetch it.
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-terminal",
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -84,7 +95,7 @@ export default function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${sora.variable} ${inter.variable}`}
+      className={`${sora.variable} ${inter.variable} ${geistMono.variable}`}
     >
       <head>
         <Script
@@ -100,17 +111,13 @@ export default function RootLayout({
           src="https://cdn-cookieyes.com/client_data/96980f76df67ad5235fc3f0d/script.js"
           strategy="lazyOnload"
         />
-        <script
-          async
-          type="text/plain"
-          src="https://cdn.tolt.io/tolt.js"
-          data-tolt="fda67739-7ed0-42d2-b716-6da0edbec191"
-          data-cookieyes="cookieyes-analytics"
-          data-cookieyes-category="analytics"
-        />
         <GoogleTagManager section="website" />
         {/* ChatGPT ads pixel, consent-gated on the CookieYes advertisement category */}
         <OpenAiPixel />
+        {/* Freebuff ads pixel: queue stub always, tag only with advertisement consent */}
+        <FreebuffPixel />
+        {/* Tolt affiliate tracking: tolt.js only with analytics consent */}
+        <ToltScript />
         {/* Promptwatch visitor analytics — cookieless, loaded without a consent gate */}
         <PromptwatchScript />
         <JsonLd id="site-structured-data" data={siteStructuredData} />
@@ -125,7 +132,6 @@ export default function RootLayout({
             {/* The campaign landing pages under /lp carry their own header and
                 footer (app/lp/layout.tsx); SiteChrome drops the site's for them. */}
             <SiteChrome>
-              <BuildersDayBanner />
               <Header />
             </SiteChrome>
             <main id="content" className="min-h-screen">
@@ -140,4 +146,3 @@ export default function RootLayout({
     </html>
   );
 }
-

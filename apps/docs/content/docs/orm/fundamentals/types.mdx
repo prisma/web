@@ -3,7 +3,7 @@ title: Types for your code
 description: Name the type of a row, a query result, or a create, update, or filter argument in Prisma ORM 8, with the Prisma ORM 7 name beside each one.
 url: /orm/fundamentals/types
 metaTitle: Model, result, and input types | Prisma ORM
-metaDescription: 'Type your own functions with Prisma ORM 8: Models, Scalars, Shape, and ResultType for rows, and CreateInput, ScalarUpdateInput, ShorthandWhereFilter, ModelAccessor, and UniqueConstraintCriterion for arguments, with the Prisma ORM 7 type each replaces.'
+metaDescription: 'Type your own functions with Prisma ORM 8: Models, Scalars, Shape, and ResultType for rows, and CreateInput, MutationUpdateInput, ShorthandWhereFilter, ModelAccessor, and UniqueConstraintCriterion for arguments, with the Prisma ORM 7 type each replaces.'
 ---
 
 When a function returns a user or takes a filter, you want to name that type instead of repeating the fields. This page shows the types for both, on PostgreSQL first and then on MongoDB.
@@ -33,7 +33,7 @@ model Post {
 `contract.d.ts` exports `Models`, with one type per model, and `Contract`, the type of the whole contract, which you need for the argument types further down. Import them with a path relative to your own file; from a file in `src/`, that is:
 
 ```ts
-import type { Contract, Models } from "./prisma/contract.d";
+import type { Contract, Models } from "./prisma/contract.d.js";
 ```
 
 On PostgreSQL, a model's type name starts with the PostgreSQL schema its table is in, so a model in the default `public` schema is `Models.public_User`. A model type lists every scalar field and every relation. No query returns all of them, so do not use it as the type of a row. Pass it to `Scalars` or `Shape` instead.
@@ -43,7 +43,7 @@ On PostgreSQL, a model's type name starts with the PostgreSQL schema its table i
 `Scalars<M>` is a row with every scalar field and no relations. It is what `first()` and `all()` return when you call neither `select()` nor `include()`:
 
 ```ts
-import type { Scalars } from "@prisma/orm-postgres/family-contract/types";
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 type User = Scalars<Models.public_User>;
 
@@ -71,7 +71,7 @@ type UserWithPosts = ResultType<ReturnType<typeof userWithPosts>>;
 `Shape<M, Spec>` describes a row with the fields and relations you choose, so you can declare what a function returns before you write the query. A user with all of their posts is:
 
 ```ts
-import type { Shape } from "@prisma/orm-postgres/family-contract/types";
+import type { Shape } from "@prisma/orm-postgres/components/runtime";
 
 type UserWithPosts = Shape<Models.public_User, { "+": "posts" }>;
 
@@ -107,7 +107,7 @@ The argument types come from `@prisma/orm-postgres/orm-client`. Each takes `Cont
 ```ts
 import type {
   CreateInput,
-  ScalarUpdateInput,
+  MutationUpdateInput,
   ShorthandWhereFilter,
   UniqueConstraintCriterion,
 } from "@prisma/orm-postgres/orm-client";
@@ -116,8 +116,8 @@ function createUser(data: CreateInput<Contract, "User">) {
   return db.orm.public.User.create(data);
 }
 
-function updateUser(id: number, data: ScalarUpdateInput<Contract, "User">) {
-  return db.orm.public.User.where({ id }).update(data);
+function updateUser(id: number, data: MutationUpdateInput<Contract, "User">) {
+  return db.orm.public.User.where({ id }).updateFirst(data);
 }
 
 function findUsers(filter: ShorthandWhereFilter<Contract, "public", "User">) {
@@ -130,18 +130,18 @@ function findByKey(key: UniqueConstraintCriterion<Contract, "User">) {
 ```
 
 - `CreateInput` is what `create()` takes. A field with a default is optional, and a relation field can create related rows, as in `posts: (p) => p.create([{ title: "Hello" }])`, which replaces Prisma ORM 7's `posts: { create: [...] }`. `create()` returns the new row as `Scalars<Models.public_User>`.
-- `ScalarUpdateInput` is the scalar fields `update()` takes, each one optional. It does not include relation changes such as `connect`, and no exported type does yet, so pass relation changes in a separate argument of your function and write them where you call `update()`.
+- `MutationUpdateInput` is what `updateFirst()` takes: any of the scalar fields, each one optional, and relation changes, as in `posts: (p) => p.create([{ title: "Hello" }])`. For the scalar fields alone, use `ScalarUpdateInput`, from the same package.
 - `ShorthandWhereFilter` is a filter written as an object, such as `{ name: "Ada" }`, which matches rows whose fields equal those values. Its second argument is the PostgreSQL schema of the model.
 - `UniqueConstraintCriterion` is what `whereUnique()` takes: the `@id`, a `@unique` field, or all the fields of a `@@unique`, such as `{ email: "ada@example.com" }`. `first()` then returns that row or `null`.
 
-A filter that uses operators, such as `ilike` or `or`, or that filters on a relation, is a function instead of an object. The function takes a `ModelAccessor` and returns a `Condition`:
+A filter that uses operators, such as `ilike` or `or`, or that filters on a relation, is a function instead of an object. The function takes a `ModelAccessor` and returns a `Condition<Contract>`, which is a comparison such as `user.email.ilike(...)`, a combination of them, or a `Boolean` field:
 
 ```ts
 import { or, type Condition, type ModelAccessor } from "@prisma/orm-postgres/orm-client";
 
 type UserFields = ModelAccessor<Contract, "User", "public">;
 
-function findUsersWhere(filter: (user: UserFields) => Condition) {
+function findUsersWhere(filter: (user: UserFields) => Condition<Contract>) {
   return db.orm.public.User.where(filter).all();
 }
 
@@ -163,7 +163,7 @@ Prisma ORM 8 has no `Prisma` namespace; each type above replaces one from Prisma
 | `Prisma.UserGetPayload<{ select: { id: true; posts: { select: { title: true } } } }>` | `Shape<Models.public_User, { "+": "id"; posts: { "+": "title" } }>` |
 | `Awaited<ReturnType<typeof getUsers>>` | still works; `ResultType<ReturnType<typeof userWithPosts>>` names the row of a function that returns a query |
 | `Prisma.UserCreateInput` | `CreateInput<Contract, "User">` |
-| `Prisma.UserUpdateInput` | `ScalarUpdateInput<Contract, "User">`, for scalar fields |
+| `Prisma.UserUpdateInput` | `MutationUpdateInput<Contract, "User">` |
 | `Prisma.UserWhereInput` | `ShorthandWhereFilter<Contract, "public", "User">` for equality, a function of `ModelAccessor` for operators and relation filters |
 | `Prisma.UserWhereUniqueInput` | `UniqueConstraintCriterion<Contract, "User">` |
 
@@ -175,8 +175,7 @@ On MongoDB, where the contract has no `namespace` blocks, a model is `Models.unb
 
 | Type | Import from |
 | --- | --- |
-| `Scalars`, `Shape` | `@prisma/orm-mongo/family-contract` |
-| `ResultType` | `@prisma/orm-mongo/components/runtime` |
+| `Scalars`, `Shape`, `ResultType` | `@prisma/orm-mongo/components/runtime` |
 | `CreateInput<Contract, "User">`, `UpdateInput<Contract, "User">` | `@prisma/orm-mongo/orm` |
 | `MongoWhereFilter<Contract, "User">`, the filter for `where()` | `@prisma/orm-mongo/orm` |
 

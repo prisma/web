@@ -1,205 +1,347 @@
 import { createPageMetadata } from "@/lib/page-metadata";
 import Image from "next/image";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
-import { Youtube } from "@prisma-docs/ui/components/youtube";
-import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
-import { RoleKicker } from "@/components/brand/role-kicker";
-import { Texture } from "@/components/brand/texture";
-import { ArrowRight } from "@/components/icons/forma";
-import { createSoftwareApplicationStructuredData } from "@/lib/structured-data";
-import { cn } from "@/lib/utils";
-import { CopyCommand } from "./_components/copy-command";
+import { ProductHero } from "@/components/product/product-hero";
+import { Github } from "@/components/icons/forma";
+import { Faq } from "@/components/sections/faq";
 import {
-  CONSOLE_URL,
-  FEATURE_CARDS,
-  FEATURE_ROWS,
-  STUDIO_DOCS_URL,
-  TRY_STUDIO_COMMAND,
+  createFaqStructuredData,
+  createSoftwareApplicationStructuredData,
+} from "@/lib/structured-data";
+import { CompareTable } from "@/app/compare/compare-table";
+import { renderFaqAnswer } from "@/lib/faq-answer";
+import { ArrowLink } from "./_components/arrow-link";
+import { CopyCommand } from "./_components/copy-command";
+import { HeroScene, StudioFrame } from "./_components/studio-ui";
+import { StudioTour } from "./_components/studio-tour";
+import {
+  OPEN_STUDIO_COMMAND,
+  QUICK_ACCESS,
+  STUDIO_COMPARISON,
+  STUDIO_EMBED,
+  STUDIO_FAQ,
+  STUDIO_HERO,
+  STUDIO_TOUR,
 } from "./studio-content";
 
-// Rebuilt in the 2026 redesign language: wrapped-panel hero, paper surfaces,
+// Rebuilt in the 2026 redesign language: the shared ProductHero, paper surfaces,
 // hairline borders, one accent (yellow: Studio ships with Prisma Postgres).
-// The product mockups are dark assets from the old site, so they sit in ink
-// frames; copy and links carry over from the previous page.
+// Every screenshot is captured from one local instance of the latest Studio
+// at the same size: the hero in a light browser frame, the feature tour
+// cropped to Studio's panel and flat on the page. The released CLI can trail that build by a version, so small UI
+// details, such as the logo, may differ from what a visitor's command opens.
 
+const studioFaqStructuredData = createFaqStructuredData(
+  "/studio",
+  [...STUDIO_FAQ],
+  "Prisma Studio FAQ",
+);
+
+export const metadata = createPageMetadata({
+  title: "Prisma Studio | Free Postgres GUI to View and Edit Data",
+  description:
+    "Prisma Studio is a PostgreSQL GUI that opens in your browser. Browse and edit rows, run SQL, map your schema and find slow queries, locally or in Prisma Console.",
+  path: "/studio",
+  ogKicker: "Prisma Studio",
+});
+
+// The structured data reads the meta description, so search engines, AI tools
+// and the share card all get the same text. (The metadata call keeps it as a
+// literal: scripts/seo-page-metadata.test.ts reads it from this file.)
 const studioStructuredData = createSoftwareApplicationStructuredData({
   path: "/studio",
   name: "Prisma Studio",
-  description:
-    "Visual database browser and editor for Prisma. Explore and edit your data with a model-aware interface, locally or in the Prisma Console.",
-});
-
-export const metadata = createPageMetadata({
-  title: "Prisma Studio | Visual Database Browser and Editor",
-  description:
-    "Explore, edit, and understand your data with a visual database browser for Prisma, locally or in Prisma Console.",
-  path: "/studio",
-  ogKicker: "Prisma Studio",
+  description: String(metadata.description),
 });
 
 export default function StudioPage() {
   return (
     <>
       <JsonLd id="studio-software-application" data={studioStructuredData} />
+      <JsonLd id="studio-faq" data={studioFaqStructuredData} />
 
-      {/* Hero: wrapped-panel title band, yellow wash only (one accent per page) */}
-      <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[24rem] overflow-hidden"
-          >
-            <div
-              className="absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2"
-              style={{
-                background: [
-                  "radial-gradient(50% 62% at 30% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 18%, transparent), transparent 70%)",
-                  "radial-gradient(44% 54% at 56% 100%, color-mix(in srgb, var(--color-prism-yellow-100) 30%, transparent), transparent 68%)",
-                  "radial-gradient(40% 48% at 78% 100%, color-mix(in srgb, var(--color-prism-yellow-400) 14%, transparent), transparent 70%)",
-                ].join(","),
-              }}
-            />
-            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
-          </div>
-          <Texture opacity={0.06} blend="multiply" />
-
-          <div className="relative px-4 sm:px-8">
-            <div className="mx-auto flex max-w-site flex-col items-center pb-14 pt-32 text-center md:pb-16 md:pt-44">
-              <RoleKicker color="bg-prism-yellow-300" className="justify-center">
-                Prisma Studio
-              </RoleKicker>
-              <h1 className="isolate mt-4 max-w-[20ch] text-balance text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.06]">
-                Explore and understand your data
-              </h1>
-              <p className="mt-6 max-w-[52ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-                A visual browser and editor for the data in your Prisma project. Work locally or
-                team up inside the Prisma Console.
+      {/* The first screen, from lg: the hero fills whatever the Quick access
+          table leaves, so both columns of the table sit on the bottom edge
+          of the screen. Capped at 72rem (1152px, past a 1080px screen): the
+          cap is in rem so it holds when the visitor zooms out (a taller
+          viewport in CSS px) instead of stretching the hero into empty
+          space. Below lg the two simply stack. */}
+      <div data-page="studio" className="lg:flex lg:min-h-[min(100svh,72rem)] lg:flex-col">
+        {/* Hero: the shared product-page hero, copy left and Studio right,
+            with its textured background running the full width (no card).
+            The visual is Studio rebuilt in HTML
+            (studio-ui.tsx), the team_members table with a cell open in the
+            editor, fading out at the bottom. */}
+        <ProductHero
+          bleed
+          // The grain and the coloured bloom at half the shared hero's strength.
+          textureOpacity={0.03}
+          bloomOpacity={0.5}
+          fillFold
+          secondaryAsLink
+          primaryStill
+          ctaSize="default"
+          name="Database GUI"
+          accent="postgres"
+          hero={STUDIO_HERO}
+          // The h1 opens with "Prisma Studio", so the "Database GUI" tagline and
+          // its dot would only repeat it.
+          hideKicker
+          visualAspect={false}
+          // The product carries this page, so the visual gets the larger share
+          // of the split from xl up; an even split at lg keeps both CTAs on one
+          // line. Below lg the hero stacks.
+          columns="lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]"
+          visual={
+            <div className="w-full">
+              <p className="sr-only">
+                Prisma Studio showing the team_members table: names, on-call status, skills and job
+                titles across 400 rows, with one title cell open for editing.
               </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                <PrismButton href={CONSOLE_URL} size="lg">
-                  Explore Studio in Prisma Console
-                </PrismButton>
-                <PrismButtonOutline href={STUDIO_DOCS_URL} size="lg">
-                  Try locally
-                </PrismButtonOutline>
-              </div>
-
-              {/* dark product mockup in an ink frame */}
-              <div className="mt-14 w-full max-w-5xl rounded-2xl bg-[#151515] p-2 shadow-[0_16px_40px_-20px_rgba(21,21,21,0.35)] sm:p-3">
-                <Image
-                  src="/illustrations/studio/hero.svg"
-                  alt="Prisma Studio interface showing a filterable table view of database records"
-                  width={966}
-                  height={270}
-                  className="h-auto w-full rounded-lg"
-                  priority
-                />
+              {/* Studio at the column's width, running off the bottom of a
+                frame whose height follows the screen (so the hero never grows
+                past what the Quick access table leaves), with only its last
+                strip fading out. The frame reaches into the page's side
+                padding so the clip never slices the panel's edge or shadow. */}
+              <div
+                className="relative -mx-4 h-[22rem] overflow-hidden sm:-mx-8 lg:h-[clamp(16rem,calc(100svh-25.25rem),34rem)]"
+                style={{
+                  maskImage: "linear-gradient(to bottom, #000 85%, transparent)",
+                  WebkitMaskImage: "linear-gradient(to bottom, #000 85%, transparent)",
+                }}
+              >
+                <StudioFrame className="absolute inset-y-0 left-4 right-4 sm:left-8 sm:right-8">
+                  <HeroScene />
+                </StudioFrame>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          }
+        />
 
-      {/* Three ways in: card grid with accent top bars */}
-      <section className="bg-white px-4 pt-14 sm:px-8">
-        <div className="mx-auto grid max-w-5xl gap-5 md:grid-cols-3">
-          {FEATURE_CARDS.map((card) => (
-            <div
-              key={card.title}
-              className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-7"
-            >
-              <span aria-hidden className={`absolute left-0 top-0 h-1 w-full ${card.accent}`} />
-              <h2 className="text-lg leading-snug">{card.title}</h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">{card.description}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Feature tour: alternating two-column rows, mockups in ink frames */}
-      <section className="bg-white px-4 py-20 sm:px-8 sm:py-24">
-        <div className="mx-auto flex max-w-site flex-col gap-16 sm:gap-20">
-          {FEATURE_ROWS.map((feature, index) => (
-            <div
-              key={feature.title}
-              className={cn(
-                "grid items-center gap-8 lg:grid-cols-2 lg:gap-16",
-                index % 2 === 1 && "lg:[&>*:first-child]:order-2",
-              )}
-            >
-              <div className="max-w-[52ch]">
-                <RoleKicker color="bg-prism-yellow-300">{feature.eyebrow}</RoleKicker>
-                <h2 className="mt-3 text-balance text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">
-                  {feature.title}
-                </h2>
-                <p className="mt-4 text-pretty leading-relaxed text-muted-foreground">
-                  {feature.description}
-                </p>
+        {/* Every content section from here to the FAQ ends in a full-width
+          hairline, so the page reads as a stack of bands. */}
+        {/* Quick access: a one-row, two-column table. Its top and bottom rules
+          run the full width of the page; a vertical rule splits the two ways
+          to open Studio. The h2 is for screen readers and the hero's "Get
+          started" anchor. */}
+        <section
+          aria-labelledby="quick-access"
+          className="border-b border-black/[0.08] bg-white px-4 sm:px-8"
+        >
+          <h2 id="quick-access" className="sr-only scroll-mt-28">
+            {QUICK_ACCESS.title}
+          </h2>
+          <div className="mx-auto grid max-w-site divide-y divide-black/[0.08] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <div className="flex min-w-0 flex-col items-start py-12 lg:py-10 lg:pr-12">
+              <h3 className="text-lg leading-snug">{QUICK_ACCESS.local.title}</h3>
+              <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+                {QUICK_ACCESS.local.description}
+              </p>
+              <div className="mt-6 flex w-full min-w-0 max-w-[32rem] items-center gap-3 border-b border-black/[0.12] pb-2 studio-mono text-sm text-foreground">
+                <span aria-hidden className="select-none text-muted-foreground">
+                  $
+                </span>
+                <code className="min-w-0 flex-1 truncate">{OPEN_STUDIO_COMMAND}</code>
+                <CopyCommand text={OPEN_STUDIO_COMMAND} />
               </div>
-              <div className="rounded-2xl bg-[#151515] p-2 shadow-[0_12px_32px_-18px_rgba(21,21,21,0.3)] sm:p-3">
-                <Image
-                  src={feature.imageSrc}
-                  alt={feature.imageAlt}
-                  width={feature.imageWidth}
-                  height={feature.imageHeight}
-                  className="h-auto w-full rounded-lg"
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Video walkthrough */}
-      <section className="bg-white px-4 pb-20 sm:px-8 sm:pb-24">
-        <div className="mx-auto flex max-w-3xl flex-col gap-10">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-[44ch]">
-              <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">
-                See how Studio works
-              </h2>
-              <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">
-                Access Prisma Studio on your local machine during development, or in the Prisma
-                Console to collaborate on data with your team.
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                {QUICK_ACCESS.local.note}
               </p>
             </div>
-            <a
-              href={CONSOLE_URL}
-              className="group flex shrink-0 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-yellow-700"
-            >
-              Explore Studio in Console
-              <ArrowRight
-                className="size-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
-                aria-hidden
-              />
-            </a>
+            <div className="flex min-w-0 flex-col items-start py-12 lg:py-10 lg:pl-12">
+              <h3 className="text-lg leading-snug">{QUICK_ACCESS.console.title}</h3>
+              <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+                {renderFaqAnswer(QUICK_ACCESS.console.description)}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <ArrowLink href={QUICK_ACCESS.console.cta.href}>
+                  {QUICK_ACCESS.console.cta.label}
+                </ArrowLink>
+                <ArrowLink href={QUICK_ACCESS.console.secondaryCta.href}>
+                  {QUICK_ACCESS.console.secondaryCta.label}
+                </ArrowLink>
+              </div>
+            </div>
           </div>
+        </section>
+      </div>
 
-          <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#151515] shadow-[0_12px_32px_-18px_rgba(21,21,21,0.3)] [&>iframe]:block [&>iframe]:w-full">
-            <Youtube videoId="s3NS9KBRMcQ" width="100%" title="See how Prisma Studio works" />
-          </div>
+      {/* Feature tour: two-line heading, pill tabs and one wide screenshot
+          (lg+), with no bottom padding so the shot is cut off by the
+          section's full-width hairline; a plain stack below lg. */}
+      <section
+        aria-labelledby="studio-tour"
+        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32 lg:pb-0"
+      >
+        <div className="mx-auto max-w-site">
+          <StudioTour
+            heading={STUDIO_TOUR.title}
+            headingMuted={STUDIO_TOUR.titleMuted}
+            headingId="studio-tour"
+            stops={STUDIO_TOUR.stops}
+          />
         </div>
       </section>
 
-      {/* Try it out: ink terminal card */}
-      <section className="bg-white px-4 pb-24 sm:px-8 sm:pb-32">
-        <div className="mx-auto flex max-w-2xl flex-col items-center gap-8 text-center">
-          <div>
-            <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Try it out</h2>
-            <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">
-              Take Studio for a spin with a local pre-seeded database and example project.
+      {/* Embed: Studio as a React component in your own app, closed by a
+          full-width hairline like the tour above. Copy, the
+          install line and links on the left; the use cases as numbered rows
+          on the right, in the feature tour's list style, so the section adds
+          no third screenshot. A stack below lg. Sits before the comparison,
+          whose last row is embedding. */}
+      <section
+        aria-labelledby="studio-embed"
+        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32"
+      >
+        <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 xl:gap-20">
+          <div className="flex flex-col items-start">
+            <h2
+              id="studio-embed"
+              className="text-balance text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.1]"
+            >
+              {STUDIO_EMBED.title}
+            </h2>
+            <p className="mt-4 max-w-[48ch] text-pretty leading-relaxed text-muted-foreground">
+              {renderFaqAnswer(STUDIO_EMBED.intro)}
             </p>
+            <div className="mt-6 flex items-center gap-3 studio-mono text-sm text-foreground">
+              <span aria-hidden className="select-none text-muted-foreground">
+                $
+              </span>
+              {STUDIO_EMBED.install}
+              <CopyCommand text={STUDIO_EMBED.install} />
+            </div>
+            <p className="mt-6 max-w-[48ch] text-pretty text-sm leading-relaxed text-muted-foreground">
+              {STUDIO_EMBED.facts}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <ArrowLink href={STUDIO_EMBED.cta.href}>{STUDIO_EMBED.cta.label}</ArrowLink>
+              <ArrowLink
+                href={STUDIO_EMBED.demo.href}
+                icon={<Github className="size-4" aria-hidden />}
+              >
+                {STUDIO_EMBED.demo.label}
+              </ArrowLink>
+            </div>
           </div>
-
-          <div className="relative w-full overflow-hidden rounded-2xl bg-[#151515] p-6 text-left shadow-[0_16px_40px_-20px_rgba(21,21,21,0.4)] sm:p-7">
-            <span aria-hidden className="absolute left-0 top-0 h-1 w-full bg-prism-yellow-300" />
-            <CopyCommand text={TRY_STUDIO_COMMAND} />
-            <pre className="overflow-x-auto pr-12 font-mono text-sm leading-7 text-[#f9faf5]">
-              <code>{TRY_STUDIO_COMMAND}</code>
-            </pre>
-          </div>
+          {/* Lines only between rows: the section's own full-width hairline
+              closes the list. From lg the rows share the left column's
+              height, so the first lines up with the heading and the last
+              with the links; numbers sit on their title's baseline. */}
+          <ol className="flex flex-col divide-y divide-black/[0.08] lg:self-stretch">
+            {STUDIO_EMBED.useCases.map((useCase, i) => (
+              <li
+                key={useCase}
+                className="grid grid-cols-[3rem_minmax(0,1fr)] items-baseline py-6 first:pt-0 last:pb-0 lg:flex-1"
+              >
+                <span
+                  aria-hidden
+                  className="studio-mono text-sm leading-snug text-muted-foreground"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>
+                  <span className="block text-[1.0625rem] font-medium leading-snug text-foreground">
+                    {useCase}
+                  </span>
+                  <span className="mt-2 block text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">
+                    {STUDIO_EMBED.useCaseDetails[i]}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
+
+      {/* Comparison: Studio next to the database GUIs people search it
+          against. Every cell is a checked fact (see STUDIO_COMPARISON). The
+          answer-prose wrapper only lends the table its cell padding and the
+          card stacking below 640px, same as the /compare pages. */}
+      <section
+        aria-labelledby="studio-compare"
+        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32"
+      >
+        <div className="mx-auto max-w-site">
+          <h2
+            id="studio-compare"
+            className="text-balance text-[clamp(1.75rem,2.6vw,2.25rem)] leading-[1.1]"
+          >
+            {STUDIO_COMPARISON.title}
+          </h2>
+          <p className="mt-4 max-w-[60ch] text-pretty leading-relaxed text-muted-foreground">
+            {STUDIO_COMPARISON.intro}
+          </p>
+          <div className="answer-prose mt-10" data-tables="roomy">
+            <CompareTable
+              labelledBy="studio-compare"
+              corner={STUDIO_COMPARISON.corner}
+              columns={STUDIO_COMPARISON.columns}
+              columnHrefs={STUDIO_COMPARISON.columnLinks}
+              // Monochrome at rest so the brand colours don't fight the page's
+              // one accent; each mark colours in when its header link is
+              // hovered or focused. Only the colour layer fades: the grey mark
+              // stays put underneath and drops out once the colour is fully
+              // in (delay-200), so the mark never dims mid-fade, and comes
+              // back at once on leave while the colour fades out over it. The
+              // colour layer loads eagerly so a first hover never finds it
+              // missing.
+              columnIcons={STUDIO_COMPARISON.columnLogos.map((src, i) => {
+                const colorSrc = STUDIO_COMPARISON.columnLogosColor[i];
+                return (
+                  <span key={src} className="relative size-5 shrink-0">
+                    <Image
+                      src={src}
+                      alt=""
+                      width={20}
+                      height={20}
+                      className={`size-5 object-contain opacity-85 ${
+                        colorSrc
+                          ? "transition-opacity duration-0 group-hover:opacity-0 group-hover:delay-200 group-focus-visible:opacity-0 group-focus-visible:delay-200 motion-reduce:delay-0"
+                          : ""
+                      }`}
+                    />
+                    {colorSrc ? (
+                      <Image
+                        src={colorSrc}
+                        alt=""
+                        width={20}
+                        height={20}
+                        loading="eager"
+                        className="absolute inset-0 size-5 object-contain opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                      />
+                    ) : null}
+                  </span>
+                );
+              })}
+              rows={STUDIO_COMPARISON.rows}
+              minWidth="72rem"
+              // Row labels are one to four words, so their column gives width
+              // back to the six tool columns (default 22%).
+              labelWidth={14}
+            />
+          </div>
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            {STUDIO_COMPARISON.note} Sources:{" "}
+            {STUDIO_COMPARISON.sources.map((source, i) => (
+              <span key={source.href}>
+                {i > 0 ? ", " : null}
+                <a
+                  href={source.href}
+                  className="underline decoration-black/25 underline-offset-4 transition-colors hover:text-foreground hover:decoration-black/50"
+                >
+                  {source.label}
+                </a>
+              </span>
+            ))}
+            .
+          </p>
+        </div>
+      </section>
+
+      <div className="bg-white">
+        <Faq heading="Prisma Studio FAQ" items={STUDIO_FAQ} id="faq" />
+      </div>
     </>
   );
 }

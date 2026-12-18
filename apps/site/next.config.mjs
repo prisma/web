@@ -2,6 +2,7 @@ import { securityHeaders } from "../../packages/ui/security-headers.mjs";
 import { composerBuild, composerNextConfig } from "../../composer/next-config.mjs";
 import { createMDX } from "fumadocs-mdx/next";
 import { fileURLToPath } from "node:url";
+import { mcpOAuthDiscoveryRewrites } from "./src/lib/mcp-oauth-discovery.mjs";
 
 const withMDX = createMDX();
 
@@ -67,6 +68,9 @@ const agentMarkdownPaths = [
   "/compare/kysely",
   "/compare/mongoose",
   "/compare/neon",
+  "/compare/neon-vs-planetscale",
+  "/compare/neon-vs-supabase",
+  "/compare/planetscale-vs-supabase",
   "/compare/planetscale",
   "/compare/supabase",
   "/compare/vercel-neon-drizzle",
@@ -227,11 +231,18 @@ const config = {
         destination: "/postgres/free-postgresql-hosting.md",
         permanent: true,
       },
+      { source: "/lp/start", destination: "/postgres", permanent: false },
       // Short URL for the HIPAA page.
       { source: "/hipaa", destination: "/postgres/hipaa", permanent: true },
       // Search Console 404s: published docs URLs missing the /docs base path.
       // Exact mappings preserve the /orm marketing page and unknown-path 404s.
       { source: "/ai/mcp-tools", destination: "/docs/ai/mcp-tools", permanent: true },
+      { source: "/composer", destination: "/docs/composer", permanent: true },
+      {
+        source: "/postgres/npx-create-db",
+        destination: "/docs/postgres/npx-create-db",
+        permanent: true,
+      },
       {
         source: "/orm/v6/prisma-client/queries/pagination",
         destination: "/docs/orm/v6/prisma-client/queries/pagination",
@@ -285,7 +296,16 @@ const config = {
       { source: "/sla", destination: "/legal/sla", permanent: true },
       { source: "/security", destination: "/legal/security-and-compliance", permanent: true },
       { source: "/startups", destination: "/programs/startups", permanent: true },
-      { source: "/partners", destination: "/programs/partners", permanent: true },
+      { source: "/partners", destination: "/affiliates", permanent: true },
+      // The affiliate terms are section 23 of the Terms of Service (no
+      // separate agreement); Tolt's terms URL still points at /partners/tos.
+      {
+        source: "/partners/tos",
+        destination: "/legal/terms#23.-affiliate-program",
+        permanent: true,
+      },
+      // The partner page became the Prisma Affiliate Program at /affiliates.
+      { source: "/programs/partners", destination: "/affiliates", permanent: true },
       { source: "/oss-friends", destination: "/programs/oss-friends", permanent: true },
       // Template gallery renamed to /apps.
       { source: "/templates", destination: "/apps", permanent: true },
@@ -604,7 +624,7 @@ const config = {
         permanent: true,
       },
       // Point straight at the final 200 destination, matching vercel.json:
-      // Accelerate keeps its docs until it retires on December 1, 2026, and
+      // Accelerate keeps its docs until it retires on December 8, 2026, and
       // Optimize was replaced by Query Insights (there is no /optimize page in
       // apps/docs). /pulse goes to /postgres.
       {
@@ -674,8 +694,7 @@ const config = {
       },
       {
         source: "/ambassador",
-        // /partners is itself redirected to /programs/partners.
-        destination: "/programs/partners",
+        destination: "/affiliates",
         permanent: true,
       },
       {
@@ -767,11 +786,6 @@ const config = {
         source: "/blog/prisma-pulse-in-general-availability",
         destination: "https://www.prisma.io/docs/postgres",
       },
-      {
-        permanent: false,
-        source: "/affiliates",
-        destination: "/",
-      },
     ];
   },
 
@@ -835,6 +849,9 @@ const config = {
           has: [{ type: "header", key: "mcp-session-id" }],
           destination: "https://mcp.prisma.io/mcp",
         },
+        // OAuth metadata for MCP clients configured with www.prisma.io/mcp,
+        // which look for it on this origin (see src/lib/mcp-oauth-discovery.mjs).
+        ...mcpOAuthDiscoveryRewrites,
         // subdomains
         {
           source: "/:path*",
@@ -944,7 +961,7 @@ const config = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'none'; script-src 'self' https://www.googletagmanager.com https://bzrcdn.openai.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://www.google.com https://www.google.es https://bzr.openai.com https://bzrcdn.openai.com; img-src https:; frame-ancestors https://console.prisma.io; base-uri 'none'; form-action 'none'",
+              "default-src 'none'; script-src 'self' https://www.googletagmanager.com https://bzrcdn.openai.com https://freebuff.com; connect-src https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.doubleclick.net https://www.google.com https://www.google.es https://bzr.openai.com https://bzrcdn.openai.com https://freebuff.com; img-src https:; frame-ancestors https://console.prisma.io; base-uri 'none'; form-action 'none'",
           },
           { key: "Referrer-Policy", value: "origin" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
@@ -955,4 +972,3 @@ const config = {
 };
 
 export default withMDX(config);
-

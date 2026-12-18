@@ -11,7 +11,7 @@ The SQL query builder builds typed queries from a table, with one method per SQL
 Some methods work only on some databases, and some fail only when the query runs. For a task-oriented guide to when and how to reach for the builder, see [Advanced queries](/orm/fundamentals/advanced-queries).
 
 :::note[The builder for SQL databases]
-The SQL query builder targets SQL databases; PostgreSQL and SQLite are supported today. MongoDB has no SQL builder: use the [ORM client](/orm/reference/orm-client) for MongoDB queries, and the [pipeline builder](/orm/reference/pipeline-builder) for aggregation pipelines.
+The SQL query builder targets SQL databases; PostgreSQL, SQLite, MySQL and MariaDB are supported today, the last three at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. MongoDB has no SQL builder: use the [ORM client](/orm/reference/orm-client) for MongoDB queries, and the [pipeline builder](/orm/reference/pipeline-builder) for aggregation pipelines.
 :::
 
 ## Example schema
@@ -23,6 +23,13 @@ The examples run against the schema below and use the `user`, `post`, `post_tag`
 <summary>Expand for the example schema</summary>
 
 ```prisma
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -128,7 +135,7 @@ model Feature {
 
 ## Entry points
 
-In Prisma ORM 8 your `schema.prisma` is called `contract.prisma`. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) gets you from a Prisma ORM 7 project to that file, and has the rest of the setup steps. Install the client with `npm install @prisma/orm-postgres`. Run `npx prisma contract emit` to write `contract.json` and `contract.d.ts` beside `contract.prisma`. The examples below assume your own file is in `src/prisma/`, next to those two files, and they write the type import path as `./contract.d`, exactly like that.
+In Prisma ORM 8 your `schema.prisma` is called `contract.prisma`. [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) gets you from a Prisma ORM 7 project to that file, and has the rest of the setup steps. `npx prisma orm init` installs the library, `@prisma/orm-postgres`, with the platform packages it is built from; to install them by hand, see [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists). Run `npx prisma contract emit` to write `contract.json` and `contract.d.ts` beside `contract.prisma`. The examples below assume your own file is in `src/prisma/`, next to those two files, and they write the type import path as `./contract.d.js`, which TypeScript reads as `contract.d.ts`.
 
 You build queries from the client's `sql` property. Create a Postgres client with `postgres(...)`, then reach tables through `db.sql.public`. `public` is the PostgreSQL schema your tables are in. To put a model's table in another PostgreSQL schema, such as `auth`, wrap the model in a `namespace auth { ... }` block in your contract, and you then reach its table through `db.sql.auth` instead. See [Namespaces](/orm/contract-authoring/psl-syntax#namespaces).
 
@@ -141,7 +148,7 @@ A `select()`, `insert()`, `update()`, or `delete()` call starts a query. [`build
 ```ts
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 const contract = contractFromJson<Contract>(contractJson);
@@ -153,7 +160,7 @@ const users = await db.query(plan);
 
 The example schema's `Embedding1536` column is a pgvector type, so a client for that schema also needs pgvector in `extensions`, as [Built-in functions](#built-in-functions) shows.
 
-SQLite works the same way: create the client with `sqlite(...)` from `@prisma/orm-sqlite/runtime`. SQLite has no schemas, so there is no `public` in the path and the same table is `db.sql.user`. Of the SELECT methods on this page, `lateralJoin()`, `outerLateralJoin()`, and `distinctOn()` are not available on SQLite, but every other one is. The rest of this page shows PostgreSQL and writes the root as `db.sql.public`.
+SQLite works the same way: create the client with `sqlite(...)` from `@prisma/orm-sqlite/runtime`. SQLite has no schemas, so there is no `public` in the path and the same table is `db.sql.user`. Of the SELECT methods on this page, `lateralJoin()`, `outerLateralJoin()`, and `distinctOn()` are not available on SQLite, but every other one is. MySQL works like SQLite: create the client with `mysql(...)` from `@prisma/orm-mysql/runtime`, and the table is `db.sql.user`. On MySQL, row locks, lateral joins, `distinctOn()`, `.returning(...)`, and `outerFullJoin()` are not available, because MySQL has no `RETURNING`, `DISTINCT ON`, or `FULL JOIN`, and Prisma ORM does not support its row locks or lateral joins yet. TypeScript rejects all of them except `outerFullJoin()`, which type-checks and then throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED` when the query runs. MariaDB works like MySQL and has the same limits: create the client with `mariadb(...)` from `@prisma/orm-mariadb/runtime`. The rest of this page shows PostgreSQL and writes the root as `db.sql.public`.
 
 ### Table access
 
@@ -172,7 +179,7 @@ Call `.as(alias)` on a `SELECT` chain before `build()` to use that query as a su
 
 These methods build and refine a `SELECT`. They chain, and you resolve the query with [`build()`](#build) followed by `db.query(...)`. Chain the methods in any order, with two exceptions: a join must come before any call that names the joined table's columns, and the columns you pass to `distinctOn()` must be the first sort keys in `orderBy()`. `SelectQuery` in the tables below is the type they return.
 
-The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it.
+The set of column names a query can use is its scope: it starts as the columns of the table you began with, and every join adds the joined table's columns to it. A column name that more than one table in scope has, such as `id`, is not a top-level field: write it with its table, as `f.user.id`. The string forms, such as `select('id')`, throw an error whose `code` is `ORM.COLUMN_AMBIGUOUS` for such a name.
 
 The `where()`, `select()`, `orderBy()`, `update()`, and other callback forms receive two arguments. The first is `f`, which has one property per column in scope. After a join, every column is on `f` under its table name, such as `f.user.email` or `f.post.id`. A column name that only one table has is also on `f` directly. The second is `fns`, an object of [expression helpers](#expressions-and-functions) such as `fns.eq()` and `fns.raw`. For an enum column you pass the value stored in the database, which is the string after `=`, so `High = "high"` is matched by `fns.eq(f.priority, 'high')`. A member with no `=`, such as `admin` in `user_type`, is matched by its own name, `fns.eq(f.kind, 'admin')`.
 
@@ -182,7 +189,7 @@ Reduce each row to a chosen set of columns or computed expressions.
 
 #### Options
 
-`select()` has three forms:
+`select()` takes column names, an aliased expression, or an object of aliased expressions:
 
 | Form | Signature | Description |
 |---|---|---|
@@ -312,7 +319,7 @@ const rows = await db.query(plan);
 
 ### `outerLeftJoin()`, `outerRightJoin()`, `outerFullJoin()`
 
-Keep unmatched rows from one or both sides, filling the missing side's columns with `null`. Each takes the same `(other, on)` arguments and returns a `SelectQuery` as [`innerJoin()`](#innerjoin) does. `outerLeftJoin()` is SQL's `LEFT OUTER JOIN` and keeps every left-table row. `outerRightJoin()` is `RIGHT OUTER JOIN` and keeps every right-table row. `outerFullJoin()` is `FULL OUTER JOIN` and keeps unmatched rows from both sides.
+Keep unmatched rows from one or both sides, filling the missing side's columns with `null`. Each takes the same `(other, on)` arguments and returns a `SelectQuery` as [`innerJoin()`](#innerjoin) does. `outerLeftJoin()` is SQL's `LEFT OUTER JOIN` and keeps every left-table row. `outerRightJoin()` is `RIGHT OUTER JOIN` and keeps every right-table row. `outerFullJoin()` is `FULL OUTER JOIN` and keeps unmatched rows from both sides. MySQL has no `FULL JOIN`, so there `outerFullJoin()` throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED` when the query runs.
 
 #### Examples
 
@@ -520,9 +527,10 @@ Lock the rows a `SELECT` reads, so another transaction cannot change them, or lo
 
 #### Remarks
 
-- PostgreSQL only. SQLite has no row locks, so the methods do not exist on a SQLite builder.
+- PostgreSQL only. SQLite has no row locks, so the methods do not exist on a SQLite builder. MySQL does not support row locks yet.
+- A lock cannot be combined with `distinct()`, `distinctOn()`, `groupBy()`, `having()`, or an aggregate in `select()`, such as `fns.count(...)`, and a locked query cannot be used as a subquery. TypeScript accepts some of these combinations, but the query throws an error whose `code` is `ORM.LOCK_INCOMPATIBLE` before anything is sent to the database.
 - A lock lasts until the transaction ends, so run the query inside `db.transaction(...)`. Outside a transaction the lock ends as soon as the statement does.
-- The methods exist only when the contract records the capabilities that enable them. A contract emitted before `8.0.0-rc.15` has none of them: run `prisma contract emit` again to get them. See [supported database features](/orm/contract-authoring/capabilities).
+- The methods exist only when the contract requires the capability each one needs. See [required capabilities](/orm/contract-authoring/capabilities).
 
 #### Options
 
@@ -647,7 +655,7 @@ const rows = await db.query(plan);
 
 :::note[What the aggregates give you back]
 - A `count()` or integer `sum()` result larger than 2^53 - 1 throws an error whose `code` is `RUNTIME.DECODE_FAILED`. Use `countBigInt()` or `sumBigInt(field)` when totals can get that large.
-- `avg()` is computed as a floating-point `number`, so a long decimal is rounded. Use `avgDecimal(field)` when you need the exact figure.
+- `avg()` over an integer or floating-point column is computed as a floating-point `number`, so a long decimal is rounded. Use `avgDecimal(field)` when you need the exact figure. Over a `Decimal` column, `avg()` returns an exact `BigNumber`.
 - Every error this page names is an `Error` with a `code` property, so check for one as below.
 :::
 
@@ -669,7 +677,7 @@ const rows = await db.query(plan);
 // rows === [{ yearPlaced: '2024', orderCount: 10 }]. PostgreSQL computes EXTRACT as numeric, which arrives as the string '2024'. Write Number(row.yearPlaced) for 2024.
 ```
 
-Annotate with the type PostgreSQL computes, not the type you want. Here `pg/numeric@1` types `yearPlaced` as `string`, which is what you receive, while `.returns('pg/int4@1')` would type it `number` and still hand you a string. `.groupBy('yearPlaced')` groups by the alias given to the selected value. To group by the expression itself, repeat the fragment inside `groupBy()`, `.returns()` and all:
+Here `pg/numeric@1` types `yearPlaced` as `string` and reads it as one, because PostgreSQL computes `EXTRACT` as `numeric`. You may declare a different type id when PostgreSQL's value can be read as it: a year has no fraction, so `.returns('pg/int4@1')` works too, and gives you the number `2024`. `.groupBy('yearPlaced')` groups by the alias given to the selected value. To group by the expression itself, repeat the fragment inside `groupBy()`, `.returns()` and all:
 
 ```ts
   .groupBy((f, fns) => fns.raw`EXTRACT(YEAR FROM ${f.placedAt})`.returns('pg/numeric@1'))
@@ -683,7 +691,7 @@ Filter groups by an aggregate comparison. Build the predicate from the aggregate
 
 #### Remarks
 
-- Compare against a plain JavaScript number, as in `fns.gt(fns.count(), 1)`. Passing a `bigint` literal such as `1n` throws an error whose `code` is `RUNTIME.ENCODE_FAILED` when the query runs. `fns.countBigInt()` and `fns.sumBigInt()` are the other way round: compare those against a `bigint` literal, as in `fns.gt(fns.countBigInt(), 1n)`.
+- Compare against a plain JavaScript number, as in `fns.gt(fns.count(), 1)`. Passing a `bigint` literal such as `1n` throws an error whose `code` is `RUNTIME.ENCODE_FAILED` when the query runs. `fns.countBigInt()`, `fns.sumBigInt()`, and `fns.avgDecimal()` work only in `select()`. In `having()` they throw an error whose `code` is `ORM.AGGREGATE_PROJECTION_ONLY`, so compare with `fns.count()`, `fns.sum()`, or `fns.avg()` there.
 - Do not use a selected alias in `having()`. TypeScript will let you, but PostgreSQL rejects it and the query fails when it runs. Write the aggregate again instead.
 
 #### Options
@@ -761,7 +769,7 @@ Insert one or more rows in a single statement.
 #### Remarks
 
 - `insert()` always takes an **array**. A single-row insert is a one-element array. There is no separate single-row overload. An empty array throws an error whose `code` is `ORM.MUTATION_DATA_MISSING`.
-- Each row must include every column the database requires: a column that is not nullable, has no `@default(...)` and is not generated on create. Leaving one out is a type error that names the column, such as `Property 'displayName' is missing`. A required column does not accept `undefined` either, so check a value typed `T | undefined` before the insert. Before `8.0.0-rc.20`, such an insert compiled and then failed in the database.
+- Each row must include every column the database requires: a column that is not nullable, has no `@default(...)` and is not generated on create. Leaving one out is a type error that names the column, such as `Property 'displayName' is missing`. A required column does not accept `undefined` either, so check a value typed `T | undefined` before the insert.
 - A column is optional when it is nullable, when it has a `@default(...)` (including `now()` and `autoincrement()`), or when Prisma ORM generates it on create: a field with `@onCreate(...)`, or typed by a named type that sets it, such as `temporal.CreatedAt`. Leave an optional column out and the database fills it from its default, or Prisma ORM generates it. Each row in one call is checked on its own, so rows may set different optional columns. Prisma ORM generates `@onCreate(uuid())` values when you call `build()`, not when the query runs. The built query then holds fixed values, so running it twice inserts the same id twice, which fails on a unique column. Call `.build()` again for each insert.
 - There is no `ON CONFLICT` and no upsert here. For "insert or update", use the ORM client's [`upsert()`](/orm/reference/orm-client#upsert) or write the statement with [`db.raw.sql`](/orm/reference/raw-queries).
 
@@ -916,7 +924,7 @@ Give a value its type by hand, for a value with no column to take the type from,
 
 #### Remarks
 
-- Import `param` from `@prisma/orm-postgres/relational-core/expression`.
+- Import `param` from `@prisma/orm-postgres/runtime`.
 - Values passed to `insert()`, `update()`, and comparison functions such as `fns.eq(f.col, value)` each take their type from the column they are used with, so you rarely need `param()`. Reach for it when the type the builder would pick is not the one the column needs. Inside `fns.raw` no column lends its type, so a bare string becomes `pg/text@1` and a value compared there with a `uuid` column needs `param(id, { codecId: 'pg/uuid@1' })`. A `Date` or a `Temporal.Instant` cannot be interpolated bare at all.
 - The option is called `codecId`, but it takes the same type id used everywhere else on this page. [Binding a bare value with `param()`](/orm/reference/raw-queries#binding-a-bare-value-with-param) lists the type id each kind of JavaScript value gets, which is where to look for a date, a uuid, a boolean, or an array.
 
@@ -938,7 +946,7 @@ Give a value its type by hand, for a value with no column to take the type from,
 ##### Bind a literal inside a raw fragment
 
 ```ts
-import { param } from '@prisma/orm-postgres/relational-core/expression';
+import { param } from '@prisma/orm-postgres/runtime';
 
 const targetId = param('11111111-1111-1111-1111-111111111111', { codecId: 'pg/uuid@1' });
 const plan = db.sql.public.user
@@ -966,6 +974,10 @@ These exist on every database:
 
 For `in()` and `notIn()`, `values` is an array or a subquery. All four of `in()`, `notIn()`, `exists()`, and `notExists()` take a select query that you do not call `build()` on.
 
+A value you compare with a column must have the column's type. For an enum column typed `'human' | 'agent'`, `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `notIn` accept only those members, so a misspelled member, a plain `string` or a `string[]` is a type error. Narrow the value first, for example by checking it against the enum's members. The same holds for any other column whose TypeScript type allows only some of the values Prisma ORM reads and writes for it.
+
+Old rows can still hold a value the enum no longer lists, such as a member you removed. To match such a value, compare through [`fns.raw`](#fnsraw-and-returns), which takes any value of the type the enum is stored as, such as any `string` for an enum stored as text.
+
 ```ts
 const named = db.sql.public.user
   .select('id', 'email')
@@ -983,20 +995,49 @@ const authors = db.sql.public.user
   .build();
 ```
 
+#### Arithmetic
+
+`fns.add(a, b)`, `fns.subtract(a, b)`, `fns.multiply(a, b)` and `fns.divide(a, b)` exist on PostgreSQL, SQLite, MySQL and MariaDB. `fns.integerDivide(a, b)` exists on SQLite, MySQL and MariaDB. Emit a SQLite, MySQL or MariaDB contract again to get them in its types.
+
+- `a` is a numeric column or expression. `b` is an expression of the same type, or a plain value of the type the column takes in a write, such as a `number` for an integer column or a `BigNumber` for a `Decimal`.
+- `add`, `subtract` and `multiply` return the type of `a`. The result can be `null` when either argument can.
+- Each call renders in its own parentheses, so nested calls keep their grouping.
+
+```ts
+await db.query(
+  db.sql.public.post
+    .update((f, fns) => ({ views: fns.add(f.views, 1) }))
+    .where((f, fns) => fns.eq(f.id, id))
+    .build(),
+);
+```
+
+What division returns depends on the database:
+
+| Database | `fns.divide` | `fns.integerDivide` |
+|---|---|---|
+| PostgreSQL | The type of `a`, so two integers truncate: 100 / 3 reads 33. A `Decimal` or floating-point column gives a fraction. | Does not exist. |
+| SQLite | A floating-point `number`: 10 / 3 reads 3.3333333333333335. | An integer of the type of `a`: 10 / 3 reads 3. |
+| MySQL, MariaDB | A `Decimal` column reads as the column does. An integer column's quotient is decimal text, such as `'3.3333'`, and a `Double` column's is a `number`. | An integer of the type of `a`, with `DIV`. |
+
+In an update, a column takes only an expression of its own type. So on SQLite, MySQL and MariaDB, set an integer column from `fns.integerDivide`, not `fns.divide`. A SQLite `Decimal` field is stored as text, so none of these functions take it. Division by zero does what the database does: PostgreSQL raises an error, SQLite returns `NULL`, and MySQL and MariaDB return `NULL` in a read. In an update, MySQL and MariaDB raise an error under their default `sql_mode`, which includes a strict mode and `ERROR_FOR_DIVISION_BY_ZERO`; without both, the update stores `NULL`.
+
+#### Aggregates
+
 Which aggregate functions exist depends on your database, and PostgreSQL gives you these eight. The contract type is the one you write in `contract.prisma`, and the PostgreSQL type is in brackets:
 
 | Function | Returns |
 |---|---|
 | `count()` / `count(field)` | `number`. With no argument it counts rows. With a field it counts that field's non-null values |
 | `countBigInt()` / `countBigInt(field)` | `bigint`. Use it when the count can pass [2^53 - 1](#group-by-a-column-with-a-count) |
-| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A string over `Decimal` (`numeric`), a `number` over `Float` (`float8`) |
+| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A `BigNumber` over `Decimal` (`numeric`), decimal text over `Decimal(as: string)`, a `number` over `Float` (`float8`) |
 | `sumBigInt(field)` | `bigint`. The sum over an integer column that can pass [2^53 - 1](#group-by-a-column-with-a-count) |
-| `avg(field)` | `number` over an `Int` (`int4`) or `Float` (`float8`) column |
-| `avgDecimal(field)` | An exact decimal string. The version of `avg` that does not round |
+| `avg(field)` | `number` over an `Int` (`int4`) or `Float` (`float8`) column. A `BigNumber` over `Decimal` (`numeric`) |
+| `avgDecimal(field)` | Exact decimal text. The version of `avg` that does not round |
 | `min(field)` | The input column's own type. A `varchar` column gives a `String` (`text`) |
 | `max(field)` | The input column's own type. A `varchar` column gives a `String` (`text`) |
 
-On PostgreSQL, `fns` also has `ilike(expr, pattern)`, a case-insensitive SQL `LIKE` match for text columns, as in `fns.ilike(f.displayName, '%alice%')`. There is no `fns.like`, so write a case-sensitive `LIKE` in a [`fns.raw`](#fnsraw-and-returns) fragment that returns a boolean:
+On PostgreSQL, `fns` also has `ilike(expr, pattern)`, a case-insensitive SQL `LIKE` match for text columns, nullable ones included, as in `fns.ilike(f.displayName, '%alice%')`. There is no `fns.like`, so write a case-sensitive `LIKE` in a [`fns.raw`](#fnsraw-and-returns) fragment that returns a boolean:
 
 ```ts title="src/find-users.ts"
 const plan = db.sql.public.user
@@ -1066,7 +1107,7 @@ Write a raw SQL fragment as a tagged template, and interpolate columns, typed ex
 #### Remarks
 
 - **Always call `.returns()`.** Nothing in the builder accepts a fragment without it.
-- **`.returns()` only tells TypeScript what type to expect.** It does not convert the value. Convert the value in JavaScript, or run the statement with [`db.raw.sql` and `.returnsRow()`](/orm/reference/raw-queries), which does decode.
+- **`.returns()` sets the type and how the value is read.** In a `select()`, `pg/int4@1` reads the value as a `number`, `pg/int8@1` as a `bigint`, `pg/bool@1` as a `boolean`, `pg/numeric@1` as a `string`, `pg/timestamptz-date@1` as a JavaScript `Date`, and `pg/timestamptz-string@1` as an ISO string.
 - Use `fns.raw` for any SQL feature without a dedicated helper: `COALESCE`, `CAST`, `LENGTH`, `UPPER`, `EXTRACT`, and so on. There is no `fns.coalesce` and no `fns.cast`.
 
 #### Examples
@@ -1080,6 +1121,27 @@ const plan = db.sql.public.user
 ```
 
 ## Compiling and executing
+
+### `annotate()`
+
+Attach notes that a middleware reads, such as the cache middleware's [`cacheAnnotation`](/orm/middleware/built-in-cache#opt-a-query-in) on a read or [`invalidateAnnotation`](/orm/middleware/built-in-cache#remove-entries-after-a-write) on a write.
+
+#### Remarks
+
+- Available on a `SELECT`, a grouped query, and `insert()`, `update()`, and `delete()`. Call it anywhere in the chain before `build()`, and pass one or more annotations.
+- Each annotation says whether it applies to reads, writes, or both. Passing a read annotation to a write, or a write annotation to a read, is a type error, and if you force it through, `annotate()` throws an error whose `code` is `RUNTIME.ANNOTATION_INAPPLICABLE`.
+- Calling `annotate()` again adds to the annotations already attached. A second annotation made by the same function, such as a second `cacheAnnotation(...)`, replaces the first.
+
+#### Example
+
+```ts
+import { cacheAnnotation } from '@prisma/orm-extension-middleware-cache';
+
+const plan = db.sql.public.user
+  .select('id', 'email')
+  .annotate(cacheAnnotation({}))
+  .build();
+```
 
 ### `build()`
 
@@ -1116,7 +1178,7 @@ Recover a built query's row type at the type level.
 
 - Import `ResultType` from `@prisma/orm-postgres/components/runtime`. It works with the ORM client as well as the SQL builder.
 - `ResultType<typeof plan>` is **one row**, not an array. `await db.query(plan)` resolves to `Row[]`, but `ResultType<typeof plan>` is `Row`.
-- It also works on ORM queries: `ResultType<typeof db.orm.public.User.include('posts')>`. `db.orm` is keyed by model name, so the model is `User` there and the table is `user` under `db.sql`. See [Model and result types](/orm/reference/orm-client#model-and-result-types).
+- It also works on ORM queries: after `const usersWithPosts = db.orm.public.User.include('posts')`, `ResultType<typeof usersWithPosts>` is one user with its posts. `db.orm` is keyed by model name, so the model is `User` there and the table is `user` under `db.sql`. See [Model and result types](/orm/reference/orm-client#model-and-result-types).
 
 #### Examples
 

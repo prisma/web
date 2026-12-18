@@ -1,0 +1,46 @@
+---
+title: build
+description: List a project's builds and print the log of a build that ran in GitHub Actions.
+url: /cli/build
+metaTitle: build | Prisma CLI
+metaDescription: Learn how to list a Prisma Compute project's builds and read a GitHub Actions build log with the unified Prisma CLI.
+---
+
+Use `build` commands to inspect the runs that build and deploy your app. A build is one run that built and deployed the app from a Git commit: a Prisma Builds build of a push, a GitHub Actions run of the [deploy workflow](/compute/deploy-on-push#build-in-your-own-github-actions-instead), or a `prisma deploy` from your machine. Each build has an id (`bld_...`) and a state: `pending`, `running`, `succeeded`, `failed` or `cancelled`. See [Deploy on push](/compute/deploy-on-push).
+
+The `build` commands are at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove them.
+
+## Usage
+
+```npm
+npx prisma build list
+```
+
+Run it from a [linked](/cli/project) project directory, or name the project with `--project <id-or-name>`. Builds are listed newest first.
+
+`build logs` prints the log of a build that ran in GitHub Actions: the lines of the job that ran it, without the job's setup and cleanup. Without a build id, it reads the project's newest build:
+
+```npm
+npx prisma build logs --errors
+```
+
+The log of a Prisma Builds build is in the [Console](https://pris.ly/pdp), on the build. A `prisma deploy` from your machine printed its log where it ran.
+
+## Commands
+
+| Command              | Description                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `build list`         | List the project's recent builds, newest first                                      |
+| `build logs [build]` | Print the log of a build that ran in GitHub Actions (default: the newest build) |
+
+## Options
+
+| Command      | Option                   | Description                                                                                 |
+| ------------ | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `build list` | `--state <value>`        | Only list builds in this state: `pending`, `running`, `succeeded`, `failed` or `cancelled` |
+| `build list` | `--limit <n>`            | How many builds to list (default 20)                                                        |
+| `build logs` | `--tail <n>`             | Print only the last N lines, up to 1000 (default: every line)                               |
+| `build logs` | `--errors`               | Print only the lines the build reported as errors                                           |
+| both         | `--project <id-or-name>` | Project id or name (default: the project this directory is linked to)                       |
+
+Build ids come from `build list`, for example `npx prisma build logs bld_123 --tail 50`.

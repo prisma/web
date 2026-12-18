@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { textContent } from "@prisma-docs/ui/lib/html-text";
 import { createFaqStructuredData } from "@/lib/structured-data";
 import { stripFaqAnswerMarkup } from "@/lib/faq-answer";
 import { renderMarkdownForPath } from "@/lib/markdown-pages";
@@ -41,6 +45,19 @@ import {
   FREE_POSTGRES_TITLE,
 } from "./_content";
 
+// `_sections.tsx` pulls in the hero terminal's CSS module, which Node cannot
+// load outside the Next.js bundler. Stub `.css` imports with an empty module so
+// the hero subtitle can be server-rendered here; class names carry no text.
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith(".css")) {
+      return { format: "module", shortCircuit: true, source: "export default {};" };
+    }
+    return nextLoad(url, context);
+  },
+});
+const { FreePostgresSubtitle } = await import("./_sections");
+
 const DASHES = /[\u2013\u2014]/;
 
 test("the Markdown rendition prints the page's last-modified date", () => {
@@ -52,23 +69,23 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_TITLE, "Free PostgreSQL Hosting | Prisma Postgres");
   assert.equal(
     FREE_POSTGRES_DESCRIPTION,
-    "Free PostgreSQL hosting on Prisma Postgres. Managed PostgreSQL 17 with 2 GB of storage, 200,000 operations a month and up to 50 databases. No credit card and no time limit.",
+    "Free PostgreSQL hosting: PostgreSQL 17, 2 GB, 200,000 operations a month (about 6,600 a day), 50 databases, and app hosting on Prisma Compute. No credit card.",
   );
   assert.equal(FREE_POSTGRES_H1, "Free PostgreSQL hosting");
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
   assert.equal(
     FREE_POSTGRES_SUBHEADLINE,
-    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one query each), and 50 databases. Prisma Postgres works with any Postgres client.",
+    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
   );
   assert.equal(
     FREE_POSTGRES_MARKDOWN_SUBHEADLINE,
-    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one query each), and **50 databases**. Prisma Postgres works with any Postgres client.",
+    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
   );
   assert.deepEqual(
     [...FREE_POSTGRES_HERO_CHECKS],
     [
-      "Instant databases are deleted in 24 hours unless claimed.",
-      "A claimed database, and a database created in the Prisma Console, has no time limit.",
+      "Without an account: instant databases are deleted after 72 hours unless claimed.",
+      "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
     ],
   );
   assert.ok(!FREE_POSTGRES_SUBHEADLINE.includes("Instant databases are deleted"));
@@ -104,7 +121,7 @@ test("title, meta and H1 match the brief", () => {
     ...FREE_POSTGRES_INCLUDED_NOTES.map((note) => note.text),
   ].join("\n");
   assert.ok(!DASHES.test(includedCopy));
-  assert.match(includedCopy, /One query is one operation/);
+  assert.match(includedCopy, /One SQL statement is one operation/);
   assert.match(includedCopy, /Shows which queries are slow and why/);
   assert.match(includedCopy, /A data browser for viewing and editing rows/);
   assert.match(includedCopy, /pooled for the app/);
@@ -131,6 +148,14 @@ test("title, meta and H1 match the brief", () => {
     label: "Create an instant database",
     href: CREATE_DB_WEB_URL,
   });
+});
+
+test("the hero subtitle renders the same text as FREE_POSTGRES_SUBHEADLINE", () => {
+  // The visible subtitle is JSX so its figures can be bold; the string constant
+  // is the copy of record. Pin the rendered text to it so a copy edit to one
+  // cannot ship without the other.
+  const rendered = textContent(renderToStaticMarkup(createElement(FreePostgresSubtitle)));
+  assert.equal(rendered, FREE_POSTGRES_SUBHEADLINE);
 });
 
 test("FAQ answers strip cleanly and match FAQPage JSON-LD", () => {
@@ -200,7 +225,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.equal(FREE_POSTGRES_TERMINAL_STATUS, "Setting up a database");
   assert.equal(
     FREE_POSTGRES_TERMINAL_CLAIM,
-    "The database is deleted after 24 hours unless you claim it.",
+    "The database is deleted after 72 hours unless you claim it.",
   );
   assert.equal(
     FREE_POSTGRES_CLI_CONNECTION,
@@ -307,7 +332,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
     "See which queries are slow with Query Insights.",
     "Create a database. Run npx create-db, or create one in the Console.",
     "Paste it into your app. Set it as DATABASE_URL.",
-    "Claim it within 24 hours. Open the claim link and sign in. The database moves into your Free workspace",
+    "Claim it within 72 hours. Open the claim link and sign in. The database moves into your Free workspace",
   ]) {
     assert.ok(!markdown.includes(gone), `old hero copy still in markdown: ${gone}`);
   }
@@ -329,7 +354,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   const includedTable = markdown.indexOf("| Connections |");
   const resetNote = markdown.indexOf("1. Operations reset on the 1st of every month.");
   const backupRow = markdown.indexOf(
-    "| Backups | No backups. Daily backups start on Starter and are kept for 7 days. |",
+    "| Backups | No daily backups; [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups start on Starter and are kept for 7 days. |",
   );
   assert.ok(
     includedCards > secondCheck &&
@@ -376,13 +401,17 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.equal(markdown.split("Queries stop").length - 1, 3);
   assert.ok(markdown.includes("**200,000**<sup>1</sup>."));
   assert.ok(markdown.includes("### What counts"));
-  assert.ok(markdown.includes("One query is one operation: a simple read, a write, or a join."));
+  assert.ok(
+    markdown.includes(
+      "One SQL statement is one operation: a read, a write, a join, even BEGIN and COMMIT.",
+    ),
+  );
   assert.ok(markdown.includes("200,000 operations a month"));
-  assert.ok(markdown.includes("about 6,600 queries a day"));
+  assert.ok(markdown.includes("about 6,600 statements a day"));
   assert.ok(markdown.includes("Idle time is not billed."));
   assert.ok(!markdown.includes("divided by 30"));
   assert.ok(markdown.includes("### Idle databases scale to zero"));
-  assert.ok(markdown.includes("The next query wakes them. You do not wake one by hand."));
+  assert.ok(markdown.includes("The first query after idle does not wait for a wake-up."));
   assert.ok(markdown.includes("### Queries stop at the monthly limit"));
   assert.ok(markdown.includes("Until the 1st of the next month, or until you upgrade."));
   assert.ok(markdown.includes("### A 24 hour restore, once"));
@@ -391,13 +420,13 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(!markdown.includes("never stop"));
   assert.ok(markdown.includes("### A personal blog"));
   assert.ok(markdown.includes("A visit loads the list of posts, then the post."));
-  assert.ok(markdown.includes("about 40 queries a day. Stays on Free."));
+  assert.ok(markdown.includes("about 40 statements a day. Stays on Free."));
   assert.ok(markdown.includes("### A feedback board"));
-  assert.ok(markdown.includes("about 400 queries a day. Stays on Free."));
+  assert.ok(markdown.includes("about 400 statements a day. Stays on Free."));
   assert.ok(markdown.includes("### A team chat"));
   assert.ok(markdown.includes("[Needs Starter at $10 a month](/pricing)"));
   assert.ok(markdown.includes("[See pricing](/pricing)"));
-  assert.ok(markdown.includes("about 20,000 queries a day."));
+  assert.ok(markdown.includes("about 20,000 statements a day."));
   assert.ok(markdown.includes("1 GB for 15 days"));
   assert.ok(markdown.includes("4 hours of one CPU while the app is working"));
   assert.ok(!markdown.includes("Built to work with the rest of Prisma"));
@@ -427,7 +456,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(!markdown.includes("What happens when a database reaches 2 GB"));
 
   const sections = readFileSync(new URL("./_sections.tsx", import.meta.url), "utf8");
-  assert.match(sections, /one\s+query each/);
+  assert.match(sections, /one\s+SQL\s+statement each/);
   assert.match(sections, /checks=\{FREE_POSTGRES_HERO_CHECKS\}/);
   assert.ok(!sections.includes("Instant databases are deleted in 24 hours unless claimed."));
   assert.ok(

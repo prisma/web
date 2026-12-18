@@ -19,7 +19,7 @@ export const authContract = contract({
 });
 ```
 
-Any [Standard Schema](https://standardschema.dev) validator types the messages; arktype, zod, and valibot all work. The only contract kind today is RPC over HTTP; there are no gRPC, WebSocket, or streaming contracts yet (see [Limitations](/composer/limitations)).
+Any [Standard Schema](https://standardschema.dev) validator types the messages; arktype, zod, and valibot all work. A service whose HTTP routes you write yourself, such as a Next.js app or a reverse proxy, instead of generating them from a contract with `serve()`, exposes plain HTTP with `rawHttpContract` from `@prisma/composer/http`, and a caller declares it with `rawHttp()`. Composer does not authenticate or retry those calls (see [Calls are authenticated for you](#calls-are-authenticated-for-you) and [Calls retry safely for you](#calls-retry-safely-for-you)), so add your own authentication if the service needs it. There are no gRPC, WebSocket, or streaming contracts yet (see [Limitations](/composer/limitations)).
 
 ## Serve a contract
 
@@ -64,11 +64,11 @@ Note the asymmetry: the producer exposes the bare contract (its offer), while th
 
 ## Calls are authenticated for you
 
-You do not write anything for this. When you deploy, the framework mints a distinct, unguessable **service key** for each consumer-to-provider edge you declared, gives it to the consumer's client, and tells the provider to accept it. Every call carries the key, and `serve()` answers anything else with `401` before your handler runs. A deployed service has a public URL; the key is what makes it answer only the services your app connected to it.
+You do not write anything for this. When you deploy, the framework mints a distinct, unguessable **service key** for each consumer-to-provider edge you declared with `rpc()`, gives it to the consumer's client, and tells the provider to accept it. Every call carries the key, and `serve()` answers anything else with `401` before your handler runs. A deployed service has a public URL; the key is what makes its RPC methods answer only the services your app connected to it. This covers service RPC only: a dependency declared with `rawHttp()` carries no key, so routes you serve yourself need their own authentication.
 
 Two rules follow:
 
-- **Do not build your own service-to-service auth** on top of this.
+- **Do not build your own service-to-service auth** on top of RPC calls.
 - **Do not `curl` a deployed `/rpc/<method>` to check it works.** You are not one of the services wired to it, so you always get `401`. That looks like a broken deploy and is not. Debug through a consumer instead.
 
 `dev` runs the same pipeline as a deploy, so local runs enforce the keys too: a direct `curl` to a provider's RPC endpoint returns `401` even on `localhost`. Only bare runs and [tests](/composer/testing) skip enforcement, because nothing is provisioned there.

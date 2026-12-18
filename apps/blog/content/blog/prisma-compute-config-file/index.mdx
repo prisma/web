@@ -19,6 +19,8 @@ tags:
 
 > **Update (November 2026):** `prisma.compute.ts` was a beta-era step toward one config file, and that step has happened: apps are now declared with [Prisma Composer](https://www.prisma.io/docs/composer), in a `module.ts` root module plus the `composer` section of `prisma.config.ts`, and deployed with `npx prisma deploy`. The rest of this post is kept as it was announced, except for the "Try it" section. The [Composer getting started](https://www.prisma.io/docs/composer/getting-started) covers the current flow.
 
+> **Update (December 2026):** A single app needs no config file again: in a repository with no Composer module, `npx prisma deploy` deploys the app as one service with its own install, build and start scripts, and the server must listen on the port in `PORT`. Prisma Composer is optional, for several services or databases declared in code. The "Try it" section shows both.
+
 [Prisma Compute](https://www.prisma.io/docs/compute) can deploy a TypeScript app without config: `app deploy` detects the framework, builds the app, and returns a live URL.
 
 For repeatable deploys and monorepos, Compute now reads `prisma.compute.ts`: a typed, committed config file for app targets and deploy defaults.
@@ -145,11 +147,13 @@ The shape you write today is intended to move there mechanically once the unifie
 
 ## Try it
 
-Declare a Composer app, with a `module.ts` root module next to your code and the deploy config in the `composer` section of `prisma.config.ts`, then build and deploy:
+For one app, run the deploy in its folder; with no Composer module, it deploys the app with its own install, build and start scripts:
 
 ```bash
 npx prisma deploy
 ```
+
+For several apps, as in the monorepo example above, declare a Composer app, with a `module.ts` root module next to your code and the deploy config in the `composer` section of `prisma.config.ts`, then build and run the same command.
 
 Starting fresh? [`create-prisma`](/create-prisma-deploy-prisma-compute) scaffolds a Composer-ready app with the module already wired up.
 
