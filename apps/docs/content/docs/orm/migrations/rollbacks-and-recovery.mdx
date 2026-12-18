@@ -102,7 +102,7 @@ The lines that start with `→` are the three ways forward, and each lists its c
        ```
     4. Run `npx prisma db migrate --to nickname-backfill`. It runs the new migration, and the database records `backfill-user-nickname`.
     5. Commit the new migration and the ref's file. A plain `npx prisma db migrate` does not run the new migration, so run `db migrate --to nickname-backfill` once against each other database where your copied code should run, such as production. A database that has recorded `backfill-user-nickname` skips the migration, and later runs there need no `--to`.
-  - **The plan writes nothing, and you copied code, on SQLite.** Write no migration: on SQLite a `dataTransform` takes no `invariantId`, so no migration can run the code. Run `npx prisma db migrate`, then run the SQL statements from your code against the database yourself, with any SQLite client, such as the `sqlite3` command-line tool.
+  - **The plan writes nothing, and you copied code, on SQLite.** On SQLite a `dataTransform` takes no `invariantId`, so you can't give the code one the way the PostgreSQL case does. Write no migration for it. Run `npx prisma db migrate`, then run the SQL statements from your code against the database yourself, with any SQLite client, such as the `sqlite3` command-line tool.
 
   Each `db migrate` in these steps also applies any migration the failed run left unapplied.
 
