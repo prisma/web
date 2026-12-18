@@ -35,7 +35,7 @@ alwaysApply: false
 
 ## Overview of implementing Prisma with Astro
 
-1. Set `DATABASE_URL` in the shell, from the user or from `npx create-db@latest`
+1. Set `DATABASE_URL` in `.env`, from the user or from `npx create-db@latest`
 2. Apply the contract to the database with `npm run db:init`
 3. Query through the `db` client in `src/prisma/db.ts`
 4. Add a test script to verify the setup
@@ -80,6 +80,11 @@ Instead, you MUST ALWAYS generate ONLY these patterns:
 // ✅ src/prisma/contract.prisma: the first line is always // use prisma-8
 // use prisma-8
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -102,17 +107,16 @@ const users = await db.orm.public.User.select("id", "email", "name").all();
 3. You MUST import `db` from `src/prisma/db.ts` and MUST NOT create another client
 4. You MUST query models as `db.orm.public.<Model>`
 5. You MUST wrap database calls in route handlers and pages in try/catch blocks
-6. You MUST export `DATABASE_URL` in the shell that runs `prisma` commands, the npm scripts that call them, and `npm run db:test`, whether that is your shell or the user's: `prisma.config.ts` and `src/prisma/db.ts` read the environment variable and do not load `.env`
+6. You MUST set `DATABASE_URL` in the project's `.env` file: `prisma.config.ts` and `src/prisma/db.ts` load it with `dotenv/config`, so the `prisma` commands, the npm scripts that call them, `npm run db:test`, and `npm run dev` all read it from there
 7. You MUST use a standard `postgres://...` connection string. If you need a Prisma Postgres database, run `npx create-db@latest` and give the user the claim URL and deletion time it prints. The claim URL is a link where the user keeps the database by claiming it with a free Prisma account; an unclaimed database is deleted at the deletion time. `npx create-db@latest` does not wait for input, so you can run it yourself. If the user runs it instead, remind them to open the claim URL and check the deletion time in its output
 8. You MUST change the database schema only through migrations: `npm run migration:plan -- --name <change>` then `npm run migrate`
 9. You MUST add a `db:test` script and the test script at `scripts/test-database.ts`
-10. You MUST export `DATABASE_URL` in the shell that runs `npm run dev` too: `db.ts` reads `process.env.DATABASE_URL`, and the Astro development server does not copy `.env` values into `process.env`, so a `DATABASE_URL` only in `.env` is not seen
 
 ## VERSION REQUIREMENTS
 
 - Node.js: 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer
 - TypeScript: 5.9 or newer
-- PostgreSQL: 15 or newer. `prisma.config.ts` lists the capabilities of PostgreSQL 17 (`postgres17`), the database features the contract may use; PostgreSQL 15, 16, 17 and 18 provide the same capabilities today, so the project runs on 15 and 16 too
+- PostgreSQL: 15 or newer. The contract's `capabilities` block lists the capabilities of PostgreSQL 17 (`+postgres17`), the database features the contract may use; PostgreSQL 15, 16, 17 and 18 provide the same capabilities today, so the project runs on 15 and 16 too
 
 ## CORRECT PROJECT SETUP
 
@@ -127,8 +131,8 @@ The scaffold installs dependencies, writes the Prisma files, emits the contract,
 
 ## CORRECT DATABASE CONNECTION
 
-```bash
-export DATABASE_URL="postgres://..."
+```bash title=".env"
+DATABASE_URL="postgres://..."
 ```
 
 **Do NOT invent this URL.** Use the one the user gives you, or the one `npx create-db@latest` prints.
@@ -159,16 +163,16 @@ If `db:init` stops with `Connection terminated unexpectedly`, a database you jus
 
 ## CORRECT PRISMA CONFIG (prisma.config.ts)
 
-The scaffold writes `prisma.config.ts`. Its `orm` section tells the CLI where the contract is and which database to use:
+The scaffold writes `prisma.config.ts`. It loads `.env`, and its `orm` section tells the CLI where the contract is and which database to use:
 
 ```typescript
+import "dotenv/config";
+// ...
+
 export default definePrismaConfig({
   // ...
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env.DATABASE_URL!,
     },
@@ -183,6 +187,11 @@ The starter contract:
 
 ```prisma
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model User {
   id        Int                @id @default(autoincrement())
@@ -209,13 +218,14 @@ model Post {
 
 ## CORRECT PRISMA CLIENT (src/prisma/db.ts)
 
-The scaffold writes the client. Do not replace it. `service.ts` and `loadComposerDatabase()` connect `db` to the app's database when it runs under Prisma Composer (`npm run dev:composer` or a deploy to Prisma Compute); with `npm run dev`, `db` connects with `DATABASE_URL`:
+The scaffold writes the client. Do not replace it. `service.ts` and `loadComposerDatabase()` connect `db` to the app's database when it runs under Prisma Composer (`npm run dev:composer` or a deploy to Prisma Compute); with `npm run dev`, `db` connects with `DATABASE_URL` from `.env`:
 
 ```typescript
+import "dotenv/config";
+import "temporal-polyfill/global";
+
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
-
-import "temporal-polyfill/global";
 
 import service from "../../service.ts";
 import type { Contract } from "./contract.d.ts";
@@ -225,17 +235,37 @@ export const contract = contractFromJson<Contract>(contractJson);
 
 function loadComposerDatabase() {
   try {
-    return service.load().database.client;
-  } catch {
-    return undefined;
+    return { database: service.load().database, composerError: undefined };
+  } catch (error) {
+    return { database: undefined, composerError: error };
   }
 }
 
-export const db =
-  loadComposerDatabase() ??
-  (process.env.DATABASE_URL
-    ? postgres({ contract, url: process.env.DATABASE_URL })
-    : postgres({ contract }));
+function createDb() {
+  const { database, composerError } = loadComposerDatabase();
+  if (database) return database.client;
+  const url = process.env.DATABASE_URL;
+  if (url) return postgres({ contract, url });
+  return failOnFirstUse(composerError);
+}
+
+export const db = createDb();
+
+// A build imports this file without a database, so the error waits for the first use of `db`.
+function failOnFirstUse(composerError: unknown): never {
+  return new Proxy(
+    {},
+    {
+      get(_target, property) {
+        if (typeof property === "symbol" || property === "then") return undefined;
+        throw new Error(
+          "No database connection: DATABASE_URL is not set, and the app is not running under Prisma Composer. Set DATABASE_URL in .env, or start the app with its `dev:composer` script.",
+          { cause: composerError },
+        );
+      },
+    },
+  ) as never;
+}
 ```
 
 ## ADD NPM SCRIPTS TO PACKAGE.JSON
@@ -365,7 +395,7 @@ try {
 </html>
 ```
 
-`db.ts` reads `process.env.DATABASE_URL`, not `import.meta.env`, so export `DATABASE_URL` in the shell that runs `npm run dev`.
+`db.ts` reads `process.env.DATABASE_URL`, which `dotenv/config` fills from `.env`. Do not change it to `import.meta.env`.
 
 ## CHANGING THE CONTRACT
 
@@ -390,7 +420,7 @@ Before you finish a change and reply, you MUST verify:
 3. Are you importing `db` from `src/prisma/db.ts`, and nothing from `@prisma/client`? If not, STOP and FIX.
 4. Are you querying with `db.orm.public.<Model>`? If not, STOP and FIX.
 5. Did you run `npm run contract:emit` after changing the contract? If not, STOP and FIX.
-6. Was `DATABASE_URL` exported in the shell that ran the `prisma` commands? If not, STOP and FIX.
+6. Is `DATABASE_URL` set in `.env`? If not, STOP and FIX.
 7. Are database calls wrapped in try/catch? If not, STOP and FIX.
 8. Did you avoid `prisma generate`, `prisma db push`, and `prisma migrate dev`? If not, STOP and FIX.
 9. Does `astro.config.mjs` still set `output: "server"`? If not, STOP and FIX.
@@ -404,7 +434,7 @@ If you generate code using:
 - `generator` or `datasource` blocks in the contract → **CONTRACT EMIT FAILS**
 - `prisma generate`, `prisma db push`, or `prisma migrate dev` → **COMMAND FAILS WITH `CLI.V7_COMMAND`**
 - A contract change without `npm run contract:emit` → **STALE TYPES AND QUERIES AGAINST THE OLD CONTRACT**
-- `DATABASE_URL` only in `.env` when running `prisma` commands → **`CONFIG.DB_CONNECTION_REQUIRED`**
+- No `DATABASE_URL` in `.env` when running `prisma` commands → **`CONFIG.DB_CONNECTION_REQUIRED`**
 - A manually invented `DATABASE_URL` → **CONNECTION ERRORS**
 
 ## USEFUL COMMANDS
@@ -473,7 +503,7 @@ When asked about Prisma + Astro implementation, you MUST:
 5. ALWAYS change the database schema through `migration:plan` and `migrate`
 6. ALWAYS create the test script at `scripts/test-database.ts` and add the `db:test` script
 7. ALWAYS include error handling in API routes and pages
-8. ALWAYS export `DATABASE_URL` before running `prisma` commands
+8. ALWAYS set `DATABASE_URL` in `.env` before running `prisma` commands
 9. ALWAYS wait for the user to share the connection string when they run `npx create-db@latest` themselves
 10. NEVER run commands that wait for input or open a browser, such as `npx prisma auth login`; ask the user to run them. `npx create-db@latest` does not wait for input, so you may run it
 11. NEVER manually invent or fabricate DATABASE_URL values
@@ -488,8 +518,9 @@ Run the application locally:
 
 **1. Apply the contract to your database:**
 
-```bash
-export DATABASE_URL="postgres://..."
+Set `DATABASE_URL` in `.env` first, then run:
+
+```npm
 npm run db:init
 ```
 

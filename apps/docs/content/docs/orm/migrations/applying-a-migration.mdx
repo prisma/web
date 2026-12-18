@@ -3,7 +3,7 @@ title: Applying a migration
 description: 'The db migrate command applies the migrations you planned, until your database matches your contract, with a preview, checks on every operation, and safe re-runs.'
 url: /orm/migrations/applying-a-migration
 metaTitle: Applying a migration in Prisma ORM
-metaDescription: 'How the Prisma ORM db migrate command applies migrations, from targeting refs and hashes and previewing with --show to checking status and running safely in development and production.'
+metaDescription: 'How the Prisma ORM db migrate command applies migrations, from targeting refs and hashes and previewing with --dry-run to checking status and running safely in development and production.'
 ---
 
 Once you have planned migrations with `npx prisma migration plan`, `npx prisma db migrate` is the command that runs them against a database, until that database matches your contract. It replaces Prisma ORM 7's [`prisma migrate deploy`](/orm/coming-from-prisma-orm-7#commands), and works on every [supported database](/orm/supported-databases): PostgreSQL, and MongoDB, SQLite, MySQL and MariaDB, which are at [Early Access](/versioning-and-support#maturity-levels) from release 8.0.
@@ -39,7 +39,7 @@ Before you apply migrations to staging or production, run the following commands
 npx prisma migration check
 
 # 2. Which migrations would run?
-npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"
+npx prisma db migrate --dry-run --db "$PRODUCTION_DATABASE_URL"
 
 # 3. Run them.
 npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
@@ -65,7 +65,7 @@ Read the diagram from the bottom up, because it starts with an empty database an
 
 When migrations are pending, `migration status` also prints a `db migrate --to <hash>` command that you can copy, and if that hash is your `@contract` state you can leave `--to` off, because that is the state `db migrate` runs to anyway.
 
-`db migrate --show` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
+`db migrate --dry-run` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
 
 ```prisma-output
 ○   9e8b4fc  @contract
@@ -79,9 +79,9 @@ When migrations are pending, `migration status` also prints a `db migrate --to <
   20260707T1006_add_user_phone  a79ba15 → 9e8b4fc
 ```
 
-`--show` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
+`--dry-run` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
 
-After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows you what that database has actually had applied to it, rather than what your local files say: it prints the **ledger**, the database's own list of every migration applied to it. Like `--show`, it changes nothing:
+After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows you what that database has actually had applied to it, rather than what your local files say: it prints the **ledger**, the database's own list of every migration applied to it. Like `--dry-run`, it changes nothing:
 
 ```prisma-output no-copy
 │  database:  postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
@@ -99,11 +99,11 @@ To rehearse step 3 on a PostgreSQL project, run the same migrations against an e
 
 ```bash
 npx create-db@latest
-npx prisma db migrate --show --db "<connection string printed by create-db>"
+npx prisma db migrate --dry-run --db "<connection string printed by create-db>"
 npx prisma db migrate --db "<connection string printed by create-db>"
 ```
 
-The run starts from the first migration, because a new database has no contract signature. Once your history has branches, that path can differ from the one your production database takes, so compare the `--show` preview, which the block runs before it applies anything, with `npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
+The run starts from the first migration, because a new database has no contract signature. Once your history has branches, that path can differ from the one your production database takes, so compare the `--dry-run` preview, which the block runs before it applies anything, with `npx prisma db migrate --dry-run --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
 
 ## Choosing a target
 
@@ -122,8 +122,8 @@ When an operation fails, `db migrate` stops and prints what failed and why:
 ```prisma-output
 ✘ [MIGRATION.EXECUTION_FAILED] Operation extension.vector failed during execution: create extension "vector"
   why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".
-→ Resolve the cause the failure names, then re-run `prisma db migrate`
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.EXECUTION_FAILED
+→ Resolve the cause the failure names, then run `prisma db migrate`
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.EXECUTION_FAILED
 ```
 
 Here, an operation from the pgvector [extension package](#extension-spaces) failed because the `vector` PostgreSQL extension is not available on the database server. Install it there, or enable it in your database host's settings, and then run `db migrate` again.
@@ -185,16 +185,16 @@ If your project uses a [Prisma ORM extension package](/orm/extensions/using-exte
 Extension space: pgvector
 ├─ Create schema "public"
 ├─ Create extension "vector"
-└─ signed with contract ef0dfdfe01e7b138787218693f30ecd01f3152890ea31a60c5b2d92b7b3f48dd
+└─ signed with contract c813e7b2ab6a2be80a4828441d01e59862909c202cb5a5c664690c3ce56533e9
 App space
 ├─ Create schema "public"
 ├─ Create table "user"
-└─ signed with contract 11fd955c70ae8085d00c6da43f03db7487ecb1c67b16024d2bde29e788b12167
+└─ signed with contract b0153a3d0444de3cd6d39e09d1d4876614db6377fe7e0fa936cfce029c2ee4dd
 ```
 
 :::note[What's early]
 
-Applying, targeting, previewing, refs, the ledger, and applying several contract spaces in one run all work today. Not built yet: a rehearsal that applies migrations to a throwaway copy of the database first, and a check at apply time that `ops.json` still matches `migration.ts`. Until then, preview with `--show` and rehearse on a staging database, or on an empty one as [Rehearse on an empty database](#rehearse-on-an-empty-database) shows.
+Applying, targeting, previewing, refs, the ledger, and applying several contract spaces in one run all work today. Not built yet: a rehearsal that applies migrations to a throwaway copy of the database first, and a check at apply time that `ops.json` still matches `migration.ts`. Until then, preview with `--dry-run` and rehearse on a staging database, or on an empty one as [Rehearse on an empty database](#rehearse-on-an-empty-database) shows.
 
 :::
 
