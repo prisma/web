@@ -18,7 +18,6 @@ http:
         "isDefault": false,
         "source": "",
         "branchId": "",
-        "branchGitName": "",
         "logicalId": ""
       }
   auth: inherit
@@ -46,7 +45,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -134,7 +132,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -174,7 +171,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -214,7 +210,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -254,7 +249,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -280,7 +274,7 @@ examples:
             }
           }
   - name: 409 Response
-    description: A database with the same `logicalId` already exists on the branch.
+    description: The workspace has reached its plan's database limit (`quota-exceeded`), or a database with the same `logicalId` already exists on the branch (`client-error`).
     request:
       url: "{{baseUrl}}/v1/databases"
       method: POST
@@ -294,7 +288,6 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
@@ -308,7 +301,7 @@ examples:
         data: |-
           {
             "error": {
-              "code": "",
+              "code": "quota-exceeded",
               "message": "",
               "hint": "",
               "verification": {
@@ -334,12 +327,50 @@ examples:
             "isDefault": false,
             "source": "",
             "branchId": "",
-            "branchGitName": "",
             "logicalId": ""
           }
     response:
       status: 413
       statusText: Payload Too Large
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "",
+              "message": "",
+              "hint": "",
+              "verification": {
+                "type": "",
+                "name": "",
+                "value": "",
+                "ttl": 0
+              }
+            }
+          }
+  - name: 422 Response
+    description: The request body is invalid, or the `source` cannot be used. A `pitr` source needs a plan that includes point in time recovery and a `targetTime` in the range that `GET /v1/databases/{databaseId}/backups/pitr` returns.
+    request:
+      url: "{{baseUrl}}/v1/databases"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "projectId": "",
+            "region": "us-east-1",
+            "name": "",
+            "isDefault": false,
+            "source": "",
+            "branchId": "",
+            "logicalId": ""
+          }
+    response:
+      status: 422
+      statusText: Unprocessable Entity
       headers:
         - name: Content-Type
           value: application/json

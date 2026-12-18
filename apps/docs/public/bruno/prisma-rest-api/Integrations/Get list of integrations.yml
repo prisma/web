@@ -17,7 +17,7 @@ http:
     - name: limit
       value: "100"
       type: query
-      description: Limit for pagination
+      description: Page size, from 1 to 1000. The default is 100.
     - name: workspaceId
       value: ""
       type: query
@@ -45,7 +45,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: workspaceId
           value: ""
           type: query
@@ -96,7 +96,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: workspaceId
           value: ""
           type: query
@@ -128,13 +128,53 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: workspaceId
           value: ""
           type: query
     response:
       status: 401
       statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "",
+              "message": "",
+              "hint": "",
+              "verification": {
+                "type": "",
+                "name": "",
+                "value": "",
+                "ttl": 0
+              }
+            }
+          }
+  - name: 422 Response
+    description: Invalid request.
+    request:
+      url: "{{baseUrl}}/v1/integrations"
+      method: GET
+      params:
+        - name: cursor
+          value: ""
+          type: query
+          description: Cursor for pagination
+          disabled: true
+        - name: limit
+          value: "100"
+          type: query
+          description: Page size, from 1 to 1000. The default is 100.
+        - name: workspaceId
+          value: ""
+          type: query
+    response:
+      status: 422
+      statusText: Unprocessable Entity
       headers:
         - name: Content-Type
           value: application/json

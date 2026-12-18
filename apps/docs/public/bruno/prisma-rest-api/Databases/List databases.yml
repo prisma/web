@@ -17,7 +17,7 @@ http:
     - name: limit
       value: "100"
       type: query
-      description: Limit for pagination
+      description: Page size, from 1 to 1000. The default is 100.
     - name: projectId
       value: ""
       type: query
@@ -60,7 +60,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: projectId
           value: ""
           type: query
@@ -166,7 +166,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: projectId
           value: ""
           type: query
@@ -213,7 +213,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: projectId
           value: ""
           type: query
@@ -268,7 +268,7 @@ examples:
         - name: limit
           value: "100"
           type: query
-          description: Limit for pagination
+          description: Page size, from 1 to 1000. The default is 100.
         - name: projectId
           value: ""
           type: query
@@ -290,6 +290,61 @@ examples:
     response:
       status: 403
       statusText: Forbidden
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "error": {
+              "code": "",
+              "message": "",
+              "hint": "",
+              "verification": {
+                "type": "",
+                "name": "",
+                "value": "",
+                "ttl": 0
+              }
+            }
+          }
+  - name: 422 Response
+    description: Invalid request.
+    request:
+      url: "{{baseUrl}}/v1/databases"
+      method: GET
+      params:
+        - name: cursor
+          value: ""
+          type: query
+          description: Cursor for pagination
+          disabled: true
+        - name: limit
+          value: "100"
+          type: query
+          description: Page size, from 1 to 1000. The default is 100.
+        - name: projectId
+          value: ""
+          type: query
+          description: Filter databases by project ID
+          disabled: true
+        - name: logicalId
+          value: ""
+          type: query
+          description: Declared identity of the resource, unique within its branch. Set by the tool that declares the resource.
+          disabled: true
+        - name: branchId
+          value: ""
+          type: query
+          disabled: true
+        - name: branchGitName
+          value: ""
+          type: query
+          disabled: true
+    response:
+      status: 422
+      statusText: Unprocessable Entity
       headers:
         - name: Content-Type
           value: application/json
