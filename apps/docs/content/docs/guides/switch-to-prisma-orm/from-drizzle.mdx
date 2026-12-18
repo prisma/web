@@ -239,6 +239,11 @@ For the sample app, the inferred contract looks like this:
 // use prisma-8
 // Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 namespace public {
   model Categories {
     id                Int                 @id(map: "categories_pkey") @default(autoincrement())
@@ -302,6 +307,7 @@ namespace public {
 
 Here is how each part of the Drizzle schema came through:
 
+- **Required features.** The `capabilities` block lists the database and connection features the contract requires: the list for your server's PostgreSQL version, such as `+postgres17` for PostgreSQL 17, and the driver's list. `contract emit` and `db sign` need nothing more.
 - **Namespace.** Every model sits inside `namespace public { ... }`, the PostgreSQL schema Drizzle pushed to. This is why queries are written as `db.orm.public.User` later.
 - **Names.** Model names are PascalCase versions of the table names, so they are plural (`Users`, `Posts`); `@@map` keeps the real table name. Snake case columns become camelCase fields with `@map`, so `created_at` is `createdAt`.
 - **Constraints and defaults.** Primary keys, unique constraints and foreign keys keep their database names through `map:`. `serial` columns become `Int @id @default(autoincrement())`. The `default(false)` and `defaultNow()` calls come back as `@default(false)` and `@default(now())`.

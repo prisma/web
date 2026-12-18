@@ -164,6 +164,11 @@ The inferred contract mirrors what TypeORM created, down to the constraint names
 // use prisma-8
 // Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id        Int                       @id(map: "PK_cace4a159ff9f2512dd42373760") @default(autoincrement())
   email     String(storage: varchar)  @unique(map: "UQ_e12875dfb3b1d92d7d7c5377e22")
@@ -187,6 +192,8 @@ model Post {
   @@map("post")
 }
 ```
+
+The `capabilities` block lists the database and connection features the contract requires: the list for your server's PostgreSQL version, such as `+postgres17` for PostgreSQL 17, and the driver's list.
 
 Review the file before you go on. The `timestamptz` columns come back as `DateTime(precision: 6)`, which reads the value as a JavaScript `Date`, as TypeORM and Sequelize did, so your code needs no `Temporal`. A `Date` holds milliseconds, and cannot hold `infinity` or `-infinity`, so a row that stores one fails to read with `RUNTIME.DECODE_FAILED`. To keep the microseconds PostgreSQL stores, or for a column that can hold `infinity`, change the field to `DateTime(as: string, precision: 6)`.
 

@@ -58,7 +58,7 @@ The four imports at the top point at snapshots, which are copies of your contrac
 | `startContractJson` | The start snapshot's `contract.json`. |
 | `endContractJson` | The end snapshot's `contract.json`. |
 | `operations` | The list of changes. They run in the order you list them, table changes and data changes alike, so a `dataTransform` between two column changes runs between them. Each entry is one call to a method or helper on this page. Return the list as it is; do not `await` the calls. |
-| `this.endContract` | A read-only view of the end contract, for looking up names and settings in your own code. `this.endContract.namespace.public.table.user` is the `user` table in the `public` schema (`namespace` in that path means the PostgreSQL schema). |
+| `this.endContract` | A read-only view of the end contract, for looking up names and settings in your own code. It is also the first argument of a PostgreSQL `dataTransform`. `this.endContract.namespace.public.table.user` is the `user` table in the `public` schema (`namespace` in that path means the PostgreSQL schema). |
 | `this.startContract` | The same for the start contract, or `null` on a first migration. |
 
 A first migration starts from an empty database, so it has no start snapshot. `migration plan` writes it as `extends Migration<never, End>`, without the two `Start` imports and without `startContractJson`.
@@ -357,31 +357,31 @@ Without `schema`, the extension goes into the connection's current schema, unles
 
 `migration plan` writes `this.dropExtension` when you remove an `extension` block from the contract, and `this.setExtensionSchema` when you change the schema the block puts the extension in. `dropExtension` runs without `CASCADE`, so it fails while a column or other object still uses the extension. `setExtensionSchema` moves an installed extension, with its types and functions, to the schema `schema`.
 
-`installExtension` is for the older migrations of an [extension package](/orm/extensions) that ships its own migrations, and there `extensionName`, `invariantId`, and `id` are all required. A new package declares its PostgreSQL extension in its contract instead, because `db sign` refuses, with `MIGRATION.SIGN_INVARIANTS_MISSING`, a contract space whose head needs an invariant the database has not recorded. `id` names the operation in error messages, `label` is the text the CLI prints, and `invariantId` is a name other migrations in that package can refer to the install by. Only extension packages use `invariantId`; the optional `invariantId` on `dataTransform` and `rawSql` is for them too, so leave it out.
+`installExtension` is for the older migrations of an [extension package](/orm/extensions) that ships its own migrations, and there `extensionName`, `invariantId`, and `id` are all required. A new package declares its PostgreSQL extension in its contract instead, because `db sign` refuses, with `MIGRATION.SIGN_INVARIANTS_MISSING`, a contract space whose head needs an invariant the database has not recorded. `id` names the operation in error messages, `label` is the text the CLI prints, and `invariantId` is a name other migrations in that package can refer to the install by. The optional `invariantId` on `rawSql` is for extension packages too, so leave it out. On `dataTransform`, `invariantId` names the data change, so that a ref can list it under `invariants` and `db migrate --to` that ref runs it. [Recovery: when a migration fails partway](/orm/migrations/rollbacks-and-recovery#recovery-when-a-migration-fails-partway) shows one use.
 
 ### Data
 
 | Call | Arguments | Class |
 | --- | --- | --- |
-| `this.dataTransform(contract, name, options)` | the contract object built below; a name for the operation; and `options` with `run`, `check?`, `backfillsColumn?`, and `invariantId?` | data |
+| `this.dataTransform(this.endContract, name, options)` | the migration's end contract, `this.endContract`; a name for the operation; and `options` with `run`, `check?`, `backfillsColumn?`, and `invariantId?` | data |
 
 `run` is a callback that returns an update built with the [SQL query builder](/orm/reference/sql-query-builder), or a list of such callbacks that run in order. `check` is a callback that returns a query for the rows still needing the change. You write that one query; the precheck passes while it finds rows, and the postcheck passes once it finds none.
 
-The planned file passes the JSON import `endContract` as the first argument of `dataTransform`, and you change it to `contract`, the contract object built below. Both callbacks build their queries with `db`, a query builder, which also needs that contract object. `migration plan` does not write those lines; you add them whenever a migration has a `dataTransform`. Add these imports and this line above the class. `postgres(...)` is given no connection string here, so it never connects to a database:
+The first argument is `this.endContract`, as `migration plan` writes it. Both callbacks build their queries with `db`, a query builder over the same end contract. `migration plan` does not write the lines that build `db`; you add them whenever a migration has a `dataTransform`. Add these imports and this line above the class. `postgres(...)` is given no connection string here, so it never connects to a database:
 
 ```ts
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 
-const { sql: db, contract } = postgres({ contract: contractFromJson<End>(endContract) });
+const { sql: db } = postgres({ contract: contractFromJson<End>(endContract) });
 ```
 
-`endContract` is the end snapshot's JSON, which the planned file already imports, and `End` is its type. When your contract uses an extension package, such as pgvector, pass its runtime export in `extensions`, as `db.ts` does: `postgres({ contract: contractFromJson<End>(endContract), extensions: [pgvector] })`, with `import pgvector from '@prisma/orm-extension-pgvector/runtime'`. Without it, `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. `sql: db` names the query builder `db`, so it cannot clash with the `sql` that a planned file may import from `@prisma/orm-postgres/migration`. Pass `contract`, the object `postgres(...)` returns, because `db` was built from it; the JSON fails once the placeholders are replaced.
+`endContract` is the end snapshot's JSON, which the planned file already imports, and `End` is its type. When your contract uses an extension package, such as pgvector, pass its runtime export in `extensions`, as `db.ts` does: `postgres({ contract: contractFromJson<End>(endContract), extensions: [pgvector] })`, with `import pgvector from '@prisma/orm-extension-pgvector/runtime'`. Without it, `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. `sql: db` names the query builder `db`, so it cannot clash with the `sql` that a planned file may import from `@prisma/orm-postgres/migration`.
 
 Then the operation itself, from the worked example on Editing a migration. Inside each `where`, `f` holds the table's columns and `fns` the comparison functions:
 
 ```ts
-this.dataTransform(contract, 'backfill-user-displayName', {
+this.dataTransform(this.endContract, 'backfill-user-displayName', {
   backfillsColumn: { schema: 'public', table: 'user', column: 'displayName' },
   check: () =>
     db.public.user

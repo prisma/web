@@ -240,13 +240,13 @@ A table or a column that the database has and the contract does not declare is n
 ```prisma-output no-copy
 ✘ [MIGRATION.SIGN_SPACES_NOT_SIGNED] Database schema does not satisfy contract for space "app"; signed nothing
   why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.
-  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGN_SPACES_NOT_SIGNED
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGN_SPACES_NOT_SIGNED
 
 ✘ [CONTRACT.SCHEMA_VERIFICATION_FAILED] Database schema does not satisfy contract (1 failure)
   why: The live schema differs: missing: database/public/user/column:phone.
 → Change the database to match the contract, then sign again: prisma db update
 → Or change the contract source to describe the database as it is, re-run contract emit, then sign again
-  docs: https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#CONTRACT.SCHEMA_VERIFICATION_FAILED
 ```
 
 Of the two fixes the output offers, the first, `prisma db update`, changes the database to match the contract, which here adds the `phone` column, but it writes no migration, so no other database gets the change. Follow it only on a development database, for a change you meant to make. While you set up an existing database, the tables are the ones your app already uses, so take the second fix: remove from `src/prisma/contract.prisma` what the database does not have, run `npx prisma contract emit`, and sign again. To add a column on purpose, do it after signing, with a migration, as step 9 shows.
