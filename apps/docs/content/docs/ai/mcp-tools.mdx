@@ -20,6 +20,21 @@ Tools that change or delete resources can cause data loss or interrupt live traf
 - `list_prisma_postgres_databases`: Fetch a list of available Prisma Postgres databases for the user's workspace.
 - `create_prisma_postgres_database`: Create a managed Prisma Postgres database and a new project.
 - `delete_prisma_postgres_database`: Permanently delete a Prisma Postgres database by ID. This tool cannot delete a project's default database.
+- `create_prisma_postgres_task_database`: Create a separate database for one task, with the same schema and Prisma migration history as an existing database in the project and no other data. Task databases are not deleted automatically; delete them with `delete_prisma_postgres_database` when the task is done.
+
+## Projects and branches
+
+- `list_prisma_projects`: List the projects in the selected workspace, with their IDs and names.
+- `create_prisma_project`: Create an empty project. This does not create a database or a deployment.
+- `list_prisma_branches`: List a project's production and preview branches.
+- `create_prisma_branch`: Create an empty environment for a Git branch. The first branch in an empty project becomes production; later branches are previews.
+
+## GitHub
+
+- `get_prisma_github_setup`: Get the Console link where a person installs or connects the Prisma GitHub App to the workspace.
+- `list_prisma_github_installations`: List the GitHub App installations connected to the workspace.
+- `list_prisma_github_repositories`: List the repositories a GitHub App installation can see.
+- `link_prisma_github_repository`: Link a GitHub repository to a Prisma project, so every push is built and deployed. This does not deploy or change the repository.
 
 ## A database per Git branch
 
@@ -34,7 +49,7 @@ To give each feature branch that a coding agent pushes its own database, use [de
 ## Backups and recovery
 
 - `list_prisma_postgres_backups`: List available automated backups for a Prisma Postgres database.
-- `get_prisma_postgres_pitr_window`: Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. It needs the Pro, Business or Enterprise plan.
+- `get_prisma_postgres_pitr_window`: Get the oldest and newest time a Prisma Postgres database can be restored to with point-in-time recovery. The window depends on the plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise.
 - `create_prisma_postgres_recovery`: Restore a Prisma Postgres database into a new database, from a backup id or, with `targetTime`, as it was at a point in time.
 
 ## Schema and queries
@@ -42,6 +57,9 @@ To give each feature branch that a coding agent pushes its own database, use [de
 - `introspect_database_schema`: Read the schema of a Prisma Postgres database to show its structure.
 - `execute_sql_query`: Run SQL to read, modify, or delete data in a Prisma Postgres database, without changing its schema.
 - `execute_prisma_postgres_schema_update`: Execute a schema update on a Prisma Postgres database with the given id.
+- `get_database_schema`: Show the database schema recorded by Prisma 8 migrations. On a preview branch, compare it with the matching database on the production branch.
+- `get_prisma_postgres_query_insights`: List the most expensive queries on a Prisma Postgres database, with the Prisma model and action that sent them, call counts, and execution times.
+- `reset_prisma_postgres_query_insights`: Start collecting query statistics on a Prisma Postgres database and clear the statistics collected so far, including those shown in Query Insights in the Prisma Console.
 
 ## Object Storage
 
@@ -60,6 +78,7 @@ To give each feature branch that a coding agent pushes its own database, use [de
 - `list_prisma_compute_apps`: List Prisma Compute apps in the selected workspace, optionally filtered by project.
 - `list_prisma_compute_builds`: List builds, newest first, with optional project, branch, and state filters.
 - `list_prisma_compute_deployments`: List deployments for a Prisma Compute app, newest first.
+- `get_prisma_compute_build_logs`: Read the GitHub Actions log of a build, to find out why it failed. Builds deployed from the CLI have no log here.
 - `get_prisma_compute_deployment_logs`: Read runtime logs for a deployment, one page at a time.
 
 ## Compute deployment management
@@ -75,11 +94,22 @@ To give each feature branch that a coding agent pushes its own database, use [de
 
 - `set_prisma_compute_env_var`: Set an environment variable for a project's production or preview environment, or override it for one preview branch. Values are encrypted and never returned.
 - `delete_prisma_compute_env_var`: Permanently delete an environment variable by ID.
+- `list_prisma_variable_groups`: List a project's variable groups: the built-in production and preview groups and any custom groups.
+- `create_prisma_variable_group`: Create a custom variable group that applies to the branches whose Git name equals or starts with a given value.
+- `update_prisma_variable_group`: Change a custom variable group's name or branch-matching rule.
+- `delete_prisma_variable_group`: Permanently delete a custom variable group and all its variables.
+- `delete_prisma_group_variable`: Permanently delete one variable from a variable group.
+- `get_prisma_resolved_variables`: List the environment variables a service receives at deploy time, in the order they are resolved. Values are never returned.
 
 ## Composer projects
 
 [Composer](/composer) defines your application's services, databases, and other resources in TypeScript.
 
 - `get_prisma_composer_topology`: Show the saved connections between a project's Composer services and resources, with Console links and stored app URLs. The result may be out of date and does not check whether apps are running.
+
+## Agent connection
+
+- `get_agent_connection`: Read this connection's agent identity, workspace access, and permission policy.
+- `get_agent_approval`: Read the decision on an approval request this agent is waiting for.
 
 The Compute tools manage existing apps and deployments; they do not build or upload your source code. To deploy a new app, follow the [Prisma Compute guide](/compute).

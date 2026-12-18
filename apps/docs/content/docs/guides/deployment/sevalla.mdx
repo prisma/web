@@ -47,8 +47,9 @@ Run `orm init` in the project. With these flags it picks PostgreSQL and the PSL 
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ npm add -D prisma@latest @types/node
+✔ npm install
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -83,10 +84,15 @@ npm install --save-prod prisma
 
 ## 3. Define the contract and plan the first migration
 
-Replace the starter contract with a single `Product` model:
+Replace the starter contract with a single `Product` model, and keep its `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities):
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model Product {
   id        Int      @id @default(autoincrement())
@@ -223,6 +229,11 @@ To change the schema, edit the contract, plan a migration on your computer, and 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model Product {
   id        Int      @id @default(autoincrement())
   name      String
@@ -279,7 +290,7 @@ Build an Express app on Prisma ORM 8 that is ready to deploy to Sevalla, followi
 
 1. Create `storefront`, run `npm init -y` and `npm install express`, then `npm pkg set type=module scripts.start="node server.js" engines.node="24.x"`.
 2. Run `npx prisma@latest orm init --yes --target postgres --authoring psl`, then `npm install --save-prod prisma` so the CLI is a production dependency. Run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
-3. Replace `src/prisma/contract.prisma` with a single `Product` model (id, name, createdAt) and run `npx prisma contract emit`.
+3. Replace the models in `src/prisma/contract.prisma` with a single `Product` model (id, name, createdAt), keeping the `capabilities` block, and run `npx prisma contract emit`.
 4. Ask me for a local PostgreSQL connection string, write it to `.env` as `DATABASE_URL`, then run `npx prisma migration plan --name init` and `npx prisma db migrate`.
 5. Write `server.js`: an Express server that reads `PORT`, lists products at `GET /products` with `db.orm.public.Product`, creates one at `POST /products`, and closes the server and then `db.close()` on `SIGTERM`. Verify both routes with curl.
 6. Commit everything, including `package-lock.json`, `src/prisma/`, and `migrations/`. Then list the Sevalla steps I have to do in the dashboard: create the application and the database, add the internal connection with `DB_URL` renamed to `DATABASE_URL`, and create a `Migrate` job that runs `npx prisma db migrate --no-advance-ref` with the start policy Before deployment.

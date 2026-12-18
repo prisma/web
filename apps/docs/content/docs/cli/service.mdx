@@ -10,6 +10,8 @@ Use `service` commands to manage the services in a project. A deploy produces a 
 
 Commands are targeted by parameters, not by ambient state. A command that acts on a service takes the service as its first positional argument (`service show <service>`); the CLI does not read a service from the environment. Scope with `--branch <name>` and `--project <id-or-name>`. There is no interactive picker: a missing target fails with a structured `SERVICE.TARGET_REQUIRED` error (exit 2) before any network call, even in an interactive terminal. Commands targeted by a globally unique version id (`service version promote|start|stop|delete <version-id>`) need no other context.
 
+The `service` commands are at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove them.
+
 ## Usage
 
 ```npm
@@ -46,12 +48,12 @@ Promotion rebuilds the version with production environment variables, so configu
 
 ## service domain
 
-Use `service domain` commands to manage custom domains for a service. All commands take a `<hostname>` argument plus the usual service and project selectors and a `--branch <name>` scope. Without `--branch`, they pick a branch the same way as other `service` commands; see [How the CLI picks a branch](/compute/branching#how-the-cli-picks-a-branch). See [Domains](/compute/domains) for details.
+Use `service domain` commands to manage custom domains for a service. All commands take a `<hostname>` argument, name the service with `--service <name>` and the project with `--project <id-or-name>`, and take a `--branch <name>` scope. Without `--branch`, they pick a branch the same way as other `service` commands; see [How the CLI picks a branch](/compute/branching#how-the-cli-picks-a-branch). See [Domains](/compute/domains) for details.
 
 | Command                            | Description                                                    |
 | ---------------------------------- | --------------------------------------------------------------- |
 | `service domain add <hostname>`    | Add a custom domain to the service and print the DNS records to publish. Succeeds before DNS is set up |
 | `service domain show <hostname>`   | Show the custom domain's state, the DNS records still to publish, and certificate details |
-| `service domain wait <hostname>`   | Wait until the custom domain's state is `active`, or stop at once when its certificate failed or its service was deleted (`--timeout <duration>`, default 15m) |
+| `service domain wait <hostname>`   | Wait until the custom domain's state is `active`, or stop at once when its certificate failed, its service was deleted, or no domain ownership covers the hostname (`--timeout <duration>`, default 15m) |
 | `service domain retry <hostname>`  | Check the custom domain's DNS again and retry a failed certificate |
 | `service domain delete <hostname>` | Permanently delete a custom domain from the service (`--confirm <hostname>` skips the prompt) |

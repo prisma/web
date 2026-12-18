@@ -68,15 +68,12 @@ Point it at the users contract, a users-only migrations folder, and a `USERS_DAT
 
 ```typescript title="prisma.users.config.ts"
 import 'dotenv/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/users/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/users/contract.prisma",
     migrations: { // [!code ++]
       dir: "./prisma/users/migrations", // [!code ++]
     }, // [!code ++]
@@ -91,10 +88,15 @@ export default definePrismaConfig({
 
 ### 2.2. Define the users contract
 
-Replace the starter contract with a single `User` model:
+Replace the starter contract with a single `User` model, and keep its `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities):
 
 ```prisma title="prisma/users/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int               @id @default(autoincrement())
@@ -136,14 +138,11 @@ mkdir -p prisma/posts
 ```typescript title="prisma.posts.config.ts"
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/posts/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/posts/contract.prisma",
     migrations: {
       dir: "./prisma/posts/migrations",
     },
@@ -156,6 +155,11 @@ export default definePrismaConfig({
 
 ```prisma title="prisma/posts/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model Post {
   id        Int               @id @default(autoincrement())
@@ -361,12 +365,27 @@ Both clients open their connection pool on the first query. The script closes th
 Replace `app/page.tsx` with a server component that queries each client and joins posts to their authors in memory:
 
 ```tsx title="app/page.tsx"
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { usersDb } from "@/prisma/users/db";
 import { postsDb } from "@/prisma/posts/db";
 
-export const dynamic = "force-dynamic";
+export default function Home() {
+  return (
+    <main className="mx-auto max-w-2xl p-8 font-sans">
+      <h1 className="text-3xl font-bold">Multi-database showcase</h1>
+      <p className="mt-2 text-zinc-600">
+        Users come from one PostgreSQL database, posts from another.
+      </p>
+      <Suspense fallback={<p className="mt-8">Loading...</p>}>
+        <UsersAndPosts />
+      </Suspense>
+    </main>
+  );
+}
 
-export default async function Home() {
+async function UsersAndPosts() {
+  await connection();
   const users = await usersDb.orm.public.User.select("id", "email", "name").all();
   const posts = await postsDb.orm.public.Post
     .select("id", "title", "authorId")
@@ -376,12 +395,7 @@ export default async function Home() {
   const authorById = new Map(users.map((u) => [u.id, u]));
 
   return (
-    <main className="mx-auto max-w-2xl p-8 font-sans">
-      <h1 className="text-3xl font-bold">Multi-database showcase</h1>
-      <p className="mt-2 text-zinc-600">
-        Users come from one PostgreSQL database, posts from another.
-      </p>
-
+    <>
       <h2 className="mt-8 text-xl font-semibold">Users</h2>
       <ul className="mt-2 list-disc pl-6">
         {users.map((user) => (
@@ -399,12 +413,12 @@ export default async function Home() {
           </li>
         ))}
       </ul>
-    </main>
+    </>
   );
 }
 ```
 
-Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `force-dynamic` keeps Next.js from trying to render the page at build time, when no database is reachable.
+Each client is typed by its own `contract.d.ts`: `usersDb.orm.public` only knows `User`, `postsDb.orm.public` only knows `Post`, and mixing them up is a type error. `create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which does not allow `export const dynamic = "force-dynamic"`. The page calls `await connection()` instead. Next.js then runs the queries on each request, not at build time, and the build does not need a database. The `<Suspense>` boundary lets the heading render while the queries run.
 
 ### 5.3. Run the development server
 
@@ -483,7 +497,7 @@ Create a Next.js app that reads from two PostgreSQL databases with Prisma ORM, f
 
 1. Scaffold with `npx create-next-app@latest my-multi-db-app --yes`, then in the project run `npx prisma@latest orm init --yes --target postgres --authoring psl --schema-path ./prisma/users/contract.prisma`. Run `npx prisma@latest init` so the Prisma agent skills are installed, and use them.
 2. Rename `prisma.config.ts` to `prisma.users.config.ts`, point it at `USERS_DATABASE_URL` and `./prisma/users/migrations`, and reduce `prisma/users/contract.prisma` to a `User` model. Create the same three files for the posts database: `prisma.posts.config.ts` reading `POSTS_DATABASE_URL`, `prisma/posts/contract.prisma` with a `Post` model that stores `authorId Int` (no relation across databases), and `prisma/posts/db.ts`. Export `usersDb` and `postsDb` from the two `db.ts` files.
-3. Put both connection strings in `.env` (use the ones I give you, or create two Prisma Postgres databases with `npx create-db@latest` and show me the claim URLs). Add package scripts that run `prisma contract emit`, `prisma db init`, and `prisma db verify` once per config with `--config`, then run them.
+3. Put both connection strings in `.env` (use the ones I give you, or create two Prisma Postgres databases with `npx create-db@latest` and show me the claim URL and exact deletion time printed for each database). Add package scripts that run `prisma contract emit`, `prisma db init`, and `prisma db verify` once per config with `--config`, then run them.
 4. Write a seed script that inserts two users and two posts, run it with `node prisma/seed.ts`, and rewrite `app/page.tsx` as a server component that lists users from `usersDb` and posts from `postsDb`, joining authors in application code.
 5. Start `npm run dev` in the background, verify http://localhost:3000 renders both lists, stop the server, and confirm `npm run build` passes.
 ```

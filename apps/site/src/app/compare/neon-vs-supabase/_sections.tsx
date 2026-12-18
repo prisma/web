@@ -191,8 +191,8 @@ function buildNeonVsSupabasePage(minutes: number) {
         <p className="max-w-[68ch]">
           Neon, Prisma Postgres, and Supabase are all managed PostgreSQL. Neon builds serverless
           compute and data branches around the database. Supabase builds a backend platform on it.
-          Prisma Postgres sits next to an optional ORM and Prisma Compute. Columns are in
-          alphabetical order.
+          Prisma Postgres works with any Postgres client, Prisma ORM included, and adds Prisma
+          Compute. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"

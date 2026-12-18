@@ -55,7 +55,7 @@ Data lines are the plain values a command writes to standard output when it runs
 | Command | Data lines |
 | --- | --- |
 | `migration list` | `space`, `name`, `from`, `to`, `operations` per migration |
-| `migration status` | `space`, `name`, `from`, `to`, `operations`, `status` per migration; `status` is `applied`, `pending`, or empty when the JSON status is null |
+| `migration status` | `space`, `name`, `from`, `to`, `operations`, `status` per migration; `status` is `applied`, `pending`, or empty when the JSON has no `status` |
 | `migration log` | `applied at`, `space`, `name`, `from`, `to`, `operations` per applied migration |
 | `migration graph` | `space`, `name`, `from`, `to` per migration; with `--dot`, the DOT text |
 | `migration show` | `key<TAB>value` lines, then `operation<TAB>id<TAB>class<TAB>label` per operation |
@@ -63,11 +63,12 @@ Data lines are the plain values a command writes to standard output when it runs
 | `migration new`, `migration plan` | the directories written, each once, the baseline first |
 | `migration ref list` | `name`, `hash`, `invariants` (comma-separated) per ref |
 | `migration ref set` | the contract hash the ref now points at |
+| `migration ref policy show`, `migration ref policy set`, `migration ref policy delete` | `setting`, `value` per policy setting the ref declares after the command; a list value is comma-separated |
 | `db migrate` | `space`, `name`, `from`, `to`, `operations` per applied migration |
-| `db migrate --show` | `space`, `name`, `from`, `to` per migration that will run; there is no operation count before the run |
-| `db sign` | `space`, `status`, `storage hash` per space; `status` is the JSON status (`created`, `updated`, `unchanged`, `conflict` or `failed`) |
+| `db migrate --dry-run` | `space`, `name`, `from`, `to` per migration that will run; there is no operation count before the run |
+| `db sign` | `space`, `status`, `storage hash` per space; `status` is the space's JSON `outcome` (`created`, `updated` or `unchanged`); a run that leaves a space unsigned prints no lines |
 | `orm init` | the paths of the files written |
-| `contract emit` | the paths of `contract.json` and `contract.d.ts`, then one path per contract file it writes for an extension that ships migrations |
+| `contract emit` | the paths of `contract.json` and `contract.d.ts`, then one path per contract file it writes for an extension that ships migrations, then the directory of the contract's snapshot, when it updated the list of database features that snapshot needs ([Configuration](/cli/configuration#required-capabilities)) and its profile hash |
 | `contract print` | the PSL, when not written with `--output` |
 | `contract infer` | the path of the PSL file written |
 | `contract format` | the paths of the files formatted |

@@ -82,7 +82,7 @@ export const postgresContent: ProductPageContent = {
     // of prose that mostly restated the hero, so the second paragraph's point
     // now lives in the hero tour's captions and the platform section.
     body: [
-      "When your database and your hosting come from separate vendors, the things that should be automatic (a database for every preview, end-to-end test setups, single-config deploys) turn into work you have to do.",
+      "When your database and your hosting come from separate vendors, the things that should be automatic (end-to-end test setups, single-config deploys) turn into work you have to do. On Prisma Compute with deploy on push, every pushed branch other than the default one gets a new, empty database for each database its Composer module declares; on Vercel, each preview branch gets one once Create Preview Database is turned on for the project.",
     ],
     outcomes: [
       { icon: "gitBranch", label: "A preview database per feature branch" },
@@ -138,7 +138,7 @@ export const postgresContent: ProductPageContent = {
         // Deviation (2026-09-30): opens with the exit-path line from the
         // content brief, shared with /compute.
         description:
-          "Standard Postgres underneath: leave with pg_dump; the Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
+          "Standard Postgres underneath: leave with pg_dump; an optional Composer module is a TypeScript file in your repo, not a runtime. Standard SQL and wire protocol, with extensions like pgvector.",
         illustration: "noLockIn",
       },
     ],
@@ -178,7 +178,7 @@ export const postgresContent: ProductPageContent = {
       question: "Can I use PostgreSQL online without installing anything?",
       group: "Getting started",
       answer:
-        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in Prisma Studio in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
+        "Yes. Prisma Postgres runs PostgreSQL in the cloud, so there is no database server to install or run on your machine: create a database in the Prisma Console or with `npx create-db`, then connect with its connection string from any Postgres client, or browse and edit rows in [Prisma Studio](/studio) in your browser. Add Prisma ORM when you want type-safe queries and migrations, and Prisma Compute when you want your app hosted in the same project as its database.",
     },
     {
       question: "Is Prisma Postgres a cloud Postgres database?",
@@ -220,7 +220,7 @@ export const postgresContent: ProductPageContent = {
       question: "My Next.js app is already on Vercel. Can I use Prisma Postgres?",
       group: "Compatibility",
       answer:
-        "Yes. Add it from the [Vercel Marketplace](/docs/guides/postgres/vercel): it sets the direct connection string as `DATABASE_URL` and the pooled one as `DATABASE_URL_POOLED`, and the database bills through your Vercel account. It has no cold starts and no instance to size or upgrade, PgBouncer pooling is built in, and any Postgres client works, including Drizzle and Kysely; Prisma ORM is optional. The integration does not create a database per preview deployment: connect a separate database to your Preview environment only, take Preview off the production database's connection, and redeploy, so new previews don't use production data.",
+        "Yes. Add it from the [Vercel Marketplace](/docs/guides/postgres/vercel): it sets the direct connection string as `DATABASE_URL` and the pooled one as `DATABASE_URL_POOLED`, and the database bills through your Vercel account. It has no cold starts and no instance to size or upgrade, PgBouncer pooling is built in, and any Postgres client works, including Drizzle and Kysely; Prisma ORM is optional. Preview databases are off by default: turn on \"Create Preview Database\" on the project's connection and each Git branch Vercel deploys as a preview gets its own new, empty database; your build command runs the migrations, as the guide shows. Without them, connect a separate database to your Preview environment only, take Preview off the production database's connection, remove any Preview value you added yourself that points at production, and redeploy, so new previews don't use production data.",
     },
     {
       // 2026-12-07 (GSC: cost queries, 0 clicks). Plan prices, allowances and
@@ -247,7 +247,7 @@ export const postgresContent: ProductPageContent = {
       question: "Are backups included?",
       group: "Data & compliance",
       answer:
-        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Pro (up to 7 days back) and Business and Enterprise (up to 30 days) also include [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago, which restores into a new database; see [how point-in-time recovery compares across Postgres hosts](/postgres/point-in-time-recovery). To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
+        "Yes, every paid plan includes daily [automatic backups](/docs/postgres/database/backups). Starter and Pro keep them for 7 days and Business keeps them for 30; the Free plan has none. You restore a backup from the database's Backups tab in the Console, or ask an agent to restore one into a new database through the MCP server. Every plan, Free included, also has [point-in-time recovery](/docs/postgres/database/point-in-time-recovery), to 10 minutes ago, which restores into a new database: up to 12 hours back on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise; see [how point-in-time recovery compares across Postgres hosts](/postgres/point-in-time-recovery). To keep your own copy, run `pg_dump` against the direct connection string, on any plan with available usage.",
     },
     {
       question: "Is Prisma Postgres HIPAA compliant?",

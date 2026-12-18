@@ -173,23 +173,32 @@ test("the plan table states per-database connection limits, with the reserved-co
 test("point-in-time recovery agrees across the plan table, the comparison row, the Markdown and the FAQ", () => {
   assert.deepEqual(
     PLANS.map((plan) => plan.pitr),
-    [null, null, "7 days", "30 days"],
+    ["12 hours", "24 hours", "7 days", "30 days"],
   );
   const row = specRow("Data", "Point-in-time recovery");
-  assert.deepEqual(row?.values, ["—", "—", "7 days", "30 days"]);
+  assert.deepEqual(row?.values, ["12 hours", "24 hours", "7 days", "30 days"]);
   assert.match(row?.note ?? "", /up to 10 minutes ago, into a new database/);
 
   const markdown = renderPricingMarkdown();
-  assert.match(markdown, /\| Point-in-time recovery \| — \| — \| 7 days \| 30 days \|/);
+  assert.match(
+    markdown,
+    /\| Point-in-time recovery \| 12 hours \| 24 hours \| 7 days \| 30 days \|/,
+  );
   assert.ok(markdown.includes(row?.note ?? "missing note"));
 
   const faq = PRICING_FAQS.find(
     (f) => f.question === "Which plans include point-in-time recovery?",
   );
   assert.ok(faq);
-  assert.match(faq.answer, /^Pro \(7-day window\), Business and Enterprise \(30-day window\)\./);
+  assert.match(
+    faq.answer,
+    /^Every plan: Free \(12-hour window\), Starter \(24-hour window\), Pro \(7-day window\), Business and Enterprise \(30-day window\)\./,
+  );
   assert.match(faq.answer, /new database in the same project and region/);
-  assert.match(faq.answer, /Free has no backups, and Starter keeps daily backups for 7 days\./);
+  assert.match(
+    faq.answer,
+    /Free has none, Starter and Pro keep them for 7 days, and Business for 30\./,
+  );
   assert.ok(
     faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
   );
@@ -256,7 +265,7 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
   const [memory, cpu, bandwidth] = FREE_COMPUTE_ALLOWANCES;
   assert.equal(FREE_COMPUTE_ALLOWANCES.length, 3);
 
-  // Free has no backups; paid retention is "Daily, N-day retention".
+  // Free has no daily backups; paid retention is "Daily, N-day retention".
   assert.equal(free.backups, null);
   const retentionDays = (name: string) => plan(name).backups?.match(/(\d+)-day retention/)?.[1];
   assert.equal(retentionDays("Starter"), retentionDays("Pro"));
@@ -270,7 +279,8 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
     // The FAQ names the meter that bills: active CPU time.
     cpu.replace(" vCPU", " active vCPU"),
     `${bandwidth} of outbound bandwidth`,
-    "It has no backups",
+    "It has no daily backups",
+    `point-in-time recovery reaches back ${free.pitr}`,
     `kept ${retentionDays("Starter")} days on Starter and Pro and ${retentionDays("Business")} on Business`,
     `all ${ops} operations`,
   ]) {

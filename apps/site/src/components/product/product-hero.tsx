@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CheckBold } from "@/components/icons/forma";
+import { ArrowRight, CheckBold } from "@/components/icons/forma";
 import { GlassGlide } from "@/components/brand/glass-glide";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
@@ -101,6 +101,13 @@ export function ProductHero({
   hideKicker = false,
   hideVisual = false,
   fullHeight = false,
+  fillFold = false,
+  secondaryAsLink = false,
+  bleed = false,
+  textureOpacity = 0.06,
+  bloomOpacity = 1,
+  primaryStill = false,
+  ctaSize = "lg",
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
   hideKicker?: boolean;
@@ -108,6 +115,27 @@ export function ProductHero({
   hideVisual?: boolean;
   /** Fill the viewport height (less the gutters) and centre the copy. */
   fullHeight?: boolean;
+  /**
+   * From lg: stretch to fill a flex-column parent and centre the content,
+   * with tighter padding, so the parent can share the first screen between
+   * the hero and a band below it (/studio's Quick access).
+   */
+  fillFold?: boolean;
+  /**
+   * Show the secondary CTA as a plain text link with an arrow instead of an
+   * outlined button; on hover it fades to ink at 55% (/studio).
+   */
+  secondaryAsLink?: boolean;
+  /** No card: the textured background runs the full width of the page (/studio). */
+  bleed?: boolean;
+  /** Strength of the grain texture over the background (default 0.06). */
+  textureOpacity?: number;
+  /** Strength of the coloured bloom at the bottom, wash and beams (default 1). */
+  bloomOpacity?: number;
+  /** Hold the primary CTA's halo still: no drift, hover burst or lift (/studio). */
+  primaryStill?: boolean;
+  /** Size of the hero's CTA buttons; "default" matches the homepage hero. */
+  ctaSize?: "default" | "lg";
   // Optional custom hero visual. When provided, it replaces the illustration /
   // product tour / placeholder in the visual slot. `visualAspect={false}` lets
   // the visual set its own height instead of the default 4:3 mobile aspect.
@@ -144,7 +172,13 @@ export function ProductHero({
   const Illustration = hero.illustration ? PRODUCT_ILLUSTRATIONS[hero.illustration] : null;
 
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
+    <section
+      className={cn(
+        "bg-white",
+        !bleed && "px-3 pt-3 sm:px-4 sm:pt-4",
+        fillFold && "lg:flex lg:flex-1 lg:flex-col",
+      )}
+    >
       {/* `fullHeight`: the card fills the screen, ending one gutter above the
           fold, with the copy centred in it, up to 56rem. The cap is in rem so
           it holds when the visitor zooms out (a taller viewport in CSS px)
@@ -152,9 +186,11 @@ export function ProductHero({
           fold only when the content is taller than the screen. */}
       <div
         className={cn(
-          "relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white",
+          "relative overflow-hidden bg-white",
+          !bleed && "mx-auto max-w-[96rem] rounded-[1.5rem] border border-black/[0.06]",
           fullHeight &&
             "flex min-h-[min(calc(100svh-1.5rem),56rem)] flex-col justify-center sm:min-h-[min(calc(100svh-2rem),56rem)]",
+          fillFold && "lg:flex lg:w-full lg:flex-1 lg:flex-col lg:justify-center",
         )}
       >
         {/* spectral bottom — wash + beam fan dispersing to white above,
@@ -162,6 +198,7 @@ export function ProductHero({
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem] overflow-hidden"
+          style={bloomOpacity === 1 ? undefined : { opacity: bloomOpacity }}
         >
           <div
             className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
@@ -213,7 +250,17 @@ export function ProductHero({
             </div>
           </div>
         ) : null}
-        <Texture opacity={0.06} blend="multiply" />
+        <Texture opacity={textureOpacity} blend="multiply" />
+        {/* Full-bleed heroes fade their background into white along the right
+            edge, so where a classic scrollbar takes its gutter the texture and
+            wash dissolve instead of stopping at a hard line. Under the
+            content, which paints above it. */}
+        {bleed ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+          />
+        ) : null}
 
         <div className="relative px-4 sm:px-8">
           {/* top padding = bottom padding + the fixed header's footprint,
@@ -225,6 +272,8 @@ export function ProductHero({
               "mx-auto grid max-w-site items-center gap-12 lg:gap-16",
               // full height: clear the fixed header, then let centring set the rest
               fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
+              // fill the fold: clear the fixed header and no more
+              fillFold && "lg:w-full lg:pb-8 lg:pt-24",
               hideVisual ? undefined : columns,
             )}
           >
@@ -255,12 +304,22 @@ export function ProductHero({
                 {subheadline ?? hero.subheadline}
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">
-                <PrismButton href={hero.primaryCta.href} size="lg">
+                <PrismButton href={hero.primaryCta.href} size={ctaSize} still={primaryStill}>
                   {hero.primaryCta.label}
                 </PrismButton>
-                <PrismButtonOutline href={hero.secondaryCta.href} size="lg">
-                  {hero.secondaryCta.label}
-                </PrismButtonOutline>
+                {secondaryAsLink ? (
+                  <a
+                    href={hero.secondaryCta.href}
+                    className="inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground transition-colors duration-[120ms] hover:text-foreground/55 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+                  >
+                    {hero.secondaryCta.label}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </a>
+                ) : (
+                  <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
+                    {hero.secondaryCta.label}
+                  </PrismButtonOutline>
+                )}
               </div>
               {checks && checks.length > 0 ? (
                 <HeroChecks labels={checks} className="mt-8 flex flex-col gap-2.5" />
@@ -307,8 +366,12 @@ export function ProductHero({
             {hideVisual ? null : (
               <div className="relative max-md:mt-4 md:self-stretch">
                 {/* slimmer on mobile so the tails don't dominate the panel */}
+                {/* Full-bleed heroes have no card edge to hide the ray's far
+                    end, so it fades out sooner and is gone before the edge of
+                    the screen. */}
                 <PrismRay
                   className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
+                  mask={bleed ? "short-end" : "both"}
                   angle={-50}
                   intensity="hero"
                 />

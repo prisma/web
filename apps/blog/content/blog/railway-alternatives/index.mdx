@@ -2,7 +2,7 @@
 title: "Railway alternatives for full-stack TypeScript apps"
 slug: "railway-alternatives"
 date: "2026-12-07"
-updatedAt: "2026-12-07"
+updatedAt: "2026-12-14"
 authors:
   - "Gregory Boch"
 metaTitle: "Railway alternatives for a full-stack TypeScript app with PostgreSQL (2026)"
@@ -18,7 +18,7 @@ tags:
   - "prisma-postgres"
 ---
 
-Six platforms host a full-stack app next to a managed PostgreSQL database the way Railway does: Prisma Compute with Prisma Postgres, Render, Fly.io, Sevalla, DigitalOcean App Platform and Northflank. They differ on which languages they run, whether a preview gets its own database, what an idle app costs, and how backups and point-in-time recovery work. For a TypeScript app, Prisma Compute runs the app next to Prisma Postgres in one project, with a new database for every pushed branch's preview.
+Six platforms host a full-stack app next to a managed PostgreSQL database the way Railway does: Prisma Compute with Prisma Postgres, Render, Fly.io, Sevalla, DigitalOcean App Platform and Northflank. They differ on which languages they run, whether a preview gets its own database, what an idle app costs, and how backups and point-in-time recovery work. For a TypeScript app, Prisma Compute runs the app next to Prisma Postgres in one project, with a preview for every pushed branch and, for databases declared in a Prisma Composer module, a new database for each preview.
 
 We make Prisma Compute and Prisma Postgres. Prisma Postgres works with any PostgreSQL client, so Prisma ORM is optional.
 
@@ -31,7 +31,7 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 | DigitalOcean App Platform | Git repositories or container images | Previews through a GitHub Actions workflow you add, which deploys a separate app per pull request | Service containers run all month | Managed PostgreSQL: daily backup and restore to any point in the previous 7 days; dev databases aren't backed up by default | $5 service container; Managed PostgreSQL from $15.15 a month |
 | Fly.io | Your Docker image as Machines, in the regions you choose | Review apps per pull request, with no database in the guide | Machines autostop; a stopped Machine bills its root filesystem | Managed Postgres: daily backups on every plan; point-in-time restore on Basic and higher, not on Developer | $2.19 Machine; Managed Postgres from $4 a month on Developer, $38 on Basic |
 | Northflank | Any language from GitHub, GitLab or Bitbucket | From a preview blueprint: a new database, a fork from a snapshot or a shared one | Billed per second for resources | Backup schedules you add | Free Sandbox (2 services, 2 jobs, 1 database); a payment method is required to verify identity |
-| Prisma Compute + Prisma Postgres | TypeScript apps (Node.js, Bun or Next.js) on Bun | With deploy on push set up, every pushed branch other than the default gets its own services and a new database for each one the Composer module declares; production data isn't copied | The app scales to zero by default; the database bills per operation | Daily snapshots on paid plans; point-in-time recovery on Pro (7 days), Business and Enterprise (30 days) | Free plan with no usage billing; Starter $10 base, usage metered |
+| Prisma Compute + Prisma Postgres | TypeScript apps (Node.js, Bun or Next.js) on Bun | Once the repository is connected, with no workflow file, every pushed branch other than the default gets its own services and a new database for each one a Composer module declares; production data isn't copied | The app scales to zero by default; the database bills per operation | Daily snapshots on paid plans; point-in-time recovery on every plan: Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days | Free plan with no usage billing; Starter $10 base, usage metered |
 | Render | Node.js, Bun, Python, Ruby, Go, Rust, Elixir or Docker | Full preview environments on a Pro workspace ($25 a month), copied without data | Free web services spin down after 15 minutes; paid run all month | Point-in-time recovery on paid databases (3 days on Hobby, 7 on Pro) | $7 web service + $6 PostgreSQL a month |
 | Sevalla | Any language in a Linux container, with web, worker, cron and job processes | Preview apps per pull request, with no database in the preview settings | Hibernation scales the app to zero; the database bills while it runs | Daily dump kept 7 days; no point-in-time recovery in its backups docs | $5 process + $5 database a month |
 
@@ -45,15 +45,15 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 
 ## When is Prisma Compute with Prisma Postgres the right pick?
 
-Pick Prisma Compute with Prisma Postgres when you have a TypeScript app (Node.js, Bun or Next.js) and want it next to a managed PostgreSQL database in one project, where, once deploy on push is set up, every pushed branch other than the default gets a preview with a new database for each one the app declares, and an idle app costs nothing by default. The deploy provisions each database the app declares and hands the app its connection, so there's no `DATABASE_URL` to copy between services.
+Pick Prisma Compute with Prisma Postgres when you have a TypeScript app (Node.js, Bun or Next.js) and want it next to a managed PostgreSQL database in one project, where, once the repository is connected, every pushed branch other than the default gets a preview with its own services and, for databases declared in a Prisma Composer module, a new database for each, and an idle app costs nothing by default. With Composer, the deploy provisions each database the app declares and hands the app its connection, so there's no `DATABASE_URL` to copy between services. Without it, the app reads Prisma Postgres from `DATABASE_URL`, and a preview is only as separate as that variable's preview value.
 
-Moving an existing app adds a Prisma Composer declaration (a `service.ts` per server and one `module.ts`) and three server changes. A coding agent can make them from the [porting guide](https://www.prisma.io/docs/composer/porting-an-app) prompt.
+An existing app deploys as it is: `npx prisma deploy` uses its own install, build and start scripts, and the server must listen on the port in `PORT`. Connect the repository in the Prisma Console and every push deploys, with no GitHub Actions workflow. For several services, or databases the deploy creates, add a Prisma Composer declaration (a `service.ts` per server and one `module.ts`) and three server changes. A coding agent can make them from the [porting guide](https://www.prisma.io/docs/composer/porting-an-app) prompt.
 
 ## When should you stay with Railway, or pick another host?
 
 Railway is often the better fit when:
 
-- **The app isn't TypeScript,** or you want it built as it is with no changes. Railway builds it with zero configuration for the languages Railpack supports.
+- **The app isn't TypeScript,** or it ships as a Dockerfile. Railway builds it with zero configuration for the languages Railpack supports, or from the Dockerfile.
 - **It holds WebSocket connections open, runs continuous workers, or needs cron jobs.** Railway runs all three. Prisma Compute doesn't run WebSocket servers or have built-in cron today (both are planned for early 2027).
 - **You want to run your own container.**
 
@@ -69,13 +69,13 @@ Yes. Dump it with `pg_dump` and restore it into Prisma Postgres with `pg_restore
 Yes. Prisma Postgres works from any host and any PostgreSQL client. Set the app's `DATABASE_URL` to the pooled connection string, and put the database in the region closest to your Railway service.
 </Accordion>
 <Accordion title="Which Railway alternatives have point-in-time recovery?">
-Prisma Postgres (Pro, Business and Enterprise), Fly.io Managed Postgres (Basic and higher), Render (paid databases) and DigitalOcean Managed PostgreSQL. Railway also offers it as an opt-in.
+Prisma Postgres (every plan, from 12 hours on Free to 30 days on Business and Enterprise), Fly.io Managed Postgres (Basic and higher), Render (paid databases) and DigitalOcean Managed PostgreSQL. Railway also offers it as an opt-in.
 </Accordion>
 </Accordions>
 
 ## Sources
 
-- Prisma: [pricing](https://www.prisma.io/pricing), [Compute limitations](https://www.prisma.io/docs/compute/limitations), [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push), [porting an app](https://www.prisma.io/docs/composer/porting-an-app) and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery), checked 2026-12-02
+- Prisma: [pricing](https://www.prisma.io/pricing), [Compute limitations](https://www.prisma.io/docs/compute/limitations), [deploy on push](https://www.prisma.io/docs/compute/deploy-on-push), [the deploy command](https://www.prisma.io/docs/cli/deploy), [porting an app](https://www.prisma.io/docs/composer/porting-an-app) and [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery), checked 2026-12-02
 - Railway: [pricing](https://railway.com/pricing), [Railpack](https://docs.railway.com/builds/railpack), [point-in-time recovery](https://docs.railway.com/volumes/point-in-time-recovery) and [cron jobs](https://docs.railway.com/cron-jobs), checked 2026-12-01
 - Render: [pricing](https://render.com/pricing), [preview environments](https://render.com/docs/preview-environments) and [Postgres backups](https://render.com/docs/postgresql-backups), checked 2026-11-12
 - Fly.io: [pricing](https://fly.io/pricing), [Managed Postgres](https://fly.io/docs/mpg/) and [review apps](https://docs.fly.io/blueprints/review-apps-guide/), checked 2026-11-09; [Managed Postgres Developer plan](https://docs.fly.io/postgres/developer-plan), checked 2026-12-10
@@ -85,4 +85,6 @@ Prisma Postgres (Pro, Business and Enterprise), Fly.io Managed Postgres (Basic a
 
 ## Update history
 
+- 2026-12-14: `npx prisma deploy` now deploys an existing repository with no Composer file, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with no GitHub Actions workflow, so the opening, the comparison table, "When is Prisma Compute with Prisma Postgres the right pick?" and "When should you stay with Railway" say so; a preview gets its own new database for databases declared in a Prisma Composer module.
+- 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the comparison table and the FAQ say so.
 - 2026-12-07: first published.

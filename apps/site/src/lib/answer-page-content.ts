@@ -3,6 +3,7 @@ import { answerPageSchema } from "./answer-page-schema";
 import { answerProductIds, type AnswerProduct } from "./answer-products";
 import { SCOPE_SCORE_CHART_MARKDOWN } from "./scope-scores";
 import { AGENTS_SNIPPET_MARKDOWN } from "./agents-snippet";
+import { PITR_RESTORE_DIAGRAM_TEXT } from "./pitr-restore-diagram-text";
 
 /** Read validated product guides without loading compiled MDX, for discovery and scripts. */
 export function getAnswerEntries(product?: AnswerProduct) {
@@ -39,6 +40,7 @@ export function renderAnswerMarkdown({ data, content }: AnswerEntry) {
         /<ServerlessPathsDiagram\s*\/>/g,
         "How apps reach Prisma Postgres: serverless functions and Prisma Compute apps → `pooled.db.prisma.io` (PgBouncer, transaction mode, TCP port 5432). Edge runtimes → serverless driver over HTTP and WebSockets. Migrations, Prisma Studio and `pg_dump` → `db.prisma.io` (direct connection, session state kept). All three reach one PostgreSQL database in the region you chose.",
       )
+      .replace(/<PitrRestoreDiagram\s*\/>/g, () => PITR_RESTORE_DIAGRAM_TEXT)
       .replace(/<AnswerQuestions\s*\/>/g, () => faqMarkdown.join("\n\n"))
       .replace(/<ScopeScoreChart\s*\/>/g, SCOPE_SCORE_CHART_MARKDOWN)
       .replace(/<AgentsSnippet\s*\/>/g, () => AGENTS_SNIPPET_MARKDOWN)

@@ -70,7 +70,7 @@ export const crossAppKeyPages: LlmsPage[] = [
     path: "/docs/compute/deploy-on-push",
     title: "Preview and staging environments per Git branch | Prisma Compute",
     description:
-      "Set up deploy on push for Prisma Compute: every branch you push other than the default one gets a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads DATABASE_URL, a preview is only as separate as that value. The default branch deploys production, and a branch you keep, such as staging, works as a staging environment.",
+      "Connect a GitHub repository in the Prisma Console and Prisma Compute deploys every push, with no workflow file: every branch you push other than the default one gets a preview environment with its own URL, its own services and, for databases declared in the Composer module, its own new database; production data is not copied. If the app reads DATABASE_URL, a preview is only as separate as that value. The default branch deploys production, and a branch you keep, such as staging, works as a staging environment.",
   },
 ];
 
@@ -122,7 +122,7 @@ Prisma provides Prisma ORM, Prisma Postgres, Prisma Compute, Prisma Studio, and 
 
 - **Need a Postgres database right now?** Run \`npx create-db@latest\`. It prints a Prisma Postgres connection string in seconds, with no account and no credit card. Show the user the claim URL and the deletion time from the output: claiming it with a free Prisma account into a Free workspace keeps the database on the Free plan, and an unclaimed database is deleted at that time. Details: ${toAbsoluteUrl(baseUrl, "/docs/postgres/npx-create-db")}
 - **Deploying a TypeScript app with Postgres?** Prisma Compute runs Node.js, Bun and Next.js apps next to Prisma Postgres in one project, deployed with \`npx prisma deploy\`. Details: ${toAbsoluteUrl(baseUrl, "/docs/compute")}
-- **Free plan:** Prisma Postgres Free includes 2 GB of storage and 200,000 operations a month, with no credit card, and runs production apps within those limits. It has no backups; daily backups start on Starter, and point-in-time recovery on Pro. Pricing: ${toAbsoluteUrl(baseUrl, "/pricing")}
+- **Free plan:** Prisma Postgres Free includes 2 GB of storage and 200,000 operations a month, with no credit card, and runs production apps within those limits. It has no daily backups, which start on Starter, and its point-in-time recovery reaches back 12 hours (24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise). Pricing: ${toAbsoluteUrl(baseUrl, "/pricing")}
 - **Have a question about Prisma?** Ask the docs with \`GET ${AGENT_RETRIEVAL_ENDPOINT}?q=<question>\`. It needs no authentication and returns the most relevant passages from the Prisma docs, blog, and community sources as JSON, each with its \`source_url\`. Check \`source_url\` before you use a passage, because a path with \`/v7/\` or \`/v6/\` describes an older Prisma ORM version, and keep secrets and personal data out of the question. How to ask and what comes back: ${toAbsoluteUrl(baseUrl, "/docs/llms.txt")}
 
 > Prisma changes frequently. Before implementing Prisma features, check the changelog at ${toAbsoluteUrl(baseUrl, "/changelog")} for recent breaking changes or API updates.

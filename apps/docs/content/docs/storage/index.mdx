@@ -17,7 +17,7 @@ A bucket has two names:
 1. A display name you choose (1-100 characters, auto-generated when omitted). It appears in the Console, CLI, and API.
 2. A provider-assigned S3 bucket name, returned as `providerName` by the API and as `bucketName` with new access keys. This is the value S3 clients use. It is opaque and never derived from the display name.
 
-There is no rename: the API has no update endpoint for buckets.
+You can change the display name with the REST API's [update endpoint](/rest-api/endpoints/buckets/patch-buckets-by-bucket-id). The provider-assigned name, the objects, and the access keys do not change.
 
 ## Access keys
 
@@ -49,7 +49,7 @@ npx prisma bucket key create <bucket-id>
 | `bucket key create <bucket-id>` | Create an access key and print its one-time credentials |
 | `bucket key delete <bucket-id> <key-id>` | Revoke and delete an access key |
 
-The [REST API](/rest-api/endpoints/buckets/get-buckets) exposes the same operations: list, create, get, and delete buckets, and list, create, and delete access keys. Bucket creation is synchronous; the response comes back with `"status": "ready"`. The Prisma MCP server also carries bucket tools (`list_object_store_buckets`, `create_object_store_bucket`, `delete_object_store_bucket`, `create_object_store_bucket_key`, `delete_object_store_bucket_key`) for AI agents.
+The [REST API](/rest-api/endpoints/buckets/get-buckets) exposes the same operations: list, create, get, update, and delete buckets, and list, create, and delete access keys. Bucket creation is synchronous; the response comes back with `"status": "ready"`. The Prisma MCP server also carries bucket tools (`list_object_store_buckets`, `create_object_store_bucket`, `delete_object_store_bucket`, `create_object_store_bucket_key`, `delete_object_store_bucket_key`) for AI agents.
 
 In the Console, each bucket has a file browser with upload, download, and per-object delete, a keys page with a reveal-once credentials dialog, and a settings page for deletion with type-the-name confirmation.
 
