@@ -68,9 +68,21 @@ When the restore finishes, Prisma sends an email to the Admins and Developers wh
 The new database has its own connection strings. The connection strings of the original database do not reach it.
 
 1. [Generate a connection string](/postgres/database/connecting-to-your-database#get-your-connection-strings) for the new database.
-2. Copy the rows you need back into the original database, or point your app at the new database.
+2. To keep later writes, copy the data you need back into the original database. If you point your app at the restored database instead, it won't see changes made after the restore point.
 
 [Recover deleted records from a hosted Postgres database](https://www.prisma.io/postgres/recover-deleted-records) walks through copying rows back.
+
+### Recover a dropped table
+
+Point-in-time recovery creates a copy of the whole database. To recover just one table, copy its definition and rows back separately.
+
+1. Stop the process that dropped the table and back up the original database in its current state. Restore to a time just before the drop.
+2. Check the table in the restored database. If the app has already recreated the table in the original database, compare the two versions and plan how to keep any new rows.
+3. Check what depends on the table. For example, [`DROP TABLE orders CASCADE`](https://www.postgresql.org/docs/current/sql-droptable.html) can remove a view that reads from `orders` and a foreign key on `payments` that references `orders`. A [dump of `orders` alone](https://www.postgresql.org/docs/current/app-pgdump.html) won't bring either back. Compare the restored schema with your migrations to identify what to recreate.
+4. Test the repair on a copy of the current database. Verify the rows, constraints, views and permissions. Check that the app can insert a new row without reusing an existing ID.
+5. Apply the tested repair to the original database and verify that later writes are still there.
+
+### Delete the restored database
 
 When you no longer need the new database, delete it from its **Settings** page. If the database is on a branch that [Delete Protection](/console/delete-protection) covers, turn off **Data** first. This works in a workspace created through the Vercel integration too; see [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
 
