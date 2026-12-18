@@ -446,11 +446,10 @@ Every hook receives a context object called `ctx`. All the hooks of one activity
 
 `activity.id` is a fresh id for each activity, the same in every hook of that activity, so it is the value to put in a log line when you want to match lines from two hooks.
 
-`beforeEncode` takes one more argument after `ctx`, called `params`, which lets you read and replace the values that will be sent as `$1`, `$2`, and so on. `params.entries()` gives you one entry per value, each with the `value` itself, the `codecId` naming its PostgreSQL type, and a `ref` that identifies which value it is, and you change one by handing that `ref` back to `params.replaceValue`. The hook below goes inside the object your middleware returns, next to `name` and `familyId`, and it opens with `if (!params) return;` because the argument is typed as optional even though Prisma ORM always passes it:
+`beforeEncode` takes one more argument after `ctx`, called `params`, which lets you read and replace the values that will be sent as `$1`, `$2`, and so on. `params.entries()` gives you one entry per value, each with the `value` itself, the `codecId` naming its PostgreSQL type, and a `ref` that identifies which value it is, and you change one by handing that `ref` back to `params.replaceValue`. The hook below goes inside the object your middleware returns, next to `name` and `familyId`:
 
 ```ts title="src/prisma/redact-params.ts (excerpt)"
 async beforeEncode(plan, ctx, params) {
-  if (!params) return;
   for (const entry of params.entries()) {
     if (entry.codecId === 'pg/text@1' && entry.value === 'secret') {
       params.replaceValue(entry.ref, 'redacted');
