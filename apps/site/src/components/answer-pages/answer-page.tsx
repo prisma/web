@@ -15,6 +15,7 @@ import { getBaseUrl } from "@/lib/url";
 import { formatAnswerDate, type AnswerPage as AnswerPageContent } from "@/lib/answer-pages";
 import { getMDXComponents } from "@/mdx-components";
 import { ConnectionPoolingDiagram } from "./connection-pooling-diagram";
+import { ConnectionStringDiagram } from "./connection-string-diagram";
 import { EnvironmentDiagram } from "./environment-diagram";
 import { AgentsSnippet } from "./agents-snippet";
 import { AnswerCta } from "./answer-cta";
@@ -208,6 +209,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
             <Body
               components={getMDXComponents({
                 ConnectionPoolingDiagram,
+                ConnectionStringDiagram,
                 EnvironmentDiagram,
                 ServerlessPathsDiagram,
                 PitrRestoreDiagram,

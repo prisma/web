@@ -40,6 +40,10 @@ export function renderAnswerMarkdown({ data, content }: AnswerEntry) {
         /<ServerlessPathsDiagram\s*\/>/g,
         "How apps reach Prisma Postgres: serverless functions and Prisma Compute apps → `pooled.db.prisma.io` (PgBouncer, transaction mode, TCP port 5432). Edge runtimes → serverless driver over HTTP and WebSockets. Migrations, Prisma Studio and `pg_dump` → `db.prisma.io` (direct connection, session state kept). All three reach one PostgreSQL database in the region you chose.",
       )
+      .replace(
+        /<ConnectionStringDiagram\s*\/>/g,
+        "The parts of `postgres://USER:PASSWORD@pooled.db.prisma.io:5432/postgres?sslmode=require`: scheme `postgres://`, user `USER`, password `PASSWORD` (percent-encode special characters), host `pooled.db.prisma.io` (or `db.prisma.io` for a direct connection), port `5432`, database `postgres`, and parameters after `?`, here `sslmode=require`.",
+      )
       .replace(/<PitrRestoreDiagram\s*\/>/g, () => PITR_RESTORE_DIAGRAM_TEXT)
       .replace(/<AnswerQuestions\s*\/>/g, () => faqMarkdown.join("\n\n"))
       .replace(/<ScopeScoreChart\s*\/>/g, SCOPE_SCORE_CHART_MARKDOWN)
