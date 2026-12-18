@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { npmToVlt } from "./npm-to-vlt";
+
+const cases: [npm: string, vlt: string][] = [
+  ["npm install", "vlt install"],
+  ["npm install prisma --save-dev", "vlt install prisma --save-dev"],
+  ["npm i pg", "vlt install pg"],
+  ["npm uninstall pg", "vlt uninstall pg"],
+  ["npm init -y", "vlt init"],
+  ["npm run dev", "vlt run dev"],
+  ["npm start", "vlt run start"],
+  ["npm test", "vlt run test"],
+  ["npm pkg set type=module", "vlt pkg set type=module"],
+  ["npm create prisma@latest", "vlt create prisma@latest"],
+  [
+    "npm create vite@latest app -- --template react",
+    "vlt create vite@latest app -- --template react",
+  ],
+  ["npm create prisma@latest --yes", "vlt create prisma@latest -- --yes"],
+  ["npx prisma contract emit", "vlx prisma contract emit"],
+  ["npx prisma init --db", "vlx prisma init -- --db"],
+  ["npx -p typescript tsc --init", "vlx --package=typescript tsc -- --init"],
+  // Every command of a chain is converted.
+  ["npm install && npm run dev", "vlt install && vlt run dev"],
+  ["cd app && npx prisma init --db", "cd app && vlx prisma init -- --db"],
+  // One command per line, and commands continued over lines.
+  ["npm install pg\nnpx tsc --init", "vlt install pg\nvlx tsc -- --init"],
+  ["npx prisma init \\\n  --db \\\n  --name app", "vlx prisma init -- \\\n  --db \\\n  --name app"],
+  // Other commands are left alone.
+  ["docker compose up -d", "docker compose up -d"],
+];
+
+for (const [npm, vlt] of cases) {
+  test(`npmToVlt converts ${JSON.stringify(npm)}`, () => {
+    assert.equal(npmToVlt(npm), vlt);
+  });
+}
+
+test("npmToVlt leaves out commands that install several packages", () => {
+  assert.equal(npmToVlt("npx -p better-sqlite3 -p prisma prisma studio"), undefined);
+});
