@@ -9,6 +9,7 @@ import remarkConsoleUtm from "@/lib/remark-console-utm";
 import remarkDarkImage from "@/lib/remark-dark-image";
 import { docsLastModified } from "@/lib/last-modified";
 import { BADGE_TYPES } from "@/lib/badge-types";
+import { npmToVlt } from "@/lib/npm-to-vlt";
 import { rehypeCodeOptions } from "@prisma-docs/ui/mdx/rehype-code-options";
 
 // npm-to-yarn only converts the last line of multi-line strings,
@@ -144,6 +145,7 @@ export default defineConfig({
           },
           name: "bun",
         },
+        { command: npmToVlt, name: "vlt" },
       ],
     },
   },
