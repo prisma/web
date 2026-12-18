@@ -22,16 +22,16 @@ Tabnine works well with the following Prisma workflows:
 - Data modeling and database schema design
 - Constructing and optimizing database queries
 - Generating CRUD functionality and other boilerplate code
-- Generating plain SQL queries that can be used with [TypedSQL](/orm/v7/prisma-client/using-raw-sql/typedsql)
+- Generating plain SQL queries that run through Prisma ORM's [typed raw SQL](/orm/fundamentals/advanced-queries#raw-sql)
 - Generating code for unit and integrations tests
 - Guiding through major refactorings
 - Generating seeding scripts
 
-### Starting from the Prisma schema
+### Starting from the Prisma contract
 
-Because Prisma has its own [schema](/orm/v7/prisma-schema/overview), Tabnine can understand the basic shape of your data and help you write code for the other parts of your stack.
+Because Prisma ORM has its own schema file, the [contract](/orm/contract-authoring/psl-syntax), Tabnine can understand the basic shape of your data and help you write code for the other parts of your stack.
 
-We therefore recommend that you start out by defining your Prisma schema and then use Tabnine to build the application layer around it (including API calls, DTOs, business logic, 3rd party integrations, ...).
+We therefore recommend that you start out by defining your Prisma contract and then use Tabnine to build the application layer around it (including API calls, DTOs, business logic, 3rd party integrations, ...).
 
 ## Data modeling and database schema design
 
@@ -46,31 +46,24 @@ Tabnine can help by:
 - Auto-completing model and field definitions based on common database patterns.
 - Suggesting relationships and field types based on naming conventions.
 
-### Example: Defining a Prisma schema
+### Example: Defining a Prisma contract
 
 #### Prompt
 
-_Define a Prisma schema for a SaaS application with User, Organization, and Subscription models. Ensure relationships are properly set up._
+_Define a Prisma ORM 8 contract for a SaaS application with User, Organization, and Subscription models. Ensure relationships are properly set up._
 
 #### Generated code
 
-```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "./generated"
-}
-
-datasource db {
-  provider = "postgresql"
-}
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
 
 model User {
-  id             Int          @id @default(autoincrement())
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  email          String       @unique
+  id             Int                @id @default(autoincrement())
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+  email          String             @unique
   name           String
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organization   Organization       @relation(fields: [organizationId], references: [id])
   organizationId Int
 }
 
@@ -105,8 +98,8 @@ Prisma ORM provides a high-level API for database queries. Queries that combine 
 
 Tabnine can help by:
 
-- Auto-completing Prisma queries based on the schema.
-- Suggesting `where` clauses for filters and `skip` / `take` options for pagination logic.
+- Auto-completing Prisma queries based on the contract.
+- Suggesting `where` filters and `limit` / `offset` calls for pagination logic.
 - Helping with efficiency and performance optimizations.
 
 ### Example: fetching data with relationships
@@ -118,25 +111,21 @@ _Generate a Prisma query to fetch all active users from an organization with an 
 #### Generated code
 
 ```ts
-const activeUsers = await prisma.user.findMany({
-  where: {
-    organization: {
-      subscription: {
-        status: "ACTIVE",
-      },
-    },
-  },
-  include: {
-    organization: true,
-  },
-});
+const activeUsers = await db.orm.public.User
+  .where((user) =>
+    user.organization.some((org) =>
+      org.subscription.some((sub) => sub.status.eq("Active")),
+    ),
+  )
+  .include("organization")
+  .all();
 ```
 
 ## Generating CRUD functionality and other boilerplate code
 
 ### How Tabnine helps
 
-Most applications require basic CRUD operations or other boilerplate code that's usually derived from the structure of the database schema. For example, an API layer may expose a set of HTTP endpoints that allow to create, read, update or delete records of a certain model. Similarly, a frontend will data fetching and state management logic to interact with these API endpoints and update the UI accordingly.
+Most applications require basic CRUD operations or other boilerplate code that's usually derived from the structure of the database schema. For example, an API layer may expose a set of HTTP endpoints that allow to create, read, update or delete records of a certain model. Similarly, a frontend needs data fetching and state management logic to interact with these API endpoints and update the UI accordingly.
 
 Instead of writing this code manually, Tabnine can speed up this process by:
 
@@ -148,65 +137,58 @@ Instead of writing this code manually, Tabnine can speed up this process by:
 
 #### Prompt
 
-_Generate CRUD functionality for a Next.js app based on the User model from the schema above._
+_Generate CRUD functionality for a Next.js app based on the User model from the contract above._
 
 #### Generated code
 
 ##### API endpoints
 
-```ts filename=app/api/users/routes.ts
+```ts filename=src/app/api/users/route.ts
 import { NextResponse } from "next/server";
-import prisma from "../../../lib/prisma";
+import { db } from "../../../prisma/db";
 
 export async function GET() {
-  const users = await prisma.user.findMany({
-    include: { organization: true },
-  });
+  const users = await db.orm.public.User.include("organization").all();
   return NextResponse.json(users);
 }
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const user = await prisma.user.create({
-    data: {
-      email: body.email,
-      name: body.name,
-      organization: {
-        connect: { id: body.organizationId },
-      },
-    },
-    include: { organization: true },
+  const user = await db.orm.public.User.create({
+    email: body.email,
+    name: body.name,
+    organizationId: body.organizationId,
   });
   return NextResponse.json(user);
 }
 
 export async function PUT(request: Request) {
   const body = await request.json();
-  const user = await prisma.user.update({
-    where: { id: body.id },
-    data: {
+  const user = await db.orm.public.User
+    .where({ id: body.id })
+    .updateFirst({
       email: body.email,
       name: body.name,
       organizationId: body.organizationId,
-    },
-    include: { organization: true },
-  });
+    });
   return NextResponse.json(user);
 }
 
 export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  const user = await prisma.user.delete({
-    where: { id: Number(id) },
-  });
+  const user = await db.orm.public.User.where({ id: Number(id) }).deleteFirst();
   return NextResponse.json(user);
 }
 ```
 
+`.where(...).deleteFirst()` deletes the one record the filter matches and returns it; `.deleteAll()` would delete every matching record.
+
 ##### React components
 
-```ts filename=app/components/User.tsx
+```ts filename=src/app/components/User.tsx
+'use client';
+
 import React, { useState, useEffect } from 'react';
 
 interface User {
@@ -283,17 +265,17 @@ const User: React.FC = () => {
 export default User;
 ```
 
-## Generating plain SQL queries for use with TypedSQL
+## Generating plain SQL queries for use with typed raw SQL
 
 ### How Tabnine helps
 
-While Prisma provides a high-level API for querying, sometimes a developer may need to drop down to raw SQL for more low-level control of a query. In these cases, they can use [TypedSQL](/orm/v7/prisma-client/using-raw-sql/typedsql) which provides full type safety for raq SQL queries in Prisma ORM.
+While Prisma provides a high-level API for querying, sometimes a developer may need to drop down to raw SQL for more low-level control of a query. In these cases, they can use Prisma ORM's [raw SQL](/orm/fundamentals/advanced-queries#raw-sql), which types each column the query returns.
 
-One common use case are aggregation queries, such as calculating percentages of different subscription statuses in the schema example above.
+One common use case are aggregation queries, such as calculating percentages of different subscription statuses in the contract example above.
 
 Tabnine can assist by:
 
-- Generating SQL queries based on your Prisma schema.
+- Generating SQL queries based on your Prisma contract.
 - Structuring complex aggregations without manual trial and error.
 - Integrating the queries in your application code.
 
@@ -305,7 +287,7 @@ _Generate a SQL query that returns the percentage of subscriptions that are Acti
 
 #### Generated SQL query
 
-```sql title="prisma/sql/subscriptionsReport.sql"
+```sql
 SELECT
   status,
   COUNT(*) * 100.0 / (SELECT COUNT(*) FROM "Subscription") AS percentage
@@ -316,14 +298,25 @@ GROUP BY status;
 #### Application code
 
 ```ts
-import { PrismaClient } from "../prisma/generated/client";
-import { subscriptionsReport } from "../prisma/generated/client/sql";
+import { db } from "./prisma/db";
 
-const prisma = new PrismaClient();
+const subscription = db.sql.public.Subscription;
 
-const usersWithPostCounts = await prisma.$queryRawTyped(subscriptionsReport());
-console.log(usersWithPostCounts);
+const subscriptionsReport = db.raw.sql`
+  SELECT
+    status,
+    COUNT(*) * 100.0 / (SELECT COUNT(*) FROM "Subscription") AS percentage
+  FROM "Subscription"
+  GROUP BY status
+`
+  .returnsRow({ status: subscription.columns.status, percentage: "pg/numeric@1" })
+  .build();
+
+const report = await db.query(subscriptionsReport);
+console.log(report);
 ```
+
+`.returnsRow(...)` says how to read each result column: `status` takes its type from the `Subscription` table, and `percentage`, a computed column, is `pg/numeric@1`, PostgreSQL's `numeric` type, which Prisma ORM returns as a string to keep its precision.
 
 ## Generating code for unit and integration tests
 
@@ -334,39 +327,69 @@ Writing tests ensures that Prisma-based applications function correctly and beha
 Tabnine can help with tests by:
 
 - Generating test boilerplate for both unit and integration tests.
-- Suggesting mocks and fixtures for Prisma database interactions.
+- Suggesting fixtures for Prisma database interactions.
 - Helping structure test cases to follow best practices.
-- Providing integration test scaffolding for testing Prisma with a real or in-memory database.
+- Providing integration test scaffolding for testing Prisma against a real test database.
 
-### Example: Writing a unit test for a Prisma service
+### Example: Writing an integration test for a Prisma service
 
 #### Prompt
 
-_Generate a Jest unit test for a Prisma service function that fetches all active users._
+_Generate a Node.js test for a Prisma service function that fetches all users of organizations with an active subscription, running against a test database._
 
 #### Generated code
 
-```ts filename=__tests__/userService.test.ts
-import { prismaMock } from "../prisma/singleton";
-import { getActiveUsers } from "../services/userService";
+```ts filename=src/services/userService.test.ts
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { db } from "../prisma/db";
+import { getActiveUsers } from "./userService";
 
-test("should return only active users", async () => {
-  prismaMock.user.findMany.mockResolvedValue([
-    { id: 1, name: "Alice", email: "alice@example.com" },
-    { id: 2, name: "Bob", email: "bob@example.com" },
-  ]);
+before(async () => {
+  await db.orm.public.User.where({}).deleteAll();
+  await db.orm.public.Subscription.where({}).deleteAll();
+  await db.orm.public.Organization.where({}).deleteAll();
 
+  await db.orm.public.Organization.create({
+    name: "Active Org",
+    slug: "active-org",
+    subscription: (s) => s.create({ plan: "PRO", status: "Active" }),
+    users: (u) => u.create([{ name: "Alice", email: "alice@example.com" }]),
+  });
+  await db.orm.public.Organization.create({
+    name: "Paused Org",
+    slug: "paused-org",
+    subscription: (s) => s.create({ plan: "PRO", status: "Paused" }),
+    users: (u) => u.create([{ name: "Bob", email: "bob@example.com" }]),
+  });
+});
+
+after(async () => {
+  await db.close();
+});
+
+test("returns only users of organizations with an active subscription", async () => {
   const users = await getActiveUsers();
-  expect(users).toHaveLength(2);
-  expect(users[0].email).toBe("alice@example.com");
+  assert.equal(users.length, 1);
+  assert.equal(users[0]?.email, "alice@example.com");
 });
 ```
+
+Run it against a separate test database, never one with data you need: the test deletes every user, subscription, and organization in it before it runs. Create the tables from the contract once with `npx prisma db init`, then run the test, both with `DATABASE_URL` set to the test database:
+
+```bash
+export DATABASE_URL="postgres://..."   # the test database
+npx prisma db init
+npx tsx --test src/services/userService.test.ts
+```
+
+If the project does not have `tsx`, which runs TypeScript files directly, install it with `npm install --save-dev tsx`.
 
 ## Guiding through major refactorings
 
 ### How Tabnine helps
 
-Prisma ORM's type-safe queries make refactorings safer and more predictable: after making schema changes, the generated Prisma Client code will be updated and the TypeScript compiler will highlight all places that need a change.
+Prisma ORM's type-safe queries make refactorings safer and more predictable: after you change the contract and run `npx prisma contract emit`, the emitted types change and the TypeScript compiler highlights all places that need a change.
 
 However, there may still be more difficult situations during a refactoring, e.g. when business logic or complex queries need to be adjusted.
 
@@ -386,15 +409,13 @@ _Refactor this Prisma query to support soft deletion using a `deletedAt` timesta
 #### Initial code
 
 ```ts
-const users = await prisma.user.findMany();
+const users = await db.orm.public.User.all();
 ```
 
 #### Refactored code
 
 ```ts
-const users = await prisma.user.findMany({
-  where: { deletedAt: null },
-});
+const users = await db.orm.public.User.where({ deletedAt: null }).all();
 ```
 
 ## Generating seeding scripts
@@ -416,28 +437,18 @@ _Generate a Prisma seed script for populating User, Organization, and Subscripti
 #### Generated code
 
 ```ts
-import { PrismaClient } from "../prisma/generated/client";
-
-const prisma = new PrismaClient();
+import { db } from "../src/prisma/db";
 
 async function main() {
-  await prisma.organization.create({
-    data: {
-      name: "Prisma Corp",
-      slug: "prisma-corp",
-      subscription: {
-        create: {
-          plan: "PRO",
-          status: "ACTIVE",
-        },
-      },
-      users: {
-        create: [
-          { name: "Alice Doe", email: "alice@prisma.io" },
-          { name: "Bob Smith", email: "bob@prisma.io" },
-        ],
-      },
-    },
+  await db.orm.public.Organization.create({
+    name: "Prisma Corp",
+    slug: "prisma-corp",
+    subscription: (s) => s.create({ plan: "PRO", status: "Active" }),
+    users: (u) =>
+      u.create([
+        { name: "Alice Doe", email: "alice@prisma.io" },
+        { name: "Bob Smith", email: "bob@prisma.io" },
+      ]),
   });
 
   console.log("Seed data created successfully");
@@ -449,8 +460,14 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.close();
   });
+```
+
+Save the script as `scripts/seed.ts` and run it with `DATABASE_URL` set to the database to fill, after its tables exist (for example from `npx prisma db init`):
+
+```npm
+npx tsx scripts/seed.ts
 ```
 
 ## Using the Prisma VS Code extension to manage your database

@@ -8,7 +8,7 @@ metaDescription: Learn how to deploy a Next.js application based on Prisma Clien
 
 This guide takes you through the steps to set up and deploy a serverless application that uses Prisma to [Vercel](https://vercel.com/).
 
-A database that runs on your machine, such as `npx prisma dev`, PostgreSQL in Docker or a SQLite file, is not reachable from Vercel, so production needs a hosted database. Need one? Add Prisma Postgres from the [Vercel Marketplace](/guides/postgres/vercel). The integration sets `DATABASE_URL` and `DATABASE_URL_POOLED` on the Vercel environments you connect, which by default are Production, Preview and Development, so preview deployments share the production database. To give previews their own database, connect the integration to Production only and follow [Add a separate database for preview deployments](#add-a-separate-database-for-preview-deployments).
+A database that runs on your machine, such as `npx prisma dev`, PostgreSQL in Docker or a SQLite file, is not reachable from Vercel, so production needs a hosted database. Need one? Add Prisma Postgres from the [Vercel Marketplace](/guides/postgres/vercel). The integration sets `DATABASE_URL` and `DATABASE_URL_POOLED` on the Vercel environments you connect, which by default are Production, Preview and Development, so preview deployments share the production database unless you turn on preview databases. See [Add a separate database for preview deployments](#add-a-separate-database-for-preview-deployments).
 
 Vercel is a cloud platform that hosts static sites, serverless, and edge functions. You can integrate a Vercel project with a GitHub repository to allow you to deploy automatically when you make new commits.
 
@@ -42,22 +42,24 @@ If you see `prisma: command not found` errors during your deployment to Vercel, 
 
 In a more sophisticated CI/CD environment, you may additionally want to update the database schema with any migrations you have performed during local development. You can do this using the [`prisma migrate deploy`](/orm/v7/reference/prisma-cli-reference#migrate-deploy) command.
 
-In that case, you could create a custom build command in your `package.json` (e.g. called `vercel-build`) that looks as follows:
+In that case, you could create a custom build command in your `package.json` (e.g. called `migrate-and-build`; don't call it `vercel-build`, because Vercel can run a script with that name during its own build, production included) that looks as follows:
 
 ```json title="package.json"
 {
   ...
   "scripts" {
-    "vercel-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
+    "migrate-and-build": "prisma generate && prisma migrate deploy && next build", // [!code ++]
   }
   ...
 }
 ```
 
+Run it only in a CI/CD pipeline, never as Vercel's build command: Vercel runs its build command for production deployments too. Even in CI, a migration that succeeds before a failed `next build` leaves production on the new schema with the old code, so keep each migration compatible with the code that is still live, as [Deploy to Vercel](/guides/deployment/vercel) explains. With [preview databases](#with-prisma-postgres-preview-databases), migrate only on preview builds, as shown below.
+
 You can invoke this script inside your CI/CD pipeline using the following command:
 
 ```npm
-npm run vercel-build
+npm run migrate-and-build
 ```
 
 ## Add a separate database for preview deployments
@@ -66,7 +68,19 @@ By default, your application will have a single _production_ environment associa
 
 Vercel uses the `DATABASE_URL` environment variable you define when you import the project for both the production and preview environments. This causes problems if you create a pull request with a database schema migration because the pull request will change the schema of the production database.
 
-To prevent this, use a _second_ hosted database to handle preview deployments. `npx create-db@latest` gives you one in seconds with no account; claim it from the claim URL in the output to keep it, because an unclaimed database is deleted automatically. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
+### With Prisma Postgres: preview databases
+
+If your database is Prisma Postgres from the [Vercel Marketplace integration](/guides/postgres/vercel), turn on [preview databases](/guides/postgres/vercel#preview-databases): open the project's connection to the database in Vercel and select **Create Preview Database**. Each Git branch Vercel deploys as a preview then gets its own new, empty database, reused by later preview deployments of that branch, and the integration sets its connection string for you. Production and its database are not touched. Run your migrations on preview builds only, so the new database gets your tables and production builds don't migrate production:
+
+```bash
+if [ "$VERCEL_ENV" = "preview" ]; then prisma migrate deploy; fi && next build
+```
+
+A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch, or when the Prisma Postgres resource is deleted. Preview databases are available on every plan, Free included, and each one counts toward your workspace's database limit (50 on Free); when the limit is reached, the preview deployment fails.
+
+### With another database: a second database for previews
+
+For another provider, use a _second_ hosted database to handle preview deployments. `npx create-db@latest` gives you one in seconds with no account; claim it from the claim URL in the output to keep it, because an unclaimed database is deleted automatically. Once you have that connection string, you can add a `DATABASE_URL` for your preview environment using the Vercel dashboard:
 
 1. Click the **Settings** tab of your Vercel project.
 

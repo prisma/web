@@ -19,7 +19,7 @@ export const NEON_PUBLISHED = { iso: "2026-10-19", label: "October 2026" } as co
 export const NEON_UPDATED = { iso: "2026-12-09", label: "December 2026" } as const;
 
 export const CHOOSE_PRISMA = [
-  "You want [Prisma ORM](/docs/orm) available on the same platform as the database. Prisma ORM is optional; any Postgres client works.",
+  "You want managed Postgres that any Postgres client can use (pg, Drizzle, Kysely or [Prisma ORM](/docs/orm)), with a first-party ORM on the same platform if you want one.",
   "You want [Prisma Compute](/docs/compute) to host the TypeScript app as HTTP services next to [Prisma Postgres](/docs/postgres).",
   "You want a [preview branch](/docs/compute/branching) that can own its app services and database.",
   "You deploy Next.js on Vercel and want the database from the [Vercel Marketplace](/docs/guides/postgres/vercel), connected to production, preview, and development by default, with usage billed through your Vercel account.",
@@ -67,7 +67,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Next.js on Vercel",
     neon: "Neon's Vercel integrations can create a database branch for each preview deployment; in the Vercel-Managed integration, once Preview is selected. Preview branches start from the Neon project's default branch.",
     prisma:
-      "Prisma Postgres is in the [Vercel Marketplace](/docs/guides/postgres/vercel). The integration sets pooled and direct connection strings on the environments you connect (production, preview, and development by default), and usage bills through your Vercel account. Next.js starters cover Prisma ORM, Drizzle, and Kysely. It does not create a database per preview deployment: connect a separate database to Preview to keep previews away from production data.",
+      "Prisma Postgres is in the [Vercel Marketplace](/docs/guides/postgres/vercel). The integration sets pooled and direct connection strings on the environments you connect (production, preview, and development by default), and usage bills through your Vercel account. Next.js starters cover Prisma ORM, Drizzle, and Kysely. Preview databases are off by default: turn on \"Create Preview Database\" on the project's connection and each Git branch Vercel deploys as a preview gets its own new, empty database, migrated by your build. Without them, connect a separate database to Preview only, take Preview off the production database's connection, remove any Preview value you added yourself that points at production, and redeploy, to keep previews away from production data.",
     sources: {
       neon: "https://neon.com/docs/guides/vercel-overview",
       prisma: "https://www.prisma.io/docs/guides/postgres/vercel",
@@ -143,7 +143,7 @@ export const NEON_FITS = [
 
 export const PRISMA_FITS = [
   "The database should be PostgreSQL, with SQL and the Postgres ecosystem.",
-  "Prisma ORM should be available, and optional, on that database.",
+  "Any Postgres client should work with the database, with Prisma ORM available but optional.",
   "The TypeScript app should deploy as HTTP services on Prisma Compute, in the same Prisma project as the database.",
   "Database usage should be billed by operations and storage, with a spend limit on paid plans.",
   "The Next.js app should run on Vercel with the database from the Vercel Marketplace, or on Prisma Compute in the same Prisma project.",
@@ -153,8 +153,8 @@ export const PRISMA_FITS = [
 export const APART = [
   {
     id: "optional-orm",
-    title: "A first-party ORM, when you want one",
-    body: "Prisma ORM is a type-safe data layer on the same platform as Prisma Postgres. It is optional. You can skip it and use SQL or another Postgres client.",
+    title: "Any Postgres client, plus a first-party ORM",
+    body: "Prisma Postgres is PostgreSQL, so any Postgres client works with it: node-postgres (`pg`), Drizzle, Kysely, `psql`, or Prisma ORM. Prisma ORM is a type-safe data layer on the same platform. It is optional.",
   },
   {
     id: "http-hosting",

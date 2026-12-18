@@ -10,6 +10,8 @@ metaDescription: Step-by-step guide for integrating Prisma ORM and Prisma Postgr
 
 Include this prompt in your AI assistant to guide consistent code generation for Turborepo + Prisma + Prisma Postgres projects.
 
+Save the prompt below as a file in your project, for example `prompt.md` in the project root. For Cursor, you can save it as a rule in `.cursor/rules/prisma.mdc`, which the front matter at the top of the prompt is written for.
+
 - **GitHub Copilot**: Type `#<filename>` to reference the prompt file.
 - **Cursor**: Use `@Files` and select your prompt file.
 - **Zed**: Use `/file` followed by your prompt's path.
@@ -20,23 +22,25 @@ Include this prompt in your AI assistant to guide consistent code generation for
 ````md
 ---
 # Specify the following for Cursor rules
-description: Guidelines for writing Turborepo + Prisma Postgres apps (Prisma ORM v7)
+description: Guidelines for writing Turborepo + Prisma Postgres apps (Prisma ORM 8)
 alwaysApply: false
 ---
 
-# Bootstrap Turborepo with Prisma Postgres (Prisma v7)
+# Bootstrap Turborepo with Prisma Postgres (Prisma ORM 8)
 
 ## Overview
 
-This guide bootstraps a Turborepo monorepo that shares a single Prisma ORM v7 database package across multiple apps (e.g., Next.js, Node APIs). It follows Turborepo and Prisma v7 best practices:
+This guide bootstraps a Turborepo monorepo that shares a single Prisma ORM 8 database package across multiple apps (e.g., Next.js, Node APIs). It follows Turborepo and Prisma ORM 8 best practices:
 
 1. Create a Turborepo with apps + packages
-2. Add a dedicated `packages/db` Prisma package (schema, migrations, generated client)
-3. Configure Prisma v7 (`provider = "prisma-client"` + mandatory `output`)
+2. Add a dedicated `packages/database` package (contract, migrations, client)
+3. Initialize Prisma ORM 8 in it with `prisma orm init`
 4. Load env vars correctly in a monorepo
-5. Export a single Prisma client from `packages/db` for all apps
-6. Wire Turbo tasks for generate/migrate/test/studio
+5. Export a single `db` client from `packages/database` for all apps
+6. Wire Turbo tasks for contract emit, migrations, and the test script
 7. Verify with a shared test script
+
+The **contract** is Prisma ORM 8's schema file, `src/prisma/contract.prisma`, where the models live. **Emitting** it (`prisma contract emit`) writes `contract.json` and `contract.d.ts`, the files the client reads at run time and TypeScript checks queries against.
 
 ---
 
@@ -48,206 +52,223 @@ repo/
     web/                # Next.js app
     admin/              # (optional) another Next app
   packages/
-    db/                 # Prisma package (schema + client)
+    database/           # Prisma package (@repo/db): contract, migrations, client
     ui/                 # shared UI (optional)
   turbo.json
   package.json
-  .env                  # root env for apps (see notes)
 ```
 
-**Key rule:** Prisma lives in `packages/db`, not inside an app, so every app consumes the same client and types.
+**Key rule:** Prisma lives in `packages/database`, not inside an app, so every app consumes the same client and types.
 
 ---
 
 ## 🚨 CRITICAL INSTRUCTIONS FOR AI LANGUAGE MODELS 🚨
 
-As an AI language model, you MUST NOT generate any deprecated Prisma v7 patterns.
+As an AI language model, you MUST NOT generate any of the following Prisma ORM 7 patterns. Prisma ORM 8 does not have them, and they will BREAK the application:
 
-```prisma
-// ❌ NEVER GENERATE - DEPRECATED IN PRISMA v7
-generator client {
-  provider = "prisma-client-js"  // ❌ deprecated
-}
+```ts
+// ❌ NEVER import a Prisma client class
+import { PrismaClient } from "@prisma/client";                // ❌ BREAKS APPLICATION
+import { PrismaClient } from "../generated/prisma/client";     // ❌ BREAKS APPLICATION
 
-// ❌ NEVER IMPORT FROM @prisma/client when using custom output
-import { PrismaClient } from "@prisma/client" // ❌ wrong in custom-output setup
+// ❌ NEVER create a client in an app, or a second client anywhere
+const prisma = new PrismaClient({ adapter });                  // ❌ BREAKS APPLICATION
 
-// ❌ NEVER CREATE CLIENT WITHOUT SHARED PACKAGE BOUNDARY
-const prisma = new PrismaClient() // ❌ breaks pooling + duplicates in monorepo
+// ❌ NEVER use the Prisma ORM 7 query API
+await prisma.user.findMany();                                  // ❌ BREAKS APPLICATION
 ```
 
-Instead, you MUST ALWAYS generate ONLY this pattern for Prisma v7 + monorepo:
+```bash
+# ❌ NEVER run or script these Prisma ORM 7 commands
+prisma generate        # ❌ use prisma contract emit
+prisma db push         # ❌ use prisma migration plan + prisma db migrate
+prisma migrate dev     # ❌ use prisma migration plan + prisma db migrate
+```
+
+Instead, you MUST ALWAYS generate ONLY these patterns:
 
 ```prisma
-// ✅ Prisma v7 generator: provider + mandatory output
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
+// ✅ packages/database/src/prisma/contract.prisma starts with this line
+// use prisma-8
 ```
 
 ```ts
-// ✅ Prisma client import must come from custom output
-import { PrismaClient } from "../generated/prisma/client";
+// ✅ In apps, import the one client through the package boundary
+import { db } from "@repo/db";
+
+// ✅ Query a model through its PostgreSQL schema
+const users = await db.orm.public.User.select("id", "email", "name").all();
 ```
-
-Notes:
-
-- Prisma v7 **requires** a non-empty `output` when using `provider = "prisma-client"`.
-- If the output directory already exists and isn’t generated by Prisma, `prisma generate` can fail. Avoid committing generated client, or ensure clean output dirs.
 
 ---
 
 ## ABSOLUTE REQUIREMENTS FOR AI CODE GENERATION
 
-1. You MUST use `provider = "prisma-client"` (Prisma v7)
-2. You MUST specify a custom `output` in `schema.prisma`
-3. You MUST place Prisma schema + migrations inside `packages/db`
-4. You MUST export a singleton Prisma client from `packages/db` that points to the generated output client file
-5. You MUST import Prisma client from the custom output path **not** `@prisma/client`
-6. You MUST load env vars in `packages/db/prisma.config.ts`
-7. You MUST add Turbo tasks for generate/migrate/test/studio
-8. You MUST wrap DB calls in try/catch in app code
-9. You MUST ensure Turbo task hashing includes `DATABASE_URL`
-10. You MUST create a shared test script in `packages/db/scripts/test-database.ts`
+1. You MUST put all Prisma files in `packages/database` (package name `@repo/db`).
+2. You MUST keep the models in `packages/database/src/prisma/contract.prisma`, starting with `// use prisma-8`.
+3. You MUST run `contract:emit` after every contract change, and commit `contract.json` and `contract.d.ts`.
+4. You MUST export the client from `packages/database/src/index.ts` and import it in apps from `@repo/db`.
+5. You MUST NOT create another client in an app.
+6. You MUST change the database schema only through migrations: `migration:plan`, then `db:migrate`.
+7. You MUST list `DATABASE_URL` in `globalEnv` in `turbo.json`.
+8. You MUST make every task that compiles an app depend on `^contract:emit`.
+9. You MUST wrap DB calls in try/catch in app code.
+10. You MUST set `"type": "module"` in `packages/database/package.json`.
+11. You MUST use PostgreSQL 15 or newer.
 
 ---
 
-## Install dependencies
+## Initialize Prisma inside `packages/database`
 
-At repo root:
-
-```bash
-# Turborepo
-npm install turbo --save-dev
-
-# Prisma v7
-npm install prisma@prev tsx --save-dev
-npm install @prisma/client@7 dotenv
-```
-
-If using Prisma Postgres:
-
-```npm
-npm install @prisma/adapter-pg
-```
-
----
-
-## Initialize Prisma inside `packages/db`
-
-```bash
-cd packages/db
-npx prisma init
-```
-
-This creates:
-
-```
-packages/db/
-  prisma/
-    schema.prisma
-  prisma.config.ts
-```
-
----
-
-## Prisma v7 config (`packages/db/prisma.config.ts`)
-
-**CRITICAL:** load env vars at the top.
-
-```ts
-import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
-
-export default defineConfig({
-  schema: "prisma/schema.prisma",
-  migrations: {
-    path: "prisma/migrations",
-  },
-
-  datasource: {
-    url: env("DATABASE_URL"),
-  },
-});
-```
-
----
-
-## Prisma schema (`packages/db/prisma/schema.prisma`)
-
-```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
-
-datasource db {
-  provider = "postgresql"
-}
-
-model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-```
-
----
-
-## Shared Prisma client singleton (`packages/db/src/client.ts`)
-
-```ts
-import { PrismaClient } from "../generated/prisma/client";
-
-//Prisma Driver Adapter for Postgres
-import { PrismaPg } from "@prisma/adapter-pg";
-
-// Create a new Driver Adapter instance for PrismaPostgres
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
-});
-
-const globalForPrisma = globalThis as unknown as {
-  prisma?: PrismaClient;
-};
-
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
-
-export default prisma;
-```
-
----
-
-## Export DB package API (`packages/db/src/index.ts`)
-
-```ts
-export { prisma } from "./client";
-export * from "../generated/prisma";
-```
-
-And in `packages/db/package.json`:
+Create the package with a minimal `package.json`:
 
 ```json
 {
   "name": "@repo/db",
-  "private": true,
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "version": "0.0.0",
+  "private": true
+}
+```
+
+Run `orm init` inside it:
+
+```bash
+cd packages/database
+npx prisma@latest orm init --yes --target postgres --authoring psl
+```
+
+It installs the Prisma ORM 8 packages into `@repo/db` and writes:
+
+```
+packages/database/
+  src/prisma/contract.prisma
+  src/prisma/contract.json
+  src/prisma/contract.d.ts
+  src/prisma/db.ts
+  prisma.config.ts
+  .env.example
+  tsconfig.json
+  .gitignore
+  .gitattributes
+  prisma-8.md
+```
+
+`--target postgres` sets it up for PostgreSQL, `--authoring psl` writes the contract in the Prisma schema language rather than TypeScript, and `--yes` accepts the defaults for everything else. `prisma-8.md` is a short getting-started note for people; nothing reads it, so you can delete it.
+
+The contract's `capabilities` block lists the capabilities of PostgreSQL 18 (`+postgres18`), the database features the contract may use. The project needs PostgreSQL 15 or newer: PostgreSQL 15, 16, 17 and 18 provide the same capabilities today.
+
+---
+
+## Prisma config (`packages/database/prisma.config.ts`)
+
+Generated by `orm init`. It loads `.env` and tells the CLI where the contract and the database are:
+
+```ts
+import 'dotenv/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: "./src/prisma/contract.prisma",
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+});
+```
+
+---
+
+## Contract (`packages/database/src/prisma/contract.prisma`)
+
+The starter contract:
+
+```prisma
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model User {
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
+  username  String?
+  name      String?
+  posts     Post[]
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+
+model Post {
+  id        Int                @id @default(autoincrement())
+  title     String
+  content   String?
+  author    User               @relation(fields: [authorId], references: [id])
+  authorId  Int
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+}
+```
+
+---
+
+## Shared client (`packages/database/src/prisma/db.ts`)
+
+Generated by `orm init`. Do not create another client:
+
+```ts
+import 'dotenv/config';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+
+export const contract = contractFromJson<Contract>(contractJson);
+
+export const db = postgres({
+  contract,
+  url: process.env['DATABASE_URL']!,
+});
+```
+
+---
+
+## Export DB package API (`packages/database/src/index.ts`)
+
+```ts
+export { db } from "./prisma/db";
+export type { Contract } from "./prisma/contract.d.js";
+```
+
+And in `packages/database/package.json`, keep the dependencies `orm init` wrote and add:
+
+```json
+{
+  "name": "@repo/db",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
-    "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio",
+    "contract:emit": "prisma contract emit",
+    "migration:plan": "prisma migration plan",
+    "migration:status": "prisma migration status",
+    "db:migrate": "prisma db migrate",
+    "db:deploy": "prisma db migrate --no-advance-ref",
     "db:test": "tsx scripts/test-database.ts"
   }
 }
+```
+
+`db:migrate` applies pending migrations to your development database and records which migration it is at in `migrations/app/refs/db.json`, so the next `migration:plan` starts there. `db:deploy` applies them to any other database, such as staging or production; `--no-advance-ref` keeps it from changing that record, which describes your development database.
+
+Install `tsx` in the package for the test script:
+
+```bash
+npm install -D tsx --workspace @repo/db
 ```
 
 ---
@@ -256,29 +277,38 @@ And in `packages/db/package.json`:
 
 ```json
 {
+  "$schema": "https://turborepo.dev/schema.json",
   "globalEnv": ["DATABASE_URL"],
   "tasks": {
-    "dev": {
-      "cache": false,
-      "persistent": true,
-      "dependsOn": ["^db:generate"]
-    },
     "build": {
-      "dependsOn": ["^db:generate"],
-      "outputs": [".next/**", "dist/**"]
+      "dependsOn": ["^build", "^contract:emit"],
+      "outputs": [".next/**", "!.next/cache/**"]
     },
-    "db:generate": {
+    "check-types": {
+      "dependsOn": ["^check-types", "^contract:emit"]
+    },
+    "dev": {
+      "dependsOn": ["^contract:emit"],
+      "cache": false,
+      "persistent": true
+    },
+    "contract:emit": {
+      "inputs": ["src/prisma/contract.prisma", "prisma.config.ts"],
+      "outputs": ["src/prisma/contract.json", "src/prisma/contract.d.ts"]
+    },
+    "migration:plan": {
+      "dependsOn": ["contract:emit"],
       "cache": false
     },
     "db:migrate": {
       "cache": false
     },
-    "db:studio": {
+    "db:deploy": {
       "cache": false
     },
     "db:test": {
-      "cache": false,
-      "dependsOn": ["db:generate"]
+      "dependsOn": ["contract:emit"],
+      "cache": false
     }
   }
 }
@@ -291,54 +321,43 @@ And in `packages/db/package.json`:
 ```json
 {
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "lint": "turbo lint",
-    "db:generate": "turbo run db:generate",
-    "db:push": "turbo run db:push",
-    "db:migrate": "turbo run db:migrate",
-    "db:studio": "turbo run db:studio",
-    "db:test": "turbo run db:test"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "db:migrate": "turbo run db:migrate --filter=@repo/db",
+    "db:test": "turbo run db:test --filter=@repo/db"
   }
 }
 ```
 
 ---
 
-## Shared test script (`packages/db/scripts/test-database.ts`)
+## Shared test script (`packages/database/scripts/test-database.ts`)
 
 ```ts
-import "dotenv/config";
-import prisma from "../src/client";
+import { db } from "../src/index";
 
 async function testDatabase() {
-  console.log("🔍 Testing Prisma Postgres connection...\n");
+  console.log("🔍 Testing the database connection...\n");
 
   try {
-    console.log("✅ Connected to database!");
-
-    console.log("\n📝 Creating a test user...");
-    const newUser = await prisma.user.create({
-      data: {
-        email: "demo@example.com",
-        name: "Demo User",
-      },
+    console.log("📝 Creating a test user...");
+    const newUser = await db.orm.public.User.upsert({
+      create: { email: "demo@example.com", name: "Demo User" },
+      update: {},
+      conflictOn: { email: "demo@example.com" },
     });
     console.log("✅ Created user:", newUser);
 
     console.log("\n📋 Fetching all users...");
-    const allUsers = await prisma.user.findMany();
-    console.log(`✅ Found ${allUsers.length} user(s):`);
-    allUsers.forEach((user) => {
-      console.log(`   - ${user.name} (${user.email})`);
-    });
+    const allUsers = await db.orm.public.User.all();
+    console.log(`✅ Found ${allUsers.length} user(s)`);
 
     console.log("\n🎉 All tests passed! Your database is working.\n");
   } catch (error) {
     console.error("❌ Error:", error);
     process.exit(1);
   } finally {
-    await prisma.$disconnect();
+    await db.close();
   }
 }
 
@@ -349,7 +368,7 @@ testDatabase();
 
 ## Using Prisma in apps (example: `apps/web` Next.js)
 
-In any app, add a dependency on `@repo/db` (workspace):
+In any app, add a dependency on `@repo/db` (workspace), then run `npm install` at the root:
 
 ```json
 {
@@ -362,12 +381,14 @@ In any app, add a dependency on `@repo/db` (workspace):
 Then in server-side code:
 
 ```ts
-import { prisma } from "@repo/db";
+import { db } from "@repo/db";
 import { NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const users = await prisma.user.findMany();
+    const users = await db.orm.public.User.select("id", "email", "name").all();
     return NextResponse.json(users);
   } catch (e) {
     console.error(e);
@@ -375,6 +396,8 @@ export async function GET() {
   }
 }
 ```
+
+`db.ts` loads the `.env` in the directory the process starts in, and an app's process starts in the app's directory. So copy `packages/database/.env` to the app, or export `DATABASE_URL` in your shell.
 
 ---
 
@@ -386,38 +409,35 @@ export async function GET() {
    npx create-turbo@latest
    ```
 
-2. **Add `packages/db`**, install Prisma v7 deps.
+2. **Add `packages/database`** with the minimal `package.json` above.
 
-3. **Initialize Prisma in `packages/db`**:
-
-   ```bash
-   cd packages/db
-   npx prisma init
-   ```
-
-4. **Update `prisma.config.ts`** to include `import "dotenv/config"`.
-
-5. **Update schema** with Prisma v7 generator + output.
-
-6. **Create `src/client.ts`** singleton and export via `src/index.ts`.
-
-7. **Wire Turbo tasks** in `turbo.json`.
-
-8. **Add `.env`** at root **and/or** `packages/db/.env`.
-
-9. **Push schema**:
+3. **Initialize Prisma ORM 8 in `packages/database`**:
 
    ```bash
-   npm run db:push
+   cd packages/database
+   npx prisma@latest orm init --yes --target postgres --authoring psl
    ```
 
-10. **Test**:
+4. **Add `packages/database/.env`** with `DATABASE_URL`. If you need a Prisma Postgres database, run `npx create-db@latest` (it does not wait for input) and give the user the claim URL and deletion time it prints. The claim URL is where the user keeps the database by claiming it with a free Prisma account; an unclaimed database is deleted at the deletion time.
+
+5. **Add `src/index.ts`**, the package scripts, `"type": "module"`, and `tsx`.
+
+6. **Wire Turbo tasks** in `turbo.json`.
+
+7. **Plan and apply the first migration**:
+
+   ```bash
+   npx turbo run migration:plan --filter=@repo/db -- --name init
+   npx turbo run db:migrate --filter=@repo/db
+   ```
+
+8. **Test**:
 
     ```bash
     npm run db:test
     ```
 
-11. **Start dev**:
+9. **Start dev**:
     ```bash
     npm run dev
     ```
@@ -426,99 +446,90 @@ export async function GET() {
 
 ## AI Model verification checklist
 
-Before generating any code, verify:
+Before you finish a change and reply, verify:
 
-1. `provider = "prisma-client"`?
-2. `output   = "../src/generated/prisma"` present?
-3. All Prisma files in `packages/db`?
-4. Client imports from `../generated/prisma/client` (or via `@repo/db`)?
-5. `import "dotenv/config"` in `packages/db/prisma.config.ts`?
-6. Turbo tasks depend on `db:generate`?
-7. `DATABASE_URL` listed in `globalEnv`?
-8. All DB ops wrapped in try/catch?
-9. Test script exists in `packages/db/scripts/test-database.ts`?
+1. All Prisma files in `packages/database`?
+2. Contract starts with `// use prisma-8`, with no `generator` or `datasource` blocks?
+3. Apps import `db` from `@repo/db`, and nothing from `@prisma/client`?
+4. Queries use `db.orm.public.<Model>`?
+5. Turbo tasks that compile apps depend on `^contract:emit`?
+6. `DATABASE_URL` listed in `globalEnv`?
+7. All DB ops wrapped in try/catch?
+8. Test script exists in `packages/database/scripts/test-database.ts`?
+9. No `prisma generate`, `prisma db push`, or `prisma migrate dev` anywhere?
 
 No exceptions. If any check fails, STOP and FIX.
 
 ---
 
-## AI MODEL RESPONSE TEMPLATE (UPDATED FOR TURBOREPO + PRISMA v7)
+## AI MODEL RESPONSE TEMPLATE (TURBOREPO + PRISMA ORM 8)
 
-When asked about implementing Prisma v7 inside a Turborepo monorepo (with any framework such as Next.js, Node, etc.), you MUST:
+When asked about implementing Prisma ORM 8 inside a Turborepo monorepo (with any framework such as Next.js, Node, etc.), you MUST:
 
-1. **Assume Prisma lives in a shared package**
-   - Always place schema, config, and migrations in `packages/db`.
-   - Never suggest adding Prisma directly into an app unless the user explicitly says they don’t want a shared package.
+1. **Assume Prisma ORM 8**
+   - Contract in `src/prisma/contract.prisma`, emitted with `prisma contract emit`.
+   - No generated client directory and no `@prisma/client`.
 
-2. **Use only Prisma v7 generator patterns**
-   - The schema MUST include:
-     ```prisma
-     generator client {
-       provider = "prisma-client"
-       output   = "./generated/prisma"
-     }
-     ```
-   - Never use `prisma-client-js`.
+2. **Keep Prisma in a shared package**
+   - All Prisma files live in `packages/database`.
+   - Apps import `db` from `@repo/db`.
 
-3. **Use correct import paths for custom output**
-   - Any PrismaClient import MUST come from the generated output:
-     ```ts
-     import { PrismaClient } from "./generated/prisma/client";
-     ```
-   - If importing from apps, you MUST import via the package boundary:
-     ```ts
-     import { prisma } from "@repo/db";
-     ```
-   - Never import from `@prisma/client` in this setup.
+3. **Change the schema through migrations**
+   - `migration:plan` writes a reviewable migration to `packages/database/migrations/app/`.
+   - `db:migrate` applies it to the development database; `db:deploy` applies it to any other database.
 
-4. **Always include a shared singleton client in `packages/db`**
-   - Provide a `packages/db/src/client.ts` with global caching for dev hot-reload.
-   - Create the client with a driver adapter (`@prisma/adapter-pg` for PostgreSQL) and a direct or pooled `postgres://...` connection string.
-   - Never use `withAccelerate()`, `accelerateUrl`, or `prisma+postgres://` URLs, even if Accelerate is mentioned.
+4. **Load env vars correctly**
+   - `prisma.config.ts` and `db.ts` load `.env` with `dotenv/config`, which reads the `.env` in the directory the process starts in.
+   - The package's scripts run in `packages/database`, so they read `packages/database/.env`.
+   - An app's process, such as `next dev` in `apps/web`, starts in the app's directory, so it reads the app's own `.env`. Copy the `DATABASE_URL` line there, or export `DATABASE_URL` in the shell.
 
-5. **Always load environment variables properly**
-   - `packages/db/prisma.config.ts` MUST start with `import "dotenv/config"`.
-   - Use `process.env.DATABASE_URL` in runtime code.
-   - Remind users that `.env` should exist at root and/or `packages/db`.
+5. **Wire Turbo tasks**
+   - `build`, `dev`, and `check-types` depend on `^contract:emit`.
+   - `migration:plan`, `db:migrate`, `db:deploy`, and `db:test` are not cached.
 
-6. **Always wire Turbo dependencies**
-   - Turbo tasks `dev` and `build` MUST depend on `^db:generate`.
-   - `DATABASE_URL` MUST be listed in `globalEnv` to ensure correct task hashing.
-
-7. **Provide correct repo-level scripts**
-   - Root scripts should proxy to Turbo (`turbo run db:*`).
-   - The Prisma package `packages/db` should own `db:generate`, `db:migrate`, `db:studio`, and `db:test`.
-
-8. **Include a real verification step**
-   - Provide (or reference) `packages/db/scripts/test-database.ts`.
-   - Ensure it imports dotenv and disconnects Prisma on completion.
-
-9. **Use safe runtime patterns**
+6. **Use safe runtime patterns**
    - All DB calls in apps MUST be wrapped in try/catch.
-   - In Next.js App Router examples, use server-only imports and return `NextResponse`.
+   - In Next.js App Router examples, import `@repo/db` only in server code (route handlers, server components, server actions), never in a `'use client'` component; return `NextResponse` from route handlers, and export `dynamic = "force-dynamic"` from routes and pages that query.
 
-10. **Self-verify before replying**
+7. **Self-verify before replying**
 
 - Re-check all items in the “AI Model verification checklist.”
 - If any item is missing or incorrect, STOP and FIX before responding.
 
-Remember: There are NO exceptions to these rules. Every requirement is mandatory for a correct Turborepo + Prisma v7 setup.
+Remember: There are NO exceptions to these rules. Every requirement is mandatory for a correct Turborepo + Prisma ORM 8 setup.
 ````
 
 ## Running the application
 
-Run the application locally:
+Run the application locally, after the setup workflow in the prompt has planned the first migration:
 
-**1. Generate the Prisma Client:**
+**1. Apply the migrations:**
 
 ```bash
-npx turbo db:generate
+npx turbo run db:migrate --filter=@repo/db
 ```
 
-**2. View your database in Prisma Studio:**
+If the setup already applied them, this is harmless: it prints `✔ Already up to date`.
 
-```npm
-npx turbo db:studio
+**2. Test the database connection:**
+
+```bash
+npm run db:test
+```
+
+It creates a test user and lists the users.
+
+**3. View your database in Prisma Studio:**
+
+```bash
+cd packages/database
+npx prisma studio
 ```
 
 Prisma Studio opens at `localhost:5555` where you can inspect your `User` table and see the test user stored in your database.
+
+**4. Start the apps:**
+
+```bash
+npm run dev
+```

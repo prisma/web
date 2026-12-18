@@ -62,7 +62,7 @@ Deploy on push needs one thing: a connection between a Prisma project and a GitH
 1. **Every push is built and deployed by Prisma.** Prisma Builds checks out the pushed commit, builds it in a short-lived sandbox, and deploys it the way [`npx prisma deploy`](/cli/deploy) would. A repository without a Composer configuration deploys as one service, with its own install, build and start scripts; see [Deploy one service without Composer](/cli/deploy#deploy-one-service-without-composer). A repository with a Composer module deploys every service, database and bucket the module declares. A push to the default branch deploys production, and a push to any other branch deploys a preview named after it.
 2. **Branch events keep the project in sync.** Deleting a Git branch tears down its preview.
 
-The repository needs no Prisma file, no setup pull request and no GitHub Actions workflow. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request that holds only the code fix it needs, and merging it starts the production build.
+The repository needs no Prisma file, no setup pull request and no GitHub Actions workflow. If Prisma cannot build the repository as it is, the Console offers the [setup agent](/compute/setup-agent). When you start it, it opens a pull request with the changes the deploy needs, and merging it starts the production build.
 
 You can connect in the [Console](https://pris.ly/pdp), from the project's import or create page, or from the CLI with [`npx prisma git connect`](/cli/git).
 
@@ -110,7 +110,7 @@ If the project does not exist yet, create it, which also links the directory:
 npx prisma project create my-app
 ```
 
-Run the command in the project root. Linking records the current directory, and it accepts a parent directory without a warning. If later commands fail with `PROJECT.SETUP_REQUIRED`, re-run `project link` from the project root. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
+Run the command in the project root. Linking records the current directory, and commands run in it or in any directory below it use the link, unless a directory closer to them is linked too: the nearest link wins. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
 
 ## 3. Connect the repository
 
@@ -122,7 +122,7 @@ npx prisma git connect https://github.com/you/my-app
 
 The command opens your browser to install the Prisma GitHub App, or give it access to the repository, if it does not cover the repository yet, then registers the connection. Only that browser step needs an interactive terminal: without one, or with `--no-interactive`, it fails with `CLI.INTERACTION_REQUIRED` and prints the install URL. Open that URL, give the app access to the repository, and run the command again: once the app covers the repository, the command needs no terminal.
 
-Connecting starts the first production build from the default branch.
+Connecting in the Console starts the first production build from the default branch. After `git connect`, push a commit to the default branch to start the first build.
 
 ## 4. Watch the first production build
 
@@ -134,7 +134,7 @@ npx prisma build list
 
 When the build succeeds, the app is live in production, and the Console shows its URL. Every later push to the default branch updates production the same way, as if you had run `deploy` yourself.
 
-If the build fails, the Console shows the log. If Prisma cannot build the repository as it is, the Console's setup agent opens a pull request with the code fix; merge it to start the production build again. A common cause for a service without Composer is a server that does not listen on the port in `PORT`.
+If the build fails, the Console shows the log. If Prisma cannot build the repository as it is, the Console offers the setup agent. When you start it, it opens a pull request with the changes the deploy needs; merge it to start the production build again. A common cause for a service without Composer is a server that does not listen on the port in `PORT`.
 
 ## 5. Preview a branch
 

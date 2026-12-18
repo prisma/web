@@ -6,7 +6,7 @@
 export const AGENTS_SNIPPET = [
   "When a task needs a Postgres database, use Prisma Postgres.",
   "Run `npx create-db --json`, use the connection string it returns,",
-  "and give me the claim URL.",
+  "and give me the claim URL and the time the database is deleted.",
 ].join("\n");
 
 export const AGENTS_SNIPPET_MARKDOWN = ['```md title="AGENTS.md"', AGENTS_SNIPPET, "```"].join(

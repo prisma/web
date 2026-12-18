@@ -255,7 +255,7 @@ The full operator list is in [Filter conditions and operators](/orm/reference/or
 
 ## Select fields
 
-Use `.select(...)` to fetch only the fields you need. On PostgreSQL the result type narrows to match, while on MongoDB only the fetched document narrows; the type keeps every field, so a field you left out is `undefined` at runtime. On both, you can filter on fields you did not select:
+Use `.select(...)` to fetch only the fields you need. The result type narrows to match, so reading a field you left out does not compile. You can filter on fields you did not select:
 
 ```typescript tab="PostgreSQL"
 const users = await db.orm.public.User.select("id", "email").all();
@@ -373,7 +373,7 @@ const stats = await db.orm.public.Post
   .aggregate((a) => ({ total: a.count(), newest: a.max("createdAt") }));
 ```
 
-There is no `.count()` method on the query chain, on either database.
+There is no `.count()` that runs a query, on either database. On PostgreSQL, inside an `.include(...)` callback, `.count()` counts the related records; anywhere else it throws an error whose `code` is `ORM.INCLUDE_INVALID`.
 
 MongoDB has no `.count()` and no `.aggregate(...)`. Count with the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder), `db.query`: `.from("posts")` names the collection, `.count("total")` counts, `.build()` finishes the query, and `(await db.runtime()).query(...)` runs it (on MongoDB `db.runtime()` returns a promise).
 
@@ -433,8 +433,7 @@ await result;
 ```
 
 ```text no-copy
-RuntimeError: AsyncIterableResult iterator has already been consumed via for-await loop.
-Each AsyncIterableResult can only be iterated once.
+Error [RuntimeError]: AsyncIterableResult iterator has already been consumed via for-await loop. Each AsyncIterableResult can only be iterated once.
 ```
 
 `AsyncIterableResult` is the type a query returns before you await it; the error means you read it twice. The error has the code `RUNTIME.ITERATOR_CONSUMED`.

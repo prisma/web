@@ -115,7 +115,7 @@ Package installs happen inside `create-prisma` and `orm init`; show their output
 
 ### New project
 
-Scaffold with `create-prisma` and one of its templates (`minimal`, `hono`, `elysia`, `nest`, `next`, `svelte`, `astro`, `nuxt`, `tanstack-start`):
+Scaffold with `create-prisma` and one of its templates (`minimal`, `hono`, `elysia`, `nest`, `next`, `turborepo`, `svelte`, `astro`, `nuxt`, `tanstack-start`):
 
 ```npm
 npx create-prisma@latest my-app --template next --provider postgres --no-deploy
@@ -138,17 +138,17 @@ For a database that already has tables, follow with `npx prisma contract infer -
 Show the scaffolded `src/prisma/db.ts` rather than writing a client by hand:
 
 ```ts title="src/prisma/db.ts"
-import "dotenv/config";
-import postgres from "@prisma/orm-postgres/runtime";
-import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./contract.d.js";
-import contractJson from "./contract.json" with { type: "json" };
+import 'dotenv/config';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
 
 export const db = postgres({
   contract,
-  url: process.env.DATABASE_URL!,
+  url: process.env['DATABASE_URL']!,
 });
 ```
 
@@ -172,7 +172,7 @@ Show `.env` files with ` ```bash title=".env" `:
 DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
 ```
 
-The CLI loads `.env` through `prisma.config.ts`. Scaffolded `db.ts` files import `dotenv/config`; `create-prisma` templates read the environment variable only, so tell the reader to export it in the shell.
+The CLI loads `.env` through `prisma.config.ts`, and the scaffolded `db.ts` imports `dotenv/config`, so the app reads the same file. This holds for projects from `create-prisma` and from `orm init`. Tell the reader to put `DATABASE_URL` in `.env`, not to export it in the shell.
 
 ## Versioning the Prisma ORM 7 twin [#versioning-the-prisma-7-twin]
 
@@ -279,7 +279,7 @@ npx prisma db init
 ```
 
 ```text no-copy
-"summary": "Applied N operation(s) across 1 space(s), database signed"
+✔ Applied N operation(s) across 1 contract space
 ```
 
 ## 5. [Integration-specific steps]

@@ -82,7 +82,7 @@ export const postgresContent: ProductPageContent = {
     // of prose that mostly restated the hero, so the second paragraph's point
     // now lives in the hero tour's captions and the platform section.
     body: [
-      "When your database and your hosting come from separate vendors, the things that should be automatic (a database for every preview, end-to-end test setups, single-config deploys) turn into work you have to do.",
+      "When your database and your hosting come from separate vendors, the things that should be automatic (end-to-end test setups, single-config deploys) turn into work you have to do. On Prisma Compute with deploy on push, every pushed branch other than the default one gets a new, empty database for each database its Composer module declares; on Vercel, each preview branch gets one once Create Preview Database is turned on for the project.",
     ],
     outcomes: [
       { icon: "gitBranch", label: "A preview database per feature branch" },
@@ -220,7 +220,7 @@ export const postgresContent: ProductPageContent = {
       question: "My Next.js app is already on Vercel. Can I use Prisma Postgres?",
       group: "Compatibility",
       answer:
-        "Yes. Add it from the [Vercel Marketplace](/docs/guides/postgres/vercel): it sets the direct connection string as `DATABASE_URL` and the pooled one as `DATABASE_URL_POOLED`, and the database bills through your Vercel account. It has no cold starts and no instance to size or upgrade, PgBouncer pooling is built in, and any Postgres client works, including Drizzle and Kysely; Prisma ORM is optional. The integration does not create a database per preview deployment: connect a separate database to your Preview environment only, take Preview off the production database's connection, and redeploy, so new previews don't use production data.",
+        "Yes. Add it from the [Vercel Marketplace](/docs/guides/postgres/vercel): it sets the direct connection string as `DATABASE_URL` and the pooled one as `DATABASE_URL_POOLED`, and the database bills through your Vercel account. It has no cold starts and no instance to size or upgrade, PgBouncer pooling is built in, and any Postgres client works, including Drizzle and Kysely; Prisma ORM is optional. Preview databases are off by default: turn on \"Create Preview Database\" on the project's connection and each Git branch Vercel deploys as a preview gets its own new, empty database; your build command runs the migrations, as the guide shows. Without them, connect a separate database to your Preview environment only, take Preview off the production database's connection, remove any Preview value you added yourself that points at production, and redeploy, so new previews don't use production data.",
     },
     {
       // 2026-12-07 (GSC: cost queries, 0 clicks). Plan prices, allowances and
