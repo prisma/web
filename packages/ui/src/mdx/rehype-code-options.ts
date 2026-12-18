@@ -1,5 +1,10 @@
 import { rehypeCodeDefaultOptions, type RehypeCodeOptions } from "fumadocs-core/mdx-plugins";
+import { transformerBoxDrawing } from "@prisma-docs/ui/mdx/box-drawing";
 import { transformerShikiTokenClasses } from "@prisma-docs/ui/mdx/shiki-token-classes";
+import {
+  prismaOutputLanguage,
+  transformerPrismaOutputColors,
+} from "@prisma-docs/ui/mdx/prisma-output";
 
 /*
  * The current Prisma mark (apps/docs/public/logo/mark.svg), for code blocks
@@ -9,7 +14,7 @@ import { transformerShikiTokenClasses } from "@prisma-docs/ui/mdx/shiki-token-cl
  * clip-path and the two zero-area sliver paths are dropped, so the inline SVG
  * carries no ids that could collide when a page repeats it.
  */
-const prismaMark =
+export const prismaMark =
   '<svg viewBox="0 0 263 264" fill="none" aria-hidden="true">' +
   '<path d="M57.3357 92.5003L0 149.939V53.5L53.2105 0.10425V0H149.524L57.3357 92.5003Z" fill="#04D5E7"/>' +
   '<path d="M263 91.7452L91.0537 264H0V172.229L171.92 0H263V91.7452Z" fill="#FE4352"/>' +
@@ -18,8 +23,10 @@ const prismaMark =
 
 /**
  * `rehypeCodeOptions` for every app whose global CSS imports
- * `@prisma-docs/ui/styles` — docs, blog and eclipse. It is the fumadocs
- * defaults plus `transformerShikiTokenClasses` (see that module for why).
+ * `@prisma-docs/ui/styles` — docs, blog, eclipse and handbook. It is the fumadocs
+ * defaults plus `transformerShikiTokenClasses`, `transformerPrismaOutputColors` and
+ * `transformerBoxDrawing` (see those modules for why), and the `prisma-output` fence
+ * language for `prisma` CLI output, highlighted as plain text.
  *
  * The defaults are respread by hand because `rehypeCode` merges the caller's
  * options over them shallowly: passing `transformers` alone would drop the four
@@ -33,7 +40,13 @@ const prismaMark =
 export const rehypeCodeOptions: RehypeCodeOptions = {
   ...rehypeCodeDefaultOptions,
   icon: { extend: { prisma: prismaMark } },
-  transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), transformerShikiTokenClasses()],
+  langs: [prismaOutputLanguage],
+  transformers: [
+    ...(rehypeCodeDefaultOptions.transformers ?? []),
+    transformerShikiTokenClasses(),
+    transformerPrismaOutputColors(),
+    transformerBoxDrawing(),
+  ],
 };
 
 /**

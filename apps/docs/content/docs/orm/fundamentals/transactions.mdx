@@ -8,7 +8,7 @@ metaDescription: 'Group writes atomically with db.transaction() on PostgreSQL, a
 
 Run several writes as one unit with `db.transaction(...)`: they all commit together, or they all roll back.
 
-Prisma ORM 8 runs on PostgreSQL, SQLite, and MongoDB. MySQL is an early preview that reads data, and its `db.transaction(...)` runs reads and raw SQL. The examples on this page are PostgreSQL; `db.transaction(...)` works the same way on SQLite, and MongoDB is covered in [Transactions on MongoDB](#transactions-on-mongodb).
+The examples on this page are PostgreSQL. `db.transaction(...)` works the same way on SQLite, MySQL, and MariaDB, where `tx.orm` holds the models directly, as `db.orm` does: `tx.orm.User` in place of `tx.orm.public.User`. MongoDB is covered in [Transactions on MongoDB](#transactions-on-mongodb).
 
 ## Run writes in a transaction
 
@@ -56,21 +56,64 @@ await db.transaction(async (tx) => {
 });
 ```
 
-Prisma ORM does not export a type for `tx`, so add this line to `src/prisma/db.ts`: `export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];`, then import `Tx` wherever a helper needs it.
-Do not open a second transaction inside the helper, because calling `db.transaction(...)` again inside a callback does not nest: the inner call is a separate transaction that commits or rolls back on its own, and the outer one cannot roll it back. Pass `tx` down instead.
+To type the helper's parameter, add this line to `src/prisma/db.ts`: `export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];`, then import `Tx` wherever a helper needs it. The package also exports a type for this, `PostgresTransactionContext<Contract>` from `@prisma/orm-postgres/runtime`, which the [reference](/orm/reference/transactions-and-runtime#dbtransactioncallback) describes.
 
-### Options and isolation level
+Do not call `db.transaction(...)` inside the helper: it does not nest, so the inner call is a separate transaction that commits or rolls back on its own, and the outer one cannot roll it back. Pass `tx` down instead.
 
-`db.transaction(...)` takes the callback and nothing else. There are no `isolationLevel`, `timeout`, or `maxWait` options; see [what is not available yet](/orm/coming-from-prisma-orm-7#not-available-yet). Every transaction runs at the database's default isolation level, `READ COMMITTED` on PostgreSQL, and you cannot ask for another level yet. If you need one, set it yourself as the first statement in the callback:
+### Nested transactions
+
+Sometimes you want part of the work in a transaction to be allowed to fail without undoing the rest, such as creating a welcome post after you create a user. Run that part in a nested transaction with `tx.transaction(...)`:
 
 ```typescript
 await db.transaction(async (tx) => {
-  await tx.execute(db.raw.sql`SET TRANSACTION ISOLATION LEVEL SERIALIZABLE`.affectedCount().build());
-  // your writes
+  const user = await tx.orm.public.User.create({ email: "jane@prisma.io", name: "Jane" });
+  try {
+    await tx.transaction(async (inner) => {
+      await createWelcomePost(inner, user.id);
+    });
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "RUNTIME.TRANSACTION_ROLLBACK_FAILED") {
+      throw error;
+    }
+    // only the welcome post is rolled back; the user is still created
+  }
 });
 ```
 
-There is no transaction timeout either, so a transaction stays open for as long as your callback runs. If you need a limit, set PostgreSQL's `idle_in_transaction_session_timeout` on the connection (`transaction_timeout` on PostgreSQL 17 and later).
+When the inner callback throws, only its work is rolled back: the inner call rejects with the error, and the outer `tx` stays usable, so the outer transaction can still commit.
+
+The exception is an error that ends the whole transaction, such as a deadlock on MySQL or MariaDB, and then the outer transaction cannot commit. In that case `tx.transaction(...)` rejects with `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, and the error's `cause` is the error your callback threw. Every later statement on `tx` is refused with `RUNTIME.TRANSACTION_CLOSED`. The `catch` above rethrows the error in that case, so the whole transaction fails.
+
+The inner callback receives the same kind of `tx`, with `orm`, `sql` and the other members, and can nest again to any depth. While the inner callback runs, a statement sent on the outer `tx` is refused with `RUNTIME.TRANSACTION_SUSPENDED`.
+
+A nested transaction runs in a savepoint. It works on PostgreSQL, MySQL, MariaDB, SQLite and Supabase.
+
+### Await each call on `tx`
+
+Send the calls on `tx` one at a time, and await each before you send the next. An ORM write that runs several statements, such as a `create()` with a nested relation, runs in a savepoint of its own, so a write that fails leaves none of its rows. While such a write runs, other work on the same `tx`, such as a second call in `Promise.all`, is refused with `RUNTIME.TRANSACTION_SUSPENDED`.
+
+### Options and isolation level
+
+`db.transaction(...)` takes a second argument with an isolation level and a time limit in milliseconds. Set defaults for every call with `transactionOptions`, where you create the client in `src/prisma/db.ts`, and override them on one call:
+
+```typescript
+import postgres, { IsolationLevel } from "@prisma/orm-postgres/runtime";
+
+const db = postgres({
+  contract,
+  url: process.env.DATABASE_URL!,
+  transactionOptions: { isolationLevel: IsolationLevel.RepeatableRead, timeout: 5000 },
+});
+
+await db.transaction(
+  async (tx) => {
+    // your writes
+  },
+  { isolationLevel: IsolationLevel.Serializable },
+);
+```
+
+Without an isolation level, a transaction runs at the database's default, `READ COMMITTED` on PostgreSQL. Without a timeout, a transaction stays open for as long as your callback runs; `timeout: null` on a call turns off the client's default. When a transaction runs out of time, the call rejects with an error whose `code` is `RUNTIME.TRANSACTION_TIMEOUT`, and none of its writes are committed. There is no `maxWait` option. The [transactions reference](/orm/reference/transactions-and-runtime#dbtransactioncallback) has the details.
 
 ## Roll back on errors
 
@@ -142,10 +185,10 @@ await db.transaction(async (tx) => {
 
 Prisma ORM does not support MongoDB transactions yet: there is no `db.transaction(...)` on the MongoDB client. To run a multi-document transaction today, use the MongoDB driver directly: share one `MongoClient` between Prisma ORM and your code, and group the writes in a driver session.
 MongoDB only runs transactions on a replica set, and a standalone server rejects them. To turn a standalone server into a single-member replica set, follow the MongoDB guide on [converting a standalone to a replica set](https://www.mongodb.com/docs/manual/tutorial/convert-standalone-to-replica-set/).
-Install `@prisma/orm-mongo`, which a MongoDB project already has, together with version 7 of the `mongodb` driver:
+A MongoDB project already lists `@prisma/orm-mongo` and version 7 of the `mongodb` driver, its peer dependency. If `package.json` does not list the driver, add it:
 
 ```npm
-npm install @prisma/orm-mongo mongodb@7
+npm install mongodb@7
 ```
 
 `prisma orm init` writes `src/prisma/db.ts` with a `url` option. Replace that option with a `MongoClient` you create and export yourself, so your driver code and Prisma ORM use the same connection:
@@ -157,7 +200,7 @@ import "dotenv/config";
 import mongo from "@prisma/orm-mongo/runtime";
 import { contractFromJson } from "@prisma/orm-mongo/static";
 import { MongoClient } from "mongodb";
-import type { Contract } from "./contract.d"; // the two files `prisma contract emit` writes
+import type { Contract } from "./contract.d.js"; // the two files `prisma contract emit` writes
 import contractJson from "./contract.json" with { type: "json" };
 
 export const contract = contractFromJson<Contract>(contractJson);
@@ -274,7 +317,7 @@ await db.transaction(async (tx) => {
 
 Queries on `db` run on their own connection, outside the open transaction, so they commit immediately and won't roll back with the rest of the callback. Use `tx` for every query inside the callback: `tx.orm` for models, `tx.sql` and `tx.execute` for the SQL query builder.
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8), instruction files for coding agents, and in an existing project you run `npx prisma skills sync` to add them. The `prisma-8` skill covers transactions, so try prompts that map to each section:
 

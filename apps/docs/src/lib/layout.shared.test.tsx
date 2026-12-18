@@ -6,7 +6,6 @@ import type * as PageTree from "fumadocs-core/page-tree";
 import { TreeContextProvider } from "@fumadocs/base-ui/contexts/tree";
 import { authLinks, baseOptions } from "./layout.shared";
 import type { ButtonItemType } from "../components/layout/link-item";
-import { SidebarViewProvider } from "../components/layout/notebook/sidebar-nav";
 import { textContent } from "@prisma-docs/ui/lib/html-text";
 
 /**
@@ -50,9 +49,7 @@ function renderNavTitle(pathname = "/", sections: PageTree.Folder[] = []) {
       useParams={() => ({})}
       useRouter={() => ({ push() {}, refresh() {} })}
     >
-      <TreeContextProvider tree={tree}>
-        <SidebarViewProvider>{title}</SidebarViewProvider>
-      </TreeContextProvider>
+      <TreeContextProvider tree={tree}>{title}</TreeContextProvider>
     </FrameworkProvider>,
   );
 }
@@ -106,11 +103,17 @@ test("the lockup images are decorative and keep their alt text", () => {
   }
 });
 
-test("the section breadcrumb is a named link to the section", () => {
+test("inside a section the navbar title ends with that section", () => {
+  // `Prisma / docs / Composer`: the sidebar no longer repeats the section's
+  // name under "All docs", so the header carries it.
   const found = anchors(renderNavTitle("/composer/quickstart", [composerSection]));
 
-  assert.equal(found.length, 3, "expected the lockup, the wordmark, and the section crumb");
-  assert.deepEqual(found.map((a) => [a.href, a.text]).at(-1), ["/composer", "Composer"]);
+  assert.equal(found.length, 3, "expected the lockup, the wordmark and the section crumb");
+  assert.equal(found[2]?.href, "/composer");
+});
+
+test("the docs home has no section crumb", () => {
+  assert.equal(anchors(renderNavTitle("/", [composerSection])).length, 2);
 });
 
 test("the navbar offers Log in and then Sign up, each on its own Console page", () => {

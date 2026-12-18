@@ -59,6 +59,7 @@ import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripMarkdownSuffixes } from "../apps/docs/markdown-redirects.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -355,13 +356,15 @@ export function applyRules(pathname: string, rules: Rule[]): string | null {
  * made of; entries with a `has`/`missing` host condition are skipped because
  * they do not apply to plain www.prisma.io requests.
  */
-export function parseNextRedirects(source: string): Array<{ source: string; destination: string }> {
+export function parseNextRedirects(
+  source: string,
+): Array<{ source: string; destination: string; permanent: boolean }> {
   const from = source.indexOf("async redirects()");
   if (from === -1) return [];
   const to = source.indexOf("async rewrites()", from);
   const block = source.slice(from, to === -1 ? undefined : to);
 
-  const rules: Array<{ source: string; destination: string }> = [];
+  const rules: Array<{ source: string; destination: string; permanent: boolean }> = [];
   // Pair each literal `source:` with the `destination:` that follows it. The
   // tables mix single-line and multi-line entries and contain comments, so
   // brace matching is more fragile than this.
@@ -383,7 +386,11 @@ export function parseNextRedirects(source: string): Array<{ source: string; dest
     // www.prisma.io path requests.
     if (/\b(has|missing|basePath)\s*:/.test(entry)) continue;
     if (!entry.includes(dest[0])) continue; // destination belongs to a later entry
-    rules.push({ source: m[1], destination: dest[1] });
+    rules.push({
+      source: m[1],
+      destination: dest[1],
+      permanent: /\bpermanent:\s*true\b/.test(entry),
+    });
   }
 
   return rules;
@@ -400,9 +407,11 @@ async function loadOfflineRules(): Promise<Rule[]> {
     const full = path.join(repoRoot, file);
     if (!existsSync(full)) continue;
     const json = JSON.parse(await readFile(full, "utf8")) as {
-      redirects?: Array<Record<string, string>>;
+      redirects?: Array<{ source: string; destination: string }>;
     };
-    for (const rule of json.redirects ?? []) {
+    // apps/docs/vercel.json writes each rule with its `.md` suffix
+    // (apps/docs/markdown-redirects.mjs); the matcher here reads plain segments.
+    for (const rule of stripMarkdownSuffixes(json.redirects ?? [])) {
       if (rule.source && rule.destination) {
         rules.push({ source: rule.source, destination: rule.destination, prefix });
       }

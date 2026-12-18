@@ -58,7 +58,7 @@ export default {
 
 ### Persist, then process in steps
 
-For work that must not be lost, have the inbound request store the job, as a database row or a queue message, and process it from a separate trigger. Compute has no built-in scheduler, so the trigger is a job from Composer's [`cron` building block](/composer/building-blocks#cron), a request from an external scheduler, or a worker you run elsewhere. See [Known limitations](/compute/limitations).
+For work that must not be lost, have the inbound request store the job, as a database row or a queue message, and process it from a separate trigger. Compute has no built-in scheduler today (native cron is planned for early 2027), so the trigger is a job from Composer's [`cron` building block](/composer/building-blocks#cron), a request from an external scheduler, or a worker you run elsewhere. See [Known limitations](/compute/limitations).
 
 Size each step to finish inside one request, and record progress as you go. A later run resumes from the last step you recorded. The step that was interrupted runs again from its start, so make every step safe to repeat rather than assuming it ran once.
 
@@ -66,7 +66,7 @@ Size each step to finish inside one request, and record progress as you go. A la
 
 Because the 60 seconds covers only the wait for your first bytes, a response that has started is not cut off when it runs past them. Server-sent events and other streaming responses work on that basis: send the first bytes promptly, then keep streaming.
 
-Send something early even when the real payload is not ready, and keep data flowing rather than letting a started stream sit idle for long stretches. For anything long-lived, have the client reconnect rather than holding one connection open indefinitely. WebSocket connections are not supported; see [Known limitations](/compute/limitations).
+Send something early even when the real payload is not ready, and keep data flowing rather than letting a started stream sit idle for long stretches. For anything long-lived, have the client reconnect rather than holding one connection open indefinitely. WebSocket servers are not supported today; support is planned for early 2027 (see [Known limitations](/compute/limitations)).
 
 ## Next steps
 

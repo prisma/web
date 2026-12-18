@@ -14,13 +14,15 @@ import { useTreeContext, useTreePath } from "@fumadocs/base-ui/contexts/tree";
 import type * as PageTree from "fumadocs-core/page-tree";
 import { usePathname } from "fumadocs-core/framework";
 import { createLinkItemRenderer } from "../sidebar/link-item";
+import { PaperGround } from "@/components/chrome/paper-ground";
 import { mergeRefs } from "../../../lib/merge-refs";
 import { getVersionedSidebarTree } from "../../../lib/versioned-sidebar-tree";
 
 export const itemVariants = cva(
-  // `rounded-square` (10px) is the brand's soft-pill geometry — the active item
-  // reads as a tinted pill rather than a boxy row.
-  "relative flex flex-row items-center gap-2 rounded-square p-2 text-start text-fd-foreground wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0",
+  // The Prisma Console's sidebar row: 30px tall (4px by 10px padding and a 1px
+  // transparent border around a 20px line), 6px corners, a 14px icon 10px from the label; colours, font and the
+  // 3px between rows live in global.css ("Sidebar — Eclipse navigation").
+  "relative flex flex-row items-center gap-2.5 rounded-[6px] border border-transparent px-2.5 py-1 text-start text-fd-foreground wrap-anywhere [&_svg]:size-3.5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -36,6 +38,11 @@ export const itemVariants = cva(
 );
 
 function getItemOffset(depth: number) {
+  return `calc(${2.5 + 3 * depth} * var(--spacing))`;
+}
+
+// Group labels sit 2px left of the row labels, as in the Console.
+function getSeparatorOffset(depth: number) {
   return `calc(${2 + 3 * depth} * var(--spacing))`;
 }
 
@@ -49,7 +56,7 @@ function getItemIndent(depth: number): CSSProperties {
   if (depth < 1) return { paddingInlineStart: getItemOffset(depth) };
   return {
     marginInlineStart: "calc(3.5 * var(--spacing))",
-    paddingInlineStart: `calc(${2 + 3 * depth - 3.5} * var(--spacing))`,
+    paddingInlineStart: `calc(${2.5 + 3 * depth - 3.5} * var(--spacing))`,
   };
 }
 
@@ -66,7 +73,7 @@ export function SidebarContent({
   className,
   children,
   ...props
-}: ComponentProps<"aside">) {
+}: ComponentProps<"nav">) {
   const ref = useRef<HTMLElement>(null);
 
   return (
@@ -80,13 +87,17 @@ export function SidebarContent({
           )}
         >
           {collapsed && <div className="absolute inset-s-0 inset-y-0 w-4" {...rest} />}
-          <aside
+          {/* A labelled nav, not an <aside>: the sidebar is the docs'
+              navigation, so screen readers can jump to it as a landmark. */}
+          <nav
+            aria-label="Docs"
             id="nd-sidebar"
             ref={mergeRefs(ref, refProp, asideRef)}
             data-collapsed={collapsed}
             data-hovered={collapsed && hovered}
             className={cn(
-              "absolute flex flex-col w-full inset-s-0 inset-y-0 items-end text-sm duration-250 *:w-(--fd-sidebar-width)",
+              // isolate: the paper grain (-z-10) stays above the shell ground.
+              "absolute isolate flex flex-col w-full inset-s-0 inset-y-0 items-end text-sm duration-250 *:w-(--fd-sidebar-width)",
               collapsed && [
                 "inset-y-2 rounded-square-high bg-fd-card transition-transform border w-(--fd-sidebar-width)",
                 hovered
@@ -101,8 +112,11 @@ export function SidebarContent({
             {...props}
             {...rest}
           >
+            {/* The brand's paper texture on the sidebar's ground, light mode
+                only, as before the card layout. */}
+            <PaperGround />
             {children}
-          </aside>
+          </nav>
         </div>
       )}
     </Base.SidebarContent>
@@ -138,9 +152,15 @@ export function SidebarSeparator({ className, style, children, ...props }: Compo
 
   return (
     <Base.SidebarSeparator
-      className={cn("text-xs text-fd-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0", className)}
+      className={cn(
+        // The Prisma Console's group label: DM Mono at 11.66px on a 16px line,
+        // uppercase, normal tracking, in --muted-foreground, 2px left of the
+        // row labels and 8px above the first row.
+        "mb-2 font-(family-name:--font-dm-mono) font-normal text-[11.66px] leading-4 uppercase text-(--eclipse-muted-foreground) [&_svg]:size-3.5 [&_svg]:shrink-0",
+        className,
+      )}
       style={{
-        paddingInlineStart: getItemOffset(depth),
+        paddingInlineStart: getSeparatorOffset(depth),
         ...style,
       }}
       {...props}
@@ -256,16 +276,30 @@ function PageTreeFolder({ item, children }: { item: PageTree.Folder; children: R
       {item.index ? (
         <SidebarFolderLink href={item.index.url} external={item.index.external}>
           {item.icon}
-          {item.name}
+          <ItemLabel name={item.name} />
         </SidebarFolderLink>
       ) : (
         <SidebarFolderTrigger>
           {item.icon}
-          {item.name}
+          <ItemLabel name={item.name} />
         </SidebarFolderTrigger>
       )}
       <SidebarFolderContent>{children}</SidebarFolderContent>
     </SidebarFolder>
+  );
+}
+
+/**
+ * A sidebar label on one line: long names end in an ellipsis instead of
+ * wrapping, with the full name on hover. Pages too long for the sidebar set
+ * a short `sidebarTitle` (source.ts); this is the safety net for the rest
+ * (generated REST endpoint pages, older version trees).
+ */
+function ItemLabel({ name }: { name: ReactNode }) {
+  return (
+    <span className="min-w-0 truncate" title={typeof name === "string" ? name : undefined}>
+      {name}
+    </span>
   );
 }
 
@@ -302,7 +336,7 @@ export function SidebarPageTree(
         if (Item) return <Item key={item.url} item={item} />;
         return (
           <SidebarItem key={item.url} href={item.url} external={item.external} icon={item.icon}>
-            {item.name}
+            <ItemLabel name={item.name} />
           </SidebarItem>
         );
       });

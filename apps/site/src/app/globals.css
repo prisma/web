@@ -27,6 +27,137 @@
   width: 22%;
 }
 
+/* Links as in the docs (apps/docs: `.prose :where(a)`): the text keeps its
+   colour and weight, with a faint 1px underline 4px below it; on hover only
+   the underline turns the brand cyan, at once, and eases back over 120ms.
+   Used by guide bodies (`.answer-prose`) and by `.doc-link` elsewhere, such
+   as FAQ answers rendered with renderFaqAnswer. */
+.answer-prose a:not(:where(.not-prose, .not-prose *)),
+.doc-link {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  transition: text-decoration-color 0.12s ease-out;
+}
+.answer-prose a:not(:where(.not-prose, .not-prose *)):hover,
+.doc-link:hover {
+  text-decoration-color: var(--color-prism-cyan-400);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-prose a:not(:where(.not-prose, .not-prose *)),
+  .doc-link {
+    transition: none;
+  }
+}
+
+/* Reading measure for guides: running text stops at about 70 characters a
+   line. Tables, figures, code blocks and embeds keep the full column, since
+   only the direct text blocks are capped. */
+.answer-prose > :is(p, ul, ol, blockquote, h2, h3, h4) {
+  max-width: 70ch;
+}
+
+/* Roomy tables (`data-tables="roomy"`, the /studio comparison): wider text
+   tables get more air between columns and rows. From 640px up only, so the
+   stacked cards on phones keep their own padding. */
+@media (min-width: 640px) {
+  .answer-prose[data-tables="roomy"] :is(th, td) {
+    padding: 1.125rem 1.25rem;
+  }
+}
+
+/* Compact tables (`tables: "compact"` in a guide's frontmatter): columns fit
+   their content and cells stay on one line, so short numeric rows do not
+   wrap. Narrow viewports still scroll the table sideways. */
+.answer-prose[data-tables="compact"] table {
+  min-width: 0;
+  table-layout: auto;
+}
+.answer-prose[data-tables="compact"] :is(th, td) {
+  padding: 0.625rem 1rem;
+  white-space: nowrap;
+}
+/* Compact tables on narrow screens: a tight rank column, the provider column
+   pinned while the figures scroll, and a soft shadow on the right edge that
+   shows there is more to see and clears once the end is reached. */
+.answer-prose[data-tables="compact"] div:has(> table) {
+  background:
+    linear-gradient(to left, var(--color-background) 30%, transparent) right center / 2.5rem 100%
+      no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, rgb(21 21 21 / 0.14), transparent) right center /
+      0.875rem 100% no-repeat scroll;
+}
+.answer-prose[data-tables="compact"] table {
+  background: transparent;
+}
+.answer-prose[data-tables="compact"] :is(th, td):first-child {
+  padding-inline: 0.75rem;
+}
+.answer-prose[data-tables="compact"] td:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-background);
+}
+.answer-prose[data-tables="compact"] th:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  /* Opaque like the rest of the header row, so scrolled figures never show
+     through the pinned cell. */
+  background-color: var(--color-muted);
+}
+
+/* A gap row in a compact table, written as an emphasised cell (`_7 to 23_`):
+   a quiet note in the muted ink, upright, so it reads as context, not data. */
+.answer-prose[data-tables="compact"] td em {
+  font-style: normal;
+  color: var(--color-foreground-neutral-weak);
+}
+/* The note may wrap, so it never sets the width of the pinned column. */
+.answer-prose[data-tables="compact"] td:has(> em) {
+  white-space: normal;
+}
+.answer-prose[data-tables="compact"] :is(th, td):first-child {
+  width: auto;
+}
+
+/* Compact X posts in guides (<XPost>, <XPosts>): the post text is cut to six
+   lines, media to a short strip, and the action and reply rows are hidden, so
+   a post reads as a small card. react-tweet's CSS module names are hashed,
+   hence the substring selectors. */
+.x-post-compact .react-tweet-theme {
+  --tweet-container-margin: 0;
+  --tweet-body-font-size: 0.875rem;
+  --tweet-body-line-height: 1.5;
+  --tweet-header-font-size: 0.8125rem;
+  --tweet-info-font-size: 0.75rem;
+  --tweet-actions-font-size: 0.75rem;
+  --tweet-replies-font-size: 0.75rem;
+  --tweet-quoted-body-font-size: 0.8125rem;
+}
+.x-post-compact [class*="tweet-body-module__"][class*="__root"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.x-post-compact [class*="tweet-media-module__"][class*="__root"] {
+  max-height: 8rem;
+  overflow: hidden;
+}
+.x-post-compact
+  :is(
+    [class*="tweet-actions-module__"][class*="__actions"],
+    [class*="tweet-replies-module__"][class*="__replies"]
+  ) {
+  display: none;
+}
+
 .answer-prose h2,
 .answer-prose h3 {
   text-wrap: balance;
@@ -35,6 +166,98 @@
 .answer-prose :is(h2, h3) a {
   color: inherit;
   text-decoration: none;
+}
+
+/*
+ * Guide code blocks match apps/docs. The eclipse CodeBlock emits the same
+ * markup here, but this app does not build the eclipse tokens it uses
+ * (rounded-square, border-stroke-neutral, bg-fd-card, type-code-sm,
+ * text-fd-muted-foreground), so their docs values are set here, scoped to
+ * guides. --font-code is Mona Sans Mono, loaded by the guide template.
+ */
+.answer-prose figure.shiki {
+  margin-block: 1.5rem;
+  border: 1px solid #e5e5e4;
+  border-radius: 12px;
+  background: #fff;
+  font-family:
+    var(--font-code), ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 20px;
+}
+.answer-prose figure.shiki > div:first-child {
+  height: 2.375rem;
+  border-color: #e5e5e4;
+  color: #646567;
+  font-size: 13px;
+}
+.answer-prose figure.shiki :is(pre, code) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  color: inherit;
+}
+.answer-prose figure.shiki .line {
+  padding-inline: 1.25rem;
+  line-height: 1.5rem;
+}
+.answer-prose figure.shiki button {
+  color: #646567;
+}
+
+/*
+ * Guide header ripple (components/answer-pages/header-ripple.tsx). The mockup
+ * ran a 7.5 s cycle; this one runs 45 s, staggered 15 s, so it barely moves.
+ */
+@keyframes guide-ripple {
+  0% {
+    transform: scale(0.04);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.guide-ripple-wave {
+  opacity: 0;
+  animation: guide-ripple 45s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-ripple-wave {
+    animation: none;
+  }
+}
+
+/* A quiet note, such as a guide's disclosure line (`:::note` in MDX). */
+.answer-prose [role="alert"] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin-block: 1.25rem;
+  border: 1px solid #ececeb;
+  border-radius: 10px;
+  background: #fafafa;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #646567;
+}
+.answer-prose [role="alert"] > i {
+  flex: none;
+  font-size: 0.8125rem;
+  color: #9a9b9e;
+}
+.answer-prose [role="alert"] p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
 }
 
 @theme inline {
@@ -94,6 +317,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-border-strong: var(--border-strong);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -512,6 +737,8 @@
      level between the white page and a white elevated card. Not the default
      card colour — applying it globally changes every surface on the site. */
   --paper: #f9faf5;
+  /* The cool grey light surface for page headers and bands. */
+  --surface: #f4f5f7;
   --card-foreground: #3a3b3c;
   --popover: oklch(1 0 0);
   --popover-foreground: #3a3b3c;
@@ -525,6 +752,8 @@
   --accent-foreground: #3a3b3c;
   --destructive: #d02344; /* prism-red-600 */
   --border: oklch(0.922 0 0);
+  /* A rule that closes a section, a step above --border. */
+  --border-strong: oklch(0.88 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.45 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -547,6 +776,7 @@
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --paper: oklch(0.205 0 0);
+  --surface: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -560,6 +790,7 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
+  --border-strong: oklch(1 0 0 / 18%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
@@ -635,6 +866,20 @@ html {
 }
 .skip-link:focus {
   transform: none;
+}
+
+/* /studio's Studio scenes and commands: the site's real monospace (Geist
+   Mono), since Tailwind's font-mono maps to Inter on this site. */
+.studio-mono {
+  font-family: var(--font-terminal), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* /studio's page scrollbar: a thin thumb on a transparent track, so classic
+   (always-on) scrollbars draw no grey strip or hairline beside the
+   full-width hero. Scoped to the page through its data-page marker. */
+:root:has([data-page="studio"]) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.25) transparent;
 }
 
 /* Themed thin scrollbar on comparison table regions. */
@@ -763,7 +1008,10 @@ h6 {
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   opacity: 0;
-  transition: opacity 0.5s ease;
+  /* Leaves over 0.25s, arrives in 0.15s (the :hover rule below), on a
+     fast-out curve: quick feedback that settles rather than snaps (client,
+     2026-11-22: "feel more premium"). */
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
@@ -773,64 +1021,24 @@ h6 {
 .spectrum-border:hover::before,
 .spectrum-border:focus-visible::before {
   opacity: 1;
-  animation: spectrum-slide 2.5s linear infinite;
+  transition-duration: 0.15s;
+  /* A slow drift (was 2.5s): at 2.5s the colour raced round the border and
+     read as busy. */
+  animation: spectrum-slide 9s linear infinite;
 }
 
-/* Always-on variant — the ring stays lit without needing hover.
-   Prefer <SpectrumRing /> (brand/spectrum-ring.tsx) for new work: this one
+/* Always-on variant — the ring stays lit without needing hover. It
    repaints every frame for the life of the page, for the reason above. */
 .spectrum-border-on::before {
   opacity: 1;
   animation: spectrum-slide 2.5s linear infinite;
 }
 
-/* Composited always-on ring, see brand/spectrum-ring.tsx. The outer span is
-   masked to the 1px ring exactly like .spectrum-border::before; the inner span
-   is four host-widths of gradient at two host-widths per cycle (the same
-   period as background-size: 200%), and translating it by half its own width
-   is one full cycle, so the loop is seamless and runs on the compositor. */
-@keyframes spectrum-ring-slide {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.spectrum-ring {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  padding: 1px;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.spectrum-ring > span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 400%;
-  background-image: linear-gradient(85deg, #01d7e4, #f3c306, #f37a03, #f43531, #f00e5c, #01d7e4);
-  background-size: 50% 100%;
-  animation: spectrum-ring-slide 2.5s linear infinite;
-  will-change: transform;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .spectrum-border::before,
   .spectrum-border:hover::before,
   .spectrum-border:focus-visible::before,
-  .spectrum-border-on::before,
-  .spectrum-ring > span {
+  .spectrum-border-on::before {
     animation: none;
   }
 }
@@ -1145,6 +1353,14 @@ h6 {
   content: none;
 }
 
+/* A small table fills the column, and a wide one scrolls on its own. */
+.changelog-prose :is(th, td) {
+  min-width: 7.5rem;
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  vertical-align: top;
+}
+
 /* Changelog entries: the preset's inline-code chip (border, shadow, bold) is
    loud in a bullet that names five identifiers. Keep a chip so code still
    reads as code, but a quiet one: a tint, no border, normal weight, and a
@@ -1158,13 +1374,47 @@ h6 {
   box-shadow: none;
   border-radius: 0.3rem;
   padding: 0.1em 0.35em;
+  /* Long identifiers (CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED) would
+     otherwise push the page wider than a phone screen. */
+  overflow-wrap: anywhere;
 }
 .changelog-prose a :where(code):not(:where(pre *)) {
-  color: inherit;
+  color: var(--color-prism-cyan-800);
 }
 .changelog-prose pre.shiki {
   border-radius: 0.75rem;
-  padding: 1rem 1.25rem;
+  /* Room on the right for the copy button (ChangelogCodeBlock). */
+  padding: 1rem 3.5rem 1rem 1.25rem;
   font-size: 0.875rem;
   line-height: 1.6;
+}
+
+/* Connection pooling diagram: a slow halo on the PgBouncer card. */
+@keyframes pool-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(1, 215, 228, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(1, 215, 228, 0.14);
+  }
+}
+
+/* Connection pooling diagram: a connection crossing to PostgreSQL. */
+@keyframes pool-db {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    left: calc(100% - 13px);
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 13px);
+    opacity: 0;
+  }
 }

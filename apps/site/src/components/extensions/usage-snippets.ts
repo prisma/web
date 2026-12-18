@@ -8,7 +8,7 @@ const middlewareRegistration = (importLine: string, call: string): UsageSnippet[
     file: "src/prisma/db.ts",
     code: `${importLine}
 import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres<Contract>({
@@ -40,7 +40,7 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres<Contract>({
@@ -69,7 +69,7 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import mongo from '@prisma/orm-mongo/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = mongo<Contract>({
@@ -99,7 +99,7 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import sqlite from '@prisma/orm-sqlite/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = sqlite<Contract>({
@@ -172,7 +172,7 @@ export default definePrismaConfig({
       title: "Create the role-bound client",
       file: "src/prisma/db.ts",
       code: `import { supabase } from '@prisma/orm-extension-supabase/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = await supabase<Contract>({
@@ -231,7 +231,7 @@ export default definePrismaConfig({
       file: "src/prisma/db.ts",
       code: `import ${identifier} from '${entry.package}/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const db = postgres<Contract>({

@@ -3,7 +3,16 @@
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-const AUTOPLAY_INTERVAL = 5000;
+/**
+ * How long autoplay holds a step: time to take in the diagram plus time to
+ * read the caption at a relaxed pace (~0.3s a word), kept between 7 and 12
+ * seconds. Five seconds flat was too fast to read a step, and made the
+ * progress line race across the card.
+ */
+function stepDuration(caption: string): number {
+  const words = caption.trim().split(/\s+/).length;
+  return Math.min(12_000, Math.max(7_000, 2_500 + words * 300));
+}
 
 /** Title + caption for one step; the body itself is rendered by the caller. */
 export interface ShellStep {
@@ -53,6 +62,14 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
  * token animation and the SVG flow diagrams. Autoplay pauses off-screen and
  * when the reader prefers reduced motion.
  */
+/**
+ * Eclipse's outline icon button: an `--input` edge and `--foreground` icon,
+ * the neutral `--secondary` fill on hover, and colour only for keyboard focus
+ * (the `--ring`, Prisma cyan at 50%). No coloured hover.
+ */
+const iconButton =
+  "flex size-6 shrink-0 items-center justify-center rounded-full border border-(--eclipse-border) text-fd-foreground outline-none transition-colors duration-150 hover:bg-(--eclipse-secondary) focus-visible:ring-2 focus-visible:ring-fd-primary/50";
+
 export function PlayerShell({
   label,
   steps,
@@ -62,8 +79,10 @@ export function PlayerShell({
   steps: ShellStep[];
   children: (active: number) => ReactNode;
 }) {
+  // A single-step diagram is a static figure: no autoplay, counter or stepper.
+  const isStatic = steps.length < 2;
   const [active, setActive] = useState(0);
-  const [autoplay, setAutoplay] = useState(true);
+  const [autoplay, setAutoplay] = useState(!isStatic);
   const [inView, setInView] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
 
@@ -87,14 +106,10 @@ export function PlayerShell({
 
   const playing = autoplay && inView;
 
-  useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(
-      () => setActive((current) => (current + 1) % steps.length),
-      AUTOPLAY_INTERVAL,
-    );
-    return () => window.clearInterval(id);
-  }, [playing, steps.length]);
+  // Autoplay advances when the progress line finishes filling (below), so
+  // the step and the line can never drift apart, and pausing or scrolling
+  // away pauses both.
+  const duration = stepDuration(steps[active]?.caption ?? "");
 
   // Manual navigation stops autoplay so a reader can study a state; the play
   // button brings it back.
@@ -115,18 +130,23 @@ export function PlayerShell({
       </style>
 
       {/* Autoplay progress bar: refills every step, so it is obvious the
-          diagram is advancing on its own and that more steps are coming. */}
-      <div className="h-[3px] w-full bg-fd-muted-foreground/15">
+          diagram is advancing on its own and that more steps are coming. A
+          quiet hairline in Eclipse greys: --muted-foreground filling a
+          --border-weak track. */}
+      <div className={cn("h-px w-full bg-(--eclipse-border-weak)", isStatic && "hidden")}>
         <div
           key={active}
-          className="h-full origin-left bg-fd-primary"
+          className="h-full origin-left bg-(--eclipse-muted-foreground)"
           style={{
             animationName: autoplay ? "concept-progress" : "none",
-            animationDuration: `${AUTOPLAY_INTERVAL}ms`,
+            animationDuration: `${duration}ms`,
             animationTimingFunction: "linear",
             animationFillMode: "forwards",
             animationPlayState: playing ? "running" : "paused",
             transform: autoplay ? undefined : "scaleX(0)",
+          }}
+          onAnimationEnd={() => {
+            if (autoplay) setActive((current) => (current + 1) % steps.length);
           }}
         />
       </div>
@@ -134,7 +154,12 @@ export function PlayerShell({
       {/* Header: what this diagram explains, plus where you are in the steps. */}
       <div className="flex items-center justify-between gap-4 border-b border-stroke-neutral px-4 py-2.5">
         <span className="text-[0.8125rem] font-medium text-fd-foreground">{label}</span>
-        <span className="flex shrink-0 items-center gap-2.5 text-[0.75rem] text-fd-muted-foreground tabular-nums">
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-2.5 text-[0.75rem] text-fd-muted-foreground tabular-nums",
+            isStatic && "hidden",
+          )}
+        >
           <span aria-live="polite">
             Step {active + 1} of {steps.length}
           </span>
@@ -143,7 +168,7 @@ export function PlayerShell({
             aria-label={autoplay ? "Pause animation" : "Play animation"}
             aria-pressed={autoplay}
             onClick={() => setAutoplay((on) => !on)}
-            className="flex size-6 items-center justify-center rounded-full border border-stroke-neutral text-fd-muted-foreground transition-colors hover:border-fd-primary hover:text-fd-primary"
+            className={iconButton}
           >
             {autoplay ? <PauseIcon /> : <PlayIcon />}
           </button>
@@ -156,7 +181,13 @@ export function PlayerShell({
           readers can jump straight to any named state or walk prev/next. The
           captions are grid-stacked so the footer reserves the tallest one and
           never shifts as you step through. */}
-      <figcaption className="flex flex-col gap-3 border-t border-stroke-neutral px-4 py-3">
+      <figcaption
+        className={cn(
+          "flex flex-col gap-3 border-t border-stroke-neutral px-4 py-3",
+          // A static diagram with no caption needs no footer at all.
+          isStatic && !steps[0]?.caption && "hidden",
+        )}
+      >
         <span className="grid text-[0.8125rem] leading-snug text-fd-muted-foreground">
           {steps.map((step, index) => (
             <span
@@ -171,12 +202,12 @@ export function PlayerShell({
             </span>
           ))}
         </span>
-        <div className="flex items-center gap-2">
+        <div className={cn("flex items-center gap-2", isStatic && "hidden")}>
           <button
             type="button"
             aria-label="Previous step"
             onClick={() => goTo(active - 1)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full border border-stroke-neutral text-fd-muted-foreground transition-colors hover:border-fd-primary hover:text-fd-primary"
+            className={iconButton}
           >
             <ChevronIcon direction="left" />
           </button>
@@ -190,8 +221,10 @@ export function PlayerShell({
                 className={cn(
                   "whitespace-nowrap rounded-full border px-2.5 py-1 text-[0.75rem] transition-colors",
                   index === active
-                    ? "border-fd-primary bg-fd-primary text-fd-primary-foreground"
-                    : "border-stroke-neutral text-fd-muted-foreground hover:text-fd-foreground",
+                    ? // The current step: the quiet fill of the sidebar's current
+                      // page, not a solid brand pill.
+                      "border-transparent bg-fd-foreground/[0.08] font-medium text-fd-foreground"
+                    : "border-stroke-neutral text-fd-muted-foreground hover:bg-(--eclipse-secondary) hover:text-fd-foreground",
                 )}
               >
                 {step.title}
@@ -202,7 +235,7 @@ export function PlayerShell({
             type="button"
             aria-label="Next step"
             onClick={() => goTo(active + 1)}
-            className="flex size-6 shrink-0 items-center justify-center rounded-full border border-stroke-neutral text-fd-muted-foreground transition-colors hover:border-fd-primary hover:text-fd-primary"
+            className={iconButton}
           >
             <ChevronIcon direction="right" />
           </button>
