@@ -107,16 +107,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.28
-├─ @prisma/orm-family-sql@8.0.0-rc.28
-├─ @prisma/orm-framework@8.0.0-rc.28
-├─ @prisma/orm-target-postgres@8.0.0-rc.28
-├─ @prisma/orm-toolchain@8.0.0-rc.28
+├─ @prisma/orm-postgres@8.0.0-rc.29
+├─ @prisma/orm-family-sql@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-postgres@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-├─ prisma@latest (dev)
+├─ prisma@8.0.0-rc.45 (dev)
 └─ @types/node (dev)
 ```
 
@@ -312,11 +312,11 @@ const bobWithPosts = await db.orm.public.User
 console.log("bobWithPosts", bobWithPosts);
 
 // Update
-const updated = await db.orm.public.User.where({ id: carol.id }).update({ name: "Caroline" });
+const updated = await db.orm.public.User.where({ id: carol.id }).updateFirst({ name: "Caroline" });
 console.log("updated", updated);
 
 // Delete
-const deleted = await db.orm.public.User.where({ id: carol.id }).delete();
+const deleted = await db.orm.public.User.where({ id: carol.id }).deleteFirst();
 console.log("deleted", deleted);
 
 const totals = await db.orm.public.User.aggregate((a) => ({ users: a.count() }));
@@ -420,7 +420,7 @@ What changed, in the order the script runs:
 - `db.transaction` gives the callback a `tx` with the same `orm` methods. Use `tx.orm` inside it; whatever the callback returns comes out of `db.transaction`.
 - Filters and sorting chain: `.where({ active: true })` for equality, a lambda such as `(u) => u.createdAt.desc()` for sorting, `.limit()` for `take`, and `.all()` or `.first()` to run the query.
 - `.include("posts")` replaces `relations: { posts: true }`. The row Prisma ORM returned for Bob carries the post TypeORM wrote, because both ORMs read the same table.
-- `.update()` and `.delete()` act on one row and return it. For many rows use `updateAll()` and `deleteAll()`, or `updateAndCount()` and `deleteAndCount()` when you only need the number.
+- `.updateFirst()` and `.deleteFirst()` act on one row and return it. For many rows use `updateAll()` and `deleteAll()`, or `updateAndCount()` and `deleteAndCount()` when you only need the number.
 - A total count is an aggregate: `.aggregate((a) => ({ users: a.count() }))`.
 - The script closes the pool with `db.close()` because it is a one-off process. A server keeps the client open for its lifetime.
 
@@ -444,16 +444,16 @@ Every Prisma ORM call in this table was run against the sandbox app above. The S
 | Count rows | `User.count()` | `repo.count()` | `db.orm.public.User.aggregate((a) => ({ users: a.count() }))` |
 | Create | `User.create({ email, name })` | `repo.save(repo.create({ email, name }))` | `db.orm.public.User.create({ email, name })` |
 | Create many | `User.bulkCreate([...])` | `repo.save([...])` | `db.orm.public.User.createAll([...])` |
-| Update one | `User.update({ name }, { where: { id } })` | `repo.update(id, { name })` | `db.orm.public.User.where({ id }).update({ name })` |
+| Update one | `User.update({ name }, { where: { id } })` | `repo.update(id, { name })` | `db.orm.public.User.where({ id }).updateFirst({ name })` |
 | Update many | `User.update({ active: false }, { where: { email: emails } })` | `repo.update({ email: In(emails) }, { active: false })` | `db.orm.public.User.where((u) => u.email.in(emails)).updateAll({ active: false })` |
 | Update many, count only | `const [count] = await User.update(...)` | `(await repo.update(...)).affected` | `db.orm.public.User.where({ active: false }).updateAndCount({ active: true })` |
-| Delete one | `User.destroy({ where: { id } })` | `repo.delete(id)` | `db.orm.public.User.where({ id }).delete()` |
+| Delete one | `User.destroy({ where: { id } })` | `repo.delete(id)` | `db.orm.public.User.where({ id }).deleteFirst()` |
 | Delete many | `User.destroy({ where: { email: emails } })` | `repo.delete({ email: In(emails) })` | `db.orm.public.User.where((u) => u.email.in(emails)).deleteAll()` |
 | Transaction | `sequelize.transaction(async (t) => { ... { transaction: t } })` | `dataSource.transaction(async (manager) => { ... })` | `db.transaction(async (tx) => { ... tx.orm.public.User.create(...) })` |
 
 Two differences to keep in mind while you translate:
 
-- Prisma ORM queries return plain objects, not entity instances. There is nothing to `save()` after changing a field; call `.update()` with the fields.
+- Prisma ORM queries return plain objects, not entity instances. There is nothing to `save()` after changing a field; call `.updateFirst()` with the fields.
 - A thrown error inside `db.transaction` rolls everything back, the same as both ORMs. The sandbox confirmed that a user created before a `throw` did not exist afterwards.
 
 ## Common gotchas

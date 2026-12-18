@@ -15,14 +15,11 @@ The outer `definePrismaConfig` comes from `prisma/config` and marks the file as 
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -34,9 +31,9 @@ For MongoDB projects, import the section helper from `@prisma/orm-mongo/config` 
 
 ## Required capabilities [#required-capabilities]
 
-On PostgreSQL, a `.prisma` contract lists the capabilities it requires, the database and connection features its code may use, in the contract entry: an object with the contract's `path` and its `requiredCapabilities`, as in the example above. `postgres15` to `postgres18` are the lists of what each PostgreSQL version provides, and `postgresDriver` is what the driver's connection provides. Spread the list of the oldest PostgreSQL version your contract must run on, and the driver's. A TypeScript contract lists them in `defineContract` instead, so its entry stays a plain path such as `"./prisma/contract.ts"`.
+A contract lists the capabilities it requires, the database and connection features its code may use, in its own source, so the contract entry is a plain path. A `.prisma` contract lists them in a `capabilities` block, such as `+postgres18` and `+postgresDriver`, and a TypeScript contract in `defineContract`. {/* plain-language:defined */}
 
-A `.prisma` path without the list still works, requires the newest version's list and the driver's, and makes `contract emit` warn with `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED`. Prisma 8.0 will require the list. SQLite, MySQL and MongoDB configs take no list. [Required capabilities](/orm/contract-authoring/capabilities) explains each key and what checks the list.
+Until Prisma 9.0, a `.prisma` contract may list them in the config instead, with an entry that is an object with the contract's `path` and its `requiredCapabilities`, such as `{ path: "./prisma/contract.prisma", requiredCapabilities: [...postgres18, ...postgresDriver] }`, imported from the database package's `/config`. A schema that has a `capabilities` block while its entry also lists `requiredCapabilities` is refused. MongoDB configs take no list. The page on [how the contract lists the features it requires](/orm/contract-authoring/capabilities) explains each key and what checks the list.
 
 [`orm init`](/cli/orm-init) writes this file for you. Without `--config`, the CLI looks for `prisma.config.ts` in the directory you run the command from and in the directories above it, as [How the CLI finds the config](#how-the-cli-finds-the-config) explains. Pass `--config` to use a config file in another place, such as a subdirectory:
 
@@ -64,15 +61,12 @@ To stop a project's config from inheriting anything, add `parent: false` to it. 
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: false,
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
   }),
 });
 ```
@@ -81,15 +75,12 @@ export default definePrismaConfig({
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   parent: "../shared/prisma.config.ts",
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
   }),
 });
 ```
@@ -102,14 +93,11 @@ A relative path in a config file, such as `contract`, `output`, or `migrations.d
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/**/*.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/**/*.prisma",
   }),
 });
 ```
@@ -161,7 +149,9 @@ With `prisma7Schema`, each date and time field keeps its column and reads as the
 
 A `Date` holds milliseconds, so a `@db.Timestamptz(6)` or `@db.Timestamp(6)` column with values that use the extra digits reads with them dropped. A `Date` cannot hold `infinity` or `-infinity` either, so a row that stores one fails to read with `RUNTIME.DECODE_FAILED`.
 
-To read other types, such as strings that keep every digit or `Temporal` objects, write a Prisma ORM 8 contract with `npx prisma contract print --output prisma/contract.prisma`. In that file, add `as: string` or `as: temporal` to a `DateTime(...)` field, as in `DateTime(as: string, storage: timestamp)`, and write `Date(as: temporal)` or `Time(as: temporal)` for a date or a time. `Temporal` is the newer JavaScript date and time API. Runtimes without it, such as Node.js 24, need the `temporal-polyfill` package and `import "temporal-polyfill/full/global"` at the top of the file that creates your client, before it reads a `Temporal` field. A column that can hold `infinity` needs `as: string`. Then change `contract` in `prisma.config.ts` from the `prisma7Schema(...)` call to `{ path: "./prisma/contract.prisma", requiredCapabilities: [...postgres18, ...postgresDriver] }`, so that `contract emit` reads the edited file.
+A `Decimal` field, with or without `@db.Decimal(p, s)`, reads and writes a `BigNumber` from the `bignumber.js` library, imported from `@prisma/orm-postgres/runtime`. It replaces Prisma ORM 7's `Prisma.Decimal`.
+
+To read other types, such as strings that keep every digit or `Temporal` objects, write a Prisma ORM 8 contract with `npx prisma contract print --output prisma/contract.prisma`. In that file, add `as: string` or `as: temporal` to a `DateTime(...)` field, as in `DateTime(as: string, storage: timestamp)`, and write `Date(as: temporal)` or `Time(as: temporal)` for a date or a time. Write `Decimal(as: string)` to read a decimal as text. `Temporal` is the newer JavaScript date and time API. Runtimes without it, such as Node.js 24, need the `temporal-polyfill` package and `import "temporal-polyfill/full/global"` at the top of the file that creates your client, before it reads a `Temporal` field. A column that can hold `infinity` needs `as: string`. Then change `contract` in `prisma.config.ts` from the `prisma7Schema(...)` call to `"./prisma/contract.prisma"`, so that `contract emit` reads the edited file. The printed file starts with a `capabilities` block that holds the list the `prisma7Schema(...)` call gave, so the list moves with it.
 
 When your code creates or updates a row, Prisma ORM fills each `@updatedAt` field with the time from your application's clock, as a `Date` or as text in the form its type reads, rounded down to the column's precision. This also works on a `@db.Date`, `@db.Time`, or `@db.Timetz` field. A field can have both `@updatedAt` and `@default(now())`, and `@default(now())` stays the column's default in the database. When your code creates a row without a value for a `@default(now())` field, Prisma ORM fills it with the current UTC time, as the Prisma ORM 7 client did, so it reads `@default(now())` as `@default(now()) @onCreate(now())`. An `INSERT` from outside Prisma ORM still gets the column default.
 
@@ -224,14 +214,11 @@ A config that builds `contract.source` itself, as an object with a `load` functi
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
   }),
 });
 ```
@@ -244,15 +231,12 @@ Add extension control descriptors to the `orm` section when your contract uses e
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 import pgvector from "@prisma/orm-extension-pgvector/control";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
     extensions: [pgvector],
     db: {
       connection: process.env["DATABASE_URL"]!,
@@ -285,14 +269,11 @@ By default the command indents with two spaces. To change the indentation or the
 
 ```typescript title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
     formatter: {
       indent: 4,
       newline: "LF",
@@ -304,9 +285,9 @@ export default definePrismaConfig({
 | Field | What it does |
 | --- | --- |
 | `indent` | The number of spaces for each level of indentation, as a whole number of 1 or more, or `"tab"` for one tab for each level. Default: `2`. |
-| `newline` | The line ending to write: `"LF"`, which macOS and Linux use, or `"CRLF"`, which Windows uses. Without it, the command writes the line ending of the operating system it runs on. |
+| `newline` | The line ending to write: `"LF"`, which macOS and Linux use, or `"CRLF"`, which Windows uses. Without it, the command writes `LF` on every operating system. |
 
-Set `newline` when anyone works on the project from Windows; `"LF"` is the usual choice. Without it, on Windows `contract format` writes `CRLF` but the [Prisma editor extension](/orm/contract-authoring/editor-support) writes `LF`. Each one rewrites every line the other wrote, so Git shows the whole file as changed. The editor extension reads `formatter` from `prisma.config.ts` too, so once `newline` is set, the command and the editor write the same line endings on every machine.
+Set `newline: "CRLF"` to keep Windows line endings in your `.prisma` files. The [Prisma editor extension](/orm/contract-authoring/editor-support) reads `formatter` from `prisma.config.ts` too, so the command and the editor write the same line endings on every machine.
 
 If `indent` or `newline` has a value the table does not allow, every command that reads the config fails with the error code `CLI.CONFIG_SECTION_INVALID`, which says the `orm` section is invalid. A second message under it, with the code `CLI.CONFIG_FIELD_INVALID`, names the field, as in `formatter.indent must be at least 1 (was 0)`. With `--json`, the first code is in `envelope.error.code` and the second is an entry in `envelope.diagnostics`.
 
@@ -340,6 +321,19 @@ Database commands accept `--db <url>`, and without it they use the database conn
 npx prisma db verify --db "$DATABASE_URL"
 ```
 
+On PostgreSQL, `db.connection` can also be an object, `{ url, password }`, with a `url` that has no password. `password` is a string, or a function that returns one or a promise of one, so the CLI can connect with a short-lived token such as an AWS RDS IAM token:
+
+```ts title="prisma.config.ts (excerpt)"
+db: {
+  connection: {
+    url: process.env["DATABASE_URL"]!,
+    password: () => signer.getAuthToken(),
+  },
+},
+```
+
+`db.ledgerContracts` decides whether the database stores the contract each applied migration ends at. Only PostgreSQL stores them, in `prisma.contract`. Left unset, they are stored where the database can store them; `false` stores none; `true` stores every one, and a command refuses a database that cannot store them with `MIGRATION.CONTRACT_STORE_UNSUPPORTED`. `db sign` stores none, whatever the setting.
+
 ## Environment variables
 
 The variables the CLI reads, such as `PRISMA_DISABLE_TELEMETRY`, `PRISMA_SKILLS_CHECK`, and the `PRISMA_SERVICE_TOKEN` pair for CI, are listed on [Environment variables](/cli/environment-variables). `DATABASE_URL` is not one of them: your config file reads it, as in the example above.
@@ -360,7 +354,17 @@ Use `--no-interactive` for scripts that must never pause for user input. Use `--
 
 ## JSON output
 
-In `--json` mode, commands emit newline-delimited JSON events. Progress events have `kind: "step-started"` and `kind: "step-finished"`. The final event has `kind: "result"` and carries the `envelope` object your script branches on:
+The Prisma ORM commands, which start with `prisma contract`, `prisma db`, `prisma migration` and `prisma orm`, print exactly one JSON object on standard output in `--json` mode, and nothing else. Human-readable text goes to standard error. The object is `{ formatVersion, ok, commandId, exitCode, result, diagnostics, nextActions }`, with `error` in place of `result` when the command fails:
+
+- `ok`: `true` or `false`.
+- `result`: the command's data, when `ok` is `true`. A field with no value is left out, not `null`.
+- `error.code`: a dotted `NAMESPACE.SUBCODE`, such as `MIGRATION.HASH_NOT_IN_GRAPH`, and `error.meta`, the details the [error reference](/orm/reference/error-reference) lists for that code.
+- `diagnostics`: warnings and other findings, each with its own `code` and `summary`.
+- `nextActions`: machine-readable follow-up commands.
+
+Read it with `jq '.result'` or `JSON.parse(stdout).result`. The JSON Schema of each command's `result` is published in `@prisma/orm-toolchain` as `cli/<command>-output.schema.json`, such as `cli/migration-status-output.schema.json`.
+
+The other commands emit newline-delimited JSON events. Progress events have `kind: "step-started"` and `kind: "step-finished"`. The final event has `kind: "result"` and carries the `envelope` object your script branches on:
 
 - `envelope.ok`: `true` or `false`.
 - `envelope.result`: the command's data, when `ok` is `true`.

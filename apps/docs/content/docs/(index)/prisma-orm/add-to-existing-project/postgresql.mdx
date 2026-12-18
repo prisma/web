@@ -157,7 +157,7 @@ Keep the first line, because `contract emit` reads only `.prisma` files that sta
 
 Review the file before you go on. You can rename models, and you can remove the models of tables you do not want to use yet. A model uses the table with exactly the model's name, unless the model has `@@map`. So for the table `user`, `contract infer` wrote the model `User` with `@@map("user")`. Keep the `@@map` lines when you rename a model, so that the model still reads the same table.
 
-A table without a model stays in your database, and later migrations leave it alone. Do not remove the model of a table that has row-level security policies, though. If you do, `db sign` in step 6 fails, because it finds policies that the contract does not declare.
+A table without a model stays in your database, and later migrations leave it alone, together with its row-level security policies.
 
 ### Date and time columns
 
@@ -214,7 +214,9 @@ You can ignore these warnings on a contract that `contract infer` wrote. They ar
 
 ## 6. Sign the database
 
-`db sign` checks that your database has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database.
+`db sign` checks the database that `DATABASE_URL` points at, the development copy you set in step 3, and confirms that it has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database. You sign only this database: another database with the same tables, such as production, gets your migrations from `db migrate` without being signed, as step 9 shows.
+
+On its first run, `db sign` also creates the tables Prisma keeps for itself, in a PostgreSQL schema named `prisma`, so the line about those records being brought up to date in the output is expected.
 
 ```npm
 npx prisma db sign
@@ -222,6 +224,7 @@ npx prisma db sign
 
 ```prisma-output no-copy
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 │  contract:  src/prisma/contract.json
@@ -233,25 +236,25 @@ npx prisma db sign
 ✔ Advanced ref "db" → 493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582
 ```
 
-A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 4. For example, with a `phone` field in the `User` model and no `phone` column in the table:
+A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 2. For example, with a `phone` field in the `User` model and no `phone` column in the table:
 
 ```prisma-output no-copy
-✘ app: not signed, the schema does not satisfy its contract
-└─ ✘ missing: database/public/user/column:phone
-
-✘ Database schema does not satisfy contract for space "app"; signed nothing
+✘ [MIGRATION.SIGN_SPACES_NOT_SIGNED] Database schema does not satisfy contract for space "app"; signed nothing
+  why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGN_SPACES_NOT_SIGNED
 
 ✘ [CONTRACT.SCHEMA_VERIFICATION_FAILED] Database schema does not satisfy contract (1 failure)
   why: The live schema differs: missing: database/public/user/column:phone.
 → Change the database to match the contract, then sign again: prisma db update
 → Or change the contract source to describe the database as it is, re-run contract emit, then sign again
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED
 ```
 
-To fix it, remove from the contract what the database does not have, run `npx prisma contract emit`, and sign again.
+Of the two fixes the output offers, the first, `prisma db update`, changes the database to match the contract, which here adds the `phone` column, but it writes no migration, so no other database gets the change. Follow it only on a development database, for a change you meant to make. While you set up an existing database, the tables are the ones your app already uses, so take the second fix: remove from `src/prisma/contract.prisma` what the database does not have, run `npx prisma contract emit`, and sign again. To add a column on purpose, do it after signing, with a migration, as step 9 shows.
 
 When the check passes, `db sign` stores a record in the database and writes files into your project:
 
-- A record in the database of which contract it matches, called the contract signature, in the table `prisma.signatures`. Prisma keeps its own tables in the schema `prisma`, so your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
+- A record in the database of which contract it matches, called the contract signature. It is a row in the table `prisma.signatures`, in the PostgreSQL schema `prisma`, where Prisma keeps its own tables. Because Prisma uses that schema, your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
 - A copy of the contract, under `migrations/snapshots/` in your project.
 - The `db` ref, which is the file `migrations/app/refs/db.json`. It holds the same hash. The line `Advanced ref "db"` in the output means that the command wrote this file.
 

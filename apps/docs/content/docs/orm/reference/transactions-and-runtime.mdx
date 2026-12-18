@@ -51,6 +51,7 @@ Pass exactly one of `url`, `pg`, and `binding`.
 |---|---|---|---|
 | `contract` | Contract value | Yes | The contract, from `contractFromJson<Contract>(contractJson)` or `defineContract`. |
 | `url` | `string` | See note | A PostgreSQL connection string. |
+| `password` | `string`, or a function that returns one or a promise of one | No | The password, beside a `url` that has none, or inside `binding: { kind: 'url', url, password }`. A function is called each time the pool opens a connection, so it can return a short-lived token, such as an AWS RDS IAM token. |
 | `pg` | `Pool` or `Client` from the `pg` package | See note | An existing `pg` instance to use. You close it yourself. |
 | `binding` | `{ kind: 'url' \| 'pgPool' \| 'pgClient', ... }` | See note | The same three choices in one object. |
 | `poolOptions` | `{ connectionTimeoutMillis?: number; idleTimeoutMillis?: number; max?: number }` | No | Settings for the pool the client creates from `url`: the two timeouts (defaults `20000` / `30000`), and `max`, the most connections the pool opens (default `10`). See the note below the table. |
@@ -107,6 +108,20 @@ const contract = contractFromJson<Contract>(contractJson);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL! });
 const db = postgres({ contract, pg: pool });
 ```
+
+##### Connect with a short-lived token
+
+`DATABASE_URL` has no password here, because the function returns a new token each time the pool opens a connection. A connection that is already open stays logged in after its token expires. RDS accepts a token only over TLS, so the URL turns it on, with the RDS certificate bundle as the certificate to trust: `postgresql://app@app.abc123.eu-west-1.rds.amazonaws.com:5432/app?sslmode=verify-full&sslrootcert=./global-bundle.pem`.
+
+```typescript
+import postgres from '@prisma/orm-postgres/runtime';
+import { Signer } from '@aws-sdk/rds-signer';
+
+const signer = new Signer({ hostname: 'app.abc123.eu-west-1.rds.amazonaws.com', port: 5432, username: 'app', region: 'eu-west-1' });
+const db = postgres({ contract, url: process.env.DATABASE_URL!, password: () => signer.getAuthToken() });
+```
+
+A `password` beside a `url` that already has one, beside `pg`, or with no database input fails with an error whose `code` is `RUNTIME.BINDING_INVALID`. A `password` function that throws or rejects makes the connection fail with `DRIVER.CONNECTION_FAILED`.
 
 ### `connect()`
 

@@ -80,45 +80,40 @@ npx prisma contract emit --json
 
 ## JSON output
 
-With `--json`, standard output gets one JSON object per line. The command first prints a line for each step as it starts and finishes, with `kind` set to `step-started` or `step-finished`. The last line has `kind` set to `result`. When the command succeeds, `envelope.ok` is `true` and `envelope.result` holds what it wrote. Here the line is formatted for reading:
+With `--json`, standard output gets one JSON object (see [JSON output](/cli/configuration#json-output)). When the command succeeds, `ok` is `true` and `result` holds what it wrote. Here it is formatted for reading:
 
 ```json
 {
-  "kind": "result",
-  "envelope": {
-    "ok": true,
-    "commandId": "contract.emit",
-    "result": {
-      "ok": true,
+  "formatVersion": 1,
+  "ok": true,
+  "commandId": "contract.emit",
+  "exitCode": 0,
+  "result": {
+    "contract": {
       "storageHash": "de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e",
       "executionHash": "0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91",
-      "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
-      "outDir": "/path/to/project/src/prisma",
-      "files": {
-        "json": "/path/to/project/src/prisma/contract.json",
-        "dts": "/path/to/project/src/prisma/contract.d.ts"
-      },
-      "pinnedFiles": [],
-      "timings": { "total": 179 }
+      "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310"
     },
-    "exitCode": 0,
-    "diagnostics": [],
-    "nextActions": []
+    "files": {
+      "json": "/path/to/project/src/prisma/contract.json",
+      "dts": "/path/to/project/src/prisma/contract.d.ts"
+    },
+    "pinnedFiles": []
   },
-  "commandId": "contract.emit",
-  "timestamp": "2026-11-20T10:41:24.325Z"
+  "diagnostics": [],
+  "nextActions": []
 }
 ```
 
 `executionHash` is there only when the contract has values that Prisma ORM generates in your application, such as `@onCreate(now())`; [The content hashes](/orm/contract-authoring/the-contract-artifact#the-content-hashes) explains it. `pinnedFiles` lists the extension pack files and folders this run wrote under `migrations/`, each with the pack's name in `spaceId` and the file's path in `path`, and is empty when they are already up to date.
 
-When the command fails, `envelope.ok` is `false`, `envelope.error.code` holds the error code, and there is no `envelope.result`.
+When the command fails, `ok` is `false`, `error.code` holds the error code, and there is no `result`.
 
-`storageHash` is the contract's hash: the value that [`migration ref set`](/cli/migration-ref) and the `--to` flags accept. To read it in a script, keep only the result line, and use `jq -e` with `pipefail` so that the script stops when emitting fails:
+`contract.storageHash` is the contract's hash: the value that [`migration ref set`](/cli/migration-ref) and the `--to` flags accept. To read it in a script, use `jq -e` with `pipefail` so that the script stops when emitting fails:
 
 ```bash
 set -eo pipefail
-hash=$(npx prisma contract emit --json | jq -er 'select(.kind == "result") | .envelope.result.storageHash')
+hash=$(npx prisma contract emit --json | jq -er '.result.contract.storageHash')
 ```
 
 ## Data lines

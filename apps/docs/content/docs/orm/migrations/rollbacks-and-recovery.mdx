@@ -79,7 +79,7 @@ When a migration fails, `db migrate` stops at the operation that failed rather t
 → Set a value in those 3 rows and re-run `prisma db migrate`
 → Delete `migrations/app/20260707T1012_require_nickname` (copy any code you wrote in its migration.ts first), plan it again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname --backfill User.nickname`, adding any other statements you planned it with, fill in the migration.ts it writes, run that migration.ts with the `node` command `migration plan` prints, and run `prisma db migrate`
 → Keep the field optional: make it optional in the contract source again, delete `migrations/app/20260707T1012_require_nickname` (copy any code you wrote in its migration.ts first), and plan it again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned it with, put back any code you copied, run that migration.ts with the `node` command `migration plan` prints, and apply it with `prisma db migrate`
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.PRECHECK_FAILED
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED
 ```
 
 The lines that start with `→` are the ways forward, each with the commands to run. When one of them has you change the contract source, run `npx prisma contract emit` before `migration plan`, because `migration plan` reads the emitted `contract.json`. If the contract then matches the state the plan starts from, as it does here when `nickname` is optional again, `migration plan` prints `No changes detected` and writes no migration, so there is no `migration.ts` to run and nothing left to apply.
@@ -106,7 +106,7 @@ npx prisma db migrate --db "$DATABASE_URL"
   why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
 → Preview the changes: prisma db update --dry-run --db <url>
 → Reconcile the database: prisma db update --db <url>
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
 The printed commands move the database to the run's target. When the run had `--to prod`, they carry `--to prod`. When the run had no `--to` and a migration in your history ends at your emitted contract, they carry `--to` with that contract's hash. When the run had no `--to` and no migration ends at your emitted contract, they have no `--to`, because `db update` goes to the contract in `contract.json` when you name nothing.
@@ -120,7 +120,7 @@ The error prints no command in these cases:
 ✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
   why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
 → This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from 9f1e02ab… to its current contract, then one from there to 4b1c…e09a. Commit them and deploy again.
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
 The item **A database that changes only through migrations** below gives the `migration plan` commands for those two migrations, with their flags.
