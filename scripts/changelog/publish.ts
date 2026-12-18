@@ -10,8 +10,11 @@
  * latest commit, every check is green, and every review thread is resolved. A
  * check that failed at random is started again first.
  * GitHub's own auto-merge is not enough, because the ruleset of main requires no
- * check and keeps an approval after a new commit. To hold an entry back, convert
- * its pull request to a draft, request changes, or leave a comment on a line.
+ * check and keeps an approval after a new commit. A change request of a review bot
+ * for an older commit is dismissed once the rest is ready, because a bot that has
+ * reached its review limit never takes it back. One of a person always holds.
+ * To hold an entry back, convert its pull request to a draft, request changes, or
+ * leave a comment on a line.
  *
  * `merge` does the same for one pull request, whoever opened it.
  *
@@ -63,7 +66,14 @@ export interface PullRequest {
   headSha: string;
   reviewDecision: string | null;
   files: string[];
-  reviews: { login: string; isBot: boolean; association: string; state: string; commit: string }[];
+  reviews: {
+    id: string;
+    login: string;
+    isBot: boolean;
+    association: string;
+    state: string;
+    commit: string;
+  }[];
   unresolvedThreads: number;
   /** GitHub had more files, reviews, threads or checks than were read. */
   truncated: boolean;
@@ -72,8 +82,10 @@ export interface PullRequest {
 }
 
 export type Decision = {
-  action: "merge" | "wait" | "stop" | "retry";
+  action: "merge" | "wait" | "stop" | "retry" | "dismiss";
   reason: string;
+  /** For `dismiss`: the outdated reviews of the review bots. */
+  reviews?: string[];
   /** For `retry`: the GitHub Actions runs to start again. */
   runs?: number[];
 };
@@ -111,7 +123,6 @@ export function decide(pull: PullRequest): Decision {
   if (pull.unresolvedThreads > 0) {
     return wait(`${pull.unresolvedThreads} review threads are not resolved`);
   }
-  if (pull.reviewDecision === "CHANGES_REQUESTED") return wait("a reviewer requests changes");
   // An approval stays after a new commit, so it has to be for the latest one.
   const approved = pull.reviews.some(
     (review) =>
@@ -119,6 +130,21 @@ export function decide(pull: PullRequest): Decision {
       review.commit === pull.headSha &&
       (review.isBot ? REVIEW_BOTS.includes(review.login) : TEAMMATE.has(review.association)),
   );
+  if (pull.reviewDecision === "CHANGES_REQUESTED") {
+    const requests = pull.reviews.filter((review) => review.state === "CHANGES_REQUESTED");
+    const outdated = requests.every(
+      (review) =>
+        review.isBot && REVIEW_BOTS.includes(review.login) && review.commit !== pull.headSha,
+    );
+    if (!approved || requests.length === 0 || !outdated) {
+      return wait("a reviewer requests changes");
+    }
+    return {
+      action: "dismiss",
+      reason: "a review bot still requests changes to an older commit",
+      reviews: requests.map((review) => review.id),
+    };
+  }
   if (!approved || pull.reviewDecision !== "APPROVED") {
     return wait("the latest commit is not approved yet");
   }
@@ -148,7 +174,7 @@ const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
     pullRequest(number: $number) {
       state isDraft isCrossRepository headRefName headRefOid reviewDecision
       files(first: 100) { pageInfo { hasNextPage } nodes { path } }
-      reviews(last: 100) { pageInfo { hasPreviousPage } nodes { author { __typename login } authorAssociation state commit { oid } } }
+      reviews(last: 100) { pageInfo { hasPreviousPage } nodes { id author { __typename login } authorAssociation state commit { oid } } }
       reviewThreads(first: 100) { pageInfo { hasNextPage } nodes { isResolved } }
       commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
         __typename
@@ -188,11 +214,13 @@ function read(number: number): PullRequest {
     files: pull.files.nodes.map((file: { path: string }) => file.path),
     reviews: pull.reviews.nodes.map(
       (review: {
+        id: string;
         author: { __typename: string; login: string } | null;
         authorAssociation: string;
         state: string;
         commit: { oid: string } | null;
       }) => ({
+        id: review.id,
         login: review.author?.login ?? "",
         isBot: review.author?.__typename !== "User",
         association: review.authorAssociation,
@@ -225,10 +253,26 @@ function read(number: number): PullRequest {
 }
 
 /** The bot token may only push, so this uses the token of the workflow. */
-function retry(runs: number[]): void {
+function api(...args: string[]): string {
   const env = { ...process.env, GH_TOKEN: process.env.ACTIONS_TOKEN ?? process.env.GH_TOKEN };
-  const api = (...args: string[]): string =>
-    execFileSync("gh", ["api", ...args], { encoding: "utf8", env }).trim();
+  return execFileSync("gh", ["api", ...args], { encoding: "utf8", env }).trim();
+}
+
+function dismiss(reviews: string[]): void {
+  for (const review of reviews) {
+    api(
+      "graphql",
+      "-f",
+      "query=mutation($id: ID!, $message: String!) { dismissPullRequestReview(input: { pullRequestReviewId: $id, message: $message }) { clientMutationId } }",
+      "-f",
+      `id=${review}`,
+      "-f",
+      "message=This review is for an older commit. Every thread is resolved, and the latest commit is approved.",
+    );
+  }
+}
+
+function retry(runs: number[]): void {
   for (const run of runs) {
     const path = `repos/${repository}/actions/runs/${run}`;
     const attempt = Number(api(path, "--jq", ".run_attempt"));
@@ -243,8 +287,18 @@ function retry(runs: number[]): void {
 
 /** Decides about one pull request, and merges it when it is ready. */
 function merge(number: number): Decision {
-  const pull = read(number);
-  const decision = decide(pull);
+  let pull = read(number);
+  let decision = decide(pull);
+  if (decision.action === "dismiss") {
+    const reviews = decision.reviews ?? [];
+    report(
+      `#${number}: ${dryRun ? "would dismiss" : "dismissing"} ${reviews.length} outdated reviews, because ${decision.reason}.`,
+    );
+    if (dryRun) return decision;
+    dismiss(reviews);
+    pull = read(number);
+    decision = decide(pull);
+  }
   if (decision.action === "retry") retry(decision.runs ?? []);
   if (decision.action !== "merge") {
     report(`#${number} is not merged: ${decision.reason}.`);
