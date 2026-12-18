@@ -31,7 +31,7 @@ model User {
 }
 ```
 
-Keep `// use prisma-8` as the first line of `contract.prisma`, and the `capabilities` block that `npx prisma orm init` writes after it, which lists the database features the contract requires. If you [split your contract across several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files), every one of them needs the `// use prisma-8` line, but only one of them has the `capabilities` block: a second block fails with `PSL_DUPLICATE_DECLARATION`. `contract emit` and the Prisma editor extension read only the `.prisma` files that start with it, and skip the others without a warning. If no file starts with it, `contract emit` fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
+Keep `// use prisma-8` as the first line of `contract.prisma`, and the `capabilities` block that `npx prisma orm init` writes after it, which lists the database features the contract requires. If you [split your contract across several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files), every one of them needs the `// use prisma-8` line, but only one of them has the `capabilities` block: a second block fails with `PSL_DUPLICATE_DECLARATION`. `contract emit` and the Prisma editor extension read only the `.prisma` files that start with `// use prisma-8`, and skip the others without a warning. If no file starts with it, `contract emit` fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
 
 Run both commands, passing `--name init` so that the new migration directory is named `<timestamp>_init`:
 
