@@ -45,7 +45,7 @@ export function Incident({ month, agent, source, children }: IncidentProps) {
         </svg>
       </div>
       <span className="mt-1 text-sm text-foreground-neutral-weak">{agent}</span>
-      <div className="mt-5 flex flex-1 flex-col text-lg leading-snug text-foreground-neutral-strong [&>p]:m-0 [&>p:last-child]:mt-auto [&>p:last-child]:pt-6 [&>p:last-child]:text-sm [&>p:last-child]:leading-normal [&_a]:text-foreground-neutral-weak [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-foreground-neutral-strong [&_code]:font-mono [&_code]:text-[0.88em]">
+      <div className="mt-5 flex flex-1 flex-col text-lg leading-snug text-foreground-neutral-strong [&>p]:m-0 [&>p:last-child]:mt-auto [&>p:last-child]:pt-6 [&>p:last-child]:text-sm [&>p:last-child]:leading-normal [&>p:last-child]:text-balance [&_a]:text-foreground-neutral-weak [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-foreground-neutral-strong [&_code]:whitespace-nowrap [&_code]:font-mono [&_code]:text-[0.88em]">
         {children}
       </div>
     </article>
