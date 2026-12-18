@@ -675,7 +675,7 @@ Resume pagination from a known position.
 
 - PostgreSQL only. `cursor()` does not exist on a MongoDB collection.
 - Every sort in the `orderBy()` must be a plain column of the model. A sort by a related record, a count, an extension operation such as a vector distance, or a sort with `nulls` makes `cursor()` throw an error whose `code` is `ORM.ARGUMENT_INVALID`. Page such a query with `limit()` and `offset()`.
-- Always call `orderBy()` before `cursor()`. TypeScript rejects the call if you do not. Nothing checks this while the query runs, so without the `orderBy()` the cursor is ignored and every row comes back.
+- Always call `orderBy()` before `cursor()`. TypeScript rejects the call if you do not.
 - The cursor object must name every column the `orderBy()` sorts on. Leave one out and running the query throws an error whose `code` is `ORM.CURSOR_VALUE_MISSING`. With two sort columns, give both keys. The cursor compares the sort columns in order: first by the first column, then by the second for rows that tie on the first.
 
 #### Options
@@ -1662,7 +1662,7 @@ Insert a row if none matches, otherwise update the existing row.
 #### Remarks
 
 - On MongoDB, call `where()` first. The filter decides which document is updated.
-- On PostgreSQL, `upsert()` never reads the filters. A `where()` before it is ignored, without an error. `conflictOn` decides which row counts as already existing.
+- On PostgreSQL, call `upsert()` without `where()`. `conflictOn` decides which row counts as already existing.
 - `conflictOn` names the unique field that decides insert or update, such as `conflictOn: { label: 'typescript' }`. Only the field name is used. The value is required by the type and is then ignored, so pass any value of the right type other than `null`, which the type refuses.
 - For a unique constraint on several columns together, name every one of those columns, as in `conflictOn: { orgId: '', email: '' }`. The set you name has to match one `@@unique` constraint.
 - When a row is inserted on PostgreSQL, the `create` side is used as you wrote it.
@@ -2233,7 +2233,7 @@ A plain object of equality matches, ANDed together.
 - Multiple keys are combined with implicit AND. A key set to `undefined` is skipped.
 - On PostgreSQL, a key set to `null` becomes an IS NULL check. On MongoDB it matches documents where the field is null and documents where the field is missing.
 - On MongoDB, what a list field matches depends on the value you give it. A whole list, such as `{ tags: ['a', 'b'] }`, matches a stored list equal to it. `{ tags: [] }` matches an empty list. `{ tags: null }` matches a document whose list is null or missing, not a list that holds a `null` item.
-- On PostgreSQL, the shorthand object cannot filter a field whose type cannot be compared for equality, such as `Json`. Using that field as a key compiles, but fails at run time with an error whose `code` is `ORM.FILTER_UNSUPPORTED`. Use the callback form, which has whatever methods that type does support. On a `Json` field those are `isNull()` and `isNotNull()`.
+- On PostgreSQL, the shorthand object cannot filter a field whose type cannot be compared for equality, such as `Json`. Use the callback form, which has whatever methods that type does support. On a `Json` field those are `isNull()` and `isNotNull()`.
 
 #### Examples
 
