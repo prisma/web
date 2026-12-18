@@ -275,6 +275,10 @@ test("old Accelerate pooling links go directly to the current guide", () => {
       assert.equal(redirectFor(target + suffix), null);
     }
   }
+  // The move notice stays reachable at its own address.
+  for (const suffix of ["", ".md"]) {
+    assert.equal(redirectFor("/docs/accelerate/connection-pooling" + suffix), null);
+  }
 });
 
 test("moved pages reach their page in one redirect from their /v8 and /next copies", () => {
