@@ -9,15 +9,19 @@ function convertSegment(segment: string): string {
       // `vlx`, like npm's `npx`, runs a binary from the project's
       // `node_modules/.bin` when there is one and only downloads otherwise, so
       // `npx prisma` and `npx tsc` need no special case as in the pnpm tab.
-      .replace(/^npx((?: -\S+(?: (?<=(?:-p|--package) )\S+)?)*) /, (_, options: string) => {
+      .replace(/^npx((?: -\S*(?: (?<=(?:-p|--package) )\S+)?)*) /, (_, options: string) => {
         const yes = / (?:-y|--yes)(?=\s|$)/.test(options) ? " --yes" : "";
         const pkg = options.match(/ (?:-p|--package)[ =](\S+)/)?.[1];
+        // `--` ends npx's own options. `separateFlags` adds vlx's where it needs it.
         return `vlx${yes}${pkg ? ` --package=${pkg}` : ""} `;
       })
       .replace(/^npm (?:install|i|add)(?=\s|$)/, "vlt install")
       .replace(/^npm (?:uninstall|remove|rm|un)(?=\s|$)/, "vlt uninstall")
       .replace(/^npm init(?: -y)?$/, "vlt init")
-      .replace(/^npm (?:init|create) /, "vlt create ")
+      .replace(
+        /^npm (?:init|create) (--yes |-y )?/,
+        (_, yes) => `vlt create ${yes ? "--yes " : ""}`,
+      )
       .replace(SCRIPT_SHORTHANDS, "vlt run $1")
       .replace(/^npm (run|pkg|ls)(?=\s|$)/, "vlt $1")
   );
@@ -26,11 +30,13 @@ function convertSegment(segment: string): string {
 // `vlx` and `vlt create` read any flag before `--` as their own, so one is
 // added before the first flag of the package's command when npm had none.
 function separateFlags(command: string): string {
-  const head = command.match(/^(?:vlx(?: --yes)?(?: --package=\S+)?|vlt create) /)?.[0];
-  if (!head || /\s--(?=\s|$)/.test(command)) return command;
-  const flag = command.slice(head.length).search(/(?:^|\s)-/);
+  const head = command.match(/^(?:vlx(?: --yes)?(?: --package=\S+)?|vlt create(?: --yes)?) /)?.[0];
+  // npm's own `--` after `npm create` is already in the right place. One after
+  // `npx` belongs to the package's command, so vlx needs another before it.
+  if (!head || (head.startsWith("vlt") && /\s--(?=\s|$)/.test(command))) return command;
+  const flag = command.slice(head.length).search(/(?:^|\s)["']?-/);
   if (flag === -1) return command;
-  const at = head.length + flag + (command[head.length + flag] === "-" ? 0 : 1);
+  const at = head.length + flag + (/\s/.test(command[head.length + flag]) ? 1 : 0);
   // Keep a flag that starts a continued line where it is.
   const before = command.slice(0, at).match(/\\\n\s*$/);
   const insertAt = before ? at - before[0].length : at;
@@ -44,7 +50,8 @@ function hasUnsupportedOptions(segment: string): boolean {
   const rest = segment
     .slice("npx".length)
     .replace(/^((?: (?:-y|--yes))*) (?:-p|--package)[ =]\S+/, "$1")
-    .replace(/^(?: (?:-y|--yes))+(?=\s)/, "");
+    .replace(/^(?: (?:-y|--yes))+(?=\s)/, "")
+    .replace(/^ --(?=\s)/, "");
   return /^\s+-/.test(rest);
 }
 
@@ -58,7 +65,7 @@ export function npmToVlt(code: string): string | undefined {
   // flag or command.
   const quoted: string[] = [];
   const unquoted = code.replace(
-    /(?<=^|\s)#[^\n]*|"(?:\\.|[^"\\])*"|'[^']*'/g,
+    /(?<=^|\s)#[^\n]*|"(?!-)(?:\\.|[^"\\])*"|'(?!-)[^']*'/g,
     (text) => `\u0000${quoted.push(text) - 1}\u0000`,
   );
 

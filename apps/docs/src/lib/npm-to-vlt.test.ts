@@ -31,6 +31,10 @@ const cases: [npm: string, vlt: string][] = [
   ["npx --yes -p typescript tsc --init", "vlx --yes --package=typescript tsc -- --init"],
   ["npx -y create-db@latest --json", "vlx --yes create-db@latest -- --json"],
   ["npx -p typescript --yes tsc --init", "vlx --yes --package=typescript tsc -- --init"],
+  ["npx -p typescript -- tsc --init", "vlx --package=typescript tsc -- --init"],
+  ["npx prisma db seed -- --arg1 value1", "vlx prisma db seed -- -- --arg1 value1"],
+  ["npm create --yes prisma@latest -- --name x", "vlt create --yes prisma@latest -- --name x"],
+  ['npx prisma "--help"', 'vlx prisma -- "--help"'],
   // Quoted text and comments are left alone.
   ["# Don't run\nnpm install 'pkg'", "# Don't run\nvlt install 'pkg'"],
   ['npx cowsay "hello - world"', 'vlx cowsay "hello - world"'],
