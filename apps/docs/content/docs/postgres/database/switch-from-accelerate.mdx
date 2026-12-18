@@ -9,7 +9,9 @@ metaDescription: Replace a hosted Prisma Postgres Accelerate connection with poo
 
 This guide is for existing Prisma Postgres applications that connect through a hosted `prisma+postgres://accelerate.prisma-data.net` URL. It changes only how your application connects: your database, data, workspace, and plan remain unchanged.
 
-Your hosted Accelerate connection keeps working after December 1, 2026, so you have more time to switch. We'll give at least 30 days' notice before a new cutoff. You can switch at any time, and if you get the `P6000` errors below, switching fixes them. This guide does not apply to [Local Postgres](/local-development/postgres) URLs such as `prisma+postgres://localhost:51213`.
+Your hosted Accelerate connection keeps working after December 8, 2026, so you have more time to switch. We'll give at least 30 days' notice before a new cutoff. You can switch at any time, and if you get the `P6000` errors below, switching fixes them. This guide does not apply to [Local Postgres](/local-development/postgres) URLs such as `prisma+postgres://localhost:51213`.
+
+Using Accelerate in front of your own database instead? That setup was retired on December 8, 2026. If your database can move to PostgreSQL, we recommend moving it to Prisma Postgres: [your options](/accelerate#retirement-options) lists what replaces Accelerate for each setup and links the migration guides, and none of the options caches query results.
 
 If your application gets `P6000` errors with the message "Worker exceeded resource limits" (Cloudflare error 1102), the limit was hit inside Accelerate, not in your own code, so switching to one of the connection methods in this guide fixes them. Larger queries and results make the error more likely. Until you switch, fetch fewer rows per query with a lower `take`, and remove relations you don't need from `include`.
 
@@ -62,9 +64,9 @@ Keep a separate direct connection string for Prisma CLI commands. The serverless
 In the [Prisma Console](https://console.prisma.io):
 
 1. Select the Prisma Postgres database used by your application.
-2. Choose **Connect to your database**.
-3. Generate a connection string.
-4. Copy the pooled and direct values required for the path you chose.
+2. Click **Connect**. Opening the **Connect to your database** dialog generates a new connection string.
+3. On the **Quick connect** tab, copy the connection string. It is the direct value: set it as `DIRECT_URL`.
+4. If you chose pooled TCP, turn on **Connection pooling** and copy the pooled value too: set it as `DATABASE_URL`.
 
 The generated values look like these placeholders:
 
@@ -76,7 +78,7 @@ DATABASE_URL="postgres://USER:PASSWORD@pooled.db.prisma.io:5432/postgres?sslmode
 DIRECT_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 ```
 
-Do not edit the hostname or credentials in an existing connection string. Generate the connection strings in Console so that each value has the correct permissions and routing.
+You can't turn your `prisma+postgres://` Accelerate connection string into one of these by editing it: it holds an API key, not a database user and password. Use the strings Console generates.
 
 :::warning[Keep credentials server-side]
 

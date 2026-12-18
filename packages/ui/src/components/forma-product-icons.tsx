@@ -1,6 +1,7 @@
 // The Platform product glyphs from the site's Forma Thin icon set (Icons8,
 // platform: forma-thin; apps/site/src/components/icons/forma.tsx), shared so
-// the site and the blog navbars draw the same Postgres, Compute and ORM icons.
+// the site and the blog navbars draw the same Postgres, Compute, Studio and ORM
+// icons.
 // Fill-based 24x24 glyphs; colour via currentColor, size via className.
 import type { SVGProps } from "react";
 
@@ -41,9 +42,20 @@ export function Code(props: IconProps) {
   );
 }
 
+// Studio's glyph: Forma Thin "Table", a grid of rows and columns, since Studio
+// is where you see and edit your tables.
+export function Table(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M 18.501953 3.0136719 L 4.5019531 3.015625 A 0.50005 0.50005 0 0 0 4.0019531 3.515625 L 4.0019531 21.492188 A 0.50005 0.50005 0 0 0 4.5019531 21.992188 L 18.501953 21.992188 A 0.50005 0.50005 0 0 0 19.001953 21.492188 L 19.001953 3.5136719 A 0.50005 0.50005 0 0 0 18.501953 3.0136719 z M 12 4.0136719 L 18.001953 4.0136719 L 18.001953 20.992188 L 12 20.992188 L 12 16 L 18 16 L 18 15 L 12 15 L 12 10 L 18 10 L 18 9 L 12 9 L 12 4.0136719 z M 5.0019531 4.015625 L 11 4.015625 L 11 9 L 5.0019531 9 L 5.0019531 4.015625 z M 5.0019531 10 L 11 10 L 11 15 L 5.0019531 15 L 5.0019531 10 z M 5.0019531 16 L 11 16 L 11 20.992188 L 5.0019531 20.992188 L 5.0019531 16 z" />
+    </svg>
+  );
+}
+
 /** The canonical glyph per Platform product, keyed by its route. */
 export const PLATFORM_GLYPHS = {
   "/postgres": Database,
   "/compute": Server,
   "/orm": Code,
+  "/studio": Table,
 } as const;

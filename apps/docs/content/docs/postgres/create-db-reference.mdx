@@ -1,0 +1,75 @@
+---
+title: create-db CLI reference
+description: Commands and flags for creating temporary Prisma Postgres databases, listing regions, checking database status and recovering claim links.
+url: /postgres/create-db-reference
+metaTitle: create-db CLI reference for Prisma Postgres
+metaDescription: Find commands and options to create a Prisma Postgres database, list regions, check its status and recover the claim link with a project ID.
+---
+
+Run `npx create-db@latest` to create a temporary Prisma Postgres database. If you already have a project ID, use [`status` or `claim`](/postgres/npx-create-db#recover-a-claim-link) to check the existing database or recover its claim link.
+
+## Commands
+
+| Command | Result | Options |
+| --- | --- | --- |
+| `create` (default) | Creates a new database and prints the connection string, claim URL and deletion time. | [Creation options](#creation-options) |
+| `regions` | Lists available AWS regions. | `--json` (`-j`) |
+| `status <projectId>` | Returns `unclaimed` or `claimed_or_deleted`. The result includes a claim URL only for an unclaimed database. | `--json` (`-j`) |
+| `claim <projectId>` | Prints a claim URL. Use `--open` to open it in a browser. Complete the claim by signing in. | `--open` (`-o`), `--json` (`-j`) |
+
+Use `--help` (`-h`) with any command to see its options. For JSON failures, see [create-db error codes](/postgres/error-reference#create-db-json-errors).
+
+## Creation options
+
+| Flag | Shorthand | Description |
+| --- | --- | --- |
+| `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, `create-db` picks the closest region and falls back to `us-east-1` if the lookup fails. |
+| `--interactive` | `-i` | Run in interactive mode to select a region. |
+| `--json` | `-j` | Output machine-readable JSON. |
+| `--env <file>` | `-e` | Write `DATABASE_URL` and `CLAIM_URL` to the specified `.env` file and print the claim URL and deletion time. The CLI replaces existing values and appends missing keys. |
+| `--ttl <duration>` | `-t` | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`. |
+| `--copy` | `-c` | Copy the connection string to your clipboard. |
+| `--quiet` | `-q` | Print only the connection string to stdout. The claim URL and deletion time go to stderr. |
+| `--open` | `-o` | Open the claim URL in your browser. |
+| `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
+| `--help` | `-h` | Display help for the command. |
+
+## Regions
+
+To list the regions you can create a database in, run the `regions` subcommand. Add `--json` for machine-readable output.
+
+```npm
+npx create-db@latest regions
+```
+
+```text
+●  Available Prisma Postgres regions:
+│
+│
+│
+│    ap-southeast-1 - Asia Pacific (Singapore)
+│
+│    ap-northeast-1 - Asia Pacific (Tokyo)
+│
+│    eu-central-1 - Europe (Frankfurt)
+│
+│    eu-west-3 - Europe (Paris)
+│
+│    us-east-1 - US East (N. Virginia)
+│
+│    us-west-1 - US West (N. California)
+```
+
+## Help output
+
+To see the commands available in the latest release, run the following command.
+
+```npm
+npx create-db@latest --help
+```
+
+For help with a specific command, add `--help` after the command name.
+
+```npm
+npx create-db@latest claim --help
+```

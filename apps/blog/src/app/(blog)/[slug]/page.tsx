@@ -9,6 +9,12 @@ import { RailThemeToggle } from "@/components/RailThemeToggle";
 import { PostToc, type PostTocItem } from "@/components/PostToc";
 
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
+import { getLLMText } from "@/lib/get-llm-text";
+import {
+  POSTS_WITH_FAQ_STRUCTURED_DATA,
+  createPostBreadcrumbJsonLd,
+  createPostFaqJsonLd,
+} from "@/lib/post-structured-data";
 import { BlogShare, BlogShareList } from "@/components/BlogShare";
 import { BlogCTA } from "@/components/BlogCTA";
 import { AuthorAvatarGroup } from "@/components/AuthorAvatarGroup";
@@ -190,6 +196,20 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
   const content = await pageContent(page.data);
   const MDX = content.body;
   const blogPostingJsonLd = getBlogPostingJsonLd({ ...page, data: content });
+  // BreadcrumbList and FAQPage on the posts listed in post-structured-data.ts.
+  // The FAQ is read from the post's Markdown rendition, the same text its
+  // `.md` URL serves, so the JSON-LD repeats the visible questions and answers.
+  const hasFaqStructuredData = POSTS_WITH_FAQ_STRUCTURED_DATA.has(page.slugs[0] ?? "");
+  const breadcrumbJsonLd = hasFaqStructuredData
+    ? createPostBreadcrumbJsonLd({ path: page.url, title: page.data.title })
+    : null;
+  const faqJsonLd = hasFaqStructuredData
+    ? createPostFaqJsonLd({
+        path: page.url,
+        title: page.data.title,
+        markdown: await getLLMText(page),
+      })
+    : null;
   const seriesContext = getSeriesContext(page);
   // Series posts get recommendations too. `getRelatedPosts` excludes the
   // current post's own series, so "Keep reading" points outside it and the
@@ -211,6 +231,10 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
       {blogPostingJsonLd ? (
         <JsonLd id="blog-posting-structured-data" data={blogPostingJsonLd} />
       ) : null}
+      {breadcrumbJsonLd ? (
+        <JsonLd id="blog-breadcrumb-structured-data" data={breadcrumbJsonLd} />
+      ) : null}
+      {faqJsonLd ? <JsonLd id="blog-faq-structured-data" data={faqJsonLd} /> : null}
       {/* Page width like the docs and Attio (client, 2026-11-25: "both of
           them, and our docs, use the page width much better"): up to 88rem
           with responsive gutters, so the article column grows to ~970px at

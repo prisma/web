@@ -10,13 +10,17 @@ Every Prisma Postgres database has two connection strings: **pooled** for applic
 
 For pooling behavior, limits, and timeouts, see [Connection pooling](/postgres/database/connection-pooling).
 
+Don't have a database yet? [`npx create-db`](/postgres/npx-create-db) prints a connection string for a temporary Prisma Postgres database in seconds, with no account. The database is deleted after 72 hours unless you claim it with a Prisma account. See [how to fix a missing `DATABASE_URL`](https://www.prisma.io/postgres/database-url-missing) for where the string goes in your app.
+
 ## Get your connection strings
+
+Each time you open the **Connect to your database** dialog, Console creates a new database password (a *credential*) and shows it inside a connection string. You can open the dialog in two ways: click **Connect** on the database's page, or open **Connection strings** in the database's sidebar and click **Create connection string**.
 
 1. Open your project in the [Prisma Console](https://console.prisma.io).
 1. Select your database.
-1. Click **Connect to your database**.
-1. Click **Generate new connection string**.
-1. Copy both the **pooled** and **direct** connection strings.
+1. Click **Connect**.
+1. On the **Quick connect** tab, copy the connection string. It is the **direct** one.
+1. Turn on **Connection pooling** to show the **pooled** connection string, and copy it too.
 
 ![Animated walkthrough of generating a connection string in Prisma Console: navigating to the database, clicking Connect, generating a new connection string, and copying the result.](/img/postgres/connection-string.gif)
 
@@ -42,7 +46,12 @@ DIRECT_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 
 ## Access and permissions
 
-Clicking **Generate new connection string** creates a new password for the database, and Console shows it to you inside two connection strings, pooled and direct. This page calls that password a *credential*. Console lists credentials under **Connection strings** in the database's sidebar, and the CLI and the REST API call them *connections*.
+Each time you open the **Connect to your database** dialog, Console creates a new password for the database. This page calls that password a *credential*. Console shows it to you inside two connection strings, direct and pooled.
+
+Each tool names a credential differently:
+
+- Console lists credentials under **Connection strings** in the database's sidebar.
+- The CLI and the REST API call them *connections*.
 
 The `USER` part is the same in every credential for a database, and you can't change it. Only the `PASSWORD` differs between credentials.
 
@@ -100,7 +109,7 @@ This gives you pooled runtime traffic for application queries and direct CLI acc
 
 ### Serverless and edge runtimes
 
-For serverless runtimes that support PostgreSQL over TCP, use the same setup as above but wrap the client in a singleton. Without this, each warm invocation creates a new client and a new connection, which can exhaust your plan's pooled connection limit.
+For serverless runtimes that support PostgreSQL over TCP, use the same setup as above but wrap the client in a singleton. Without this, each warm invocation creates a new client and a new connection, which can exhaust the database's pooled connection limit.
 
 ```ts title="src/db.ts"
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -206,7 +215,7 @@ Rotate gives a credential a new password. Prisma then tries to remove the old pa
 npx prisma postgres connection rotate <connection-id>
 ```
 
-The CLI shows the new connection string only this one time, so save it. The REST API returns both the pooled and the direct connection string, as `endpoints.pooled.connectionString` and `endpoints.direct.connectionString`. The two strings are identical except for the host, `pooled.db.prisma.io` or `db.prisma.io`, so if you have one you can write the other. Then put the new strings in your app's environment variables and redeploy.
+The CLI shows the new pooled and direct connection strings only this one time, so save them. The REST API returns both too, as `endpoints.pooled.connectionString` and `endpoints.direct.connectionString`. Then put the new strings in your app's environment variables and redeploy.
 
 ### Databases created through Vercel
 
@@ -230,7 +239,7 @@ The pooled connection string is being used where the direct string is required. 
 
 ### "Too many connections"
 
-Your application is exceeding the connection limit for your plan. See the [Connection pooling troubleshooting](/postgres/database/connection-pooling#too-many-connections-or-connection-limit-errors) for specific causes and fixes.
+Your application is exceeding its database's [connection limit](/postgres/database/connection-pooling#connection-limits) for your plan. Limits apply per database. See the [Connection pooling troubleshooting](/postgres/database/connection-pooling#too-many-connections-or-connection-limit-errors) for specific causes and fixes.
 
 ### Connection refused or timeout on first connect
 

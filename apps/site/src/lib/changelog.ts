@@ -39,13 +39,33 @@ export function getChangelogEntry(slug: string) {
   return getContentBySlug<ChangelogFrontmatter>("changelog", slug);
 }
 
+// International format, "4 December 2026". Dates are calendar days with no
+// time, so format them in UTC or a reader west of Greenwich sees the day before.
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const MONTH = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export function formatChangelogDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  return DAY.format(new Date(date));
+}
+
+/** "December 2026", for the index's month headings. */
+export function formatChangelogMonth(date: string) {
+  return MONTH.format(new Date(date));
+}
+
+/** The anchor the index gives an entry. Older entries' frontmatter points
+ *  `canonical` at `/changelog#log<slug>`, and links in the wild use it. */
+export function changelogAnchor(slug: string) {
+  return `log${slug}`;
 }
 
 // First real paragraph of the body, markdown stripped — used as the index

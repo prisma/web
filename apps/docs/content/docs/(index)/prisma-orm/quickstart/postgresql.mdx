@@ -59,10 +59,10 @@ npx prisma postgres create my-db
 
 ### Set the database connection [#2-set-the-database-connection]
 
-Export `DATABASE_URL` in the shell you run the commands from, with the connection string from step 1 as its value. The generated scripts read the variable from the environment, not from `.env`.
+Create a `.env` file in the generated project directory and set `DATABASE_URL` in it to the connection string from step 1:
 
-```bash
-export DATABASE_URL="<connection string from step 1>"
+```bash title=".env"
+DATABASE_URL="<connection string from step 1>"
 ```
 
 A PostgreSQL connection string has the form `postgresql://username:password@host:5432/database?sslmode=require`. Without a database to connect to, `npm run db:init` in step 3 stops with `CONFIG.DB_CONNECTION_REQUIRED` when `DATABASE_URL` is not set, or with `DRIVER.CONNECTION_FAILED` when it is still a placeholder.
@@ -75,7 +75,7 @@ From the generated project directory, run `db:init` to apply the starter contrac
 npm run db:init
 ```
 
-The output includes a summary like `Applied 5 operation(s) across 1 contract space`, followed by the operations and the marker it wrote. It includes a line starting `Advanced ref "db"`. That line means `db:init` wrote the file `migrations/app/refs/db.json`, called the `db` ref, which records the version of the contract your development database now has. Your next `migration plan` starts from it.
+The output includes a summary like `Applied 5 operation(s) across 1 contract space`, followed by the operations and the contract signature it wrote, on the `signed with contract` line. It includes a line starting `Advanced ref "db"`. That line means `db:init` wrote the file `migrations/app/refs/db.json`, called the `db` ref, which records the version of the contract your development database now has. Your next `migration plan` starts from it.
 
 `db:init` brings the empty database to the same state as the `_init` migration that setup planned, so you do not apply that migration yourself. Your later migrations build on it.
 
@@ -87,7 +87,7 @@ Start the app and confirm the sample query runs successfully.
 npm run dev
 ```
 
-Use the URL or terminal output shown by your template. You should see the seeded users returned from PostgreSQL. If you see `Could not query users` instead, read the error the app printed in its terminal. `Postgres driver not connected` there means `DATABASE_URL` is not set in the environment the app runs in; export it in the same shell and restart the app.
+Use the URL or terminal output shown by your template. You should see the seeded users returned from PostgreSQL. If you see `Could not query users` instead, read the error the app printed in its terminal. `No database connection: DATABASE_URL is not set` means `.env` has no `DATABASE_URL`, or you started the app outside the project directory.
 
 </Steps>
 

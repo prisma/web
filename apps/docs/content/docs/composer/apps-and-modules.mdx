@@ -47,11 +47,11 @@ export default appRoot('my-app', ({ provision }) => {
 
 `provision(node, opts?)` places a node in the graph and returns a ref carrying one port per exposed contract. Its options:
 
-- `id`: the node's name in the graph, defaulting to its own `name`. Set it explicitly when the default stutters; a service named `auth` inside a module named `auth` would read as `auth.auth`.
+- `id`: the node's name in the graph, defaulting to its own `name`. Set it explicitly when the default stutters; a service named `auth` inside a module named `auth` would read as `my-app.auth.auth`.
 - `deps`: a value for each declared dependency slot, either another provisioned ref or an exposed port.
 - `input`: the service's or Module's input binding, required exactly when the node declares an input schema. See [Service input](/composer/service-input) and [A Module's input](#a-modules-input).
 
-Two naming rules the platform enforces: provision names must be at least three characters (call a database `'database'`, not `'db'`; the wiring key on the service side can still be `db`), and ids must be unique within their module.
+Ids must be unique within their module. Short ids are fine, such as `db` for a database: each node's name on the platform is its full address, the app's name followed by the ids down to it (`my-app.auth.db`). A deploy fails only when a full address is longer than the platform allows: 52 characters for a database, 100 for a bucket, and 256 for a service. If one is too long, shorten the ids on its path or the app's name.
 
 ## Reusable Modules
 
@@ -173,13 +173,13 @@ const key = provision(variable.secret({ name: 'KEY' }));
 provision(relay, { input: { from: input.FROM, key } });
 ```
 
-The "before" code is for Composer 0.36 and earlier. The "after" code is for Composer 0.40.0, where the root, built with `appRoot()`, declares `FROM` as a field of its own input and `KEY` as a platform secret. `@prisma/composer/arktype` needs `arktype` installed in your app. To replace `envParam()` and `envSecret()`, which Composer 0.40.0 removed, see [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
+The "before" code is for Composer 0.36 and earlier. The "after" code is for Composer 0.40.0 and later, where the root, built with `appRoot()`, declares `FROM` as a field of its own input and `KEY` as a platform secret. `@prisma/composer/arktype` needs `arktype` installed in your app. To replace `envParam()` and `envSecret()`, which Composer 0.40.0 removed, see [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
 
 ## When to reach for a Module
 
-- **Compose before you write.** Ready-made Modules for scheduled jobs, blob storage, and event streams ship with the framework; wiring one in is a couple of lines. See [Building blocks](/composer/building-blocks).
+- **Compose before you write.** Ready-made Modules for scheduled jobs, blob storage, event streams, sign-in, and email ship with the framework; wiring one in is a couple of lines. See [Building blocks](/composer/building-blocks).
 - **Package what belongs together.** A service that owns a database, or a pair of services that only make sense as a unit, is a Module.
-- **Keep the app graph readable.** The deploy prints the module tree with dotted addresses (`auth.service`), so the structure you author is the structure you operate.
+- **Keep the app graph readable.** The deploy prints the module tree with dotted addresses that start with the app's name (`my-app.auth.service`), so the structure you author is the structure you operate.
 
 ## Next steps
 

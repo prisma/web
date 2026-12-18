@@ -53,6 +53,12 @@ test("default production configs preserve Vercel output, paths, and zone rewrite
   assert.equal(result.site.forwards, 9);
   assert.deepEqual(result.site.imageCache, { handler: false, custom: false });
   assert.deepEqual(result.docs.imageCache, { handler: false, custom: false });
+  // The docs redirects also answer each page's `.md` copy (apps/docs/markdown-redirects.mjs).
+  assert.ok(
+    result.docs.routing.redirects.some((rule: { source: string }) =>
+      rule.source.endsWith(":md(\\.md|)"),
+    ),
+  );
 });
 
 test("Composer builds isolate all five servers and leave cross-zone routing to the gateway", () => {

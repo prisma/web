@@ -16,10 +16,10 @@ Every Prisma ORM setup page asks you for a connection string and puts it in `DAT
 npx create-db@latest
 ```
 
-The output has a **Connection String** line, which is the value for `DATABASE_URL`, and a **Claim Your Database** link. Put the connection string in `DATABASE_URL`. The setup pages that start from `npm create prisma` export it in the shell, and the other setup pages put it in `.env`:
+The output has a **Connection String** line, which is the value for `DATABASE_URL`, and a **Claim Your Database** link. Put the connection string in `DATABASE_URL` in your project's `.env` file:
 
-```bash
-export DATABASE_URL="<the connection string create-db printed>"
+```bash title=".env"
+DATABASE_URL="<the connection string create-db printed>"
 ```
 
 The database is deleted after 72 hours unless you claim it: open the claim link and sign in to a Prisma account, and you keep the database for free. To have it deleted sooner, set the lifetime when you create it, for example `npx create-db@latest --ttl 1h`. [create-db](/postgres/npx-create-db) lists the other options.
@@ -67,12 +67,6 @@ The container answers on port 5432, on this machine only, with the user `postgre
 DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
 ```
 
-The setup pages that start from `npm create prisma` read the variable from the shell, not from `.env`, so on those pages export it in the shell instead:
-
-```bash
-export DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
-```
-
 Unlike the hosted examples on the setup pages, this string has no `sslmode=require` at the end. Leave it off: the connection never leaves your machine.
 
 If port 5432 is already taken, for example by a PostgreSQL you installed earlier, change the middle `5432` in `127.0.0.1:5432:5432` under `ports` to another number such as `5433`, and use that number in the connection string.
@@ -108,13 +102,13 @@ Commands such as `npx prisma db migrate`, which applies a migration to the datab
 npx prisma dev url my-app.database
 ```
 
-`my-app.database` is the database's address: your app's name, then the name `module.ts` gives the database. `npm create prisma` names the app after the project directory, so replace `my-app` with yours. The command prints the connection string, and this sets `DATABASE_URL` to it in the same shell:
+`my-app.database` is the database's address: your app's name, then the name `module.ts` gives the database. `npm create prisma` names the app after the project directory, so replace `my-app` with yours. The command prints the connection string. To run commands against this database, export `DATABASE_URL` in that shell:
 
 ```bash
 export DATABASE_URL="$(npx prisma dev url my-app.database)"
 ```
 
-`dev url` is in `prisma` since 8.0.0-rc.24, and `npx prisma --version` shows which version your project has.
+A value set in the shell takes precedence over the one in `.env`, so the commands you run in that shell use this database. Other terminals still use `.env`.
 
 To empty the database, stop the script, run `npm run build`, and then run `npx prisma dev --fresh`. That deletes the database and its rows and starts the app as the script does. Stop it with `Ctrl-C` when you are done, and use `npm run dev:composer` next time. [Local development](/composer/local-development) covers running the app in the background.
 
@@ -148,12 +142,6 @@ The server answers on port 27017, on this machine only, with no user or password
 DATABASE_URL="mongodb://localhost:27017/mydb?directConnection=true"
 ```
 
-The setup pages that start from `npm create prisma` read `DATABASE_URL` from the shell, not from `.env`, so on those pages export it instead of writing `.env`:
-
-```bash
-export DATABASE_URL="mongodb://localhost:27017/mydb?directConnection=true"
-```
-
 This is a standalone server, not a replica set. A replica set is needed only for transactions and change streams, and the setup pages use neither; if your own app uses transactions, use the Atlas option below instead. The string the MongoDB setup pages show has `replicaSet=rs0` in it, but it also sets `directConnection=true`, so it connects to this server too.
 
 A free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster is the hosted alternative. It is a replica set already, so use the connection string Atlas shows you as it is.
@@ -164,10 +152,10 @@ The same stop, start, and `down -v` commands as for PostgreSQL apply, with `dock
 
 ### PostgreSQL
 
-Every command here takes the connection string of whichever database you set up above, so export it in the shell first. For the Docker setup that is the string from `.env`, for the `create-db` database the string it printed, and for the database the `dev:composer` script started, the one `dev url` prints:
+`psql` takes the connection string from the shell, not from `.env`, so export it first. Use the string from your `.env`, or, for the database the `dev:composer` script started, the one `dev url` prints:
 
 ```bash
-export DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
+export DATABASE_URL="<the connection string from your .env>"
 ```
 
 `psql` is the PostgreSQL command line. With it installed on your machine:
@@ -184,13 +172,13 @@ docker compose -f docker-compose.postgres.yml exec postgres psql -U postgres -d 
 
 Inside `psql`, `\dt` lists your tables. A table is named after its model, or after the model's `@@map` if it has one, so the starter contract's `User` model is the `"User"` table: `\d "User"` shows its columns, and `SELECT * FROM "User";` prints its rows. The quotes matter, because PostgreSQL lowercases a name written without them.
 
-[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from the directory above your project and pass the connection string:
+[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from your project directory. Your `prisma.config.ts` loads `DATABASE_URL` from `.env`:
 
-```bash
-cd .. && npx prisma@prev studio --url "$DATABASE_URL"
+```npm
+npx prisma studio
 ```
 
-Studio works with Prisma ORM 8 databases, but it still ships with the Prisma ORM 7 command-line tool, which `prisma@prev` installs. That tool stops with an error inside a Prisma ORM 8 project, so run it from the directory above and `cd` back afterwards. Studio prints the address it serves on, usually `http://localhost:5555`. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
+Studio opens the database your `prisma.config.ts` names, in your browser at `http://localhost:5555`, or at another port if that one is taken. [Studio with Prisma ORM](/studio/prisma-next) explains the Migrations view, which shows what each applied migration changed.
 
 A database editor such as pgAdmin, TablePlus, DBeaver, or DataGrip asks for the parts of the connection string. For the Docker setup they are the host `localhost`, the port `5432`, the user `postgres`, the password `prisma`, the database `postgres`, and SSL off. [Viewing data](/guides/postgres/viewing-data) shows the connection dialogs of several editors.
 

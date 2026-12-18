@@ -2,7 +2,8 @@
 // Checks a changelog entry before it goes into a pull request.
 // Usage: node check-entry.mjs apps/site/content/changelog/2026-10-02.mdx [--links] [--modules <dir>]
 //
-// Always checked: required frontmatter, slug and version equal to date, the file name, em dashes
+// Always checked: required frontmatter, slug and version equal to date, the file name, the length
+// and the AI tells (from the December 11, 2026 entry on), heading levels, tables without a header row, em dashes
 // and emoji, private pull request links, images on disk with alt text, and that the MDX compiles.
 // With --links: every link returns 200, pull request links included, and every #anchor exists on
 // the page it points to.
@@ -37,33 +38,153 @@ const frontmatter = match[1];
 const body = source.slice(match[0].length);
 const field = (name) => frontmatter.match(new RegExp(`^${name}:\\s*"?(.*?)"?\\s*$`, "m"))?.[1];
 
-for (const name of ["title", "date", "version", "slug", "headline", "canonical", "metaDescription"]) {
+for (const name of [
+  "title",
+  "date",
+  "version",
+  "slug",
+  "headline",
+  "canonical",
+  "metaDescription",
+]) {
   if (!field(name)) fail(`frontmatter: "${name}" is missing`);
 }
 if (!/^tags:\s*\n(\s+-\s+.+\n?)+/m.test(frontmatter)) fail("frontmatter: tags are missing");
 const date = field("date");
 if (date) {
   const parsed = new Date(`${date}T00:00:00Z`);
-  const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+  const real =
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date;
   if (!real) fail(`frontmatter: date "${date}" is not a real YYYY-MM-DD date`);
   if (field("slug") !== date) fail("frontmatter: slug must equal date");
-  if (field("version") !== date) fail("frontmatter: version must equal date, not a product version");
+  if (field("version") !== date)
+    fail("frontmatter: version must equal date, not a product version");
   if (basename(path) !== `${date}.mdx`) fail(`file name must be ${date}.mdx`);
-  if (field("canonical") !== `/changelog#log${date}`) fail(`frontmatter: canonical must be /changelog#log${date}`);
+  if (field("canonical") !== `/changelog#log${date}`)
+    fail(`frontmatter: canonical must be /changelog#log${date}`);
 }
 if (field("title") !== field("headline")) fail("frontmatter: headline must repeat title");
-if (/^Prisma:|\bv?\d+\.\d+\.\d+\b/.test(field("title") ?? "")) fail("title: no Prisma: prefix and no version number");
+if (/^Prisma:|\bv?\d+\.\d+\.\d+\b/.test(field("title") ?? ""))
+  fail("title: no Prisma: prefix and no version number");
 
 const lines = source.split("\n");
 lines.forEach((line, i) => {
-  if (/\u2014|\u2013/.test(line)) fail(`line ${i + 1}: dash character, use a comma, a period, or parentheses`);
+  if (/\u2014|\u2013/.test(line))
+    fail(`line ${i + 1}: dash character, use a comma, a period, or parentheses`);
   if (/\p{Extended_Pictographic}/u.test(line)) fail(`line ${i + 1}: emoji`);
 });
 
 const prose = body.replace(/```[\s\S]*?```/g, "");
-if (/^##\s/m.test(prose.trimStart().split("\n")[0])) fail("body: open with a paragraph, not a heading");
+if (/^##\s/m.test(prose.trimStart().split("\n")[0]))
+  fail("body: open with a paragraph, not a heading");
 
-const links = [...prose.matchAll(/(?<!!\[[^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)|href="([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+// Entries before this date were written to the older, longer format.
+const MAX_WORDS = 300;
+const MAX_BLOCK_WORDS = 50;
+// Three topics, plus something the reader must do, breaking changes, and fixes.
+const MAX_TOPICS = 6;
+const MAX_LIST = 6;
+// Sentence shapes that read as generated. check-ai-signs.sh covers the vocabulary.
+const TELLS = [
+  [/\?(\s|$)/m, "a rhetorical question, state the answer"],
+  [
+    /\b(?:not|isn't|aren't|doesn't) (?:just|only|merely|simply)\b/i,
+    'a contrast ("not just X"), say what it does',
+  ],
+  [
+    /, (?:making|ensuring|allowing|enabling|helping|giving|letting|keeping) /i,
+    "a claim tacked on with -ing, delete it or state it as a fact",
+  ],
+  [
+    /\b(?:powerful|effortless(?:ly)?|unlocks?|simply|smoother|delightful|exciting|whether you're|say goodbye)\b/i,
+    "promotional wording",
+  ],
+];
+if (date && date >= "2026-12-11") {
+  for (const name of ["title", "metaDescription"]) {
+    if (/`|\]\(/.test(field(name) ?? ""))
+      fail(`frontmatter: ${name} is shown as plain text, remove the Markdown`);
+  }
+  const count = (text) => text.replace(/\]\([^)]*\)/g, "]").match(/\S+/g)?.length ?? 0;
+  const words = count(prose);
+  if (words > MAX_WORDS) fail(`body: ${words} words, cut to ${MAX_WORDS}`);
+  const topics = prose.match(/^## /gm)?.length ?? 0;
+  if (topics > MAX_TOPICS) fail(`body: ${topics} ## sections, keep at most ${MAX_TOPICS}`);
+  for (const block of prose.split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)/)) {
+    if (/^\s*[|#<]/.test(block)) continue;
+    const size = count(block);
+    if (size > MAX_BLOCK_WORDS)
+      fail(
+        `"${block.trim().slice(0, 40)}": ${size} words in one paragraph or bullet, cut to ${MAX_BLOCK_WORDS}`,
+      );
+  }
+  let bullets = 0;
+  for (const line of prose.split("\n")) {
+    if (/^[-*] /.test(line)) bullets += 1;
+    // A blank or indented line can belong to the list. Anything else ends it.
+    else if (/^\S/.test(line)) bullets = 0;
+    if (bullets === MAX_LIST + 1) {
+      fail(
+        `"${line.slice(0, 40)}": more than ${MAX_LIST} bullets in one list, keep the most important`,
+      );
+      bullets += 1;
+    }
+  }
+  const readable = `${field("title")}\n${field("metaDescription")}\n${prose}`
+    .replace(/`[^`\n]+`/g, "")
+    .replace(/\]\([^)]*\)/g, "]");
+  for (const [pattern, problem] of TELLS) {
+    const hit = readable.match(pattern);
+    if (hit)
+      fail(
+        `"${readable
+          .slice(Math.max(0, hit.index - 25), hit.index + 25)
+          .trim()
+          .replace(/\s+/g, " ")}": ${problem}`,
+      );
+  }
+}
+
+let level = 1;
+for (const [heading, hashes] of prose.matchAll(/^(#{1,6})\s.*$/gm)) {
+  if (hashes.length === 1) fail(`heading "${heading}": the page title is the only H1, use ##`);
+  else if (hashes.length > level + 1) fail(`heading "${heading}": skips a level`);
+  level = hashes.length;
+}
+
+const isRow = (line) => line?.trimStart().startsWith("|");
+const cells = (line = "") =>
+  line
+    .trim()
+    .replace(/^\||(?<!\\)\|$/g, "")
+    .split(/(?<!\\)\|/);
+// GFM renders a table only when both rows have the same number of cells.
+const isDelimiterFor = (line, header) =>
+  cells(line).every((cell) => /^\s*:?-+:?\s*$/.test(cell)) &&
+  cells(line).length === cells(header).length;
+let inTable = false;
+prose.split("\n").forEach((line, i, all) => {
+  // A blank line or the start of another block ends a table.
+  const endsTable =
+    line.trim() === "" ||
+    (/^\s*((#{1,6}|>|[-*+]|\d+[.)])\s|([-*_])(\s*\3){2,}\s*$)/.test(line) &&
+      !isDelimiterFor(line, all[i - 1]));
+  if (endsTable) inTable = false;
+  else if (!inTable && isRow(line)) {
+    inTable = true;
+    if (!isDelimiterFor(all[i + 1], line)) {
+      fail(
+        `table "${line.trim().slice(0, 40)}": the row under the header needs one --- cell for each column`,
+      );
+    }
+  }
+});
+
+const links = [
+  ...prose.matchAll(/(?<!!\[[^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)|href="([^"]+)"/g),
+].map((m) => m[1] ?? m[2]);
 const privateRepos = new Set();
 for (const link of links) {
   const pr = link.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/\d+/);
@@ -72,12 +193,16 @@ for (const link of links) {
 
 for (const image of prose.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) {
   const [, alt, src] = image;
-  if (alt.trim().length < 20) fail(`image ${src}: alt text is missing or too short to describe the image`);
-  if (src.startsWith("/") && !existsSync(join(siteDir, "public", src))) fail(`image ${src}: not found in apps/site/public`);
+  if (alt.trim().length < 20)
+    fail(`image ${src}: alt text is missing or too short to describe the image`);
+  if (src.startsWith("/") && !existsSync(join(siteDir, "public", src)))
+    fail(`image ${src}: not found in apps/site/public`);
 }
 
 function findMdx() {
-  const roots = [modulesFlag >= 0 ? resolve(args[modulesFlag + 1]) : null, repoRoot].filter(Boolean);
+  const roots = [modulesFlag >= 0 ? resolve(args[modulesFlag + 1]) : null, repoRoot].filter(
+    Boolean,
+  );
   for (const root of roots) {
     const direct = join(root, "node_modules/@mdx-js/mdx/index.js");
     if (existsSync(direct)) return direct;
@@ -116,7 +241,8 @@ async function status(url) {
 }
 
 async function inBatches(items, size, check) {
-  for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(check));
+  for (let i = 0; i < items.length; i += size)
+    await Promise.all(items.slice(i, i + size).map(check));
 }
 
 if (checkLinks) {

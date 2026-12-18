@@ -1,3 +1,4 @@
+import { buildAgentRetrievalSection } from "./agent-retrieval";
 import { getPageTitleText } from "./page-title";
 import { withDocsBasePath } from "./urls";
 
@@ -86,6 +87,12 @@ export const commonQueries: LLMsLink[] = [
     href: "/postgres/database/connecting-to-your-database",
     description:
       "Choose the right connection string for Prisma ORM, PostgreSQL tools, and serverless runtimes.",
+  },
+  {
+    title: "Understand Prisma Postgres connection pooling",
+    href: "/postgres/database/connection-pooling",
+    description:
+      "Per-database connection limits, how the pooler works in transaction mode, and when to use a direct connection instead.",
   },
   {
     title: "Run Prisma Postgres locally",
@@ -433,6 +440,8 @@ ${otherPagesList}`
 >
 > First, fetch https://www.prisma.io/changelog.md to check for recent or relevant breaking changes,
 > then look up the relevant topic in the documentation below.
+
+${buildAgentRetrievalSection()}
 
 > This index links to per-area indexes below. Each area index lists its pages with descriptions.
 > Append \`.md\` to any docs page URL to fetch its Markdown. Legacy Prisma ORM v6 pages are listed under

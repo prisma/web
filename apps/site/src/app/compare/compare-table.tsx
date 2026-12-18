@@ -25,8 +25,18 @@ export type CompareTableProps = {
   columns: readonly string[];
   /** Optional mark shown before each column name, in column order. Decorative. */
   columnIcons?: readonly ReactNode[];
+  /**
+   * Optional link for each column header, in column order. A linked header is
+   * a `group`, so an icon can style itself on `group-hover`.
+   */
+  columnHrefs?: readonly string[];
   rows: readonly CompareTableRow[];
   minWidth: string;
+  /**
+   * Share of the width, in percent, for the row-label column of a labelled
+   * table. Default 22; the rest is split evenly between the columns.
+   */
+  labelWidth?: number;
 };
 
 /**
@@ -39,11 +49,13 @@ export function CompareTable({
   corner,
   columns,
   columnIcons,
+  columnHrefs,
   rows,
   minWidth,
+  labelWidth = 22,
 }: CompareTableProps) {
   const labelled = Boolean(corner);
-  const columnWidth = `${(labelled ? 78 : 100) / columns.length}%`;
+  const columnWidth = `${(labelled ? 100 - labelWidth : 100) / columns.length}%`;
   return (
     <TableScrollRegion
       labelledBy={labelledBy}
@@ -57,22 +69,34 @@ export function CompareTable({
         <thead>
           <tr>
             {labelled ? (
-              <th scope="col" className={`${TH_COL} ${STICKY}`} style={{ width: "22%" }}>
+              <th scope="col" className={`${TH_COL} ${STICKY}`} style={{ width: `${labelWidth}%` }}>
                 {corner}
               </th>
             ) : null}
-            {columns.map((column, index) => (
-              <th key={column} scope="col" className={TH_COL} style={{ width: columnWidth }}>
-                {columnIcons?.[index] ? (
-                  <span className="inline-flex items-center gap-2.5">
-                    {columnIcons[index]}
-                    {column}
-                  </span>
-                ) : (
-                  column
-                )}
-              </th>
-            ))}
+            {columns.map((column, index) => {
+              const label = columnIcons?.[index] ? (
+                <span className="inline-flex items-center gap-2.5">
+                  {columnIcons[index]}
+                  {column}
+                </span>
+              ) : (
+                column
+              );
+              const href = columnHrefs?.[index];
+              return (
+                <th key={column} scope="col" className={TH_COL} style={{ width: columnWidth }}>
+                  {/* not-prose: the table sits in `.answer-prose`, whose unlayered
+                      link underline would otherwise beat `no-underline`. */}
+                  {href ? (
+                    <a href={href} className="not-prose group inline-flex no-underline">
+                      {label}
+                    </a>
+                  ) : (
+                    label
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>

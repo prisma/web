@@ -21,12 +21,14 @@ npx prisma postgres create mydb
 | ------------------------------------------ | --------------------------------------------------------------- |
 | `postgres list`                            | List databases                                                   |
 | `postgres show <database>`                 | Show database metadata without secret values                     |
-| `postgres create <name>`                   | Create a database and print its one-time connection URL. `--region` sets the Prisma Postgres region |
+| `postgres create <name>`                   | Create a database and print its one-time connection URLs. `--region` sets the Prisma Postgres region |
 | `postgres usage <database>`                | Show usage metrics for a database                                |
 | `postgres delete <database>`               | Permanently delete a database, after exact id confirmation       |
 | `postgres backup list <database>`          | List platform-created backups for a database                     |
 | `postgres backup restore <database>`       | Restore from a backup, after exact id confirmation               |
 | `postgres connection list <database>`      | List a database's connections                                    |
-| `postgres connection create <database>`    | Create a database connection and print its one-time connection URL |
-| `postgres connection rotate <connection-id>` | Rotate connection credentials and print the new one-time connection URL |
+| `postgres connection create <database>`    | Create a database connection and print its one-time connection URLs |
+| `postgres connection rotate <connection-id>` | Rotate connection credentials and print the new one-time connection URLs |
 | `postgres connection delete <connection-id>` | Permanently delete a database connection, after exact id confirmation |
+
+`postgres create`, `postgres connection create` and `postgres connection rotate` print two connection URLs, once. The pooled URL is the one your app connects with, and it is the only line on stdout. The direct URL skips the pooler, for tools such as `pg_dump` and `pg_restore`. It is in the human output on stderr, and in `directConnectionString` with `--json`.

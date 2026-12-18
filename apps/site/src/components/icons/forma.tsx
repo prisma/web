@@ -5,10 +5,10 @@ import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-// The three Platform product glyphs live in the shared UI package so the
-// blog's navbar draws the same ones (client, 2026-11-25: "are these icons the
-// same on the home page as on the blog?").
-export { Code, Database, Server } from "@prisma-docs/ui/components/forma-product-icons";
+// The Platform product glyphs live in the shared UI package so the blog's
+// navbar draws the same ones (client, 2026-11-25: "are these icons the same on
+// the home page as on the blog?").
+export { Code, Database, Server, Table } from "@prisma-docs/ui/components/forma-product-icons";
 
 function base(props: IconProps) {
   return {
@@ -65,14 +65,6 @@ export function Console(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M 5 3 C 3.9009237 3 3 3.9009237 3 5 L 3 6.4199219 A 0.50005 0.50005 0 0 0 3 6.5820312 L 3 20.5 A 0.50005 0.50005 0 0 0 3.5 21 L 20.5 21 A 0.50005 0.50005 0 0 0 21 20.5 L 21 6.5800781 A 0.50005 0.50005 0 0 0 21 6.4179688 L 21 5 C 21 3.9009237 20.099076 3 19 3 L 5 3 z M 5 4 L 19 4 C 19.560924 4 20 4.4390763 20 5 L 20 6 L 4 6 L 4 5 C 4 4.4390763 4.4390763 4 5 4 z M 4 7 L 20 7 L 20 20 L 4 20 L 4 7 z M 7.4941406 9.9941406 A 0.50005 0.50005 0 0 0 7.1464844 10.853516 L 9.7929688 13.5 L 7.1464844 16.146484 A 0.50005 0.50005 0 1 0 7.8535156 16.853516 L 10.853516 13.853516 A 0.50005 0.50005 0 0 0 10.853516 13.146484 L 7.8535156 10.146484 A 0.50005 0.50005 0 0 0 7.4941406 9.9941406 z M 12.5 16 A 0.50005 0.50005 0 1 0 12.5 17 L 16.5 17 A 0.50005 0.50005 0 1 0 16.5 16 L 12.5 16 z" />
-    </svg>
-  );
-}
-
-export function Table(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <path d="M 18.501953 3.0136719 L 4.5019531 3.015625 A 0.50005 0.50005 0 0 0 4.0019531 3.515625 L 4.0019531 21.492188 A 0.50005 0.50005 0 0 0 4.5019531 21.992188 L 18.501953 21.992188 A 0.50005 0.50005 0 0 0 19.001953 21.492188 L 19.001953 3.5136719 A 0.50005 0.50005 0 0 0 18.501953 3.0136719 z M 12 4.0136719 L 18.001953 4.0136719 L 18.001953 20.992188 L 12 20.992188 L 12 16 L 18 16 L 18 15 L 12 15 L 12 10 L 18 10 L 18 9 L 12 9 L 12 4.0136719 z M 5.0019531 4.015625 L 11 4.015625 L 11 9 L 5.0019531 9 L 5.0019531 4.015625 z M 5.0019531 10 L 11 10 L 11 15 L 5.0019531 15 L 5.0019531 10 z M 5.0019531 16 L 11 16 L 11 20.992188 L 5.0019531 20.992188 L 5.0019531 16 z" />
     </svg>
   );
 }
@@ -236,6 +228,36 @@ export function Github(props: IconProps) {
   );
 }
 
+// RSS and Markdown have no Forma Thin glyphs. Both are drawn as 1-unit strokes
+// on the 24-unit grid, the weight Forma Thin's outlines land at, so they sit
+// beside the Github mark above without looking heavier.
+export function Rss(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="none" stroke="currentColor" strokeWidth={1} strokeLinecap="round">
+      <path d="M4.5 11.5a8 8 0 0 1 8 8" />
+      <path d="M4.5 4.5a15 15 0 0 1 15 15" />
+      <circle cx="5.5" cy="18.5" r="1" />
+    </svg>
+  );
+}
+
+export function Markdown(props: IconProps) {
+  return (
+    <svg
+      {...base(props)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="1.5" y="5.5" width="21" height="13" rx="2" />
+      <path d="M5.5 15V9l2.5 3 2.5-3v6" />
+      <path d="M16.5 9v6m-2.5-2.5 2.5 2.5 2.5-2.5" />
+    </svg>
+  );
+}
+
 // Discord has no Forma Thin glyph, and its brand mark only ships solid — which
 // next to the Github outline above reads about twice as heavy. So the official
 // mark (path: simple-icons) is stroked rather than filled: Forma Thin draws its
@@ -342,6 +364,42 @@ export function Rocket(props: IconProps) {
   return (
     <svg {...base(props)}>
       <path d="M 19.6875 1.9707031 C 19.343689 1.9654571 18.963544 1.9732915 18.560547 2.0039062 C 16.948558 2.1263655 14.975419 2.6105189 13.527344 4.0585938 L 7.5390625 10.046875 L 2.4589844 10.828125 C 2.2719844 10.861125 2.1008438 10.950031 1.9648438 11.082031 L 1.1796875 11.830078 C 0.6556875 12.341078 0.88384375 13.229828 1.5898438 13.423828 L 4.3808594 14.191406 L 5.5273438 15.337891 C 5.0048565 15.75473 3.3072715 17.223686 3.2617188 20.185547 A 0.50005 0.50005 0 0 0 3.7578125 20.693359 C 6.7568327 20.724069 8.2317366 18.994883 8.6503906 18.460938 L 9.78125 19.59375 L 9.765625 19.607422 L 10.535156 22.269531 C 10.758156 23.043531 11.735922 23.285078 12.294922 22.705078 L 12.886719 22.119141 C 13.032719 21.967141 13.131016 21.775359 13.166016 21.568359 L 13.939453 16.375 L 19.890625 10.421875 C 22.786775 7.5257253 21.828125 2.5273438 21.828125 2.5273438 A 0.50005 0.50005 0 0 0 21.421875 2.1210938 C 21.421875 2.1210938 20.718934 1.9864413 19.6875 1.9707031 z M 19.466797 3.0019531 C 20.197411 2.995208 20.642778 3.0674319 20.853516 3.0957031 C 20.935656 3.7079682 21.393867 7.50457 19.183594 9.7148438 L 10.25 18.648438 L 5.3007812 13.697266 L 14.234375 4.765625 C 15.4303 3.5696999 17.183661 3.1551034 18.638672 3.0390625 C 18.947196 3.014457 19.223259 3.0042015 19.466797 3.0019531 z M 15.496094 7.0019531 A 1.497 1.497 0 1 0 15.496094 9.9941406 A 1.497 1.497 0 1 0 15.496094 7.0019531 z M 6.2207031 16.033203 L 7.9570312 17.769531 C 7.7135017 18.098301 6.6144037 19.355914 4.375 19.591797 C 4.6602759 17.38261 5.8917085 16.283599 6.2207031 16.033203 z" />
+    </svg>
+  );
+}
+
+// Pen, GraduationCap and Briefcase are not from the Icons8 set: drawn by hand
+// for the /affiliates audience grid (2026-12-08) to match Forma Thin, as a
+// 1px stroke on the 24px grid like Youtube above. Replace them with the
+// Icons8 forma-thin glyphs when the icons8 MCP is available.
+const THIN = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1,
+  strokeLinejoin: "round",
+  strokeLinecap: "round",
+} as const;
+
+export function Pen(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M15.5 4.5 19.5 8.5 8.5 19.5H4.5V15.5ZM13 7l4 4" />
+    </svg>
+  );
+}
+
+export function GraduationCap(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M12 4.5 2.5 9 12 13.5 21.5 9ZM6.5 11.2V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.8M21.5 9v6" />
+    </svg>
+  );
+}
+
+export function Briefcase(props: IconProps) {
+  return (
+    <svg {...base(props)} {...THIN}>
+      <path d="M3.5 7.5h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1ZM9 7.5v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M2.5 13h8M13.5 13h8M10.5 12v2.5h3V12Z" />
     </svg>
   );
 }

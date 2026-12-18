@@ -51,7 +51,7 @@ const tree: DecisionTreeData = {
       id: "ppg-platform",
       title: "Prisma Postgres + Compute",
       accent: true,
-      why: "A different bundle: database, ORM, and TypeScript app hosting designed together, with one schema and one config, and the app deployed next to the database.",
+      why: "A different bundle: the database and TypeScript app hosting in one project, with the app deployed next to the database. Use any Postgres client or ORM (Drizzle, Kysely, node-postgres or Prisma ORM); Prisma ORM is optional.",
       caveat:
         "S3-compatible object storage buckets live in the same project. End-user auth and realtime are not part of this bundle; that is Supabase's territory.",
     },

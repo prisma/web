@@ -1,6 +1,6 @@
 ---
 title: Prisma Postgres
-description: 'Connect to Prisma Postgres from Prisma ORM, serverless runtimes, and PostgreSQL clients.'
+description: 'Connect to Prisma Postgres from any PostgreSQL client or ORM: Drizzle, Kysely, node-postgres, psql or Prisma ORM. Prisma ORM is optional.'
 url: /postgres
 metaTitle: Overview | Prisma Postgres
 metaDescription: 'Prisma Postgres is managed PostgreSQL 17 with PgBouncer pooling on every plan and daily backups on paid plans, taken only on days the database has activity; host the app next to it on Prisma Compute, or connect from any Postgres client.'
@@ -20,6 +20,18 @@ Prisma Postgres
 
 Any PostgreSQL client works: Prisma ORM, `psql`, Kysely, Drizzle, `node-postgres`, or anything else that speaks Postgres.
 
+### Using Prisma ORM or Next.js?
+
+Prisma Postgres is the database we recommend for Prisma ORM apps, Next.js on Vercel included:
+
+- Idle time costs nothing extra (you pay per operation and storage, not compute hours), and there are no cold starts.
+- Free plan: 2 GB of storage and 200,000 operations a month, no credit card.
+- Pooling on every plan and a [serverless driver](/postgres/database/serverless-driver) for edge runtimes.
+- A new database for each preview: on Prisma Compute, for each preview branch and each database the app's Composer module declares ([deploy on push](/compute/deploy-on-push)); on Vercel, a new, empty database for each Git branch deployed as a preview, with the integration's [preview databases](/guides/postgres/vercel#preview-databases); on other hosts, for each pull request opened from a branch in your repository with the [GitHub Actions guide](/guides/integrations/github-actions). Production data is not copied.
+- A [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit) you set caps usage charges, so there are no surprise bills; at the limit, queries to the workspace's databases are blocked until you raise it.
+
+Using [Prisma Accelerate](/accelerate) in front of Prisma Postgres? Accelerate in front of your own database was retired on December 8, 2026, but hosted Accelerate connections to Prisma Postgres keep working for now, with at least 30 days' notice before any new cutoff. Pooling is built into every Prisma Postgres plan, so new apps don't need Accelerate.
+
 ## Getting started
 
 ### 1. Create a database
@@ -34,7 +46,7 @@ npx create-db@latest
 
 ### 2. Copy the connection string
 
-`create-db` prints it once; for an existing database, open it in [Prisma Console](https://console.prisma.io) and click **Connect to your database**. Store it where your app reads configuration:
+`create-db` prints the connection string in its output. For an existing database, open it in [Prisma Console](https://console.prisma.io), click **Connect**, and copy the connection string on the **Quick connect** tab. It is the direct string, with host `db.prisma.io`, which is enough for a first query. For app traffic in production, turn on **Connection pooling** and use the pooled string instead, as [Connecting to your database](/postgres/database/connecting-to-your-database) explains. Store the string where your app reads configuration:
 
 ```text title=".env"
 DATABASE_URL="postgres://...@db.prisma.io:5432/postgres?sslmode=require"
@@ -70,7 +82,7 @@ Create a Prisma Postgres database for this project.
 
 1. Run `npx create-db@latest`. It creates a temporary Prisma Postgres database without an account and prints a connection string plus a claim URL.
 2. Put the connection string in `.env` as DATABASE_URL and wire it into whichever of Prisma ORM, Kysely, Drizzle, TypeORM, or node-postgres the project already uses (detect it from package.json; if none, ask me). Verify the connection with one trivial query such as `select 1`.
-3. Remind me to open the claim URL to keep the database in my Prisma workspace (claiming needs a free Prisma account).
+3. Show me the claim URL and exact deletion time from the command output. Remind me to open the link, click “Claim database” and complete the claim with a free Prisma account before that time.
 
 Current docs: https://www.prisma.io/docs/postgres.md.
 ```
@@ -87,7 +99,7 @@ If your project already has a `prisma/schema.prisma` file for PostgreSQL (Prisma
    npx create-db@latest --env .env
    ```
 
-   `--env .env` appends `DATABASE_URL` and `CLAIM_URL` to `.env`. If the file already had either line, delete the older one, so the claim URL you open belongs to the new database. In a Prisma ORM 6 project, also remove `DATABASE_URL` from `prisma/.env` if that file sets it: Prisma ORM 6 stops with an error when both files set the same variable. The connection string uses the direct host, `db.prisma.io`, which is the one migrations need.
+   `--env .env` writes `DATABASE_URL` and `CLAIM_URL` to `.env`. If the file already has either line, the new value replaces the old one, so `.env` points at the new database and its `CLAIM_URL` is the link to claim that database. In a Prisma ORM 6 project, also remove `DATABASE_URL` from `prisma/.env` if that file sets it: Prisma ORM 6 stops with an error when both files set the same variable. The connection string uses the direct host, `db.prisma.io`, which is the one migrations need.
 
 2. Point the Prisma CLI at the new database before you run a migration:
    - If the config or the schema's `datasource` block reads another variable for migrations, such as `DIRECT_URL`, set it to the same connection string.
@@ -106,7 +118,7 @@ Before the database serves production traffic:
 
 - Open `CLAIM_URL` and claim the database with a free Prisma account. Unclaimed databases are deleted after 72 hours.
 - Give the app the pooled connection string in `DATABASE_URL`, and put the direct one in a separate variable, such as `DIRECT_URL`, that the Prisma CLI reads for migrations. Migrations through the pooler can fail with lock or prepared-statement errors ([Recommended setups](/postgres/database/connecting-to-your-database#recommended-setups)).
-- Pick a plan with backups: daily backups are kept for 7 days on Starter and Pro and for 30 days on Business. The Free plan has no backups.
+- Pick a plan with backups: daily backups are kept for 7 days on Starter and Pro and for 30 days on Business. The Free plan has no daily backups, and its [point-in-time recovery](/postgres/database/point-in-time-recovery) reaches back 12 hours.
 
 ## What's included
 
@@ -114,7 +126,8 @@ Each Prisma Postgres database includes the following, with no extra services to 
 
 - **Connection pooling**: a dedicated PgBouncer instance runs alongside your database, with nothing to set up or manage. It also works for serverless and edge deployments. See [Connection pooling](/postgres/database/connection-pooling).
 - **Edge and serverless support**: connect from Cloudflare Workers, Vercel Functions on the Edge runtime, and other edge runtimes via the [serverless driver](/postgres/database/serverless-driver), which uses HTTP instead of TCP.
-- **Automated backups** (Starter, Pro, and Business plans): daily snapshots, taken only on days the database has activity, kept for 7 or 30 days depending on the plan. The Console restores one in place, keeping the connection strings, or into a new database; the Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the MCP server can also restore into a new database. Point-in-time recovery is not available yet. See [Backups](/postgres/database/backups).
+- **Automated backups** (Starter, Pro, and Business plans): daily snapshots, taken only on days the database has activity, kept for 7 or 30 days depending on the plan. The Console restores one in place, keeping the connection strings, or into a new database; the Prisma CLI and the REST API's restore endpoint restore in place, and the REST API and the MCP server can also restore into a new database. See [Backups](/postgres/database/backups).
+- **Point-in-time recovery (PITR)** (every plan): restore a database to a new database, as it was at a time you choose in the last 12 hours (Free), 24 hours (Starter), 7 days (Pro) or 30 days (Business and Enterprise). See [Point-in-time recovery](/postgres/database/point-in-time-recovery).
 
 ## Local development
 

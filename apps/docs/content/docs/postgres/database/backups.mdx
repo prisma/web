@@ -25,7 +25,7 @@ To recover rows that were deleted by mistake without overwriting newer data, [re
 For more details about backup availability and plan-specific features, visit our [pricing page](https://www.prisma.io/pricing).
 
 :::note
-Point-in-time recovery is not available on Prisma Postgres yet. When it ships, it will restore a database to a moment you choose, rather than to a retained daily snapshot.
+To restore a database to a time you choose, rather than to a daily snapshot, use [point-in-time recovery (PITR)](/postgres/database/point-in-time-recovery), on every plan: Free (12 hours), Starter (24 hours), Pro (7 days), and Business and Enterprise (30 days). The Free plan has no daily snapshots, but it has point-in-time recovery.
 :::
 
 ## Restoring a backup
@@ -41,20 +41,7 @@ If the database is connected to Vercel through the integration, restore it in pl
 
 ### Deleting a restored copy in a Vercel workspace
 
-In a workspace created through the Vercel integration, a database you create with **Restore to a new database** doesn't appear in your Vercel dashboard. You can't delete it from the Console either: the Console shows "This database is managed through your Vercel account" and a **Manage in Vercel** button for it, as it does for every database in that workspace.
-
-To delete the copy, use the Prisma CLI or the REST API:
-
-- **CLI**: sign in with `npx prisma auth login`. Find the copy's id with `npx prisma postgres list`, then delete it. The CLI asks you to enter the exact id to confirm.
-
-  ```npm title="Terminal"
-  npx prisma postgres list
-  npx prisma postgres delete <database-id>
-  ```
-
-- **REST API**: [`DELETE /v1/databases/{databaseId}`](/rest-api/endpoints/databases/delete-databases-by-database-id) deletes the database with that id. See [REST API](/rest-api) for the base URL and how to authenticate.
-
-The CLI and the REST API refuse to delete a Prisma project's default database, which is the original database the integration created, so you can't delete it this way by mistake.
+In a workspace created through the Vercel integration, a database you create with **Restore to a new database** doesn't appear in your Vercel dashboard, because Vercel didn't create it. Delete it in the Console instead: open the copy, go to its **Settings** tab, click **Delete Database**, and type the database name to confirm. The databases Vercel created still show a **Manage in Vercel** button and are deleted from your Vercel project dashboard.
 
 ### Restoring with the REST API, CLI, or MCP server
 

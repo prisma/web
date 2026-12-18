@@ -7,13 +7,13 @@ import { CtaBurst } from "@/components/sections/cta-burst";
 
 export const metadata = createPageMetadata({
   title: "Programs",
-  description: "Prisma programs for startups, platform partners, and the open-source community.",
+  description: "Prisma programs for startups, affiliates, and the open-source community.",
   path: "/programs",
   ogKicker: "Programs",
 });
 
 // Programs hub, the footer's "Programs" destination. Each program's full
-// page is ported from the old site (/startups, /partners, /oss-friends).
+// page is ported from the old site (/startups, /partners, /oss-friends); /partners is now the affiliate program at /affiliates.
 const PROGRAMS = [
   {
     kicker: "Startups",
@@ -25,13 +25,13 @@ const PROGRAMS = [
     cta: "Explore the startup program",
   },
   {
-    kicker: "Partners",
+    kicker: "Affiliates",
     accent: "bg-prism-yellow-300",
-    title: "Partner network",
+    title: "Prisma Affiliate Program",
     description:
-      "Add mission-critical infrastructure to your platform in hours: provision Postgres through the Management API, embed Prisma Studio, and deploy full-stack apps in one call.",
-    href: "/programs/partners",
-    cta: "Explore the partner network",
+      "Earn 15% of what every workspace you refer pays, with no time limit, in cash every month for as long as you're an affiliate.",
+    href: "/affiliates",
+    cta: "Explore the affiliate program",
   },
   {
     kicker: "Open source",
