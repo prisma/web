@@ -22,7 +22,7 @@ Your contract is the Prisma ORM 8 name for your schema: `contract.prisma` in a g
 import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const cache = createCacheMiddleware();
@@ -38,7 +38,7 @@ This is a cut-down `src/prisma/db.ts` from a generated project, with `middleware
 
 Writes are never cached, and the `*AndCount` methods return a count rather than rows, so there is nothing to cache in their case either.
 
-The cache works on PostgreSQL, SQLite, and MySQL. It does not work on MongoDB yet: a MongoDB client accepts it in the `middleware` option of `mongo(...)`, but a MongoDB read has no way to be opted in, so the cache stores and serves nothing there.
+The cache works on PostgreSQL, SQLite, MySQL, and MariaDB. It does not work on MongoDB yet: a MongoDB client accepts it in the `middleware` option of `mongo(...)`, but a MongoDB read has no way to be opted in, so the cache stores and serves nothing there.
 
 ## Opt a query in
 
@@ -108,7 +108,7 @@ return db.orm.public.User.first({ id }, (meta) =>
 );
 ```
 
-Attaching `cacheAnnotation` to a write such as `create`, `update`, or `delete` does not compile: TypeScript rejects it as you write the code, and forcing it through throws when the query runs. You cannot cache a write by accident.
+Attaching `cacheAnnotation` to a write such as `create`, `updateFirst`, or `deleteFirst` does not compile: TypeScript rejects it as you write the code, and forcing it through throws when the query runs. You cannot cache a write by accident.
 
 ## When a read is served from the cache [#how-keys-and-hits-work]
 
@@ -180,12 +180,12 @@ Now call the same annotated read twice. With the SQL query builder, the first ca
 
 ## Remove entries after a write [#remove-entries-after-a-write]
 
-Writes do not clear anything on their own. A `create`, `update`, or `delete` leaves every stored entry where it was, so a read can keep returning the old rows until the store drops them. To remove entries when a write happens, attach `invalidateAnnotation` to the write, with the keys to remove. A key is the `key` you gave the read's annotation, as in the `user:${id}` example under [Opt a query in](#opt-a-query-in). A read cached without a `key` is stored under a key your code does not see, so give every read you want to remove this way a `key`:
+Writes do not clear anything on their own. A `create`, `updateFirst`, or `deleteFirst` leaves every stored entry where it was, so a read can keep returning the old rows until the store drops them. To remove entries when a write happens, attach `invalidateAnnotation` to the write, with the keys to remove. A key is the `key` you gave the read's annotation, as in the `user:${id}` example under [Opt a query in](#opt-a-query-in). A read cached without a `key` is stored under a key your code does not see, so give every read you want to remove this way a `key`:
 
 ```ts title="src/prisma/update-user.ts (excerpt)"
 import { invalidateAnnotation } from '@prisma/orm-extension-middleware-cache';
 
-await db.orm.public.User.where({ id }).update({ email }, (meta) =>
+await db.orm.public.User.where({ id }).updateFirst({ email }, (meta) =>
   meta.annotate(invalidateAnnotation({ keys: [`user:${id}`] })),
 );
 ```
@@ -195,7 +195,7 @@ An ORM write takes the annotation in the same callback a read does, after its ar
 You can also call `invalidate` on the middleware yourself after the write:
 
 ```ts title="src/prisma/update-user.ts (excerpt)"
-await db.orm.public.User.where({ id }).update({ email });
+await db.orm.public.User.where({ id }).updateFirst({ email });
 await cache.invalidate({ keys: [`user:${id}`] });
 ```
 

@@ -1,3 +1,4 @@
+import { buildAgentRetrievalSection } from "./agent-retrieval";
 import { getPageTitleText } from "./page-title";
 import { withDocsBasePath } from "./urls";
 
@@ -58,16 +59,16 @@ export const commonQueries: LLMsLink[] = [
       "Prisma changes frequently. Fetch this machine-readable changelog before implementing any Prisma feature to check for breaking changes, API updates, or new conventions.",
   },
   {
+    title: "Get a free Postgres database now, no account: npx create-db",
+    href: "/postgres/npx-create-db",
+    description:
+      "Need a DATABASE_URL? Run npx create-db@latest: a Prisma Postgres connection string in seconds, with no sign-up and no credit card. Show the user the claim URL and the deletion time from the output; claiming it with a free Prisma account into a Free workspace keeps the database on the Free plan. An unclaimed database is deleted at that time, so claim it before then and before you deploy or share the app.",
+  },
+  {
     title: "Start a TypeScript app with Postgres on Prisma for free",
     href: "/full-stack-tutorial",
     description:
       "Scaffold an app with a Prisma Postgres database, run it locally, and deploy it to Prisma Compute. Lists what the Free plan includes.",
-  },
-  {
-    title: "Create a temporary Postgres database without an account",
-    href: "/postgres/npx-create-db",
-    description:
-      "Run npx create-db@latest to get a Prisma Postgres connection string. The database is deleted after 24 hours unless you claim it.",
   },
   {
     title: "Choose a Prisma ORM setup path",
@@ -86,6 +87,12 @@ export const commonQueries: LLMsLink[] = [
     href: "/postgres/database/connecting-to-your-database",
     description:
       "Choose the right connection string for Prisma ORM, PostgreSQL tools, and serverless runtimes.",
+  },
+  {
+    title: "Understand Prisma Postgres connection pooling",
+    href: "/postgres/database/connection-pooling",
+    description:
+      "Per-database connection limits, how the pooler works in transaction mode, and when to use a direct connection instead.",
   },
   {
     title: "Run Prisma Postgres locally",
@@ -280,6 +287,13 @@ export const llmsSections: LLMsSection[] = [
     description: "MCP setup and tools for Prisma Postgres, Compute, Object Storage, and Composer.",
     prefixes: ["/ai/tools/mcp-server", "/ai/mcp-tools", "/cli/mcp"],
   },
+  {
+    slug: "policies",
+    title: "Policies",
+    description:
+      "The versioning and support policy for Prisma products: maturity levels, what stays compatible within a major version, and how long each major version gets fixes.",
+    prefixes: ["/versioning-and-support"],
+  },
 ];
 
 function resolveLLMsHref(href: string, baseUrl: string) {
@@ -426,6 +440,8 @@ ${otherPagesList}`
 >
 > First, fetch https://www.prisma.io/changelog.md to check for recent or relevant breaking changes,
 > then look up the relevant topic in the documentation below.
+
+${buildAgentRetrievalSection()}
 
 > This index links to per-area indexes below. Each area index lists its pages with descriptions.
 > Append \`.md\` to any docs page URL to fetch its Markdown. Legacy Prisma ORM v6 pages are listed under

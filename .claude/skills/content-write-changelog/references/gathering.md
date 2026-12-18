@@ -15,6 +15,8 @@ gh api --paginate 'search/repositories?q=org:prisma+topic:loggy-core&per_page=10
   --jq '.items[] | "\(.full_name)\t\(.private)"'
 ```
 
+Some public repositories ship developer tools and do not carry the topic, so add them: `prisma/prisma-cli`, `prisma/composer`, `prisma/create-db`, `prisma/create-prisma`, `prisma/cloud-deploy-action`, and `prisma/language-tools`.
+
 The second column tells you which repositories are private. Changes from those are published without a link, as `filtering.md` explains. If the search returns only public repositories, your `gh` session cannot see the private ones. Say so in the pull request, because the Console, the REST API, and most of Prisma Compute and Prisma Postgres will be missing.
 
 ## 3. List the merged pull requests
@@ -42,9 +44,9 @@ A merged pull request is not a shipped feature. Each product has its own check.
 
 ## 5. Find the public source for each item
 
-For every feature you keep, find the docs page that documents it. In `apps/docs/content/docs/`, the URL of a page is its file path: `postgres/migrate-from-ea-to-ga.mdx` is served at `/docs/postgres/migrate-from-ea-to-ga`, and a folder name in parentheses is dropped from the URL.
+For every feature you keep, find the docs page that documents it. In `apps/docs/content/docs/`, the URL of a page is its file path: `postgres/import-from-existing-database.mdx` is served at `/docs/postgres/import-from-existing-database`, and a folder name in parentheses is dropped from the URL.
 
-A feature with a docs page gets a link to it. A feature with no docs page and no public pull request is described by its effect, gets no link, and goes into the triage note as "no public PR" so a reviewer can confirm it is live.
+A feature with a docs page gets a link to it. A feature with no docs page and no public pull request is described by its effect, gets no link, and goes into the triage note as "no public PR". Publish it only when someone has confirmed it in the product.
 
 Quote every date, limit, and price from the docs page. If a pull request and the docs disagree, the docs win, and the disagreement goes into the triage note.
 
@@ -54,7 +56,7 @@ List the posts in `apps/blog/content/blog/` whose frontmatter `date` falls in th
 
 ## 7. Collect the images
 
-A headline section about something visual carries one screenshot.
+A topic about something visual can carry one screenshot.
 
 - If the docs already publish a screenshot of the feature, copy it from `apps/docs/public/img/` instead of taking a new one.
 - For a public page, capture the live page at a width of 1440 pixels, and crop out cookie banners and announcement bars.

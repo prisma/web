@@ -17,11 +17,10 @@ You install Prisma ORM 8 next to Prisma ORM 6 in the same app. Prisma ORM 8 read
 - **TypeScript 5.9+**
 - **MongoDB 8.0+**
 - **A replica set** if your app uses [transactions](/orm/fundamentals/transactions). The ORM API in Prisma ORM 8 doesn't wrap `$transaction` yet, so multi-document atomicity goes through the driver's sessions (see step 2d), which MongoDB only allows on a replica set.
-- **Yarn, or npm with `legacy-peer-deps`:** these do not install peer dependencies for you, so install `temporal-polyfill` yourself in step 1.2, because `@prisma/orm-mongo` needs it.
 
 :::info
 
-Install the `latest` version of `@prisma/orm-mongo`, which is what step 1.2 does. This guide was written as of `8.0.0-rc.25`, and MongoDB support in Prisma ORM 8 still changes between release candidates, so a newer version may behave differently from what this guide shows. To see which version you have, run `npm ls @prisma/orm-mongo`.
+Step 1.2 installs version `8.0.0-rc.29` of the MongoDB packages. MongoDB support in Prisma ORM 8 still changes between release candidates, so a later version may change what this guide shows; read its release notes before you move to it. To see which version you have, run `npm ls @prisma/orm-mongo`.
 
 :::
 
@@ -89,16 +88,17 @@ npx prisma@latest orm init
 
 Write `prisma@latest`, because `npx prisma` still runs Prisma ORM 6 at this point. The command finds your Prisma ORM 6 MongoDB schema, changes nothing, and prints the steps for your project, with your Prisma ORM 6 version and the variable your `url = env(...)` names:
 
-```text no-copy
+```prisma-output no-copy
 ✘ [CLI.INIT_PRISMA6_SCHEMA_FOUND] Prisma 6 MongoDB schema found
   why: prisma/schema.prisma is a Prisma 6 MongoDB schema. Prisma 8 can read it as its contract source through prisma6Schema while Prisma 6 keeps running the app, but init does not set that up: both CLIs are published as `prisma`, and the Prisma 6 CLI also reads prisma.config.ts. Nothing was changed. Follow the steps below. Passing --target and --authoring instead sets up a Prisma 8 starter in this same project, which breaks the Prisma 6 CLI: it writes prisma.config.ts, so every Prisma 6 command fails until Prisma 6 gets its own config file, and its install step replaces the Prisma 6 CLI with prisma@latest.
 → In package.json, keep the Prisma 6 CLI under another name: replace the "prisma" dev dependency with "prisma6": "npm:prisma@6.19.3", add the script "prisma6": "node node_modules/prisma6/build/index.js --config prisma6.config.ts", and run every Prisma 6 command through it, as in `npm run prisma6 -- db push` and `npm run prisma6 -- generate`.
+→ In package.json, add the script "postinstall": "node -e \"if (require('fs').existsSync('node_modules/prisma6')) require('child_process').execSync('npm run prisma6 -- generate', { stdio: 'inherit' })\"", so that every install generates the Prisma 6 client, which @prisma/client no longer does once the Prisma 6 CLI is not named prisma. If package.json already has a "postinstall", add this command to it with && instead.
 → Write prisma6.config.ts for the Prisma 6 CLI:
 import 'dotenv/config';
 import { defineConfig } from 'prisma6/config';
 
 export default defineConfig({ schema: 'prisma/schema.prisma' });
-→ Install the Prisma 8 packages: npm add @prisma/orm-mongo dotenv mongodb
+→ Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
 → Install the Prisma 8 CLI, which now takes the name prisma: npm add -D prisma@latest
 → Write prisma.config.ts for Prisma 8:
 import 'dotenv/config';
@@ -113,7 +113,7 @@ export default definePrismaConfig({
 });
 → Read the Prisma 6 schema into a contract: prisma contract emit
 → Sign the database the Prisma 6 app uses: prisma db sign
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#CLI.INIT_PRISMA6_SCHEMA_FOUND
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/CLI.INIT_PRISMA6_SCHEMA_FOUND
 ```
 
 Steps 1.1 to 1.4 follow these steps in order.
@@ -151,7 +151,7 @@ export default defineConfig({ schema: 'prisma/schema.prisma' });
 
 From now on, run every Prisma ORM 6 command through the script, such as `npm run prisma6 -- db push` and `npm run prisma6 -- generate`. Update your scripts, CI jobs and deploy commands the same way.
 
-A fresh install, such as a CI run or a new clone, no longer generates the Prisma ORM 6 client, because `@prisma/client` cannot find a Prisma ORM 6 CLI named `prisma`. The app then fails with `@prisma/client did not initialize yet`. Generate the client after every install with this `postinstall` script:
+A fresh install, such as a CI run or a new clone, does not generate the Prisma ORM 6 client by itself, because `@prisma/client` looks for a Prisma ORM 6 CLI named `prisma`. Generate the client after every install with this `postinstall` script, the second step `orm init` printed:
 
 ```json title="package.json (excerpt)"
 {
@@ -166,11 +166,12 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install @prisma/orm-mongo dotenv mongodb
+npm install --save-exact @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+npm install mongodb@7 temporal-polyfill dotenv
 npm install --save-dev prisma@latest
 ```
 
-`@prisma/orm-mongo` is the MongoDB runtime your code imports, and `mongodb` is the driver it uses. With Yarn, or npm with `legacy-peer-deps`, also install `temporal-polyfill`, which `@prisma/orm-mongo` needs. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
+`@prisma/orm-mongo` is the MongoDB library your code imports. `@prisma/orm-family-mongo`, `@prisma/orm-target-mongo`, `@prisma/orm-framework` and `@prisma/orm-toolchain` are the platform packages it is built from. Your code never imports them, but `@prisma/orm-mongo` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each. `mongodb` is the driver. Every `@prisma/orm-*` package is at the same exact version, because `@prisma/orm-mongo` names its platform packages at its own exact version. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why the platform packages are listed and how to move the lines to a later version. `temporal-polyfill` is a peer dependency of `@prisma/orm-mongo` as well. `prisma` is now the Prisma ORM 8 CLI. Check that Prisma ORM 6 still works:
 
 ```npm
 npm run prisma6 -- db push
@@ -228,19 +229,20 @@ npx prisma contract emit
 npx prisma db sign
 ```
 
-`contract emit` writes `contract.json` and `contract.d.ts` to `src/prisma/`. `db sign` checks that the database matches the contract and records the contract's hash in a new `_prisma_migrations` collection. It changes nothing else in the database:
+`contract emit` writes `contract.json` and `contract.d.ts` to `src/prisma/`. `db sign` checks that the database matches the contract and records the contract's hash in a new `prisma_signatures` collection, beside `prisma_config` and `prisma_ledger`, which Prisma also creates. It changes nothing else in the database:
 
-```text no-copy
+```prisma-output no-copy
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 │  contract:  src/prisma/contract.json
 │  database:  mongodb://localhost:27017/my-app-db?directConnection=true
 
-✔ app: signed 1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834 (no marker before)
+✔ app: signed 55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575 (no contract signature before)
 
 ✔ Database signed
-✔ Advanced ref "db" → 1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834
+✔ Advanced ref "db" → 55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575
 ```
 
 `db sign` also saves a copy of the contract in a new `migrations/` folder and marks it, under the name `db`, as the state the database is in. This name is a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs). Commit the folder: in step 4, `migration plan` compares your new contract with this saved one. Sign every other existing database too, such as staging and production, by running `npx prisma db sign` with `DATABASE_URL` set to that database.
@@ -296,13 +298,13 @@ await db.orm.users.where({ email: 'alice@example.com' }).first();
 const user = await db.orm.users.create({ email: 'a@e.com', role: 'author' });
 
 // Update one
-await db.orm.users.where({ id: user.id }).update({ role: 'author' });
+await db.orm.users.where({ id: user.id }).updateFirst({ role: 'author' });
 
 // Update many
 await db.orm.users.where({ role: 'reader' }).updateAll({ role: 'author' });
 
 // Delete one
-await db.orm.users.where({ id: user.id }).delete();
+await db.orm.users.where({ id: user.id }).deleteFirst();
 ```
 
 ```typescript tab="Before"
@@ -330,7 +332,7 @@ await prisma.user.delete({ where: { id } });
 |-------|----|-----|
 | `db.orm.User` | `db.orm.users` | address by storage name, not model name |
 | `.where({ email: { equals: 'x' } })` | `.where({ email: 'x' })` | `.where(...)` takes a plain equality object |
-| `.update({ ... })` with no `.where(...)` | `.where(...).update({ ... })` | every mutation except `create` needs a `.where(...)` first |
+| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every mutation except `create` needs a `.where(...)` first |
 | `role: 'Author'` | `role: 'author'` | enums read and write their storage value, not the key name |
 
 ### 2b. Relations
@@ -383,7 +385,7 @@ await prisma.post.groupBy({
 
 :::warning[ObjectId filters in the pipeline builder need an ObjectId]
 
-Don't add `.match((f) => f.authorId.eq(authorId))` with the id as a string to filter by an `ObjectId` field (`_id`, or a foreign key like `authorId`): the typed builder sends the id through as a plain string, so the stage silently matches nothing. Pass an `ObjectId` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`: `.match((f) => f.authorId.eq(new MongoParamRef(new ObjectId(authorId))))`. You can also filter ObjectId fields with the ORM client (`db.orm.posts.where({ authorId })` encodes them for you), or run the aggregation as a raw command carrying a real `ObjectId`:
+Don't add `.match((f) => f.authorId.eq(authorId))` with the id as a string to filter by an `ObjectId` field (`_id`, or a foreign key like `authorId`): the typed builder sends the id through as a plain string, so the stage silently matches nothing. Pass an `ObjectId` from the `mongodb` package instead: `.match((f) => f.authorId.eq(new ObjectId(authorId)))`. You can also filter ObjectId fields with the ORM client (`db.orm.posts.where({ authorId })` encodes them for you), or run the aggregation as a raw command carrying a real `ObjectId`:
 
 ```typescript
 import { RawAggregateCommand } from '@prisma/orm-mongo/query-ast/execution';
@@ -495,7 +497,8 @@ For raw reads and writes scoped to a single collection (anything the typed build
 |----|-------------|
 | `prisma.user.findMany(...)` | `db.orm.users.where({ ... }).all()` |
 | `prisma.user.findFirst(...)` | `db.orm.users.where({ ... }).first()` |
-| `create` / `update` / `delete` / `upsert` | same names on `db.orm.<collection>` |
+| `create` / `upsert` | same names on `db.orm.<collection>` |
+| `update` / `delete` | `updateFirst` / `deleteFirst` on `db.orm.<collection>` |
 | `updateMany` / `deleteMany` | `updateAll` / `deleteAll` |
 | `aggregate` / `groupBy` | `db.query.from(...).group(...).build()` → `(await db.runtime()).query(plan)` |
 | `findRaw` / `aggregateRaw` | `db.raw.collection(...).aggregate(...).build()` → `(await db.runtime()).query(plan)`, or `db.query.rawCommand(...)` |
@@ -597,7 +600,7 @@ npx prisma contract emit
 npx prisma migration plan --name adopt_contract
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        adopt_contract
@@ -611,8 +614,8 @@ migrations/app/20261120T1034_adopt_contract
 ├─ Add validator on posts
 └─ Add validator on users
 
-from:       1e78a89e113159710c2b67f9261aec21337a90d04ba202597ccdbac468bce834
-to:         5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
+from:       55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575
+to:         1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 baseline:   migrations/app/20261120T1033_baseline
 app space:  migrations/app/20261120T1034_adopt_contract
 ```
@@ -626,7 +629,7 @@ npx prisma db migrate
 npx prisma db verify
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    mongodb://localhost:27017/my-app-db?directConnection=true
@@ -636,13 +639,13 @@ npx prisma db verify
 App space
 ├─ Add validator on posts
 ├─ Add validator on users
-└─ marker 5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
+└─ signed with contract 1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 
-✔ Advanced ref "db" → 5e82ee05eb0fb49485ad7d57fb5759aebc61b57f0684e15fa33a4960e60560b5
+✔ Advanced ref "db" → 1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 → Check every space against the database: prisma migration status
 ```
 
-`db migrate` skips the baseline, because the database already holds it, and applies the validators. `db verify` then prints `Database marker and schema match contract`.
+`db migrate` skips the baseline, because the database already holds it, and applies the validators. `db verify` then prints `The database's contract signature and schema match the contract`.
 
 Before it adds each validator, `db migrate` checks every document already in the collection. If one does not fit, for example a long in a field you typed `Int`, or a field the contract does not declare, it stops with `MIGRATION.PRECHECK_FAILED` before it changes that collection. The message names one such document by its `_id`, says why it does not fit, and prints the `mongosh` query that finds all of them. If you fix the documents, run `db migrate` again. If you change the contract instead, the migration `migration plan` already wrote still holds the old validator, so delete the migration folders it wrote under `migrations/app/`, run `contract emit` and `migration plan` again, and then `db migrate`. Either way, validators it already added stay, and it skips them.
 
@@ -662,7 +665,7 @@ npm install
 npx prisma --version
 ```
 
-`npm uninstall` also removes the `prisma` command, because the `prisma6` alias declared a command of the same name. `npm install` links the Prisma ORM 8 command again. **Expected result:** `npx prisma --version` prints `8.0.0-rc.35` or a newer version. Without the second install, `npx prisma` runs a different copy of the CLI or downloads one.
+`npm uninstall` also removes the `prisma` command, because the `prisma6` alias declared a command of the same name. `npm install` links the Prisma ORM 8 command again. **Expected result:** `npx prisma --version` prints `8.0.0-rc.45` or a newer version. Without the second install, `npx prisma` runs a different copy of the CLI or downloads one.
 
 ## 5. Every schema change after that
 

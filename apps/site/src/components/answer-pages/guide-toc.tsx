@@ -22,6 +22,7 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
   // programmatic scroll it starts, and release it on the reader's next input,
   // as compare/article-toc.tsx does. No timer guesses when scrolling settles.
   const pinned = useRef<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
 
   const pin = (url: string) => {
     pinned.current = url;
@@ -38,8 +39,20 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
       pinned.current = null;
     };
     const followHash = () => {
-      const hash = decodeURIComponent(window.location.hash);
-      if (items.some((item) => item.url === hash)) pin(hash);
+      let hash: string;
+      try {
+        hash = decodeURIComponent(window.location.hash);
+      } catch {
+        // A malformed fragment, such as a bare "%", names no TOC item.
+        hash = "";
+      }
+      if (items.some((item) => item.url === hash)) {
+        pin(hash);
+      } else {
+        // A fragment outside the TOC ends any pin, so scroll position decides again.
+        release();
+        onScroll();
+      }
     };
 
     let frame = 0;
@@ -75,8 +88,21 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
     };
   }, [items]);
 
+  // A long list can scroll inside its sticky rail: keep the active item in view,
+  // without moving the page as scrollIntoView could.
+  useEffect(() => {
+    const rail = list.current?.closest<HTMLElement>("[data-toc-rail]");
+    const link = list.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return;
+    const box = rail.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom) {
+      rail.scrollTop += item.top - box.top - rail.clientHeight / 3;
+    }
+  }, [active]);
+
   return (
-    <ul className="border-l border-border text-sm leading-snug">
+    <ul ref={list} className="m-0 list-none border-l border-fd-foreground/10 p-0 text-sm leading-5">
       {items.map((item) => {
         const isActive = item.url === active;
         return (
@@ -86,10 +112,13 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
               onClick={() => pin(item.url)}
               aria-current={isActive ? "location" : undefined}
               className={cn(
-                "-ml-px block border-l py-1.5 pl-4 transition-colors duration-200",
+                // As the blog's PostToc (apps/blog/src/components/PostToc.tsx):
+                // 14px muted rows on a faint rule, the current section in full
+                // ink with the rule darkened beside it.
+                "-ml-px block border-l py-1.5 pl-3 no-underline transition-colors duration-[120ms] ease-out hover:duration-0 motion-reduce:transition-none",
                 isActive
-                  ? "border-foreground font-medium text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                  ? "border-fd-foreground text-fd-foreground"
+                  : "border-transparent text-fd-muted-foreground hover:text-fd-foreground",
               )}
             >
               {item.title}

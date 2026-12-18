@@ -5,7 +5,7 @@ summary: "Use a fresh, isolated Postgres database for each independently changin
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-26"
-updatedAt: "2026-10-26"
+updatedAt: "2026-12-17"
 readingTime: "6 min read"
 faq:
   - question: "Does CI need Prisma ORM to test against Prisma Postgres?"
@@ -13,7 +13,7 @@ faq:
   - question: "Can several parallel test workers share one database?"
     answer: "Only when the tests intentionally isolate their data and schema changes. Workers that reset or migrate the same tables can interfere with each other. Use separate databases or a tested isolation scheme, and limit provisioning concurrency to the provider's rate limits."
   - question: "What happens if a CI job does not clean up a create-db database?"
-    answer: "An unclaimed create-db database expires after 24 hours by default, or after the shorter lifetime requested with --ttl. Expiration is not immediate cleanup. Keep test data fictional and account for failed or cancelled jobs when designing the lifecycle."
+    answer: "An unclaimed create-db database expires after 72 hours by default, or after the shorter lifetime requested with --ttl. Expiration is not immediate cleanup. Keep test data fictional and account for failed or cancelled jobs when designing the lifecycle."
   - question: "Should a pull request from a fork receive production database secrets?"
     answer: "No. Run untrusted contributions without production credentials or management tokens. Keep privileged provisioning and production deployment in trusted workflows; a test database should not become a route to the production account."
 related:
@@ -52,7 +52,7 @@ Use a clean database when you want to catch missing migrations. A branch contain
 
 Use one scratch database for the CI task that owns the schema. Tests within that task can reuse it when their cleanup is deliberate. Do not create a database for every test assertion, and do not let two jobs reset the same shared database.
 
-With Node.js 20.5 or newer, create-db can return machine-readable provisioning output and accept a one-hour lifetime. Its output includes `success`, `connectionString`, `claimUrl` and `deletionDate`; identifiers and credentials vary. Treat both the connection string and claim URL as sensitive. For a real workflow, pin the CLI version you have tested instead of silently upgrading it on every run.
+With Node.js 20.12 or newer, create-db can return machine-readable provisioning output and accept a one-hour lifetime. Its output includes `success`, `connectionString`, `claimUrl` and `deletionDate`; identifiers and credentials vary. Treat both the connection string and claim URL as sensitive. For a real workflow, pin the CLI version you have tested instead of silently upgrading it on every run.
 
 ### 2. Pass credentials without putting them in the logs
 

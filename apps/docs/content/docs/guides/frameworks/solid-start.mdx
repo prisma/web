@@ -67,7 +67,7 @@ Run `orm init` from the project root. The flags preselect PostgreSQL and the Pri
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -84,12 +84,17 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres
+├─ @prisma/orm-postgres@8.0.0-rc.29
+├─ @prisma/orm-family-sql@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-postgres@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
 ├─ dotenv
+├─ @types/pg@^8.20.0
 ├─ pg
-├─ prisma@latest (dev)
-├─ @types/node (dev)
-└─ @prisma/cli-engine@0.10.4 (dev)
+├─ temporal-polyfill@^1.0.8
+├─ prisma@8.0.0-rc.45 (dev)
+└─ @types/node (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
@@ -104,6 +109,11 @@ The starter contract that `orm init` writes:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int                @id @default(autoincrement())
@@ -163,7 +173,7 @@ Create the tables the contract declares and sign the database:
 npx prisma db init
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Applied 5 operation(s) across 1 contract space
 
 App space
@@ -172,7 +182,9 @@ App space
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 920a87b50729a867e21706dd0fa5c3739e273a84ed89eb2f3525633b2d6ef85c
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+
+✔ Advanced ref "db" → de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
 ```
 
 `db init` replaces `prisma migrate dev` from Prisma ORM 7 for the first apply: it creates what is missing and records the contract hash in the database. Later schema changes go through [`db update`](/cli/db-update) for a direct development update or [`migration plan`](/cli/migration-plan) for a checked-in migration. To confirm the database matches the contract at any time, run `npx prisma db verify`.
@@ -375,7 +387,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Create a new SolidStart app with Prisma ORM, seed it, and serve users from an API route and a page.
 
 1. Scaffold: `npm init solid@latest my-solid-prisma-app -- -s --v2 -t basic --ts`. Delete the `pnpm-lock.yaml` the template ships (otherwise Prisma picks pnpm), then `cd my-solid-prisma-app` and run `npm install`.
-2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed and stay current, and use them. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL it prints. Write it to `.env` as `DATABASE_URL`.
+2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed and stay current, and use them. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Write the connection string to `.env` as `DATABASE_URL`.
 3. Run `npx prisma db init` to create the tables from `src/prisma/contract.prisma`.
 4. Add `src/prisma/seed.ts` that creates two users with posts through `db.orm.public.User.create` and `db.orm.public.Post.create`, closes with `await db.close()`, and run it once with `node src/prisma/seed.ts`.
 5. Add `src/routes/api/users.ts` with a `GET` handler that returns `db.orm.public.User.include("posts").all()` as JSON, and replace `src/routes/index.tsx` with a page that loads the same query through a `"use server"` function wrapped in `query` and `createAsync`, with `<Suspense>` for loading and `<ErrorBoundary>` for errors, following https://www.prisma.io/docs/guides/frameworks/solid-start.md. Catch Prisma errors inside the server function and rethrow a plain `Error`.
@@ -390,21 +402,18 @@ The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. I
 npx prisma@latest init
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Added "postinstall": "prisma skills sync || exit 0" to package.json.
-⚠ prisma.config.ts already exists; left untouched.
+ℹ prisma.config.ts already exists; left untouched.
 ✔ Synced 3 skills.
 
 project:  ~/my-solid-prisma-app
 check:    enabled
 
 Skill                          Package               Version      Installed into
-prisma-8                       @prisma/orm-postgres  8.0.0-rc.25  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
-prisma-composer-core-concepts  @prisma/composer      0.39.0       .claude/skills, .cursor/skills, .agents/skills, .devin/skills
-prisma-platform-core-concepts  prisma                8.0.0-rc.35  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
-
-⚠ [INIT.CONFIG_KEPT] prisma.config.ts already exists, so init left it alone instead of writing the skills section.
-→ Add skills: { agents: ["claude", "cursor", "agents", "devin"] } to the object passed to definePrismaConfig in prisma.config.ts.
+prisma-8                       @prisma/orm-postgres  8.0.0-rc.29  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
+prisma-composer-core-concepts  @prisma/composer      0.45.0       .claude/skills, .cursor/skills, .agents/skills, .devin/skills
+prisma-platform-core-concepts  prisma                8.0.0-rc.45  .claude/skills, .cursor/skills, .agents/skills, .devin/skills
 ```
 
 Prompts you can give your agent after this guide:

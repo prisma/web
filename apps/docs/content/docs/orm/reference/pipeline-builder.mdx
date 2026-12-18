@@ -23,6 +23,8 @@ The examples run against the schema below, the same MongoDB schema as the [ORM c
 <summary>Expand for the example schema</summary>
 
 ```prisma
+// use prisma-8
+
 enum UserRole {
   @@type("mongo/string@1")
   Admin  = "admin"
@@ -92,7 +94,7 @@ Enter the pipeline builder on a collection.
 #### Remarks
 
 - `from()` takes the collection name, the same name you use on `db.orm` (`'posts'`, `'users'`), not the model name `Post`. The collection name is the model's `@@map` value, or the model name exactly as written when there is no `@@map`.
-- Passing an unknown collection name throws right away, with an error whose `code` is `ORM.MODEL_UNKNOWN` and whose message is `Unknown root: "<name>". Valid roots: ...` (the message says root; it means the collection name).
+- Passing an unknown collection name throws right away, with an error whose `code` is `ORM.MODEL_UNKNOWN` and whose message is `from(): the contract has no root "<name>". A root is a model's name on the ORM client, such as "users" in db.orm.users. Roots: ...`.
 - `from()` returns a builder you chain stages onto. Call `insertOne()` and `insertMany()` on `from()` directly, before any stage.
 - You can build the same pipelines without a client. `import mongoStatic from '@prisma/orm-mongo/static'`, then `mongoStatic({ contract }).query.from('posts')`, where `contract` is the value the example below builds with `contractFromJson`. `mongoStatic` validates the contract once and also gives you `raw`, for raw commands. Its `query` only builds queries. It never runs one, so you still need a client's `runtime` to get results. Use it in tests, or to build a query once and run it through any client you like.
 
@@ -115,7 +117,7 @@ Enter the pipeline builder on a collection.
 ```typescript
 import mongo from '@prisma/orm-mongo/runtime';
 import { contractFromJson } from '@prisma/orm-mongo/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 const contract = contractFromJson<Contract>(contractJson);
@@ -207,16 +209,15 @@ const recent = await runtime.query(plan);
 ```
 
 :::warning[`match()` does not convert a hex string to an `ObjectId`]
-`match()` sends each value as you give it. A hex string never matches an `_id`, or another field stored as an `ObjectId`, so `f._id.eq('507f...')` **matches no document**. Pass an `ObjectId` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value` so that the call type-checks:
+`match()` sends each value as you give it. A hex string never matches an `_id`, or another field stored as an `ObjectId`, so `f._id.eq('507f...')` **matches no document**. Pass an `ObjectId` from the `mongodb` package instead:
 
 ```typescript
-import { MongoParamRef } from '@prisma/orm-mongo/value';
 import { ObjectId } from 'mongodb';
 
 const postId = '6650f1c2a1b2c3d4e5f60003';
 const plan = db.query
   .from('posts')
-  .match((f) => f._id.eq(new MongoParamRef(new ObjectId(postId))))
+  .match((f) => f._id.eq(new ObjectId(postId)))
   .build();
 const [post] = await runtime.query(plan);
 ```
@@ -937,7 +938,8 @@ const rows = await runtime.query(plan);
 - "Not equal" has two spellings on this page. The filter method is `MongoFieldFilter.neq` and the expression helper is `fn.ne`.
 - Inside a computed value in `project()` or `addFields()` there is no way to write OR, AND, or NOT. Write that stage yourself with [`pipe()`](#pipe), or write the whole command with [`rawCommand()`](#rawcommand).
 - `fn.slice(array, ...rest)` and `fn.range(start, end, step)` take positional arguments, and so does every helper not listed in the table below. This page does not give the positional order for those helpers. Look each one up in [MongoDB's aggregation operator reference](https://www.mongodb.com/docs/manual/reference/operator/aggregation/). Each argument is an expression from the `f` argument or a `fn.literal(...)` value.
-- **`fn.toObjectId()` cannot take a `fn.literal()` value.** `fn.toObjectId(fn.literal(id))` throws a `TypeError`. There is no way to turn a string id into an `ObjectId` inside a pipeline. Build the `ObjectId` in your own code instead and pass it to [`match()`](#match) in a `MongoParamRef`, as the `match()` warning shows.
+- `fn.toObjectId(fn.literal(id))` turns a hex string into an `ObjectId` inside a pipeline. Its result is an `ObjectId` value.
+- A filter or update operator, such as `eq`, `in` or `set`, takes a BSON value such as an `ObjectId` directly. A BSON value inside an array or document operand, such as `f.refs.set([id])`, still needs a `MongoParamRef` from `@prisma/orm-mongo/value`; the lists of `in`, `nin` and `pullAll` take them directly.
 
 These helpers take one object of named arguments instead of positional ones:
 
@@ -994,8 +996,8 @@ Append an arbitrary raw pipeline stage the typed methods don't cover.
 #### Remarks
 
 - `pipe(stage)` appends a raw stage that you construct yourself, and keeps the row type you already had. The stages are the `Mongo*Stage` classes, one per MongoDB stage, from `@prisma/orm-mongo/query-ast/execution`. The class name is `Mongo`, then the stage name without its `$`, then `Stage`, so `$unwind` is `MongoUnwindStage`. The example below uses `MongoMatchStage` and `MongoCountStage`. The same module exports `MongoFieldFilter`, which builds the filter a `MongoMatchStage` takes.
-- `pipe<NewShape>(stage)` declares the row type the rows have after that stage. `NewShape` is a type you write yourself, as at the end of the example below.
-- After a `pipe()` stage the TypeScript type no longer describes the rows. They come back exactly as MongoDB returns them, so a date is a `Date` and an `_id` that MongoDB generated is an `ObjectId` from the `mongodb` package, the driver Prisma ORM runs your queries through.
+- `pipe<NewShape>(stage)` declares the fields the rows have after that stage. `NewShape` is a type you write yourself that maps each field name to a field type from `@prisma/orm-mongo/query-builder`, such as `NumericField`, `StringField`, `BooleanField` or `DateField`, as at the end of the example below. The rows are then typed with the matching JavaScript values, so a `NumericField` is a `number`.
+- Nothing checks either type against what the stage does. Without a type argument, the row type you already had can stop describing the rows, as it does after a `MongoCountStage`. With one, the rows have the type you declared, whether or not it is right. Either way, the rows come back exactly as MongoDB returns them, so a date is a `Date` and an `_id` that MongoDB generated is an `ObjectId` from the `mongodb` package, the driver Prisma ORM runs your queries through.
 - Prefer a typed stage where one exists. `pipe()` adds one raw stage to a typed chain, and [`rawCommand()`](#rawcommand) replaces the whole command.
 
 #### Examples
@@ -1004,12 +1006,13 @@ Append an arbitrary raw pipeline stage the typed methods don't cover.
 
 ```typescript
 import { MongoCountStage, MongoFieldFilter, MongoMatchStage } from '@prisma/orm-mongo/query-ast/execution';
+import type { NumericField } from '@prisma/orm-mongo/query-builder';
 
 const plan = db.query.from('posts')
   .pipe(new MongoMatchStage(MongoFieldFilter.eq('kind', 'tutorial'))).build();
 const rows = await runtime.query(plan);
 
-type Counted = { total: number };
+type Counted = { total: NumericField };
 const countPlan = db.query.from('posts').pipe<Counted>(new MongoCountStage('total')).build();
 ```
 
@@ -1043,7 +1046,7 @@ Updater callbacks (the `(f) => [...]` argument to the update methods) must retur
 #### Remarks
 
 - These return a built query. Run it with `runtime.query(...)`.
-- Write results are result objects, not documents: `insertOne` gives `{ insertedId }`, `insertMany` gives `{ insertedIds, insertedCount }`, the update methods and `upsertOne` give `{ matchedCount, modifiedCount }`, plus `upsertedCount` and `upsertedId` when an upsert inserted a document, and the delete methods give `{ deletedCount }`. A write returns one result object, as the single row of the result, which is why every example here reads it with `const [result] = ...`.
+- Write results are result objects, not documents: `insertOne` gives `{ insertedId, document }`, `insertMany` gives `{ insertedIds, insertedCount, documents }`, where each document is the one written, with its `_id`. The update methods and `upsertOne` give `{ matchedCount, modifiedCount, upsertedCount, upsertedId }`, where `upsertedId` is `undefined` unless an upsert inserted a document, and the delete methods give `{ deletedCount }`. A write returns one result object, as the single row of the result, which is why every example here reads it with `const [result] = ...`.
 - The document you pass to `insertOne` / `insertMany` is a plain record. TypeScript requires no particular field, and the builder does not check the record against your contract. You can leave nullable fields out. The examples below pass `null` for them to make the document shape explicit.
 - You can leave `_id` out and let MongoDB assign one.
 - **On the way in, values are stored exactly as you pass them, so pass a `Date` for a date field and an `ObjectId` from the `mongodb` package for an id field.** Nothing turns a string into either. This is the write direction only. Reads are decoded as the first half of this page describes.
@@ -1058,14 +1061,14 @@ Updater callbacks (the `(f) => [...]` argument to the update methods) must retur
 const onePlan = db.query.from('users')
   .insertOne({ name: 'Carol', email: 'carol@example.com', bio: null, role: 'author', address: null });
 const [insertOneResult] = await runtime.query(onePlan);
-// { insertedId: <ObjectId> }
+// { insertedId: <ObjectId>, document: { _id: <ObjectId>, name: 'Carol', ... } }
 
 const manyPlan = db.query.from('users').insertMany([
   { name: 'Carol', email: 'carol@example.com', bio: null, role: 'author', address: null },
   { name: 'Dave', email: 'dave@example.com', bio: null, role: 'reader', address: null },
 ]);
 const [insertManyResult] = await runtime.query(manyPlan);
-// { insertedIds: [<ObjectId>, <ObjectId>], insertedCount: 2 }
+// { insertedIds: [<ObjectId>, <ObjectId>], insertedCount: 2, documents: [...] }
 ```
 
 ##### `updateAll()` (array-of-ops updater)
@@ -1082,7 +1085,7 @@ const [insertManyResult] = await runtime.query(manyPlan);
 
 ```typescript
 const plan = db.query.from('users')
-  .upsertOne((f) => f.email.eq('erin@example.com'), (f) => [f.name.set('Erin'), f.email.set('erin@example.com')]);
+  .upsertOne((f) => f.email.eq('erin@example.com'), (f) => [f.name.set('Erin'), f.email.set('erin@example.com'), f.role.setOnInsert('reader')]);
 const [result] = await runtime.query(plan);
 // inserts when no document matches: result.upsertedId is defined
 ```
@@ -1096,7 +1099,7 @@ After a `match()` filter, `updateMany`, `updateOne`, `deleteMany`, `deleteOne`, 
 - The `match()` filter supplies the write's filter, so you do not repeat it.
 - After `match()`, `upsertOne()` takes the updater callback only (the filter comes from `match()`).
 - `updateOne` / `deleteOne` affect at most one matching document. `updateMany` / `deleteMany` affect all matches. Which document that is, this builder gives you no way to choose.
-- `findOneAndUpdate()` and `findOneAndDelete()` return the document exactly as the `mongodb` driver gives it, so its `_id` is an `ObjectId` from the `mongodb` package even though the TypeScript type says `string`. To get the id as a string, write `String(result._id)`.
+- `findOneAndUpdate()` and `findOneAndDelete()` decode the document they return, as a read does, so its `ObjectId` fields, `_id` included, are hex strings.
 - `findOneAndUpdate()` and `findOneAndDelete()` are offered straight after `match()` and nowhere else. TypeScript withdraws them after every other stage, `sort()` and `skip()` included. If a cast gets one past TypeScript after a `skip()`, it throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`.
 
 #### Examples
@@ -1111,7 +1114,7 @@ await runtime.query(manyPlan);
 const onePlan = db.query.from('users').match((f) => f.email.eq('alice@example.com'))
   .updateOne((f) => [f.bio.set('single-update')]);
 const [result] = await runtime.query(onePlan);
-// { matchedCount: 1, modifiedCount: 1 }
+// { matchedCount: 1, modifiedCount: 1, upsertedCount: 0, upsertedId: undefined }
 ```
 
 ##### `deleteMany()` and `deleteOne()`
@@ -1202,7 +1205,7 @@ await runtime.query(plan);
 #### Remarks
 
 - `out(collection)` writes the pipeline output into a destination collection, replacing its contents. Pass a second argument, the database name as a string, to write into a different database: `out('users_snapshot', 'archive')`.
-- `merge({ into })` writes the pipeline output into a target collection, merging with existing documents. `into` is a collection name or `{ db, coll }`. The options object also takes `on`, which is one field name as a string or several as an array of strings, plus `whenMatched` and `whenNotMatched`.
+- `merge({ into })` writes the pipeline output into a target collection, merging with existing documents. `into` is a collection name or `{ db, coll }`. The options object also takes `on`, which is one field name as a string or several as an array of strings, plus `whenMatched` and `whenNotMatched`. MongoDB requires a unique index on the `on` fields of the target collection, and `_id` always has one.
 - `whenMatched` takes `'replace'`, `'keepExisting'`, `'merge'`, or `'fail'`, or an array of update stages, which are `MongoAddFieldsStage`, `MongoProjectStage`, and `MongoReplaceRootStage` objects from `@prisma/orm-mongo/query-ast/execution`. `MongoAddFieldsStage` takes one object of field names and expressions, as in `new MongoAddFieldsStage({ ... })`. `whenNotMatched` takes `'insert'`, `'discard'`, or `'fail'`. A misspelled value fails at the database rather than in TypeScript.
 - Both end the chain. They return a built query you run with `runtime.query(...)`, and that call returns an empty array, because the output goes to the destination collection and not to your program.
 
@@ -1216,7 +1219,7 @@ await runtime.query(plan);
 
 ```typescript
 const plan = db.query.from('users')
-  .merge({ into: 'users_archive', on: 'email', whenMatched: 'merge', whenNotMatched: 'insert' });
+  .merge({ into: 'users_archive', on: '_id', whenMatched: 'merge', whenNotMatched: 'insert' });
 await runtime.query(plan);
 ```
 

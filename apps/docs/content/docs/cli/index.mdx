@@ -29,7 +29,7 @@ For a full app scaffold, follow [Create a new app with PostgreSQL](/prisma-orm/q
 
 ## Platform commands
 
-The platform commands manage the services, databases, and buckets your app runs on. With [`deploy`](/cli/deploy) and [`dev`](/cli/dev) you deploy a [Prisma Composer](/composer) app to [Prisma Compute](/compute) and run it locally; with [`service`](/cli/service) and [`git`](/cli/git) you manage services, their versions, logs, and domains, and the repository connection. With [`postgres`](/cli/postgres) you spin up and manage [Prisma Postgres](/postgres) databases. With [`bucket`](/cli/bucket) you create blob-storage buckets and their access keys. [`auth`](/cli/auth), [`project`](/cli/project), and [`branch`](/cli/branch) handle the account, project, and branch plumbing around them. Each command group has its own page in this section. Deployments are created by `deploy`, by a git push once you [set up deploy on push](/compute/deploy-on-push), or from the [Console](https://pris.ly/pdp), and each deploy produces a service **version**.
+The platform commands manage the services, databases, and buckets your app runs on. With [`deploy`](/cli/deploy) you deploy an app to [Prisma Compute](/compute), as one service or as a [Prisma Composer](/composer) app, and with [`dev`](/cli/dev) you run a Composer app locally; with [`service`](/cli/service) and [`git`](/cli/git) you manage services, their versions, logs, and domains, and the repository connection. With [`postgres`](/cli/postgres) you spin up and manage [Prisma Postgres](/postgres) databases. With [`bucket`](/cli/bucket) you create blob-storage buckets and their access keys. [`auth`](/cli/auth), [`project`](/cli/project), and [`branch`](/cli/branch) handle the account, project, and branch plumbing around them. Each command group has its own page in this section. Deployments are created by `deploy`, by a git push once you [connect the repository](/compute/deploy-on-push) with Prisma Builds or a deploy workflow, or from the [Console](https://pris.ly/pdp), and each deploy produces a service **version**.
 
 ## Common workflows
 
@@ -37,15 +37,19 @@ Platform users deploy apps, create databases, and provision buckets with the [pl
 
 ### Deploy an app
 
-Sign in, then build and deploy a [Prisma Composer](/composer) app. `deploy` creates the project on its first run, and a new project needs a region, set in the deploy config or as `PRISMA_REGION`; see [`deploy`](/cli/deploy).
+Sign in, then deploy. In a repository without a [Prisma Composer](/composer) configuration, `deploy` runs the repository's own install, build and start scripts and deploys it as one service that listens on the port in `PORT`. `deploy` creates the project on its first run, and a new project needs a region, set as `PRISMA_REGION`; see [`deploy`](/cli/deploy).
 
 ```npm
 npx prisma auth login
-npm run build
-npx prisma deploy
 ```
 
-To deploy on every push, also connect the repository with [`git connect`](/cli/git) and add the deploy workflow; see [Deploy on push](/compute/deploy-on-push).
+```bash
+PRISMA_REGION=us-east-1 npx prisma deploy
+```
+
+A Composer app deploys every service, database and bucket its module declares; run its build command before `deploy`.
+
+To deploy on every push, connect the repository with Prisma Builds, in the [Console](https://pris.ly/pdp) or with [`git connect`](/cli/git): Prisma then builds and deploys each push, with no workflow file. A repository connected with the GitHub Actions builder deploys through its own workflow instead. See [Deploy on push](/compute/deploy-on-push).
 
 Follow a deploy with [`service logs`](/cli/service) and manage the result with the [`service` commands](/cli/service).
 
@@ -56,7 +60,7 @@ npx prisma postgres create mydb
 npx prisma postgres connection create mydb
 ```
 
-`postgres create` prints a one-time connection URL; `postgres connection create` mints another when you need one. See [`postgres`](/cli/postgres).
+`postgres create` prints one-time connection URLs, a pooled one for your app and a direct one for tools such as `pg_dump`; `postgres connection create` mints another pair when you need one. See [`postgres`](/cli/postgres).
 
 ### Create a bucket
 
@@ -75,11 +79,11 @@ npx prisma contract emit
 npx prisma db init --db "$DATABASE_URL" --advance-ref db
 ```
 
-The [ref](/cli/migration-ref) named `db` is a file in your repository, `migrations/app/refs/db.json`, that records which version of your contract your development database has, and [`migration plan`](/cli/migration-plan) starts from that version. When you leave `--db` off and let the connection come from `prisma.config.ts`, `db init` and `db update` point the `db` ref at the state they applied. When you pass `--db`, they leave the ref alone, so add `--advance-ref db` as above. Without it, an existing `db` ref keeps naming an older state, and a later `migration plan` starts from that out-of-date contract. If the ref was never created, `migration plan` refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` as soon as migrations exist on disk.
+The [ref](/cli/migration-ref) named `db` is a file in your repository, `migrations/app/refs/db.json`, that records which version of your contract your development database has, and [`migration plan`](/cli/migration-plan) starts from that version. When you leave `--db` off and let the connection come from `prisma.config.ts`, `db init` and `db update` point the `db` ref at the state they applied, unless the CLI detects CI. When you pass `--db`, or in CI, they leave the ref alone, so add `--advance-ref db` as above. Without it, an existing `db` ref keeps naming an older state, and a later `migration plan` starts from that out-of-date contract. If the ref was never created, `migration plan` refuses with `MIGRATION.PLAN_ORIGIN_UNKNOWN` as soon as migrations exist on disk.
 
 ### Adopt an existing database
 
-Use this when the database already has tables and you want Prisma ORM to describe them instead of creating them. Run it in a project that `orm init` set up. `contract infer` reads the tables and writes them to `src/prisma/contract.prisma`, replacing the starter contract that `contract emit` reads, so commit or copy any changes you made to it first. In general, it writes `contract.prisma` in the folder where `contract emit` writes its files. If your contract is a `contract.ts` file, `contract emit` keeps reading that file until you set `contract` in `prisma.config.ts` to the new `contract.prisma`.
+Use this when the database already has tables and you want Prisma ORM to describe them instead of creating them. Run it in a project that `orm init` set up. `contract infer` reads the tables and writes them to `src/prisma/contract.prisma`, replacing the starter contract that `contract emit` reads. If you have edited that file, `contract infer` asks you to confirm before it replaces it; in a script, pass `--confirm src/prisma/contract.prisma`. In general, it writes `contract.prisma` in the folder where `contract emit` writes its files. If your contract is a `contract.ts` file, `contract emit` keeps reading that file until you set `contract` in `prisma.config.ts` to the new `contract.prisma`.
 
 ```npm
 npx prisma contract infer --db "$DATABASE_URL"

@@ -52,7 +52,7 @@ full: true
 
 </SectionRow>
 
-<SectionRow title="Pick your framework" description="Each guide covers the same steps: scaffold, connect Prisma Postgres, run a query, deploy. Deno stops at a local run for now.">
+<SectionRow title="Pick your framework" description="Each guide covers the same steps: scaffold, connect Prisma Postgres, run a query, deploy.">
 
 <IconGrid columns={5} tiles>
   <IconLink href="/guides/frameworks/nextjs" title="Next.js" src="/img/technologies/nextjs.svg" invertDark />
@@ -64,7 +64,6 @@ full: true
   <IconLink href="/guides/frameworks/sveltekit" title="SvelteKit" src="/img/technologies/sveltekit.svg" />
   <IconLink href="/guides/runtimes/bun" title="Bun" src="/img/technologies/bun.svg" />
   <IconLink href="/guides/frameworks/elysia" title="Elysia" src="/img/technologies/elysia.svg" invertDark />
-  <IconLink href="/guides/runtimes/deno" title="Deno" src="/img/technologies/deno.svg" invertDark />
 </IconGrid>
 
 Using Express or another Node.js server? Choose a [Prisma ORM setup path](/getting-started).
@@ -98,7 +97,7 @@ Add Prisma ORM to this existing project.
 This flow is for PostgreSQL. If the project uses MongoDB, follow https://www.prisma.io/docs/prisma-orm/add-to-existing-project/mongodb.md instead; for other databases, stop and tell me.
 
 1. Run `npx prisma@latest orm init --yes --target postgres --authoring psl` (the flags are required when the CLI cannot prompt). It writes `prisma.config.ts`, a starter contract and `db.ts` under `src/prisma/`, and installs dependencies. Then run `npx prisma skills sync` to install the Prisma ORM skills.
-2. Set `DATABASE_URL` in `.env` to my database. If I did not give you one, create a Prisma Postgres database with `npx create-db@latest`, put its connection string in `.env`, and show me the claim URL it prints so I can keep the database (claiming needs a free Prisma account).
+2. Set `DATABASE_URL` in `.env` to my database. If I did not give you one, create a Prisma Postgres database with `npx create-db@latest`, put its connection string in `.env`, and show me the claim URL and exact deletion time it prints so I can keep the database (claiming needs a free Prisma account).
 3. If the database already has tables, infer the contract from it: `npx prisma contract infer`, then `npx prisma contract emit`, then sign it with `npx prisma db sign`. If the database is empty, keep the starter contract and run `npx prisma db init`.
 4. Write one query with the generated `db` client in an existing code path, run it, and show me the returned rows.
 
@@ -125,7 +124,7 @@ If I have not given you a connection string, stop and ask; do not invent one. Va
 Check the Node.js version first: `node --version` must print 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer. For the nuxt template, it must print 22.22.3 or newer on the 22 line, 24.15 or newer on the 24 line, or 26 or newer, because Nuxt requires it. The npm that ships with your Node.js release works; on Node.js 22 that is npm 10.
 
 1. Scaffold: `npm create prisma@latest -- my-app --template [framework] --provider postgres --yes`.
-2. Export my connection string as `DATABASE_URL` in the shell; the generated scripts read the environment variable, not `.env`. From the project directory: `npm run db:init`, then start `npm run dev` in the background and verify the sample query returns data. The app seeds sample users on its first query, from `src/prisma/seed.ts` (`packages/database/src/seed.ts` for turborepo); there is no seed command to run.
+2. Set my connection string as `DATABASE_URL` in the project's `.env` file. Then, from the project directory, run `npm run db:init`, then start `npm run dev` in the background and verify the sample query returns data. The app seeds sample users on its first query, from `src/prisma/seed.ts` (`packages/database/src/seed.ts` for turborepo); there is no seed command to run.
 3. Evolve the starter contract under `src/prisma/` (`packages/database/src/` for turborepo) into my schema, then run `npm run contract:emit`, `npx prisma migration plan --name <name>`, and `npx prisma db migrate --yes`. `db migrate` also points the `db` ref at the state you applied, so that the next `migration plan` starts from there.
 
 Do not provision any hosted database. Use the installed Prisma ORM skills and https://www.prisma.io/docs/llms.txt for current docs.
@@ -148,7 +147,7 @@ Create a Prisma Postgres database for this project.
 
 1. Run `npx create-db@latest`. It creates a temporary Prisma Postgres database without an account and prints a connection string plus a claim URL.
 2. Put the connection string in `.env` as DATABASE_URL and wire it into whichever of Prisma ORM, Kysely, Drizzle, TypeORM, or node-postgres the project already uses (detect it from package.json; if none, ask me). Verify the connection with one trivial query such as `select 1`.
-3. Remind me to open the claim URL to keep the database in my Prisma workspace (claiming needs a free Prisma account).
+3. Show me the claim URL and exact deletion time from the command output. Remind me to open the link, click “Claim database” and complete the claim with a free Prisma account before that time.
 
 Current docs: https://www.prisma.io/docs/postgres.md.
 ```
@@ -159,22 +158,36 @@ Current docs: https://www.prisma.io/docs/postgres.md.
 
 <SetupPath label="Compute only" guideHref="/prisma-compute/deploy" guideTitle="Deploy guide">
 
-Deploy an app you already have to Prisma Compute: declare it with Composer, check it locally, then run `npx prisma deploy`.
+Deploy an app you already have to Prisma Compute: a single-service app deploys with `npx prisma deploy` and no Composer config; an app with several services can be declared with Composer first.
 
 <SetupPrompt>
 
 ```text
 Deploy this app to Prisma Compute using `npx prisma@latest`.
 
-Compute runs apps declared with Prisma Composer: your server code plus a small TypeScript declaration. Port the app following https://www.prisma.io/docs/composer/porting-an-app.md. Deno is not supported yet; if the app runs on Deno, stop and tell me.
+Survey the repository first: every deployable server, its runtime (Node, Bun, or Next.js), its build and start scripts, and every `process.env` read. Prisma does not support Deno; if the app runs on Deno, stop and tell me.
 
-1. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`, and install `prisma` as a dev dependency. Do not pin `effect`: Composer pins it. Only if another dependency pins a different `effect` and `prisma.config.ts` fails with `CLI.CONFIG_UNREADABLE`, add the override from https://www.prisma.io/docs/composer/deploying#when-prismaconfigts-fails-on-an-effect-version-conflict. Then install the Composer skill with `npx prisma skills sync`, and use it.
-2. Declare the app: a `service.ts` with `compute({ name, deps, build })`, a `module.ts` that provisions it, and a `prisma.config.ts` whose `composer` section names `module.ts` as the `entry` and lists the extensions and the state store (`definePrismaConfig` from `prisma/config`, `defineConfig as composer` from `@prisma/composer/config`). Read the port from `service.port()` and bind 0.0.0.0. Replace other `process.env` reads with the service input schema, binding credentials like DATABASE_URL with `envSecret`. Composer does not build: produce one self-contained entry file per service (for example `esbuild <server> --bundle --platform=node --format=esm --outfile=dist/server.mjs`), or use the framework build adapter (Next.js needs the `nextjs` adapter and `output: "standalone"`; SvelteKit needs `@sveltejs/adapter-node` and the directory form of the `node` build, `node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, which ships the whole `build/` directory and the packages it imports (`node` is the default export of `@prisma/composer/node`); the adapter-node server reads the port from `PORT` itself, so do not add `service.port()` to a SvelteKit app).
+If the app is one service (one server, or one folder of static files), it needs no Composer config:
+1. Make sure the server listens on the port in the `PORT` environment variable. `npx prisma deploy` runs the repository's own install, build (the `build` script of package.json), and start (the `start` script, a server file the build wrote, or an entry file such as `index.ts`). A Next.js app whose `start` is `next start` is uploaded as its standalone output.
+2. Confirm I am signed in with `npx prisma auth whoami`; if not, stop and ask me to run `npx prisma auth login` (it opens a browser).
+3. Create the project and link this directory with `npx prisma project create <name> --region us-east-1`, where `<name>` is the name the deploy uses: the `name` in package.json, else the folder name.
+4. Set each variable the app reads, such as `DATABASE_URL`, with `npx prisma project env add NAME=value --role production`; ask me for each value.
+5. Deploy with `npx prisma deploy`. Verify the printed URL with curl.
+
+If the app has several services, or I want its databases declared in code with their own database per preview, port it to Prisma Composer following https://www.prisma.io/docs/composer/porting-an-app.md instead:
+
+1. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`, and install `prisma` as a dev dependency. Do not pin `effect`: Composer pins it. Only if another dependency pins a different `effect` and `prisma dev` or `prisma deploy` fails with `Alchemy could not load the required peer dependency`, add the override from https://www.prisma.io/docs/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict. Then install the Composer skill with `npx prisma skills sync`, and use it.
+2. Declare the app in three files, as https://www.prisma.io/docs/composer/getting-started.md shows. `service.ts` declares the server as a service with `compute({ name, deps, build })`. `module.ts` is the app: its default export is built with `appRoot()` and adds the service to the app with `provision(service)`. `prisma.config.ts` has a `deploy` section that names `./module.ts` as the `entry`, lists the extensions `prismaCloud()` and `nodeBuild()`, and sets `state: prismaState()`, which keeps deploy state on Prisma Compute.
+   - Read the port from `service.port()` and bind 0.0.0.0.
+   - Replace every remaining `process.env` read with a field of the service's input schema. For each credential, declare a platform secret in `module.ts` with `const key = provision(variable.secret({ name: 'API_KEY' }))`, from `@prisma/composer-prisma-cloud`, and pass it with `provision(service, { input: { apiKey: key } })`. For each value that is not a credential, declare a field in the `input` schema of `appRoot()` and pass it on as `input.NAME`; the deploy reads it from the shell every time.
+   - If the app talks to Postgres, choose one: to keep the database you have, declare its connection string as a platform secret under a name other than `DATABASE_URL`, which Composer reserves, such as `APP_DATABASE_URL`; to give the app a new database instead, declare `rawPostgres()` as a dependency and connect with `service.load().db.url`.
+   - Composer does not build. Produce one self-contained entry file per service, for example with `esbuild <server> --bundle --platform=node --format=esm --outfile=dist/server.mjs`, or use the framework's build adapter. Next.js needs the `nextjs` adapter and `output: "standalone"`.
+   - SvelteKit needs `@sveltejs/adapter-node` and `node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, where `node` is the default export of `@prisma/composer/node`. That form ships the whole `build/` directory and the packages it imports. The adapter-node server reads the port from `PORT` itself, so do not add `service.port()` to a SvelteKit app.
 3. Verify locally: run the build, then `npx prisma dev --detach`, curl each service at the URL `npx prisma dev url <app>.<service>` prints, then run `npx prisma dev stop`.
 4. Confirm I am signed in with `npx prisma auth whoami`; if not, stop and ask me to run `npx prisma auth login` (it opens a browser).
-5. Deploy: run the build, then `npx prisma deploy` with the app's env values (like DATABASE_URL) exported in the shell; the first deploy copies input values up to the deployment. Verify the printed public URL with curl.
+5. Deploy: run the app's build script (for example `npm run build`), then `npx prisma deploy`. The deploy does not copy platform variable values from the shell or `.env` to Prisma Compute. If a service needs a variable that has no value, the first deploy creates the project, stops, and prints `prisma project env add` commands with `--role production` for that variable. Ask me for each value, or have me run those commands with `npx`, then deploy again. Verify the printed public URL with curl.
 
-Current docs: https://www.prisma.io/docs/composer/porting-an-app.md and https://www.prisma.io/docs/prisma-compute/deploy.md.
+Current docs: https://www.prisma.io/docs/compute/getting-started.md, https://www.prisma.io/docs/composer/porting-an-app.md and https://www.prisma.io/docs/prisma-compute/deploy.md.
 ```
 
 </SetupPrompt>

@@ -121,8 +121,8 @@ const footerItems = [
       },
       {
         _type: "footerLinkType",
-        title: "Partners",
-        url: "/programs/partners",
+        title: "Affiliates",
+        url: "/affiliates",
       },
       {
         _type: "footerLinkType",

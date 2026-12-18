@@ -6,9 +6,13 @@ metaTitle: Get started with Prisma Composer
 metaDescription: Build a two-service Prisma Composer app from scratch, wire the services with a typed contract, and run the whole app locally with one command.
 ---
 
+{/* cspell:ignore servicekey */}
+
 By the end of this page you will have a working Prisma App: a `quotes` API and a public `gateway` that calls it. A typed contract wires the two together, and one command runs them on your machine. Along the way you will meet every core Composer idea once: a contract, a service, a root module, a build, and a local run.
 
 The app is deliberately tiny, with no database, so you can see the whole shape at once. Adding a Postgres is the natural next step. See [Databases](/composer/databases) when you are ready.
+
+Composer is optional for deploying to Prisma Compute. A single-service app deploys with `npx prisma deploy` and no Composer config (see [Getting started with Compute](/compute/getting-started)). Use Composer when the app has several services, or databases and buckets you want declared in code.
 
 :::note[Working with a coding agent]
 
@@ -20,13 +24,15 @@ npx prisma@latest init
 
 `init` also adds a `postinstall` hook that keeps the skill matching the installed version; see [`skills`](/cli/skills).
 
+In a monorepo (a pnpm, npm, Yarn or Bun workspace), the hook goes in the `package.json` at the workspace root, not in a workspace package's, with `prisma` as a dev dependency there at the exact version your packages use. If `prisma` warns with `SKILLS.MEMBER_LEFTOVER`, move the hook to the root and delete the other files the warning names, such as a workspace package's old skill copies.
+
 :::
 
 ## Prerequisites
 
 - **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`. Composer hands your TypeScript entry file straight to Node. Node runs `.ts` files directly only from 22.18.0, the release that turns type stripping on by default. On any older version, including 22.17, Composer commands stop at `ERR_UNKNOWN_FILE_EXTENSION` naming your own entry file.
 - **[Bun](https://bun.sh).** Prisma Compute runs Bun, so the server code targets it (`Bun.serve`). This guide also uses `bun build` to produce the built output.
-- **npm, pnpm, or Bun.** Bun workspaces need two extra direct dependencies; see the note in step 1.
+- **npm, pnpm, or Bun.**
 
 You do not need a Prisma account for this page. Local runs never talk to the platform. You only need credentials when you [deploy](/composer/deploying).
 
@@ -41,22 +47,9 @@ npm install @prisma/composer @prisma/composer-prisma-cloud arktype
 npm install -D typescript @types/bun prisma
 ```
 
-`"type": "module"` matters: Composer loads your entry file as an ES module, and without it every Composer command stops at `COMPOSE.ENTRY_UNLOADABLE` ("Cannot use import statement outside a module").
+`"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads your entry file and `prisma.config.ts` as ES modules; without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for each file.
 
-You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. The CLI then cannot evaluate `prisma.config.ts` and stops with `CLI.CONFIG_UNREADABLE`; see [When prisma.config.ts fails on an effect version conflict](/composer/deploying#when-prismaconfigts-fails-on-an-effect-version-conflict).
-
-:::note[Bun workspaces]
-
-In a Bun workspace (a monorepo with isolated installs), two of Composer's indirect dependencies must also be direct ones, because Bun does not expose transitive packages or their bins to your app:
-
-```bash
-bun add alchemy
-bun add -d @prisma/dev
-```
-
-Without `alchemy`, `dev` and `deploy` stop at `DEPLOY.ALCHEMY_BIN_MISSING`; without `@prisma/dev`, local dev stops with "local dev needs @prisma/dev". A single-package Bun project is not affected.
-
-:::
+You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. `prisma dev` and `prisma deploy` then fail; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
 
 Add a `tsconfig.json` so the compiler checks your wiring the same way the deploy will:
 
@@ -81,7 +74,7 @@ This is what you are about to create:
 ```text no-copy
 my-app/
 ├── module.ts                  # the root module: the app itself
-├── prisma.config.ts           # deploy config: the composer section (read only by the CLI)
+├── prisma.config.ts           # deploy config: the deploy section (read only by the CLI)
 └── src/
     ├── quotes/
     │   ├── contract.ts        # the quotes service's public API, as types
@@ -187,22 +180,28 @@ The gateway exposes no contract of its own, so there is no `serve()` here. It is
 The root module is the app. It provisions both services and wires the quotes service's exposed port into the gateway's dependency slot. `provision()` returns a ref carrying one port per exposed contract, so `quotes.rpc` exists because the service declared `expose: { rpc: ... }`:
 
 ```ts title="module.ts"
-import { module } from '@prisma/composer';
+import { appRoot } from '@prisma/composer';
 import gatewayService from './src/gateway/service.ts';
 import quotesService from './src/quotes/service.ts';
 
-export default module('my-app', ({ provision }) => {
+export default appRoot('my-app', ({ provision }) => {
   const quotes = provision(quotesService);
   provision(gatewayService, { deps: { quotes: quotes.rpc } });
 });
 ```
 
-Next to it goes `prisma.config.ts`, the one config file the Prisma CLI reads. The deploy config is its `composer` section: the entry module whose default export is the app, the extensions that deploy your app, and the store that keeps deploy state. Only the CLI reads this file; your app code never imports it.
+Next to it goes `prisma.config.ts`, the one config file the Prisma CLI reads. Its `deploy` section sets what the CLI deploys and how:
 
-If you ran `prisma init` for the agent skill, `prisma.config.ts` already exists with a `skills` section. Add the `composer` key to its `definePrismaConfig` call and keep `skills`; the `postinstall` hook `init` added reads it. The file then looks like this, with your own agents in `skills`:
+- `entry`: the module whose default export is the app.
+- `extensions`: the packages the deploy uses. `prismaCloud()` creates your services and databases on Prisma Compute and Prisma Postgres, and `nodeBuild()` packages the built file of each `node()` service.
+- `state`: where the deploy keeps its record of what it created, so the next deploy changes only the difference. `prismaState()` keeps a deploy's record in your Prisma workspace.
+
+`defineConfig()` from `@prisma/composer/config` checks the `deploy` section, and `definePrismaConfig()` from `prisma/config` wraps the whole file, which other sections, such as `skills` and `orm`, share. Only the CLI reads this file; your app code never imports it.
+
+If you ran `prisma init` for the agent skill, `prisma.config.ts` already exists with a `skills` section. Add the `deploy` key to its `definePrismaConfig` call. Keep the `skills` section: the `postinstall` script that `prisma init` added reads it. The file then looks like this, with your own agents in `skills`:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
@@ -211,7 +210,7 @@ export default definePrismaConfig({
   skills: {
     agents: ['claude'],
   },
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -219,16 +218,16 @@ export default definePrismaConfig({
 });
 ```
 
-Otherwise create the file with the `composer` section alone:
+Otherwise create the file with the `deploy` section alone:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -268,9 +267,22 @@ With the build from step 5 in place, one command brings the whole app up on your
 npx prisma dev
 ```
 
-It runs the same pipeline a deploy runs, against local stand-ins for Prisma Compute and Prisma Postgres, and prints each service's local URL once every service accepts connections:
+It runs the same pipeline a deploy runs, against local stand-ins for Prisma Compute and Prisma Postgres. It prints each step as it creates the app's parts, and then each service's local URL once every service accepts connections:
 
-```text no-copy
+```prisma-output no-copy
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+✔ created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+✔ created my-app.quotes
+✔ created my-app.gateway
+▸ creating my-app.gateway.deployment
+✔ created my-app.quotes.deployment
+✔ created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
@@ -291,7 +303,7 @@ Make it work, make it right, make it fast.
 
 The first line comes from `dev url`, which says what it found; only the bare URL is passed to `curl`. The second line is the gateway's response, one of the two quotes at random. That response traveled over one typed RPC hop: the gateway received your request, called `quotes.random({})` through its injected client, and returned the result.
 
-`npx prisma dev url my-app.gateway` prints only the gateway's URL, so the command works whichever port the gateway got. If it fails with `DEV.NOT_RUNNING`, the first terminal's `dev` is no longer running; start it again. `dev url` is in `prisma` since `8.0.0-rc.24`. On an older version, call the URL that `dev` printed, for example `curl http://localhost:3001`.
+`npx prisma dev url my-app.gateway` prints only the gateway's URL, so the command works whichever port the gateway got. If it fails with `DEV.NOT_RUNNING`, the first terminal's `dev` is no longer running; start it again.
 
 Now try the quotes service directly, from the same second terminal:
 

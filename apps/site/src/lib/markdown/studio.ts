@@ -6,7 +6,6 @@ import {
   STUDIO_FAQ,
   STUDIO_HERO,
   STUDIO_TOUR,
-  TRY_STUDIO_STEPS,
 } from "@/app/studio/studio-content";
 import { ctaList, heading, joinBlocks, paragraphs, table } from "./blocks";
 
@@ -17,17 +16,16 @@ export const STUDIO_SUBHEADLINE = STUDIO_HERO.subheadline;
 export function renderStudioMarkdown(): string {
   return joinBlocks([
     // Hero. The H1, the subheadline and the "Prisma Studio" role kicker are
-    // the caller's job; the rendition starts at the hero CTAs. "Get started"
-    // is an in-page jump to the next section, so only Console gets a line.
-    ctaList([STUDIO_HERO.secondaryCta]),
+    // the caller's job; the rendition starts at the hero CTAs. "Run it
+    // locally" is an in-page jump to the next section, so only sign-up gets
+    // a line.
+    ctaList([STUDIO_HERO.primaryCta]),
 
     // Quick access: the two ways to open Studio.
     heading(2, QUICK_ACCESS.title),
     paragraphs(QUICK_ACCESS.intro),
     heading(3, QUICK_ACCESS.local.title),
     paragraphs(QUICK_ACCESS.local.description),
-    paragraphs("New example:"),
-    ["```bash", TRY_STUDIO_STEPS.join("\n"), "```"].join("\n"),
     paragraphs("Any database:"),
     ["```bash", OPEN_STUDIO_COMMAND, "```"].join("\n"),
     paragraphs(QUICK_ACCESS.local.note),
@@ -44,8 +42,11 @@ export function renderStudioMarkdown(): string {
     // Embed: intro, use cases, facts, the snippet and both links.
     heading(2, STUDIO_EMBED.title),
     paragraphs(STUDIO_EMBED.intro),
-    STUDIO_EMBED.useCases.map((useCase) => `- ${useCase}`).join("\n"),
+    STUDIO_EMBED.useCases
+      .map((useCase, i) => `- ${useCase}: ${STUDIO_EMBED.useCaseDetails[i]}`)
+      .join("\n"),
     paragraphs(STUDIO_EMBED.facts),
+    ["```bash", STUDIO_EMBED.install, "```"].join("\n"),
     ["```tsx", STUDIO_EMBED.code, "```"].join("\n"),
     ctaList([STUDIO_EMBED.cta, STUDIO_EMBED.demo]),
 
@@ -53,7 +54,12 @@ export function renderStudioMarkdown(): string {
     heading(2, STUDIO_COMPARISON.title),
     paragraphs(STUDIO_COMPARISON.intro),
     table(
-      [STUDIO_COMPARISON.corner, ...STUDIO_COMPARISON.columns],
+      [
+        STUDIO_COMPARISON.corner,
+        ...STUDIO_COMPARISON.columns.map(
+          (column, i) => `[${column}](${STUDIO_COMPARISON.columnLinks[i]})`,
+        ),
+      ],
       STUDIO_COMPARISON.rows.map((row) => [row.label, ...row.cells]),
     ),
     paragraphs(

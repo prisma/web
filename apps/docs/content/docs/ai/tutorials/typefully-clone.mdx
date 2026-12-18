@@ -38,7 +38,7 @@ Watch this step-by-step walkthrough of the entire build process:
 
 Before starting this tutorial, make sure you have:
 
-- [Node.js 20.19+ on 20.x, 22.12+ on 22.x, or 24+](https://nodejs.org) installed
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer
 - [Ollama](https://ollama.com/) installed on your machine
 - An AI coding assistant ([Cursor](https://cursor.com), [Windsurf](https://windsurf.com), [GitHub Copilot](https://github.com/features/copilot), etc.)
 - Basic familiarity with React and TypeScript
@@ -136,7 +136,7 @@ Start your development server to verify everything works:
 npm run dev
 ```
 
-Open `http://localhost:3000`. You should see the default Next.js page.
+Open `http://localhost:3000` to see the default Next.js page.
 
 :::tip[Good Practice: Commit Early and Often]
 
@@ -291,7 +291,7 @@ If you get an error, check that:
 
 ## 5. Add Temperature for Variety
 
-You might notice the LLM returns the exact same output every time. That's because LLMs are deterministic by default: given the same input, they produce the same output. Adding a "temperature" parameter introduces controlled randomness that makes each response slightly different while keeping it coherent.
+You might notice the LLM returns the exact same output every time. That's because, by default, an LLM given the same input produces the same output. Adding a "temperature" parameter introduces controlled randomness that makes each response slightly different while keeping it coherent.
 
 ````markdown
 Update the ollama.ts file to add temperature for response variety:
@@ -305,7 +305,7 @@ Update the ollama.ts file to add temperature for response variety:
 
 :::info[What is Temperature?]
 
-Temperature controls randomness in LLM responses. A value of `0` means deterministic (same output every time), while `1` means maximum creativity. `0.7` gives variety while staying on topic.
+Temperature controls randomness in LLM responses. A value of `0` gives the same output every time, while `1` means maximum creativity. `0.7` gives variety while staying on topic.
 
 :::
 
@@ -490,27 +490,33 @@ git commit -m "Add tweet preview card and logo"
 
 Add a database to save favorite tweets, using Prisma ORM with Prisma Postgres.
 
-### Install Dependencies
+### Add Prisma ORM
+
+Run `orm init` in the project. It installs the Prisma ORM 8 packages and writes the Prisma files: the contract (Prisma ORM's schema file, where your models live) in `src/prisma/contract.prisma`, `prisma.config.ts`, and the client in `src/prisma/db.ts`. `orm init` puts these files in `src/prisma/` even though this app has no `src/` directory; that is expected, and the paths below use it. `--target postgres` sets it up for PostgreSQL, `--authoring psl` writes the contract in the Prisma schema language rather than TypeScript, and `--write-env` writes a `.env` with a placeholder `DATABASE_URL`:
 
 ```npm
-npm install prisma@prev tsx --save-dev
-npm install @prisma/adapter-pg @prisma/client@7 dotenv
+npx prisma@latest orm init --yes --target postgres --authoring psl --write-env
 ```
 
-### Initialize Prisma
+Then install `tsx`, which runs the test script below:
+
+```npm
+npm install --save-dev tsx
+```
+
+### Create a Database
 
 :::warning[User Action Required]
 
-Run the following commands in your terminal. `prisma init` creates the project files, and `create-db` gives you the `postgres://...` connection string you need for Prisma Postgres.
+Run the following command in your terminal. `create-db` creates a Prisma Postgres database and gives you the `postgres://...` connection string you need.
 
 :::
 
 ```npm
-npx prisma init --output ../app/generated/prisma
-npx create-db
+npx create-db@latest
 ```
 
-Replace the generated `DATABASE_URL` in `.env` with the `postgres://...` connection string from `npx create-db`.
+Replace the placeholder `DATABASE_URL` in `.env` with the `postgres://...` connection string from `npx create-db`. `orm init` writes `prisma.config.ts` and `src/prisma/db.ts` with `import 'dotenv/config'`, so the `prisma` commands, the test script and the app all read `DATABASE_URL` from `.env`.
 
 :::info[Important: Check Your DATABASE_URL]
 
@@ -520,62 +526,47 @@ Ensure your `.env` file uses a standard PostgreSQL URL format:
 DATABASE_URL="postgres://..."
 ```
 
-If it still shows `prisma+postgres://...`, replace it with the `postgres://...` connection string from `npx create-db`.
+If it still shows the placeholder, replace it with the `postgres://...` connection string from `npx create-db`.
 
 :::
 
-### Update the Schema
+### Update the Contract
 
-Replace the contents of `prisma/schema.prisma` with:
+The contract is Prisma ORM's schema file. Replace the contents of `src/prisma/contract.prisma` with the following. Keep the `capabilities` block that `orm init` wrote: it lists the database features the contract requires, those of PostgreSQL 18 and of the PostgreSQL driver.
 
-```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "../app/generated/prisma"
-}
+```prisma title="src/prisma/contract.prisma"
+// use prisma-8
 
-datasource db {
-  provider = "postgresql"
+capabilities {
+  +postgres18
+  +postgresDriver
 }
 
 model SavedTweet {
-  id          String   @id @default(cuid())
+  id          String             @id @onCreate(cuid(2))
   original    String   // The draft tweet input
   transformed String   // The polished/transformed tweet
   context     String?  // Optional user context/style used
   imageUrl    String?  // Optional image URL
   imageAlt    String?  // Optional alt text for accessibility
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
 }
 ```
 
-### Create the Prisma Client
+### The Prisma Client
 
-Create `lib/prisma.ts`:
+`orm init` already wrote the client in `src/prisma/db.ts`; you don't change it. Import `db` from it wherever you query the database, and do not create another client:
 
 ```typescript
-import { PrismaClient } from "../app/generated/prisma/client"
-import { PrismaPg } from "@prisma/adapter-pg"
+import { db } from "../src/prisma/db";
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
-})
-
-const globalForPrisma = global as unknown as { prisma: PrismaClient }
-
-const prisma = globalForPrisma.prisma || new PrismaClient({
-  adapter,
-})
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma
-
-export default prisma
+const tweets = await db.orm.public.SavedTweet.all();
 ```
 
 ### Add Database Scripts
 
-Update your `package.json` scripts:
+`orm init` added a `contract:emit` script. Add the `db:test` line to the existing `scripts` block in `package.json`, keeping the other scripts. The block then looks like this:
 
 ```json
 {
@@ -584,8 +575,8 @@ Update your `package.json` scripts:
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:test": "tsx scripts/test-database.ts",
-    "db:studio": "prisma studio"
+    "contract:emit": "prisma contract emit",
+    "db:test": "tsx scripts/test-database.ts"
   }
 }
 ```
@@ -595,51 +586,50 @@ Update your `package.json` scripts:
 Create `scripts/test-database.ts`:
 
 ```typescript
-import "dotenv/config"
-import prisma from "../lib/prisma"
+import { db } from "../src/prisma/db"
 
 async function testDatabase() {
   console.log("🔍 Testing Prisma Postgres connection...\n")
 
   try {
-    console.log("✅ Connected to database!")
-
-    console.log("\n📝 Creating a test saved tweet...")
-    const newTweet = await prisma.savedTweet.create({
-      data: {
-        original: "just shipped a new feature, its pretty cool i think",
-        transformed: "Just shipped a new feature! 🚀 Pretty excited about this one ✨",
-        context: "Tech founder, casual tone",
-      },
+    console.log("📝 Creating a test saved tweet...")
+    const newTweet = await db.orm.public.SavedTweet.create({
+      original: "just shipped a new feature, its pretty cool i think",
+      transformed: "Just shipped a new feature! 🚀 Pretty excited about this one ✨",
+      context: "Tech founder, casual tone",
     })
     console.log("✅ Created saved tweet:", newTweet)
 
     console.log("\n📋 Fetching all saved tweets...")
-    const allTweets = await prisma.savedTweet.findMany()
+    const allTweets = await db.orm.public.SavedTweet.all()
     console.log(`✅ Found ${allTweets.length} saved tweet(s)`)
 
     console.log("\n🎉 All tests passed! Your database is working perfectly.\n")
   } catch (error) {
     console.error("❌ Error:", error)
     process.exit(1)
+  } finally {
+    await db.close()
   }
 }
 
 testDatabase()
 ```
 
-### Push Schema and Test
+### Create the Table and Test
+
+`contract emit` turns the contract into the files your queries are type-checked against, and `db init` creates the `SavedTweet` table:
 
 ```npm
-npx prisma db push
-npx prisma generate
+npx prisma contract emit
+npx prisma db init
 npm run db:test
 ```
 
 You should see success messages. Open Prisma Studio to view your data:
 
 ```npm
-npm run db:studio
+npx prisma studio
 ```
 
 ### Create the Tweets API
@@ -655,12 +645,12 @@ Requirements:
 - DELETE: Delete a tweet by id (passed as query param ?id=xxx)
 
 Use try-catch blocks and return appropriate error responses.
-Import prisma from "../../../lib/prisma"
+Import db from "../../../src/prisma/db" and query with db.orm.public.SavedTweet
 ````
 
 ### Quick Check
 
-Test the API with curl:
+With `npm run dev` running, test the API with curl in another terminal:
 
 ```bash
 # Save a tweet

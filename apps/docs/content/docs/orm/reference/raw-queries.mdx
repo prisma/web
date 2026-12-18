@@ -19,7 +19,7 @@ A **raw fragment** is a piece of SQL you put inside a builder query. Write it as
 A **whole raw statement** is a complete SQL statement written with `db.raw.sql`. It takes the place of `$queryRaw` and `$executeRaw` from Prisma ORM 7. If it returns rows, as a `$queryRaw` query did, end it with `.returnsRow(spec).build()`, where the spec is a column list [defined below](#the-client-level-dbrawsql-tag), and pass the result to `db.query(...)`. If it does not, as with `$executeRaw`, end it with `.affectedCount().build()` and pass the result to `db.execute(...)`. To see the SQL a built query would send, without running it, pass it to [`db.toSql(...)`](/orm/reference/transactions-and-runtime#dbtosqlplan).
 
 :::note[How a type id converts values]
-A type id such as `pg/text@1` tells Prisma ORM what JavaScript type a column should become, and the property is named `codecId`. `.returnsRow(spec)` names a type id for every column of a whole `db.raw.sql` statement, so you get real JavaScript values back. A fragment's `.returns(...)` in a `select()` converts the value too: `pg/text@1` gives a `string`, `pg/int4@1` a `number`, `pg/int8@1` a `bigint`, `pg/bool@1` a `boolean`, `pg/numeric@1` a `string`, `pg/uuid@1` a `string`, `pg/timestamptz-date@1` a JavaScript `Date`, and `pg/timestamptz-string@1` an ISO string such as `'2026-11-20T11:19:09.935243Z'`. `.returns(...)` does not check the id, so a misspelt id, or one Prisma ORM does not have, such as `pg/timestamptz@1`, converts nothing and raises no error: the value arrives as the text PostgreSQL sends, such as `'2026-11-20 11:19:09.939031+00'`.
+A type id such as `pg/text@1` tells Prisma ORM what JavaScript type a column should become, and the property is named `codecId`. `.returnsRow(spec)` names a type id for every column of a whole `db.raw.sql` statement, so you get real JavaScript values back. A fragment's `.returns(...)` in a `select()` converts the value too: `pg/text@1` gives a `string`, `pg/int4@1` a `number`, `pg/int8@1` a `bigint`, `pg/bool@1` a `boolean`, `pg/numeric@1` a `string`, `pg/uuid@1` a `string`, `pg/timestamptz-date@1` a JavaScript `Date`, and `pg/timestamptz-string@1` an ISO string such as `'2026-11-20T11:19:09.935243Z'`.
 :::
 
 The examples in this section run against the `user` / `post` schema from the SQL query builder page. See its [example schema](/orm/reference/sql-query-builder#example-schema) for the full model definitions. As on that page, create the client with `postgres(...)` and reach tables through `db.sql.public`, which is keyed by table name (the model name exactly as written, unless the model sets the `@@map` attribute, which renames a table). `db.query(...)` and `db.execute(...)` run a built query.
@@ -27,7 +27,7 @@ The examples in this section run against the `user` / `post` schema from the SQL
 ```ts
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 const db = postgres({ contract: contractFromJson<Contract>(contractJson), url: process.env.DATABASE_URL! });
 const aliceId = '00000000-0000-4000-8000-000000000001';
@@ -77,7 +77,7 @@ const rows = await db.query(plan);
 
 ### Binding a bare value with `param()`
 
-Interpolate a plain `number`, `string`, `boolean`, `bigint`, or `Uint8Array` directly. For anything else, such as a point in time or a decimal you want stored as `numeric`, wrap the value in `param(value, { codecId })` and name the type id yourself. Import `param` from `@prisma/orm-postgres/relational-core/expression`.
+Interpolate a plain `number`, `string`, `boolean`, `bigint`, or `Uint8Array` directly. For anything else, such as a point in time or a decimal you want stored as `numeric`, wrap the value in `param(value, { codecId })` and name the type id yourself. Import `param` from `@prisma/orm-postgres/runtime`.
 
 A bare value that you do interpolate directly gets the type id Prisma ORM picks from its JavaScript type:
 
@@ -94,7 +94,7 @@ A bare value that you do interpolate directly gets the type id Prisma ORM picks 
 A type id is `pg/`, a name, and `@1`. The name is usually the PostgreSQL type, and a few carry a suffix that says which JavaScript type you get, such as `pg/int8number@1` for a `number`, `pg/timestamptz-date@1` for a `Date` and `pg/timestamptz-temporal@1` for a `Temporal.Instant`. Between those two, pick `pg/int8@1` when the value can exceed 2^53. Three more you are likely to write are `pg/uuid@1`, `pg/numeric@1`, and `pg/jsonb@1`. Those are the common ones, not the whole set. For any column, `db.sql.public.<table>.columns.<column>.codecId` is its id, and the same ids are in `contract.json` under `storage.namespaces.<schema>.entries.table.<table>.columns.<column>.codecId`. A point in time is the case `param()` exists for: `pg/timestamptz-date@1` takes a `Date`, and `pg/timestamptz-temporal@1` takes a `Temporal.Instant`, which needs a global `Temporal`, as [Supported versions](/orm/supported-versions#runtimes) shows.
 
 ```ts
-import { param } from '@prisma/orm-postgres/relational-core/expression';
+import { param } from '@prisma/orm-postgres/runtime';
 
 const cutoff = param(new Date('2024-01-01T00:00:00Z'), { codecId: 'pg/timestamptz-date@1' });
 const plan = db.sql.public.user
@@ -236,7 +236,7 @@ The examples in this section run against the `users` / `posts` schema from the p
 import mongo from '@prisma/orm-mongo/runtime';
 import { contractFromJson } from '@prisma/orm-mongo/static';
 import { ObjectId } from 'mongodb';
-import type { Contract } from './contract.d';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 const db = mongo({ contract: contractFromJson<Contract>(contractJson), url: process.env.DATABASE_URL!, dbName: 'app' });
 const runtime = await db.runtime();
@@ -346,11 +346,11 @@ const third = await bump(); // [{ ..., count: 2 }]
 
 ### `findOneAndDelete()`
 
-Atomically delete a matching document and return it. The yielded row is the raw matched document itself, not a wrapper object, so its `_id` is a raw `ObjectId`.
+Atomically delete a matching document and return it. The yielded row is the raw matched document itself, not a wrapper object, so its `_id` is a raw `ObjectId`. `findOneAndDelete()` has no row type parameter, so its rows come back as `unknown`, and you cast them yourself.
 
 ```ts
 const plan = db.raw.collection('users').findOneAndDelete({ _id: new ObjectId(aliceId) }).build();
-const [deleted] = await runtime.query(plan);
+const [deleted] = (await runtime.query(plan)) as { _id: ObjectId }[];
 // deleted is the removed document, and its _id is a raw ObjectId
 const isAlice = String(deleted._id) === aliceId; // true
 ```

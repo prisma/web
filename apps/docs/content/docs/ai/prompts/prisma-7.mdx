@@ -36,10 +36,8 @@ alwaysApply: false
 
 ## Ground Rules
 
-- Never introduce Prisma Accelerate or HTTP/WebSocket drivers on your own.
-- Do **not** remove Prisma Accelerate automatically.
-- **If Accelerate is in use with Caching**, preserve it and print guidance about future changes.
-- **If Accelerate is used without Caching**, _suggest_ switching to Direct TCP + adapter.
+- Never introduce Prisma Accelerate or HTTP/WebSocket drivers on your own. Never set up Accelerate in new code.
+- Do **not** remove Prisma Accelerate automatically. If the project uses it, print the guidance in section 8 so the user can switch to a direct or pooled connection string with a driver adapter.
 - Always **load env variables explicitly** using `dotenv` (`import 'dotenv/config'`), unless the runtime is Bun (then skip `dotenv`).
 - Keep TypeScript **ESM** compatible, and avoid CommonJS requires.
 - Favor additive, reversible edits; do not remove user logic.
@@ -54,18 +52,11 @@ alwaysApply: false
    - Database: Postgres, SQLite, MySQL, SQL Server (MongoDB = halt).
    - Whether `@prisma/client` is imported from `node_modules` or a generated path.
    - Whether the project uses **Prisma Accelerate**, and if so:
-     - Check if **Caching** is enabled:
-       - Look for `withAccelerate({ cache: ... })`
-       - Look for `PRISMA_ACCELERATE_CACHE_*` environment variables
-       - Look for `accelerate:` block in config (if any)
-2. In the migration plan output:
-   - If Accelerate + Caching is detected →
-     **Print a message: “Prisma Accelerate Caching detected — Prisma recommends keeping Accelerate for caching scenarios.”**
-   - If Accelerate without Caching →
-     **Print: “Accelerate detected but caching is not enabled. In Prisma v7, Direct TCP + adapters are recommended unless caching is required.”**
-   - If no Accelerate → continue normally.
+     - Which URL it uses: `prisma://accelerate.prisma-data.net/...` (Accelerate in front of the user's own database) or `prisma+postgres://accelerate.prisma-data.net/...` (hosted Accelerate connection to Prisma Postgres)
+     - Whether queries use `cacheStrategy` or `$accelerate.invalidate`
+2. In the migration plan output, print the matching Accelerate message from section 8. If no Accelerate → continue normally.
 
-> **Do not modify or remove Accelerate code paths. Only describe recommendations.**
+> **Do not remove Accelerate code paths automatically. Describe the switch and let the user decide when to make it.**
 
 ---
 
@@ -84,15 +75,7 @@ alwaysApply: false
     - CockroachDB: `@prisma/adapter-pg`
     - Neon: `@prisma/adapter-neon`
 
-- **Do not remove Accelerate packages automatically.**
-- If Accelerate + Caching is detected, print:
-  ```
-  Prisma Accelerate Caching detected — keeping Accelerate is recommended.
-  ```
-- If Accelerate is present but caching is not:
-  ```
-  Accelerate detected without caching — Prisma v7 suggests adopting Direct TCP with a database adapter for best performance.
-  ```
+- **Do not remove Accelerate packages automatically.** Print the matching Accelerate message from section 8 instead.
 - Eliminate no user code; only output informational guidance.
 
 > Produce installation commands based on the repo’s package manager.
@@ -113,7 +96,7 @@ alwaysApply: false
   - Remove any `previewFeatures = ["driverAdapters"]` and any `engineType` attributes.
 
   - Update the `datasource db` block:
-    - **Goal:** keep the existing `provider` value, but **remove any `url = …` entry**.
+    - **Goal:** keep the existing `provider` value, but **remove any `url = …`, `directUrl = …`, and `shadowDatabaseUrl = …` entries**.
 
     - Example (for illustration only — do not insert comments into the user's schema):
       - Before:
@@ -135,8 +118,9 @@ alwaysApply: false
 
     - Rules:
       - Preserve the existing `provider` value exactly as-is (e.g. `"postgresql"`, `"mysql"`, `"sqlite"`, etc.).
-      - Remove only the `url = ...` line from the `datasource db` block.
-      - Preserve any other properties on the datasource (for example: `shadowDatabaseUrl`, `relationMode`, `schemas`, `extensions`, `directUrl`, etc.).
+      - Remove the `url = ...`, `directUrl = ...`, and `shadowDatabaseUrl = ...` lines from the `datasource db` block. Prisma ORM 7 rejects them in the schema.
+      - If the schema had `directUrl`, use that connection string as `datasource.url` in `prisma.config.ts`, because the Prisma CLI runs migrations with it. If it had `shadowDatabaseUrl`, set `datasource.shadowDatabaseUrl` in `prisma.config.ts`.
+      - Preserve any other properties on the datasource (for example: `relationMode`, `schemas`, `extensions`, etc.).
       - Do **not** add explanatory comments into the schema; comments in this prompt are hints for you, not code to emit.
 
 - After edits, run `prisma generate`.
@@ -202,12 +186,9 @@ export default defineConfig({
 
 ## 5) Refactor Client Import & Construction
 
-If Prisma Accelerate is detected:
+If Prisma Accelerate is detected, **suggest** switching to a direct or pooled connection string with a driver adapter, as described in section 8, but do not make changes automatically.
 
-- If caching is enabled → **preserve the existing Accelerate setup**.
-- If caching is not enabled → **suggest** switching to Direct TCP with an adapter, but do not make changes automatically.
-
-Continue generating examples using Direct TCP, but **do not replace or remove the user's Accelerate setup**.
+Continue generating examples using Direct TCP with an adapter, but **do not replace or remove the user's Accelerate setup**.
 
 ---
 
@@ -215,7 +196,7 @@ Continue generating examples using Direct TCP, but **do not replace or remove th
 
 ```tsx
 import "dotenv/config";
-import { PrismaClient } from "../generated/prisma/client.js";
+import { PrismaClient } from "./generated/client.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
@@ -236,23 +217,33 @@ const prisma = new PrismaClient({ adapter });
 
 ## 8) Accelerate Messaging
 
-### 🟩 If Accelerate Caching is detected
+### 🟥 If a `prisma://accelerate.prisma-data.net` URL is detected (Accelerate in front of your own database)
 
 ```
-Prisma Accelerate Caching detected.
-Prisma v7 fully supports caching scenarios via Accelerate.
-Your existing Accelerate setup will be preserved.
+Prisma Accelerate in front of your own database was retired on
+December 8, 2026, and its requests are now blocked.
+
+Switch to a direct or pooled connection string from your database
+provider, with the matching driver adapter:
+https://www.prisma.io/docs/accelerate/keep-your-database
+Remove cacheStrategy options: the Accelerate cache is no longer
+available for databases outside Prisma Postgres.
+(No code changes were applied automatically.)
 ```
 
-### 🟨 If Accelerate is present but caching is NOT detected
+### 🟨 If a `prisma+postgres://accelerate.prisma-data.net` URL is detected (hosted Accelerate connection to Prisma Postgres)
 
 ```
-Prisma Accelerate detected without caching.
+Hosted Accelerate connection to Prisma Postgres detected.
 
-Prisma recommends using Direct TCP with a database adapter in v7 for
-optimal performance unless caching is required.
-
-Consider migrating from Accelerate → Direct TCP if caching is not needed.
+It keeps working for now, and Prisma gives at least 30 days' notice
+before any cutoff. Switch to the Prisma Postgres pooled connection
+string with @prisma/adapter-pg (or the direct connection string with
+@prisma/adapter-ppg on edge runtimes):
+https://www.prisma.io/docs/postgres/database/switch-from-accelerate
+cacheStrategy works only through this hosted Accelerate connection.
+Prisma Postgres has no query cache of its own, so remove cacheStrategy
+when you switch.
 (No code changes were applied automatically.)
 ```
 
@@ -357,95 +348,15 @@ prisma migrate diff \
 
 ---
 
-## 11) Mapped Enum Breaking Change
-
-In Prisma v7, the generated TypeScript enum values now use `@map` values instead of schema names.
-
-### Example
-
-Given this schema:
-
-```prisma
-enum SuggestionStatus {
-  PENDING  @map("pending")
-  ACCEPTED @map("accepted")
-  REJECTED @map("rejected")
-}
-```
-
-**v6 generated enum:**
-
-```ts
-export const SuggestionStatus = {
-  PENDING: "PENDING",
-  ACCEPTED: "ACCEPTED",
-  REJECTED: "REJECTED",
-} as const;
-```
-
-**v7 generated enum:**
-
-```ts
-export const SuggestionStatus = {
-  PENDING: "pending",
-  ACCEPTED: "accepted",
-  REJECTED: "rejected",
-} as const;
-```
-
-### Known Bug (as of v7.2.0)
-
-⚠️ **There is a known bug** where using mapped enum values with Prisma Client operations causes runtime errors. The TypeScript types expect mapped values, but the engine expects schema names. Track this at [GitHub #28591](https://github.com/prisma/orm/issues/28591).
-
-### Temporary Workarounds
-
-1. **Use schema names as string literals** (causes TS error but works at runtime):
-
-   ```ts
-   await prisma.suggestion.create({
-     data: {
-       status: "PENDING" as any, // Use schema name, not mapped value
-     },
-   });
-   ```
-
-2. **Remove `@map` from enum values** temporarily if you don't strictly need different database values:
-
-   ```prisma
-   // Before: with @map directives
-   enum SuggestionStatus {
-     PENDING  @map("pending")
-     ACCEPTED @map("accepted")
-     REJECTED @map("rejected")
-   }
-
-   // After: without @map directives
-   enum SuggestionStatus {
-     PENDING
-     ACCEPTED
-     REJECTED
-   }
-   ```
-
-   With this change, both the schema names and the database values will be `PENDING`, `ACCEPTED`, and `REJECTED`.
-
-### Migration Action
-
-- Inform users about this breaking change if their schema uses `@map` on enum values.
-- Warn about the current bug and suggest workarounds until it's fixed.
-
----
-
 ## Deliverables
 
 - A short **CHANGELOG** summary in the PR body:
   - Dependency bumps and added adapter
   - Schema generator change
   - New `prisma.config.ts`
-  - Runtime refactor to adapter + optional Accelerate messaging
+  - Runtime refactor to adapter + Accelerate messaging, if Accelerate is detected
   - ESM/TS config updates
   - Seed script updates
   - No automatic removal of Accelerate
   - CLI flag changes (`--schema` and `--url` removal from `db execute`, `migrate diff` option changes)
-  - Mapped enum breaking change warning (if applicable)
 ````
