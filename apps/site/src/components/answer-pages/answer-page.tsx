@@ -26,6 +26,7 @@ import { HeaderDatabases } from "./header-databases";
 import { HeaderRipple } from "./header-ripple";
 import { ProviderLogo } from "./provider-logo";
 import { ScopeScoreChart } from "./scope-score-chart";
+import { PitrRestoreDiagram } from "./pitr-restore-diagram";
 import { ServerlessPathsDiagram } from "./serverless-paths-diagram";
 import { XPost, XPosts } from "./x-post";
 import { getAnswerProduct } from "@/lib/answer-products";
@@ -209,6 +210,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
                 ConnectionPoolingDiagram,
                 EnvironmentDiagram,
                 ServerlessPathsDiagram,
+                PitrRestoreDiagram,
                 XPost,
                 XPosts,
                 ProviderLogo,
@@ -273,6 +275,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
         <aside className="hidden lg:block">
           <nav
             aria-label="On this page"
+            data-toc-rail
             className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]"
           >
             {/* Share links, then a hairline, then the contents, as in the

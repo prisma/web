@@ -2,7 +2,7 @@
 title: Getting Started
 description: Quick start guide for setting up and using the Prisma Console
 metaTitle: Prisma Console Getting Started | Setup in 6 Steps
-metaDescription: 'Set up Prisma Console: sign in with GitHub, create workspace and project, provision database or environment, and generate API keys.'
+metaDescription: 'Set up Prisma Console: sign up with GitHub, Google or email, create a workspace and project, create a Prisma Postgres database, and get its connection string.'
 url: /console/getting-started
 ---
 
@@ -10,14 +10,14 @@ This guide walks you through setting up your Console account and creating your f
 
 ## Prerequisites
 
-- A GitHub account (for authentication)
+- A GitHub or Google account, or an email address, to sign up with
 - A Prisma project (optional, but recommended)
 
 ## Step 1: Create your account
 
-1. Go to [console.prisma.io/login](https://console.prisma.io/login)
-2. Click **Sign in with GitHub**
-3. Authorize Prisma Console to access your GitHub account
+1. Go to [console.prisma.io/sign-up](https://console.prisma.io/sign-up)
+2. Click **GitHub** or **Google** and approve the sign-in there, or enter an email address and a password and click **Sign up**
+3. If you signed up with email, open the confirmation email Prisma sends you and follow its link
 
 You now have a Console account with a default workspace.
 
@@ -29,10 +29,10 @@ When you create an account, a default workspace is automatically created for you
 
 To create an additional workspace:
 
-1. Click the workspace dropdown in the top navigation
-2. Click **Create Workspace**
+1. Click the workspace switcher at the top left of the Console
+2. Click **Create workspace** at the bottom of the list to open the **New Workspace** form
 3. Enter a name for your workspace
-4. Click **Create**
+4. Click **Create Workspace** to create it
 
 ## Step 3: Create a project
 
@@ -40,10 +40,12 @@ Projects organize your databases and environments within a workspace.
 
 ### Using the Console web interface
 
-1. Navigate to your workspace
-2. Click **Create Project**
-3. Enter a project name
-4. Click **Create**
+1. Open your workspace's **Overview** page and click **New project**
+2. Click **Empty project**
+3. Enter a project name and select a region. The region is where the project's databases and apps are created by default.
+4. Click **Create empty project**
+
+To create a project and its first database in one step, use the **Postgres database** card on the **New project** page instead: select a region and click **Create database**. You then have a database already, so skip Step 4 and continue with Step 5.
 
 ## Step 4: Create a resource
 
@@ -51,17 +53,18 @@ Resources are the actual databases or environments within your project.
 
 ### For Prisma Postgres
 
-1. Navigate to your project
-2. Click **Create Database**
+1. Open your project
+2. In the project sidebar, click **New database** (the plus icon next to **Databases**)
 3. Enter a database name
-4. Select a region
-5. Click **Create**
+4. Under **Create with Prisma Postgres**, click **Get started**
+5. Select a region
+6. Click **Create database**
 
 ### For Accelerate
 
 :::warning[Accelerate retirement]
 
-Prisma Accelerate in front of your own database will be retired on December 1, 2026, so new Accelerate environments are not recommended. Hosted Accelerate connections for Prisma Postgres keep working after that date, with at least 30 days' notice before any new cutoff. If you were about to put Accelerate in front of your own database, create a Prisma Postgres database instead, as described above. If you already run Accelerate, choose the path that matches your setup:
+Prisma Accelerate in front of your own database was retired on December 8, 2026, so Accelerate environments for your own database no longer work. Hosted Accelerate connections for Prisma Postgres keep working for now, with at least 30 days' notice before any new cutoff. If you were about to put Accelerate in front of your own database, create a Prisma Postgres database instead, as described above. If you already run Accelerate, choose the path that matches your setup:
 
 - [Migrate a PostgreSQL database to Prisma Postgres](/prisma-postgres/import-from-existing-database-postgresql)
 - [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
@@ -69,41 +72,32 @@ Prisma Accelerate in front of your own database will be retired on December 1, 2
 
 :::
 
-1. Navigate to your project
-2. Click **Create Environment**
-3. Enter an environment name (e.g., "production")
-4. Click **Create**
-
 ## Step 5: Generate a connection string
 
 Connection strings authenticate your application's requests to Prisma products.
 
 ### Using the Console web interface
 
-1. Navigate to your resource (database or environment)
-2. Click **Connection Strings** tab
-3. Click **Create Connection String**
-4. Enter a name for the connection string
-5. Copy the connection string and store it securely
-6. Click **Done**
+1. Open your database
+2. Click **Connection strings** in the database's sidebar
+3. Click **Create connection string**. This creates a new credential for the database, named `console-connection-string`, and opens the **Connect to your database** panel.
+4. On the panel's **Quick connect** tab, copy the connection string and store it securely. The Console shows the full string only in this panel: the **Connection strings** list shows just its last characters afterwards.
 
 ## Step 6: Use the connection string in your application
 
-Add the connection string to your `.env` file. For Prisma Postgres, use the pooled connection string for application queries and the direct connection string for migrations, introspection and Prisma Studio:
+Add the connection string to your `.env` file as `DATABASE_URL`:
 
 ```bash
-# Application traffic over pooled TCP
-DATABASE_URL="postgres://USER:PASSWORD@pooled.db.prisma.io:5432/postgres?sslmode=require"
-
-# Prisma CLI commands and administrative tooling
-DIRECT_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
+DATABASE_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 ```
 
-In a Node.js runtime, pass the pooled connection string to Prisma Client through the [`@prisma/adapter-pg`](/postgres/database/connecting-to-your-database) driver adapter. In an edge or TCP-constrained runtime, use the [Prisma Postgres serverless driver](/postgres/database/serverless-driver) with the direct connection string instead.
+The Console shows the direct connection string, to `db.prisma.io`, by default. A direct connection suits most apps. If your deployment opens more connections than the database allows, for example many serverless instances, turn on **Connection pooling** in the same panel to get the pooled connection string, to `pooled.db.prisma.io`.
+
+To use the connection string with Prisma Client in Node.js, follow [Prisma ORM in Node.js](/postgres/database/connecting-to-your-database#prisma-orm-in-nodejs), which passes `DATABASE_URL` to the `@prisma/adapter-pg` driver adapter. If your app runs where it can't open TCP connections, such as some edge runtimes, use the [Prisma Postgres serverless driver](/postgres/database/serverless-driver) instead.
 
 :::warning[Accelerate retirement]
 
-Accelerate environments from Step 4, which use `prisma://accelerate.prisma-data.net/?api_key=YOUR_API_KEY` connection strings, will be retired on December 1, 2026. Hosted Accelerate connections for Prisma Postgres, which use `prisma+postgres://accelerate.prisma-data.net/?api_key=YOUR_API_KEY`, keep working after that date, with at least 30 days' notice before any new cutoff. Choose the path that matches your setup:
+Accelerate environments for your own database, which use `prisma://accelerate.prisma-data.net/?api_key=YOUR_API_KEY` connection strings, were retired on December 8, 2026. Hosted Accelerate connections for Prisma Postgres, which use `prisma+postgres://accelerate.prisma-data.net/?api_key=YOUR_API_KEY`, keep working for now, with at least 30 days' notice before any new cutoff. Choose the path that matches your setup:
 
 - [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate)
 - [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
@@ -114,4 +108,4 @@ Accelerate environments from Step 4, which use `prisma://accelerate.prisma-data.
 
 - Learn more about [Console concepts](/console/concepts)
 - Explore [database metrics](/console/features/metrics)
-- Check out the [CLI reference](/cli/v7/console)
+- Check out the [CLI reference](/cli)

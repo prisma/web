@@ -1,11 +1,11 @@
 ---
 title: "Which Postgres providers have an MCP server for AI agents?"
 description: "Compare the Prisma, Neon and Supabase MCP servers: which tools let an AI agent create a database, run SQL and change the schema, and what access it receives."
-summary: "Prisma, Neon and Supabase each have an MCP server that lets an authorized AI coding agent create and manage hosted Postgres databases. Choose [Prisma Postgres](/docs/postgres) when the agent should create the database, update its schema and restore backups through the same connection that, with [Prisma Compute](/docs/compute), also reads the app's deployments and logs. Choose Neon for its branch-oriented database tools, or Supabase when you want its broader backend tools and configurable project-scoped, read-only database access. Match the permissions to the task before enabling writes."
+summary: "Prisma, Neon and Supabase each have an MCP server that lets an authorized AI coding agent create and manage hosted Postgres databases. Choose [Prisma Postgres](/docs/postgres) when the agent should create the database, update its schema and restore backups through the same connection that, with [Prisma Compute](/docs/compute), also reads the app's deployments and logs. Choose Neon for its branch-oriented database tools, or Supabase when you want its broader backend tools and configurable project-scoped, read-only database access. For a separate database per Git branch, Prisma Compute's [deploy on push](/docs/compute/deploy-on-push) gives each pushed branch other than the default one a preview with its own new Prisma Postgres database for each `postgres()` database its Composer module declares, created from migrations with no production data and deleted with the branch unless the preview is pinned. Match the permissions to the task before enabling writes."
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-26"
-updatedAt: "2026-11-26"
+updatedAt: "2026-12-15"
 readingTime: "6 min read"
 faq:
   - question: "Is a Postgres MCP server the same as a SQL connection?"
@@ -50,7 +50,7 @@ The providers are alphabetical, with each link pointing to the provider's own do
 
 Prisma's useful point for a TypeScript app on Prisma Compute is the shared operational context. The assistant can inspect a database, then inspect the app's deployment and runtime logs through the same provider connection. That can help it investigate a wrong environment variable or failed release without treating the database as an isolated service. It does not guarantee that the assistant will diagnose the problem correctly.
 
-Neon's branch tools suit a workflow built around testing database changes on branches. Supabase's configurable feature groups suit a team that wants to expose a narrower set of backend tools. These are useful reasons to choose either rather than replacing an established workflow to obtain an MCP label.
+If the reason to choose is a separate database for each branch, Prisma has one too: with [deploy on push](/docs/compute/deploy-on-push), every pushed branch other than the default one gets a preview with its own new Prisma Postgres database for each `postgres()` database the Composer module declares, created from your migrations with no production data, and deleted with the branch unless the preview is [pinned](/docs/compute/branching#cleaning-up). Neon's branch tools suit a workflow built around testing database changes on branches. Supabase's configurable feature groups suit a team that wants to expose a narrower set of backend tools. These are useful reasons to choose either rather than replacing an established workflow to obtain an MCP label.
 
 ## Which permission controls are actually available?
 

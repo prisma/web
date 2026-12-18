@@ -6,7 +6,7 @@ metaTitle: Connection pooling in Prisma Postgres
 metaDescription: Prisma Postgres manages connection pooling for you. Use it for concurrent application traffic and know when to bypass it.
 ---
 
-Prisma Postgres routes application traffic through a tenant-isolated PgBouncer instance running in transactional pool mode. This page covers how pooling works, what limits apply, and when to bypass it. For connection string setup and runtime-specific guidance, see [Connecting to your database](/postgres/database/connecting-to-your-database).
+Prisma Postgres routes application traffic through a tenant-isolated PgBouncer instance running in transactional pool mode. This page covers how pooling works, what limits apply, and when to bypass it. For why serverless apps need a pooler at all, see [how Postgres connection pooling works with serverless apps](https://www.prisma.io/postgres/connection-pooling). For connection string setup and runtime-specific guidance, see [Connecting to your database](/postgres/database/connecting-to-your-database).
 
 ## Connection limits
 
@@ -32,11 +32,16 @@ Pooled connection limits may change when the new built-in pooler replaces PgBoun
 
 ## How the pooler works
 
-```
-Application → Connection Proxy → PgBouncer (per tenant, transactional mode) → Database
-```
+<ConceptAnimation name="postgres-pooler-path" />
 
-Your application opens a connection to the pooled hostname (`pooled.db.prisma.io`). The pooler multiplexes many client connections onto a smaller number of database connections, assigning a backend connection for the duration of each transaction and returning it to the pool when the transaction completes.
+A pooled connection takes this path:
+
+1. Your application connects to the pooled hostname (`pooled.db.prisma.io`).
+2. The connection proxy receives the connection. Pooled and direct connections both enter here.
+3. A PgBouncer instance for your tenant, running in transaction mode, assigns the connection a PostgreSQL backend connection for the duration of each transaction and returns it to the pool when the transaction completes.
+4. PostgreSQL runs the query. Because the pooler multiplexes many client connections onto a few database connections, PostgreSQL only sees the pooler's own connections.
+
+Direct connections (`db.prisma.io`) take the same path but skip step 3.
 
 Because PgBouncer operates in transactional mode:
 
@@ -47,7 +52,9 @@ Because PgBouncer operates in transactional mode:
 
 ## When to use each connection type
 
-**Use pooled connections** (`pooled.db.prisma.io`) for all application traffic: API handlers, background workers, serverless functions, edge runtimes.
+**Use pooled connections** (`pooled.db.prisma.io`) for all application traffic: API handlers, background workers, serverless functions, and edge runtimes that support PostgreSQL over TCP.
+
+**Use the [serverless driver](/postgres/database/serverless-driver)** for edge runtimes without PostgreSQL TCP support, such as Vercel's Edge runtime. It takes the direct connection string and connects over HTTP and WebSockets.
 
 **Use direct connections** (`db.prisma.io`) for:
 
@@ -58,6 +65,7 @@ Because PgBouncer operates in transactional mode:
 - `LISTEN` / `NOTIFY`
 - Workloads that set configuration parameters for the session (a plain `SET` such as `SET search_path`, not `SET LOCAL` inside a transaction) or use prepared statements outside transactions
 - Queries that may exceed 10 minutes
+- The [serverless driver](/postgres/database/serverless-driver), which takes the direct connection string and connects over HTTP and WebSockets
 
 Getting this wrong has asymmetric failure modes. Running migrations through the pooler usually produces clear errors (lock failures, session state errors), but a session-level `SET` or a `LISTEN` fails silently. Running application traffic over direct connections works fine at low concurrency but causes silent connection exhaustion under load, the kind of issue that only surfaces in production.
 
@@ -67,8 +75,8 @@ Getting this wrong has asymmetric failure modes. Running migrations through the 
 
 Your application is exceeding the pooled connection limit for its database on your plan. Common causes:
 
-1. **Creating a new database client per request.** Prisma Client should be instantiated once and reused across requests. In serverless environments, instantiate the client outside the handler function so it persists across warm invocations.
-2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to more instances than your plan's pooled limit for one database allows (500 on Free, 1,000 on Starter), you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
+1. **Creating a new database client per request.** Create your database client or connection pool once and reuse it across requests. In serverless environments, create it outside the handler function so it persists across warm invocations, and keep each instance's pool small: every connection in it counts against the pooled limit. With Prisma ORM, the client you create with `postgres()` opens up to 10 connections by default. Behind the pooled hostname, set [`poolOptions: { max: 1 }`](/orm/reference/transactions-and-runtime) to keep each instance to one connection, or use the [serverless client](/orm/reference/transactions-and-runtime#postgresserverlessoptions), `postgresServerless()`, in serverless functions.
+2. **Too many concurrent serverless instances.** Each function instance holds its own connection(s). If your platform auto-scales to more instances than your plan's pooled limit for one database allows (see [Connection limits](#connection-limits)), you will hit the limit. Cap concurrency at the platform level or upgrade your plan.
 3. **Using the direct hostname for application traffic.** Direct connection limits are much lower ([45 to 495 per database, depending on plan](#connection-limits)), and the pooler's own connections count against them. Switch application traffic to `pooled.db.prisma.io`.
 
 ### Migration fails with lock, session, or prepared statement errors

@@ -54,7 +54,7 @@ const HARD_LIMIT = "No usage billing";
 // Footnote on the point-in-time recovery row. Exported, like the
 // direct-connections note below, so the Markdown rendition prints it too.
 export const PITR_NOTE =
-  "Restore to any moment from your earliest backup up to 10 minutes ago, into a new database.";
+  "Restore to any moment in the plan's window, up to 10 minutes ago, into a new database.";
 
 // Footnote on the direct-connections row. Exported so the Markdown rendition
 // (lib/markdown/pricing.ts) prints the same sentence.
@@ -246,11 +246,12 @@ export const GROUPS: Group[] = [
   {
     // Accelerate limits restored 2026-08-25 — table only, not the plan cards
     // (see the header note). Values are the old site's last published figures.
-    // Accelerate is being retired (December 1, 2026 for other databases, later
-    // for Prisma Postgres) and bills until then, so the rows stay and the label
-    // says so. The header links to /docs/accelerate#retirement-options, which
-    // gives both dates and the switch path for each kind of database.
-    label: "Accelerate cache (being retired)",
+    // Accelerate in front of other databases was retired on December 8, 2026.
+    // Hosted Accelerate connections to Prisma Postgres keep working (at least
+    // 30 days' notice before any cutoff) and bill as below, so the rows stay
+    // and the label says so. The header links to
+    // /docs/accelerate#retirement-options, which gives the switch path.
+    label: "Accelerate cache (Prisma Postgres only)",
     icon: Layers,
     color: "text-prism-cyan-500",
     note: { text: "How to switch", href: "/docs/accelerate#retirement-options" },
@@ -310,13 +311,13 @@ export const GROUPS: Group[] = [
         ],
       },
       // Point-in-time recovery shipped 2026-12-02 on Pro, Business and
-      // Enterprise only (docs postgres/database/point-in-time-recovery): the
-      // window is the plan's backup retention, up to 10 minutes ago, and a
-      // restore always creates a new database. Starter's daily backups are
-      // snapshots, not PITR.
+      // Enterprise, and on Free (12 hours) and Starter (24 hours) on
+      // 2026-12-11 (docs postgres/database/point-in-time-recovery). The
+      // window ends 10 minutes ago, and a restore always creates a new
+      // database. It does not need daily backups, which Free does not have.
       {
         label: "Point-in-time recovery",
-        values: ["—", "—", "7 days", "30 days"],
+        values: ["12 hours", "24 hours", "7 days", "30 days"],
         note: PITR_NOTE,
       },
     ],

@@ -79,6 +79,10 @@ test("answer Markdown preserves the decision and custom diagram's meaning", () =
       assert.ok(markdown.includes("How apps reach Prisma Postgres"));
       assert.ok(markdown.includes("Edge runtimes → serverless driver"));
     }
+    if (entry.content.includes("<PitrRestoreDiagram")) {
+      assert.ok(markdown.includes("How a point-in-time restore works"));
+      assert.ok(markdown.includes("The original database is not changed."));
+    }
     assert.ok(!markdown.includes("<ProviderLogo"), "provider logos are dropped from Markdown");
     const postTags = entry.content.match(/<XPosts?\s[^>]*\/>/g) ?? [];
     for (const id of postTags.flatMap((tag) => tag.match(/\d{6,}/g) ?? []))

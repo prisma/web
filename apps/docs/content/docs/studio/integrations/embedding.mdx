@@ -10,7 +10,7 @@ metaDescription: Learn how to embed Prisma Studio in your own applications so yo
 
 Prisma Studio can be embedded in your own application via the [`@prisma/studio-core`](https://www.npmjs.com/package/@prisma/studio-core) package.
 
-It provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component accepts an executor that calls a `/studio` endpoint in your backend. The backend uses your `DATABASE_URL` (connection string) to connect to the correct database instance (PostgreSQL, SQLite, or MySQL) and execute the SQL query.
+It provides `Studio`, a React component which renders Prisma Studio for your database. The `Studio` component takes an adapter for your database type, and the adapter sends Studio's SQL queries to a `/studio` endpoint in your backend. The backend uses your `DATABASE_URL` (connection string) to connect to the correct database instance (PostgreSQL, SQLite, or MySQL) and run the queries.
 
 :::tip
 If you want to see what embedded Studio looks like, **[check out the demo](https://github.com/prisma/studio-core-demo) on GitHub**!
@@ -53,14 +53,11 @@ npm install @prisma/studio-core
 
 ### Additional dependencies
 
-Your backend also needs the driver for your database:
+Your backend also needs the driver for your database. SQLite needs no extra package: Studio uses the `node:sqlite` module built into Node.js 22.13 and later, which prints an experimental-feature warning when it loads.
 
 ```npm
 # For PostgreSQL support
 npm install postgres
-
-# For SQLite support
-npm install better-sqlite3
 
 # For MySQL support
 npm install mysql2
@@ -68,7 +65,7 @@ npm install mysql2
 
 ## Frontend setup
 
-In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _executor_ which is responsible for packaging the current SQL query in an HTTP request (also allowing for custom headers/payloads) and sending it to the `/studio` endpoint in your backend.
+In your React app, you can use the `Studio` component to render the tables in your database via Prisma Studio. It receives an _adapter_ for your database type. The adapter is built on an _executor_, created with `createStudioBFFClient` (BFF stands for "backend for frontend": your `/studio` endpoint), which packages Studio's SQL queries in HTTP requests (also allowing for custom headers/payloads) and sends them to the `/studio` endpoint in your backend. Your backend creates an executor of its own, for its database driver, to run those queries.
 
 The implementation varies slightly depending on your database type. Choose the appropriate section below:
 
@@ -83,6 +80,7 @@ import { Studio } from "@prisma/studio-core/ui";
 import { createPostgresAdapter } from "@prisma/studio-core/data/postgres-core";
 import { createStudioBFFClient } from "@prisma/studio-core/data/bff";
 import "@prisma/studio-core/ui/index.css";
+import { useMemo } from "react";
 
 function App() {
   const adapter = useMemo(() => {
@@ -96,11 +94,7 @@ function App() {
     return adapter;
   }, []);
 
-  return (
-    <Layout>
-      <Studio adapter={adapter} />
-    </Layout>
-  );
+  return <Studio adapter={adapter} />;
 }
 ```
 
@@ -113,6 +107,7 @@ import { Studio } from "@prisma/studio-core/ui";
 import { createSQLiteAdapter } from "@prisma/studio-core/data/sqlite-core";
 import { createStudioBFFClient } from "@prisma/studio-core/data/bff";
 import "@prisma/studio-core/ui/index.css";
+import { useMemo } from "react";
 
 function App() {
   const adapter = useMemo(() => {
@@ -126,11 +121,7 @@ function App() {
     return adapter;
   }, []);
 
-  return (
-    <Layout>
-      <Studio adapter={adapter} />
-    </Layout>
-  );
+  return <Studio adapter={adapter} />;
 }
 ```
 
@@ -143,6 +134,7 @@ import { Studio } from "@prisma/studio-core/ui";
 import { createMySQLAdapter } from "@prisma/studio-core/data/mysql-core";
 import { createStudioBFFClient } from "@prisma/studio-core/data/bff";
 import "@prisma/studio-core/ui/index.css";
+import { useMemo } from "react";
 
 function App() {
   const adapter = useMemo(() => {
@@ -156,11 +148,7 @@ function App() {
     return adapter;
   }, []);
 
-  return (
-    <Layout>
-      <Studio adapter={adapter} />
-    </Layout>
-  );
+  return <Studio adapter={adapter} />;
 }
 ```
 
@@ -173,6 +161,7 @@ import { Studio } from "@prisma/studio-core/ui";
 import { createPostgresAdapter } from "@prisma/studio-core/data/postgres-core";
 import { createStudioBFFClient } from "@prisma/studio-core/data/bff";
 import "@prisma/studio-core/ui/index.css";
+import { useMemo } from "react";
 
 function App() {
   const adapter = useMemo(() => {
@@ -194,11 +183,7 @@ function App() {
     return adapter;
   }, []);
 
-  return (
-    <Layout>
-      <Studio adapter={adapter} />
-    </Layout>
-  );
+  return <Studio adapter={adapter} />;
 }
 ```
 
@@ -213,6 +198,7 @@ import { Studio } from "@prisma/studio-core/ui";
 import { createPostgresAdapter } from "@prisma/studio-core/data/postgres-core";
 import { createStudioBFFClient } from "@prisma/studio-core/data/bff";
 import "@prisma/studio-core/ui/index.css";
+import { useMemo } from "react";
 
 const customTheme = `
 @layer base {
@@ -247,11 +233,7 @@ function App() {
     return createPostgresAdapter({ executor });
   }, []);
 
-  return (
-    <Layout>
-      <Studio theme={customTheme} adapter={adapter} />
-    </Layout>
-  );
+  return <Studio theme={customTheme} adapter={adapter} />;
 }
 ```
 
@@ -268,7 +250,75 @@ The key concepts in your frontend:
 
 ## Backend setup
 
-Your backend needs to expose a `/studio` endpoint where the frontend sends its requests. The implementation varies depending on your database type. Choose the appropriate section below:
+Your backend needs to expose a `/studio` endpoint where the frontend sends its requests. Each request names its kind in its `procedure` field, and your endpoint has to answer every kind Studio sends:
+
+- `query`: one SQL query. Every database sends these.
+- `sequence`: two queries in order, such as a write and then a read of the written row. The MySQL adapter sends these when you edit a row.
+- `transaction`: several queries in one database transaction. Studio sends these when you save edits to more than one row.
+- `sql-lint`: an error check for the SQL editor. If your backend answers it with an error whose message says it is "not supported", as the handler below does, Studio checks the SQL by running `EXPLAIN` itself.
+
+Studio also has an optional `query-insights` request for its **Queries** view, which it sends only when you turn that view on; the examples on this page don't turn it on, so you can ignore it.
+
+An endpoint that handles only `query` breaks editing: saving edits to several rows fails on every database, and on MySQL every edit fails.
+
+### Request handler
+
+The handler below answers all four kinds of request and works for every database. It follows the [BFF contract](https://github.com/prisma/studio#bff-contract) in the `@prisma/studio-core` README, which calls each kind of request a procedure. Put it in your backend, for example as `studio-handler.ts`:
+
+```ts title="studio-handler.ts"
+import type { Executor } from "@prisma/studio-core/data";
+import { serializeError, type StudioBFFRequest } from "@prisma/studio-core/data/bff";
+
+export async function handleStudioRequest(executor: Executor, request: StudioBFFRequest): Promise<Response> {
+  switch (request.procedure) {
+    // One SQL query: every adapter sends these
+    case "query": {
+      const [error, results] = await executor.execute(request.query, { schema: request.schema });
+      return Response.json(error ? [serializeError(error)] : [null, results]);
+    }
+
+    // Two queries in order, such as a write and then a read of the written row: the MySQL adapter sends these
+    case "sequence": {
+      const [first, second] = request.sequence;
+      const [firstError, firstResults] = await executor.execute(first);
+      if (firstError) {
+        return Response.json([[serializeError(firstError)]]);
+      }
+      const [secondError, secondResults] = await executor.execute(second);
+      return Response.json([[null, firstResults], secondError ? [serializeError(secondError)] : [null, secondResults]]);
+    }
+
+    // Several queries in one database transaction: Studio sends these when you save edits to more than one row
+    case "transaction": {
+      if (!executor.executeTransaction) {
+        // Studio shows this error when someone saves edits to more than one row
+        return new Response("Transactions are not supported", { status: 501 });
+      }
+      const [error, results] = await executor.executeTransaction(request.queries);
+      return Response.json(error ? [serializeError(error)] : [null, results]);
+    }
+
+    // Error checking for the SQL editor: Studio falls back to its own check when the executor has none
+    case "sql-lint": {
+      if (!executor.lintSql) {
+        // Keep "not supported" in this message: Studio falls back to its own check when it sees them
+        return new Response("SQL lint is not supported", { status: 501 });
+      }
+      const [error, result] = await executor.lintSql({
+        schema: request.schema,
+        schemaVersion: request.schemaVersion,
+        sql: request.sql,
+      });
+      return Response.json(error ? [serializeError(error)] : [null, result]);
+    }
+
+    default:
+      return new Response("Unsupported request", { status: 400 });
+  }
+}
+```
+
+Each backend below creates an executor for its database and passes every request to this handler.
 
 ### PostgreSQL backend implementation
 
@@ -276,9 +326,7 @@ The PostgreSQL implementation uses `createPostgresJSExecutor` from `@prisma/stud
 
 Pass the connection string through `createPostgresJSConnectionConfig` from the same package before you create the client. It reads TLS options such as `sslrootcert`, `sslcert` and `sslkey` on your server, and it removes `uselibpqcompat`, which node-postgres connection strings often carry and which the database would reject as an unknown setting. `require` encrypts the connection without checking the server's certificate (with `sslrootcert`, it checks the certificate chain, as `verify-ca` does), and `verify-full` checks the certificate and the host name. To verify the server, use `verify-full`, with `sslrootcert` for a private certificate authority. `verify-ca` checks only the certificate chain when `sslrootcert` is given; without it, the host name is checked too. These meanings also apply with `uselibpqcompat=true`. When `uselibpqcompat` is set to anything else, every `sslmode` except `disable`, and certificate files without `sslmode`, check the certificate and the host name, as in node-postgres. Other query parameters, such as `application_name`, are sent to the database as settings. Write every parameter before any `#`: TLS parameters and `uselibpqcompat` after a `#` are refused with an error, and a `#` inside a value must be written as `%23`.
 
-### Minimal implementation
-
-Here's what a minimal implementation for the `/studio` endpoint looks like with [Hono](https://hono.dev/). This assumes that your connection URL is available via the `DATABASE_URL` env var:
+Here's a minimal implementation for the `/studio` endpoint with [Hono](https://hono.dev/). It assumes that your connection URL is available in the `DATABASE_URL` env var:
 
 ```ts
 import { Hono } from "hono";
@@ -288,9 +336,9 @@ import {
   createPostgresJSConnectionConfig,
   createPostgresJSExecutor,
 } from "@prisma/studio-core/data/postgresjs";
-import { serializeError } from "@prisma/studio-core/data/bff";
+import { handleStudioRequest } from "./studio-handler";
 
-// 1. Create the client and the executor once, before the client runs any query
+// 1. Create the client and the executor once, when the server starts, so every request reuses its connections
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is missing");
 const { connectionString, options } = createPostgresJSConnectionConfig(url);
@@ -299,105 +347,62 @@ const executor = createPostgresJSExecutor(sql);
 
 const app = new Hono().use("*", cors());
 
-app.post("/studio", async (c) => {
-  // 2. Extract the query from the request
-  const { query } = await c.req.json();
+// 2. Pass each request from Studio to the handler
+app.post("/studio", async (c) => handleStudioRequest(executor, await c.req.json()));
+```
 
-  // 3. Execute the query against your PostgreSQL database
-  const [error, results] = await executor.execute(query);
+These examples define the Hono `app`. To run it on Node.js, install [`@hono/node-server`](https://github.com/honojs/node-server) with `npm install @hono/node-server`, and serve the app on the port your frontend's `createStudioBFFClient` URL uses:
 
-  // 4. Return results or errors
-  if (error) {
-    return c.json([serializeError(error)]);
-  }
+```ts
+import { serve } from "@hono/node-server";
 
-  return c.json([null, results]);
-});
+serve({ fetch: app.fetch, port: 4242 });
 ```
 
 ### SQLite backend implementation
 
-The SQLite implementation uses `createNodeSQLiteExecutor` from `@prisma/studio-core` and requires the `better-sqlite3` package. This works with local SQLite database files.
+The SQLite implementation uses `createNodeSQLiteExecutor` from `@prisma/studio-core/data/node-sqlite` with a database opened by Node.js's built-in `node:sqlite` module. This works with local SQLite database files.
 
 ```ts
+import { DatabaseSync } from "node:sqlite";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { createNodeSQLiteExecutor } from "@prisma/studio-core/data/node-sqlite";
-import { serializeError } from "@prisma/studio-core/data/bff";
-import DatabaseSync from "better-sqlite3";
+import { handleStudioRequest } from "./studio-handler";
+
+// 1. Open the database file once. DATABASE_URL is a file: URL such as file:./dev.db
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is missing");
+const database = new DatabaseSync(url.replace("file:", ""));
+const executor = createNodeSQLiteExecutor(database);
 
 const app = new Hono().use("*", cors());
 
-app.post("/studio", async (c) => {
-  try {
-    // 1. Extract the query from the request
-    const { query } = await c.req.json();
-
-    // 2. Read DB URL from env vars (should be a file path)
-    const url = process.env.DATABASE_URL;
-
-    if (!url) {
-      return c.json([serializeError(new Error("DATABASE_URL is missing"))], 500);
-    }
-
-    // 3. Extract file path from URL and create database connection
-    const dbPath = url.replace("file:", "");
-    const database = new DatabaseSync(dbPath);
-
-    // 4. Execute the query against SQLite
-    const [error, results] = await createNodeSQLiteExecutor(database).execute(query);
-
-    // 5. Return results or errors
-    if (error) {
-      return c.json([serializeError(error)]);
-    }
-
-    return c.json([null, results]);
-  } catch (err) {
-    return c.json([serializeError(err)], 400);
-  }
-});
+// 2. Pass each request from Studio to the handler
+app.post("/studio", async (c) => handleStudioRequest(executor, await c.req.json()));
 ```
 
 ### MySQL backend implementation
 
-The MySQL implementation uses `createMySQL2Executor` from `@prisma/studio-core` and requires the `mysql2` package. This works with MySQL instances.
+The MySQL implementation uses `createMySQL2Executor` from `@prisma/studio-core/data/mysql2` and requires the `mysql2` package. This works with MySQL instances.
 
 ```ts
 import { Hono } from "hono";
-import { createMySQL2Executor } from "@prisma/studio-core/data/mysql2";
-import { serializeError } from "@prisma/studio-core/data/bff";
+import { cors } from "hono/cors";
 import mysql from "mysql2/promise";
+import { createMySQL2Executor } from "@prisma/studio-core/data/mysql2";
+import { handleStudioRequest } from "./studio-handler";
+
+// 1. Create the connection pool and the executor once
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is missing");
+const pool = mysql.createPool(url);
+const executor = createMySQL2Executor(pool);
 
 const app = new Hono().use("*", cors());
 
-app.post("/studio", async (c) => {
-  try {
-    // 1. Extract the query from the request
-    const { query } = await c.req.json();
-
-    // 2. Read DB URL from env vars
-    const url = process.env.DATABASE_URL;
-
-    if (!url) {
-      return c.json([serializeError(new Error("DATABASE_URL is missing"))], 500);
-    }
-
-    // 3. Create MySQL connection pool
-    const pool = mysql.createPool(url);
-
-    // 4. Execute the query against MySQL
-    const [error, results] = await createMySQL2Executor(pool).execute(query);
-
-    // 5. Return results or errors
-    if (error) {
-      return c.json([serializeError(error)]);
-    }
-
-    return c.json([null, results]);
-  } catch (err) {
-    return c.json([serializeError(err)], 400);
-  }
-});
+// 2. Pass each request from Studio to the handler
+app.post("/studio", async (c) => handleStudioRequest(executor, await c.req.json()));
 ```
 
 ### Custom headers/payload implementation
@@ -413,51 +418,48 @@ import {
   createPostgresJSConnectionConfig,
   createPostgresJSExecutor,
 } from "@prisma/studio-core/data/postgresjs";
-import { serializeError } from "@prisma/studio-core/data/bff";
+import type { StudioBFFRequest } from "@prisma/studio-core/data/bff";
+import { handleStudioRequest } from "./studio-handler";
 
 const app = new Hono().use("*", cors());
 
 app.post("/studio", async (c) => {
-  // 1. Extract the query and custom data from the request
-  const { query, customPayload } = await c.req.json();
+  // 1. Read the request and the custom data the frontend sent with it
+  const request: StudioBFFRequest = await c.req.json();
+  const { customPayload } = request;
 
   // 2. Access custom headers (great for auth!)
   const customHeader = c.req.header("X-Custom-Header");
   console.log("Received headers:", { customHeader });
 
   // 3. Use custom payload data
-  console.log("Received value:", customPayload.customValue);
+  console.log("Received value:", customPayload?.customValue);
 
   // 4. Determine the URL (this is where you'd implement your auth logic)
   const url = determineUrlFromContext(customHeader, customPayload);
 
-  // 5. Execute the query using the appropriate database client
+  // 5. Run the request against that database
   // PostgreSQL: open one connection for this request and close it afterwards
   // This suits low traffic. In production, reuse one client per database URL
   // and close it with sql.end() when you stop using that database
+  // SQLite: use createNodeSQLiteExecutor and close the database with database.close()
+  // MySQL: use createMySQL2Executor and close the pool with pool.end()
   const { connectionString, options } = createPostgresJSConnectionConfig(url);
   const sql = postgres(connectionString, { ...options, max: 1 });
-  const [error, results] = await createPostgresJSExecutor(sql)
-    .execute(query)
-    .finally(() => sql.end());
-  // SQLite: (requires additional setup with better-sqlite3)
-  // MySQL: (requires additional setup with mysql2)
-
-  // 6. Return results or errors
-  if (error) {
-    return c.json([serializeError(error)]);
+  try {
+    return await handleStudioRequest(createPostgresJSExecutor(sql), request);
+  } finally {
+    await sql.end();
   }
-
-  return c.json([null, results]);
 });
 ```
 
 ### Concepts
 
-- Query object: Contains the SQL query and parameters from Studio
+- Request: Names its kind in `procedure` and carries the SQL queries and parameters from Studio
 - Custom payload: Additional data sent with each request
-- Database client: Executes queries against your database (PostgreSQL, SQLite, or MySQL)
-- Error handling: Properly serialize errors for Studio to display
+- Executor: Runs the queries against your database (PostgreSQL, SQLite, or MySQL), created for your database driver
+- Request handler: Answers each kind of request and serializes errors for Studio to display
 
 ## Execution flow
 

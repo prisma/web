@@ -28,14 +28,33 @@ On some older databases, `PRISMA_DATABASE_URL` still holds a hosted Accelerate U
 - **One bill.** A database you create from the Marketplace bills through your Vercel account.
 - **Free to start.** The Free plan includes 200,000 operations a month, 2 GB of storage and 50 databases, with no credit card.
 
-### Preview deployments
+### Preview databases
 
-The integration does not create a database for each preview deployment. To give each pull request its own new database to test against, with your schema and seed data, use the [GitHub Actions workflow](/guides/integrations/github-actions); it deletes the database when the pull request closes. By default the integration connects one database to production, preview and development, so preview deployments use production's data. To keep previews away from production data, give each environment one database: connect the production database to Production only (and Development, if you like), and connect a second database to Preview only. If the production database is already connected to Preview, remove Preview from that connection first, so Preview gets a single `DATABASE_URL`. If you added `DATABASE_URL_POOLED` to Preview yourself (see [the pooled connection string](#use-the-pooled-connection-string-for-application-traffic)), delete that Preview value too: the integration doesn't manage it, so it still points at production, and the preview database's own `DATABASE_URL_POOLED` can't be added while it exists. Don't work around that with a custom prefix (`--prefix` on `vercel integration add`), since your app would keep reading the production value. Also delete any branch-specific Preview values of `DATABASE_URL`, `DATABASE_URL_POOLED`, `POSTGRES_URL` or `PRISMA_DATABASE_URL` that point at production: Vercel uses a branch-specific value over the environment-wide one. From the CLI, pass `-e` to `vercel integration add` to choose the environments. Run your migrations against the preview database to keep its schema current. To run them from your machine, load the Preview variables with `vercel env pull .env.preview --environment preview` and check that its `DATABASE_URL` is the preview database: a plain `vercel env pull` loads Development, which may still point at production. Pulling only writes the file, so pass that URL to the migration command yourself, for example `DATABASE_URL="<preview connection string>" npx prisma migrate deploy`; a `DATABASE_URL` set this way or already exported in your shell takes precedence over `.env` files. Production data is never copied into it. Vercel applies changed environment variables only to new deployments, so redeploy; preview deployments created before the change keep the production connection.
+The integration can give each Git branch that Vercel deploys as a preview its own new, empty Prisma Postgres database. It is off by default. To turn it on for a Vercel project, open the project's connection to the Prisma Postgres database in Vercel and select **Create Preview Database**.
+
+With it on:
+
+- The first preview deployment of a branch gets a new, empty database, and later preview deployments of the same branch reuse it. The integration sets the deployment's connection string for you, so you don't add environment variables for previews. If you added `DATABASE_URL_POOLED` to the Preview environment yourself, as in [Use the pooled connection string](#use-the-pooled-connection-string-for-application-traffic), delete that Preview value, along with any branch-specific Preview value that points at production: a value you added yourself can keep a preview on the production database.
+- Production and its database are not touched. No production data is copied into a preview database.
+- The preview build creates your tables: it applies your committed migrations before `next build`. Vercel runs one build command for production and previews, so run the migrations only on preview builds; if your tests need data, put your seed command in the same condition. With Prisma ORM, set the project's build command to:
+
+  ```bash
+  if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+  ```
+
+  With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition. The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. Production builds skip the step, so keep applying production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
+
+- A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch. It is also deleted when you delete the Prisma Postgres resource in Vercel.
+
+Preview databases are available on every plan, Free included, and use the plan's normal usage pricing. Each one counts toward your workspace's database limit (50 databases on Free). When the limit is reached, the preview deployment fails.
+
+Without preview databases, preview deployments use the database connected to the Preview environment, which by default is the same database as production. If your previews don't deploy on Vercel, the [GitHub Actions workflow](/guides/integrations/github-actions) creates a new database for each pull request and deletes it when the pull request closes.
 
 ## Features
 
 - Create and use Prisma Postgres instances without leaving the Vercel dashboard.
 - Connection strings set as environment variables on the environments you connect: production, preview, and development by default.
+- Optional [preview databases](#preview-databases): a new, empty database for each Git branch Vercel deploys as a preview.
 - Simplified environment configuration for your Vercel project.
 - Billing workflows to up-/ and downgrade your Prisma Postgres pricing plan.
 - Ready-to-deploy fullstack templates for Next.js, Nuxt, SvelteKit and with various ORMs and DB libraries.
@@ -86,7 +105,7 @@ const connectionString = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE
 If your project has no `DATABASE_URL_POOLED`, the database was created before the integration started setting it on October 29, 2026. Add it yourself:
 
 1. Run `vercel integration open prisma` to open Prisma Console, signed in through Vercel.
-2. Select the database and create a connection string. Console shows a pooled and a direct string. See [Get your connection strings](/postgres/database/connecting-to-your-database#get-your-connection-strings).
+2. Select the database, open **Connection strings** and select **Create connection string**. Console shows the direct string; turn on **Connection pooling** to show the pooled one. See [Get your connection strings](/postgres/database/connecting-to-your-database#get-your-connection-strings).
 3. Add the pooled string to your Vercel project as `DATABASE_URL_POOLED`, in the dashboard or with `vercel env add DATABASE_URL_POOLED <environment>` for each environment the database is connected to. Don't overwrite the variables the integration manages.
 4. Redeploy.
 
@@ -96,10 +115,10 @@ If your project has no `DATABASE_URL_POOLED`, the database was created before th
 
 To view and edit the data in your Prisma Postgres instance, you can use the local version of [Prisma Studio](/studio).
 
-Studio ships with the Prisma ORM 7 CLI and works with Prisma ORM 7 and Prisma ORM 8 databases alike. Point it at the connection string from the **Storage** tab:
+Copy the `DATABASE_URL` value, the direct connection string, from the **Storage** tab and pass it with `--db`:
 
 ```npm
-npx prisma@prev studio --url="$DATABASE_URL"
+npx prisma studio --db "<connection string from the Storage tab>"
 ```
 
 ## Using with Next.js
@@ -175,6 +194,6 @@ Set up Prisma Postgres for this project through the Vercel Marketplace integrati
 
 </AgentPrompt>
 
-Unless you pass `-e <environment>`, `vercel integration add` connects the new database to the linked project's production, preview, and development environments, then runs `vercel env pull` unless you pass `--no-env-pull`, as the prompt does. One database on all three environments means local development, preview deployments, and production share the same data. To keep them apart, create one database per environment with `-e`.
+Unless you pass `-e <environment>`, `vercel integration add` connects the new database to the linked project's production, preview, and development environments, then runs `vercel env pull` unless you pass `--no-env-pull`, as the prompt does. One database on all three environments means local development, preview deployments, and production share the same data. To keep them apart, create one database per environment with `-e`. To give each previewed Git branch its own database instead, turn on [preview databases](#preview-databases).
 
 If Prisma isn't installed on your Vercel team yet, the CLI asks you to accept the integration's terms in the browser. Your agent can't do that step for you.

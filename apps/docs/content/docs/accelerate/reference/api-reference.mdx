@@ -79,7 +79,7 @@ To retrieve the status of the response, use:
 const { data, info } = await prisma.user
   .count({
     cacheStrategy: { ttl: 60, swr: 600 },
-    where: { myField: "value" },
+    where: { name: "Alice" },
   })
   .withAccelerateInfo();
 
@@ -222,7 +222,9 @@ const myFetch = (input: URL, init?: RequestInit): Promise<Response> => {
   return fetch(input, init);
 };
 
-const prisma = new PrismaClient().$extends(withAccelerate({ fetch: myFetch }));
+const prisma = new PrismaClient({
+  accelerateUrl: process.env.DATABASE_URL,
+}).$extends(withAccelerate({ fetch: myFetch }));
 ```
 
 ## Errors

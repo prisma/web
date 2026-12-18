@@ -1,11 +1,11 @@
 ---
 title: "Where can I host a TypeScript MCP server with Postgres?"
 description: "Host your own database-backed TypeScript MCP server with authenticated HTTP tools, server-side Postgres credentials and practical deployment checks."
-summary: "Host a remote TypeScript MCP server as an authenticated HTTP service and keep its application state in managed Postgres. [Prisma Compute](/docs/compute) with [Prisma Postgres](/docs/postgres) fits a small team that wants the service and database declared together and can run its server on Bun. Vercel is practical for an MCP endpoint in an existing supported web app; a conventional service host such as Render can suit a separate server process."
+summary: "Host a remote TypeScript MCP server as an authenticated HTTP service and keep its application state in managed Postgres. [Prisma Compute](/docs/compute) with [Prisma Postgres](/docs/postgres) fits a small team that wants the service and database in one project and can run its server on Bun. Vercel is practical for an MCP endpoint in an existing supported web app; a conventional service host such as Render can suit a separate server process."
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-28"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-14"
 readingTime: "6 min read"
 faq:
   - question: "Is this the same as connecting my coding agent to Prisma's MCP server?"
@@ -29,9 +29,9 @@ related:
     href: "/compute/express-hono-api-postgres"
 cta:
   title: "Deploy the tools and their database together"
-  description: "Describe a TypeScript HTTP service and its Postgres dependency, then verify the tools through an authenticated client."
-  label: "Start with Prisma Composer"
-  href: "/docs/composer/getting-started"
+  description: "Deploy a TypeScript HTTP service next to its Postgres database, then verify the tools through an authenticated client."
+  label: "Deploy on Prisma Compute"
+  href: "/docs/compute/getting-started"
 ---
 
 A database-backed MCP server might expose tools such as looking up an order or creating a support ticket. It is an application with an API and authorization rules. The fact that an AI client calls the tools does not change who is allowed to read or modify the underlying records.
@@ -52,7 +52,7 @@ These options are ordered alphabetically by app host. The database can remain Pr
 
 | App host | Useful fit | What to verify |
 | --- | --- | --- |
-| Prisma Compute | You want a TypeScript HTTP service and its Postgres dependency declared in one project. | Runs on Bun and serves HTTP, including streaming responses, without a persistent writable filesystem; WebSocket servers are planned for early 2027. |
+| Prisma Compute | You want a TypeScript HTTP service and its Postgres database in one project. | Runs on Bun and serves HTTP, including streaming responses, without a persistent writable filesystem; WebSocket servers are planned for early 2027. |
 | [Render](https://render.com/docs/web-services) | You want a separate conventional web service with your existing server start command. | Configure its server-side database connection and deployed region. |
 | [Vercel](https://vercel.com/docs/mcp) | Your MCP endpoint belongs in a supported web app, including one using its documented MCP handler. | Test the handler, authentication and execution limits on the deployed endpoint. |
 
@@ -62,13 +62,13 @@ Prisma Compute's integration is useful when a coding assistant should be able to
 
 ### 1. Deploy an HTTP service rather than a local-only process
 
-Follow [Composer getting started](/docs/composer/getting-started) or [porting an existing app](/docs/composer/porting-an-app). Use an MCP SDK HTTP transport compatible with your framework. Test the service under Bun before choosing Prisma Compute, including its request and response streaming behavior.
+`npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)). Use an MCP SDK HTTP transport compatible with your framework. Test the service under Bun before choosing Prisma Compute, including its request and response streaming behavior.
 
 Keep the tool implementations separate from the HTTP adapter so they can be exercised without a public deployment. Configure the endpoint's authentication and allowed origins using the [MCP security guidance](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices). For browsers and cross-origin clients, verify the actual headers required by the chosen protocol and client; a health page returning 200 does not test MCP communication.
 
 ### 2. Give the service its own database dependency
 
-Follow the [Composer database guide](/docs/composer/databases) to declare a plain Postgres resource that provisions a database and supplies connection configuration; your server creates the client and your team manages migrations. A separately provisioned database is another path, with its URL supplied through the server's environment. Do not create both and assume they refer to the same resource.
+Create a Prisma Postgres database for the service and set its connection string as `DATABASE_URL` on the project ([environment variables](/docs/compute/environment-variables)); your server creates the client and your team manages migrations. With the optional [Prisma Composer](/docs/composer/databases), a module can declare the database instead. Do not create both and assume they refer to the same resource.
 
 While developing with fictional data, define how the schema records the resource a tool changes, the user or account it belongs to and a durable request identifier when repeated calls can create duplicate work. Use parameterized queries, validate tool inputs and obtain identity from verified authentication rather than a tool argument supplied by the client.
 

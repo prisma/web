@@ -1,9 +1,10 @@
 "use client";
 
 import { UnifiedSearchTrigger } from "@prisma-docs/ui/components/unified-search";
+import { useScrollThreshold } from "@prisma-docs/ui/hooks/use-scroll-threshold";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowRight, Menu } from "@/components/icons/forma";
 import { PLATFORM_PRODUCT_ICONS, PRODUCT_ICONS } from "@/components/product/icons";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,10 @@ const PLATFORM_ICONS = Object.fromEntries(
 const NAV_TRIGGER =
   "h-auto bg-transparent p-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus:bg-transparent data-[state=open]:bg-transparent data-[state=open]:text-foreground data-[state=open]:hover:bg-transparent data-[state=open]:focus:bg-transparent";
 
+// Float past 24px, dock again below 12px, so trackpad jitter around one
+// boundary cannot restart the transition.
+const SCROLL_THRESHOLD = { enter: 24, exit: 12 };
+
 // At the very top of the page the navbar sits docked inside the hero wrapper.
 // From the first scroll it detaches into a sticky floating pill with its own
 // wrapper.
@@ -52,14 +57,7 @@ const NAV_TRIGGER =
 // rest of the page down.
 export function Header() {
   const [open, setOpen] = useState(false);
-  const [floating, setFloating] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setFloating(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const floating = useScrollThreshold(SCROLL_THRESHOLD);
 
   return (
     <header className="sticky top-0 z-50 h-0 flow-root">
@@ -68,10 +66,10 @@ export function Header() {
           transitioned so the change is smooth in both directions. */}
       <div
         className={cn(
-          "mx-auto flex items-center justify-between rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "mx-auto flex items-center justify-between rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [transform:translateZ(0)] will-change-[max-width,height,margin,padding]",
           floating
             ? "mt-3 h-14 max-w-[calc(100%-1.5rem)] border-black/[0.06] bg-white/85 px-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_24px_-8px_rgba(21,21,21,0.16)] backdrop-blur-md sm:max-w-5xl"
-            : "mt-5 h-16 max-w-[96rem] border-transparent bg-white/0 px-10 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-0 sm:mt-7 sm:h-[4.5rem] sm:px-16 lg:px-12 xl:px-16",
+            : "mt-5 h-16 max-w-[96rem] border-transparent bg-white/0 px-10 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-none sm:mt-7 sm:h-[4.5rem] sm:px-16 lg:px-12 xl:px-16",
         )}
       >
         <Logo />

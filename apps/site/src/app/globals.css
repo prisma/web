@@ -8,8 +8,6 @@
 /* The site doesn't import @prisma-docs/ui/styles, so Tailwind doesn't scan that
    package on its own; this pulls in the classes of the header's brand menu. */
 @source "../../../../packages/ui/src/components/prisma-logo-menu.tsx";
-/* The start bar shown to visitors from ChatGPT answers (layout.tsx). */
-@source "../../../../packages/ui/src/components/chatgpt-start-bar.tsx";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -61,6 +59,15 @@
    only the direct text blocks are capped. */
 .answer-prose > :is(p, ul, ol, blockquote, h2, h3, h4) {
   max-width: 70ch;
+}
+
+/* Roomy tables (`data-tables="roomy"`, the /studio comparison): wider text
+   tables get more air between columns and rows. From 640px up only, so the
+   stacked cards on phones keep their own padding. */
+@media (min-width: 640px) {
+  .answer-prose[data-tables="roomy"] :is(th, td) {
+    padding: 1.125rem 1.25rem;
+  }
 }
 
 /* Compact tables (`tables: "compact"` in a guide's frontmatter): columns fit
@@ -310,6 +317,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-border-strong: var(--border-strong);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -728,6 +737,8 @@
      level between the white page and a white elevated card. Not the default
      card colour — applying it globally changes every surface on the site. */
   --paper: #f9faf5;
+  /* The cool grey light surface for page headers and bands. */
+  --surface: #f4f5f7;
   --card-foreground: #3a3b3c;
   --popover: oklch(1 0 0);
   --popover-foreground: #3a3b3c;
@@ -741,6 +752,8 @@
   --accent-foreground: #3a3b3c;
   --destructive: #d02344; /* prism-red-600 */
   --border: oklch(0.922 0 0);
+  /* A rule that closes a section, a step above --border. */
+  --border-strong: oklch(0.88 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.45 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -763,6 +776,7 @@
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --paper: oklch(0.205 0 0);
+  --surface: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -776,6 +790,7 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
+  --border-strong: oklch(1 0 0 / 18%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
@@ -851,6 +866,20 @@ html {
 }
 .skip-link:focus {
   transform: none;
+}
+
+/* /studio's Studio scenes and commands: the site's real monospace (Geist
+   Mono), since Tailwind's font-mono maps to Inter on this site. */
+.studio-mono {
+  font-family: var(--font-terminal), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* /studio's page scrollbar: a thin thumb on a transparent track, so classic
+   (always-on) scrollbars draw no grey strip or hairline beside the
+   full-width hero. Scoped to the page through its data-page marker. */
+:root:has([data-page="studio"]) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.25) transparent;
 }
 
 /* Themed thin scrollbar on comparison table regions. */
@@ -1324,6 +1353,14 @@ h6 {
   content: none;
 }
 
+/* A small table fills the column, and a wide one scrolls on its own. */
+.changelog-prose :is(th, td) {
+  min-width: 7.5rem;
+  padding: 0.625rem 0.875rem;
+  text-align: left;
+  vertical-align: top;
+}
+
 /* Changelog entries: the preset's inline-code chip (border, shadow, bold) is
    loud in a bullet that names five identifiers. Keep a chip so code still
    reads as code, but a quiet one: a tint, no border, normal weight, and a
@@ -1337,13 +1374,17 @@ h6 {
   box-shadow: none;
   border-radius: 0.3rem;
   padding: 0.1em 0.35em;
+  /* Long identifiers (CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED) would
+     otherwise push the page wider than a phone screen. */
+  overflow-wrap: anywhere;
 }
 .changelog-prose a :where(code):not(:where(pre *)) {
-  color: inherit;
+  color: var(--color-prism-cyan-800);
 }
 .changelog-prose pre.shiki {
   border-radius: 0.75rem;
-  padding: 1rem 1.25rem;
+  /* Room on the right for the copy button (ChangelogCodeBlock). */
+  padding: 1rem 3.5rem 1rem 1.25rem;
   font-size: 0.875rem;
   line-height: 1.6;
 }

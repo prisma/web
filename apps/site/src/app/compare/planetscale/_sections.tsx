@@ -126,11 +126,11 @@ function buildPlanetScalePage(minutes: number) {
         <Link href="/docs/postgres" className={INLINE}>
           Prisma Postgres
         </Link>{" "}
-        when you want managed PostgreSQL with{" "}
+        when you want managed PostgreSQL that works with any Postgres client (pg, Drizzle, Kysely or{" "}
         <Link href="/docs/orm" className={INLINE}>
           Prisma ORM
-        </Link>{" "}
-        optional, and{" "}
+        </Link>
+        ), and{" "}
         <Link href="/docs/compute" className={INLINE}>
           Prisma Compute
         </Link>{" "}
@@ -168,8 +168,9 @@ function buildPlanetScalePage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           PlanetScale and Prisma Postgres are both managed PostgreSQL. PlanetScale sells
-          database-first cluster SKUs, including Metal and Neki. Prisma Postgres sits next to an
-          optional ORM and Prisma Compute. Columns are in alphabetical order.
+          database-first cluster SKUs, including Metal and Neki. Prisma Postgres works with any
+          Postgres client, Prisma ORM included, and adds Prisma Compute. Columns are in alphabetical
+          order.
         </p>
         <CompareTable
           labelledBy="feature-table"
