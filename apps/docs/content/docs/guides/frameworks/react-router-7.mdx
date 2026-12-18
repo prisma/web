@@ -10,7 +10,7 @@ metaDescription: 'Add Prisma ORM and Prisma Postgres to a React Router framework
 
 This guide shows you how to use Prisma ORM in a [React Router](https://reactrouter.com/) app running in framework mode. There is no `create-prisma` template for React Router, so you start from `create-react-router` and add Prisma ORM to the existing project with `orm init`. You then define a contract for users and posts, seed the database, read it from route loaders, write to it from a form action, and deploy the app to [Prisma Compute](/compute).
 
-`create-react-router@latest` scaffolds React Router 8, but the route APIs this guide uses (`loader`, `action`, `routes.ts`, and the generated `Route` types) are the same in React Router 7, and the finished app was run on both versions.
+`create-react-router@latest` scaffolds React Router 8, but the route APIs this guide uses (`loader`, `action`, `routes.ts`, and the generated `Route` types) are the same in React Router 7, and the app from steps 1 to 7 was run on both. The deploy in step 8 needs React Router 8.
 
 Every command, page, and response below was run end to end against a local PostgreSQL database, and the deploy step against a live Prisma Compute project.
 
@@ -696,7 +696,7 @@ Outside Compute and `prisma dev`, `service.load()` throws because nothing suppli
 
 ### 8.5. Add a server entry
 
-Create `server.ts` in the project root. It serves the files in `build/client`, sends every other request to React Router, and listens on the port Compute assigns. The database on Compute starts empty, so the entry also creates the two users before it accepts requests:
+Create `server.ts` in the project root. It serves the files in `build/client`, sends every other request to React Router, and listens on the port Compute assigns. The database on Compute starts empty, so the entry also creates the two users before it accepts requests. It uses `upsert`, which is safe when several instances start at once:
 
 ```typescript title="server.ts"
 import { fileURLToPath } from "node:url";
@@ -711,9 +711,11 @@ for (const user of [
   { email: "alice@prisma.io", name: "Alice" },
   { email: "bob@prisma.io", name: "Bob" },
 ]) {
-  if (!(await db.orm.public.User.where({ email: user.email }).first())) {
-    await db.orm.public.User.create(user);
-  }
+  await db.orm.public.User.upsert({
+    create: user,
+    update: { name: user.name },
+    conflictOn: { email: user.email },
+  });
 }
 
 // The server build is written to build/server, next to build/client.
