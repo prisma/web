@@ -60,7 +60,7 @@ override get operations() {
       table: 'user',
       column: col('displayName', 'text', { codecRef: { codecId: 'pg/text@1' } }),
     }),
-    this.dataTransform(endContract, 'backfill-user-displayName', {
+    this.dataTransform(this.endContract, 'backfill-user-displayName', {
       backfillsColumn: { schema: 'public', table: 'user', column: 'displayName' },
       check: () => placeholder('User.displayName:check'),
       run: () => placeholder('User.displayName:run'),
@@ -84,7 +84,7 @@ import { Migration, MigrationCLI, col } from '@prisma/orm-postgres/migration';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 
-const { sql: db, contract } = postgres({ contract: contractFromJson<End>(endContract) });
+const { sql: db } = postgres({ contract: contractFromJson<End>(endContract) });
 
 export default class M extends Migration<Start, End> {
   override readonly startContractJson = startContract;
@@ -97,7 +97,7 @@ export default class M extends Migration<Start, End> {
         table: 'user',
         column: col('displayName', 'text', { codecRef: { codecId: 'pg/text@1' } }),
       }),
-      this.dataTransform(contract, 'backfill-user-displayName', {
+      this.dataTransform(this.endContract, 'backfill-user-displayName', {
         backfillsColumn: { schema: 'public', table: 'user', column: 'displayName' },
         check: () =>
           db.public.user
@@ -117,14 +117,13 @@ export default class M extends Migration<Start, End> {
 MigrationCLI.run(import.meta.url, M);
 ```
 
-If you compare that with the file `migration plan` wrote, there are four differences:
+If you compare that with the file `migration plan` wrote, there are three differences:
 
 1. The migration import no longer brings in `placeholder`. The planned one is `import { Migration, MigrationCLI, col, placeholder } from '@prisma/orm-postgres/migration';`.
-2. Two imports and the line that builds `db` and `contract` are new. `postgres(...)` is given the end snapshot's JSON and no connection string, so it builds the query builder, `db`, and the contract object it needs, and never connects to a database. If your contract uses an extension package, such as pgvector, also pass `extensions: [pgvector]` with the same runtime import as `db.ts`, or `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. Writing `sql: db` names the builder `db`, so it does not clash with the `sql` that a planned file imports when the migration holds a SQL value, such as a default or a check.
-3. `dataTransform` takes `contract` in place of `endContract`, because it needs the contract object that `db` was built from, not the JSON the planned file passes.
-4. The `placeholder(...)` calls become your `check` and `run` queries.
+2. Two imports and the line that builds `db` are new. `postgres(...)` is given the end snapshot's JSON and no connection string, so it builds the query builder, `db`, over the same end contract as `this.endContract`, and never connects to a database. If your contract uses an extension package, such as pgvector, also pass `extensions: [pgvector]` with the same runtime import as `db.ts`, or `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. Writing `sql: db` names the builder `db`, so it does not clash with the `sql` that a planned file imports when the migration holds a SQL value, such as a default or a check.
+3. The `placeholder(...)` calls become your `check` and `run` queries.
 
-The rest of each operation, such as `codecRef` and `backfillsColumn`, stays exactly as `migration plan` wrote it. Keep `backfillsColumn`: when rows still hold `NULL` after `run`, the error then counts those rows.
+The rest of each operation, such as `this.endContract`, `codecRef` and `backfillsColumn`, stays exactly as `migration plan` wrote it. Keep `backfillsColumn`: when rows still hold `NULL` after `run`, the error then counts those rows.
 
 Now recompile the file with `node migrations/app/20260707T1008_add_display_name/migration.ts`. If you left a `placeholder(...)` call in it, recompiling fails with an error whose `code` is `MIGRATION.UNFILLED_PLACEHOLDER`, and `npx prisma db migrate` fails as well, because `ops.json` is still empty. Once it recompiles, read the `UPDATE` it produced in `ops.json` and check that it sets the value you meant on the rows you meant:
 
@@ -226,7 +225,7 @@ The command writes `intermediate.json` and `intermediate.d.ts` next to `intermed
 
 Now fill in this migration's own planned `migration.ts`, rather than copying the `displayName` file, whose snapshot imports point at other contracts. In the listing, `<start hash>` and `<end hash>` stand for the hashes your planned file already imports, so keep those imports as they are.
 
-The listing builds `db` from the intermediate contract and passes that same contract to `dataTransform`. Those two have to be the same contract: if you pass a different one, `node migration.ts` fails with an error whose `code` is `MIGRATION.DATA_TRANSFORM_CONTRACT_MISMATCH`.
+The listing builds `db` from the intermediate contract. Pass `dataTransform` the contract `db` was built from: `this.endContract` when `db` is built from the end contract, as in the `displayName` example, and otherwise the contract `postgres(...)` returns, here `midContract`. If you pass a different one, `node migration.ts` fails with an error whose `code` is `MIGRATION.DATA_TRANSFORM_CONTRACT_MISMATCH`.
 
 The listing also moves the planned `dropColumn` for `isAdmin` to after the backfill, so `isAdmin` is still there when the backfill reads it. The backfill's `dataTransform` has two `run` callbacks, which run in the order you list them, so the second one sets `member` only on the rows the first one left empty.
 

@@ -405,7 +405,7 @@ Prisma ORM 7 features that have no direct form in Prisma ORM 8, with what to do 
 | Prisma ORM 7 feature | Status | What to do instead |
 | --- | --- | --- |
 | `skipDuplicates` on `createMany` | available in a different form | `.createAll(rows, { onConflict: "skip" })` or `.createAndCount(rows, { onConflict: "skip" })`. See the note below the table |
-| `{ increment: n }` / `{ decrement: n }` in an update | available in a different form | on PostgreSQL, SQLite, MySQL and MariaDB, pass a callback to `updateFirst()`, `updateAll()` or `updateAndCount()` and write the arithmetic with `fns.raw`, giving `.returns(...)` the codec of the field's column type. On PostgreSQL: ``.updateAll((p, { fns }) => ({ views: fns.raw`${p.views} + 1`.returns('pg/int4@1') }))`` |
+| `{ increment: n }` / `{ decrement: n }` in an update | available in a different form | on PostgreSQL, SQLite, MySQL and MariaDB, pass a callback to `updateFirst()`, `updateAll()` or `updateAndCount()` and write the arithmetic with `fns.add` or `fns.subtract`: ``.updateAll((p, { fns }) => ({ views: fns.add(p.views, 1) }))`` |
 | `findUniqueOrThrow` / `findFirstOrThrow` | `.firstOrThrow()` | `await db.orm.public.User.whereUnique({ id }).firstOrThrow()` or `.where(...).firstOrThrow()`. It reads one row and throws an error with code `RUNTIME.NO_ROWS` when nothing matches |
 | `mode: "insensitive"` | available in a different form | on PostgreSQL, `.ilike("%alice%")` on a text field. You write the `%` wildcards yourself |
 | `contains` / `startsWith` / `endsWith` | available in a different form | `.like("%alice%")`, `.like("alice%")`, `.like("%alice")`; you write the `%` wildcards yourself |

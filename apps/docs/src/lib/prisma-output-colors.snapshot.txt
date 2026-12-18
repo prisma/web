@@ -36,13 +36,13 @@ The records Prisma keeps for itself in this database were brought up to date.
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#3
 «error:✘» «muted:[MIGRATION.SIGN_SPACES_NOT_SIGNED]» Database schema does not satisfy contract for space "app"; signed nothing
   «muted:why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.»
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGN_SPACES_NOT_SIGNED»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGN_SPACES_NOT_SIGNED»
 
 «error:✘» «muted:[CONTRACT.SCHEMA_VERIFICATION_FAILED]» Database schema does not satisfy contract (1 failure)
   «muted:why: The live schema differs: missing: database/public/user/column:phone.»
 «heading:→» Change the database to match the contract, then sign again: «identifier:prisma db update»
 «heading:→» Or change the contract source to describe the database as it is, re-run contract emit, then sign again
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SCHEMA_VERIFICATION_FAILED»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#CONTRACT.SCHEMA_VERIFICATION_FAILED»
 
 ## (index)/prisma-orm/add-to-existing-project/postgresql.mdx#4
 «structure:│»  «heading:contract:  »  src/prisma/contract.json
@@ -330,7 +330,7 @@ migrations/app/20261120T1013_add_user_phone
 «ok:✔» Advanced ref "db" → «identifier:58a4c675a1c5adab0b80daf7e3440cfe3aaf80df17b3be738910d6a55804625f»
 
 ## cli/db-init.mdx#1
-«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this notice with --no-advance-ref.
   «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI»
 
 ## cli/db-migrate.mdx#1
@@ -344,7 +344,7 @@ migrations/app/20261120T1013_add_user_phone
   «muted:why: Before operation renameColumn.User.phone runs, it checks: ensure column "mobile" does not exist. That check failed: the database already has column "mobile" on "User". The failed apply changed nothing.»
 
 ## cli/db-update.mdx#1
-«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+«info:ℹ» «muted:[MIGRATION.REF_NOT_ADVANCED_IN_CI]» Ref db not advanced because CI was detected. Silence this notice with --no-advance-ref.
   «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI»
 
 ## cli/dev.mdx#1
@@ -376,7 +376,7 @@ migrations/app/20261120T1013_add_user_phone
 «info:ℹ» «muted:[CONTRACT.SIGNATURE_MISSING]» Database not signed
   «muted:why: No contract signature is found in the database, and the application has migrations left to apply.»
 «heading:→» The database has no contract signature, so `db migrate` applies the migrations on disk from the first one, which fits only an empty database. A database that is not empty needs adopting first: record the contract it is at with `prisma db sign <contract>`, naming the migration whose result it matches (`prisma migration list` shows them), and `db migrate` then applies only the migrations after it
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CONTRACT.SIGNATURE_MISSING»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#CONTRACT.SIGNATURE_MISSING»
 
 ## cli/skills.mdx#1
 Prisma agent skills are out of date (installed @prisma/orm-postgres 8.1.0, synced 8.0.0). Run: prisma skills sync
@@ -998,7 +998,7 @@ ALTER TABLE "public"."User" ADD COLUMN "bestPacmanScore" int4;
 «heading:→» Open prisma-8.md for a quick reference on writing your first typed query
 «heading:→» Set up the Prisma agent skills for your coding agent: «identifier:prisma init»
 «info:ℹ» «muted:[CLI.INIT_NOTE]» Updated tsconfig.json with required compiler options.
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CLI.INIT_NOTE»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#CLI.INIT_NOTE»
 Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.29, synced none). Run: prisma skills sync
 
 ## guides/deployment/cloudflare-workers.mdx#2
@@ -1063,7 +1063,7 @@ The records Prisma keeps for itself in this database were brought up to date.
 
 «warn:⚠» «muted:[CLI.INIT_WARNING]» package.json declares "type": "commonjs" — keeping yours, but the scaffolded prisma/db.ts uses an ESM-only import attribute (`with { type: 'json' }`) and will not load under that module type.
 If you want the default, set "type": "module" in package.json.
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CLI.INIT_WARNING»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#CLI.INIT_WARNING»
 Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.29, synced none). Run: prisma skills sync
 
 ## guides/deployment/docker.mdx#2
@@ -1894,7 +1894,7 @@ db.runCommand({ collMod: "users", validator: {"$jsonSchema":{"additionalProperti
 «error:✘» «muted:[MIGRATION.PRECHECK_FAILED]» Operation validator.categories.add stopped: 2 documents in collection categories do not fit the new validator
   «muted:why: One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with an update in mongosh. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. Only the records Prisma keeps for itself in this database were brought up to date.»
 «heading:→» Resolve the cause the failure names, then re-run `prisma db update`
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.PRECHECK_FAILED»
 
 ## guides/switch-to-prisma-orm/from-mongoose.mdx#6
 «ok:✔» The database's contract signature and schema match the contract
@@ -1971,7 +1971,7 @@ export default definePrismaConfig({
 });
 «heading:→» Read the Prisma 6 schema into a contract: «identifier:prisma contract emit»
 «heading:→» Sign the database the Prisma 6 app uses: «identifier:prisma db sign»
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/CLI.INIT_PRISMA6_SCHEMA_FOUND»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#CLI.INIT_PRISMA6_SCHEMA_FOUND»
 
 ## guides/upgrade-prisma-orm/mongodb.mdx#2
 ✔ Connecting to database...
@@ -2077,7 +2077,7 @@ Loaded Prisma config from prisma.config.ts.
 «error:✘» «muted:[MIGRATION.EXECUTION_FAILED]» Operation extension.vector failed during execution: create extension "vector"
   «muted:why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".»
 «heading:→» Resolve the cause the failure names, then run `prisma db migrate`
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.EXECUTION_FAILED»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.EXECUTION_FAILED»
 
 ## orm/migrations/applying-a-migration.mdx#6
 «ok:✔» Applied 2 migration(s) (4 operation(s)) across 2 contract space(s)
@@ -2230,21 +2230,21 @@ ALTER TABLE "public"."user" DROP COLUMN "displayName";
   «muted:why: Operation alterNullability.setNotNull.user.nickname failed during precheck: ensure no NULL values in "nickname". The failed apply changed nothing.»
 «heading:→» Set a value in those 3 rows; then run `prisma db migrate`
 «heading:→» Copy any code you wrote in the migration.ts of `migrations/app/20260707T1012_require_nickname`; then delete `migrations/app/20260707T1012_require_nickname`; then plan the migration again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname --backfill User.nickname`, adding any other statements you planned the migration with; then add the code you copied to the migration.ts that plan writes, and fill in the rest of it; then run that migration.ts with the `node` command `migration plan` prints; then run `prisma db migrate`
-«heading:→» To keep the field optional, make it optional again in the contract source; then run `prisma contract emit`; then copy any code you wrote in the migration.ts of `migrations/app/20260707T1012_require_nickname`; then delete `migrations/app/20260707T1012_require_nickname`; then plan the migration again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned the migration with. If that plan writes a migration, add the code you copied to the migration.ts that plan writes; then run that migration.ts with the `node` command `migration plan` prints. If it writes none (it prints `No changes detected` or `No changes to plan`) and you copied code, write a migration for that code with `prisma migration new --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`; then add the code to the migration.ts it writes; then run that migration.ts with the `node` command `migration new` prints. Then run `prisma db migrate`, which also applies any migration the failed run left unapplied
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED»
+«heading:→» To keep the field optional, make it optional again in the contract source; then run `prisma contract emit`; then copy any code you wrote in the migration.ts of `migrations/app/20260707T1012_require_nickname`; then delete `migrations/app/20260707T1012_require_nickname`; then plan the migration again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned the migration with. If that plan writes a migration, add the code you copied to the migration.ts that plan writes; then run that migration.ts with the `node` command `migration plan` prints; then run `prisma db migrate`. If it writes none (it prints `No changes detected` or `No changes to plan`) and you copied no code, run `prisma db migrate`. If it writes none and you copied code, a migration for that code would start and end at the same contract, and `db migrate` runs such a migration only when the ref it goes to requires an invariant the migration provides. So write it with `prisma migration new --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`; then add the code to the migration.ts it writes, in a `dataTransform` with a new `invariantId` that no other migration uses; then run that migration.ts with the `node` command `migration new` prints; then point a new ref, one that declares no policies, at the emitted contract with `prisma migration ref set <ref> <contract>`, giving the emitted contract's hash, and add that `invariantId` to the `invariants` in the ref's file; then run `prisma db migrate --to <ref>`, which runs that migration. Each of these runs also applies any migration the failed run left unapplied
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.PRECHECK_FAILED»
 
 ## orm/migrations/rollbacks-and-recovery.mdx#4
 «error:✘» «muted:[MIGRATION.SIGNATURE_NOT_IN_GRAPH]» The database is at a contract that is not in the migration graph
   «muted:why: The database's contract signature names e71f115b5b2508b13f40cafbb18864e7f617f0f2d564dd2890836afd4e3de2ab, which no migration in migrations/app starts or ends at. After ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.»
 «heading:→» db update moves the database without a reset, and asks before losing data unless the database permits it. Preview the changes: «identifier:prisma db update --dry-run --db <url>»
 «heading:→» Reconcile the database: «identifier:prisma db update --db <url>»
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH»
 
 ## orm/migrations/rollbacks-and-recovery.mdx#5
 «error:✘» «muted:[MIGRATION.SIGNATURE_NOT_IN_GRAPH]» The database is at a contract that is not in the migration graph
   «muted:why: The database's contract signature names e71f115b5b2508b13f40cafbb18864e7f617f0f2d564dd2890836afd4e3de2ab, which no migration in migrations/app starts or ends at. After ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.»
 «heading:→» This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7 to its current contract, then one from there to d61dceb2733f37255959f5047aa74a1ec690eff85c999d71e0714b14630f59f4. Commit them and deploy again.
-  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.SIGNATURE_NOT_IN_GRAPH»
+  «muted:docs:» «link:https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH»
 
 ## orm/migrations/the-migration-graph.mdx#1
 «structure:│»  «heading:migrations:»  migrations
