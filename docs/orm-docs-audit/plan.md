@@ -15,7 +15,7 @@ Latest releases, both `latest` on npm: ORM `8.0.0-rc.29` (17 December) and `pris
 
 | # | Work | Who | State |
 | --- | --- | --- | --- |
-| 1 | Update the docs for rc.29: `update()` and `delete()` are renamed `updateFirst()` and `deleteFirst()`, schemas need a `capabilities` block, generated files say `unbound`, `--json` output has a new shape, some exports are removed. Remove the passages whose defects rc.29 fixed. | Docs session (scheherazade-93), branch `claude/docs-orm-rc29` | prisma/web#9185, waiting for Will's review |
+| 1 | Update the docs for rc.29: `update()` and `delete()` are renamed `updateFirst()` and `deleteFirst()`, schemas need a `capabilities` block, generated files say `unbound`, `--json` output has a new shape, some exports are removed. Remove the passages whose defects rc.29 fixed. | Docs session (scheherazade-93), branch `claude/docs-orm-rc29` | Done: prisma/web#9185 merged 18 December |
 | 2 | Merge the SQL client input checks, prisma/orm#31470. | ORM session (aristarchus-45) | Done: merged 19 December as 95ef0dc9a4 |
 | 3 | After the release that contains #31470, remove the docs passages it makes unnecessary. | Docs session | Waits for the next ORM release |
 | 4 | Decide how to fix the ORM defects that need a design decision. Their docs passages stay until then. | Will | Waiting. The questions are in `orm-design-questions.md` |
