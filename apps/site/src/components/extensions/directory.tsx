@@ -121,7 +121,9 @@ export function ExtensionsDirectory({
     setReady(true);
   }, [databases]);
 
-  // Write them back without adding history entries.
+  // Write them back without adding history entries. This uses the immediate
+  // query, not the deferred one: the deferred value lags a render behind the
+  // read above, which would briefly drop a deep-linked ?q= from the URL.
   useEffect(() => {
     if (!ready) return;
     const params = new URLSearchParams(window.location.search);
@@ -129,13 +131,13 @@ export function ExtensionsDirectory({
       value && value !== ALL ? params.set(key, value) : params.delete(key);
     set("type", kind);
     set("database", database);
-    set("q", deferredQuery.trim());
+    set("q", query.trim());
     const search = params.toString();
     const url = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
       window.history.replaceState(window.history.state, "", url);
     }
-  }, [ready, kind, database, deferredQuery]);
+  }, [ready, kind, database, query]);
 
   // "/" focuses the search, as on most directories.
   useEffect(() => {
