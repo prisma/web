@@ -166,13 +166,15 @@ heroku git:remote --app your-app-name
 
 ## 5. Add a PostgreSQL database to your application
 
+Use a separate database for this example. Step 6 applies the example's migrations. Anyone can read published posts at `/api/feed` and change data through the API without signing in.
+
 :::tip[No hosted database yet?]
 
 Run `npx create-db@latest` to get a [Prisma Postgres](/postgres) connection string in seconds, with no account and no card, and set it as `DATABASE_URL` on Heroku with `heroku config:set DATABASE_URL="<connection string>"`, then skip to step 6. An unclaimed database is deleted automatically, so open the claim URL from the output and claim it, for free, before you share the app. See [create-db](/postgres/npx-create-db#claiming-your-database).
 
 :::
 
-If you already set `DATABASE_URL` on Heroku, skip to [step 6](#6-push-to-deploy).
+If `DATABASE_URL` on the Heroku app already points to a database dedicated to this example, skip to [step 6](#6-push-to-deploy).
 
 To use Heroku Postgres, check the [plans and pricing](https://elements.heroku.com/addons/heroku-postgresql#pricing) first. The following example adds a **paid** Essential-0 database to the app you created in step 4. Replace `your-app-name` with your app's name.
 
@@ -181,7 +183,7 @@ heroku addons:create heroku-postgresql:essential-0 -a your-app-name
 heroku pg:wait -a your-app-name
 ```
 
-**Checkpoint:** `heroku pg:wait` finishes when the database is ready. Heroku sets `DATABASE_URL` for the app's first [Heroku Postgres database](https://devcenter.heroku.com/articles/provisioning-heroku-postgres). Prisma ORM reads it from `env("DATABASE_URL")` in `prisma/schema.prisma`.
+**Checkpoint:** `heroku pg:wait` finishes when the database is ready. Heroku sets `DATABASE_URL` for the app's first [Heroku Postgres database](https://devcenter.heroku.com/articles/provisioning-heroku-postgres). The example reads it from `env("DATABASE_URL")` in `prisma/schema.prisma`.
 
 ## 6. Push to deploy
 
@@ -233,7 +235,7 @@ The buttons allow you to make requests to the REST API and view the response:
 
 - **Check API status**: Will call the REST API status endpoint that returns `{"up":true}`.
 - **Seed data**: Will seed the database with a test `user` and `post`. Returns the created users.
-- **Load feed**: Will load all `users` in the database with their related `profiles`.
+- **Load feed**: Loads published posts and their authors from `/api/feed`.
 
 For more insight into Prisma Client's API, look at the route handlers in the `src/index.js` file.
 
