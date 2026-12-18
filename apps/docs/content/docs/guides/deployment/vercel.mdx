@@ -122,7 +122,12 @@ Route (app)
 ƒ  (Dynamic)  server-rendered on demand
 ```
 
-Open the URL Vercel prints and go to a page that queries the database. In the template, the home page lists the users in your production database, and the first time it loads it adds three sample users, Alice, Bob, and Carol, if they are not there yet. If a page shows an error or no data instead, the reason is in the deployment's **Logs** tab in the Vercel dashboard: a missing `DATABASE_URL` shows as `No database connection: DATABASE_URL is not set` in a project from `npm create prisma`, as `DRIVER.NOT_CONNECTED` in one from `orm init`, or as `ECONNREFUSED 127.0.0.1:5432` if you create the `pg` pool yourself as in step 5, and `relation "public.User" does not exist` means step 2 has not run against this database.
+Open the URL Vercel prints and go to a page that queries the database. In the template, the home page lists the users in your production database, and the first time it loads it adds three sample users, Alice, Bob, and Carol, if they are not there yet. If a page shows an error or no data instead, the reason is in the deployment's **Logs** tab in the Vercel dashboard:
+
+- `No database connection: DATABASE_URL is not set`: `DATABASE_URL` is missing, in a project from `npm create prisma`.
+- `DRIVER.NOT_CONNECTED`: `DATABASE_URL` is missing, in a project from `orm init`.
+- `ECONNREFUSED 127.0.0.1:5432`: `DATABASE_URL` is missing, and you create the `pg` pool yourself as in step 5.
+- `relation "public.User" does not exist`: step 2 has not run against this database.
 
 ## 5. Optional: release idle connections when Vercel pauses a function
 

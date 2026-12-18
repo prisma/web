@@ -102,11 +102,13 @@ Commands such as `npx prisma db migrate`, which applies a migration to the datab
 npx prisma dev url my-app.database
 ```
 
-`my-app.database` is the database's address: your app's name, then the name `module.ts` gives the database. `npm create prisma` names the app after the project directory, so replace `my-app` with yours. The command prints the connection string, and this sets `DATABASE_URL` to it in the same shell:
+`my-app.database` is the database's address: your app's name, then the name `module.ts` gives the database. `npm create prisma` names the app after the project directory, so replace `my-app` with yours. The command prints the connection string. To run one command against this database, set `DATABASE_URL` to it in that shell:
 
 ```bash
 export DATABASE_URL="$(npx prisma dev url my-app.database)"
 ```
+
+A value set in the shell takes precedence over the one in `.env`, so the commands you run in that shell use this database. Other terminals still use `.env`.
 
 To empty the database, stop the script, run `npm run build`, and then run `npx prisma dev --fresh`. That deletes the database and its rows and starts the app as the script does. Stop it with `Ctrl-C` when you are done, and use `npm run dev:composer` next time. [Local development](/composer/local-development) covers running the app in the background.
 
@@ -150,7 +152,7 @@ The same stop, start, and `down -v` commands as for PostgreSQL apply, with `dock
 
 ### PostgreSQL
 
-Every command here takes the connection string of whichever database you set up above, so export it in the shell first. For the Docker setup that is the string from `.env`, for the `create-db` database the string it printed, and for the database the `dev:composer` script started, the one `dev url` prints:
+`psql` takes the connection string from the shell, not from `.env`, so export it first. Use the string from your `.env`, or, for the database the `dev:composer` script started, the one `dev url` prints:
 
 ```bash
 export DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
@@ -170,7 +172,7 @@ docker compose -f docker-compose.postgres.yml exec postgres psql -U postgres -d 
 
 Inside `psql`, `\dt` lists your tables. A table is named after its model, or after the model's `@@map` if it has one, so the starter contract's `User` model is the `"User"` table: `\d "User"` shows its columns, and `SELECT * FROM "User";` prints its rows. The quotes matter, because PostgreSQL lowercases a name written without them.
 
-[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from your project directory, with `DATABASE_URL` set as above. Your `prisma.config.ts` reads it:
+[Prisma Studio](/studio) shows your tables in the browser, and the migrations Prisma ORM has applied. Run it from your project directory. Your `prisma.config.ts` loads `DATABASE_URL` from `.env`:
 
 ```npm
 npx prisma studio
