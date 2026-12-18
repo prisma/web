@@ -260,6 +260,23 @@ test("every Prisma 7 cutover URL and its .md copy reach the page in one permanen
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
+test("old Accelerate pooling links go directly to the current guide", () => {
+  const target = "/docs/postgres/database/connection-pooling";
+  assert.ok(pages.has(target));
+  for (const source of [
+    "/docs/guides/database/accelerate/connection-pooling",
+    "/docs/v6/accelerate/connection-pooling",
+  ]) {
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(source + suffix), {
+        destination: target + suffix,
+        permanent: true,
+      });
+      assert.equal(redirectFor(target + suffix), null);
+    }
+  }
+});
+
 test("moved pages reach their page in one redirect from their /v8 and /next copies", () => {
   // The version-segment wildcards would send these to the old unversioned
   // URL, which redirects again; exact entries above the wildcards prevent it.
