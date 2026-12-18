@@ -128,8 +128,9 @@ Choose `PSL` when asked for the contract authoring style and keep the default sc
 
 ```prisma-output no-copy
 ✔ npm add @prisma/orm-mongo dotenv mongodb
-✔ npm add @prisma/orm-mongo@8.0.0-rc.28 @prisma/orm-family-mongo@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-mongo@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 'temporal-polyfill@^1.0.8'
+✔ npm add @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
+✔ npm install
 ✔ Emit the contract
 │  target:     mongodb
 │  authoring:  psl
@@ -145,15 +146,15 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-mongo@8.0.0-rc.28
-├─ @prisma/orm-family-mongo@8.0.0-rc.28
-├─ @prisma/orm-framework@8.0.0-rc.28
-├─ @prisma/orm-target-mongo@8.0.0-rc.28
-├─ @prisma/orm-toolchain@8.0.0-rc.28
+├─ @prisma/orm-mongo@8.0.0-rc.29
+├─ @prisma/orm-family-mongo@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-mongo@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
 ├─ dotenv
 ├─ mongodb
 ├─ temporal-polyfill@^1.0.8
-└─ prisma@latest (dev)
+└─ prisma@8.0.0-rc.45 (dev)
 ✔ Done. Open prisma-8.md to get started.
 ```
 
@@ -344,16 +345,16 @@ const alice = await db.orm.users.where({ email: "alice@prisma.io" }).first();
 const user = await db.orm.users.create({ email: "alice@prisma.io", name: "Alice" });
 
 // Update one; returns the updated document
-await db.orm.users.where({ id }).update({ name: "New name" });
+await db.orm.users.where({ id }).updateFirst({ name: "New name" });
 
 // Delete one
-await db.orm.users.where({ id }).delete();
+await db.orm.users.where({ id }).deleteFirst();
 
 // Populate a single reference
 const posts = await db.orm.posts.where({ published: true }).include("author").all();
 ```
 
-`.where(...)` takes a plain object matched by equality. `.update(...)` and `.delete()` act on one document; use `.updateAll(...)` and `.deleteAll()` for many. An optional field such as `profile` can be left out of `create`, and the returned document then has `profile: null`. For filters the object form does not cover, and for anything Mongoose did with `aggregate`, use the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder).
+`.where(...)` takes a plain object matched by equality. `.updateFirst(...)` and `.deleteFirst()` act on one document; use `.updateAll(...)` and `.deleteAll()` for many. An optional field such as `profile` can be left out of `create`, and the returned document then has `profile: null`. For filters the object form does not cover, and for anything Mongoose did with `aggregate`, use the [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder).
 
 ### 3.2. Populate an array of references
 
@@ -548,7 +549,7 @@ A validator applies only to later writes, so adding one loses no data, and `db u
 ✘ [MIGRATION.PRECHECK_FAILED] Operation validator.categories.add stopped: 2 documents in collection categories do not fit the new validator
   why: This validator change makes "name" required. One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with a dataTransform in migration.ts, or with an update in mongosh. Under db migrate you can instead apply the validator over them: set checkDocuments to false on this operation in that migration.ts, run the file with node, and run db migrate again. db update writes no migration.ts, so there fix the documents first. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. The failed apply changed nothing.
 → Resolve the cause the failure names, then re-run `prisma db update`
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.PRECHECK_FAILED
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED
 ```
 
 The first line names the collection, and the `why:` line names the field that does not fit, here `__v`. The rest of the message is about `db migrate` and `migration.ts`, which `db update` does not use. Run the query it prints, fix or remove each document it returns, and run `db update` again. Validators it already added stay, and it skips them. The documents in this guide fit the validators once `__v` is gone, so apply them:

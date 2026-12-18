@@ -177,6 +177,11 @@ What you need instead is a contract that describes the database as it is while t
 ```prisma title="intermediate.prisma (User, other fields left out)"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id          Int     @id
   displayName String
@@ -189,14 +194,14 @@ model User {
 
 Keep `// use prisma-8` as the first line of the copy. `contract emit` skips any `.prisma` file that does not start with it, and because `intermediate.prisma` is the only file in the intermediate contract, emitting it without that line fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
 
-In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there. List the same [required capabilities](/orm/contract-authoring/capabilities) as your project's config too:
+In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there. The copy keeps your contract's `capabilities` block, so it lists the same [database and connection features](/orm/contract-authoring/capabilities). If your project lists them as `requiredCapabilities` in `prisma.config.ts` instead, add a `capabilities` block to the copy that includes the same lists and keys:
 
 ```ts title="intermediate.config.ts"
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: { path: './intermediate.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] },
+    contract: './intermediate.prisma',
   }),
 });
 ```

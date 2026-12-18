@@ -166,7 +166,7 @@ export async function PUT(request: Request) {
   const body = await request.json();
   const user = await db.orm.public.User
     .where({ id: body.id })
-    .update({
+    .updateFirst({
       email: body.email,
       name: body.name,
       organizationId: body.organizationId,
@@ -177,12 +177,12 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  const user = await db.orm.public.User.where({ id: Number(id) }).delete();
+  const user = await db.orm.public.User.where({ id: Number(id) }).deleteFirst();
   return NextResponse.json(user);
 }
 ```
 
-`.where(...).delete()` deletes the one record the filter matches and returns it; `.deleteAll()` would delete every matching record.
+`.where(...).deleteFirst()` deletes the one record the filter matches and returns it; `.deleteAll()` would delete every matching record.
 
 ##### React components
 

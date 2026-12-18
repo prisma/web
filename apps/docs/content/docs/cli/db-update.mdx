@@ -53,7 +53,7 @@ npx prisma db update
 
 ```prisma-output no-copy
 ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
 ```
 
 With `--dry-run`, the notice says the ref `would not be advanced`.
@@ -168,13 +168,13 @@ Use `--dry-run` before applying changes in shared environments.
 
 ## Data lines
 
-`db update` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran. The `--json` output is one JSON object per line, and the result is on the line whose `kind` is `result`:
+`db update` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran, in one JSON object:
 
 ```bash
-npx prisma db update --db "$DATABASE_URL" --dry-run --json | jq 'select(.kind == "result") | .envelope.result.dataLoss'
+npx prisma db update --db "$DATABASE_URL" --dry-run --json | jq '.result.dataLoss'
 ```
 
-Warnings about the planned change are in the result's `plannerWarnings`, a list of objects with `kind`, `summary` and `why`, as in `migration plan --json`.
+Warnings about the planned change are diagnostics with the code `MIGRATION.PLANNER_WARNING`, in the object's `diagnostics`, as in `migration plan --json`.
 
 [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
 

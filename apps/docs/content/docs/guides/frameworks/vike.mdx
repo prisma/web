@@ -66,16 +66,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.28
-├─ @prisma/orm-family-sql@8.0.0-rc.28
-├─ @prisma/orm-framework@8.0.0-rc.28
-├─ @prisma/orm-target-postgres@8.0.0-rc.28
-├─ @prisma/orm-toolchain@8.0.0-rc.28
+├─ @prisma/orm-postgres@8.0.0-rc.29
+├─ @prisma/orm-family-sql@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-postgres@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-└─ prisma@latest (dev)
+└─ prisma@8.0.0-rc.45 (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
@@ -86,32 +86,17 @@ The command installs the runtime and writes three files you work with in this gu
 - `src/prisma/db.ts`: the Prisma ORM client, created once and imported wherever you query
 - `prisma.config.ts`: tells the CLI where the contract lives and reads `DATABASE_URL` from `.env`
 
-The contract entry in `prisma.config.ts` lists the [capabilities](/orm/contract-authoring/capabilities) the contract requires, from the oldest PostgreSQL version it must run on. `orm init` lists those of PostgreSQL 18. Prisma Postgres runs PostgreSQL 17, so change both `postgres18` names to `postgres17`. If you use an older PostgreSQL database of your own, use its version's list, such as `postgres16`:
+The contract's `capabilities` block lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities), from the oldest PostgreSQL version it must run on. `orm init` includes those of PostgreSQL 18, `+postgres18`. Prisma Postgres runs PostgreSQL 17, so the contract below includes `+postgres17` instead. If you use an older PostgreSQL database of your own, include its version's list, such as `+postgres16`.
 
-```ts title="prisma.config.ts"
-import 'dotenv/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config'; // [!code --]
-import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config'; // [!code ++]
-import { definePrismaConfig } from 'prisma/config';
-
-export default definePrismaConfig({
-  orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
-      requiredCapabilities: [...postgres17, ...postgresDriver], // [!code ++]
-    },
-    db: {
-      connection: process.env['DATABASE_URL']!,
-    },
-  }),
-});
-```
-
-Replace the contents of the contract with a single `Todo` model:
+Replace the contents of the contract with the `capabilities` block and a single `Todo` model:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model Todo {
   id        Int      @id @default(autoincrement())
@@ -311,7 +296,7 @@ Add a `deploy` section to the config that `orm init` wrote. The `region` applies
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
-import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 import { defineConfig } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
@@ -319,10 +304,7 @@ import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -556,7 +538,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Create a Vike app that stores its to-do list in Prisma Postgres through Prisma ORM, and deploy it to Prisma Compute. Follow https://www.prisma.io/docs/guides/frameworks/vike.md.
 
 1. Scaffold: `npm create vike@latest -- --react --hono my-vike-app`, then `cd my-vike-app` and `npm install`.
-2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. In `prisma.config.ts`, change `postgres18` to `postgres17` in the import and in `requiredCapabilities`, because Prisma Postgres runs PostgreSQL 17 and the list names the oldest version the contract must run on. Replace the models in `src/prisma/contract.prisma` with the `Todo` model from the guide and run `npx prisma contract emit`.
+2. Add Prisma ORM: `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. In the `capabilities` block of `src/prisma/contract.prisma`, change `+postgres18` to `+postgres17`, because Prisma Postgres runs PostgreSQL 17 and the block names the oldest version the contract must run on. Replace the models in that file with the `Todo` model from the guide and run `npx prisma contract emit`.
 3. Create a database with `npx create-db@latest --env .env`, show me the claim URL and exact deletion time from the command output, and run `npx prisma migration plan --name init` followed by `npx prisma db migrate`. Every database the app uses gets its tables from these committed migrations, so apply them with `db migrate`.
 4. Change `pages/todo/+data.ts` to read to-dos with `db.orm.public.Todo` and `server/create-todo-handler.ts` to insert one with `db.orm.public.Todo.create`. Start `npm run dev` in the background, verify `POST /api/todo/create` saves an item and `/todo` lists it, then stop the dev server.
 5. Install `@prisma/composer` and `@prisma/composer-prisma-cloud`. Add `src/prisma/composer.ts`, `service.ts`, and `module.ts` (with its `targetRef`), and update `prisma.config.ts`, `src/prisma/db.ts`, `+server.ts`, `tsconfig.json`, and `.gitignore` exactly as the guide shows. Run `npx prisma migration ref set production <the init migration directory>`. Then run `npm run build` and `npx prisma dev --detach`, open the URL it prints, check the to-do page works, and run `npx prisma dev stop`. `prisma dev` needs Bun 1.4.5 or newer; if every page returns an error, ask me to upgrade Bun.
