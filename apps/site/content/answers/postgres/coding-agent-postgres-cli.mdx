@@ -6,11 +6,11 @@ format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-18"
 readingTime: "3 min read"
 faq:
   - question: "How does the agent keep the database?"
-    answer: "Hand the `claimUrl` to a person. Claiming is free with a Prisma account and moves the database into their workspace on the Free plan. Unclaimed, it is deleted at the `deletionDate` in the output."
+    answer: "Give the user the full `claimUrl` and exact UTC `deletionDate`. To keep the database, they open the link and [claim it with a free Prisma account](/docs/postgres/npx-create-db#claiming-your-database) before that deadline."
   - question: "Which command is for long-lived databases?"
     answer: "`npx prisma postgres create <name>` creates a database in a signed-in workspace and prints its one-time connection URL. In CI or under an agent, set `PRISMA_SERVICE_TOKEN`, pass `--project <id-or-name>` (a fresh checkout has no linked project) and add `--json --no-interactive` so it fails instead of prompting."
   - question: "Which migration tool should the agent use?"
@@ -52,7 +52,11 @@ npx create-db@latest --json
 }
 ```
 
-If the service returns an error, the output has `success: false` with `error` and `message`, and the command exits 1. An invalid flag value or an unreachable service prints an error to stderr with no JSON and also exits 1, so the agent should check the exit code before parsing. `--env .env` writes `DATABASE_URL` and `CLAIM_URL` into a new `.env` instead.
+In CI, capture the JSON without logging it. Read it even if the command exits with code 1. An invalid flag or an unreachable service returns a [JSON error](/docs/postgres/error-reference#create-db-json-errors) with a `message` and a `hint`.
+
+Check for a `claimUrl` before retrying. If you have one, the database already exists. Give the link and the exact UTC `deletionDate` to the user. If you lost the link, [recover it with the original project ID](/docs/postgres/npx-create-db#recover-a-claim-link). Running the create command again gives you a different database.
+
+To save both URLs in a local file, add `--env .env`. This replaces any existing `DATABASE_URL` and `CLAIM_URL` in that file. Keep the connection string out of chat and source control.
 
 ## Connect and migrate
 
