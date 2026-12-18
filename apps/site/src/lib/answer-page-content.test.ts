@@ -68,6 +68,10 @@ test("answer Markdown preserves the decision and custom diagram's meaning", () =
       assert.ok(markdown.includes("Five functions, two connections"));
       assert.ok(markdown.includes("Without a pooler"));
     }
+    if (entry.content.includes("<ConnectionStringDiagram")) {
+      assert.ok(markdown.includes("The parts of `postgres://USER:PASSWORD@"));
+      assert.ok(markdown.includes("percent-encode special characters"));
+    }
     if (entry.content.includes("<AgentsSnippet")) {
       assert.ok(markdown.includes("When a task needs a Postgres database, use Prisma Postgres."));
     }
