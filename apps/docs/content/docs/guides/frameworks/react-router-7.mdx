@@ -82,16 +82,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.28
-├─ @prisma/orm-family-sql@8.0.0-rc.28
-├─ @prisma/orm-framework@8.0.0-rc.28
-├─ @prisma/orm-target-postgres@8.0.0-rc.28
-├─ @prisma/orm-toolchain@8.0.0-rc.28
+├─ @prisma/orm-postgres@8.0.0-rc.29
+├─ @prisma/orm-family-sql@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-postgres@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-└─ prisma@latest (dev)
+└─ prisma@8.0.0-rc.45 (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
@@ -118,10 +118,15 @@ Both `prisma.config.ts` and `src/prisma/db.ts` import `dotenv/config`, so the CL
 
 ### 2.3. Define your contract
 
-Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds. `User` loses the `username` column and `Post` gains a `published` flag:
+Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds, and keep the `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities). `User` loses the `username` column and `Post` gains a `published` flag:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int      @id @default(autoincrement())
@@ -568,7 +573,7 @@ Create a new React Router app in framework mode, add Prisma ORM to it, and build
 
 The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. Prompts you can give your agent after this guide:
 
-- "Using the prisma-8 skill, add an edit page at `/posts/:postId/edit` whose action updates the post with `db.orm.public.Post.where({ id }).update(...)`."
+- "Using the prisma-8 skill, add an edit page at `/posts/:postId/edit` whose action updates the post with `db.orm.public.Post.where({ id }).updateFirst(...)`."
 - "Add a delete button to the post page that removes the post in an action and redirects to `/posts`."
 - "Only list published posts on `/posts`, using a `where` predicate on `published`."
 - "Add a `Comment` model to `src/prisma/contract.prisma`, emit the contract, plan a migration, and render comments under each post."

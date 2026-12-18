@@ -214,11 +214,10 @@ The hook can also change the values the statement sends to the database, and it 
 - `entry.codecId` is the stored type, an id such as `pg/text@1`, `pg/int4@1`, or `pg/timestamptz-date@1`.
 - `entry.ref` identifies that one value in the query, and it is what you pass to `replaceValue`.
 
-Call `params.replaceValue(entry.ref, newValue)` and the database receives your value instead of the original. `params` is typed as optional and Prisma ORM always passes it, so the guard on the first line is there to satisfy TypeScript:
+Call `params.replaceValue(entry.ref, newValue)` and the database receives your value instead of the original:
 
 ```ts
 async beforeEncode(plan, ctx, params) {
-  if (!params) return;
   for (const entry of params.entries()) {
     if (entry.codecId === 'pg/text@1' && typeof entry.value === 'string') {
       params.replaceValue(entry.ref, entry.value.trim());

@@ -68,11 +68,11 @@ provision(
 `variable` comes from `@prisma/composer-prisma-cloud`. The deploy does not copy `INGEST_TOKEN` from your shell, so set it on Prisma Compute before you deploy, for production and for preview environments:
 
 ```npm
-npx prisma project env add 'INGEST_TOKEN=<value>' --role production
-npx prisma project env add 'INGEST_TOKEN=<value>' --role preview
+npx prisma project variable add 'INGEST_TOKEN=<value>' --group production
+npx prisma project variable add 'INGEST_TOKEN=<value>' --group preview
 ```
 
-An app that has never been deployed has no project yet: deploy it once. Because the runner needs the token, the deploy stops and prints these commands with the new project's id. [Platform variables](/composer/service-input#platform-variables) covers the scopes and how to name the project.
+An app that has never been deployed has no project yet: deploy it once. Because the runner needs the token, the deploy stops and prints these commands with the new project's id. [Platform variables](/composer/service-input#platform-variables) covers the variable groups and how to name the project.
 
 The scheduler is the one service in your app that never sleeps. Compute scales an idle service to zero, and the scheduler receives no requests of its own, so it holds the platform's keep-awake guard for its whole lifetime. One warm instance per app is the cost of the clock; the runner sleeps like any other service and wakes when the scheduler calls it.
 
@@ -102,8 +102,8 @@ export default appRoot('shop', ({ provision }) => {
 `deliveryMode` says how mail leaves the app: `'resend'` sends it through [Resend](https://resend.com), `'smtp'` through an SMTP server, and `'none'` stores it without sending it. `deliveryCredential` is your Resend API key or SMTP password, kept as the [platform secret](/composer/service-input#platform-variables) `EMAIL_DELIVERY_CREDENTIAL`. SMTP also needs the server's address, passed to `email()` itself; [`email()`](/composer/api-reference#email) in the API reference lists every option and input. The deploy does not copy it from your shell, so set it on Prisma Compute, for production and for preview environments:
 
 ```npm
-npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role production
-npx prisma project env add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --role preview
+npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group production
+npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group preview
 ```
 
 `mail.send` is the port for sending mail; wire it into the services that send email. `mail.outbox` is the port for reading sent messages; wire it only into the services that need to read them.

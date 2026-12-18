@@ -56,7 +56,7 @@ This writes `prisma.config.ts`, `src/prisma/contract.prisma`, `src/prisma/db.ts`
 From now on, every `prisma` command you run on your machine ends with this line:
 
 ```text no-copy
-Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.28, synced none). Run: prisma skills sync
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.29, synced none). Run: prisma skills sync
 ```
 
 Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this project yet. Run `npx prisma@latest init` once to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and the CLI does not print it in GitHub Actions. [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
@@ -338,42 +338,41 @@ npx prisma postgres create pr-test --project proj_abc123def456 --json
 
 ```json no-copy
 {
-  "kind": "result",
-  "envelope": {
-    "ok": true,
-    "commandId": "postgres.create",
-    "result": {
-      "projectId": "proj_abc123def456",
-      "projectName": "prisma-gha-preview",
-      "database": {
-        "id": "db_abc123def456",
-        "name": "pr-test",
-        "projectId": "proj_abc123def456",
-        "branchId": "br_abc123def456",
-        "branchName": "main",
-        "region": "us-east-1",
-        "status": "ready",
-        "isDefault": false,
-        "createdAt": "2026-12-17T07:30:00.000Z"
-      },
-      "connection": {
-        "id": "con_abc123def456",
-        "name": "Prisma Postgres API Key",
-        "databaseId": "db_abc123def456",
-        "createdAt": "2026-12-17T07:30:00.000Z"
-      },
-      "connectionString": "postgres://<credentials>@pooled.db.prisma.io:5432/postgres?sslmode=require"
-    },
-    "exitCode": 0,
-    "diagnostics": [],
-    "nextActions": []
-  },
+  "formatVersion": 1,
+  "ok": true,
   "commandId": "postgres.create",
-  "timestamp": "2026-12-17T07:30:01.000Z"
+  "exitCode": 0,
+  "result": {
+    "project": {
+      "id": "proj_abc123def456",
+      "name": "prisma-gha-preview"
+    },
+    "database": {
+      "id": "db_abc123def456",
+      "name": "pr-test",
+      "branch": {
+        "id": "br_abc123def456",
+        "name": "main"
+      },
+      "region": "us-east-1",
+      "status": "ready",
+      "isDefault": false,
+      "createdAt": "2026-12-17T07:30:00.000Z"
+    },
+    "connection": {
+      "id": "con_abc123def456",
+      "name": "Prisma Postgres API Key",
+      "createdAt": "2026-12-17T07:30:00.000Z"
+    },
+    "connectionString": "postgres://<credentials>@pooled.db.prisma.io:5432/postgres?sslmode=require",
+    "directConnectionString": "postgres://<credentials>@db.prisma.io:5432/postgres?sslmode=require"
+  },
+  "diagnostics": [],
+  "nextActions": []
 }
 ```
 
-The connection string is shown once, in this result, and never again. In `--json` mode every command prints newline-delimited events and ends with one `"kind": "result"` line whose `envelope` carries `ok`, `result`, and on failure `error.code`. The workflow reads the connection string with `jq` from that line. Apply the migration and seed the new database by passing the connection string explicitly:
+The connection string is shown once, in this result, and never again. In `--json` mode the command prints one JSON object that carries `ok`, `result`, and on failure `error.code`. The workflow reads the connection string from it with `jq`. `directConnectionString` is a second URL that skips the connection pooler, for tools such as `pg_dump`. Apply the migration and seed the new database by passing the connection string explicitly:
 
 ```bash
 export PREVIEW_URL="<the connectionString from above>"
@@ -529,7 +528,7 @@ jobs:
         id: find-db
         run: |
           DB_ID="$(npx prisma postgres list --project "$PRISMA_PROJECT_ID" --json \
-            | jq -r --arg name "$DB_NAME" 'select(.kind == "result") | .envelope.result.items[] | select(.name == $name) | .id')"
+            | jq -r --arg name "$DB_NAME" '.result.items[] | select(.name == $name) | .id')"
           if [ -n "$DB_ID" ]; then
             echo "Database $DB_NAME exists with id $DB_ID"
             echo "db-id=$DB_ID" >> "$GITHUB_OUTPUT"
@@ -542,7 +541,7 @@ jobs:
         if: steps.find-db.outputs.db-id == ''
         run: |
           RESULT="$(npx prisma postgres create "$DB_NAME" --project "$PRISMA_PROJECT_ID" --region "$PRISMA_POSTGRES_REGION" --json \
-            | jq -c 'select(.kind == "result") | .envelope')"
+            | jq -c '.')"
           if [ "$(echo "$RESULT" | jq -r '.ok')" != "true" ]; then
             echo "Failed to create database:"
             echo "$RESULT" | jq '.error'
@@ -557,7 +556,7 @@ jobs:
         if: steps.find-db.outputs.db-id != ''
         run: |
           RESULT="$(npx prisma postgres connection create "${{ steps.find-db.outputs.db-id }}" --project "$PRISMA_PROJECT_ID" --json \
-            | jq -c 'select(.kind == "result") | .envelope')"
+            | jq -c '.')"
           if [ "$(echo "$RESULT" | jq -r '.ok')" != "true" ]; then
             echo "Failed to create a connection:"
             echo "$RESULT" | jq '.error'
@@ -635,7 +634,7 @@ Append the cleanup job after `provision-database`, at the same indentation. It l
       - name: Delete database
         run: |
           DB_ID="$(npx prisma postgres list --project "$PRISMA_PROJECT_ID" --json \
-            | jq -r --arg name "$DB_NAME" 'select(.kind == "result") | .envelope.result.items[] | select(.name == $name) | .id')"
+            | jq -r --arg name "$DB_NAME" '.result.items[] | select(.name == $name) | .id')"
           if [ -z "$DB_ID" ]; then
             echo "No database named $DB_NAME, nothing to delete"
             exit 0
@@ -772,7 +771,7 @@ Keep the `db.close()` at the end of the seed script: without it the connection p
 
 :::note
 
-Use `--json` in every CI step that needs a value back. The `--json` stream ends with a `"kind": "result"` line; select that line with `jq 'select(.kind == "result")'` before reading `.envelope`, because progress events come first on the same stream.
+Use `--json` in every CI step that needs a value back. The `postgres` commands print one JSON object on stdout; read `.result`, or `.error` when `.ok` is `false`.
 
 :::
 
@@ -788,13 +787,13 @@ Set up per-pull-request Prisma Postgres databases for this project with GitHub A
 1. Add Prisma ORM to the project with `npx prisma@latest orm init --yes --target postgres --authoring psl` (run it after a lockfile exists), then run `npx prisma@latest init` so the Prisma agent skills are installed and stay current, and use them. Define User and Post models in `src/prisma/contract.prisma`, run `npx prisma contract emit`, then `npx prisma migration plan --name init` and `npx prisma db migrate` against the DATABASE_URL I give you (or one from `npx create-db@latest`). If you run `create-db`, show me the claim URL and exact deletion time it prints.
 2. Write `src/prisma/seed.ts` that creates two users with posts through `db.orm.public.User.create` and `db.orm.public.Post.create`, skips when users already exist (use `.aggregate((a) => ({ total: a.count() }))`, not `.count()`), and ends with `await db.close()`. Add a `seed` script and verify `npm run seed` works twice.
 3. Check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Create a dedicated platform project with `npx prisma project create <name>` and show me the project id.
-4. Write `.github/workflows/prisma-postgres-preview.yml` following https://www.prisma.io/docs/guides/integrations/github-actions.md: a provision job that finds or creates a database named after the pull request with `npx prisma postgres list|create --project "$PRISMA_PROJECT_ID" --json`, reads `.envelope.result.connectionString` with jq, runs `db migrate --db`, `db verify --db`, and `npm run seed`, then comments on the pull request; and a cleanup job that deletes the database with `postgres delete <id> --project "$PRISMA_PROJECT_ID" --confirm <id>` when the pull request closes. Pass `--project "$PRISMA_PROJECT_ID"` to every `postgres` command.
+4. Write `.github/workflows/prisma-postgres-preview.yml` following https://www.prisma.io/docs/guides/integrations/github-actions.md: a provision job that finds or creates a database named after the pull request with `npx prisma postgres list|create --project "$PRISMA_PROJECT_ID" --json`, reads `.result.connectionString` with jq, runs `db migrate --db`, `db verify --db`, and `npm run seed`, then comments on the pull request; and a cleanup job that deletes the database with `postgres delete <id> --project "$PRISMA_PROJECT_ID" --confirm <id>` when the pull request closes. Pass `--project "$PRISMA_PROJECT_ID"` to every `postgres` command.
 5. Tell me which GitHub secrets to add: PRISMA_SERVICE_TOKEN, PRISMA_WORKSPACE_ID, PRISMA_PROJECT_ID.
 ```
 
 </AgentPrompt>
 
-The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. `init` and `orm init` are different commands. `orm init` sets up Prisma ORM in a project, and you ran it in [step 2.1](#21-initialize-prisma-orm). `init` installs the agent skills and does not set up Prisma ORM. Because `orm init` already wrote a `prisma.config.ts`, `init` leaves that file alone and warns `INIT.CONFIG_KEPT`, suggesting a `skills` setting for it. You can ignore the warning: the setting it suggests names the same four agents the CLI uses when there is no setting, so nothing in this guide changes. Add it only to choose fewer agents; see [Agent skills](/cli/configuration#agent-skills). Prompts you can give your agent after this guide:
+The prompt above runs [`npx prisma@latest init`](/cli/init) in its first step. If you followed the steps by hand, run it once yourself: it installs the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent and keeps them matching your installed packages. `init` and `orm init` are different commands. `orm init` sets up Prisma ORM in a project, and you ran it in [step 2.1](#21-initialize-prisma-orm). `init` installs the agent skills and does not set up Prisma ORM. Because `orm init` already wrote a `prisma.config.ts`, `init` leaves that file alone. To choose which agents get the skills, see [Agent skills](/cli/configuration#agent-skills). Prompts you can give your agent after this guide:
 
 - "Using the Prisma ORM skills, add a `Comment` model to the contract, plan a migration for it, and update the seed script."
 - "Add a test job to the preview workflow that runs `npm test` against the provisioned database after the seed step."
