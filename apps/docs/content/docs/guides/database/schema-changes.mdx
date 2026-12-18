@@ -72,6 +72,11 @@ The project was created with `npx prisma@latest orm init --yes --target postgres
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
@@ -363,10 +368,10 @@ npx prisma migration status
 │↑    20260910T1543_init                      ∅ → 2bcac79  6 ops  ✓ applied
 ○     ∅
 
-⚠ No migration path from the database state (2bcac79b07c3) to the application's contract (937ac0c028c8). Run `prisma migration plan --from <contract> --name <name>` to author one. The migration history that continues from where the database is has more than one end, so replace <contract> with one of `b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2`, `a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792`.
+⚠ No migration path from the database state (2bcac79b07c3) to the application's contract (937ac0c028c8). Run `prisma migration plan --from <contract> --name <name>` to author one. The migration history that continues from where the database is has more than one end, so replace <contract> with one of `a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792`, `b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2`.
 ```
 
-The two hashes the hint lists are the two tips: `b96fad2` is Javier's and `a49a5da` is Ania's. Ania's database matches her tip and Javier's matches his, so the merge needs a migration from each tip to the merged contract: run the hint's command once for each. In place of a hash, `--from` also accepts the name of the migration that ends at it, which is what the next step passes. Keep both branches' migration directories, because Ania's and Javier's databases have already applied those migrations.
+The two hashes the hint lists are the two tips: `a49a5da` is Ania's and `b96fad2` is Javier's. Ania's database matches her tip and Javier's matches his, so the merge needs a migration from each tip to the merged contract: run the hint's command once for each. In place of a hash, `--from` also accepts the name of the migration that ends at it, which is what the next step passes. Keep both branches' migration directories, because Ania's and Javier's databases have already applied those migrations.
 
 ### 3.5. Close the diamond
 

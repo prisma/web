@@ -21,6 +21,11 @@ All examples on this page run against the schema below, except the grouped-aggre
 ```prisma tab="PostgreSQL"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -181,7 +186,8 @@ model Tutorial {
 
 Some parts of the schema the examples rely on:
 
-- The `types` block at the top gives a name to a type from an extension package, so your models can use that name. `Embedding1536` comes from the pgvector extension, and `pgvector.` is that package's prefix. See [PostgreSQL](#postgresql) for the extra line it needs when you create the client.
+- The `capabilities` block lists the database features the contract requires: those of PostgreSQL 18 and those of the driver. `prisma orm init` writes it into a new schema. Some methods on this page, such as [row locking](#row-locking), exist only when the contract lists the feature they need. See [what a contract requires](/orm/contract-authoring/capabilities).
+- The `types` block gives a name to a type from an extension package, so your models can use that name. `Embedding1536` comes from the pgvector extension, and `pgvector.` is that package's prefix. See [PostgreSQL](#postgresql) for the extra line it needs when you create the client.
 - `@@map("user")` sets the table or collection name. Without it, the table name is the model name exactly as written, `User`.
 - On MongoDB, `id ObjectId @id @map("_id")` stores the field as `_id` in the database. The ORM names it `id`, its name in the schema: you filter on `id`, write `id`, and the returned document has an `id` key. The same holds for every field with `@map`. The [pipeline builder](/orm/reference/pipeline-builder) and [raw commands](/orm/reference/raw-queries) work on stored documents, so they name the field `_id`.
 - `Uuid` is a built-in type for a PostgreSQL `uuid` column. You do not import it. `@onCreate(uuid())` makes Prisma ORM fill the id in when you insert a row.
@@ -364,7 +370,7 @@ Return only the scalar fields you name.
 
 - Available for PostgreSQL and MongoDB.
 - On PostgreSQL, `select()` narrows the returned row shape at the type level: fields you didn't select are absent from the result type.
-- On MongoDB, the rows and the results of `create()`, `createAll()`, `updateFirst()`, `deleteFirst()` and `upsert()` after `select()` have only the fields you named, and `_id` only when you name it. Reading another field does not compile. To read it, add it to `select()`, or call the write before `select()`.
+- On MongoDB, the rows and the results of `create()`, `createAll()`, `updateFirst()`, `deleteFirst()` and `upsert()` after `select()` have only the fields you named, and `id` only when you name it. Reading another field does not compile. To read it, add it to `select()`, or call the write before `select()`.
 
 #### Options
 
@@ -1126,7 +1132,7 @@ const posts = await db.orm.public.Post
 
 ## Write methods [#mutation-terminals]
 
-A write method changes the database. `create`, `createAll`, `createAndCount`, `update`, `updateAll`, `updateAndCount`, `delete`, `deleteAll`, `deleteAndCount`, and `upsert` are available on both databases, and the differences between the two are listed under each method.
+A write method changes the database. `create`, `createAll`, `createAndCount`, `updateFirst`, `updateAll`, `updateAndCount`, `deleteFirst`, `deleteAll`, `deleteAndCount`, and `upsert` are available on both databases, and the differences between the two are listed under each method.
 
 For Prisma ORM 7 users: `createMany` is `createAndCount()`, which returns the count as a number instead of `{ count }`, and `createManyAndReturn` is `createAll()`. In the same way, `updateMany` is `updateAndCount()` and `updateManyAndReturn` is `updateAll()`. `deleteMany` is `deleteAndCount()`, and `deleteAll()` returns the deleted rows, which no Prisma ORM 7 method did. `count` is [`aggregate()`](#grouped-aggregates) on PostgreSQL, or the two steps shown under [Read methods](#read-terminals) on MongoDB. `skipDuplicates: true` is now `{ onConflict: 'skip' }`, which you pass to [`createAll()`](#createall) or [`createAndCount()`](#createandcount) on PostgreSQL as a second argument.
 
@@ -1323,7 +1329,7 @@ const inserted = await db.orm.posts.variant('tutorial').createAndCount([
 
 ### `updateFirst()`
 
-Update the first row the filter matches and return it, or `null` if none matches.
+Update the first row the filter matches and return it, or `null` if none matches. First means first in the order of [`orderBy()`](#orderby); without one, and always on MongoDB, which rejects `orderBy()` before a write, it is whichever matching row the database returns first, which can be any of them.
 
 #### Remarks
 
@@ -1385,7 +1391,7 @@ Rules for every relation callback:
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| The changes | Object of field values, or on MongoDB a field-operations callback | Yes | What to set on the matched row, passed as the only argument. There is no `data` wrapper. |
+| The changes | Object of field values; on PostgreSQL, SQLite, MySQL and MariaDB also a callback that returns one; on MongoDB a field-operations callback | Yes | What to set on the matched row, passed as the only argument. There is no `data` wrapper. |
 
 On PostgreSQL, SQLite, MySQL and MariaDB, that object can also hold relation callbacks, as [Related rows](#update-related-rows) shows.
 
@@ -1549,7 +1555,7 @@ const count = await db.orm.users.where({ role: 'author' }).updateAndCount({ role
 
 ### `deleteFirst()`
 
-Remove the matched row and return it, or `null` if none matches.
+Remove the first row the filter matches and return it, or `null` if none matches. First means first in the order of [`orderBy()`](#orderby); without one, and always on MongoDB, which rejects `orderBy()` before a write, it is whichever matching row the database returns first, which can be any of them.
 
 #### Remarks
 

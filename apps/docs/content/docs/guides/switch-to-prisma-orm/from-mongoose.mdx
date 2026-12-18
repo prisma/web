@@ -531,9 +531,9 @@ App space
 ├─ Add validator on posts
 └─ Add validator on users
 
-destination:  e5814f5f8c9f639d76031effdcf26457ebfd156b7cdff28ecea3d3f523a25b66
+destination:  dc74cf99777424171b3f41506be19e10cd4cb7198aeaad08e159c6bf3450bc32
 
-ℹ Would advance ref "db" → e5814f5f8c9f639d76031effdcf26457ebfd156b7cdff28ecea3d3f523a25b66
+ℹ Would advance ref "db" → dc74cf99777424171b3f41506be19e10cd4cb7198aeaad08e159c6bf3450bc32
 ℹ Operation preview
 
 db.runCommand({ collMod: "categories", validator: {"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}, validationLevel: "strict", validationAction: "error" })
@@ -547,12 +547,12 @@ A validator applies only to later writes, so adding one loses no data, and `db u
 
 ```prisma-output no-copy
 ✘ [MIGRATION.PRECHECK_FAILED] Operation validator.categories.add stopped: 2 documents in collection categories do not fit the new validator
-  why: This validator change makes "name" required. One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with a dataTransform in migration.ts, or with an update in mongosh. Under db migrate you can instead apply the validator over them: set checkDocuments to false on this operation in that migration.ts, run the file with node, and run db migrate again. db update writes no migration.ts, so there fix the documents first. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. The failed apply changed nothing.
+  why: One of them has _id ObjectId("6b0020e108ca3763fdf390c0"). That document has "__v", a field the new validator does not name. Find them all with db.getCollection("categories").find({"$nor":[{"$jsonSchema":{"additionalProperties":false,"bsonType":"object","properties":{"_id":{"bsonType":"objectId"},"name":{"bsonType":"string"}},"required":["_id","name"]}}]}) in mongosh. Change them with an update in mongosh. This operation did not change the validator. Once the documents are fixed, run the command again; operations that already ran are skipped. Only the records Prisma keeps for itself in this database were brought up to date.
 → Resolve the cause the failure names, then re-run `prisma db update`
   docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.PRECHECK_FAILED
 ```
 
-The first line names the collection, and the `why:` line names the field that does not fit, here `__v`. The rest of the message is about `db migrate` and `migration.ts`, which `db update` does not use. Run the query it prints, fix or remove each document it returns, and run `db update` again. Validators it already added stay, and it skips them. The documents in this guide fit the validators once `__v` is gone, so apply them:
+The first line names the collection, and the `why:` line names the field that does not fit, here `__v`. Run the query it prints, fix or remove each document it returns, and run `db update` again. Validators it already added stay, and it skips them. The documents in this guide fit the validators once `__v` is gone, so apply them:
 
 ```npm
 npx prisma db update

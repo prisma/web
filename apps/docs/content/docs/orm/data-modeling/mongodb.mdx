@@ -85,7 +85,7 @@ model Post {
 }
 ```
 
-With a client created by `mongo()`, `create` sets both fields, and every `update` that changes something sets `updatedAt` again. Both fields are optional in the values you pass to `create`.
+With a client created by `mongo()`, `create` sets both fields, and every update that changes something sets `updatedAt` again. Both fields are optional in the values you pass to `create`.
 
 `temporal.CreatedAt` and `temporal.UpdatedAt` are built-in [named types](#named-types), so you do not declare them. Write them without parentheses. `temporal.CreatedAt` is a `DateTime` with `@onCreate(now())`, and `temporal.UpdatedAt` is a `DateTime` with `@onCreate(now()) @onUpdate(now())`. You can write those attributes on a `DateTime` field yourself.
 
@@ -125,7 +125,7 @@ See [`MongoFieldFilter`](/orm/reference/orm-client#mongofieldfilter) for every f
 
 **`inc()` and `mul()`.** On a `Decimal` field, `inc` and `mul` take a `BigNumber`, such as `u.price.inc(new BigNumber("0.01"))`, and the ORM encodes it as a BSON decimal, so the arithmetic in MongoDB stays exact. A string or a JavaScript `number` is a type error here, as it is for `set()`. On a `Decimal(as: string)` field, they take decimal text. See [`inc()` and `mul()` (MongoDB)](/orm/reference/orm-client#inc-and-mul-mongodb) for the update form.
 
-**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so neither a `BigNumber` nor decimal text matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`, as the pipeline reference shows for `ObjectId`: `f.price.gte(new MongoParamRef(Decimal128.fromString("100")))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
+**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so neither a `BigNumber` nor decimal text matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead: `f.price.gte(Decimal128.fromString("100"))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
 
 ### Named types
 
@@ -189,7 +189,7 @@ const address = { street: "1 Main St", city: "Berlin", country: "DE" };
 await db.orm.users.create({ name: "Ada", tags: [], address });
 ```
 
-In an `update`, the callback argument `u` builds the changes you want, and because the callback returns an array, several changes go in one call. Use `u.fieldName` to change a top-level field, or `u("path.to.field")` for a field inside an embedded document, written as a string because a dotted path is not a property name. On a list of scalars, `.push(...)` adds values and `.pull(...)` removes them:
+In an `updateFirst`, the callback argument `u` builds the changes you want, and because the callback returns an array, several changes go in one call. Use `u.fieldName` to change a top-level field, or `u("path.to.field")` for a field inside an embedded document, written as a string because a dotted path is not a property name. On a list of scalars, `.push(...)` adds values and `.pull(...)` removes them:
 
 ```ts
 await db.orm.users.where({ id: user.id }).updateFirst((u) => [u("address.city").set("Hamburg")]);

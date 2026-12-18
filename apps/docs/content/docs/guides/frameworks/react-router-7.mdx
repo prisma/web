@@ -118,10 +118,15 @@ Both `prisma.config.ts` and `src/prisma/db.ts` import `dotenv/config`, so the CL
 
 ### 2.3. Define your contract
 
-Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds. `User` loses the `username` column and `Post` gains a `published` flag:
+Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds, and keep the `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities). `User` loses the `username` column and `Post` gains a `published` flag:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int      @id @default(autoincrement())

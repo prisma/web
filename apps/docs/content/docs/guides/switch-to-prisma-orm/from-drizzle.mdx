@@ -228,7 +228,6 @@ npx prisma contract infer --output ./src/prisma/contract.prisma
 ```prisma-output no-copy
 ✔ Connecting to database...
 ✔ Introspecting database schema...
-Overwriting existing file: src/prisma/contract.prisma
 │  database:  postgres://****:****@localhost:5432/drizzle_app
 
 ✔ Contract written to src/prisma/contract.prisma
@@ -314,7 +313,7 @@ Here is how each part of the Drizzle schema came through:
 
 ## 3. Review the contract
 
-The inferred contract is a starting point, so make three edits before you emit (3.1, 3.3 and 3.4) and check how timestamps come back (3.2).
+The inferred contract is a starting point, so make two edits before you emit (3.1 and 3.3) and check how timestamps come back (3.2).
 
 ### 3.1. Singularize the model names
 
@@ -328,19 +327,10 @@ Rename the models to singular PascalCase and keep every `@@map`, so the table na
 
 Add `categories Category[]` to `Post` and `posts Post[]` to `Category`, next to the existing `postsToCategories` lists. The model for the join table stays, and Prisma ORM uses it to connect the two new fields, so `Post` can include its categories directly. This is a contract-only change: the storage hash stays the same and no migration is needed.
 
-### 3.4. Add the `capabilities` block
-
-Add a `capabilities` block after the first line. It lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities): those of the oldest PostgreSQL version it must run on, such as `+postgres18`, and those of the driver, `+postgresDriver`. The starter contract `orm init` wrote had the same block.
-
-After these edits the contract looks like this:
+After the two edits the contract looks like this:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
-
-capabilities {
-  +postgres18
-  +postgresDriver
-}
 
 namespace public {
   model Category {
@@ -690,9 +680,10 @@ export async function DELETE(_request: Request, { params }: Params) {
 }
 ```
 
-Prisma ORM updates take a data object, so read the row first with `.first({ id })` and write the negated value. `.updateFirst()` and `.deleteFirst()` act on one row selected by `.where(...)`, return that row, and return `null` when nothing matched:
+Prisma ORM can flip the value in place too: pass `.updateFirst()` a callback that returns the new values, and negate the column with `not` from `@prisma/orm-postgres/orm-client`. `.updateFirst()` and `.deleteFirst()` act on one row selected by `.where(...)`, return that row, and return `null` when nothing matched:
 
 ```typescript title="src/app/api/posts/[id]/route.ts"
+import { not } from "@prisma/orm-postgres/orm-client";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 
@@ -700,9 +691,8 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(_request: Request, { params }: Params) {
   const id = Number((await params).id);
-  const current = await db.orm.public.Post.first({ id });
-  if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const post = await db.orm.public.Post.where({ id }).updateFirst({ published: !current.published });
+  const post = await db.orm.public.Post.where({ id }).updateFirst((p) => ({ published: not(p.published) }));
+  if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(post);
 }
 

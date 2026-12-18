@@ -289,7 +289,7 @@ export default definePrismaConfig({
 
 Set `newline: "CRLF"` to keep Windows line endings in your `.prisma` files. The [Prisma editor extension](/orm/contract-authoring/editor-support) reads `formatter` from `prisma.config.ts` too, so the command and the editor write the same line endings on every machine.
 
-If `indent` or `newline` has a value the table does not allow, every command that reads the config fails with the error code `CLI.CONFIG_SECTION_INVALID`, which says the `orm` section is invalid. A second message under it, with the code `CLI.CONFIG_FIELD_INVALID`, names the field, as in `formatter.indent must be at least 1 (was 0)`. With `--json`, the first code is in `envelope.error.code` and the second is an entry in `envelope.diagnostics`.
+If `indent` or `newline` has a value the table does not allow, every command that reads the config fails with the error code `CLI.CONFIG_SECTION_INVALID`, which says the `orm` section is invalid. A second message under it, with the code `CLI.CONFIG_FIELD_INVALID`, names the field, as in `formatter.indent must be at least 1 (was 0)`. With `--json`, the first code is in `error.code` and the second is an entry in `diagnostics`.
 
 ## Agent skills
 
@@ -364,13 +364,6 @@ The Prisma ORM commands, which start with `prisma contract`, `prisma db`, `prism
 
 Read it with `jq '.result'` or `JSON.parse(stdout).result`. The JSON Schema of each command's `result` is published in `@prisma/orm-toolchain` as `cli/<command>-output.schema.json`, such as `cli/migration-status-output.schema.json`.
 
-The other commands emit newline-delimited JSON events. Progress events have `kind: "step-started"` and `kind: "step-finished"`. The final event has `kind: "result"` and carries the `envelope` object your script branches on:
+The other commands print the same single object, except a few that run for a while and stream events, one JSON object per line: `deploy`, `auth login`, `git connect`, and the commands that run until you stop them, such as `dev`, `studio` and `service logs`. Their last line is `{"kind":"result","envelope":{…}}`, and the object in `envelope` has the fields above.
 
-- `envelope.ok`: `true` or `false`.
-- `envelope.result`: the command's data, when `ok` is `true`.
-- `envelope.error.code`: a dotted `NAMESPACE.SUBCODE`, for example `PROJECT.NOT_FOUND` or `PROJECT.SETUP_REQUIRED`.
-- `envelope.error.summary` and `envelope.error.why`: what failed and why it was rejected.
-- `envelope.nextActions`: machine-readable follow-up commands, so agents can drive the CLI.
-- `envelope.diagnostics`: further problems or warnings found during the run, each with its own `code` and `summary`.
-
-Branch on `envelope.error.code`, not the message text: codes are a stable contract, while message wording can change between releases.
+Branch on `error.code`, not the message text: codes are a stable contract, while message wording can change between releases. `prisma <command> --help --json` names the file that holds the JSON Schema of each command's `result`, in `result.commands[].outputSchema`.

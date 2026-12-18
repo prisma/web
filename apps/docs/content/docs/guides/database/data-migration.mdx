@@ -51,10 +51,15 @@ Put your development connection string in `.env`. Both `prisma.config.ts` and `d
 DATABASE_URL="postgres://user:password@localhost:5432/expand_contract"
 ```
 
-Replace the generated contract with the starting model:
+Replace the generated contract with the starting model, and keep its `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities):
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model Post {
   id        Int     @id @default(autoincrement())
@@ -122,6 +127,11 @@ Add the `Status` enum and a `status` field. Leave `published` in place; the app 
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model Post {
   id        Int     @id @default(autoincrement())

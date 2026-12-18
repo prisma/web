@@ -239,10 +239,10 @@ The records Prisma keeps for itself in this database were brought up to date.
 │  contract:  src/prisma/contract.json
 │  database:  mongodb://localhost:27017/my-app-db?directConnection=true
 
-✔ app: signed b1dc79ccca6204745ce7f25c79bffcb63dc964614f55b407e7bb5d6b0b4783f9 (no contract signature before)
+✔ app: signed 55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575 (no contract signature before)
 
 ✔ Database signed
-✔ Advanced ref "db" → b1dc79ccca6204745ce7f25c79bffcb63dc964614f55b407e7bb5d6b0b4783f9
+✔ Advanced ref "db" → 55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575
 ```
 
 `db sign` also saves a copy of the contract in a new `migrations/` folder and marks it, under the name `db`, as the state the database is in. This name is a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs). Commit the folder: in step 4, `migration plan` compares your new contract with this saved one. Sign every other existing database too, such as staging and production, by running `npx prisma db sign` with `DATABASE_URL` set to that database.
@@ -497,7 +497,8 @@ For raw reads and writes scoped to a single collection (anything the typed build
 |----|-------------|
 | `prisma.user.findMany(...)` | `db.orm.users.where({ ... }).all()` |
 | `prisma.user.findFirst(...)` | `db.orm.users.where({ ... }).first()` |
-| `create` / `update` / `delete` / `upsert` | same names on `db.orm.<collection>` |
+| `create` / `upsert` | same names on `db.orm.<collection>` |
+| `update` / `delete` | `updateFirst` / `deleteFirst` on `db.orm.<collection>` |
 | `updateMany` / `deleteMany` | `updateAll` / `deleteAll` |
 | `aggregate` / `groupBy` | `db.query.from(...).group(...).build()` → `(await db.runtime()).query(plan)` |
 | `findRaw` / `aggregateRaw` | `db.raw.collection(...).aggregate(...).build()` → `(await db.runtime()).query(plan)`, or `db.query.rawCommand(...)` |
@@ -613,8 +614,8 @@ migrations/app/20261120T1034_adopt_contract
 ├─ Add validator on posts
 └─ Add validator on users
 
-from:       b1dc79ccca6204745ce7f25c79bffcb63dc964614f55b407e7bb5d6b0b4783f9
-to:         b9b30b80ea5cf6b7f9dd0f3ad8ab7d4155971fea06833b94ce41d53f343ae167
+from:       55ea26b0fddcfec3bbd2994f5c9243767413b32a7049f709babaaf3649456575
+to:         1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 baseline:   migrations/app/20261120T1033_baseline
 app space:  migrations/app/20261120T1034_adopt_contract
 ```
@@ -638,9 +639,9 @@ npx prisma db verify
 App space
 ├─ Add validator on posts
 ├─ Add validator on users
-└─ signed with contract b9b30b80ea5cf6b7f9dd0f3ad8ab7d4155971fea06833b94ce41d53f343ae167
+└─ signed with contract 1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 
-✔ Advanced ref "db" → b9b30b80ea5cf6b7f9dd0f3ad8ab7d4155971fea06833b94ce41d53f343ae167
+✔ Advanced ref "db" → 1add26447875a2a6a934113dbbc8696a4348ce7b905cea992c87f1b667e6df8a
 → Check every space against the database: prisma migration status
 ```
 

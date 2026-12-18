@@ -220,7 +220,7 @@ To rename a column, use [`renameColumn`](#columns), and to rename a table, use [
 | `renameIndex` | `schema`, `table`, `from`, `to` | `ALTER INDEX "public"."post_author_idx" RENAME TO "post_author_id_idx"` | widening |
 | `dropIndex` | `schema`, `table`, `index` | `DROP INDEX "public"."post_author_id_idx"` | widening |
 
-`createIndex` takes either `columns`, a list of column names, or `expression`, one SQL string that becomes everything between the parentheses, such as `'lower("title")'`. Everything else goes in `extras`:
+`createIndex` takes either `columns`, a list of columns, or `expression`, one SQL string that becomes everything between the parentheses, such as `'lower("title")'`. Each column is a name, or an object for a column sorted in descending order or with its nulls placed first or last: `{ name: 'createdAt', direction: 'desc', nulls: 'last' }`, where `direction` is `'asc'` or `'desc'` and `nulls` is `'first'` or `'last'`. `migration plan` writes the object form for an index column that the contract sorts with `sort(createdAt, Desc)`. Everything else goes in `extras`:
 
 | Field | What it is |
 | --- | --- |

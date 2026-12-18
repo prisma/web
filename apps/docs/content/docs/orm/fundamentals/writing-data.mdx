@@ -123,7 +123,7 @@ const account = await db.orm.public.User
 { id: 'cuid20000000000000000003', email: 'jane@prisma.io' }
 ```
 
-`.select(...)` works the same before `update`, `delete`, `upsert`, `createAll`, `updateAll`, and `deleteAll`. The `AndCount` methods give you back a number, so `.select(...)` has no effect on them.
+`.select(...)` works the same before `updateFirst`, `deleteFirst`, `upsert`, `createAll`, `updateAll`, and `deleteAll`. The `AndCount` methods give you back a number, so `.select(...)` has no effect on them.
 
 When a write breaks a unique constraint, the call throws, and errors have no shared class: a PostgreSQL database error carries `sqlState` (a five-character SQL state code), a MongoDB driver error carries a numeric `code`, and a Prisma ORM error carries a string `code` such as `RUNTIME.ITERATOR_CONSUMED`. On PostgreSQL, `23505` is the SQL state code for a unique violation. The [error reference](/orm/reference/error-reference) lists Prisma ORM's own codes:
 
@@ -227,7 +227,7 @@ The callback returns an array, so you can apply several operations in one update
 
 `set` and `unset` work on any field, while `inc` and `mul` are on number fields only. `push`, `pull`, `addToSet`, and `pop` are for array fields, and you call them the same way: `p.tags.push("news")`. These field operations are MongoDB only. On PostgreSQL, `updateFirst()`, `updateAll()` and `updateAndCount()` take an object or a callback, shown next. See [Field update operations](/orm/reference/orm-client#field-update-operations) in the reference.
 
-On PostgreSQL, to set a column from the row's current values, such as adding to a counter, pass a callback to `updateAll()` or `updateAndCount()`. The callback receives the model's fields and `{ fns }`, as a `where` callback does, and returns the values to set. Each value is a plain value, another field of the row, or raw SQL from `fns.raw` with the codec it returns. For a `views Int` column added to `Post`, this adds one to the counter in the database, without reading the row first:
+On PostgreSQL, to set a column from the row's current values, such as adding to a counter, pass a callback to `updateFirst()`, `updateAll()` or `updateAndCount()`. The callback receives the model's fields and `{ fns }`, as a `where` callback does, and returns the values to set. Each value is a plain value, another field of the row, or raw SQL from `fns.raw` with the codec it returns. For a `views Int` column added to `Post`, this adds one to the counter in the database, without reading the row first:
 
 ```typescript
 const updated = await db.orm.public.Post.where({ id: postId }).updateAll((p, { fns }) => ({
@@ -339,11 +339,11 @@ Each write comes in three forms, and you pick by what you need back:
 
 | Form | What it writes | What you get back |
 | --- | --- | --- |
-| `create`, `update`, `delete` | one record | that record |
+| `create`, `updateFirst`, `deleteFirst` | one record | that record |
 | `createAll`, `updateAll`, `deleteAll` | every record you pass, or every match | those records |
 | `createAndCount`, `updateAndCount`, `deleteAndCount` | every record you pass, or every match | the number of records written |
 
-`update` and `delete` return `null` when nothing matches. Use the `AndCount` forms when the number is all you need, because they do not send the records back.
+`updateFirst` and `deleteFirst` return `null` when nothing matches. Use the `AndCount` forms when the number is all you need, because they do not send the records back.
 
 The `All` forms return a result you can use two ways. Nothing is sent to the database until you `await` the result or loop over it, so an `updateAll` you never await changes nothing. `await` it for an array of records:
 
