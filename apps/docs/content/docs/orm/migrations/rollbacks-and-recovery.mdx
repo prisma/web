@@ -104,7 +104,7 @@ The lines that start with `→` are the three ways forward, and each lists its c
     5. Commit the new migration and the ref's file. A plain `npx prisma db migrate` does not run the new migration, so run `db migrate --to nickname-backfill` once against each other database where your copied code should run, such as production. A database that has recorded `backfill-user-nickname` skips the migration, and later runs there need no `--to`.
   - **The plan writes nothing, and you copied code, on SQLite.** On SQLite a `dataTransform` takes no `invariantId`, so you can't give the code one the way the PostgreSQL case does. Write no migration for it. Run `npx prisma db migrate`, then run the SQL statements from your code against the database yourself, with any SQLite client, such as the `sqlite3` command-line tool.
 
-  Each `db migrate` in these steps also applies any migration the failed run left unapplied.
+  Each `db migrate` in these steps without `--to` also applies any migration the failed run left unapplied.
 
 How much a failed run leaves behind depends on your database, and [when something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) explains what you are left to clean up on PostgreSQL and on MongoDB before you try again.
 
