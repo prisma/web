@@ -9,7 +9,8 @@ function convertSegment(segment: string): string {
       // `vlx`, like npm's `npx`, runs a binary from the project's
       // `node_modules/.bin` when there is one and only downloads otherwise, so
       // `npx prisma` and `npx tsc` need no special case as in the pnpm tab.
-      .replace(/^npx (?:-p|--package)[ =](\S+) /, "vlx --package=$1 ")
+      .replace(/^npx (?:-y|--yes) /, "npx --yes ")
+      .replace(/^npx (--yes )?(?:-p|--package)[ =](\S+) /, "vlx $1--package=$2 ")
       .replace(/^npx /, "vlx ")
       .replace(/^npm (?:install|i|add)(?=\s|$)/, "vlt install")
       .replace(/^npm (?:uninstall|remove|rm|un)(?=\s|$)/, "vlt uninstall")
@@ -23,7 +24,7 @@ function convertSegment(segment: string): string {
 // `vlx` and `vlt create` read any flag before `--` as their own, so one is
 // added before the first flag of the package's command when npm had none.
 function separateFlags(command: string): string {
-  const head = command.match(/^(?:vlx(?: --package=\S+)?|vlt create) /)?.[0];
+  const head = command.match(/^(?:vlx(?: --yes)?(?: --package=\S+)?|vlt create) /)?.[0];
   if (!head || /\s--(?=\s|$)/.test(command)) return command;
   const flag = command.slice(head.length).search(/(?:^|\s)-/);
   if (flag === -1) return command;
@@ -34,17 +35,30 @@ function separateFlags(command: string): string {
   return `${command.slice(0, insertAt)}-- ${command.slice(insertAt)}`;
 }
 
+// The options between `npx` and the command it runs.
+const NPX_OPTIONS = /\bnpx((?:\s+(?:(?:-p|--package)[ =]\S+|-\S+))+)/;
+
+function installsSeveralPackages(command: string): boolean {
+  const options = command.match(NPX_OPTIONS)?.[1] ?? "";
+  return (options.match(/\s(?:-p|--package)[ =]/g) ?? []).length > 1;
+}
+
 /**
  * Converts an npm code block to vlt. Returns `undefined`, which leaves the tab
  * out, for an `npx` command that installs several packages: vlt's `--package`
  * takes one.
  */
 export function npmToVlt(code: string): string | undefined {
+  // Set quoted text aside, so nothing inside it is read as a flag or command.
+  const quoted: string[] = [];
+  const unquoted = code.replace(
+    /"(?:\\.|[^"\\])*"|'[^']*'/g,
+    (text) => `\u0000${quoted.push(text) - 1}\u0000`,
+  );
+
   // Join lines continued with a trailing `\` into one command each.
-  const commands = code.split(/(?<!\\)\n/);
-  if (commands.some((command) => /\bnpx(?:\s+(?:-p|--package)[ =]\S+){2,}/.test(command))) {
-    return undefined;
-  }
+  const commands = unquoted.split(/(?<!\\)\n/);
+  if (commands.some(installsSeveralPackages)) return undefined;
 
   return commands
     .map((command) =>
@@ -53,5 +67,6 @@ export function npmToVlt(code: string): string | undefined {
         .map((segment) => separateFlags(convertSegment(segment)))
         .join(" && "),
     )
-    .join("\n");
+    .join("\n")
+    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);
 }

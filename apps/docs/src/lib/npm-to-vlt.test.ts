@@ -28,6 +28,12 @@ const cases: [npm: string, vlt: string][] = [
   // One command per line, and commands continued over lines.
   ["npm install pg\nnpx tsc --init", "vlt install pg\nvlx tsc -- --init"],
   ["npx prisma init \\\n  --db \\\n  --name app", "vlx prisma init -- \\\n  --db \\\n  --name app"],
+  ["npx --yes -p typescript tsc --init", "vlx --yes --package=typescript tsc -- --init"],
+  ["npx -y create-db@latest --json", "vlx --yes create-db@latest -- --json"],
+  // Quoted text is left alone.
+  ['npx cowsay "hello - world"', 'vlx cowsay "hello - world"'],
+  ['npx cowsay "hi && npm install x"', 'vlx cowsay "hi && npm install x"'],
+  ["npx cowsay 'a - b' --eyes oo", "vlx cowsay 'a - b' -- --eyes oo"],
   // Other commands are left alone.
   ["docker compose up -d", "docker compose up -d"],
 ];
@@ -40,4 +46,5 @@ for (const [npm, vlt] of cases) {
 
 test("npmToVlt leaves out commands that install several packages", () => {
   assert.equal(npmToVlt("npx -p better-sqlite3 -p prisma prisma studio"), undefined);
+  assert.equal(npmToVlt("npx --yes -p a -p b tool"), undefined);
 });
