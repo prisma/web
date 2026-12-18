@@ -225,9 +225,9 @@ await db.orm.posts
 
 The callback returns an array, so you can apply several operations in one update.
 
-`set` and `unset` work on any field, while `inc` and `mul` are on number fields only. `push`, `pull`, `addToSet`, and `pop` are for array fields, and you call them the same way: `p.tags.push("news")`. These field operations are MongoDB only. On PostgreSQL, `updateFirst()`, `updateAll()` and `updateAndCount()` take an object or a callback, shown next. See [Field update operations](/orm/reference/orm-client#field-update-operations) in the reference.
+`set` and `unset` work on any field, while `inc` and `mul` are on number fields only. `push`, `pull`, `addToSet`, and `pop` are for array fields, and you call them the same way: `p.tags.push("news")`. These field operations are MongoDB only. On PostgreSQL, SQLite, MySQL and MariaDB, `updateFirst()`, `updateAll()` and `updateAndCount()` take an object or a callback, shown next. See [Field update operations](/orm/reference/orm-client#field-update-operations) in the reference.
 
-On PostgreSQL, to set a column from the row's current values, such as adding to a counter, pass a callback to `updateFirst()`, `updateAll()` or `updateAndCount()`. The callback receives the model's fields and `{ fns }`, as a `where` callback does, and returns the values to set. Each value is a plain value, another field of the row, or an expression, such as arithmetic with `fns.add`, `fns.subtract`, `fns.multiply` and `fns.divide`. For a `views Int` column added to `Post`, this PostgreSQL example adds one to the counter in the database, without reading the row first:
+On PostgreSQL, SQLite, MySQL and MariaDB, to set a column from the row's current values, such as adding to a counter, pass a callback to `updateFirst()`, `updateAll()` or `updateAndCount()`. The callback receives the model's fields and `{ fns }`, as a `where` callback does, and returns the values to set. Each value is a plain value, another field of the row, or an expression, such as arithmetic with `fns.add`, `fns.subtract`, `fns.multiply` and `fns.divide`. For a `views Int` column added to `Post`, this PostgreSQL example adds one to the counter in the database, without reading the row first:
 
 ```typescript
 const updated = await db.orm.public.Post.where({ id: postId }).updateAll((p, { fns }) => ({
