@@ -1,0 +1,56 @@
+---
+title: "New paid Prisma plans renew on the day you upgraded"
+date: "2026-10-16"
+version: "2026-10-16"
+slug: "2026-10-16"
+headline: "New paid Prisma plans renew on the day you upgraded"
+tags:
+  - "Prisma"
+  - "Prisma Compute"
+  - "Prisma Postgres"
+  - "Prisma ORM"
+  - "REST API"
+canonical: "/changelog#log2026-10-16"
+metaDescription: "New paid Prisma plans renew on the day of the month you upgraded, so the first invoice covers a full month. Also new: service tokens limited to one project, and shared model fields in Prisma ORM 8."
+share:
+  active: true
+  content: "Look at this page: "
+---
+When you upgrade a Prisma workspace to a paid plan, it now [renews on that day of each month](https://www.prisma.io/docs/console/more/billing), and your first invoice covers a full month. Workspaces that upgraded before October 12 keep renewing on the 1st.
+
+## Shutdown dates for Early Access databases and Accelerate
+
+- **November 1, 2026, 00:00 UTC:** Prisma Postgres Early Access databases are deleted. [Migrate yours](https://www.prisma.io/docs/postgres/migrate-from-ea-to-ga) before then.
+- **December 1, 2026:** Accelerate in front of your own database is [retired](https://www.prisma.io/docs/accelerate#retirement-options). Hosted Accelerate connections for Prisma Postgres keep working, with at least 30 days' notice before a new cutoff.
+
+## Limit a service token to one project
+
+Scripts use service tokens to call the [REST API](https://www.prisma.io/docs/rest-api/authentication). You can now limit a new token to one project and choose when it expires.
+
+Your existing tokens don't change, but new ones expire after 90 days by default. If your scripts create them through the API, pass `"expiresAt": null` for one that never expires.
+
+## Share fields across models in Prisma ORM 8
+
+Declare common fields once in a [`model mixin`](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax#mixins), then include them in any model with `+Name`, starting with release candidate `8.0.0-rc.18`.
+
+```prisma title="prisma/schema.prisma"
+model mixin Timestamps {
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+}
+
+model Post {
+  +Timestamps
+  id Int @id @default(autoincrement())
+}
+```
+
+## Breaking changes
+
+- The `prisma` tool (since `8.0.0-rc.23`) and Prisma Composer (since 0.30.0) need Node.js 22.18+ on the 22 line, 24.11+ on the 24 line, or 26+. Prisma ORM 7 packages are not affected.
+- Prisma ORM `8.0.0-rc.18` takes raw SQL in a schema as ``sql`...` ``, not as a quoted string. The [release notes](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.18) list every breaking change and link the upgrade guide.
+
+## Fixes and improvements
+
+- A Prisma Compute deploy can no longer remove your app's custom domain.
+- Prisma Compute now closes long-lived connections, such as WebSockets, 30 seconds after a deploy replaces the version they use, so make sure your client reconnects.

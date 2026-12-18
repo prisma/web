@@ -8,6 +8,8 @@ metaDescription: Create a new TypeScript project from scratch by connecting Pris
 
 [SQLite](https://sqlite.org) is a lightweight, file-based database suited to development, prototyping, and small applications. It requires no setup and stores data in a local file.
 
+SQLite needs no database server, and neither does a hosted [Prisma Postgres](/postgres) database: [`npx create-db`](/postgres/npx-create-db) gives you a connection string in one command, without an account, and the [Prisma Postgres quickstart](/v7/prisma-orm/quickstart/prisma-postgres) walks through it. Prisma Postgres is the managed PostgreSQL service from the team behind Prisma ORM. Claim it with a free Prisma account within 72 hours (the default) to keep it; an app you deploy then runs on the same database engine you developed on. Use SQLite for local experiments and small embedded apps.
+
 In this guide, you will learn how to set up a new TypeScript project from scratch, connect it to SQLite using Prisma ORM, and generate a Prisma Client for type-safe access to your database.
 
 ## Prerequisites
@@ -191,7 +193,7 @@ npx prisma generate
 
 ## 7. Instantiate Prisma Client
 
-Now that you have all the dependencies installed, you can instantiate Prisma Client. You need to pass an instance of the Prisma ORM driver adapter adapter to the `PrismaClient` constructor:
+Now that you have all the dependencies installed, you can instantiate Prisma Client. You need to pass an instance of the Prisma ORM driver adapter to the `PrismaClient` constructor:
 
 ```typescript title="lib/prisma.ts"
 import "dotenv/config";
@@ -207,7 +209,13 @@ export { prisma };
 ```
 
 ### Using SQLite with Bun
-When targeting Bun, use the `@prisma/adapter-libsql` adapter instead of `@prisma/adapter-better-sqlite3`. Bun doesn't support the native SQLite driver that `better-sqlite3` relies on (see the [`node:sqlite` reference](https://bun.com/reference/node/sqlite)). Instantiate Prisma Client like so:
+When targeting Bun, use the `@prisma/adapter-libsql` adapter instead of `@prisma/adapter-better-sqlite3`. Bun doesn't support the native SQLite driver that `better-sqlite3` relies on (see the [`node:sqlite` reference](https://bun.com/reference/node/sqlite)). Install it:
+
+```shell
+bun add @prisma/adapter-libsql@7
+```
+
+Then instantiate Prisma Client like so:
 
 ```ts
 import "dotenv/config";
@@ -232,9 +240,11 @@ Create a `script.ts` file to test your setup:
 import { prisma } from "./lib/prisma";
 
 async function main() {
-  // Create a new user with a post
-  const user = await prisma.user.create({
-    data: {
+  // Create a user with a post, or return the existing user if the script already ran
+  const user = await prisma.user.upsert({
+    where: { email: "alice@prisma.io" },
+    update: {},
+    create: {
       name: "Alice",
       email: "alice@prisma.io",
       posts: {
@@ -249,7 +259,7 @@ async function main() {
       posts: true,
     },
   });
-  console.log("Created user:", user);
+  console.log("User:", user);
 
   // Fetch all users with their posts
   const allUsers = await prisma.user.findMany({
@@ -277,7 +287,7 @@ Run the script:
 npx tsx script.ts
 ```
 
-You should see the created user and all users printed to the console.
+You should see the user and all users printed to the console. The script uses `upsert` because `email` is unique, so you can run it again without a unique constraint error.
 
 ## 9. Explore your data with Prisma Studio
 

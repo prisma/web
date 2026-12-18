@@ -1,0 +1,48 @@
+---
+title: "Prisma ORM 8 asks before a migration drops your data"
+date: "2026-10-09"
+version: "2026-10-09"
+slug: "2026-10-09"
+headline: "Prisma ORM 8 asks before a migration drops your data"
+tags:
+  - "Prisma"
+  - "Prisma ORM"
+  - "Prisma Compute"
+  - "Prisma Postgres"
+canonical: "/changelog#log2026-10-09"
+metaDescription: "Prisma ORM 8 migrations ask whether a removed model or field is a delete or a rename, and a rename keeps the rows. Also: runtime logs in the Prisma Console, and end dates for Accelerate and Early Access databases."
+share:
+  active: true
+  content: "Look at this page: "
+---
+When your schema removes a model or field, `prisma migration plan` and `prisma db update` now ask whether you deleted or renamed it, because a rename keeps the rows. In CI, [answer with flags](https://www.prisma.io/docs/cli/migration-plan#renames-and-data-loss) instead:
+
+```bash title="Terminal"
+npx prisma migration plan --rename User.name:User.fullName --delete Legacy
+```
+
+This needs `@prisma/orm-postgres` 8.0.0-rc.17 and `prisma` 8.0.0-rc.22, and renames don't work on MongoDB yet.
+
+`prisma@latest` already installs the Prisma 8 CLI, so on Prisma ORM 7, use `prisma@7` in scripts and CI.
+
+## Early Access databases and Accelerate have end dates
+
+- Prisma Postgres Early Access databases are deleted on **November 1, 2026 at 00:00 UTC**. [Export your data](https://www.prisma.io/docs/postgres/migrate-from-ea-to-ga) before then.
+- Accelerate in front of your own database is retired on **December 1, 2026**. Hosted Accelerate connections for Prisma Postgres keep working, with at least 30 days' notice before a new cutoff. See [your options](https://www.prisma.io/docs/accelerate#retirement-options).
+
+## Runtime logs in the Prisma Console
+
+The page of a [Prisma Compute deployment](https://www.prisma.io/docs/compute/deployments) now shows what your app writes while it runs.
+
+## Breaking changes
+
+- `prisma deploy` no longer reads `prisma-composer.config.mjs`, starting with Prisma CLI 8.0.0-rc.20. Move its `extensions` and `state` into the `composer` section of `prisma.config.ts` ([composer#328](https://github.com/prisma/composer/pull/328)).
+- From Prisma CLI 8.0.0-rc.22, a `node({ dir, entry })` service on Prisma Compute uploads only its build output. If a package can't be found, add `dependencies: "external"` ([composer#341](https://github.com/prisma/composer/pull/341)).
+- In Prisma ORM 8, `--confirm` no longer accepts data loss, so use `--delete` or `--rename` instead.
+- In Prisma ORM 8, `deleteAll()` and `updateAll()` used to ignore a `limit` and change every matching row, so they now throw if you set one. Select the ids first instead ([#30564](https://github.com/prisma/orm/pull/30564)).
+
+The release notes for [rc.15](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.15), [rc.16](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.16), and [rc.17](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.17) list the rest, including a contract format change that needs an upgrade script.
+
+## Fixes and improvements
+
+- Prisma Compute deploys now apply database migrations before the new code goes live ([composer#334](https://github.com/prisma/composer/pull/334)).

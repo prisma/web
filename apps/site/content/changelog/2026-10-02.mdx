@@ -1,0 +1,48 @@
+---
+title: "Give your coding agent its own Prisma credential"
+date: "2026-10-02"
+version: "2026-10-02"
+slug: "2026-10-02"
+headline: "Give your coding agent its own Prisma credential"
+tags:
+  - "Prisma"
+  - "Prisma Compute"
+  - "Prisma ORM"
+  - "Prisma Postgres"
+  - "Accelerate"
+canonical: "/changelog#log2026-10-02"
+metaDescription: "Coding agents can now work in Prisma with their own credential and, by default, ask before they use it to write to production. Also: try Prisma ORM 8 on a Prisma 7 PostgreSQL schema, and check two retirement dates."
+share:
+  active: true
+  content: "Look at this page: "
+---
+Your coding agent can now have its own Prisma credential, which you can pause or revoke without affecting your account. By default, Prisma asks you before the agent uses it to write to production, delete something, or create a connection string, but deploys from a pushed commit don't ask.
+
+To [enroll an agent](https://www.prisma.io/docs/prisma-compute/agent-enrollment), copy the instructions from **Settings → Agents** in the Console into its chat.
+
+![Enrolled agents and approval requests in Prisma Console.](/changelog/2026-10-02-console-agents.png)
+
+## Early Access databases and Accelerate have end dates
+
+- **November 1, 2026, 00:00 UTC:** Prisma Postgres Early Access databases, which run PostgreSQL 16, are deleted. [Move yours](https://www.prisma.io/docs/postgres/migrate-from-ea-to-ga) first.
+- **December 1, 2026:** Accelerate is retired for your own databases, so [remove it](https://www.prisma.io/docs/accelerate/keep-your-database) first. Hosted Prisma Postgres connections keep working, with at least 30 days' notice before a new cutoff.
+
+## Try Prisma ORM 8 on your Prisma 7 schema
+
+The Prisma ORM 8 release candidate can now read a Prisma 7 PostgreSQL schema, except features such as views. [Run both versions side by side](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql) on one database:
+
+```bash title="Terminal"
+npx prisma@latest orm init --from-prisma7-schema prisma/schema.prisma
+```
+
+## Breaking changes
+
+- `prisma@latest` now installs Prisma ORM 8. To stay on version 7, use `prisma@7` in scripts and CI.
+- Prisma ORM 8 models without `@@map` now use their exact name as the table name. If you're upgrading from before rc.12, run the [`add-model-map` script](https://github.com/prisma/orm/tree/v8.0.0-rc.12/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.11-to-8.0.0-rc.12) before your next migration.
+- Add `// use prisma-8` as the first line of every Prisma ORM 8 [schema file](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax), because in a multi-file schema, models in files without it silently go missing.
+
+For the rest, read the upgrade guide linked from each [release](https://github.com/prisma/orm/releases) before your next migration.
+
+## Fixes and improvements
+
+- Prisma ORM 8 now matches every column of a composite key. Before, nested writes could change the wrong rows, and `include()` could return another parent's records ([#30107](https://github.com/prisma/orm/pull/30107)).

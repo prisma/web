@@ -1,9 +1,13 @@
-import type { Dirent } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { changelogSource } from "@/lib/changelog-source";
 import { getBaseUrl } from "@/lib/url";
+import { isLandingPath } from "@/lib/landing-routes";
 import { extensions } from "@prisma-docs/ui/data/extensions";
+import { loadTemplates } from "@/app/apps/_lib/manifest";
+import { getAnswerEntries } from "./answer-page-content";
+import { getDataguideSitemapPaths } from "./sitemap-dataguide";
+import { getGitFileDates, getRouteLastModified } from "./sitemap-lastmod";
+import { collectPageRoutes } from "./sitemap-routes";
 
 type SitemapEntry = {
   url: string;
@@ -13,7 +17,8 @@ type SitemapEntry = {
 };
 
 const HOST_SITEMAPS = ["/sitemap-site.xml", "/docs/sitemap.xml", "/blog/sitemap.xml"];
-const APP_DIRECTORY = path.join(process.cwd(), "src/app");
+const SRC_DIRECTORY = path.join(process.cwd(), "src");
+const APP_DIRECTORY = path.join(SRC_DIRECTORY, "app");
 
 /** Escape XML-sensitive characters before writing values into sitemap markup. */
 function escapeXml(value: string): string {
@@ -26,42 +31,11 @@ function escapeXml(value: string): string {
 }
 
 /** Build absolute URLs for the top-level sitemap index. */
-export function getHostSitemapUrls(baseUrl = getBaseUrl()): string[] {
-  return HOST_SITEMAPS.map((pathname) => new URL(pathname, baseUrl).toString());
-}
-
-type SegmentDisposition = "include" | "omit" | "exclude";
-
-const INTERCEPTING_ROUTE_PREFIXES = ["(.)", "(..)", "(...)", "(..)(..)"] as const;
-
-/** Classify app segments for sitemap generation. */
-function getSegmentDisposition(segment: string): SegmentDisposition {
-  if (segment.startsWith("_") || segment.startsWith("@")) {
-    return "exclude";
-  }
-
-  if (segment.startsWith("[") && segment.endsWith("]")) {
-    return "exclude";
-  }
-
-  if (INTERCEPTING_ROUTE_PREFIXES.some((prefix) => segment.startsWith(prefix))) {
-    return "exclude";
-  }
-
-  if (segment.startsWith("(") && segment.endsWith(")")) {
-    return "omit";
-  }
-
-  return "include";
-}
-
-/** Convert an app directory segment into its public URL segment. */
-function toRouteSegment(segment: string): string | null {
-  if (getSegmentDisposition(segment) !== "include") {
-    return null;
-  }
-
-  return segment;
+export async function getHostSitemapUrls(baseUrl = getBaseUrl()): Promise<string[]> {
+  // A sitemap index may not list another index, so the Data Guide's child
+  // sitemaps go here, read from its own index (see `@/lib/sitemap-dataguide`).
+  const pathnames = [...HOST_SITEMAPS, ...(await getDataguideSitemapPaths())];
+  return pathnames.map((pathname) => new URL(pathname, baseUrl).toString());
 }
 
 /** Assign default sitemap metadata for a public pathname. */
@@ -79,82 +53,36 @@ function getEntryMetadata(pathname: string): Omit<SitemapEntry, "url"> {
   };
 }
 
-type PageRoute = {
-  pathname: string;
-  filePath: string;
-};
-
-/** Recursively collect public page routes from the App Router tree. */
-async function collectPageRoutes(directory: string, segments: string[] = []): Promise<PageRoute[]> {
-  let entries: Dirent<string>[];
-
-  try {
-    entries = await readdir(directory, { encoding: "utf8", withFileTypes: true });
-  } catch (error) {
-    console.error(`Failed to read sitemap routes from ${directory}`, error);
-    return [];
-  }
-
-  const routes = await Promise.all(
-    entries.map(async (entry) => {
-      const entryPath = path.join(directory, entry.name);
-
-      if (entry.isDirectory()) {
-        return collectPageRoutes(entryPath, [...segments, entry.name]);
-      }
-
-      if (!entry.isFile() || entry.name !== "page.tsx") {
-        return [];
-      }
-
-      const routeSegments = segments
-        .map(toRouteSegment)
-        .filter((segment): segment is string => Boolean(segment));
-
-      const hasUnsupportedSegment = segments.some(
-        (segment) => getSegmentDisposition(segment) === "exclude",
-      );
-
-      if (hasUnsupportedSegment) {
-        return [];
-      }
-
-      return [
-        {
-          pathname: routeSegments.length === 0 ? "/" : `/${routeSegments.join("/")}`,
-          filePath: entryPath,
-        },
-      ];
-    }),
-  );
-
-  return routes.flat();
-}
-
-/** Get the last modified date of a file as an ISO date string (YYYY-MM-DD). */
-async function getFileLastModified(filePath: string): Promise<string | undefined> {
-  try {
-    const fileStat = await stat(filePath);
-    return fileStat.mtime.toISOString().split("T")[0];
-  } catch {
-    return undefined;
-  }
-}
-
 /** Generate sitemap entries for all public pages in the site app. */
 export async function getSiteSitemapEntries(baseUrl = getBaseUrl()): Promise<SitemapEntry[]> {
-  const [pageRoutes, changelogPages] = await Promise.all([
+  const answers = getAnswerEntries();
+  const [pageRoutes, changelogPages, templates] = await Promise.all([
     collectPageRoutes(APP_DIRECTORY),
     changelogSource.getPages(),
+    // The app pages come from the Compute template manifest; an unreachable
+    // manifest at build time leaves them out rather than failing the sitemap.
+    // Read it once, at build: a revalidating read would make Next rebuild this
+    // sitemap on the server, where there is no git history for the TSX route
+    // dates below.
+    loadTemplates("build"),
   ]);
 
-  // Build a map of pathname → lastmod from page file stats
+  // TSX routes have no frontmatter date: use the last commit that changed the
+  // page or its content files (see `@/lib/sitemap-lastmod`). The production
+  // build fetches the commit's history when the build host has none (Vercel)
+  // or a shallow one. Without git history the route gets no lastmod, never
+  // the build date.
+  const fileDates = getGitFileDates(SRC_DIRECTORY, {
+    fetchHistory: process.env.NODE_ENV === "production",
+    report: (message) => console.log(`sitemap-site.xml: ${message}`),
+  });
   const pageLastModMap = new Map<string, string | undefined>();
-  await Promise.all(
-    pageRoutes.map(async ({ pathname, filePath }) => {
-      pageLastModMap.set(pathname, await getFileLastModified(filePath));
-    }),
-  );
+  for (const { pathname, filePath } of pageRoutes) {
+    pageLastModMap.set(
+      pathname,
+      getRouteLastModified(pathname, filePath, SRC_DIRECTORY, fileDates),
+    );
+  }
 
   // Changelog entries use their frontmatter date as lastmod
   const changelogLastModMap = new Map<string, string>();
@@ -168,9 +96,17 @@ export async function getSiteSitemapEntries(baseUrl = getBaseUrl()): Promise<Sit
 
   const allPathnames = [
     ...new Set([
-      ...pageRoutes.map((route) => route.pathname),
+      // A sitemap lists only pages search engines may index: pages whose
+      // metadata sets `robots: { index: false }` stay out (see
+      // lib/sitemap-routes.ts), and so do the paid-campaign landing pages,
+      // which are noindex through a shared helper (see lib/landing-routes.ts).
+      ...pageRoutes
+        .filter((route) => !route.noindex && !isLandingPath(route.pathname))
+        .map((route) => route.pathname),
       ...changelogPages.map((page) => page.url),
       ...extensions.map((entry) => `/extensions/${entry.slug}`),
+      ...templates.map((template) => template.pagePath),
+      ...answers.map((entry) => entry.url),
     ]),
   ];
 
@@ -178,7 +114,11 @@ export async function getSiteSitemapEntries(baseUrl = getBaseUrl()): Promise<Sit
     .sort((left, right) => left.localeCompare(right))
     .map((pathname) => ({
       url: new URL(pathname, baseUrl).toString(),
-      lastModified: changelogLastModMap.get(pathname) ?? pageLastModMap.get(pathname),
+      lastModified:
+        answers.find((entry) => entry.url === pathname)?.data.updatedAt ??
+        changelogLastModMap.get(pathname) ??
+        templates.find((template) => template.pagePath === pathname)?.publishedAt ??
+        pageLastModMap.get(pathname),
       ...getEntryMetadata(pathname),
     }));
 }

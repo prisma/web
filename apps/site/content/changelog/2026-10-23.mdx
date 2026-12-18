@@ -1,0 +1,45 @@
+---
+title: "Run your Prisma Compute app locally in the background"
+date: "2026-10-23"
+version: "2026-10-23"
+slug: "2026-10-23"
+headline: "Run your Prisma Compute app locally in the background"
+tags:
+  - "Prisma"
+  - "Prisma Compute"
+  - "Prisma ORM"
+  - "Prisma Postgres"
+canonical: "/changelog#log2026-10-23"
+metaDescription: "Start your Prisma Compute app in the background with prisma dev --detach, so a script or coding agent can carry on. Also: a Prisma ORM 7 fix for a setup that could drop your schema."
+share:
+  active: true
+  content: "Look at this page: "
+---
+`prisma dev`, which runs your Prisma Compute app on your machine, can now [run in the background](https://www.prisma.io/docs/composer/local-development). With `--detach`, it returns once every service answers, so a script or agent can carry on:
+
+```bash title="Terminal"
+npx prisma dev module.ts --detach
+```
+
+This needs Prisma CLI 8.0.0-rc.24, and `module.ts` is your app's entry file. `prisma dev stop` stops the app but keeps its data.
+
+## A wrong shadow database URL can drop your Prisma ORM 7 schema
+
+Before Prisma ORM 7.10.1, `prisma migrate diff --from-migrations` drops your real schema if the shadow database URL points at your main database. [Version 7.10.1](https://github.com/prisma/orm/releases/tag/7.10.1) refuses that setup.
+
+## Nested transactions can mix up requests in Prisma ORM 7
+
+Update to 7.10.1 too if you nest `$transaction` calls, because reusing their options object could run a later transaction inside another request's transaction.
+
+## Accelerate for your own database is ending
+
+If you use Accelerate in front of your own database, pick a [retirement option](https://www.prisma.io/docs/accelerate#retirement-options) before **December 1, 2026**. Hosted Accelerate connections for Prisma Postgres keep working after that date, with at least 30 days' notice before a new cutoff.
+
+## Breaking changes
+
+- If your app includes Prisma Composer's `auth` module, run `prisma db sign --db <connection string>` against each of its databases after moving to `@prisma/composer` 0.34.0. Until you do, `prisma deploy` and `prisma dev` fail. This needs Prisma CLI 8.0.0-rc.26 or newer ([steps](https://github.com/prisma/composer/blob/main/packages/1-prisma-cloud/2-shared-modules/auth/README.md)).
+- Prisma 8 CLI commands print plain text when piped, so add `--json` if a script reads JSON.
+- In Prisma ORM 8.0.0-rc.19, ids your app generates use [`@onCreate(uuid())`](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax#generated-values) instead of `@default(uuid())`.
+- The Prisma ORM 8 cache middleware no longer applies `deriveKey` to ORM reads. If it separated tenants, put the tenant in each `cacheAnnotation` key, or one tenant can get another's cached rows ([#30749](https://github.com/prisma/orm/pull/30749)).
+
+The [rc.19](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.19) and [rc.20](https://github.com/prisma/orm/releases/tag/v8.0.0-rc.20) release notes list the other Prisma ORM changes.

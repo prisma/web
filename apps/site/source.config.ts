@@ -1,15 +1,34 @@
 import remarkDirective from "remark-directive";
-import { remarkDirectiveAdmonition, remarkImage, remarkMdxFiles } from "fumadocs-core/mdx-plugins";
+import {
+  rehypeCodeDefaultOptions,
+  remarkDirectiveAdmonition,
+  remarkImage,
+  remarkMdxFiles,
+} from "fumadocs-core/mdx-plugins";
+import { prismaMark } from "@prisma-docs/ui/mdx/rehype-code-options";
 import { defineCollections, defineConfig, frontmatterSchema } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
 import convert from "npm-to-yarn";
+import { answerPageSchema } from "./src/lib/answer-page-schema";
+
+export const answerPages = defineCollections({
+  type: "doc",
+  dir: "content/answers",
+  files: ["**/*.mdx"],
+  schema: frontmatterSchema.extend(answerPageSchema.shape),
+  postprocess: { includeProcessedMarkdown: true },
+});
 
 export const releaseNotes = defineCollections({
   type: "doc",
   dir: "content/changelog",
   schema: frontmatterSchema.extend({
-    date: z.coerce.date(),
+    // `date: 2024-03-13`, quoted or not, parses as a string and becomes a Date
+    // here. Anything but a real YYYY-MM-DD date fails the build: coercing the
+    // raw value would turn an empty or numeric one into a 1970 date and roll
+    // 2024-02-30 over to March 1.
+    date: z.iso.date().pipe(z.coerce.date()),
     version: z.string(),
     summary: z.string().optional(),
     metaTitle: z.string().optional(),
@@ -25,6 +44,10 @@ export const releaseNotes = defineCollections({
 export default defineConfig({
   plugins: [lastModified()],
   mdxOptions: {
+    // The fumadocs defaults (Shiki's inline token colours, which this app's CSS
+    // relies on), with the current Prisma mark for `prisma` code blocks, as in
+    // apps/docs. fumadocs still ships the retired triangle icon.
+    rehypeCodeOptions: { ...rehypeCodeDefaultOptions, icon: { extend: { prisma: prismaMark } } },
     remarkPlugins: [
       remarkDirective,
       remarkDirectiveAdmonition,

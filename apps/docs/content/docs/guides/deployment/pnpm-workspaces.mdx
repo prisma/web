@@ -11,39 +11,17 @@ metaDescription: Set up Prisma 8 in its own package inside a pnpm workspaces mon
 
 This guide shows you how to set up Prisma 8 in its own package inside a [pnpm workspaces](https://pnpm.io/workspaces) monorepo. The `database` package owns the contract, the emitted types, and the client. A Next.js app in the same workspace imports that client and renders users from the database.
 
-Every command and output below was run end to end with pnpm 12 against a PostgreSQL database.
-
 :::note[Using Prisma 7?]
 
-Prisma 8 is the current release of Prisma ORM. Prisma 7 remains fully supported; the Prisma 7 version of this guide is at [/guides/v7/deployment/pnpm-workspaces](/guides/v7/deployment/pnpm-workspaces).
+Prisma 8 is a [release candidate](/orm/release-status) of Prisma ORM. Prisma 7 remains fully supported; the Prisma 7 version of this guide is at [/guides/v7/deployment/pnpm-workspaces](/guides/v7/deployment/pnpm-workspaces).
 
 :::
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org) 24 or later
-- [pnpm](https://pnpm.io/installation) 10.26 or later, but not 12.0 to 12.4.0, which have a defect that breaks step 2.1 (this guide uses pnpm 12.7.0)
+- [Node.js](https://nodejs.org) 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer (24 recommended)
+- [pnpm](https://pnpm.io/installation) 10.26 or later
 - A PostgreSQL connection string, or nothing at all: `npx create-db@latest` can create a [Prisma Postgres](/postgres) database for you
-
-## Use with your agent
-
-To delegate this guide to your coding agent, copy the prompt below and hand it over:
-
-<AgentPrompt>
-
-```text
-Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a Next.js app that renders users from it.
-
-1. Create `my-monorepo` with `pnpm init`, a `pnpm-workspace.yaml` listing `apps/*` and `packages/*` with `allowBuilds` for `esbuild`, `msgpackr-extract`, and `workerd`, and the directories `apps` and `packages/database`.
-2. In `packages/database`, run `pnpm init`, then `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `pnpm prisma init` in the same directory so the Prisma agent skills are installed, and use them.
-3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL it prints). Run `pnpm prisma db init` in `packages/database`.
-4. Add `src/index.ts` exporting `db` from `./prisma/db`, set `"exports": { ".": "./src/index.ts" }` in the package's package.json, add a `src/seed.ts` that upserts two users with `db.orm.public.User.upsert(...)` and closes with `await db.close()`, and run it with `node src/seed.ts`.
-5. In `apps`, run `pnpm create next-app@latest web --yes --skip-install`, delete `apps/web/.git` and `apps/web/pnpm-workspace.yaml`, add `sharp: false` and `unrs-resolver: false` to `allowBuilds` in the root `pnpm-workspace.yaml`, add `"database": "workspace:*"` to `apps/web/package.json`, copy `packages/database/.env` to `apps/web/.env`, and run `pnpm install` from the workspace root.
-6. Replace `apps/web/app/page.tsx` with a server component that imports `{ db } from "database"`, exports `dynamic = "force-dynamic"`, queries `db.orm.public.User.select("id", "email", "name").all()`, and renders the list.
-7. Add root scripts `dev`, `build`, `start`, `db:init`, `db:update`, and `seed` that filter to the right package, start `pnpm dev` in the background, verify http://localhost:3000 renders the seeded users, then stop it. Finally run `pnpm build` and confirm it completes.
-```
-
-</AgentPrompt>
 
 ## 1. Create the workspace
 
@@ -55,7 +33,7 @@ cd my-monorepo
 pnpm init
 ```
 
-pnpm 12 writes a root `package.json` with `"type": "module"` and a pinned `packageManager` field. Next, create `pnpm-workspace.yaml`:
+pnpm 12 writes a root `package.json` that already has `"type": "module"`, so you do not add it yourself. Next, create `pnpm-workspace.yaml`:
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
@@ -64,11 +42,9 @@ packages:
 
 allowBuilds:
   esbuild: true
-  msgpackr-extract: true
-  workerd: true
 ```
 
-The `allowBuilds` block matters. pnpm does not run dependency install scripts unless you approve them. Since pnpm 11 an unapproved script fails the install (`strictDepBuilds` is on by default); pnpm 10 only warns and skips the script, which leaves the package half-installed, unless you set `strictDepBuilds: true`. The Prisma ORM 8 CLI's toolchain pulls in three packages with install scripts, so approve them up front. The `allowBuilds` key exists since pnpm 10.26, so use that version or later; without the key, the first `pnpm add` that `orm init` runs fails with `ERR_PNPM_IGNORED_BUILDS` on pnpm 11 (on pnpm 10 with the default settings it installs the three packages without running their scripts).
+The `allowBuilds` block matters. pnpm does not run dependency install scripts unless you approve them. Since pnpm 11 an unapproved script fails the install (`strictDepBuilds` is on by default); pnpm 10 only warns and skips the script, which leaves the package half-installed, unless you set `strictDepBuilds: true`. The Prisma ORM 8 CLI's toolchain pulls in one package with an install script, `esbuild`, so approve it up front. The `allowBuilds` key exists since pnpm 10.26, so use that version or later; without the key, the first `pnpm add` that `orm init` runs fails with `ERR_PNPM_IGNORED_BUILDS` on pnpm 11 (on pnpm 10 with the default settings it skips `esbuild`'s script, which leaves `esbuild` half-installed).
 
 Create the directories for apps and shared packages:
 
@@ -90,18 +66,19 @@ npx prisma@latest orm init --target postgres
 
 Answer the prompts: choose `PSL` for the authoring style and keep the other defaults, including the schema path `src/prisma/contract.prisma`. `orm init` detects pnpm from the workspace, adds the dependencies to this package, and writes the Prisma 8 files:
 
-```text no-copy
-▸ pnpm add @prisma/orm-postgres dotenv
-✔ pnpm add @prisma/orm-postgres dotenv
+```prisma-output no-copy
+▸ pnpm add @prisma/orm-postgres dotenv pg
+✔ pnpm add @prisma/orm-postgres dotenv pg
+▸ pnpm add @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
+✔ pnpm add @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ▸ pnpm add -D prisma@latest @types/node
 ✔ pnpm add -D prisma@latest @types/node
-▸ pnpm add -D @prisma/cli-engine@0.6.2
-✔ pnpm add -D @prisma/cli-engine@0.6.2
 ▸ Emit the contract
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
 │  schema:     src/prisma/contract.prisma
+
 written
 ├─ src/prisma/contract.prisma
 ├─ prisma.config.ts
@@ -112,11 +89,30 @@ written
 ├─ .gitignore
 ├─ .gitattributes
 └─ package.json
+installed
+├─ @prisma/orm-postgres@8.0.0-rc.29
+├─ @prisma/orm-family-sql@8.0.0-rc.29
+├─ @prisma/orm-framework@8.0.0-rc.29
+├─ @prisma/orm-target-postgres@8.0.0-rc.29
+├─ @prisma/orm-toolchain@8.0.0-rc.29
+├─ dotenv
+├─ @types/pg@^8.20.0
+├─ pg
+├─ temporal-polyfill@^1.0.8
+├─ prisma@8.0.0-rc.45 (dev)
+└─ @types/node (dev)
+
+✔ Done. Open prisma-8.md to get started.
+→ Set DATABASE_URL in your environment (export it or add it to .env)
+→ Edit your schema at src/prisma/contract.prisma, then emit again
+→ Open prisma-8.md for a quick reference on writing your first typed query
+→ Set up the Prisma agent skills for your coding agent: prisma init
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.29, synced none). Run: prisma skills sync
 ```
 
-On pnpm 12.0 to 12.4.0, `orm init` writes all the files and then fails at `Emit the contract` with `CLI.INIT_EMIT_FAILED`. If you hit it, apply the `pnpm dedupe` fix from [Common gotchas](#common-gotchas) and continue.
+The last line is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this package yet. Run `npx prisma@latest init` once at the workspace root to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
 
-The `@prisma/cli-engine` version comes from the `prisma` package the previous step installed, so the two always match. `orm init` emits the contract itself, so `src/prisma/contract.json` and `src/prisma/contract.d.ts` exist as soon as it finishes. After every schema edit, re-emit with the package's own CLI:
+Besides `@prisma/orm-postgres`, `orm init` lists the platform packages it is built from, such as `@prisma/orm-framework`, in `packages/database/package.json`; [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why. It emits the contract itself, so `src/prisma/contract.json` and `src/prisma/contract.d.ts` exist as soon as it finishes. After every schema edit, re-emit with the package's own CLI:
 
 ```bash
 pnpm prisma contract emit
@@ -127,11 +123,14 @@ pnpm prisma contract emit
 ```typescript title="packages/database/src/prisma/db.ts"
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
-import type { Contract } from './contract.d';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const contract = contractFromJson<Contract>(contractJson);
+
+export const db = postgres({
+  contract,
   url: process.env['DATABASE_URL']!,
 });
 ```
@@ -152,19 +151,27 @@ Apply the contract to the database and sign it:
 pnpm prisma db init
 ```
 
-```text no-copy
+```prisma-output no-copy
+The records Prisma keeps for itself in this database were brought up to date.
+✔ Introspecting database schema
+✔ Planning migration
 ✔ Initialising database across spaces
 │  contract:  src/prisma/contract.json
-│  database:  postgres://****@localhost:5432/mydb
+│  database:  postgres://****:****@localhost:5432/mydb
+
 ✔ Applied 5 operation(s) across 1 contract space
+
 App space
 ├─ Create table "Post"
 ├─ Create table "User"
 ├─ Add unique constraint on "User" (email)
 ├─ Create index "Post_authorId_idx_e47547ed" on "Post"
 ├─ Add foreign key "Post_authorId_fkey" on "Post"
-└─ marker 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
-✔ Advanced ref "db" → 91e7f9f035806fa2789a4d726ef7724cad434fd6b00014d47ebf12d6e6bb784e
+└─ signed with contract de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+
+✔ Advanced ref "db" → de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e
+→ Confirm the space is up to date: prisma migration status
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.29, synced none). Run: prisma skills sync
 ```
 
 If `db init` stops with `Connection terminated unexpectedly`, a database you just created is still starting; wait a few seconds and run it again. The command is safe to repeat and reports `Database already matches contract` when there is nothing left to do.
@@ -177,7 +184,7 @@ Create the package entry point that apps will import:
 export { db } from "./prisma/db";
 ```
 
-Add a seed script so the app has rows to render. Node.js 24 runs TypeScript directly, but it needs the `.ts` extension on relative imports, so this file names it:
+Add a seed script so the app has rows to render. Node.js runs TypeScript directly, but it needs the `.ts` extension on relative imports, so this file names it:
 
 ```typescript title="packages/database/src/seed.ts"
 import { db } from "./prisma/db.ts";
@@ -259,10 +266,8 @@ packages:
 
 allowBuilds:
   esbuild: true
-  msgpackr-extract: true
   sharp: false # [!code ++]
   unrs-resolver: false # [!code ++]
-  workerd: true
 ```
 
 Add the shared package as a dependency of the app:
@@ -270,9 +275,9 @@ Add the shared package as a dependency of the app:
 ```json title="apps/web/package.json"
 "dependencies": {
   "database": "workspace:*", // [!code ++]
-  "next": "16.3.6",
-  "react": "19.2.8",
-  "react-dom": "19.2.8"
+  "next": "16.5.2",
+  "react": "19.3.1",
+  "react-dom": "19.3.1"
 }
 ```
 
@@ -300,33 +305,43 @@ Done in 1.9s using pnpm v12.7.0
 Replace `apps/web/app/page.tsx` with a server component that queries through the shared client:
 
 ```tsx title="apps/web/app/page.tsx"
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { db } from "database";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const users = await db.orm.public.User.select("id", "email", "name").all();
-
+export default function Home() {
   return (
     <main className="p-8">
       <h1 className="text-2xl font-semibold">Users</h1>
-      {users.length === 0 ? (
-        <p>No users in the database yet.</p>
-      ) : (
-        <ul>
-          {users.map((user) => (
-            <li key={user.id}>
-              {user.name ?? "Anonymous"} ({user.email})
-            </li>
-          ))}
-        </ul>
-      )}
+      <Suspense fallback={<p>Loading users...</p>}>
+        <UserList />
+      </Suspense>
     </main>
+  );
+}
+
+async function UserList() {
+  await connection();
+  const users = await db.orm.public.User.select("id", "email", "name").all();
+
+  if (users.length === 0) return <p>No users in the database yet.</p>;
+  return (
+    <ul>
+      {users.map((user) => (
+        <li key={user.id}>
+          {user.name ?? "Anonymous"} ({user.email})
+        </li>
+      ))}
+    </ul>
   );
 }
 ```
 
-Model access is namespace-qualified on PostgreSQL: `db.orm.public.User`. `force-dynamic` makes Next.js query on each request instead of at build time, so `pnpm build` does not need a reachable database. Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
+On PostgreSQL you reach a model through its database schema: `db.orm.public.User`, where `public` is the PostgreSQL schema.
+
+`create-next-app` turns on [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) in `next.config.ts`, which does not allow `export const dynamic = "force-dynamic"`. The page calls `await connection()` instead. It makes Next.js run the query on each request, not at build time, so `pnpm build` does not need a reachable database. The `<Suspense>` boundary lets the rest of the page render while the query runs.
+
+Next.js compiles the package's TypeScript source through the `exports` map; no `transpilePackages` entry is needed.
 
 ### 3.3. Add root scripts
 
@@ -353,7 +368,7 @@ pnpm dev
 
 ```text no-copy
 $ next dev
-▲ Next.js 16.3.6 (Turbopack)
+▲ Next.js 16.5.2 (Turbopack)
 - Local:         http://localhost:3000
 - Environments: .env
 ✓ Ready in 479ms
@@ -370,14 +385,14 @@ pnpm build
 ```text no-copy
 $ prisma contract emit
 $ next build
-▲ Next.js 16.3.6 (Turbopack)
+▲ Next.js 16.5.2 (Turbopack)
 ✓ Compiled successfully in 1026ms
   Running TypeScript ...
   Finished TypeScript in 2.2s ...
 ✓ Generating static pages using 5 workers (3/3) in 519ms
 
 Route (app)
-┌ ƒ /
+┌ ◐ /
 └ ○ /_not-found
 ```
 
@@ -391,34 +406,47 @@ The page renders the same users from the production server.
 
 ## 5. (Optional) Browse your data in Prisma Studio
 
-[Prisma Studio](/studio) ships with the Prisma 7 CLI and connects to a Prisma 8 database through `--url`. Run it from the workspace root, which has no `prisma.config.ts` for the Prisma 7 CLI to trip over:
+[Prisma Studio](/studio) ships with the Prisma CLI. Run it with the `database` package's CLI, which reads `DATABASE_URL` from `packages/database/.env` through its `prisma.config.ts`:
 
 ```bash
-pnpm dlx prisma@prev studio --url "postgres://user:password@localhost:5432/mydb"
+pnpm --filter database exec prisma studio
 ```
 
-```text no-copy
-Prisma Studio is running at: http://localhost:51212
-```
-
-Open the URL Studio prints. The `User` and `Post` tables appear under **Tables**, with the seeded rows ready to edit. See [Studio with Prisma 8](/studio/prisma-next) for the migration history view.
+Studio opens in your browser at `http://localhost:5555`, or at another port if that one is taken. The `User` and `Post` tables appear under **Tables**, with the seeded rows ready to edit. See [Studio with Prisma ORM](/studio/prisma-next) for the migration history view.
 
 ## Common gotchas
 
 :::warning
 
-`pnpm dlx prisma@latest` stops at an interactive **Choose which packages to build** prompt, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Either answer the prompt, or run `npx prisma@latest` from a package directory as this guide does. At the workspace root, `npx` itself fails with `EBADDEVENGINES`: pnpm 12's `pnpm init` writes a `devEngines.packageManager` field that npm enforces. Use the package's own CLI (`pnpm prisma ...`) or `pnpm dlx` there.
+`pnpm dlx prisma@latest` stops at an interactive **Choose which packages to build** prompt, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Either answer the prompt, or run `npx prisma@latest` from a package directory as this guide does.
 
 :::
 
-- If `orm init` ends with `CLI.INIT_EMIT_FAILED`, or `pnpm prisma contract emit` reports `CLI.CONFIG_UNREADABLE`, and the message says `Cannot find module '@prisma/cli-engine'` or `No "exports" main defined`, the `@prisma/cli-engine` link in `packages/database/node_modules` points at a directory that does not exist. This is a defect in pnpm 12.0 to 12.4.0, and pnpm 12.4.1 or later fixes it. In a project that already hit it, run `pnpm dedupe` to rebuild the link, then `pnpm prisma contract emit`. You do not need to run `orm init` again, because it wrote all its files before it tried to emit. `pnpm install`, `pnpm install --force`, and adding the packages again do not repair the link.
 - Every Prisma command reads `DATABASE_URL` from `packages/database/.env` through `prisma.config.ts`, and the app reads `apps/web/.env`. Keep the two files in sync, or export the variable in your shell and drop both files.
 - Do not call `db.close()` in a page or route handler. The client is a module-level singleton whose connection pool is shared across requests; close it only in scripts that exit, like `seed.ts`.
 - After you change `src/prisma/contract.prisma`, run `pnpm --filter database contract:emit` so the app sees the new types, then `pnpm db:update` to apply the change. The root `build` script emits for you before every build.
 
-## Prompt your coding agent
+## Use with your agent
 
-Run [`pnpm prisma init`](/cli/init) once inside `packages/database` to install the [Prisma 8 skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. It adds a `postinstall` script that keeps the skills matching your installed packages, and it installs them into `.claude/skills`, `.cursor/skills`, `.agents/skills`, and `.devin/skills` under the package. Prompts that map to this guide:
+To delegate this guide to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a Next.js app that renders users from it.
+
+1. Create `my-monorepo` with `pnpm init`, a `pnpm-workspace.yaml` listing `apps/*` and `packages/*` with `allowBuilds` for `esbuild`, and the directories `apps` and `packages/database`.
+2. In `packages/database`, run `pnpm init`, then `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` at the workspace root so the Prisma agent skills are installed, and use them.
+3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints). Run `pnpm prisma db init` in `packages/database`.
+4. Add `src/index.ts` exporting `db` from `./prisma/db`, set `"exports": { ".": "./src/index.ts" }` in the package's package.json, add a `src/seed.ts` that upserts two users with `db.orm.public.User.upsert(...)` and closes with `await db.close()`, and run it with `node src/seed.ts`.
+5. In `apps`, run `pnpm create next-app@latest web --yes --skip-install`, delete `apps/web/.git` and `apps/web/pnpm-workspace.yaml`, add `sharp: false` and `unrs-resolver: false` to `allowBuilds` in the root `pnpm-workspace.yaml`, add `"database": "workspace:*"` to `apps/web/package.json`, copy `packages/database/.env` to `apps/web/.env`, and run `pnpm install` from the workspace root.
+6. Replace `apps/web/app/page.tsx` with a server component that imports `{ db } from "database"`, queries `db.orm.public.User.select("id", "email", "name").all()` after `await connection()` in a component wrapped in `<Suspense>`, and renders the list. Do not export `dynamic`: the app has Cache Components turned on.
+7. Add root scripts `dev`, `build`, `start`, `db:init`, `db:update`, and `seed` that filter to the right package, start `pnpm dev` in the background, verify http://localhost:3000 renders the seeded users, then stop it. Finally run `pnpm build` and confirm it completes.
+```
+
+</AgentPrompt>
+
+The prompt above runs [`npx prisma@latest init`](/cli/init) at the workspace root in its second step. If you followed the steps by hand, run it once yourself in `my-monorepo`: it installs the [Prisma 8 skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. A workspace keeps one set of skills, at its root, for every package; see [Skills in a workspace](/cli/skills#in-a-workspace). `init` adds `prisma` to the root's `devDependencies` and a `postinstall` script that keeps the skills matching your installed packages, writes a root `prisma.config.ts` that names the agents, and installs the skills into `.claude/skills`, `.cursor/skills`, `.agents/skills`, and `.devin/skills` at the root. Run `pnpm install` afterwards to install the root's `prisma`. Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, add a `Post` list under each user on the home page with `.include('posts')`."
 - "Add a `packages/database` script that creates a post for a given user email."

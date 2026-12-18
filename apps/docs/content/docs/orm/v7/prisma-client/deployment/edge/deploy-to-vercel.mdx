@@ -45,7 +45,7 @@ You can use Prisma Postgres in Vercel's edge runtime. Follow this guide for an e
 
 Vercel's Edge Runtime currently only supports a limited set of database drivers:
 
-- [Neon Serverless](https://neon.tech/docs/serverless/serverless-driver) uses HTTP to access the database (also compatible with [Vercel Postgres](https://vercel.com/docs/storage/vercel-postgres))
+- [Neon Serverless](https://neon.tech/docs/serverless/serverless-driver) uses HTTP to access the database (also works with former [Vercel Postgres](https://vercel.com/docs/postgres) databases, which Vercel moved to Neon)
 - [PlanetScale Serverless](https://planetscale.com/docs/tutorials/planetscale-serverless-driver) uses HTTP to access the database
 - [`@libsql/client`](https://github.com/tursodatabase/libsql-client-ts) is used to access Turso databases
 
@@ -86,6 +86,8 @@ export default defineConfig({
 When in **development**, you can configure your database connection via the `DATABASE_URL` environment variable (e.g. [using `.env` files](/orm/v7/more/dev-environment/environment-variables)).
 
 #### Production
+
+A database that runs on your machine, such as `npx prisma dev`, PostgreSQL in Docker or a SQLite file, is not reachable from Vercel. Use a hosted database, such as Prisma Postgres ([`npx create-db@latest`](/postgres/npx-create-db), then claim it to keep it) or another hosted PostgreSQL provider.
 
 When deploying your Edge Function to **production**, you'll need to set the database connection using the `vercel` CLI:
 
@@ -150,9 +152,15 @@ model User {
 
 ### Vercel Postgres
 
-If you are using Vercel Postgres, you need to:
+:::note
 
-- use the `@prisma/adapter-neon` database adapter because Vercel Postgres uses [Neon](https://neon.tech/) under the hood
+Vercel Postgres is no longer available. Vercel moved existing Vercel Postgres databases to Neon in December 2024. For a new project, add a Postgres database from the [Vercel Marketplace](https://vercel.com/marketplace?category=storage&search=postgres) instead, for example [Neon](#neon) or [Prisma Postgres](/guides/postgres/vercel).
+
+:::
+
+If your project still uses a database created with Vercel Postgres, you need to:
+
+- use the `@prisma/adapter-neon` database adapter because Vercel Postgres databases now run on [Neon](https://neon.tech/)
 - be aware that Vercel by default calls the pooled connection string `POSTGRES_PRISMA_URL` while the direct, non-pooled connection string is exposed as `POSTGRES_URL_NON_POOLING`. Configure `prisma.config.ts` so that the Prisma CLI uses the direct connection string:
 
   ```ts title="prisma.config.ts"

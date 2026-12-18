@@ -15,7 +15,7 @@ The person who authorizes the connection becomes its sponsor. A new agent can re
 - A [Prisma account](https://pris.ly/pdp).
 - An MCP client with remote HTTP servers and OAuth sign-in, such as Codex, Claude Code, Pi, or Cursor.
 - Node.js and a project directory where you can install the connection and skill.
-- A GitHub repository if you want to deploy through GitHub Actions.
+- A GitHub repository if you want Prisma to build and deploy every push.
 
 ## 1. Install the connection and skill
 
@@ -80,9 +80,11 @@ Prisma checks policy before each cloud action through MCP:
 | Production writes | Creating or changing production resources | Ask |
 | Admin actions | Deleting resources or creating lasting credentials | Ask |
 
-The first branch in a project is production; later branches are previews. See [Branching](/compute/branching).
+The first branch in a project is production; later branches are previews. See [Environments](/compute/branching).
 
 On **Permissions**, set each rule to **Allow**, **Ask**, or **Block**. A blocked action stops immediately. **Project overrides** provide **Full access** or **No access** within an allowed workspace.
+
+![The Permissions tab for an agent, showing the default policy: preview branches and production reads set to Allow, production writes and admin actions set to Ask.](/img/prisma-compute/agent-enrollment/permissions.png)
 
 The skill uses MCP for cloud operations and local tools for code edits and builds. CLI sessions, database URLs, and GitHub credentials have their own access controls. Give preview apps a preview database URL: a preview app with a production `DATABASE_URL` can still reach production data. See [Environment variables](/compute/environment-variables).
 
@@ -118,15 +120,15 @@ Access also ends when the sponsor's account is deactivated or the sponsor leaves
 
 Ask the agent to use MCP to find or create a project, prepare databases and environment variables, connect its GitHub repository, and inspect deployments. It asks where the policy requires approval.
 
-For GitHub deployment, install the Prisma GitHub App and connect the repository. The agent can prepare a workflow using [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action), which signs in through GitHub OIDC. Do not give the workflow a service token or the agent's MCP credential.
+For GitHub deployment, install the Prisma GitHub App and connect the repository. Prisma then builds and deploys every push, so the repository needs no workflow file and no token. Pushes to your default Git branch deploy to the project's production branch, and pushes to other Git branches deploy to preview branches.
 
-GitHub Actions has its own identity. A push can deploy independently of the MCP policy. Protect your default branch and require pull requests to review production changes first. See [Deploy on push](/compute/deploy-on-push).
+A push can deploy independently of the MCP policy, because the push starts the deploy, not a request from the agent. Protect your default branch and require pull requests to review production changes first. See [Deploy on push](/compute/deploy-on-push).
 
 ## For MCP client builders
 
 Discover tools and Events at runtime. Cloud tools accept `workspaceId` to select an allowed workspace. `get_agent_connection` returns the granted IDs and policy. Use `reason` to explain an action and preserve the original arguments when retrying with `approvalId`.
 
-The `prisma.approval.resolved` event takes `{ "approvalId": "..." }` and follows the [OpenAI's MCP Events guide](https://developers.openai.com/plugins/build/mcp-events), including webhook verification and Standard Webhooks signatures. Subscriptions belong to the agent and callback, have a bounded lifetime, and require refresh before `refreshBefore`. Repeating a subscription refreshes it. Unsubscribe when finished and read authoritative status after a notification.
+The `prisma.approval.resolved` event takes `{ "approvalId": "..." }` and follows [OpenAI's MCP Events guide](https://developers.openai.com/plugins/build/mcp-events), including webhook verification and Standard Webhooks signatures. Subscriptions belong to the agent and callback, have a bounded lifetime, and require refresh before `refreshBefore`. Repeating a subscription refreshes it. Unsubscribe when finished and read authoritative status after a notification.
 
 Existing device-enrollment credentials also work with Prisma MCP. Store them in the client's credential store and send them as bearer credentials. The [REST API](/rest-api) remains available for existing integrations.
 

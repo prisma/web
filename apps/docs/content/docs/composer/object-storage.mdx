@@ -19,22 +19,30 @@ export default compute({
 ```
 
 ```ts title="module.ts"
-const store = provision(bucket({ name: 'uploads' })); // resource end: provisions + mints a keypair
+const store = provision(bucket({ name: 'files' })); // resource end: provisions + mints a keypair
 provision(uploadsService, { deps: { store } });
 ```
+
+A bucket and a service in the same module cannot share a name. If they do, `prisma dev` and `prisma deploy` stop with `COMPOSE.GRAPH_INVALID`, so this bucket is `files` and the service is `uploads`.
 
 Inside the service entry, `load()` hands back `{ url, bucket, accessKeyId, secretAccessKey }`, the standard S3 config set. Use any S3-compatible client (`@aws-sdk/client-s3`, `minio`, Bun's S3 API):
 
 ```ts title="src/uploads/server.ts"
-import { S3Client } from '@aws-sdk/client-s3';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import service from './service.ts';
 
 const { store } = service.load();
 const s3 = new S3Client({
+  region: 'auto',
   endpoint: store.url,
-  bucket: store.bucket,
+  forcePathStyle: true,
   credentials: { accessKeyId: store.accessKeyId, secretAccessKey: store.secretAccessKey },
 });
+
+await s3.send(new PutObjectCommand({ Bucket: store.bucket, Key: 'hello.txt', Body: 'hello' }));
 ```
+
+The client takes the endpoint and the keys. The bucket's name, `store.bucket`, goes in each request.
 
 ## Buckets and the storage Module
 

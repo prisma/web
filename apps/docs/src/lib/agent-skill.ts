@@ -40,8 +40,8 @@ These are the core commands for a new TypeScript project (copied from the Prisma
    npm init -y
    npm install typescript tsx @types/node --save-dev
    npx tsc --init
-   npm install prisma @types/pg --save-dev
-   npm install @prisma/client @prisma/adapter-pg pg dotenv
+   npm install prisma@7 @types/pg --save-dev
+   npm install @prisma/client@7 @prisma/adapter-pg pg dotenv
    \`\`\`
 
 2. **Configure ESM support.** Update \`tsconfig.json\`:
@@ -73,11 +73,13 @@ These are the core commands for a new TypeScript project (copied from the Prisma
    npx prisma init --output ../generated/prisma
    \`\`\`
 
-4. **Provision a Prisma Postgres database.** Ask the user for approval before provisioning a hosted Prisma Postgres database — \`npx create-db\` creates a cloud resource. After approval, run it and replace \`DATABASE_URL\` in \`.env\` with the \`postgres://...\` connection string from the CLI output:
+4. **Provision a Prisma Postgres database.** Ask the user for approval before provisioning a hosted Prisma Postgres database — \`npx create-db\` creates a cloud resource. After approval, run it and replace \`DATABASE_URL\` in \`.env\` with the \`postgres://...\` connection string from the CLI output. It needs no account and no credit card:
 
    \`\`\`bash
-   npx create-db
+   npx create-db@latest
    \`\`\`
+
+   Show the user the claim URL and the deletion time from the output. An unclaimed database is deleted at that time; claiming it with a free Prisma account into a Free workspace keeps it on the Free plan, so they should claim it before then and before they deploy or share the app.
 
 5. **Define your data model** in \`prisma/schema.prisma\`, for example:
 
@@ -172,8 +174,7 @@ Prisma publishes deeper, task-specific skills in the Agent Skills format (https:
 
 \`\`\`bash
 npx skills add prisma/skills          # Prisma CLI, Prisma Client, Prisma Postgres, Prisma Compute, upgrade guides
-npx skills add prisma/prisma/skills   # Prisma ORM 8 (also installed automatically by \`npx prisma@latest orm init\`)
-npx skills add prisma/composer        # Prisma Composer
+npx prisma@latest skills sync         # Prisma ORM 8 and Prisma Composer: copies the skills that ship inside the installed @prisma/orm-* and @prisma/composer packages
 \`\`\`
 
 The catalog of skills and what each one teaches: https://www.prisma.io/docs/ai/tools/skills.md

@@ -138,7 +138,7 @@ The composite primary key on `PostTag`, `@@id([postId, tagId])`, allows one reco
 Connect a post to a tag with a nested write on the mirror field:
 
 ```typescript
-await db.orm.public.Post.where({ id: post.id }).update({
+await db.orm.public.Post.where({ id: post.id }).updateFirst({
   tags: (t) => t.connect([{ id: tag.id }]),
 });
 ```
@@ -175,12 +175,12 @@ model Feature {
 }
 ```
 
-`@@discriminator(type)` marks the field that records the variant, and `@@base(Task, "bug")` declares that `Bug` is the `"bug"` variant of `Task`. Both take a field or model name without quotes, while the variant value is a string. A variant has every field of its base plus the ones it declares, and it needs no `@id` of its own because it uses the base model's primary key.
+`@@discriminator(type)` marks the field that records the variant, and `@@base(Task, "bug")` declares that `Bug` is the `"bug"` variant of `Task`. Both take a field or model name without quotes, while the variant value is a string. The discriminator field is required, holds one value, and holds text: `String`, `Char(n)`, or `Varchar(n)` on PostgreSQL, and `String` or `sql.Varchar(n)` on SQLite. `sql.Varchar(n)` is SQLite's text type with a length, the counterpart of `Varchar(n)` on PostgreSQL. SQLite support is at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. A variant has every field of its base plus the ones it declares, and it needs no `@id` of its own because it uses the base model's primary key.
 
-Read and write variants through the base model, where `.variant(...)` limits the query to one variant. It takes the model name, `"Bug"`, with a capital letter, and passing the discriminator value `"bug"` instead is a type error. On a create, the discriminator value is filled in for you:
+Read and write variants through the base model, where `.variant(...)` limits the query to one variant. It takes the discriminator value, `"bug"`, not the model name `"Bug"`, and a value the model does not declare throws. On a create, the discriminator value is filled in for you:
 
 ```typescript
-await db.orm.public.Task.variant("Bug").create({ title: "Crash on save", severity: "high" });
+await db.orm.public.Task.variant("bug").create({ title: "Crash on save", severity: "high" });
 ```
 
 A query on `Task` with no `.variant(...)` returns every variant. Each row carries the base fields plus only its own variant's fields, and the discriminator field holds that variant's value, such as `"bug"`. Switch on `task.type` to reach a variant's own fields:
@@ -198,7 +198,7 @@ switch (task.type) {
 
 Start with the shared table, and give a variant its own table only when its columns have to be `NOT NULL` in the database or when the variant has many columns of its own. The pattern as a whole fits when you query the variants together (one feed of tasks, one stream of events) and each variant has real structure of its own. If you never query them together, separate models are simpler, and if the variants differ by one nullable field, a single model is simpler still.
 
-## Prompt your coding agent
+## Use with your agent
 
 Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. In an existing project, run `npx prisma skills sync` to add them. The `prisma-8` skill covers relation modeling, so try prompts that map to each section:
 
@@ -208,6 +208,8 @@ Projects created with `npm create prisma@latest` include the [Prisma ORM skills]
 - "Split Task into Bug and Feature variants with a discriminator field."
 
 ## Next steps
+
+- [Advanced PostgreSQL](/orm/contract-authoring/advanced-postgresql) covers row-level security, expression and partial indexes, check constraints, and tables Prisma ORM should not manage.
 
 - [Query relations](/orm/fundamentals/relations-and-joins) with `.include(...)`, filters on relation data, and reads across the join table.
 - To change the database to match the contract, edit `contract.prisma`, run `npx prisma contract emit`, then run `npx prisma migration plan` to write the migration files and `npx prisma db migrate` to apply them. [Generating a migration](/orm/migrations/generating-a-migration) has the flags and explains how the next plan finds its starting point.
