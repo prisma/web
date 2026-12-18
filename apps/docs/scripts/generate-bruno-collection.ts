@@ -19,6 +19,7 @@ type Schema = {
   anyOf?: Schema[];
   description?: string;
   pattern?: string;
+  format?: string;
   default?: unknown;
   example?: unknown;
 };
@@ -62,7 +63,7 @@ function removeExperimentalOperations(spec: OpenApiSpec): OpenApiSpec {
 // (`false` for a boolean). Adjust the body schemas so the requests are valid:
 // a property with a default is sent with that default, and optional properties
 // are left out when they cannot be combined with another one, or when an
-// empty value is invalid: objects, and ids that must match a pattern.
+// empty value is invalid: objects, dates, and ids that must match a pattern.
 function prepareRequestBodies(spec: OpenApiSpec): OpenApiSpec {
   const prepared = structuredClone(spec);
 
@@ -77,7 +78,8 @@ function prepareRequestBodies(spec: OpenApiSpec): OpenApiSpec {
           const variants = [property, ...(property.oneOf ?? []), ...(property.anyOf ?? [])];
           const isObject = variants.some((variant) => variant.type === "object");
           const rejectsEmpty = variants.some(
-            ({ pattern }) => pattern !== undefined && !new RegExp(pattern).test(""),
+            ({ format, pattern }) =>
+              format !== undefined || (pattern !== undefined && !new RegExp(pattern).test("")),
           );
           if ((isExclusive || isObject || rejectsEmpty) && !schema?.required?.includes(name)) {
             delete schema!.properties![name];
