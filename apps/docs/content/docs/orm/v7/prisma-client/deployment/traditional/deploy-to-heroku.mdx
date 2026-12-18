@@ -172,25 +172,16 @@ Run `npx create-db@latest` to get a [Prisma Postgres](/postgres) connection stri
 
 :::
 
-Heroku allows your to provision a PostgreSQL database as part of an application.
+If you already set `DATABASE_URL` on Heroku, skip to [step 6](#6-push-to-deploy).
 
-Create the database with the following command:
-
-```bash
-heroku addons:create heroku-postgresql:hobby-dev
-```
-
-**Checkpoint:** To verify the database was created you should see the following:
+To use Heroku Postgres, check the [plans and pricing](https://elements.heroku.com/addons/heroku-postgresql#pricing) first. The following example adds a **paid** Essential-0 database to the app you created in step 4. Replace `your-app-name` with your app's name.
 
 ```bash
-Creating heroku-postgresql:hobby-dev on ⬢ your-app-name... free
-Database has been created and is available
- ! This database is empty. If upgrading, you can transfer
- ! data from another database with pg:copy
-Created postgresql-parallel-73780 as DATABASE_URL
+heroku addons:create heroku-postgresql:essential-0 -a your-app-name
+heroku pg:wait -a your-app-name
 ```
 
-> **Note:** Heroku automatically sets the `DATABASE_URL` environment variable when the app is running on Heroku. Prisma ORM uses this environment variable because it's declared in the _datasource_ block of the Prisma schema (`prisma/schema.prisma`) with `env("DATABASE_URL")`.
+**Checkpoint:** `heroku pg:wait` finishes when the database is ready. Heroku sets `DATABASE_URL` for the app's first [Heroku Postgres database](https://devcenter.heroku.com/articles/provisioning-heroku-postgres). Prisma ORM reads it from `env("DATABASE_URL")` in `prisma/schema.prisma`.
 
 ## 6. Push to deploy
 
