@@ -408,7 +408,11 @@ test("URL history follows redirects before counting compatibility stubs as pages
  * page it now reaches. Both spellings, and their `.md` copies, have to get
  * there in one permanent redirect. `V7_ONLY` marks a path whose unversioned
  * URL already has its own rule (or is a current page), which this list leaves
- * alone. Some paths are malformed copies of real pages (an HTML-escaped
+ * alone. A target may name a section (`#fragment`); the `.md` copy keeps the
+ * fragment after the suffix. `prisma-schema/data-model` and
+ * `prisma-client/setup-and-configuration/no-rust-engine` keep their own
+ * unversioned rules, whose targets were corrected, and get a /v7-only rule
+ * here. Some paths are malformed copies of real pages (an HTML-escaped
  * `&quot`, a `|` or an encoded `#` with link text after it, a trailing dot);
  * the percent-encoded spellings of those characters are checked as well.
  */
@@ -449,10 +453,15 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
     "/docs/orm/v6/prisma-client/setup-and-configuration/no-rust-engine",
   ],
   [
+    "prisma-client/setup-and-configuration/no-rust-engine",
+    "/docs/orm/v6/prisma-client/setup-and-configuration/no-rust-engine",
+  ],
+  [
     "prisma-migrate/workflows/team-development",
     "/docs/orm/v6/prisma-migrate/workflows/team-development",
     V7_ONLY,
   ],
+  ["more/under-the-hood/telemetry", "/docs/orm/v6/tools/prisma-cli#telemetry"],
   [
     "core-concepts/supported-databases/supported-databases",
     "/docs/orm/v7/core-concepts/supported-databases",
@@ -465,6 +474,14 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
   [
     "prisma-client/setup-and-configuration/databases/postgresql",
     "/docs/orm/v7/core-concepts/supported-databases/postgresql",
+  ],
+  [
+    "prisma-client/special-fields-and-types/native-types/postgresql",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql#type-mappings",
+  ],
+  [
+    "prisma-client/setup-and-configuration/driver-adapters/pg",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql#using-driver-adapters",
   ],
   ["more/help-and-troubleshooting/nuxt-help", "/docs/orm/v7/more/troubleshooting/nuxt"],
   [
@@ -501,10 +518,16 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
     "/docs/orm/v7/prisma-client/observability-and-logging/opentelemetry-tracing",
   ],
   [
+    "prisma-client/observability/telemetry",
+    "/docs/orm/v7/prisma-client/observability-and-logging/opentelemetry-tracing",
+  ],
+  [
     "prisma-client/performance",
     "/docs/orm/v7/prisma-client/queries/advanced/query-optimization-performance",
   ],
   ["prisma-client/queries/delete-many", "/docs/orm/v7/prisma-client/queries/crud"],
+  ["prisma-client/queries", "/docs/orm/v7/prisma-client/queries/crud", V7_ONLY],
+  ["prisma-client/queries/retrieving-data", "/docs/orm/v7/prisma-client/queries/crud#read"],
   [
     "prisma-client/special-fields-and-types/connect-or-create",
     "/docs/orm/v7/prisma-client/queries/relation-queries",
@@ -585,6 +608,8 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
     "/docs/orm/v7/prisma-migrate",
   ],
   ["prisma-schema/data-model/using-prisma-with-atlas", "/docs/orm/v7/prisma-migrate"],
+  ["prisma-migrate/migrate-basics", "/docs/orm/v7/prisma-migrate/getting-started"],
+  ["prisma-migrate/workflows/adding-migrations", "/docs/orm/v7/prisma-migrate/getting-started"],
   [
     "prisma-migrate/understanding-prisma-migrate/how-it-works",
     "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
@@ -594,7 +619,16 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
     "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
   ],
   [
+    "prisma-migrate/understanding-prisma-migrate",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
+    V7_ONLY,
+  ],
+  [
     "prisma-migrate/understanding-prisma-migrate/migration-histories&quot",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/migration-histories",
+  ],
+  [
+    "prisma-migrate/workflows/sql-migration-files",
     "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/migration-histories",
   ],
   [
@@ -614,6 +648,15 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
     "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
   ],
   [
+    "prisma-migrate/workflows",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+    V7_ONLY,
+  ],
+  [
+    "prisma-migrate/workflows/applying-migrations",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+  ],
+  [
     "prisma-schema/data-model/native-database-types",
     "/docs/orm/v7/prisma-migrate/workflows/native-database-types",
   ],
@@ -628,6 +671,8 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
   ],
   ["prisma-schema/data-model/enums", "/docs/orm/v7/prisma-schema/data-model/models"],
   ["prisma-schema/data-model/scalars", "/docs/orm/v7/prisma-schema/data-model/models"],
+  ["prisma-schema/data-model", "/docs/orm/v7/prisma-schema/data-model/models"],
+  ["prisma-migrate/workflows/enums", "/docs/orm/v7/prisma-schema/data-model/models#defining-enums"],
   [
     "prisma-client/setup-and-configuration/introspection",
     "/docs/orm/v7/prisma-schema/introspection",
@@ -662,6 +707,7 @@ const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
   ],
   ["prisma-orm/quickstart/postgresql", "/docs/v7/prisma-orm/quickstart/postgresql"],
   ["getting-started/quickstart-prismaPostgres", "/docs/v7/prisma-postgres/quickstart/prisma-orm"],
+  ["getting-started/quickstart/prisma-orm", "/docs/v7/prisma-postgres/quickstart/prisma-orm"],
 ];
 
 /** The spellings a crawler may send for one path: `&` and `|` literal or encoded. */
@@ -676,26 +722,27 @@ function spellings(pathname: string): string[] {
 }
 
 test("old ORM URLs that land on a missing /v7 page reach a page in one permanent redirect", () => {
-  assert.equal(MISSING_V7_PAGES.length, 86);
+  assert.equal(MISSING_V7_PAGES.length, 102);
   const failures: string[] = [];
   for (const [path, target, v7Only] of MISSING_V7_PAGES) {
-    if (!pages.has(target)) failures.push(`${target}: not a docs sitemap page`);
+    const [page, fragment] = target.split("#");
+    if (!pages.has(page)) failures.push(`${page}: not a docs sitemap page`);
     const sources = [`/docs/orm/v7/${path}`, ...(v7Only ? [] : [`/docs/orm/${path}`])];
     for (const source of sources.flatMap(spellings)) {
       for (const suffix of ["", ".md"]) {
         const from = source + suffix;
-        const to = target + suffix;
+        const to = page + suffix + (fragment ? `#${fragment}` : "");
         const first = hop(from);
         if (!first || first.location !== to || first.status !== 308)
           failures.push(`${from}: ${first ? `${first.status} ${first.location}` : "no redirect"}`);
-        else if (hop(to)) failures.push(`${to}: redirects again`);
+        else if (hop(page + suffix)) failures.push(`${page + suffix}: redirects again`);
       }
     }
   }
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
-test("truncated and made-up /v7 paths with no matching page are not redirected", () => {
+test("truncated, made-up and ambiguous /v7 paths with no single matching page are not redirected", () => {
   const answered = [
     "prisma-client/setup-and-configurat",
     "prisma-migrate/wo",
@@ -706,8 +753,29 @@ test("truncated and made-up /v7 paths with no matching page are not redirected",
     "more/authentication",
     "more/help-and-troubleshooting/help-articles/prisma-nuked-on-ci",
     "prisma-client/queries/complex-queries",
+    "more/under-the-hood/cli",
+    "prisma-client/telemetry",
+    "prisma-migrate/workflows/breaking-changes",
+    "prisma-client/deployment/monorepo",
+    "prisma-client/setup-and-configuration/prisma-orm-in-monorepos",
+    "more/help-and-troubleshooting/help-articles/cockroachdb",
+    "reference",
   ]
     .map((path) => `/docs/orm/v7/${path}`)
     .filter((url) => redirectFor(url) !== null);
   assert.deepEqual(answered, []);
+});
+
+test("the old data model URL reaches the Models page, not a referential-actions edge case", () => {
+  for (const from of [
+    "/docs/concepts/components/prisma-schema/data-model",
+    "/docs/orm/prisma-schema/data-model",
+  ]) {
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(from + suffix), {
+        destination: `/docs/orm/v7/prisma-schema/data-model/models${suffix}`,
+        permanent: true,
+      });
+    }
+  }
 });
