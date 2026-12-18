@@ -93,7 +93,7 @@ With Accelerate, Prisma Client sent queries over HTTP and Accelerate managed the
 - **Prisma ORM 6 and earlier, without a driver adapter:** the pool size defaults to the number of physical CPUs × 2 + 1, which is 7 on a 3-CPU instance. Set `connection_limit` and `pool_timeout` in the connection string, as described in [Connection pool size](/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool#connection-pool-size).
 - **Prisma ORM 7 or a driver adapter:** the pool comes from the driver. With `@prisma/adapter-pg` it defaults to 10 connections; set `max` when you create the adapter, as described in [Connection pool](/orm/v7/prisma-client/setup-and-configuration/databases-connections/connection-pool#postgresql-using-the-pg-driver-adapter).
 
-Size the pool so that the pool size times the number of app instances running at once stays within your plan's [pooled connection limit](#connection-limits). If many instances run at once, a smaller pool per instance is usually better than a larger one.
+Size the pool so that the pool size times the number of app instances running at once stays within the [limit](#connection-limits) of the connection you use. For a pooled connection, that is your plan's pooled limit. A direct connection has a much lower limit, which the pooler's own connections also count against. If many instances run at once, a smaller pool per instance is usually better than a larger one.
 
 ### Migration fails with lock, session, or prepared statement errors
 
