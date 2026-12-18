@@ -21,7 +21,7 @@ If the task needs a temporary database and you don't have one, run `npx create-d
 
 Give the user the full `claimUrl` and exact UTC `deletionDate` in your final reply. They need to open the link and sign in with a free Prisma account before that deadline to keep the database. Save `projectId` so you can [recover the link](#recover-a-claim-link) without creating another database.
 
-See the [JSON example and agent instructions](#use-create-db-with-coding-agents) and [how to handle errors](#handle-json-errors).
+See the [JSON example and agent instructions](#use-create-db-with-coding-agents), [how to handle errors](#handle-json-errors) and [temporary database options](#temporary-database-options).
 
 ## Prerequisites
 
@@ -201,6 +201,8 @@ Claude Code doesn't always read `AGENTS.md`, for example when your project also 
 
 For the reasoning behind these rules and more examples, see [Give your agent a database](https://www.prisma.io/blog/give-your-agent-a-database) and [What to put in your AGENTS.md so your agent handles the database right](https://www.prisma.io/blog/agents-md-for-databases). To compare how coding agents create, connect and migrate a database with each provider's CLI, see [Postgres for coding agents](https://www.prisma.io/postgres/coding-agent-postgres-cli).
 
+In CI, capture the JSON output without printing it to the job log. Mask the connection string before you pass it to later steps. If several tests need the same database, create it once in the setup step and reuse it for the job.
+
 ### Handle JSON errors
 
 When creation fails with `--json`, the CLI exits with code 1 and writes one JSON object to stdout. Check `success` first. If it's `false`, use `error` to identify the failure and `message` and `hint` to explain what to do next.
@@ -210,6 +212,19 @@ Before you retry, check for a `claimUrl`. If it's present, the database already 
 If there is no `claimUrl`, check the [create-db error codes and retry instructions](/postgres/error-reference#create-db-json-errors) before trying again.
 
 With `--json --env`, creation can succeed even if the file write fails. In that case, the CLI exits with code 1, keeps the successful result on stdout and reports the file error on stderr. Save the returned credentials securely and fix the file before using it.
+
+### Temporary database options
+
+Check which database driver your app uses. For a PostgreSQL connection string, you can start with Prisma Postgres or Claimable Neon. Cloudflare D1 uses SQLite semantics and TiDB Cloud Zero works with MySQL clients.
+
+We make Prisma Postgres. These options let you start without an account. The table lists providers alphabetically. We checked the linked documentation on December 18, 2026.
+
+| Provider | What you get | How to keep it |
+| --- | --- | --- |
+| [Cloudflare Workers](https://developers.cloudflare.com/workers/platform/claim-deployments/) with [D1](https://developers.cloudflare.com/d1/) | A temporary account that supports one D1 database up to 100 MB | Follow the claim URL from Wrangler and complete the account claim within 60 minutes. |
+| [Neon](https://neon.com/docs/reference/claimable-neon) | A Postgres project that expires after 72 hours if unclaimed | Run `neon claim accept` when you're ready to sign in. The claim code lasts 15 minutes. Fetch a new connection string after the transfer. |
+| [Prisma Postgres](https://create-db.prisma.io/SKILL.md) | A Postgres database with a 72-hour default lifetime, shorter if you set a lower `--ttl` | Open `claimUrl` and [claim the database](#claiming-your-database) before `deletionDate`. |
+| [TiDB Cloud Zero](https://zero.tidbcloud.com/SKILL.md) | A MySQL-compatible database that expires after 30 days if unclaimed | Open the claim URL before `expiresAt` to move to TiDB Cloud Starter. |
 
 ## Deploy or share your app with a create-db database
 
