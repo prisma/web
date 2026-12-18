@@ -119,13 +119,13 @@ Both `prisma.config.ts` and `src/prisma/db.ts` import `dotenv/config`, so the CL
 
 ### 2.3. Define your contract
 
-Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds, and keep the `capabilities` block, which lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities). `User` loses the `username` column and `Post` gains a `published` flag:
+Replace the starter models in `src/prisma/contract.prisma` with the blog schema this guide builds, and change `+postgres18` to `+postgres17` in the `capabilities` block. The block lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities), from the oldest PostgreSQL version it must run on, and the Prisma Postgres database you deploy to in step 8 runs PostgreSQL 17. `User` loses the `username` column and `Post` gains a `published` flag:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
 capabilities {
-  +postgres18
+  +postgres17
   +postgresDriver
 }
 
@@ -551,23 +551,28 @@ The deploy creates the tables in the new database from the migrations in your pr
 npx prisma migration plan --name init
 ```
 
-```text no-copy
-→ Review migrations/app/20261117T1404_baseline
+```prisma-output no-copy
+→ Review migrations/app/20261218T1048_baseline
 → Apply the migration: prisma db migrate
 ```
 
-The earlier `db init` saved a description of the schema it created in the `migrations` directory, and `migration plan` turns it into a baseline migration that creates the same tables in an empty database. Keep the `migrations` directory in version control, because every deploy applies it before the server starts.
+The earlier `db init` saved a description of the schema it created in the `migrations` directory, and `migration plan` turns it into a baseline migration that creates the same tables in an empty database.
+
+A production deploy migrates the database to the `production` ref, a name for one point in your migrations. Create it and point it at the baseline, with the directory name `migration plan` printed:
+
+```npm
+npx prisma migration ref set production 20261218T1048_baseline
+```
+
+This writes `migrations/app/refs/production.json`. Without it, the deploy stops with `MIGRATION.UNKNOWN_REF`. Keep the `migrations` directory in version control, because every deploy reads it.
 
 ### 8.2. Install the deploy packages
 
-Composer works with one exact version of `@prisma/orm-postgres`, which it declares as a peer dependency, so install the Composer packages together with that version:
+Install the Composer packages:
 
-```bash
-npm install --save-exact @prisma/composer @prisma/composer-prisma-cloud \
-  "@prisma/orm-postgres@$(npm view @prisma/composer-prisma-cloud peerDependencies.@prisma/orm-postgres)"
+```npm
+npm install @prisma/composer @prisma/composer-prisma-cloud
 ```
-
-If you install the Composer packages on their own and npm stops with `ERESOLVE`, the installed `@prisma/orm-postgres` is newer than the one Composer supports, and the command above fixes that.
 
 Compute starts one file, so the app also needs a server that serves both the React Router build and the browser assets. This guide uses Express with React Router's Express adapter:
 
@@ -608,50 +613,58 @@ export default compute({
 });
 ```
 
-Create `module.ts` next to it. A module groups the server and the database into one app, and its name becomes the project name in your workspace:
+Create `module.ts` next to it. It groups the server and the database into one app, and the app's name becomes the project name in your workspace:
 
 ```typescript title="module.ts"
-import { module } from "@prisma/composer";
+import { appRoot, resolve } from "@prisma/composer";
 import { postgres } from "@prisma/composer-prisma-cloud/orm";
 import { appContract } from "./src/prisma/composer.ts";
 import app from "./service.ts";
 
-export default module("my-app", ({ provision }) => {
+export default appRoot("my-app", ({ environment, provision }) => {
   const database = provision(
-    postgres({ name: "database", contract: appContract, config: "./prisma.config.ts" }),
+    postgres({
+      name: "database",
+      contract: appContract,
+      config: "./prisma.config.ts",
+      targetRef: resolve([environment.name], ([name]) => (name === "production" ? "production" : "@contract")),
+    }),
   );
   provision(app, { deps: { database } });
 });
 ```
 
-Add a `composer` section to `prisma.config.ts`. The `region` is where the first deploy creates the project, and it cannot change afterwards; [Limitations](/compute/limitations#runtime) lists the regions you can choose:
+`targetRef` names what each deploy migrates the database to: the `production` ref for production, and the contract this commit emits, written `@contract`, for any other environment, such as a preview.
+
+Add a `deploy` section to `prisma.config.ts`, and set `migrations.dir` so the deploy finds your migrations. The `region` is where the first deploy creates the project, and it cannot change afterwards; [Limitations](/compute/limitations#runtime) lists the regions you can choose:
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { definePrismaConfig } from '@prisma/cli-engine';
-import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
-import { defineConfig as composer } from '@prisma/composer/config'; // [!code ++]
+import { defineConfig } from '@prisma/composer/config'; // [!code ++]
 import { nodeBuild } from '@prisma/composer/node/control'; // [!code ++]
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control'; // [!code ++]
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  orm: ormConfig({
-    contract: "./src/prisma/contract.prisma",
-    db: {
-      connection: process.env['DATABASE_URL']!,
-    },
-  }),
-  composer: composer({ // [!code ++]
+  deploy: defineConfig({ // [!code ++]
     entry: './module.ts', // [!code ++]
     extensions: [prismaCloud({ region: 'eu-central-1' }), nodeBuild()], // [!code ++]
     state: prismaState(), // [!code ++]
   }), // [!code ++]
+  orm: ormConfig({
+    contract: "./src/prisma/contract.prisma",
+    migrations: { dir: "./migrations" }, // [!code ++]
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
 });
 ```
 
 ### 8.4. Take the client from the service
 
-On Compute the app does not read `DATABASE_URL`. The deploy hands the service a client that is already connected to the project's database, and `service.load()` returns it. Change `src/prisma/db.ts` to use that client when there is one, and to fall back to `DATABASE_URL` everywhere else:
+On Compute the app does not read `DATABASE_URL`. The deploy hands the service a client that is already connected to the project's database, and `service.load()` returns it. Replace `src/prisma/db.ts` with a version that uses that client when there is one, and falls back to `DATABASE_URL` everywhere else:
 
 ```typescript title="src/prisma/db.ts"
 import 'dotenv/config';
@@ -671,10 +684,6 @@ function composerClient() { // [!code ++]
   } // [!code ++]
 } // [!code ++]
 
-export const db = postgres({ // [!code --]
-  contract, // [!code --]
-  url: process.env['DATABASE_URL']!, // [!code --]
-}); // [!code --]
 export const db = // [!code ++]
   composerClient() ?? // [!code ++]
   postgres({ // [!code ++]
@@ -756,7 +765,6 @@ The build output now starts itself, so `react-router-serve` no longer applies. C
 ```json title="package.json"
 {
   "scripts": {
-    "start": "react-router-serve ./build/server/index.js", // [!code --]
     "start": "node build/server/index.js" // [!code ++]
   }
 }
@@ -779,11 +787,13 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-my-app
-├─ database   postgres-database db_abc123
-└─ app        compute-service cps_abc123
-              https://xyz.fra.prisma.build
+```prisma-output no-copy
+my-app.app: https://xyz.fra.prisma.build
+✔ Deployed my-app to production in 20.4s.
+
+Address          Deployed
+my-app.database  postgres-database db_abc123
+my-app.app       compute-service cps_abc123
 ```
 
 Open the URL: the home page lists Alice and Bob from the deployed database, `/posts/new` creates a post in it, and the scripts and styles under `/assets/` load from the same server. You can check the loader the way the browser does on a client-side navigation:
@@ -792,7 +802,9 @@ Open the URL: the home page lists Alice and Bob from the deployed database, `/po
 curl https://xyz.fra.prisma.build/posts.data
 ```
 
-The deploy creates a project named after your module in your workspace, and re-running the deploy reuses it: the CLI finds the hosted state it stored on the first run and converges the project to your module. If a project with that name exists but the CLI cannot identify or verify its stored state (one left behind by a different checkout, for example), the deploy stops with `HostedStateBootstrapError`; deploy under another name with `--name <unique-name>`, or rename the module in `module.ts`.
+The app's name in `module.ts` selects the project in your workspace. The first deploy creates that project, and later deploys update it. Before the first deploy, run `npx prisma project list`, and if `my-app` is already there, use another name in `module.ts`.
+
+When you change the contract later, run `npx prisma contract emit`, `npx prisma migration plan --name <change>` and `npx prisma db migrate`, then move the ref with `npx prisma migration ref set production <new migration directory>` before you deploy.
 
 To run the app locally the way Compute runs it, build it and start `prisma dev`, which starts a local Prisma Postgres database, applies your migrations to it, and prints the local URL of the service:
 
@@ -832,7 +844,7 @@ Create a new React Router app in framework mode, add Prisma ORM to it, build a s
 4. Add `allowImportingTsExtensions: true` to `tsconfig.json`, write `src/prisma/seed.ts` that creates two users with posts and closes the client, and run it with `node src/prisma/seed.ts`.
 5. Create `app/lib/db.server.ts` that re-exports `db` from `src/prisma/db.ts`. Build these routes in `app/routes.ts`: `/` lists users, `/posts` lists posts with their author, `/posts/new` has a form whose action creates a post and redirects to it, `/posts/:postId` shows one post or a 404.
 6. Start `npm run dev` in the background, wait until it reports ready, verify every route with curl including a POST to `/posts/new`, then stop the dev server. Run `npm run typecheck` and fix anything it reports.
-7. Deploy to Prisma Compute by following step 8 of https://www.prisma.io/docs/guides/frameworks/react-router-7.md exactly: plan the migration, install the Composer packages with the `@prisma/orm-postgres` version they name as a peer dependency, add `src/prisma/composer.ts`, `service.ts`, `module.ts`, the `composer` section in `prisma.config.ts`, the Composer client in `src/prisma/db.ts`, and the Express `server.ts` wired in through `vite.config.ts`. Check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy` and verify the live URL's `/` and `/posts.data`. If the deploy fails with `HostedStateBootstrapError`, re-run it with `--name <a unique name>`.
+7. Deploy to Prisma Compute by following step 8 of https://www.prisma.io/docs/guides/frameworks/react-router-7.md exactly: plan the migration, point the `production` ref at it with `npx prisma migration ref set production <its directory name>`, install the Composer packages, add `src/prisma/composer.ts`, `service.ts`, `module.ts`, the `deploy` section and `migrations.dir` in `prisma.config.ts`, the Composer client in `src/prisma/db.ts`, and the Express `server.ts` wired in through `vite.config.ts`. Check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy` and verify the live URL's `/` and `/posts.data`. Before the first deploy, run `npx prisma project list` and pick an app name in `module.ts` that is not in it.
 ```
 
 </AgentPrompt>
