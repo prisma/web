@@ -691,7 +691,7 @@ export default compute({
 })
 ```
 
-The root module is the app, and its name becomes the project name on Compute. `dir` is relative to `infra/service.ts`, so it points to `build/` at the project root. `rawPostgres()` creates a Prisma Postgres database and hands its connection string to the service. Composer runs the `migrate` command on the machine that deploys, with that connection string as `DATABASE_URL`, before the new version of the server starts. `dir` is the folder it runs in, so `..` is the project root. `generatedParam()` has the platform generate the `APP_KEY`, once for each environment, so the key is never in your repository:
+The root module is the app, and its name becomes the project name on Compute. In `infra/service.ts`, `dir` is relative to that file, so it points to `build/` at the project root. `rawPostgres()` creates a Prisma Postgres database and hands its connection string to the service. `generatedParam()` has the platform generate the `APP_KEY`, once for each environment, so the key is never in your repository:
 
 ```ts title="infra/module.ts"
 import { appRoot } from '@prisma/composer'
@@ -710,7 +710,7 @@ export default appRoot('task-manager', ({ provision }) => {
       name: 'database',
       module: import.meta.url,
       dir: '..',
-      migrate: 'node ace migration:run --force',
+      migrate: 'node --env-file=infra/migrate.env ace migration:run --force',
     })
   )
 
@@ -720,6 +720,19 @@ export default appRoot('task-manager', ({ provision }) => {
     input: { appKey: generatedParam() },
   })
 })
+```
+
+Composer runs the `migrate` command on the machine that deploys, before the new version of the server starts, with the new database's connection string as `DATABASE_URL`. Here `dir` is the folder the command runs in, relative to `infra/module.ts`, so `..` is the project root.
+
+AdonisJS checks all its environment variables before it runs a migration, and a fresh checkout of your repository has no `.env` file. Give the command the values in a file you can commit, because it holds no secrets. Migrations don't use the app key, so a placeholder is enough:
+
+```bash title="infra/migrate.env"
+NODE_ENV=production
+HOST=0.0.0.0
+PORT=3333
+LOG_LEVEL=info
+SESSION_DRIVER=cookie
+APP_KEY=used-only-to-run-migrations
 ```
 
 The deploy config sets the region for the project the first deploy creates. A project keeps its region, so choose one near your users:
@@ -805,7 +818,7 @@ npm run build
 npx prisma dev
 ```
 
-```text no-copy
+```prisma-output no-copy
 dev: ready
 task-manager.web: http://localhost:3000
 ```
@@ -857,6 +870,6 @@ npx prisma service logs task-manager.web --project task-manager
 
 ## Next steps
 
-- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository so every push deploys, with a preview and its own database for every branch other than the default one.
+- [Deploy on push](/compute/deploy-on-push): connect the GitHub repository so every push deploys, with a preview and its own database for every branch other than the default one. If you build in your own GitHub Actions workflow instead, set its `node-version` to 24, which AdonisJS needs.
 - [Databases in Prisma Composer](/composer/databases): how `rawPostgres()` works and when to keep the connection pool small.
 - [Add a custom domain](/compute/domains) to the deployed app.
