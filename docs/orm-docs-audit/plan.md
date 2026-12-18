@@ -15,9 +15,9 @@ Latest releases, both `latest` on npm: ORM `8.0.0-rc.29` (17 December) and `pris
 
 | # | Work | Who | State |
 | --- | --- | --- | --- |
-| 1 | Update the docs for rc.29: `update()` and `delete()` are renamed `updateFirst()` and `deleteFirst()`, schemas need a `capabilities` block, generated files say `unbound`, `--json` output has a new shape, some exports are removed. Remove the passages whose defects rc.29 fixed. | Docs session (scheherazade-93), branch `claude/docs-orm-rc29` | In progress. Pull request not open yet |
-| 2 | Merge the SQL client input checks, prisma/orm#31470. | ORM session (aristarchus-45) | Approved, auto-merge on. Draft while its last review fixes are checked |
-| 3 | After the release that contains #31470, remove the docs passages it makes unnecessary. | Docs session | Waits for item 2 and an ORM release |
+| 1 | Update the docs for rc.29: `update()` and `delete()` are renamed `updateFirst()` and `deleteFirst()`, schemas need a `capabilities` block, generated files say `unbound`, `--json` output has a new shape, some exports are removed. Remove the passages whose defects rc.29 fixed. | Docs session (scheherazade-93), branch `claude/docs-orm-rc29` | prisma/web#9185, waiting for Will's review |
+| 2 | Merge the SQL client input checks, prisma/orm#31470. | ORM session (aristarchus-45) | Done: merged 19 December as 95ef0dc9a4 |
+| 3 | After the release that contains #31470, remove the docs passages it makes unnecessary. | Docs session | Waits for the next ORM release |
 | 4 | Decide how to fix the ORM defects that need a design decision. Their docs passages stay until then. | Will | Waiting. The questions are in `orm-design-questions.md` |
 | 5 | Fix five ORM defects. Code put in an empty migration made with `migration new` never runs, though the CLI's recovery advice tells readers to do that (reproduced on rc.29; the rollback page stops before that step). `contract infer` writes no `capabilities` block, so the next `contract emit` warns `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` (the Drizzle guide shows the contract as `infer` writes it). `fns.add(...)` fails the type check on an `Int` field, though it runs correctly. `MIGRATION.REF_NOT_ADVANCED_IN_CI` has severity `info`, but its text says "Silence this warning". The ORM's error links use `docs.prisma.io/docs/orm/v8/…`, which works only through a redirect. | Not assigned | Not started |
 | 6 | The Supabase page, prisma/web#8131. | Ankur | No change since 26 October |
