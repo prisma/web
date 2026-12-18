@@ -20,7 +20,7 @@ One command scaffolds the project with Prisma ORM wired in:
 npm create prisma@latest -- my-app --template tanstack-start --provider postgres --no-deploy
 ```
 
-Answer the prompts, then export `DATABASE_URL` in your shell before running the database scripts. If you do not have a database yet, `npx create-db@latest` prints a Prisma Postgres connection string.
+Answer the prompts, then set `DATABASE_URL` in the project's `.env` file before running the database scripts. If you do not have a database yet, `npx create-db@latest` prints a Prisma Postgres connection string.
 
 ## Prerequisites
 
@@ -44,10 +44,10 @@ cd my-app
 
 The scaffold generates the TanStack Start app with Prisma ORM wired in, installs dependencies, and emits the contract your queries are type-checked against.
 
-Next, set the database connection for the local steps. Use your own PostgreSQL connection string, or create a Prisma Postgres database with `npx create-db@latest`, which prints a connection string and a claim URL. Claim the database with a free Prisma account if you want to keep it. Export the variable in the shell you work in; the generated scripts read the environment variable, not `.env`:
+Next, set the database connection for the local steps. Use your own PostgreSQL connection string, or create a Prisma Postgres database with `npx create-db@latest`, which prints a connection string and a claim URL. Claim the database with a free Prisma account if you want to keep it. Create a `.env` file in the project root, for example by copying the `.env.example` file the app comes with, and set `DATABASE_URL` in it:
 
-```bash
-export DATABASE_URL="<your connection string>"
+```bash title=".env"
+DATABASE_URL="<your connection string>"
 ```
 
 ## 2. Initialize the database
@@ -162,8 +162,8 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 ```text
 Create a new TanStack Start app with Prisma ORM, seed it, and deploy it to Prisma Compute.
 
-1. Scaffold: `npm create prisma@latest -- my-app --template tanstack-start --provider postgres --yes`. The scaffold installs the Prisma agent skills; use them. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Export the connection string as `DATABASE_URL` in the shell; the generated scripts read the environment variable, not `.env`.
-2. In `my-app`, run `npm run db:init` with `DATABASE_URL` exported. The app seeds sample users on its first query, from `src/prisma/seed.ts`; there is no seed command to run.
+1. Scaffold: `npm create prisma@latest -- my-app --template tanstack-start --provider postgres --yes`. The scaffold installs the Prisma agent skills; use them. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Set the connection string as `DATABASE_URL` in the project's `.env` file.
+2. In `my-app`, run `npm run db:init`. The app seeds sample users on its first query, from `src/prisma/seed.ts`; there is no seed command to run.
 3. Start `npm run dev` in the background, wait until it reports ready, verify http://localhost:3000 renders the three seeded users, then stop the dev server.
 4. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy` and verify the live URL renders the seeded users. The deployed app provisions and seeds its own Prisma Postgres database; do not pass the local DATABASE_URL. If the deploy fails with `HostedStateBootstrapError`, a project with the module's name exists in my workspace but its hosted state cannot be verified; re-run the deploy with `--name <a unique name>`.
 ```
