@@ -14,12 +14,16 @@ const HTTP_METHODS = ["get", "put", "post", "delete", "options", "head", "patch"
 type Schema = {
   properties?: Record<string, Schema>;
   required?: string[];
+  type?: string;
+  oneOf?: Schema[];
+  anyOf?: Schema[];
   description?: string;
   default?: unknown;
   example?: unknown;
 };
 type Operation = {
   tags?: string[];
+  description?: string;
   requestBody?: { content?: Record<string, { schema?: Schema }> };
 };
 type PathItem = Record<string, unknown>;
@@ -56,7 +60,8 @@ function removeExperimentalOperations(spec: OpenApiSpec): OpenApiSpec {
 // The importer fills a request body with every property and an empty value
 // (`false` for a boolean). Adjust the body schemas so the requests are valid:
 // a property with a default is sent with that default, and optional properties
-// that cannot be combined with another one are left out.
+// are left out when they cannot be combined with another one, or when they are
+// objects, which the importer would send with empty values inside.
 function prepareRequestBodies(spec: OpenApiSpec): OpenApiSpec {
   const prepared = structuredClone(spec);
 
@@ -65,10 +70,13 @@ function prepareRequestBodies(spec: OpenApiSpec): OpenApiSpec {
       const operation = pathItem[method] as Operation | undefined;
       for (const { schema } of Object.values(operation?.requestBody?.content ?? {})) {
         for (const [name, property] of Object.entries(schema?.properties ?? {})) {
-          if (
-            property.description?.includes("Mutually exclusive with") &&
-            !schema?.required?.includes(name)
-          ) {
+          const isExclusive =
+            property.description?.includes("Mutually exclusive with") ||
+            operation?.description?.includes(`\`${name}\` cannot be combined with`);
+          const isObject = [property, ...(property.oneOf ?? []), ...(property.anyOf ?? [])].some(
+            (variant) => variant.type === "object",
+          );
+          if ((isExclusive || isObject) && !schema?.required?.includes(name)) {
             delete schema!.properties![name];
           } else if (property.default !== undefined) {
             property.example ??= property.default;
