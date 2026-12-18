@@ -19,7 +19,7 @@ Latest releases, both `latest` on npm: ORM `8.0.0-rc.29` (17 December) and `pris
 | 2 | Merge the SQL client input checks, prisma/orm#31470. | ORM session (aristarchus-45) | Approved, auto-merge on. Draft while its last review fixes are checked |
 | 3 | After the release that contains #31470, remove the docs passages it makes unnecessary. | Docs session | Waits for item 2 and an ORM release |
 | 4 | Decide how to fix the ORM defects that need a design decision. Their docs passages stay until then. | Will | Waiting. The questions are in `orm-design-questions.md` |
-| 5 | Fix two ORM output defects. `MIGRATION.REF_NOT_ADVANCED_IN_CI` has severity `info`, but its text says "Silence this warning". The ORM's error links use `docs.prisma.io/docs/orm/v8/…`, which works only through a redirect. | Not assigned | Not started |
+| 5 | Fix four ORM defects. `contract infer` writes no `capabilities` block, so the next `contract emit` warns `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` (the Drizzle guide shows the contract as `infer` writes it). `fns.add(...)` fails the type check on an `Int` field, though it runs correctly. `MIGRATION.REF_NOT_ADVANCED_IN_CI` has severity `info`, but its text says "Silence this warning". The ORM's error links use `docs.prisma.io/docs/orm/v8/…`, which works only through a redirect. | Not assigned | Not started |
 | 6 | The Supabase page, prisma/web#8131. | Ankur | No change since 26 October |
 
 ## The design questions in item 4
