@@ -6,6 +6,8 @@ metaTitle: Get started with Prisma Composer
 metaDescription: Build a two-service Prisma Composer app from scratch, wire the services with a typed contract, and run the whole app locally with one command.
 ---
 
+{/* cspell:ignore servicekey */}
+
 By the end of this page you will have a working Prisma App: a `quotes` API and a public `gateway` that calls it. A typed contract wires the two together, and one command runs them on your machine. Along the way you will meet every core Composer idea once: a contract, a service, a root module, a build, and a local run.
 
 The app is deliberately tiny, with no database, so you can see the whole shape at once. Adding a Postgres is the natural next step. See [Databases](/composer/databases) when you are ready.
@@ -47,7 +49,7 @@ npm install -D typescript @types/bun prisma
 
 `"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads your entry file and `prisma.config.ts` as ES modules; without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for each file.
 
-You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. `prisma dev` and `prisma deploy` then stop when they start the deploy engine; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
+You do not need to pin `effect` yourself. `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package their deploy engine needs, so a fresh install resolves a single copy. A conflict only appears when something in your dependency tree, your own `effect` pin or another dependency's, hoists a different `effect` where the deploy engine resolves it. `prisma dev` and `prisma deploy` then fail; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
 
 Add a `tsconfig.json` so the compiler checks your wiring the same way the deploy will:
 
@@ -265,9 +267,22 @@ With the build from step 5 in place, one command brings the whole app up on your
 npx prisma dev
 ```
 
-It runs the same pipeline a deploy runs, against local stand-ins for Prisma Compute and Prisma Postgres, and prints each service's local URL once every service accepts connections:
+It runs the same pipeline a deploy runs, against local stand-ins for Prisma Compute and Prisma Postgres. It prints each step as it creates the app's parts, and then each service's local URL once every service accepts connections:
 
 ```prisma-output no-copy
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+✔ created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+✔ created my-app.quotes
+✔ created my-app.gateway
+▸ creating my-app.gateway.deployment
+✔ created my-app.quotes.deployment
+✔ created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
