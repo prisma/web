@@ -17,11 +17,14 @@ function convertSegment(segment: string): string {
       })
       .replace(/^npm (?:install|i|add)(?=\s|$)/, "vlt install")
       .replace(/^npm (?:uninstall|remove|rm|un)(?=\s|$)/, "vlt uninstall")
-      .replace(/^npm init(?: -y)?$/, "vlt init")
-      .replace(
-        /^npm (?:init|create) (--yes |-y )?/,
-        (_, yes) => `vlt create ${yes ? "--yes " : ""}`,
-      )
+      .replace(/^npm init(?: -y| --yes)?$/, "vlt init")
+      .replace(/^npm (?:init|create) (.+)$/s, (_, args: string) => {
+        // npm reads `--yes` anywhere before `--` as its own.
+        const [own, ...rest] = args.split(/ (?=--(?:\s|$))/);
+        const withoutYes = own.replace(/(^| )(?:-y|--yes)(?= |$)/g, "").trim();
+        const yes = withoutYes === own ? "" : "--yes ";
+        return ["vlt create " + yes + withoutYes, ...rest].join(" ");
+      })
       .replace(SCRIPT_SHORTHANDS, "vlt run $1")
       .replace(/^npm (run|pkg|ls)(?=\s|$)/, "vlt $1")
   );
@@ -34,7 +37,11 @@ function separateFlags(command: string): string {
   // npm's own `--` after `npm create` is already in the right place. One after
   // `npx` belongs to the package's command, so vlx needs another before it.
   if (!head || (head.startsWith("vlt") && /\s--(?=\s|$)/.test(command))) return command;
-  const flag = command.slice(head.length).search(/(?:^|\s)["']?-/);
+  // Only look at this command, not at one its output is piped to.
+  const flag = command
+    .slice(head.length)
+    .split(/\s[|;>&]/)[0]
+    .search(/(?:^|\s)(?:-|\u0001)/);
   if (flag === -1) return command;
   const at = head.length + flag + (/\s/.test(command[head.length + flag]) ? 1 : 0);
   // Keep a flag that starts a continued line where it is.
@@ -52,7 +59,7 @@ function hasUnsupportedOptions(segment: string): boolean {
     .replace(/^((?: (?:-y|--yes))*) (?:-p|--package)[ =]\S+/, "$1")
     .replace(/^(?: (?:-y|--yes))+(?=\s)/, "")
     .replace(/^ --(?=\s)/, "");
-  return /^\s+-/.test(rest);
+  return /^\s+(?:-|\u0001)/.test(rest);
 }
 
 /**
@@ -65,8 +72,9 @@ export function npmToVlt(code: string): string | undefined {
   // flag or command.
   const quoted: string[] = [];
   const unquoted = code.replace(
-    /(?<=^|\s)#[^\n]*|"(?!-)(?:\\.|[^"\\])*"|'(?!-)[^']*'/g,
-    (text) => `\u0000${quoted.push(text) - 1}\u0000`,
+    /(?<=^|\s)#[^\n]*|"(?:\\.|[^"\\])*"|'[^']*'/g,
+    // A quoted flag keeps a marker of its own, because it still needs a `--`.
+    (text) => `${/^["']-/.test(text) ? "\u0001" : "\u0000"}${quoted.push(text) - 1}\u0000`,
   );
 
   // Join lines continued with a trailing `\` into one command each.
@@ -78,5 +86,5 @@ export function npmToVlt(code: string): string | undefined {
       segments.map((segment) => separateFlags(convertSegment(segment))).join(" && "),
     )
     .join("\n")
-    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);
+    .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);
 }
