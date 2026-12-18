@@ -84,22 +84,25 @@ export function CarouselShell({ months, children }: { months: string[]; children
 
       <div className="mt-3 flex flex-col gap-2 @min-[34rem]:flex-row @min-[34rem]:items-center @min-[34rem]:gap-5">
         <div className="flex min-w-0 flex-1">
-          {months.map((month, index) => (
-            <button
-              key={month}
-              type="button"
-              aria-label={`Show ${month}`}
-              data-visible={index >= visible[0] && index <= visible[1] ? "" : undefined}
-              onClick={() => scrollToIndex(index)}
-              className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 py-2 @min-[34rem]:items-start text-xs text-foreground-neutral-weak data-visible:font-semibold data-visible:text-foreground-neutral-strong"
-            >
-              <span className="h-0.5 w-full bg-stroke-neutral transition-colors group-hover:bg-foreground-neutral-weak group-data-visible:bg-foreground-neutral-strong motion-reduce:transition-none" />
-              <span aria-hidden="true">
-                <span className="@min-[34rem]:hidden">{month.slice(0, 1)}</span>
-                <span className="hidden @min-[34rem]:inline">{month.slice(0, 3)}</span>
-              </span>
-            </button>
-          ))}
+          {months.map((month, index) => {
+            const inView = index >= visible[0] && index <= visible[1];
+            return (
+              <button
+                key={month}
+                type="button"
+                aria-label={inView ? `Show ${month}, in view` : `Show ${month}`}
+                data-visible={inView ? "" : undefined}
+                onClick={() => scrollToIndex(index)}
+                className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 py-2 @min-[34rem]:items-start text-xs text-foreground-neutral-weak data-visible:font-semibold data-visible:text-foreground-neutral-strong"
+              >
+                <span className="h-0.5 w-full bg-stroke-neutral transition-colors group-hover:bg-foreground-neutral-weak group-data-visible:bg-foreground-neutral-strong motion-reduce:transition-none" />
+                <span aria-hidden="true">
+                  <span className="@min-[34rem]:hidden">{month.slice(0, 1)}</span>
+                  <span className="hidden @min-[34rem]:inline">{month.slice(0, 3)}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div className="flex justify-end gap-3">
           <button
