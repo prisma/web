@@ -16,10 +16,10 @@ Every Prisma ORM setup page asks you for a connection string and puts it in `DAT
 npx create-db@latest
 ```
 
-The output has a **Connection String** line, which is the value for `DATABASE_URL`, and a **Claim Your Database** link. Put the connection string in `DATABASE_URL`. The setup pages that start from `npm create prisma` export it in the shell, and the other setup pages put it in `.env`:
+The output has a **Connection String** line, which is the value for `DATABASE_URL`, and a **Claim Your Database** link. Put the connection string in `DATABASE_URL` in your project's `.env` file:
 
-```bash
-export DATABASE_URL="<the connection string create-db printed>"
+```bash title=".env"
+DATABASE_URL="<the connection string create-db printed>"
 ```
 
 The database is deleted after 72 hours unless you claim it: open the claim link and sign in to a Prisma account, and you keep the database for free. To have it deleted sooner, set the lifetime when you create it, for example `npx create-db@latest --ttl 1h`. [create-db](/postgres/npx-create-db) lists the other options.
@@ -65,12 +65,6 @@ The container answers on port 5432, on this machine only, with the user `postgre
 
 ```bash title=".env"
 DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
-```
-
-The setup pages that start from `npm create prisma` read the variable from the shell, not from `.env`, so on those pages export it in the shell instead:
-
-```bash
-export DATABASE_URL="postgresql://postgres:prisma@localhost:5432/postgres"
 ```
 
 Unlike the hosted examples on the setup pages, this string has no `sslmode=require` at the end. Leave it off: the connection never leaves your machine.
@@ -144,12 +138,6 @@ The server answers on port 27017, on this machine only, with no user or password
 
 ```bash title=".env"
 DATABASE_URL="mongodb://localhost:27017/mydb?directConnection=true"
-```
-
-The setup pages that start from `npm create prisma` read `DATABASE_URL` from the shell, not from `.env`, so on those pages export it instead of writing `.env`:
-
-```bash
-export DATABASE_URL="mongodb://localhost:27017/mydb?directConnection=true"
 ```
 
 This is a standalone server, not a replica set. A replica set is needed only for transactions and change streams, and the setup pages use neither; if your own app uses transactions, use the Atlas option below instead. The string the MongoDB setup pages show has `replicaSet=rs0` in it, but it also sets `directConnection=true`, so it connects to this server too.
