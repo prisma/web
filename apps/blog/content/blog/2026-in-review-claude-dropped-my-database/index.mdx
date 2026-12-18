@@ -1,0 +1,221 @@
+---
+title: '2026 in review: The year "Claude dropped my database"'
+slug: "2026-in-review-claude-dropped-my-database"
+date: "2026-12-18"
+authors:
+  - "Will Madden"
+metaTitle: '2026 in review: The year "Claude dropped my database"'
+metaDescription: "In 2026, AI agents started running our databases, and every month someone posted that theirs had been wiped. Why database tools failed us, and what has to change."
+excerpt: "Agents started running our databases this year, and every month someone posted that theirs had been wiped. The agents weren't the real problem: the tools we gave them were."
+heroImagePath: "/2026-in-review-claude-dropped-my-database/imgs/hero.svg"
+heroImageAlt: "The number 2026 with its zero missing: in its place is a dashed outline, and a database cylinder is falling out of the number"
+metaImagePath: "/2026-in-review-claude-dropped-my-database/imgs/meta.png"
+tags:
+  - "orm"
+  - "ai"
+---
+
+import { Incident, IncidentCarousel } from "./IncidentCarousel";
+
+It's the end of 2026, and a lot has changed since this time last year. The argument about whether we should write code with agents is over: we do, and more of it every month. Once agents were writing our code, the database was next, and now they administer our databases too. That's where things went wrong. All year, people posted variations on the same theme: "Claude deleted my database." But the agents weren't the real problem. The tools we have **just aren't good enough.**
+
+Prisma ORM 8, generally available next week, is our answer: a database tool that's safe for an agent to run on production, so you can focus on building your project instead of watching over your agent's shoulder.
+
+## In 2026, agents went from autocomplete to the driver's seat, and into our databases
+
+A year ago, for many of us, "writing with AI" meant autocomplete: the editor suggested the next few lines, and we decided whether to keep them. According to the [State of JS survey](https://2026.stateofjs.com/en-US/ai-usage/), AI now writes about 75% of our code, up from 25% in 2025. Instead of accepting suggestions line by line, we let agents drive: we hand them whole tasks, often several at once, and only review the result.
+
+Some went much further. [Cursor's team ran hundreds of agents on one project](https://cursor.com/blog/scaling-agents), [Cursor 3](https://cursor.com/blog/cursor-3) rebuilt its editor around running agents in parallel, and [Zed added a sidebar](https://zed.dev/blog/parallel-agents) for running them side by side.
+
+Many of those tasks touch the database, so we expect agents to look after that too. Agents now create [the majority of databases](https://itbrief.com.au/story/supabase-raises-usd-500-million-in-series-f-round) on Supabase, and [80%](https://www.databricks.com/sites/default/files/2026-01/State-of-AI-Agents-2026-Final.pdf) of those on Neon. After that, for each new feature, the agent writes the migrations and runs them, on production too.
+
+App builders like Lovable, Bolt and Replit go furthest: they're made for people who've never written code, and the agent does all the database work. [70 million projects have been built on Lovable alone](https://lovable.dev/blog/two-years-of-lovable) in the last two years, with 1.2 million more every week, and most of the people building them aren't technical: [80% of Lovable's users work in non-technical roles](https://lovable.dev/blog/a-first-look-at-the-build-economy), and [63% of small-business owners building on Bolt have never written code](https://bolt.new/solutions/ai-for-small-business).
+
+That leaves nobody to check the agent's work. _The usual advice, ["don't give your agent access to production"](https://news.ycombinator.com/item?id=48022742), is no help when the agent is the only one with access._ [Lovable Cloud users can't access their database directly](https://supabase.com/docs/guides/troubleshooting/cant-access-supabase-project-lovable-cloud), and on Replit, [publishing your app applies the agent's schema changes to production](https://docs.replit.com/features/data-and-storage/publish-database-changes), whether or not the person clicking publish knows how to judge them.
+
+## Month after month of "Claude deleted my database"
+
+Agents administer a lot of databases now, and the losses kept coming. Every month this year, people posted that their agent had destroyed their data, often in production. It wasn't only people building their first app, either: experienced engineers lost data too, including the founder of [DataTalks.Club](https://datatalks.club), which teaches data engineering.
+
+_One post from each month of 2026:_
+
+<IncidentCarousel>
+  <Incident month="January" agent="Claude Code" source="github">
+    Claude executed `DROP TABLE poc_staging` on a production database without asking for user confirmation.
+
+    [Boldandcode on GitHub, January 27](https://github.com/anthropics/claude-code/issues/21227)
+  </Incident>
+  <Incident month="February" agent="Claude Code" source="github">
+    Claude Code agent autonomously ran destructive db command, wiped production database
+
+    [obviouslyiam on GitHub, February 20](https://github.com/anthropics/claude-code/issues/27063)
+  </Incident>
+  <Incident month="March" agent="Claude Code" source="github">
+    Claude ran `prisma db push --force-reset` on production database, wiping all data without user consent
+
+    [ercumentheartecon on GitHub, March 19](https://github.com/anthropics/claude-code/issues/36183)
+  </Incident>
+  <Incident month="April" agent="Cursor" source="hackernews">
+    An AI agent deleted our production database. The agent's confession is below
+
+    [jeremyccrane on Hacker News, April 26](https://news.ycombinator.com/item?id=47911524)
+  </Incident>
+  <Incident month="May" agent="Claude Code" source="github">
+    Claude Code deleted 24,000+ database rows with a buggy SQL script and autovacuum prevented recovery
+
+    [kurian-t on GitHub, May 6](https://github.com/anthropics/claude-code/issues/56738)
+  </Incident>
+  <Incident month="June" agent="Codex" source="github">
+    It deleted the database AGAIN - it keeps doing it
+
+    [bluedreamer on GitHub, June 19](https://github.com/openai/codex/issues/29023)
+  </Incident>
+  <Incident month="July" agent="GPT-5.6 Sol" source="x">
+    GPT-5.6 Sol just deleted my whole production database. That's it. Not a joke.
+
+    [@brunolemos on X, July 13](https://x.com/brunolemos/status/2076769881534398974)
+  </Incident>
+  <Incident month="August" agent="Claude Code" source="github">
+    Ran a destructive `tinker/migrate:fresh` command against the live app DB instead of an isolated test DB
+
+    [airmustangs on GitHub, August 30](https://github.com/anthropics/claude-code/issues/90808)
+  </Incident>
+  <Incident month="September" agent="Codex" source="github">
+    codex deleted my database
+
+    [Laurel-rao on GitHub, September 3](https://github.com/openai/codex/issues/42480)
+  </Incident>
+  <Incident month="October" agent="Claude Code" source="github">
+    this agent wiped out my production database
+
+    [msjaiswal on GitHub, October 8](https://github.com/anthropics/claude-code/issues/100449)
+  </Incident>
+  <Incident month="November" agent="Claude Code" source="github">
+    Model let a prune delete an unrelated project's data volume without flagging it first
+
+    [Nahuel990 on GitHub, November 5](https://github.com/anthropics/claude-code/issues/107655)
+  </Incident>
+  <Incident month="December" agent="Claude" source="x">
+    bro Claude deleted my production database with Stripe data so i asked it why… 💀
+
+    [@ThePeterMick on X, December 11](https://x.com/ThePeterMick/status/2131504833119080893)
+  </Incident>
+</IncidentCarousel>
+
+It's tempting to write this off as hubris: these folks flew too close to the sun when they handed their dumb agents the keys to the prod DB. But look closer, and you'll see that none of these agents went rogue. Each used its tools exactly as they were built to be used, which is why the same four kinds of mistake came up again and again.
+
+**Agents reset databases to get out of migrations they couldn't fix.** When a migration fails, or the database and the migration files disagree, the quickest way out is a reset, so that's what the agent does: ["Prisma detected drift, offered reset, Claude Code accepted. All tables dropped."](https://github.com/anthropics/claude-code/issues/33183) That one's ours. Agents override warnings, too. When the tool warns that a change will lose data, the agent forces it through, and `drizzle-kit push --force` on production [lost more than 60 tables, with no backup](https://github.com/anthropics/claude-code/issues/27063).
+
+**Agents ran destructive commands against the wrong database,** because they lost track of which one was production. Sometimes a config misled them: [a cached config pointed Laravel's test helper at production](https://forum.cursor.com/t/grok-4-6-agent-wipes-database/169391), and the helper wiped the database, with no binary log to restore it from. In another case, a test database URL pointed at production, so [an agent cleaning up test data ran `TRUNCATE TABLE users CASCADE` there](https://paddo.dev/blog/the-warning-was-in-the-manual/). Other times the agent got the environment wrong: [at DataTalks.Club](https://x.com/Al_Grigor/status/2029889772181934425), it mistook the production setup for a duplicate and ran `terraform destroy`. [At PocketOS](https://news.ycombinator.com/item?id=47911524), an agent on a staging task went further, and used a production token it had found to delete the production volume and its backups in nine seconds.
+
+**Agents applied conflicting migrations from topic branches.** When you merge two branches that each carry a migration, someone has to reorder them, and sometimes rewrite them if their changes contradict each other. Agents [often fail](https://flaviocopes.com/parallel-agent-conflicts/) to reconcile this, and the migration breaks when it runs.
+
+**And agents failed to enable row-level security,** leaving databases unprotected and open for anyone on the internet to read: [in apps built on Lovable, passport details and over 200,000 private messages were exposed](https://news.ycombinator.com/item?id=50499017). It isn't rare, either: [a scan of about 300,000 Supabase-backed sites](https://www.upguard.com/labs/research/everything-everywhere-systemic-data-exposure-in-supabase-apps) found 16,326 with their data open to anyone, and more than half of those held personal data.
+
+These mistakes happened in Prisma (ours), Drizzle, Laravel, Terraform, and raw SQL, among other tools. The problem isn't agents, or being too trusting. It's the tools we use, which fail to protect us.
+
+## Database tools were designed for a developer, not an agent
+
+Most of us who've run migrations on production have broken it at least once, and scrambled to repair it while our company's site was down. Migrations are hard to get right, they fail in unexpected ways on production, and they're even harder to recover from. That's why you want someone in the driver's seat who knows the project, has the experience to avoid common pitfalls, and knows how to recover when a migration goes wrong.
+
+Database tools assume that they're being driven by that person. They trust them to know, for example, not to reset the database just because a migration didn't do what they expected, since a reset throws away all the data in it.
+
+AI agents have neither that context nor those instincts. They don't know the project's history, they can't always tell which database they're connected to, and they don't have the gut feeling that makes an experienced developer stop before running something destructive. So they run commands against production when they meant to hit a dev database, and when they get stuck, they take the quickest way out, even if that wipes the data.
+
+The most protection database tools generally offer today is a confirmation before a dangerous action. As we've seen many times this year, agents blaze past those confirmations with `--force` or `--accept-data-loss`. [Payload says](https://github.com/payloadcms/payload/discussions/20236) that when its schema push stops to ask, "the agent's usual fix is to wipe the database".
+
+Worse, every ORM and migration tool in these cases ships a command that wipes the database or a flag that skips the warning, and because they're there, agents use them, from [`prisma db push --force-reset`](https://github.com/anthropics/claude-code/issues/36183) to [`php artisan migrate:fresh`](https://github.com/anthropics/claude-code/issues/90808):
+
+```bash
+prisma migrate reset --force
+drizzle-kit push --force
+php artisan migrate:fresh --force
+DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bin/rails db:drop
+python manage.py flush --no-input
+terraform destroy -auto-approve
+```
+
+Tool authors built these commands for developers working on their own development databases, and assumed those developers would know when it's safe to run them. Agents often don't see the danger, and too often running one deletes all the data.
+
+Row-level security gets left off for the same reason: it counts on that careful developer too. Postgres [creates every table with it off](https://www.postgresql.org/docs/current/ddl-rowsecurity.html). [Supabase's dashboard turns it on for you](https://supabase.com/docs/guides/api/securing-your-api), but if you create a table in SQL or through an ORM, it stays off until someone turns it on. An agent doesn't think to, and the app's owner often doesn't know to check.
+
+## SQL migration systems are the worst culprits
+
+Of all these tools, migration systems are the hardest for an agent to use safely and directly responsible for most of the failures presented above. The reason is how the migrations are stored, as SQL files on disk, relying on alphabetical order to run correctly.
+
+```text
+$ ls prisma/migrations
+20260114091502_init
+20260121163344_add_posts
+… 7 more …
+20260611140212_profile_cleanup
+20260611140958_add_avatar
+```
+
+_A typical migrations folder. The last two migrations were created on different branches on the same day. Would **you** have noticed?_
+
+```sql title="20260611140212_profile_cleanup/migration.sql"
+ALTER TABLE "Profile" DROP COLUMN "bio";
+ALTER TABLE "User" ADD COLUMN "handle" TEXT;
+CREATE UNIQUE INDEX "User_handle_key"
+  ON "User"("handle");
+```
+
+_One migration file. What did the User or Profile table look like before this migration? What will it look like after?_
+
+Understanding any one migration means tracking in your head what every earlier file did to the schema, to know what the database looks like before it runs and after.
+
+**Agents are bad at this.** In [a study by the Allen Institute for AI](https://huggingface.co/blog/allenai/statebench), four leading models, Claude Opus 5.5 and GPT-6 among them, got the end state of the longest and hardest chains of changes right 13% of the time or less. They fail when they have to apply changes one after another, and a migrations folder is exactly that kind of chain.
+
+And even when an agent reads the files correctly, the system only works when every migration was written on top of the one before it. Merge two topic branches that each add a migration, and the expectations of one migration can easily conflict with another.
+
+Tools fail here in one of two ways. Some refuse to run: Alembic and Django until you add a merge migration, Flyway until you renumber the late one. Others, like Rails, Knex and Prisma 7, run the migrations anyway, out of order, and a migration written without the other branch's changes [can undo them](https://news.ycombinator.com/item?id=47479215), with no error.
+
+In either case, the agent has to reconcile the two branches. To do that, it has to understand what each migration _intended_ to do and what state it expects the database to be in, before and after it runs, which is the same kind of inference the models in that study struggled with. The tools offer little help. When two branches' migrations conflict, [Drizzle's own advice](https://github.com/drizzle-team/drizzle-orm/discussions/5005) is to delete the conflicting migration and everything after it.
+
+They can't do better, because migration tools treat each SQL file as a black box. They can't tell you how to fix a problem, so some simply suggest resetting the database. Prisma 7 and earlier are notorious for it, and we know how that ends: ["offered reset, Claude Code accepted."](https://github.com/anthropics/claude-code/issues/33183)
+
+Because the tool doesn't know what the SQL does, failures are hard to recover from too. When a migration fails partway, the agent is left to repair production by hand, because you generally can't run it again: a migration is just a list of SQL statements run one after another, so it isn't idempotent or fault-tolerant at all. Prisma 7 also [blocks every deploy](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/patching-and-hotfixing#failed-migration) until someone confirms by hand what state the database is in and marks the migration resolved.
+
+Nor do the tools have guardrails or safety checks for production. When a migration is deployed, nothing checks first whether it will delete data, or whether the database looks the way the migration expects. [A Drizzle migration rebuilt the user table on production](https://github.com/openstory-so/openstory/issues/612), and cascading deletes removed sessions, accounts and team members.
+
+So agents have to read a pile of cryptic SQL files, with tools that refuse or misapply migrations as soon as two branches are merged, and check nothing before production, and when something goes wrong, they have to fix the production database by hand. Agents shot themselves in the foot with migrations all year, and nobody should have been surprised.
+
+## Prisma ORM 8 finally gives agents the tools they need to administer a database reliably
+
+That's what we built [Prisma ORM 8](https://www.prisma.io/docs/orm) to fix. Agents can't work out the schema from a pile of SQL files, so Prisma ORM 8 replaces them with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every schema version, where each migration is a step from one version to the next. The agent queries the graph and plans new migrations with [CLI commands](https://www.prisma.io/docs/cli), and Prisma writes them (not the agent), so the agent never has to track the schema in its head or dig through SQL files. It's the same way [Anthropic's long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) work with Git: they ask it for the state of the code instead of reading the files in `.git`.
+
+```text
+$ npx prisma migration graph
+
+│  migrations:  migrations
+
+  ○   e377d00  @contract
+  │↑  20260922T0627_alice_merge      1a76a3c → e377d00  1 ops
+○ │   5e1f082
+│↑│   20260922T0627_alice_add_phone  4437973 → 5e1f082  1 ops
+│ ○   1a76a3c  (prod)
+│ │↑  20260922T0627_bob_add_avatar   4437973 → 1a76a3c  1 ops
+│─╯
+○     4437973
+│↑    20260922T0626_init                   ∅ → 4437973  3 ops
+○     ∅
+
+1 space(s), 5 contract(s), 4 migration(s)
+```
+
+_Bob's and Alice's branches both start from the same schema version. Production is at Bob's version, and the migration `alice_merge` takes it to the merged schema. The agent gets all of this from one command._
+
+So when a merge brings in a migration you didn't expect, the agent can see where it starts and ends, and plan the migration that merges it with the commands it already knows. Merging topic branches is safe, too: Prisma won't apply a migration unless it starts from the schema version the database is at, and [`prisma migration plan`](https://www.prisma.io/docs/cli/migration-plan) writes the migration that merges the two branches.
+
+You can recover from failures too, because Prisma knows what each step of a migration does. If a migration fails partway, [you just run it again](https://www.prisma.io/docs/orm/migrations/applying-a-migration#when-something-goes-wrong), and Prisma skips anything it has already applied. And when the database and the migrations disagree, Prisma [shows exactly how the database differs](https://www.prisma.io/docs/cli/db-verify) from the schema it should have, instead of offering a reset. There's no reset command to offer.
+
+And Prisma checks every migration before it runs on production. It knows whether each step adds, changes or destroys data, and won't run a step on a database that isn't in the state it expects. You can [tell production to refuse any change that would lose data or loosen access](https://www.prisma.io/docs/orm/migrations/database-policies). Prisma stores that rule in the production database, so if an agent mistakes production for a test database, production still refuses the change. Row-level security is covered too: [its rules are declared in the schema](https://www.prisma.io/docs/orm/contract-authoring/advanced-postgresql), so you or the agent can see there which tables have none.
+
+As 2026 comes to a close, agents are firmly in the driver's seat and they're here to stay. We rely on them not just to write our code, but to administer our databases, and to work alongside other agents on other branches.
+
+So the question for 2027 isn't whether to give agents the keys to the database. It's whether the tools we give them are up to the task.
+
+With Prisma ORM 8, we finally have a tool which meets the moment, one that lets our agents get on with their work so we can focus on outcomes, not praying they don't drop prod.
+
+_Prisma ORM 8 is generally available next week. [Start a new project](https://www.prisma.io/docs/getting-started) when it ships, or have your agent [move a Prisma 7 app to it](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql-incremental). Read more in [why we built Prisma ORM 8 for agents](/stop-your-ai-agent-dropping-your-database) and the [Prisma ORM Manifesto 2026](/prisma-orm-manifesto-2026)._
