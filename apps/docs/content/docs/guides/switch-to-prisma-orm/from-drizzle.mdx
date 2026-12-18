@@ -157,8 +157,9 @@ Choose `PSL` as the authoring style and keep the default schema path, `src/prism
 
 ```prisma-output no-copy
 ✔ npm add @prisma/orm-postgres dotenv pg
-✔ npm add @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
+✔ npm add @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
 ✔ npm add -D prisma@latest
+✔ npm install
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -182,15 +183,12 @@ Three files matter for the migration. `prisma.config.ts` tells the CLI where the
 
 ```typescript title="prisma.config.ts"
 import 'dotenv/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env['DATABASE_URL']!,
     },
@@ -230,7 +228,6 @@ npx prisma contract infer --output ./src/prisma/contract.prisma
 ```prisma-output no-copy
 ✔ Connecting to database...
 ✔ Introspecting database schema...
-Overwriting existing file: src/prisma/contract.prisma
 │  database:  postgres://****:****@localhost:5432/drizzle_app
 
 ✔ Contract written to src/prisma/contract.prisma
@@ -316,7 +313,7 @@ Here is how each part of the Drizzle schema came through:
 
 ## 3. Review the contract
 
-The inferred contract is a starting point, so make two edits before you emit (3.1 and 3.3) and check how timestamps come back (3.2).
+The inferred contract is a starting point, so make three edits before you emit (3.1, 3.3 and 3.4) and check how timestamps come back (3.2).
 
 ### 3.1. Singularize the model names
 
@@ -330,10 +327,19 @@ Rename the models to singular PascalCase and keep every `@@map`, so the table na
 
 Add `categories Category[]` to `Post` and `posts Post[]` to `Category`, next to the existing `postsToCategories` lists. The model for the join table stays, and Prisma ORM uses it to connect the two new fields, so `Post` can include its categories directly. This is a contract-only change: the storage hash stays the same and no migration is needed.
 
-After the two edits the contract looks like this:
+### 3.4. Add the `capabilities` block
+
+Add a `capabilities` block after the first line. It lists the [database and connection features the contract requires](/orm/contract-authoring/capabilities): those of the oldest PostgreSQL version it must run on, such as `+postgres18`, and those of the driver, `+postgresDriver`. The starter contract `orm init` wrote had the same block.
+
+After these edits the contract looks like this:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 namespace public {
   model Category {
@@ -421,6 +427,7 @@ npx prisma db sign
 
 ```prisma-output no-copy
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 │  contract:  src/prisma/contract.json
@@ -432,7 +439,7 @@ npx prisma db sign
 ✔ Advanced ref "db" → 6390e2e9655aca241633c9549470626139afbc0b71d448de5f418fd306eefc71
 ```
 
-`db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 4 and signs nothing. It also points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at the contract and writes it, with a copy of the contract, to a new `migrations/` folder. Commit that folder, because the first `migration plan` starts from the `db` ref. Confirm the result with `db verify`:
+`db sign` verifies the schema before it writes the signature; if a table or column in the contract does not match the database, it exits with code 2 and signs nothing. It also points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at the contract and writes it, with a copy of the contract, to a new `migrations/` folder. Commit that folder, because the first `migration plan` starts from the `db` ref. Confirm the result with `db verify`:
 
 ```npm
 npx prisma db verify
@@ -682,9 +689,10 @@ export async function DELETE(_request: Request, { params }: Params) {
 }
 ```
 
-Prisma ORM updates take a data object, so read the row first with `.first({ id })` and write the negated value. `.update()` and `.delete()` act on one row selected by `.where(...)`, return that row, and return `null` when nothing matched:
+Prisma ORM can flip the value in place too: pass `.updateFirst()` a callback that returns the new values, and negate the column with `not` from `@prisma/orm-postgres/orm-client`. `.updateFirst()` and `.deleteFirst()` act on one row selected by `.where(...)`, return that row, and return `null` when nothing matched:
 
 ```typescript title="src/app/api/posts/[id]/route.ts"
+import { not } from "@prisma/orm-postgres/orm-client";
 import { NextResponse } from "next/server";
 import { db } from "@/prisma/db";
 
@@ -692,15 +700,14 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function PATCH(_request: Request, { params }: Params) {
   const id = Number((await params).id);
-  const current = await db.orm.public.Post.first({ id });
-  if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const post = await db.orm.public.Post.where({ id }).update({ published: !current.published });
+  const post = await db.orm.public.Post.where({ id }).updateFirst((p) => ({ published: not(p.published) }));
+  if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(post);
 }
 
 export async function DELETE(_request: Request, { params }: Params) {
   const id = Number((await params).id);
-  const post = await db.orm.public.Post.where({ id }).delete();
+  const post = await db.orm.public.Post.where({ id }).deleteFirst();
   if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(post);
 }
@@ -772,10 +779,10 @@ const tagged = await db.orm.public.Post
   .all();
 
 // Link and unlink without touching the join model by hand
-await db.orm.public.Post.where({ id: postId }).update({
+await db.orm.public.Post.where({ id: postId }).updateFirst({
   categories: (c) => c.disconnect([{ id: 2 }]),
 });
-await db.orm.public.Post.where({ id: postId }).update({
+await db.orm.public.Post.where({ id: postId }).updateFirst({
   categories: (c) => c.connect([{ id: 2 }]),
 });
 ```
@@ -801,7 +808,7 @@ If you edit the contract after signing, `db verify` fails with `CONTRACT.SIGNATU
 - Inferred `DateTime(precision: 6)` fields return `Date` objects, which drop microseconds, as step 3.2 shows.
 - `.count()` is only valid inside an `.include(...)` callback. To count rows, use `.aggregate((a) => ({ total: a.count() }))`.
 - In a long-running server, do not call `db.close()` in route handlers; the connection pool is shared across requests. Close it only on [process shutdown](/orm/reference/transactions-and-runtime#close), and never in a Next.js route.
-- Bare `.update()` and `.delete()` need a `.where(...)` and touch one row. Use `.updateAll(...)` and `.deleteAll()` for many rows.
+- Bare `.updateFirst()` and `.deleteFirst()` need a `.where(...)` and touch one row. Use `.updateAll(...)` and `.deleteAll()` for many rows.
 
 ## Use with your agent
 
@@ -815,7 +822,7 @@ Migrate this Drizzle project to Prisma ORM without changing the database.
 1. Run `npx prisma@latest orm init --target postgres` in the project root, choose PSL and the default schema path. Then run `npx prisma@latest init` so the Prisma agent skills are installed, and use them. Keep the existing `DATABASE_URL` in `.env`; Drizzle and Prisma ORM use the same connection string format.
 2. Run `npx prisma contract infer --output ./src/prisma/contract.prisma` to read the live schema into `src/prisma/contract.prisma`. Review it with me: singularize the model names (keep the `@@map` attributes so the table names do not change), and for each many-to-many join model add a direct list field on both sides (for example `categories Category[]` on `Post` and `posts Post[]` on `Category`).
 3. Run `npx prisma contract emit`, then `npx prisma db sign`, then `npx prisma db verify`. All three must succeed before you touch application code.
-4. Replace the Drizzle queries one route at a time following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-drizzle.md: import `db` from `src/prisma/db.ts`, use `db.orm.public.<Model>` with `.include(...)`, `.create(...)`, `.where(...).update(...)` and `.where(...).delete(...)`. Run each route with curl before and after, and show me the responses.
+4. Replace the Drizzle queries one route at a time following https://www.prisma.io/docs/guides/switch-to-prisma-orm/from-drizzle.md: import `db` from `src/prisma/db.ts`, use `db.orm.public.<Model>` with `.include(...)`, `.create(...)`, `.where(...).updateFirst(...)` and `.where(...).deleteFirst(...)`. Run each route with curl before and after, and show me the responses.
 5. When no other file imports `drizzle-orm`, or imports `src/db/drizzle.ts` or `src/db/schema.ts` by any path (alias or relative), delete those two files and `drizzle.config.ts`, leaving any other file in `src/db/` in place. Uninstall the Drizzle packages and confirm `next build` passes.
 ```
 

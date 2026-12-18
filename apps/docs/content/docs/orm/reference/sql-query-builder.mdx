@@ -25,6 +25,11 @@ The examples run against the schema below and use the `user`, `post`, `post_tag`
 ```prisma
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -962,10 +967,13 @@ These exist on every database:
 | Category | Functions |
 |---|---|
 | Comparison | `eq(a, b)`, `ne(a, b)`, `gt(a, b)`, `gte(a, b)`, `lt(a, b)`, `lte(a, b)` |
+| Arithmetic | `add(a, b)`, `subtract(a, b)`, `multiply(a, b)`, `divide(a, b)` |
 | Membership | `in(expr, values)`, `notIn(expr, values)` |
 | Boolean | `and(...predicates)`, `or(...predicates)` |
 | Existence | `exists(subquery)`, `notExists(subquery)` |
 | Raw SQL | ``raw`...`.returns(typeId)`` |
+
+The arithmetic functions take a numeric column or expression first, and an expression of the same type or a plain value second, as in `fns.add(f.amount, 1)`. They return the first argument's type, so on PostgreSQL `divide` of two integers drops the fraction. On SQLite, MySQL and MariaDB, `divide` returns a fraction and `fns.integerDivide(a, b)` an integer.
 
 For `in()` and `notIn()`, `values` is an array or a subquery. All four of `in()`, `notIn()`, `exists()`, and `notExists()` take a select query that you do not call `build()` on.
 
@@ -996,7 +1004,7 @@ Which aggregate functions exist depends on your database, and PostgreSQL gives y
 |---|---|
 | `count()` / `count(field)` | `number`. With no argument it counts rows. With a field it counts that field's non-null values |
 | `countBigInt()` / `countBigInt(field)` | `bigint`. Use it when the count can pass [2^53 - 1](#group-by-a-column-with-a-count) |
-| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A string over `Decimal` (`numeric`), a `number` over `Float` (`float8`) |
+| `sum(field)` | `number` over an `Int` (`int4`) or `BigInt` (`int8`) column. A `BigNumber` over `Decimal` (`numeric`), or a string when the field is `Decimal(as: string)`. A `number` over `Float` (`float8`) |
 | `sumBigInt(field)` | `bigint`. The sum over an integer column that can pass [2^53 - 1](#group-by-a-column-with-a-count) |
 | `avg(field)` | `number` over an `Int` (`int4`) or `Float` (`float8`) column |
 | `avgDecimal(field)` | An exact decimal string. The version of `avg` that does not round |

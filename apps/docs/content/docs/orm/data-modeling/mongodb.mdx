@@ -50,7 +50,8 @@ On MongoDB, `Int`, `BigInt`, `Float`, `Decimal`, `Boolean`, `Bytes`, `String` an
 | `BigInt` | `Int64BigInt` | BSON long | `bigint` |
 | `BigInt(as: number)` | `Int64Number` | BSON long | `number` |
 | `Float` | `Double` | BSON double | `number` |
-| `Decimal` | `Decimal128` | BSON decimal | a string, so that no digit is lost |
+| `Decimal` | `Decimal128BigNumber` | BSON decimal | a `BigNumber` from bignumber.js, so that no digit is lost |
+| `Decimal(as: string)` | `Decimal128` | BSON decimal | a string, so that no digit is lost |
 | `Boolean` | `Bool` | BSON bool | `boolean` |
 | `DateTime` | | BSON date | a JavaScript `Date` |
 | `Date` | | BSON date at midnight UTC | a string, such as `"2024-02-29"` |
@@ -84,7 +85,7 @@ model Post {
 }
 ```
 
-With a client created by `mongo()`, `create` sets both fields, and every `update` that changes something sets `updatedAt` again. Both fields are optional in the values you pass to `create`.
+With a client created by `mongo()`, `create` sets both fields, and every update that changes something sets `updatedAt` again. Both fields are optional in the values you pass to `create`.
 
 `temporal.CreatedAt` and `temporal.UpdatedAt` are built-in [named types](#named-types), so you do not declare them. Write them without parentheses. `temporal.CreatedAt` is a `DateTime` with `@onCreate(now())`, and `temporal.UpdatedAt` is a `DateTime` with `@onCreate(now()) @onUpdate(now())`. You can write those attributes on a `DateTime` field yourself.
 
@@ -101,7 +102,7 @@ model Product {
 }
 ```
 
-**What to pass on writes.** Pass decimal text, such as `"129.99"`, to `create()`, `update()`, and `set()` on a `Decimal128` field. The ORM checks the text the same way it checks a filter value. A JavaScript `number`, malformed text such as `"12.3.4"`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. Do not use `Number(...)` to turn a stored price into a number for arithmetic if you need exact decimals; use a decimal library that works on strings or big decimals, or keep amounts in integer minor units in an `Int32` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
+**What to pass on writes.** Pass decimal text, such as `"129.99"`, to `create()`, `updateFirst()`, and `set()` on a `Decimal128` field. The ORM checks the text the same way it checks a filter value. A JavaScript `number`, malformed text such as `"12.3.4"`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. Do not use `Number(...)` to turn a stored price into a number for arithmetic if you need exact decimals; use a decimal library that works on strings or big decimals, or keep amounts in integer minor units in an `Int32` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
 
 **Reads and filters.** A `where({ price: "19.99" })` object filter takes the same decimal text you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass decimal text there too:
 
@@ -115,14 +116,14 @@ const sale = await db.orm.products
   .where(MongoFieldFilter.gte("price", "100"))
   .all();
 
-await db.orm.products.where({ id: product.id }).update({ price: "119.99" });
+await db.orm.products.where({ id: product.id }).updateFirst({ price: "119.99" });
 ```
 
 See [`MongoFieldFilter`](/orm/reference/orm-client#mongofieldfilter) for every filter helper and how values are encoded.
 
 **`inc()` and `mul()`.** On a `Decimal128` field, `inc` and `mul` take decimal text, such as `u.price.inc("0.01")`, and the ORM encodes it as a BSON decimal, so the arithmetic in MongoDB stays exact. A JavaScript `number` is a type error here, as it is for `set()`. See [`inc()` and `mul()` (MongoDB)](/orm/reference/orm-client#inc-and-mul-mongodb) for the update form.
 
-**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so decimal text never matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead, wrapped in a `MongoParamRef` from `@prisma/orm-mongo/value`, as the pipeline reference shows for `ObjectId`: `f.price.gte(new MongoParamRef(Decimal128.fromString("100")))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
+**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so decimal text never matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead: `f.price.gte(Decimal128.fromString("100"))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
 
 ### Named types
 
@@ -186,11 +187,11 @@ const address = { street: "1 Main St", city: "Berlin", country: "DE" };
 await db.orm.users.create({ name: "Ada", tags: [], address });
 ```
 
-In an `update`, the callback argument `u` builds the changes you want, and because the callback returns an array, several changes go in one call. Use `u.fieldName` to change a top-level field, or `u("path.to.field")` for a field inside an embedded document, written as a string because a dotted path is not a property name. On a list of scalars, `.push(...)` adds values and `.pull(...)` removes them:
+In an `updateFirst`, the callback argument `u` builds the changes you want, and because the callback returns an array, several changes go in one call. Use `u.fieldName` to change a top-level field, or `u("path.to.field")` for a field inside an embedded document, written as a string because a dotted path is not a property name. On a list of scalars, `.push(...)` adds values and `.pull(...)` removes them:
 
 ```ts
-await db.orm.users.where({ id: user.id }).update((u) => [u("address.city").set("Hamburg")]);
-await db.orm.users.where({ id: user.id }).update((u) => [u.tags.push("admin"), u.tags.pull("new")]);
+await db.orm.users.where({ id: user.id }).updateFirst((u) => [u("address.city").set("Hamburg")]);
+await db.orm.users.where({ id: user.id }).updateFirst((u) => [u.tags.push("admin"), u.tags.pull("new")]);
 ```
 
 Replace a whole embedded value with `u.address.set({ ... })`, remove it with `u.address.unset()`, and replace a list of embedded values as a whole with `u.addresses.set([ ... ])`. Filtering is more limited: the object form of `.where()` filters on top-level model fields only, so to match on a field inside an embedded document you use the pipeline builder, a chained builder for MongoDB aggregation pipelines:

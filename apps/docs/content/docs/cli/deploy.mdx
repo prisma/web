@@ -19,6 +19,8 @@ The first deploy of an app creates its project in your workspace, and a new proj
 
 For a Composer app, the `deploy` command does not build your application. Run your build command before deploying.
 
+`deploy` is at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove it. `deploy list` is generally available.
+
 ## Deploy one service without Composer
 
 In a repository without a `deploy` section, `deploy` runs the repository's own commands:
@@ -90,7 +92,7 @@ The Prisma CLI's global flags also apply: `--format`, `--json`, `--log-level`, `
 
 ## `deploy list`
 
-`deploy list` lists what an app has deployed in one environment: one row for the app itself and one for each service, database, bucket, Module and other resource in it, such as a public URL. Where a row has one, it shows the project, service, database or bucket it deployed to on the platform. The command reads what the last deploy to that environment recorded and changes nothing. It uses the same credentials as `deploy`.
+`deploy list` lists what an app has deployed in one environment: one row for the app itself and one for each service, database, bucket, Module and other resource in it, such as a public URL. Where a row has one, it shows the project, service, database or bucket it has on the platform now. The command reads the environment on the platform and changes nothing, so it works from any machine. A resource deleted by hand is missing from the list. It uses the same credentials as `deploy`.
 
 ```npm
 npx prisma deploy list
@@ -108,9 +110,10 @@ The output is a table:
 | Column | What it holds |
 | --- | --- |
 | Address | The row's address, such as `my-app.quotes` |
-| Kind | `project` for the app itself, `service`, `postgres` for a database, `bucket`, `module` for a Module, or the type of another resource, such as `public-url` |
-| Platform ID | The ID of the project, service, database, or bucket on the platform. Empty for a Module and for every other kind |
-| URL | For a service, the endpoint the platform gives it. Empty for every other kind |
+| Kind | `module` for the app itself and for a Module, `service`, `database`, `bucket`, or the type of another resource, such as `public-url` |
+| Deployed | What the row has on the platform: its kind, such as `project`, `compute-service`, `postgres-database` or `bucket`, its ID, and for a service its URL. `—` for a row with nothing on the platform, such as a Module |
+
+A public URL whose hostname is still pending also has a Note column, with the records still to publish.
 
 The platform commands that take a service, database, bucket or project as their argument accept its address in place of an ID or name, written with `@` in front: `@my-app.quotes` for production, or `@staging:my-app.quotes` for the environment `staging`. For a project, the address is the app's name, such as `@my-app`. These commands are:
 
@@ -121,10 +124,10 @@ The platform commands that take a service, database, bucket or project as their 
 
 For example, `npx prisma service logs @my-app.quotes`. [`dev url`](/cli/dev#dev-url) takes an address without `@`.
 
-When stdout is piped, each row is printed as one line of tab-separated fields. `--json` prints one JSON object, and the rows are the array at its `envelope.result` key. Each row has `address`, `kind`, `platformId`, and `url`, and `platformId` and `url` are `null` where the table leaves a cell empty. To get the rows alone with `jq`:
+When stdout is piped, each platform resource is printed as one line of tab-separated fields. `--json` prints one JSON envelope, whose `result` is `{ nodes }`. Each node has `address` and `kind`, and an `entities` array of the platform resources it owns, each `{ kind, id, url? }`. To get the nodes alone with `jq`:
 
 ```bash
-npx prisma deploy list --json | jq '.envelope.result'
+npx prisma deploy list --json | jq '.result.nodes'
 ```
 
 If nothing is deployed for the app in that environment, the command fails with `DEPLOY.TARGET_NOT_FOUND`.

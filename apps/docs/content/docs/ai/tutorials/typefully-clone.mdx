@@ -532,10 +532,15 @@ If it still shows the placeholder, replace it with the `postgres://...` connecti
 
 ### Update the Contract
 
-The contract is Prisma ORM's schema file. Replace the contents of `src/prisma/contract.prisma` with:
+The contract is Prisma ORM's schema file. Replace the contents of `src/prisma/contract.prisma` with the following. Keep the `capabilities` block that `orm init` wrote: it lists the database features the contract requires, those of PostgreSQL 18 and of the PostgreSQL driver.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model SavedTweet {
   id          String             @id @onCreate(cuid(2))

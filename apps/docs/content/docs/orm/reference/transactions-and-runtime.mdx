@@ -51,6 +51,7 @@ Pass exactly one of `url`, `pg`, and `binding`.
 |---|---|---|---|
 | `contract` | Contract value | Yes | The contract, from `contractFromJson<Contract>(contractJson)` or `defineContract`. |
 | `url` | `string` | See note | A PostgreSQL connection string. |
+| `password` | `string`, or a function that returns one or a promise of one | No | The password for a `url` that has none. A function suits a short-lived token, such as an AWS RDS IAM token: `pg` calls it each time it connects and the server asks for a password. Inside `binding`, write it as `{ kind: 'url', url, password }`. |
 | `pg` | `Pool` or `Client` from the `pg` package | See note | An existing `pg` instance to use. You close it yourself. |
 | `binding` | `{ kind: 'url' \| 'pgPool' \| 'pgClient', ... }` | See note | The same three choices in one object. |
 | `poolOptions` | `{ connectionTimeoutMillis?: number; idleTimeoutMillis?: number; max?: number }` | No | Settings for the pool the client creates from `url`: the two timeouts (defaults `20000` / `30000`), and `max`, the most connections the pool opens (default `10`). See the note below the table. |
