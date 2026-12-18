@@ -132,11 +132,11 @@ export default compute({
 
 `prisma.config.ts` is this project's Prisma config: the Prisma CLI reads it, and your app never imports it. Its `orm` section points Prisma ORM at your contract and database, its `skills` section lists the agents you chose at the prompt, and the deploy config is its `composer` section: the entry module, `./module.ts`, the extensions that deploy your app, and the store that keeps deploy state. The `composer` section already names the region the first deploy needs to create your project, `us-east-1`, so there is nothing to set before you deploy. To deploy somewhere else, change the region here before the first deploy; the region ids are listed under [Limitations](/compute/limitations).
 
-The file below is shown for Prisma schema authoring with Claude Code picked for agent skills. Your `skills` list holds the agents you picked. The contract entry's `requiredCapabilities` lists the database features the contract relies on: those of PostgreSQL 17, which Prisma Postgres runs, and those of the PostgreSQL driver. TypeScript authoring points `contract` at `contract.ts`, lists the capabilities in the contract itself, and adds an `output` path.
+The file below is shown for Prisma schema authoring with Claude Code picked for agent skills. Your `skills` list holds the agents you picked. The contract lists the database features it relies on in its `capabilities` block: those of PostgreSQL 17, which Prisma Postgres runs, `+postgres17`, and those of the PostgreSQL driver, `+postgresDriver`. So the config names only the contract's path. TypeScript authoring points `contract` at `contract.ts`, lists the same features in `defineContract`, and adds an `output` path.
 
 ```ts title="prisma.config.ts"
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres17, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 import { defineConfig as composer } from "@prisma/composer/config";
 import { nodeBuild } from "@prisma/composer/node/control";
 import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
@@ -146,10 +146,7 @@ export default definePrismaConfig({
     agents: ["claude"],
   },
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env.DATABASE_URL!,
     },
@@ -257,6 +254,11 @@ Live apps outgrow their starter schema, so give users a role. Add one line to th
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model User {
   id        Int                @id @default(autoincrement())

@@ -80,6 +80,11 @@ Instead, you MUST ALWAYS generate ONLY these patterns:
 // ✅ src/prisma/contract.prisma: the first line is always // use prisma-8
 // use prisma-8
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -112,7 +117,7 @@ const users = await db.orm.public.User.select("id", "email", "name").all();
 
 - Node.js: 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer
 - TypeScript: 5.9 or newer
-- PostgreSQL: 15 or newer. `prisma.config.ts` lists the capabilities of PostgreSQL 17 (`postgres17`), the database features the contract may use; PostgreSQL 15, 16, 17 and 18 provide the same capabilities today, so the project runs on 15 and 16 too
+- PostgreSQL: 15 or newer. The contract's `capabilities` block lists the capabilities of PostgreSQL 17 (`+postgres17`), the database features the contract may use; PostgreSQL 15, 16, 17 and 18 provide the same capabilities today, so the project runs on 15 and 16 too
 
 ## CORRECT PROJECT SETUP
 
@@ -165,10 +170,7 @@ The scaffold writes `prisma.config.ts`. Its `orm` section tells the CLI where th
 export default definePrismaConfig({
   // ...
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env.DATABASE_URL!,
     },
@@ -183,6 +185,11 @@ The starter contract:
 
 ```prisma
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model User {
   id        Int                @id @default(autoincrement())

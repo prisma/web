@@ -287,7 +287,7 @@ Restrict a query to rows matching a filter.
 - On PostgreSQL, `where()` takes either a callback that calls an operator on a column (`u.email.eq(...)`) or an object of field-and-value pairs that must match exactly.
 - On MongoDB, `where()` takes either an object of field-and-value pairs that must match exactly or a `MongoFieldFilter`. The object form can only test for equality. For anything else, such as greater-than, use `MongoFieldFilter` (see [MongoFieldFilter](#mongofieldfilter)).
 - Calling `where()` more than once on the same query requires a row to match all of the filters.
-- A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>` and `Numeric<10, 2>`.
+- A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>`, and for `Numeric<10, 2>`, which a `Decimal(as: string, precision: 10, scale: 2)` field reads. A bare `Decimal` field reads and takes a `BigNumber`, imported from `@prisma/orm-postgres/runtime`.
 - `.eq()` is one operator of many. [Filter conditions and operators](#filter-conditions-and-operators), further down this page, lists them all for both databases.
 
 #### Options
@@ -369,8 +369,8 @@ Return only the scalar fields you name.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- `select()` narrows the returned row shape at the type level: fields you didn't select are absent from the result type.
-- On MongoDB, this holds for the rows that `create()`, `createAll()`, `updateFirst()`, `deleteFirst()`, and `upsert()` return too, and `id` is there only when you name it.
+- On PostgreSQL, `select()` narrows the returned row shape at the type level: fields you didn't select are absent from the result type.
+- On MongoDB, the rows and the results of `create()`, `createAll()`, `updateFirst()`, `deleteFirst()` and `upsert()` after `select()` have only the fields you named, and `id` only when you name it. Reading another field does not compile. To read it, add it to `select()`, or call the write before `select()`.
 
 #### Options
 
@@ -458,7 +458,8 @@ On PostgreSQL, the callback you pass to `include()` receives the related rows as
 - `min()` and `max()` take more: numeric and text columns, dates, times, timestamps, intervals, IP addresses, and text arrays. They do not take a boolean, a `uuid`, binary data, a bit string, or JSON.
 - `count()` returns a `number`. With no argument it counts rows; with a field name it counts rows where that field is not null. `countBigInt()` returns a `bigint` instead, for a count too large for a JavaScript `number`.
 - `sum()` over an integer column returns a `number`. A total too large for a `number` throws an error whose `code` is `RUNTIME.DECODE_FAILED`. Use `sumBigInt(field)` for totals that large. It returns a `bigint`.
-- `avg()` over an integer column returns a JavaScript floating-point `number`. `avgDecimal(field)` returns the exact average as a decimal string. Pass that string to a decimal library, or call `Number(...)` on it when a floating-point value is fine.
+- `avg()` over an integer column returns a JavaScript floating-point `number`. `avgDecimal(field)` returns the exact average as decimal text. Pass that text to `new BigNumber(...)`, or call `Number(...)` on it when a floating-point value is fine.
+- Over a `Decimal` column, `sum()`, `avg()`, `min()` and `max()` return a `BigNumber`.
 - When a to-many relation has no rows, `sum()`, `avg()`, `min()`, and `max()` come back as `null`, not `0`.
 - `combine(shape)` takes an object. You choose the keys. Call `posts.combine({ ... })`, and inside the object write `posts` again for each value. The `posts` inside the object is the same collection the callback received, with nothing chained on it yet. A value that chains more methods on `posts` comes back as an array of rows. A value that is an aggregate, such as `posts.count()`, comes back as that single value.
 
@@ -1334,9 +1335,8 @@ Update the first row the filter matches and return it, or `null` if none matches
 
 - Available on every database. Requires a prior `where()` (see the warning at the top of this section).
 - Relation callbacks, which change related rows in the same call, work on PostgreSQL, SQLite, MySQL and MariaDB, but not on MongoDB. [Related rows](#update-related-rows) lists them.
-- On MongoDB, `updateFirst()` takes an object of field values, or a callback that returns field operations, such as `(p) => [p.content.set('Rewritten')]`. See [Field update operations](#field-update-operations).
-- On MongoDB, after `variant(...)` the update also takes the variant's own fields, such as `duration` on `Tutorial`. The same is true of `updateAll()`, `updateAndCount()`, and the `update` side of `upsert()`.
-- On PostgreSQL, the changes can be a callback that returns the object, as on [`updateAll()`](#updateall), so a column can be set from another column of the row or from an expression: `updateFirst((u) => ({ displayName: u.email }))`.
+- On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be an object or a callback that returns one. The callback receives the model's fields and `{ fns, indexes }`, as a `where` callback does, so a column can be set from another column, from an `fns` function or from raw SQL. In both forms, each value is a plain value or an expression, as [`updateAll()`](#updateall) describes. The returned object can hold relation callbacks beside the values.
+- On MongoDB, `updateFirst()` takes an object of field values, or a callback that returns field operations, such as `(p) => [p.content.set('Rewritten')]`. See [Field update operations](#field-update-operations). After `variant(...)`, it also takes the variant's own fields, such as `duration` on `Tutorial`.
 - `updateFirst()` and `deleteFirst()` find the row by its primary key, or else by a unique key whose columns are all required. A unique key with a nullable column does not count, because two rows can both hold `NULL` in it. On a table with no other key, `updateFirst()`, `deleteFirst()`, and a write followed by `.include(...)` throw an error whose `code` is `ORM.ROW_IDENTITY_MISSING`. Give the table a primary key, or make the key's fields required.
 - The discriminator field of a polymorphic model cannot be updated: setting it is a type error, and throws an error whose `code` is `ORM.FIELD_IMMUTABLE`.
 - On PostgreSQL, `updateFirst()` changes the row `first()` would return, so `orderBy()`, `offset()`, `cursor()`, `distinct()`, and `distinctOn()` choose it. After `limit(0)` it changes nothing and returns `null`.
@@ -1355,8 +1355,6 @@ On PostgreSQL, SQLite, MySQL and MariaDB, the object you pass to `updateFirst()`
 | `where(...).updateAll({ ... })`, `where(...).deleteAll()` | to-many | Every related row the filter matches. |
 | `where(...).updateFirst({ ... })`, `where(...).deleteFirst()` | to-many | The first related row the filter matches. |
 | `updateFirst({ ... })`, `deleteFirst()` | to-one | The linked row, narrowed by `where(...)` if you call it. |
-
-A nested `updateFirst()` or `updateAll()` also takes a callback that returns the values, as the model's own [`updateAll()`](#updateall) does.
 
 On a many-to-many relation, `disconnect([criteria])` removes the links to the rows that match the criteria and keeps the rows themselves. A bare `disconnect()` there is a type error, and throws an error whose `code` is `ORM.ARGUMENT_INVALID`, because it does not say which links to remove.
 
@@ -1393,7 +1391,7 @@ Rules for every relation callback:
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| The changes | Object of field values; on PostgreSQL also a callback that returns one; on MongoDB a field-operations callback | Yes | What to set on the matched row, passed as the only argument. There is no `data` wrapper. |
+| The changes | Object of field values; on PostgreSQL, SQLite, MySQL and MariaDB also a callback that returns one; on MongoDB a field-operations callback | Yes | What to set on the matched row, passed as the only argument. There is no `data` wrapper. |
 
 On PostgreSQL, SQLite, MySQL and MariaDB, that object can also hold relation callbacks, as [Related rows](#update-related-rows) shows.
 
@@ -1477,7 +1475,7 @@ Update every matching row and collect the results.
 
 - Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
-- On PostgreSQL, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the codec it returns, as in ``fns.raw`${o.amount} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression of another codec, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. `updateAndCount()`, `updateFirst()`, and the nested `updateFirst()` and `updateAll()` of a relation callback take the same callback. `upsert()` takes only the object form.
+- On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression such as raw SQL from `fns.raw` with the type of value it returns, as in ``fns.raw`${o.amount} + 1`.returns('pg/int4@1')``. TypeScript rejects a value the column cannot hold: an expression that returns another type, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. The object form takes the same values, expressions too. `updateAndCount()`, `updateFirst()`, and a relation's nested `updateFirst()` and `updateAll()` take the same callback. `upsert()` and a nested `create()` take only plain values.
 - A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 - On MongoDB, `updateAll()` is not a single operation, and two things follow. If a document begins matching your filter while the call is running, it is updated but not included in the returned rows. If someone else changes a matched document while the call is running, you get their version back, not yours.
@@ -1566,7 +1564,7 @@ Remove the first row the filter matches and return it, or `null` if none matches
 
 #### Options
 
-`deleteFirst()` takes no required arguments. Filter with `where()` first.
+`deleteFirst()` takes no required arguments, and needs a `where()` before it to choose the row.
 
 #### Return type
 
@@ -1814,9 +1812,10 @@ Compute aggregates over the rows the query matches. `aggregate()` runs the query
 | Column type | `sum()` returns | `avg()` returns | Exact variant |
 |---|---|---|---|
 | `Int`, `BigInt` | `number \| null` | `number \| null` | `sumBigInt()`, `avgDecimal()` |
-| `Decimal` | `BigNumber \| null` | `BigNumber \| null` | `avgDecimal()` |
+| `Decimal` | `BigNumber \| null` | `BigNumber \| null` | `avgDecimal()`, which returns text |
+| `Decimal(as: string)` | `string \| null` | `string \| null` | `avgDecimal()` |
 
-Use `sumBigInt()` when the total can pass `Number.MAX_SAFE_INTEGER`, because a `sum()` whose total passes it throws an error whose `code` is `RUNTIME.DECODE_FAILED`, thrown when the query result is read. Use `avgDecimal()` when you need the exact mean as a string, such as `'10.3333333333333333'`. Over a `Decimal` column `sum()` and `avg()` are already exact: they return a `BigNumber`, which you import from `@prisma/orm-postgres/runtime`. `sumBigInt()` is not available there.
+Use `sumBigInt()` when the total can pass `Number.MAX_SAFE_INTEGER`, because a `sum()` whose total passes it throws an error whose `code` is `RUNTIME.DECODE_FAILED`, thrown when the query result is read. Use `avgDecimal()` when you need the exact mean as a string, such as `'10.3333333333333333'`. Over a `Decimal` column `sum()` and `avg()` are already exact, and `sumBigInt()` is not available. A `BigNumber` comes from `@prisma/orm-postgres/runtime`; compare it with `eq`, `lt` and `gt`, and print it with `toFixed()`. On MySQL and MariaDB, `sum()`, `min()` and `max()` over a `Decimal` return a `BigNumber`, and a `Decimal` has no `avg()`.
 
 #### Options
 
@@ -2262,7 +2261,7 @@ Helpers that build one MongoDB filter condition. Use them for anything other tha
 - `of(field, operator, value)`: pass the MongoDB operator as a string, including the `$`, for example `'$regex'`. Use it for operators the named helpers do not cover, such as `MongoFieldFilter.of('tags', '$size', 3)` on an array field `tags`. A misspelled operator such as `'$regexp'` is not caught until the query runs.
 - `isNull(field)` matches documents where the field is `null` and documents where the field is missing. `isNotNull(field)` matches everything else. To test only whether a field is present, use `MongoExistsExpr.exists(field)` or `MongoExistsExpr.notExists(field)`. Those two are all `MongoExistsExpr` offers.
 - There is no `regex`, `elemMatch`, `all`, or `size` helper. Write those operators through `of`.
-- A filter you pass to the ORM's `where()` converts each value through the field's type, the same way a write does. Pass the value your code reads from that field: a `bigint` for a `BigInt` field, decimal text for a `Decimal128` field, a hex string or an `ObjectId` for an `ObjectId` field, and an integer in the 32-bit range for an `Int32` field. A value the field's type refuses throws an error whose `code` is `RUNTIME.ENCODE_FAILED` before the query runs.
+- A filter you pass to the ORM's `where()` converts each value through the field's type, the same way a write does. Pass the value your code reads from that field: a `bigint` for a `BigInt` field, a `BigNumber` for a `Decimal` field, decimal text for a `Decimal(as: string)` or `Decimal128` field, a hex string or an `ObjectId` for an `ObjectId` field, and an integer in the 32-bit range for an `Int32` field. A value the field's type refuses throws an error whose `code` is `RUNTIME.ENCODE_FAILED` before the query runs.
 - The helpers accept strings, numbers, booleans, `null`, `Date` values, and arrays and plain objects of these. Put any other value, such as a `bigint` or an `ObjectId`, in a `MongoParamRef` from `@prisma/orm-mongo/value`: `MongoFieldFilter.gt('views', new MongoParamRef(5n))`.
 - The pipeline builder's [`match()`](/orm/reference/pipeline-builder#match) does not convert values. It sends each value as you give it.
 
@@ -2330,7 +2329,7 @@ const usersInSf = await db.orm.users.where(MongoFieldFilter.eq('address.city', '
 
 ## Field update operations
 
-On MongoDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, and `upsert()` take a callback in place of a data object. The callback gets one argument, the update builder, written `u` in these examples, and returns an array of the operations you want. `updateAndCount()` takes the callback in the same place as `updateFirst()`, while `upsert()` takes it as its `update` key, beside `create`. On PostgreSQL, the callback of [`updateFirst()`](#updatefirst) and [`updateAll()`](#updateall) returns an object of values, not operations.
+On MongoDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, and `upsert()` take a callback in place of a data object. The callback gets one argument, the update builder, written `u` in these examples, and returns an array of the operations you want. `updateAndCount()` takes the callback in the same place as `updateFirst()`, while `upsert()` takes it as its `update` key, beside `create`. On PostgreSQL, SQLite, MySQL and MariaDB, the callback returns an object of values instead, as [`updateFirst()`](#updatefirst) describes.
 
 - For a top-level field, read it off the update builder as a property: `u.bio.set('Hello')`.
 - For a field inside an embedded object, call the update builder as a function with the dot path: `u('address.city').set('San Francisco')`. The `upsert()` callback cannot use a dot path. Given one, `upsert()` throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. Set the whole embedded object on its top-level field instead, as in `u.address.set({ street: '1 Market St', city: 'San Francisco', zip: '94105', country: 'US' })`. Give every field of the embedded object, including the optional ones.
@@ -2346,7 +2345,6 @@ All four methods require `.where()`, and without one they throw an error whose `
   - `unset()` removes a field.
   - `inc(n)` increments a numeric field. TypeScript offers `inc` and `mul` on numeric fields only. Applied to a missing field, `inc` sets the field to `n`.
   - `mul(n)` multiplies a numeric field. Applied to a missing field, it sets the field to `0` whatever `n` is.
-- After `variant(...)`, the update builder also has the variant's own fields, such as `u.duration` on `Tutorial`.
 
 #### Examples
 
@@ -2366,7 +2364,7 @@ const moved = await db.orm.users.where({ id: '6650f1c2a1b2c3d4e5f60002' }).updat
 
 ##### `inc()` and `mul()` (MongoDB)
 
-`duration` is declared on `Tutorial`, not on the base `Post` model, so these calls narrow to the variant first.
+`duration` is declared on `Tutorial`, not on the base `Post` model. After `variant('tutorial')`, the update takes it.
 
 ```typescript
 const incremented = await db.orm.posts

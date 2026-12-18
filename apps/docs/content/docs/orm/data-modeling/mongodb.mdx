@@ -50,8 +50,8 @@ On MongoDB, `Int`, `BigInt`, `Float`, `Decimal`, `Boolean`, `Bytes`, `String` an
 | `BigInt` | `Int64BigInt` | BSON long | `bigint` |
 | `BigInt(as: number)` | `Int64Number` | BSON long | `number` |
 | `Float` | `Double` | BSON double | `number` |
-| `Decimal` | `Decimal128BigNumber` | BSON decimal | a `BigNumber` from bignumber.js, so that no digit is lost |
-| `Decimal(as: string)` | `Decimal128` | BSON decimal | a string, so that no digit is lost |
+| `Decimal` | `Decimal128BigNumber` | BSON decimal | a `BigNumber`, so that no digit is lost |
+| `Decimal(as: string)` | `Decimal128` | BSON decimal | decimal text, such as `"129.99"` |
 | `Boolean` | `Bool` | BSON bool | `boolean` |
 | `DateTime` | | BSON date | a JavaScript `Date` |
 | `Date` | | BSON date at midnight UTC | a string, such as `"2024-02-29"` |
@@ -91,39 +91,41 @@ With a client created by `mongo()`, `create` sets both fields, and every update 
 
 ### Decimal128
 
-Use `Decimal128` when money or other exact decimals must keep every digit. In your contract it is a scalar field; in TypeScript a read gives you decimal text, not a JavaScript `number`, so nothing is rounded away in transit. For broader money modeling patterns, see [Money and decimals](/orm/data-modeling/money).
+Use `Decimal` when money or other exact decimals must keep every digit. It is stored as a BSON `Decimal128`, and in TypeScript a read gives you a `BigNumber`, a value from the [`bignumber.js`](https://mikemcl.github.io/bignumber.js/) library, not a JavaScript `number`, so nothing is rounded away in transit. Import `BigNumber` from `@prisma/orm-mongo/bson`, not from `bignumber.js`, because a write checks that the value is an instance of the class that package exports. To read and write decimal text instead, write `Decimal(as: string)`, or its explicit type `Decimal128`. For broader money modeling patterns, see [Money and decimals](/orm/data-modeling/money).
 
 ```prisma
 model Product {
-  id    ObjectId   @id @map("_id")
+  id    ObjectId @id @map("_id")
   name  String
-  price Decimal128
+  price Decimal
   @@map("products")
 }
 ```
 
-**What to pass on writes.** Pass decimal text, such as `"129.99"`, to `create()`, `updateFirst()`, and `set()` on a `Decimal128` field. The ORM checks the text the same way it checks a filter value. A JavaScript `number`, malformed text such as `"12.3.4"`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. Do not use `Number(...)` to turn a stored price into a number for arithmetic if you need exact decimals; use a decimal library that works on strings or big decimals, or keep amounts in integer minor units in an `Int32` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
+**What to pass on writes.** Pass a `BigNumber` made from text, such as `new BigNumber("129.99")`, to `create()`, `updateFirst()`, and `set()` on a `Decimal` field. A string, a JavaScript `number`, or a value with more significant digits than BSON `Decimal128` can store throws `RUNTIME.ENCODE_FAILED` before the query runs. A `BigNumber` is written without its trailing zeros, so `1.50` is stored as `1.5`; queries find it either way, because MongoDB compares the numbers. Compute with the value's own methods, such as `plus`, `times` and `dp`, and compare with `eq`, `lt` and `gt`, not with `<`, `>` or `===`. To keep amounts in integer minor units instead, use an `Int` or `BigInt` field, as [Money and decimals](/orm/data-modeling/money) describes.
 
-**Reads and filters.** A `where({ price: "19.99" })` object filter takes the same decimal text you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass decimal text there too:
+**Reads and filters.** A `where({ price: new BigNumber("19.99") })` object filter takes a `BigNumber`, the same type you read from the field. For operators such as `gte`, import `MongoFieldFilter` and pass the `BigNumber` in a `MongoParamRef`:
 
 ```ts
 import { db } from "./prisma/db";
+import { BigNumber } from "@prisma/orm-mongo/bson";
 import { MongoFieldFilter } from "@prisma/orm-mongo/query-ast/execution";
+import { MongoParamRef } from "@prisma/orm-mongo/value";
 
-const product = await db.orm.products.create({ name: "Notebook", price: "129.99" });
+const product = await db.orm.products.create({ name: "Notebook", price: new BigNumber("129.99") });
 
 const sale = await db.orm.products
-  .where(MongoFieldFilter.gte("price", "100"))
+  .where(MongoFieldFilter.gte("price", new MongoParamRef(new BigNumber("100"))))
   .all();
 
-await db.orm.products.where({ id: product.id }).updateFirst({ price: "119.99" });
+await db.orm.products.where({ id: product.id }).updateFirst({ price: new BigNumber("119.99") });
 ```
 
 See [`MongoFieldFilter`](/orm/reference/orm-client#mongofieldfilter) for every filter helper and how values are encoded.
 
-**`inc()` and `mul()`.** On a `Decimal128` field, `inc` and `mul` take decimal text, such as `u.price.inc("0.01")`, and the ORM encodes it as a BSON decimal, so the arithmetic in MongoDB stays exact. A JavaScript `number` is a type error here, as it is for `set()`. See [`inc()` and `mul()` (MongoDB)](/orm/reference/orm-client#inc-and-mul-mongodb) for the update form.
+**`inc()` and `mul()`.** On a `Decimal` field, `inc` and `mul` take a `BigNumber`, such as `u.price.inc(new BigNumber("0.01"))`, and the ORM encodes it as a BSON decimal, so the arithmetic in MongoDB stays exact. A string or a JavaScript `number` is a type error here, as it is for `set()`. On a `Decimal(as: string)` field, they take decimal text. See [`inc()` and `mul()` (MongoDB)](/orm/reference/orm-client#inc-and-mul-mongodb) for the update form.
 
-**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so decimal text never matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead: `f.price.gte(Decimal128.fromString("100"))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
+**Pipeline builder.** The [pipeline builder](/orm/fundamentals/advanced-queries#mongodb-pipeline-builder) does not run values through the field's type. [`match()`](/orm/reference/pipeline-builder#match) sends each value as you give it, so neither a `BigNumber` nor decimal text matches a `Decimal128` field. Pass a `Decimal128` from the `mongodb` package instead: `f.price.gte(Decimal128.fromString("100"))`. Once a stage such as `group()` reshapes rows, results come back raw, so an accumulator over a `Decimal128` field returns a `Decimal128` object rather than decimal text; call `.toString()` on it to get the text.
 
 ### Named types
 
