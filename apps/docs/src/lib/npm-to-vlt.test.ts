@@ -30,7 +30,9 @@ const cases: [npm: string, vlt: string][] = [
   ["npx prisma init \\\n  --db \\\n  --name app", "vlx prisma init -- \\\n  --db \\\n  --name app"],
   ["npx --yes -p typescript tsc --init", "vlx --yes --package=typescript tsc -- --init"],
   ["npx -y create-db@latest --json", "vlx --yes create-db@latest -- --json"],
-  // Quoted text is left alone.
+  ["npx -p typescript --yes tsc --init", "vlx --yes --package=typescript tsc -- --init"],
+  // Quoted text and comments are left alone.
+  ["# Don't run\nnpm install 'pkg'", "# Don't run\nvlt install 'pkg'"],
   ['npx cowsay "hello - world"', 'vlx cowsay "hello - world"'],
   ['npx cowsay "hi && npm install x"', 'vlx cowsay "hi && npm install x"'],
   ["npx cowsay 'a - b' --eyes oo", "vlx cowsay 'a - b' -- --eyes oo"],
@@ -44,7 +46,9 @@ for (const [npm, vlt] of cases) {
   });
 }
 
-test("npmToVlt leaves out commands that install several packages", () => {
+test("npmToVlt leaves out npx options that vlx does not have", () => {
   assert.equal(npmToVlt("npx -p better-sqlite3 -p prisma prisma studio"), undefined);
   assert.equal(npmToVlt("npx --yes -p a -p b tool"), undefined);
+  assert.equal(npmToVlt("npx -p a x && npx -p b -p c y"), undefined);
+  assert.equal(npmToVlt("npx --registry https://r.example -p a -p b x"), undefined);
 });

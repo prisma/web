@@ -9,9 +9,11 @@ function convertSegment(segment: string): string {
       // `vlx`, like npm's `npx`, runs a binary from the project's
       // `node_modules/.bin` when there is one and only downloads otherwise, so
       // `npx prisma` and `npx tsc` need no special case as in the pnpm tab.
-      .replace(/^npx (?:-y|--yes) /, "npx --yes ")
-      .replace(/^npx (--yes )?(?:-p|--package)[ =](\S+) /, "vlx $1--package=$2 ")
-      .replace(/^npx /, "vlx ")
+      .replace(/^npx((?: -\S+(?: (?<=(?:-p|--package) )\S+)?)*) /, (_, options: string) => {
+        const yes = / (?:-y|--yes)(?=\s|$)/.test(options) ? " --yes" : "";
+        const pkg = options.match(/ (?:-p|--package)[ =](\S+)/)?.[1];
+        return `vlx${yes}${pkg ? ` --package=${pkg}` : ""} `;
+      })
       .replace(/^npm (?:install|i|add)(?=\s|$)/, "vlt install")
       .replace(/^npm (?:uninstall|remove|rm|un)(?=\s|$)/, "vlt uninstall")
       .replace(/^npm init(?: -y)?$/, "vlt init")
@@ -35,37 +37,38 @@ function separateFlags(command: string): string {
   return `${command.slice(0, insertAt)}-- ${command.slice(insertAt)}`;
 }
 
-// The options between `npx` and the command it runs.
-const NPX_OPTIONS = /\bnpx((?:\s+(?:(?:-p|--package)[ =]\S+|-\S+))+)/;
-
-function installsSeveralPackages(command: string): boolean {
-  const options = command.match(NPX_OPTIONS)?.[1] ?? "";
-  return (options.match(/\s(?:-p|--package)[ =]/g) ?? []).length > 1;
+// Whether vlx can take the options between `npx` and the command it runs: it
+// has `--yes`, and a `--package` that takes one package.
+function hasUnsupportedOptions(segment: string): boolean {
+  if (!segment.startsWith("npx ")) return false;
+  const rest = segment
+    .slice("npx".length)
+    .replace(/^((?: (?:-y|--yes))*) (?:-p|--package)[ =]\S+/, "$1")
+    .replace(/^(?: (?:-y|--yes))+(?=\s)/, "");
+  return /^\s+-/.test(rest);
 }
 
 /**
  * Converts an npm code block to vlt. Returns `undefined`, which leaves the tab
- * out, for an `npx` command that installs several packages: vlt's `--package`
- * takes one.
+ * out, for an `npx` command with options that vlx doesn't have, such as a
+ * second `--package`.
  */
 export function npmToVlt(code: string): string | undefined {
-  // Set quoted text aside, so nothing inside it is read as a flag or command.
+  // Set comments and quoted text aside, so nothing inside them is read as a
+  // flag or command.
   const quoted: string[] = [];
   const unquoted = code.replace(
-    /"(?:\\.|[^"\\])*"|'[^']*'/g,
+    /(?<=^|\s)#[^\n]*|"(?:\\.|[^"\\])*"|'[^']*'/g,
     (text) => `\u0000${quoted.push(text) - 1}\u0000`,
   );
 
   // Join lines continued with a trailing `\` into one command each.
-  const commands = unquoted.split(/(?<!\\)\n/);
-  if (commands.some(installsSeveralPackages)) return undefined;
+  const commands = unquoted.split(/(?<!\\)\n/).map((command) => command.split(" && "));
+  if (commands.flat().some(hasUnsupportedOptions)) return undefined;
 
   return commands
-    .map((command) =>
-      command
-        .split(" && ")
-        .map((segment) => separateFlags(convertSegment(segment)))
-        .join(" && "),
+    .map((segments) =>
+      segments.map((segment) => separateFlags(convertSegment(segment))).join(" && "),
     )
     .join("\n")
     .replace(/\u0000(\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);
