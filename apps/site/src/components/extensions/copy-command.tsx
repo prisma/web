@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Check as CheckIcon, Copy as CopyIcon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Check, Copy } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-
-export const MONO = "font-[ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]";
+import { MONO } from "./mono";
 
 /**
  * A monospace install command that copies itself on click. `ink` is the
@@ -73,5 +74,64 @@ export function CopyCommand({
         />
       )}
     </button>
+  );
+}
+
+/**
+ * An icon button that copies a value, after Eclipse's Copy button: `label`
+ * names it for screen readers and its tooltip, and it shows `copiedLabel` for
+ * `timeout` milliseconds after a copy. It sits above a card's stretched link,
+ * so a click copies instead of navigating.
+ */
+export function CopyButton({
+  value,
+  label = "Copy",
+  copiedLabel = "Copied",
+  timeout = 1500,
+  className,
+}: {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+  timeout?: number;
+  className?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), timeout);
+    } catch {
+      // Clipboard access can be denied; the detail page still shows the command.
+    }
+  };
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={copied ? copiedLabel : label}
+            className={cn(
+              "relative z-10 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              className,
+            )}
+          >
+            {copied ? (
+              <CheckIcon aria-hidden className="size-4" />
+            ) : (
+              <CopyIcon aria-hidden className="size-4" />
+            )}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{copied ? copiedLabel : label}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

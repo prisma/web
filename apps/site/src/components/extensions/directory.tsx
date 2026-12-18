@@ -1,25 +1,41 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Database, Search } from "@/components/icons/forma";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   getDatabaseLabel,
   getListedDatabases,
   type ExtensionEntry,
-  type ExtensionSource,
 } from "@prisma-docs/ui/data/extensions";
-import { cn } from "@/lib/utils";
-import { ExtensionCard } from "./extension-card";
+import { eclipseButton } from "./eclipse-button";
+import { ExtensionCard, LINK_UNDERLINE } from "./extension-card";
+import {
+  EXTENSION_KINDS,
+  EXTENSION_KIND_LABELS,
+  getExtensionKind,
+  type ExtensionKind,
+} from "./kinds";
 
-type SourceFilter = ExtensionSource | "all";
+const ALL = "all";
+const RECENT_COUNT = 4;
 
-const SOURCE_TABS: { value: SourceFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "official", label: "By Prisma" },
-  { value: "community", label: "Community" },
-];
+/** What each group is for, under its title. */
+const KIND_SECTIONS: Record<ExtensionKind, { title: string; note: string }> = {
+  database: { title: "Databases", note: "Connect Prisma ORM to a database" },
+  "column-types": {
+    title: "Column types",
+    note: "New column types, indexes, and query operations",
+  },
+  middleware: { title: "Middleware", note: "Runs around every query" },
+};
 
 function matchesQuery(entry: ExtensionEntry, query: string) {
   if (!query) return true;
@@ -41,134 +57,260 @@ function matchesQuery(entry: ExtensionEntry, query: string) {
     .every((term) => haystack.includes(term));
 }
 
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
+function SectionTitle({ id, title, note }: { id: string; title: string; note: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors [&_svg]:size-3.5",
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-black/[0.25] bg-white text-primary hover:border-primary",
-      )}
-    >
-      {children}
-    </button>
+    <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 sm:mb-6">
+      <h2 id={id} className="font-heading text-xl font-semibold sm:text-2xl">
+        {title}
+      </h2>
+      <span className="text-sm text-muted-foreground">{note}</span>
+    </div>
   );
 }
 
-export function ExtensionsDirectory({ entries }: { entries: ExtensionEntry[] }) {
+const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
+
+/**
+ * Eclipse's Input and Select trigger share one box: 36px tall, rounded-md, the
+ * input border, the page background, and text-sm. The site's own Select and
+ * Input are restyled to it so the three toolbar controls line up exactly.
+ */
+const CONTROL =
+  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-none data-[size=default]:h-9";
+
+/**
+ * The directory under the header: a toolbar (count, type, database, search),
+ * then, unfiltered, the featured row and the newest listings over one grid per
+ * kind (databases, column types, middleware), each sorted by name. Who
+ * maintains an entry is shown on its card but does not order or group the
+ * list. Any filter or query collapses it to the grids, so an entry is never
+ * shown twice while someone is looking for it. The filters live in the query
+ * string (`?type=`, `?database=`, `?q=`) so a filtered view can be shared; the
+ * page itself stays static and reads them after hydration.
+ */
+export function ExtensionsDirectory({
+  entries,
+  featured,
+}: {
+  entries: ExtensionEntry[];
+  featured?: React.ReactNode;
+}) {
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState<SourceFilter>("all");
-  const [database, setDatabase] = useState<string | null>(null);
+  const [kind, setKind] = useState<ExtensionKind | typeof ALL>(ALL);
+  const [database, setDatabase] = useState<string>(ALL);
+  const [ready, setReady] = useState(false);
   const deferredQuery = useDeferredValue(query);
+  const searchRef = useRef<HTMLInputElement>(null);
   const databases = useMemo(() => getListedDatabases(entries), [entries]);
+
+  // Read the filters from the URL once, after hydration.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlKind = params.get("type");
+    const urlDatabase = params.get("database");
+    if (urlKind && (EXTENSION_KINDS as readonly string[]).includes(urlKind)) {
+      setKind(urlKind as ExtensionKind);
+    }
+    if (urlDatabase && databases.includes(urlDatabase)) setDatabase(urlDatabase);
+    setQuery(params.get("q") ?? "");
+    setReady(true);
+  }, [databases]);
+
+  // Write them back without adding history entries.
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams(window.location.search);
+    const set = (key: string, value: string) =>
+      value && value !== ALL ? params.set(key, value) : params.delete(key);
+    set("type", kind);
+    set("database", database);
+    set("q", deferredQuery.trim());
+    const search = params.toString();
+    const url = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
+    if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [ready, kind, database, deferredQuery]);
+
+  // "/" focuses the search, as on most directories.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target)) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const filtered = useMemo(
     () =>
       entries.filter(
         (entry) =>
-          (source === "all" || entry.source === source) &&
-          (database === null || entry.databases.includes(database)) &&
+          (kind === ALL || getExtensionKind(entry) === kind) &&
+          (database === ALL || entry.databases.includes(database)) &&
           matchesQuery(entry, deferredQuery),
       ),
-    [entries, source, database, deferredQuery],
+    [entries, kind, database, deferredQuery],
   );
 
-  const counts = {
-    all: entries.length,
-    official: entries.filter((entry) => entry.source === "official").length,
-    community: entries.filter((entry) => entry.source === "community").length,
-  };
-  const hasActiveFilter = source !== "all" || database !== null || query !== "";
+  const groups = EXTENSION_KINDS.map((value) => ({
+    kind: value,
+    entries: filtered
+      .filter((entry) => getExtensionKind(entry) === value)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  })).filter((group) => group.entries.length > 0);
+
+  const isFiltered = kind !== ALL || database !== ALL || deferredQuery.trim() !== "";
+  const recent = useMemo(
+    () => [...entries].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, RECENT_COUNT),
+    [entries],
+  );
+
   const clear = () => {
     setQuery("");
-    setSource("all");
-    setDatabase(null);
+    setKind(ALL);
+    setDatabase(ALL);
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-primary"
-        />
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search extensions"
-          aria-label="Search extensions"
-          className="h-12 rounded-xl border-black/[0.25] bg-white pl-11 pr-4 text-base text-primary placeholder:text-muted-foreground focus-visible:border-primary md:text-base"
-          autoComplete="off"
-        />
-      </div>
-
-      <div className="flex flex-col gap-3 border-b border-primary md:flex-row md:items-end md:justify-between">
-        <div role="group" aria-label="Filter by maintainer" className="flex gap-6">
-          {SOURCE_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              aria-pressed={source === tab.value}
-              onClick={() => setSource(tab.value)}
-              className={cn(
-                "-mb-px inline-flex h-10 cursor-pointer items-center gap-2 border-b-2 text-[15px] font-medium transition-colors",
-                source === tab.value
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-primary",
-              )}
-            >
-              {tab.label}
-              <span className="text-[13px] tabular-nums">({counts[tab.value]})</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 pb-2" aria-label="Filter by database">
-          {databases.map((value) => (
-            <Chip
-              key={value}
-              active={database === value}
-              onClick={() => setDatabase(database === value ? null : value)}
-            >
-              <Database aria-hidden />
-              {getDatabaseLabel(value)}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-black/[0.25] px-6 py-14 text-center">
-          <p className="text-primary">No extensions match.</p>
-          <div className="flex gap-3">
-            {hasActiveFilter ? (
-              <Button variant="outline" onClick={clear}>
+    <div className="flex flex-col gap-12 sm:gap-16">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {isFiltered ? (
+            <>
+              Showing <span className="text-foreground">{filtered.length}</span> of {entries.length}{" "}
+              extensions.{" "}
+              <button
+                type="button"
+                onClick={clear}
+                className={`cursor-pointer font-semibold text-foreground underline ${LINK_UNDERLINE}`}
+              >
                 Clear filters
-              </Button>
-            ) : null}
-            <Button asChild>
-              <a href="/extensions/submit">Submit an extension</a>
-            </Button>
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="text-foreground">{entries.length}</span> extensions
+            </>
+          )}
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap">
+          <Select
+            value={kind}
+            onValueChange={(value) => setKind(value as ExtensionKind | typeof ALL)}
+          >
+            <SelectTrigger
+              aria-label="Filter by type"
+              className={`${CONTROL} w-full justify-between sm:w-44`}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All types</SelectItem>
+              {EXTENSION_KINDS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {EXTENSION_KIND_LABELS[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={database} onValueChange={setDatabase}>
+            <SelectTrigger
+              aria-label="Filter by database"
+              className={`${CONTROL} w-full justify-between sm:w-44`}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All databases</SelectItem>
+              {databases.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {getDatabaseLabel(value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="relative col-span-2 sm:w-64">
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search"
+              aria-label="Search extensions"
+              aria-keyshortcuts="/"
+              autoComplete="off"
+              className={`${CONTROL} pl-9 pr-9 placeholder:text-muted-foreground md:text-sm`}
+            />
+            <kbd
+              aria-hidden
+              className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground sm:block"
+            >
+              /
+            </kbd>
+          </div>
+        </div>
+      </div>
+
+      {isFiltered ? null : (
+        <>
+          {featured}
+          <section aria-labelledby="recently-added">
+            <SectionTitle id="recently-added" title="Recently added" note="Newest listings first" />
+            <ul className={GRID}>
+              {recent.map((entry) => (
+                <ExtensionCard key={entry.slug} entry={entry} showAddedAt showKind />
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      {groups.length === 0 ? (
+        // Eclipse's empty state card: a title, one line of help, and the
+        // actions, with the main one on the right.
+        <div className="flex flex-col items-center rounded-xl border border-border bg-card px-6 py-12 text-center">
+          <h2 className="font-heading text-base font-semibold text-foreground">
+            No extensions match
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Try another type, database, or search term.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <a href="/extensions/submit" className={eclipseButton({ variant: "outline" })}>
+              Submit an extension
+            </a>
+            <button type="button" onClick={clear} className={eclipseButton()}>
+              Clear filters
+            </button>
           </div>
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((entry) => (
-            <ExtensionCard key={entry.slug} entry={entry} />
-          ))}
-        </ul>
+        groups.map((group) => (
+          <section key={group.kind} aria-labelledby={`kind-${group.kind}`}>
+            <SectionTitle
+              id={`kind-${group.kind}`}
+              title={KIND_SECTIONS[group.kind].title}
+              note={KIND_SECTIONS[group.kind].note}
+            />
+            <ul className={GRID}>
+              {group.entries.map((entry) => (
+                <ExtensionCard key={entry.slug} entry={entry} />
+              ))}
+            </ul>
+          </section>
+        ))
       )}
     </div>
   );
