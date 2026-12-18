@@ -22,6 +22,7 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
   // programmatic scroll it starts, and release it on the reader's next input,
   // as compare/article-toc.tsx does. No timer guesses when scrolling settles.
   const pinned = useRef<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
 
   const pin = (url: string) => {
     pinned.current = url;
@@ -87,8 +88,21 @@ export function GuideToc({ items }: { items: readonly GuideTocItem[] }) {
     };
   }, [items]);
 
+  // A long list can scroll inside its sticky rail: keep the active item in view,
+  // without moving the page as scrollIntoView could.
+  useEffect(() => {
+    const rail = list.current?.closest<HTMLElement>("[data-toc-rail]");
+    const link = list.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return;
+    const box = rail.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom) {
+      rail.scrollTop += item.top - box.top - rail.clientHeight / 3;
+    }
+  }, [active]);
+
   return (
-    <ul className="m-0 list-none border-l border-fd-foreground/10 p-0 text-sm leading-5">
+    <ul ref={list} className="m-0 list-none border-l border-fd-foreground/10 p-0 text-sm leading-5">
       {items.map((item) => {
         const isActive = item.url === active;
         return (

@@ -46,11 +46,12 @@ const CODE_HEADING = new RegExp(`^### (${DOTTED_CODE.source}|${UNDOTTED_CODE.sou
 
 // The site names the product "Prisma ORM" and adds a version number only
 // when two versions are contrasted, so a source that says "Prisma 8" means
-// "Prisma ORM" and one that says "Prisma 7" means "Prisma ORM 7". Prose
-// only: a version string inside a code span or fence is left as written.
+// "Prisma ORM" and one that says "Prisma 7" means "Prisma ORM 7". A release
+// number such as "Prisma 8.0" keeps its version. Prose only: a version
+// string inside a code span or fence is left as written.
 function applyVersionNamingStandard(body) {
   body = replaceInProse(body, /\bPrisma 8 ORM\b/g, "Prisma ORM");
-  body = replaceInProse(body, /\bPrisma 8\b/g, "Prisma ORM");
+  body = replaceInProse(body, /\bPrisma 8\b(?!\.\d)/g, "Prisma ORM");
   return replaceInProse(body, /\bPrisma 7\b/g, "Prisma ORM 7");
 }
 

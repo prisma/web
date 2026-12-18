@@ -2,7 +2,7 @@
 title: "Railway's security incident: How to secure your Prisma Postgres database, and what to do next"
 slug: "railway-security-incident-lessons-and-migration"
 date: "2026-10-23"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-14"
 authors:
   - "Ankur Datta"
 tags:
@@ -166,11 +166,9 @@ If you only wanted to move the database, you're done, and your application can k
 
 ### Step 2: Deploy your TypeScript application to Prisma Compute (optional)
 
-If your application is a supported TypeScript HTTP service, you can also run it on Prisma Compute. For an existing application, [Prisma Composer](https://www.prisma.io/docs/composer) describes your services, dependencies, and configuration.
+If your application is a supported TypeScript HTTP service, you can also run it on Prisma Compute. `npx prisma deploy` deploys an existing repository as one service, with its own install, build and start scripts. Your server must listen on the port in the `PORT` environment variable and read its database connection from a secret you set on the project. [Prisma Composer](https://www.prisma.io/docs/composer) is optional: it describes several services, their dependencies and configuration in code, and the [Composer porting guide](https://www.prisma.io/docs/composer/porting-an-app) walks through the changes it needs. My test used Composer.
 
-The idea is to add the configuration Compute needs to build and run your application: a `service.ts` declaration, a `module.ts` entry point, and a `composer` section in `prisma.config.ts` whose `entry` names `./module.ts`. Your server code changes too: it uses the port Compute provides and receives its database connection through a configured secret. The [Composer porting guide](https://www.prisma.io/docs/composer/porting-an-app) walks through those changes.
-
-Once your application is configured, create a project for the service, add the database connection string as a secret, and deploy:
+Once your application is ready, create a project for the service, add the database connection string as a secret, and deploy:
 
 ```bash
 npx prisma@latest project create my-api
@@ -211,3 +209,4 @@ If anything about your database looks wrong, email [support@prisma.io](mailto:su
 - 2026-11-03: removed a status line about Prisma Composer from the deployment step, which now says that your server code changes too. The Railway PostgreSQL step now says that Regenerate redeploys running services that reference the password, and what still needs the new password by hand. It also now separates a standalone database, which restarts, from a high availability cluster, which doesn't. Sources: Prisma's Composer porting guide, Railway's Database View docs and 2026-10-30 changelog, checked 2026-11-02.
 - 2026-11-09: the deployment step runs `npx prisma@latest deploy` without `module.ts` and says the `composer` section of `prisma.config.ts` names the entry, because since `prisma@8.0.0-rc.28` the CLI reads the entry from there and a file name on the command line fails with `CLI.INVALID_ARGUMENTS`. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy) and [changelog](https://www.prisma.io/changelog/2026-10-30), checked 2026-11-09.
 - 2026-12-09: the application step now says WebSocket servers are planned for early 2027 on Prisma Compute, and names the persistent-disk and Docker-specific limits, where it said Compute does not support every workload yet. Source: Prisma's [Compute limitations](https://www.prisma.io/docs/compute/limitations), checked 2026-12-09.
+- 2026-12-14: the deployment step now says `npx prisma deploy` deploys an existing repository as one service with its own install, build and start scripts, with a server that listens on the port in `PORT`, and that Prisma Composer is optional; the test described here used Composer. Source: Prisma's [`deploy` reference](https://www.prisma.io/docs/cli/deploy), checked 2026-12-14.

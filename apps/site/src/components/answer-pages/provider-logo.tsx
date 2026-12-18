@@ -7,7 +7,9 @@ import Image from "next/image";
  *
  * Icons in public/logos/providers are each vendor's own site icon, downloaded
  * from their website on 2026-12-09: motherduck.com, pingcap.com (TiDB),
- * upstash.com, thenile.dev and render.com. The others were already in the repo.
+ * upstash.com, thenile.dev and render.com. The others were already in the repo,
+ * including PlanetScale under public/icons. aws.svg and digitalocean.svg are copies of
+ * the repo's public/icons files with a viewBox added, so they scale to 20 px.
  * scope.svg (the Scope benchmark's own site icon, tryscope.com) is used by
  * <ScopeScoreChart /> for its source line.
  */
@@ -21,6 +23,9 @@ export const PROVIDER_LOGOS = {
   "railway-postgres": "/icons/companies/railway.svg",
   supabase: "/icons/companies/supabase.svg",
   "render-postgres": "/logos/providers/render.svg",
+  "amazon-rds": "/logos/providers/aws.svg",
+  digitalocean: "/logos/providers/digitalocean.svg",
+  "planetscale-postgres": "/icons/companies/planetscale.svg",
 } as const;
 
 export type ProviderLogoId = keyof typeof PROVIDER_LOGOS;
@@ -35,7 +40,7 @@ export function ProviderLogo({ id }: { id: ProviderLogoId }) {
       width={20}
       height={20}
       unoptimized
-      className="not-prose mr-2 inline-block size-5 rounded-[4px] align-[-5px]"
+      className="not-prose mr-2 inline-block size-5 rounded-[4px] object-contain align-[-5px]"
     />
   );
 }

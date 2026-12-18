@@ -46,7 +46,8 @@ export const PLANS_AT_A_GLANCE_LEDE =
   `The ${FREE.name} plan costs ${FREE.price} a month` +
   (FREE.creditCard ? `, credit card ${FREE.creditCard.toLowerCase()},` : "") +
   ` and includes ${FREE.ops} operations a month, ${FREE.storage} of storage and ${FREE.databases} databases` +
-  (FREE.backups ? `, with backups (${FREE.backups.toLowerCase()}).` : ". It has no backups.") +
+  (FREE.backups ? `, with backups (${FREE.backups.toLowerCase()})` : ". It has no daily backups") +
+  (FREE.pitr ? `, and point-in-time recovery reaches back ${FREE.pitr}.` : ".") +
   " Paid plans include more of each, add daily backups, and bill usage beyond what they include.";
 
 export function PricingAtAGlance() {

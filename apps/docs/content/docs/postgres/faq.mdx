@@ -6,7 +6,7 @@ metaTitle: FAQ | Prisma Postgres
 metaDescription: Learn about the FAQ regarding Prisma Postgres.
 ---
 
-Common questions about how Prisma Postgres works, how queries are billed, and how it integrates with the Prisma ORM.
+Common questions about how Prisma Postgres works, how queries are billed, and how to connect to it from any Postgres client, including Prisma ORM.
 
 ## General
 
@@ -44,6 +44,10 @@ ERROR: restricted superuser cannot create roles
 ```
 
 If you wanted a role to give one part of your application read-only access, enforce that in your application instead. When that part sends its queries through Prisma ORM 8, a [middleware can refuse any query that isn't a read](/orm/middleware/how-middleware-works#beforeencode-validate-or-block) before it reaches the database.
+
+### Is my data encrypted at rest?
+
+Yes. Prisma Postgres encrypts your data and its logs at rest with AES-256. That covers the database hosts and the object storage Prisma Postgres keeps data in.
 
 ### How do I switch from GitHub login to email and password login?
 
@@ -217,7 +221,7 @@ Here are the details for each pricing plan:
   - Included operations - 50,000,000
   - Storage - 100 GB free then \$1.00 per additional GB
 
-The Free plan runs production apps within its limits: 200,000 operations a month and 2 GB of storage per workspace, shared by up to 50 databases, with no credit card. It has no backups; daily backups start on the Starter plan. It has no usage billing, so it is left out of the calculations below: the small workload (150,000 operations and 0.5 GB) also fits the Free plan at \$0 a month, without backups. You can also learn more about the pricing details for each plan on the [pricing page](https://www.prisma.io/pricing?utm_source=docs).
+The Free plan runs production apps within its limits: 200,000 operations a month and 2 GB of storage per workspace, shared by up to 50 databases, with no credit card. It has no daily backups, which start on the Starter plan, and its [point-in-time recovery](/postgres/database/point-in-time-recovery) reaches back 12 hours. It has no usage billing, so it is left out of the calculations below: the small workload (150,000 operations and 0.5 GB) also fits the Free plan at \$0 a month, without daily backups. You can also learn more about the pricing details for each plan on the [pricing page](https://www.prisma.io/pricing?utm_source=docs).
 
 :::
 
@@ -285,7 +289,7 @@ Deleting a database doesn't cancel a paid plan, so you keep paying the monthly p
 - Follow the steps in the previous answer and select the Free plan. The change takes effect at the end of the current billing period.
 - Uninstall the integration: in **Integrations**, click **Manage** on the Prisma integration, then click **Uninstall Integration** at the bottom of the page. This deletes the Prisma workspace the integration created and all its databases, so export first. A final Vercel invoice covers the usage up to that point.
 
-If you restored a backup to a new database in a workspace created through Vercel, that new database doesn't appear in your Vercel dashboard, and the Console shows only a **Manage in Vercel** button for it. Delete it with the Prisma CLI or the REST API instead, as described in [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
+If you restored a backup to a new database in a workspace created through Vercel, that new database doesn't appear in your Vercel dashboard. Delete it in the Console from its **Settings** tab, as described in [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
 
 ## Caching
 
@@ -293,7 +297,7 @@ If you restored a backup to a new database in a workspace created through Vercel
 
 Prisma Postgres includes connection pooling but has no query cache of its own, and query caching is not on our immediate roadmap. `cacheStrategy` works with a Prisma Postgres database only through a hosted Accelerate connection.
 
-If your application passes `cacheStrategy` through a hosted Accelerate connection, that connection keeps working after December 1, 2026, and we'll give at least 30 days' notice before it ends. [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate) shows how to remove the caching APIs and replace the connection. After the switch, cached queries become ordinary database queries. A query served from the cache already counted as one operation, so removing caching does not change how operations are counted. Database load and response latency can change, so test the affected paths under representative traffic.
+If your application passes `cacheStrategy` through a hosted Accelerate connection, that connection keeps working after December 8, 2026, and we'll give at least 30 days' notice before it ends. [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate) shows how to remove the caching APIs and replace the connection. After the switch, cached queries become ordinary database queries. A query served from the cache already counted as one operation, so removing caching does not change how operations are counted. Database load and response latency can change, so test the affected paths under representative traffic.
 
 ## Query Insights
 

@@ -72,6 +72,11 @@ The project was created with `npx prisma@latest orm init --yes --target postgres
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
@@ -363,10 +368,10 @@ npx prisma migration status
 │↑    20260910T1543_init                      ∅ → 2bcac79  6 ops  ✓ applied
 ○     ∅
 
-⚠ No migration path from the database state (2bcac79b07c3) to the application's contract (937ac0c028c8). Run `prisma migration plan --from <contract> --name <name>` to author one. The migration history that continues from where the database is has more than one end, so replace <contract> with one of `b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2`, `a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792`.
+⚠ No migration path from the database state (2bcac79b07c3) to the application's contract (937ac0c028c8). Run `prisma migration plan --from <contract> --name <name>` to author one. The migration history that continues from where the database is has more than one end, so replace <contract> with one of `a49a5dafd53baf8e2084ad16f51d5017b3c13d7f783d5163cdb322c348eec792`, `b96fad258800641a38b7993a70515ff5cb982c15d4c6056cea2786c4ef8a83f2`.
 ```
 
-The two hashes the hint lists are the two tips: `b96fad2` is Javier's and `a49a5da` is Ania's. Ania's database matches her tip and Javier's matches his, so the merge needs a migration from each tip to the merged contract: run the hint's command once for each. In place of a hash, `--from` also accepts the name of the migration that ends at it, which is what the next step passes. Keep both branches' migration directories, because Ania's and Javier's databases have already applied those migrations.
+The two hashes the hint lists are the two tips: `a49a5da` is Ania's and `b96fad2` is Javier's. Ania's database matches her tip and Javier's matches his, so the merge needs a migration from each tip to the merged contract: run the hint's command once for each. In place of a hash, `--from` also accepts the name of the migration that ends at it, which is what the next step passes. Keep both branches' migration directories, because Ania's and Javier's databases have already applied those migrations.
 
 ### 3.5. Close the diamond
 
@@ -469,7 +474,7 @@ npx prisma migration status
 │↑    20260910T1543_init                            ∅ → 2bcac79  6 ops  ✓ applied
 ○     ∅
 
-⚠ 1 pending: run `prisma db migrate --to 937ac0c028c8`
+⚠ 1 pending — run `prisma db migrate --to 937ac0c028c8`
 ```
 
 ```npm
@@ -490,7 +495,9 @@ Javier does the same, and for him the pending migration is `merge_add_favorite_c
 npx prisma migration log
 ```
 
-```text no-copy
+```prisma-output no-copy
+│  database:  postgres://****:****@localhost:5432/mydb
+
 Applied at                  Migration                          Change             Ops
 2026-09-10 17:45:41 +02:00  20260910T1543_init                 ∅ → 2bcac79        6 ops
 2026-09-10 17:46:17 +02:00  20260910T1546_add_favorite_color   2bcac79 → a49a5da  1 ops
@@ -605,7 +612,7 @@ The exits are: point the `db` ref at the contract your database is at, with `mig
 
 :::warning
 
-Never run `db update` against a database that changes only through migrations, such as production. It changes the database to match your contract directly and leaves no migration behind, so when the contract it applied is one no migration starts or ends at, the next `db migrate` there finds a contract signature the graph does not know. Use `db update` only on a database whose migration history does not need to be kept, and switch to `migration plan` before you open a pull request. A `db update` without `--db`, outside CI, points the `db` ref at the contract it applied, and `migration plan` starts from that ref. So to keep that change in your migration history, plan it from the state before it: `npx prisma migration plan --from <dir>`, where `<dir>` is the migration that ends at the state the database was at before `db update`. That is the migration `migration status` showed next to `@db` before you ran `db update`. It is your newest migration directory only when the history has no branches and the database had every migration applied. If the project has no migrations yet and the database was empty before `db update`, no migration ends at that state: plan with `--from @empty`, which names the empty database. If a shared database such as staging fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the error's `db update` commands move it back; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains.
+Never run `db update` against a database that changes only through migrations, such as production. It changes the database to match your contract directly and leaves no migration behind, so when the contract it applied is one no migration starts or ends at, the next `db migrate` there finds a contract signature the graph does not know. Use `db update` only on a database whose migration history does not need to be kept, and switch to `migration plan` before you open a pull request. A `db update` without `--db`, outside CI, points the `db` ref at the contract it applied, and `migration plan` starts from that ref. So, once the project has migrations, the next `migration plan` stops, because that contract is not in your migration graph, and prints the command that records the change as a migration. With no migrations yet, `migration plan` writes a baseline that records the change instead. If a shared database such as staging fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, the error's `db update` commands move it back; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) explains.
 
 :::
 

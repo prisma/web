@@ -76,10 +76,10 @@ A `dataTransform` is where you say what should happen to the rows already in the
 
 ```ts title="migration.ts (filled in)"
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract';
-import endContract from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract.json' with { type: 'json' };
 import type { Contract as Start } from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract';
 import startContract from '../../snapshots/9e8b4fc46700bb9c48d5fcda445a41f6e5949887265782f57814612ac7799b30/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract';
+import endContract from '../../snapshots/dd8455a357c428e86ee12ca33d1820144401adca896aa636e60d1e46919c5f1d/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col } from '@prisma/orm-postgres/migration';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
@@ -140,21 +140,21 @@ Now recompile the file with `node migrations/app/20260707T1008_add_display_name/
   "precheck": [
     {
       "description": "Check backfill-user-displayName has work to do",
-      "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"displayName\" IS NULL LIMIT 1) AS ok",
+      "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"user\".\"displayName\" IS NULL LIMIT 1) AS ok",
       "params": []
     }
   ],
   "execute": [
     {
       "description": "Run backfill-user-displayName",
-      "sql": "UPDATE \"public\".\"user\" SET \"displayName\" = $1 WHERE \"displayName\" IS NULL",
+      "sql": "UPDATE \"public\".\"user\" SET \"displayName\" = $1 WHERE \"user\".\"displayName\" IS NULL",
       "params": ["Anonymous"]
     }
   ],
   "postcheck": [
     {
       "description": "Verify backfill-user-displayName resolved all violations",
-      "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"displayName\" IS NULL LIMIT 1) AS ok",
+      "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"user\" WHERE \"user\".\"displayName\" IS NULL LIMIT 1) AS ok",
       "params": [],
       "meta": {
         "requiredColumn": { "table": "user", "column": "displayName", "reason": "backfillMissedRows" }
@@ -170,12 +170,17 @@ The way out is to write the backfill against a contract of your own rather than 
 
 ## When a backfill reads a column the migration removes
 
-Sooner or later a backfill has to read a column that the same migration takes away. Suppose the next migration replaces the boolean `isAdmin` on `User` with a required text column, `role`. Change your contract, run `npx prisma contract emit`, and plan the migration with `npx prisma migration plan --name replace_is_admin --delete User.isAdmin --backfill User.role`. `--delete User.isAdmin` lets the column go, and `--backfill User.role` asks for a backfill step. The examples below use the directory that command printed, `migrations/app/20260708T0900_replace_is_admin`, and yours has a different timestamp. The backfill reads `isAdmin` to decide each row's `role`, and that is where the trouble starts, because the end contract has no `isAdmin` and the start contract has no `role`. If you build `db` from the end contract, TypeScript rejects `f.isAdmin`, and recompiling fails with an error that does not name the column, so the cause is hard to spot.
+Sooner or later a backfill has to read a column that the same migration takes away. Suppose the next migration replaces the boolean `isAdmin` on `User` with a required text column, `role`. Change your contract, run `npx prisma contract emit`, and plan the migration with `npx prisma migration plan --name replace_is_admin --delete User.isAdmin --backfill User.role`. `--delete User.isAdmin` lets the column go, and `--backfill User.role` asks for a backfill step. The examples below use the directory that command printed, `migrations/app/20260708T0900_replace_is_admin`, and yours has a different timestamp. The backfill reads `isAdmin` to decide each row's `role`, and that is where the trouble starts, because the end contract has no `isAdmin` and the start contract has no `role`. If you build `db` from the end contract, TypeScript rejects `f.isAdmin`.
 
 What you need instead is a contract that describes the database as it is while the backfill runs, and you write that one yourself. Copy your whole contract into the migration directory as `intermediate.prisma`, then in its `User` model add `isAdmin` back and make `role` optional, because at that point no row has a `role` yet.
 
 ```prisma title="intermediate.prisma (User, other fields left out)"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id          Int     @id
@@ -189,14 +194,14 @@ model User {
 
 Keep `// use prisma-8` as the first line of the copy. `contract emit` skips any `.prisma` file that does not start with it, and because `intermediate.prisma` is the only file in the intermediate contract, emitting it without that line fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
 
-In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there. List the same [required capabilities](/orm/contract-authoring/capabilities) as your project's config too:
+In the same migration directory, add `intermediate.config.ts`, a second config file whose `contract` is `intermediate.prisma`. It needs no `db.connection`, because emitting a contract never connects to a database. If your contract uses an extension package, such as pgvector, add the same `extensions` array here as in your project's `prisma.config.ts`, such as `extensions: [pgvector]` inside `ormConfig({ ... })`, because this file does not take it from there. The copy keeps your contract's `capabilities` block, so it lists the same [database and connection features](/orm/contract-authoring/capabilities). If your project lists them as `requiredCapabilities` in `prisma.config.ts` instead, add a `capabilities` block to the copy that includes the same lists and keys:
 
 ```ts title="intermediate.config.ts"
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: { path: './intermediate.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] },
+    contract: './intermediate.prisma',
   }),
 });
 ```
@@ -312,7 +317,7 @@ dataTransform('Product.status', {
 }),
 ```
 
-The update is a MongoDB update document, such as `{ $set: { status: 'active' } }`, or an aggregation pipeline, such as `[{ $set: { status: { $toLower: '$state' } } }]`, which can read each document's own values, here the old field `state`. `dataTransform`, `rawAggregate` and `rawUpdateMany` come from `@prisma/orm-mongo/target/migration`, and the planned file already imports them. Keep `{ bypassDocumentValidation: true }`: until the validator change after it runs, the collection still has the old validator, which does not allow the new field, so it would refuse the update. Then run `node migration.ts` as on PostgreSQL. [MongoDB operations](/orm/reference/migration-api#mongodb-operations) in the Migration API reference shows a data transform written by hand.
+The update is a MongoDB update document, such as `{ $set: { status: 'active' } }`, or an aggregation pipeline, such as `[{ $set: { status: { $toLower: '$state' } } }]`, which can read each document's own values, here the old field `state`. `dataTransform`, `rawAggregate` and `rawUpdateMany` come from `@prisma/orm-mongo/migration`, and the planned file already imports them. Keep `{ bypassDocumentValidation: true }`: until the validator change after it runs, the collection still has the old validator, which does not allow the new field, so it would refuse the update. Then run `node migration.ts` as on PostgreSQL. [MongoDB operations](/orm/reference/migration-api#mongodb-operations) in the Migration API reference shows a data transform written by hand.
 
 ## Starting from a blank migration
 

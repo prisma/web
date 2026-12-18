@@ -247,7 +247,7 @@ After this install, `npx prisma <command>` runs the Prisma ORM 8 CLI and `npx pr
 npx prisma --version
 ```
 
-**Expected result:** the command prints `8.0.0-rc.39` or a newer version. That number does not match the version of `@prisma/orm-postgres`, because the CLI is released separately.
+**Expected result:** the command prints `8.0.0-rc.45` or a newer version. That number does not match the version of `@prisma/orm-postgres`, because the CLI is released separately.
 
 From now on, a Prisma ORM 7 command run through `prisma`, such as `npx prisma migrate dev` in a script you missed in step 1.4, stops with `CLI.V7_COMMAND`. The message names the Prisma ORM 8 commands that replace it and tells you to keep Prisma ORM 7 as `@prisma/prisma7`, which step 1.2 did, so run it as `prisma7 migrate dev` instead.
 
@@ -576,7 +576,7 @@ Restart the app: the Prisma ORM 8 route returns users with `bio`, and the Prisma
 
 Migrate the remaining routes as in phase 3. For `posts` here, that means swapping `prisma.post.findMany(...)` for `db.orm.public.Post.include("author").all()` and `prisma.post.create({ data })` for `db.orm.public.Post.create(data)`.
 
-When nothing imports `generated/prisma` anymore, remove Prisma ORM 7:
+When no route uses `prisma` anymore, delete the Prisma ORM 7 client from `src/db.ts`: the `PrismaPg` and `PrismaClient` imports, `adapter` and `prisma`. Then nothing imports `generated/prisma`, so remove Prisma ORM 7:
 
 ```npm
 npm uninstall @prisma/prisma7 @prisma/client @prisma/adapter-pg
@@ -618,16 +618,13 @@ Convert `schema.prisma` into a Prisma ORM 8 contract file:
 npx prisma contract print --output prisma8/contract.prisma
 ```
 
-Then point the config at it, emit, and check that nothing changed:
+The printed file lists the database and connection features the contract requires in a `capabilities` block after its first line, so the list moves out of the config. Point the config at the file, emit, and check that nothing changed:
 
 ```typescript title="prisma.config.ts (excerpt)"
     contract: prisma7Schema("prisma/schema.prisma", { // [!code --]
       requiredCapabilities: [...postgres18, ...postgresDriver], // [!code --]
     }), // [!code --]
-    contract: { // [!code ++]
-      path: "prisma8/contract.prisma", // [!code ++]
-      requiredCapabilities: [...postgres18, ...postgresDriver], // [!code ++]
-    }, // [!code ++]
+    contract: "prisma8/contract.prisma", // [!code ++]
 ```
 
 ```npm
@@ -635,7 +632,7 @@ npx prisma contract emit
 npx prisma migration plan --name switch_contract
 ```
 
-**Expected result:** `migration plan` prints `No changes detected` and writes no migration, because the new file describes the same database. Delete `prisma/schema.prisma` and remove `prisma7Schema` from the import in `prisma.config.ts`.
+**Expected result:** `migration plan` prints `No changes detected` and writes no migration, because the new file describes the same database. Delete `prisma/schema.prisma`, and remove `prisma7Schema`, `postgres18` and `postgresDriver` from the import in `prisma.config.ts`.
 
 ## Next steps
 

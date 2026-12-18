@@ -5,7 +5,7 @@ summary: "Any hosted Postgres works with React Router 7, because loaders and act
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-17"
 readingTime: "5 min read"
 tocLabels:
   what-react-router-7-needs-from-a-database: "What React Router 7 needs"
@@ -72,13 +72,13 @@ These steps use `pg`. The [React Router guide](/docs/guides/frameworks/react-rou
 
 ### 1. Create the database
 
-From your project root:
+From your project root, run the command below. It creates a Prisma Postgres database with no account and no credit card, and writes `DATABASE_URL` and `CLAIM_URL` to `.env`. If the project's `.env` already has a `DATABASE_URL`, `--env` replaces its value, so to keep the database you have, leave the flag off and use the printed connection string only where you want the new database.
 
 ```bash
 npx create-db@latest --env .env
 ```
 
-This creates a Prisma Postgres database with no account and no credit card, and writes `DATABASE_URL` and `CLAIM_URL` to a new `.env` file. If the project already has a `.env` with a `DATABASE_URL`, `--env` appends a second one instead, so run `npx create-db@latest` without it and decide yourself which value `DATABASE_URL` should hold. The database is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before you rely on it.
+The database is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before you rely on it.
 
 ### 2. Add a server-only client
 
@@ -147,11 +147,11 @@ Register the route in `app/routes.ts` (for example `route("notes", "routes/notes
 
 React Router 7 apps in framework mode run as a Node.js server on any Node host, and the database stays the same wherever the app runs. Two things to check on the host you pick: that it can set `DATABASE_URL` as a server-side secret, and which region the server runs in.
 
-If you want the app and the database in one project, [Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres: one platform, same region. Deploying needs a [Prisma Composer](/docs/composer) declaration for the app; see [porting an app](/docs/composer/porting-an-app).
+If you want the app and the database in one project, [Prisma Compute](/docs/compute) hosts TypeScript apps built for Node.js, Bun or Next.js next to Prisma Postgres: one platform, same region. `npx prisma deploy` deploys the app with its own build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)).
 
 ## When Prisma Postgres is the wrong choice
 
 - **You want auth, file storage and an auto-generated REST API from the database vendor.** Each Supabase project bundles them ([architecture](https://supabase.com/docs/guides/getting-started/architecture), checked 2026-12-09).
 - **You need read replicas today.** Prisma Postgres has none yet; they are planned for early 2027.
 - **Your server runs outside these six regions:** `us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1` and `ap-southeast-1`.
-- **You need backups on a free plan.** Free has no backups; Starter ($10 a month) adds daily backups kept 7 days.
+- **You need daily backups on a free plan.** Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours; Starter ($10 a month) adds daily backups kept 7 days.

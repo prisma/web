@@ -10,6 +10,22 @@ Include user-visible behavior changes, new capabilities, fixes a reader would no
 
 Exclude dependency bumps with no user effect, refactors, CI and build changes, repository configuration, test-only changes, and changes to internal documentation.
 
+## Decide what matters
+
+Public and true is not enough. Every item has to earn its place, so ask: **what would a developer who uses Prisma do, or stop doing, because of this?**
+
+| Keep, in this order | Leave out |
+| --- | --- |
+| It can lose data, break an app, or needs action by a date | It needs knowledge of our code to understand |
+| It lets a reader do something they could not do before | It is a small addition to something most readers never open |
+| It removes a problem many readers have hit | It fixes a case that few could have hit |
+| It changes a default, a limit, or a price | It is polish: wording, spacing, colors, a moved button |
+
+- **Merge changes to one feature into one item.** A release and the pull requests in it, or a feature and its follow-up fixes, are one story. Tell the result and not the steps.
+- **A normal week has three to eight items.** When there are more, keep the ones that reach the most readers.
+- **When two items compete for space, keep the one that affects more people.**
+- **A small week gets a small entry.** Never promote a minor change to fill it.
+
 ## The four verdicts
 
 ### Publish, or rewrite
@@ -67,9 +83,9 @@ State the product's maturity once per entry, in the wording the docs use today. 
 
 ## Guides and articles
 
-Blog posts and docs guides are written for users, so list them. Link the published page and never the pull request that added it.
+List a new guide or post when it teaches a developer to do something with Prisma that they could not look up last week. Three are enough for one entry, so pick the ones most readers can use. Link the published page and never the pull request that added it.
 
-Skip a post about an internal tool. Skip site mechanics such as redirects, metadata, images, and copy tweaks.
+Leave out marketing pages, comparison pages, landing pages written for search, posts about an internal tool, and site mechanics such as redirects, metadata, images, and copy tweaks.
 
 A guide that is the main reference for a feature covered above is linked there, not repeated in the list.
 
