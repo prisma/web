@@ -354,7 +354,7 @@ Use `--no-interactive` for scripts that must never pause for user input. Use `--
 
 ## JSON output
 
-The Prisma ORM commands, which start with `prisma contract`, `prisma db`, `prisma migration` and `prisma orm`, print exactly one JSON object on standard output in `--json` mode, and nothing else. Human-readable text goes to standard error. The object is `{ formatVersion, ok, commandId, exitCode, result, diagnostics, nextActions }`, with `error` in place of `result` when the command fails:
+The Prisma ORM commands, which start with `prisma contract`, `prisma db`, `prisma migration` and `prisma orm`, print exactly one JSON object on standard output in `--json` mode, and nothing else. Human-readable text goes to standard error. The object, called the envelope, is `{ formatVersion, ok, commandId, exitCode, result, diagnostics, nextActions }`, with `error` in place of `result` when the command fails: {/* plain-language:defined */}
 
 - `ok`: `true` or `false`.
 - `result`: the command's data, when `ok` is `true`. A field with no value is left out, not `null`.
@@ -366,4 +366,4 @@ Read it with `jq '.result'` or `JSON.parse(stdout).result`. The JSON Schema of e
 
 The other commands print the same single object, except a few that stream events, one JSON object per line: `deploy`, `auth login`, `git connect`, and the commands that run until you stop them, such as `dev`, `studio` and `service logs`. Their last line is `{"kind":"result","envelope":{…}}`, and the object in `envelope` has the fields above.
 
-Branch on `error.code`, not the message text: from release 8.0, codes are a stable contract, while message wording can change between releases. Until then, a release candidate may still change a code, as the [versioning and support policy](/versioning-and-support#prisma-cli) describes. `prisma <command> --help --json` names the file that holds the JSON Schema of most commands' `result`, in `result.commands[].outputSchema`.
+Branch on `error.code`, not the message text: from release 8.0, a GA command's codes are a stable contract, while message wording can change between releases. Until then, a release candidate may still change a code, as the [versioning and support policy](/versioning-and-support#prisma-cli) describes. `prisma <command> --help --json` names the file that holds the JSON Schema of the `result` of each command that prints one, in `result.commands[].outputSchema`.
