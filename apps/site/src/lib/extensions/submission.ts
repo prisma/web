@@ -16,7 +16,7 @@ const httpsUrl = z
   .string()
   .trim()
   .min(1, "Add the repository URL.")
-  .url("Use a full URL, such as https://github.com/you/my-thing.")
+  .url("Use a full URL, such as https://github.com/you/example.")
   .refine((value) => value.startsWith("https://"), "Use an https URL.");
 
 /** The form's example text, rejected if it comes back unchanged. */

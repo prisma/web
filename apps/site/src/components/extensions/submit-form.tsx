@@ -246,9 +246,9 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     // Not a URL yet: no avatar until it is.
   }
   return {
-    slug: slug || "your-extension",
-    name: slug || "your-extension",
-    package: form.package.trim() || "prisma-orm-extension-your-extension",
+    slug: slug || "example",
+    name: slug || "example",
+    package: form.package.trim() || "prisma-orm-extension-example",
     source: "community",
     status: form.experimental ? "experimental" : "release-candidate",
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
@@ -267,7 +267,7 @@ function Preview({ entry, slug }: { entry: ExtensionEntry; slug: string }) {
       <div className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className={LABEL}>Preview</h2>
         <span className={cn("truncate text-xs text-muted-foreground", MONO)}>
-          /extensions/{slug || "your-extension"}
+          /extensions/{slug || "example"}
         </span>
       </div>
       {/* The real directory card, inert: its links and copy button point at a
@@ -745,7 +745,7 @@ export function SubmitExtensionForm() {
                         id="package"
                         className={cn(CONTROL, MONO, "pr-9")}
                         value={form.package}
-                        placeholder="prisma-orm-extension-my-thing"
+                        placeholder="prisma-orm-extension-example"
                         autoComplete="off"
                         spellCheck={false}
                         onChange={(event) => update("package", event.target.value)}
@@ -779,7 +779,7 @@ export function SubmitExtensionForm() {
                       type="url"
                       inputMode="url"
                       value={form.repo}
-                      placeholder="https://github.com/you/my-thing"
+                      placeholder="https://github.com/you/example"
                       onChange={(event) => update("repo", event.target.value)}
                       onBlur={() => check("repo")}
                       required
