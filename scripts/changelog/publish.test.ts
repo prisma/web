@@ -86,6 +86,9 @@ test("dismisses only a bot's change request for an older commit", () => {
   assert.deepEqual(held([human, old, agreed, approval]).reviews, ["old"]);
   assert.equal(held([agreed, old, human, approval]).action, "wait");
   assert.equal(held([old, human, { ...human, state: "COMMENTED" }, approval]).action, "wait");
+  // The other bot took its own request back, so there is nothing to dismiss there.
+  const withdrawn = { ...old, id: "withdrawn", login: approval.login };
+  assert.deepEqual(held([withdrawn, old, approval]).reviews, ["old"]);
   // Nothing is dismissed before the rest is ready.
   assert.equal(held([old]).action, "wait");
   assert.equal(held([old, { ...approval, commit: "old" }]).action, "wait");
