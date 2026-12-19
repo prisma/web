@@ -81,6 +81,11 @@ test("dismisses only a bot's change request for an older commit", () => {
   assert.equal(held([old, human, approval]).action, "wait");
   assert.equal(held([{ ...old, login: "other-bot" }, approval]).action, "wait");
   assert.equal(held([{ ...old, isBot: false }, approval]).action, "wait");
+  // Only a person's latest opinion counts, and a comment is not one.
+  const agreed = person("MEMBER", "old");
+  assert.deepEqual(held([human, old, agreed, approval]).reviews, ["old"]);
+  assert.equal(held([agreed, old, human, approval]).action, "wait");
+  assert.equal(held([old, human, { ...human, state: "COMMENTED" }, approval]).action, "wait");
   // Nothing is dismissed before the rest is ready.
   assert.equal(held([old]).action, "wait");
   assert.equal(held([old, { ...approval, commit: "old" }]).action, "wait");

@@ -131,14 +131,24 @@ export function decide(pull: PullRequest): Decision {
       (review.isBot ? REVIEW_BOTS.includes(review.login) : TEAMMATE.has(review.association)),
   );
   if (pull.reviewDecision === "CHANGES_REQUESTED") {
-    const requests = pull.reviews.filter((review) => review.state === "CHANGES_REQUESTED");
-    const outdated = requests.every(
+    // Reviews come oldest first, and only a reviewer's latest opinion counts.
+    const opinions = pull.reviews.filter((review) => review.state !== "COMMENTED");
+    const latest = new Map(opinions.map((review) => [`${review.isBot} ${review.login}`, review]));
+    const blocking = [...latest.values()].filter((review) => review.state === "CHANGES_REQUESTED");
+    const outdated = blocking.every(
       (review) =>
         review.isBot && REVIEW_BOTS.includes(review.login) && review.commit !== pull.headSha,
     );
-    if (!approved || requests.length === 0 || !outdated) {
+    if (!approved || blocking.length === 0 || !outdated) {
       return wait("a reviewer requests changes");
     }
+    // The bot's earlier requests go too, so that none of them counts again.
+    const requests = opinions.filter(
+      (review) =>
+        review.isBot &&
+        review.state === "CHANGES_REQUESTED" &&
+        blocking.some(({ login }) => login === review.login),
+    );
     return {
       action: "dismiss",
       reason: "a review bot still requests changes to an older commit",
