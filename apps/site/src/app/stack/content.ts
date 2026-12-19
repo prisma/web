@@ -51,7 +51,8 @@ export const stack = {
       "Co-located with Prisma Postgres for single-digit millisecond query latency",
       "Versioned deployments with preview URLs",
       "Deploy by git push or CLI",
-      "WebSocket servers and native cron: planned for early 2027",
+      "WebSocket servers and streaming HTTP responses",
+      "Native cron planned for early 2027",
     ],
   },
   studio: {

@@ -5,7 +5,7 @@ summary: "Go from the repo to a live URL in four commands a coding agent can run
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-17"
+updatedAt: "2026-12-19"
 readingTime: "6 min read"
 tocLabels:
   what-the-repo-needs-first: "What the repo needs"
@@ -121,16 +121,16 @@ No account or credit card is needed to create the database. It is deleted at the
 
 ## Check the deploy before you hand over the URL
 
-Each check is one command whose output says pass or fail:
+Check the deployed app before sharing its URL.
 
 1. **The URL answers.** `curl -sS -o /dev/null -w "%{http_code}\n" <url>` prints `200` (or the status your home route returns).
 2. **The app reaches the database.** Request a route that reads from the database, not a static page, and check it returns data instead of a 500.
 3. **The database is claimed.** An unclaimed create-db database is deleted at the time its output showed; a claimed one appears in your workspace in the [Prisma Console](https://console.prisma.io/).
 4. **Backups match what the data is worth.** Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours; Starter adds daily backups on days with database activity, kept 7 days, and 24 hours of point-in-time recovery.
+5. **WebSocket clients reconnect.** If the app runs a [WebSocket server](/docs/compute/request-timeout#run-a-websocket-server), verify the upgrade returns `101`, a heartbeat arrives before 60 seconds of inactivity and clients reconnect after a redeploy.
 
 ## When Prisma Compute is the wrong choice
 
-- **The repo needs WebSocket servers.** Compute doesn't run them today; support is planned for early 2027. Streaming responses and server-sent events work.
 - **A request takes longer than 60 seconds to start responding.** A service has 60 seconds to start responding, after which the client gets `504 Gateway Time-out` ([request timeout](/docs/compute/request-timeout)); a response that has started streaming isn't cut off.
 - **The app writes files it needs to keep, or runs cron jobs.** Compute has no persistent filesystem and no built-in cron scheduler today (native cron is planned for early 2027).
 - **The repo isn't TypeScript or JavaScript.** Compute hosts apps built for Node.js, Bun or Next.js.

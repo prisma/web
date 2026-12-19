@@ -180,9 +180,14 @@ export const computeContent: ProductPageContent = {
         "Yes, when the frontend and the API are TypeScript services built for Node.js, Bun or Next.js. Run npx prisma deploy in the repository: it deploys the app as one service with its own install, build and start scripts, and the server must listen on the port in PORT. Connect the GitHub repository in the Prisma Console and Prisma Builds deploys every push, with no workflow file: the default branch deploys production, and every other branch gets a preview. Prisma Composer is optional: use it to declare several services, or databases that each preview gets new (the porting guide in the docs has a prompt your coding agent can write the declaration from). For the same workflow on other hosts, see [how to host a test version of your app without replacing production](/blog/host-a-test-version-without-replacing-production).",
     },
     {
+      question: "Can I run a WebSocket server on Prisma Compute?",
+      answer:
+        "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). Connections close after 60 seconds without traffic, so send a heartbeat every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.",
+    },
+    {
       question: "What does Prisma Compute not do?",
       answer:
-        "Compute runs HTTP services on Bun, each in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. WebSocket servers and native cron are not available today; both are planned for early 2027. There is no persistent filesystem. The Compute FAQ in the docs has the full list of trade-offs.",
+        "Compute runs HTTP services on Bun, each in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. There is no persistent filesystem or built-in cron scheduler. Native cron is planned for early 2027. The Compute FAQ in the docs has the full list of trade-offs.",
     },
     {
       question: "Do I need Prisma ORM?",

@@ -6,7 +6,7 @@ format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-19"
 readingTime: "3 min read"
 faq:
   - question: "Does the deploy create the database too?"
@@ -15,8 +15,10 @@ faq:
     answer: "No. `npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts. The server must listen on the port in `PORT` and read the database from `DATABASE_URL`, which you set on the project. [Prisma Composer](/docs/composer) is optional: with a `service.ts` and `module.ts`, the deploy also creates the database ([Port an existing app](/docs/composer/porting-an-app))."
   - question: "Do I have to use Prisma ORM?"
     answer: "No. Prisma Compute and Prisma Postgres don't require it. Keep `pg`, Drizzle or Kysely and build the client from `DATABASE_URL`."
-  - question: "What doesn't Prisma Compute run today?"
-    answer: "It runs HTTP services. WebSocket servers and native cron are planned for early 2027, and a request has 60 seconds to start responding. If the API needs those now, choose a host that runs them today."
+  - question: "What runtime limits apply to my API?"
+    answer: >-
+      HTTP requests have 60 seconds to start responding. Prisma Compute also runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). Send a ping every 25 seconds to avoid the 60-second idle timeout. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.
+      There is no built-in scheduler today. Native cron is planned for early 2027.
 related:
   - title: "Hono with Prisma Postgres on Prisma Compute"
     href: "/docs/guides/frameworks/hono"
