@@ -1,3 +1,14 @@
+// The same Compute claims feed comparison tables, Markdown and JSON facts.
+export const COMPUTE_HOSTING_SUMMARY =
+  "[Prisma Compute](/docs/compute) runs TypeScript HTTP services and [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server) next to Prisma Postgres in the same project. " +
+  "Native cron is planned for early 2027.";
+
+export const COMPUTE_HOSTING_DETAILS =
+  "Prisma Compute hosts HTTP services and WebSocket servers next to Prisma Postgres. " +
+  "WebSocket connections close after 60 seconds without traffic, so send a ping every 25 seconds. " +
+  "While any connection is open, the instance stays awake and is billed for memory. " +
+  "Have clients reconnect after a redeploy. Native cron is planned for early 2027.";
+
 export const COMPARISON_CTA = {
   headline: "Ready to build with Prisma?",
   headlineMaxWidth: "max-w-[22ch]",

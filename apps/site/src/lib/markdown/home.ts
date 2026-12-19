@@ -150,7 +150,8 @@ export function renderHomeMarkdown(): string {
     bulletList([
       "Bun runtime on bare metal",
       "Co-located with Prisma Postgres, single-digit ms query latency",
-      "Long-running workloads: WebSockets, cron, background jobs (coming soon)",
+      "WebSocket servers and streaming HTTP responses",
+      "Cron and background jobs (coming soon)",
       "Versioned deployments with preview URLs, [deploy by git push](/docs/compute/deploy-on-push) or CLI",
     ]),
     ctaList([{ label: "Learn more about Prisma Compute", href: "/compute" }]),

@@ -2,7 +2,7 @@
 title: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
 slug: "choosing-hosting-and-postgres-after-your-first-100-users"
 date: "2026-09-24"
-updatedAt: "2026-12-16"
+updatedAt: "2026-12-19"
 authors:
   - "Gregory Boch"
 metaTitle: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
@@ -69,7 +69,7 @@ Pick by stack:
 | REST, tRPC or GraphQL API + TypeScript frontend + Postgres from GitHub | Prisma Compute + Prisma Postgres | TypeScript services on Bun next to the database, in the same six regions |
 | Just hosted Postgres, free, standard tools | Prisma Postgres, Free plan | PostgreSQL 17, PgBouncer included, any Postgres client, no credit card |
 | Need [point-in-time recovery](https://www.prisma.io/docs/postgres/database/point-in-time-recovery) | Prisma Postgres (every plan), Neon (every plan) or Supabase (paid add-on) | Prisma Postgres restores to any moment up to 10 minutes ago, 12 hours back on Free, 24 hours on Starter, 7 days on Pro and 30 on Business and Enterprise, into a new database; Starter also restores daily snapshots, taken only on days with database activity and kept 7 days, in place or into a new database |
-| Holds WebSocket connections open | Fly.io, Railway, Render | Compute has no WebSocket servers today; [support is planned for early 2027](https://www.prisma.io/compute/websocket-connections-dropping) |
+| Holds WebSocket connections open | Fly.io, Prisma Compute, Railway, Render | Prisma Compute runs [WebSocket servers](https://www.prisma.io/docs/compute/request-timeout#run-a-websocket-server). Compute closes a connection after 60 seconds without traffic, so send a ping every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy. |
 | Runs a continuous background worker or queue consumer | Railway, Render or Fly.io for the app, with Prisma Postgres as the database (any Postgres client) | Railway and Render run services that stay running, and Fly.io runs each process group on its own Machines; the worker connects to Prisma Postgres over the pooled connection string, or the direct one for `LISTEN`/`NOTIFY` or queries longer than 10 minutes. Compute runs HTTP services, and `waitUntil` keeps an instance awake to finish work after the response, on a best-effort basis |
 | Python or Go API | Railway, Render or Fly.io for the app, with Prisma Postgres as the database (any Postgres client) | Compute hosts TypeScript services; Prisma Postgres works from any language |
 | Frontend needs a global CDN above all | Vercel + Prisma Postgres | Compute serves from one region, not an edge network |
@@ -239,14 +239,13 @@ a database only.
      point-in-time recovery reaches 24 hours back on Starter, 12 on Free (which has no daily backups), 7 days on Pro and 30 on Business and Enterprise, up to 10 minutes ago, and always restores into a new database.
    - Disclosure: we make Prisma Compute and Prisma Postgres. We checked Railway, Render, Neon and
      Supabase against their own pages on 2026-10-05, Neon's restore window again on 2026-10-06, and
-     Amazon RDS on 2026-10-07. The other pairs do things we do not: Railway and Render run
-     WebSocket servers and Python or Go APIs, and Supabase comes with auth and realtime. Neon
+     Amazon RDS on 2026-10-07. Railway and Render also run Python or Go APIs, and Supabase comes
+     with auth and realtime. Neon
      restores to a moment on every plan, and Supabase does with a paid add-on; Prisma Postgres
      does on every plan too, always into a new database.
    - Compare: [where to host a TypeScript frontend, Node API and Postgres](/where-to-host-typescript-frontend-node-api-postgres).
 2. **Railway + Neon**
-   - Best for: an app that holds WebSocket connections open or is not TypeScript, next to a database
-     with point-in-time restore.
+   - Best for: an app in a language such as Python or Go, next to a database with point-in-time restore.
    - What it does: Railway runs a long-lived container from your repository and bills CPU and memory
      while it runs (a Serverless setting sleeps idle services); Neon is serverless Postgres billed by
      compute hours awake and storage.
@@ -326,7 +325,7 @@ column on 2026-11-06.
 
 | Pair | What the app can be | How the database is billed | How the database scales | Preview with its own database | Point-in-time recovery |
 | --- | --- | --- | --- | --- | --- |
-| Prisma Compute + Prisma Postgres | TypeScript apps built for Node.js, Bun or Next.js; deployed apps run on Bun | By operations and storage: Starter is a $10 base with 1M operations, then $8 per million, with Compute usage metered on top | No instance to size or upgrade: Prisma scales the database for you, and PgBouncer pooling is included on every plan | Once the repository is connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in a Composer module, its own new database, with your migrations applied for a `postgres()` database and deleted with the branch unless you [pin the preview](https://www.prisma.io/docs/compute/branching#cleaning-up) (branching per Git branch), and production data is not copied. A push to the default branch deploys production. If the app reads `DATABASE_URL` rather than a declared database, the preview is only as separate as that value | Every plan restores to a moment into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise; Starter and up also restore a snapshot taken on each day with database activity, in place or into a new database |
+| Prisma Compute + Prisma Postgres | TypeScript apps built for Node.js, Bun or Next.js, including WebSocket servers. Deployed apps run on Bun | By operations and storage: Starter is a $10 base with 1M operations, then $8 per million, with Compute usage metered on top | No instance to size or upgrade: Prisma scales the database for you, and PgBouncer pooling is included on every plan | Once the repository is connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in a Composer module, its own new database, with your migrations applied for a `postgres()` database and deleted with the branch unless you [pin the preview](https://www.prisma.io/docs/compute/branching#cleaning-up) (branching per Git branch), and production data is not copied. A push to the default branch deploys production. If the app reads `DATABASE_URL` rather than a declared database, the preview is only as separate as that value | Every plan restores to a moment into a new database: 12 hours back on Free, 24 hours on Starter, 7 days on Pro, 30 days on Business and Enterprise; Starter and up also restore a snapshot taken on each day with database activity, in place or into a new database |
 | Railway + Railway Postgres | Any language Railpack builds with zero configuration, or a Dockerfile; services run continuously by default, WebSocket servers included; with Serverless turned on, a service sleeps 5 to 10 minutes after its last outbound traffic | The Postgres template, which Railway maintains, runs as a service billed per second for the CPU, memory and disk it uses; Hobby is $5 a month and includes $5 of usage | The database service scales up to your plan's vCPU and memory limits by default; you resize its volume, and PgBouncer pooling is opt-in | PR environments, once turned on in project settings, replicate the base environment's services, a database service included, and are deleted when the pull request is merged or closed. With Focused PR Environments (beta) also turned on, only the services whose files changed, and the services they reference, are deployed; in Railway's example, a frontend-only preview reuses the production backend | Opt-in: you turn it on, and the restore window starts from the first base backup after that, not earlier, and grows to roughly 4 weeks. Railway's pricing lists built-in database and volume backups on Pro and Enterprise |
 | Render + Render Postgres | Node.js, Bun, Python, Ruby, Go, Rust or Elixir, or a Dockerfile; web services on a paid compute plan, private services and background workers run continuously, and web services accept WebSocket connections; a Free web service spins down after 15 minutes without inbound traffic and takes about a minute to spin back up | By compute plan and storage: the smallest paid Render Postgres is $6 a month for 256 MB of RAM and 100 connections, with storage at $0.30 per GB | The compute plan you pick sets CPU and RAM, and changing it makes the database temporarily unavailable; storage can grow on its own if you turn that on, and PgBouncer pooling is opt-in for each paid database, at no extra cost | Preview environments, on a Pro workspace or higher and once `previews.generation` is set to manual or automatic in the `render.yaml` Blueprint, copy the Blueprint's services and datastores for a pull request, without the base datastores' data; in manual mode only pull requests with `[render preview]` in the title get one | On paid databases: the past 3 days on a Hobby workspace, the past 7 days on Pro or higher |
 
@@ -564,6 +563,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-19 · Added Prisma Compute to the WebSocket row, including heartbeat and memory usage guidance.
 - 2026-12-16: the quick recommendation adds a Next.js on Vercel line, and the "Previews per branch" row now says that the Prisma Postgres integration for Vercel can create a new, empty database for each preview branch, turned on per project and migrated by your build; Neon's preview branches start with a copy of the parent's data. Checked against Prisma's [Vercel guide](https://www.prisma.io/docs/guides/postgres/vercel) on 2026-12-16.
 - 2026-12-14: `npx prisma deploy` now deploys a repository with no Composer file as one service, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with Prisma Builds, with no GitHub Actions workflow. The quick recommendation, "Can I host my existing GitHub repo on Prisma?", the staging check, "If you outgrow it" and the hosting pairs table say so, with Prisma Composer optional, for several services or a database the deploy creates. Checked against Prisma's deploy command docs on 2026-12-14. The staging check says a Composer-declared database starts with no production data, and that an app reading `DATABASE_URL` needs a non-production value there.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ say so, and no longer point to Neon to have it on a lower plan.
@@ -608,8 +608,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
   Prisma Postgres for TypeScript, and Render or Railway with Prisma Postgres, Neon or Supabase for
   any other language. No facts changed; the Sources list adds Neon's connection guide, checked
   2026-11-02.
-- 2026-10-31: the WebSocket row of the situation table now says support on Prisma Compute is planned
-  for early 2027 and links the guide to running a WebSocket server. Source: that guide, checked
+- 2026-10-31: the situation table recorded the WebSocket roadmap at the time and linked the guide to running a server (see the 2026-12-19 update). Source: that guide, checked
   2026-10-31.
 - 2026-10-31: the managed Postgres section opens with a provider table (starting price, fit at 100
   users, scaling path, backups and recovery), and the pairs add Render + Prisma Postgres for an app

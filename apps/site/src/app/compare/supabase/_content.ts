@@ -1,3 +1,5 @@
+import { COMPUTE_HOSTING_DETAILS, COMPUTE_HOSTING_SUMMARY } from "../_content";
+
 export const SUPABASE_PATH = "/compare/supabase";
 
 export const SUPABASE_TITLE =
@@ -67,8 +69,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "App hosting",
     supabase:
       "Edge Functions suit short-lived work such as webhooks and lightweight APIs, and Supabase says its [custom domains](https://supabase.com/docs/guides/platform/custom-domains) are not intended for hosting a frontend through them. Its Compute private alpha, which runs backend services, is us-west-2 only and not for production, so the frontend and a production app server need another host.",
-    prisma:
-      "[Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services. It runs next to Prisma Postgres in the same project, on one bill. Compute has no built-in cron scheduler today; native cron is planned for early 2027. WebSocket servers are not supported today; support is planned for early 2027.",
+    prisma: `${COMPUTE_HOSTING_SUMMARY} The app and database share one bill.`,
     sources: {
       supabase: "https://supabase.com/compute",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -142,7 +143,7 @@ export const APART = [
   {
     id: "http-hosting",
     title: "Full TypeScript app hosting",
-    body: "Prisma Compute hosts the TypeScript app as HTTP services next to Prisma Postgres. The current release focuses on HTTP. WebSocket servers are not supported today; support is planned for early 2027. Compute has no built-in cron scheduler today; native cron is planned for early 2027.",
+    body: COMPUTE_HOSTING_DETAILS,
   },
   {
     id: "preview-app-and-db",

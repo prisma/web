@@ -1,3 +1,5 @@
+import { COMPUTE_HOSTING_DETAILS, COMPUTE_HOSTING_SUMMARY } from "../_content";
+
 export const NEON_VS_SUPABASE_PATH = "/compare/neon-vs-supabase";
 
 export const NEON_VS_SUPABASE_TITLE =
@@ -98,8 +100,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   {
     feature: "App hosting",
     neon: "Neon Functions run backend logic next to the database. Neon's full-backend guide deploys the Next.js app itself to a host such as Vercel, Netlify, or self-hosted Node.",
-    prisma:
-      "[Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services next to Prisma Postgres, in the same project. Compute has no built-in cron scheduler today; native cron is planned for early 2027. WebSocket servers are not supported today; support is planned for early 2027.",
+    prisma: COMPUTE_HOSTING_SUMMARY,
     supabase:
       "Edge Functions are serverless TypeScript functions on a Deno-compatible runtime, used for webhooks and integrations. Supabase Compute, for Node, Deno, or Dockerfile services, is in private alpha with a waitlist and runs only in us-west-2.",
     sources: {
@@ -202,7 +203,7 @@ export const PRISMA_OPTION = [
   {
     id: "app-hosting",
     title: "The app next to the database",
-    body: "[Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services in the same project as the database. WebSocket servers and native cron are not supported today; both are planned for early 2027.",
+    body: COMPUTE_HOSTING_DETAILS,
   },
 ];
 

@@ -63,8 +63,9 @@ const HOME_CONTENT: StackBentoContent = {
     bullets: [
       "Bun runtime on bare metal",
       "Co-located with Prisma Postgres, single-digit ms query latency",
+      "WebSocket servers and streaming HTTP responses",
       <>
-        Long-running workloads: WebSockets, cron, background jobs <em>(coming soon)</em>
+        Cron and background jobs <em>(coming soon)</em>
       </>,
       // A plain <a>: /docs is another zone (lib/zones.ts). The homepage's
       // Markdown rendition (lib/markdown/home.ts) carries the same link.

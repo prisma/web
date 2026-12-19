@@ -1,3 +1,5 @@
+import { COMPUTE_HOSTING_DETAILS, COMPUTE_HOSTING_SUMMARY } from "../_content";
+
 export const CONVEX_PATH = "/compare/convex";
 
 export const CONVEX_TITLE = "Prisma Postgres vs Convex: standard Postgres or a reactive database?";
@@ -67,7 +69,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "A query reruns when the data it read changes. The client library receives the new result over a WebSocket.",
     prisma:
-      "No built-in reactive query sync. [Prisma Compute](/docs/compute) serves HTTP, including streaming responses; WebSocket servers are planned for early 2027.",
+      "No built-in reactive query sync. Your app can push updates from a [WebSocket server](/docs/compute/request-timeout#run-a-websocket-server) on Prisma Compute.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -77,8 +79,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "App hosting",
     convex:
       "Convex runs the database and the server functions. The hosting guide says to publish the frontend with a provider such as Vercel or Netlify.",
-    prisma:
-      "Prisma Compute hosts the TypeScript app as HTTP services. It runs next to Prisma Postgres in the same project, on one bill. Compute has no built-in cron scheduler today; native cron is planned for early 2027. Scheduled jobs can come from Composer's cron building block.",
+    prisma: `${COMPUTE_HOSTING_SUMMARY} The app and database share one bill. Scheduled jobs can come from Composer's cron building block.`,
     sources: {
       convex: "https://docs.convex.dev/production/hosting",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -134,8 +135,8 @@ export const APART = [
   },
   {
     id: "http-hosting",
-    title: "HTTP app hosting",
-    body: "Prisma Compute hosts the TypeScript app. The current release focuses on HTTP services. WebSocket servers are not supported today; support is planned for early 2027. Compute has no built-in cron scheduler today; native cron is planned for early 2027. Scheduled jobs can come from Composer's cron building block, which adds a scheduler service.",
+    title: "TypeScript app hosting",
+    body: `${COMPUTE_HOSTING_DETAILS} Composer's cron building block adds a separate scheduler service.`,
   },
   {
     id: "no-seat-fee",
@@ -192,7 +193,7 @@ export const PRICING: readonly {
 ];
 
 export const WRONG_CHOICE = [
-  "You want query results pushed to the browser when data changes. Convex subscriptions use WebSockets. Prisma Postgres has no built-in reactive query sync, and on Prisma Compute, WebSocket servers are planned for early 2027. See [Compute limitations](/docs/compute/limitations).",
+  "You want queries to rerun automatically when their data changes. Convex subscriptions do this. Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app decides when to push an update over a [WebSocket](/docs/compute/request-timeout#run-a-websocket-server).",
   "You want the database, server functions, file storage, and auth in one Convex deployment, and the application should not write SQL. The [Convex overview](https://docs.convex.dev/understanding/) describes that model.",
 ];
 
@@ -215,7 +216,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres push live query updates?",
     answer:
-      "Prisma Postgres has no built-in reactive query sync. Convex reruns a query when its data changes and sends the result over a WebSocket. Prisma Compute serves HTTP, including streaming responses; WebSocket servers are planned for early 2027. Source: [Convex overview](https://docs.convex.dev/understanding/) and [Compute limitations](/docs/compute/limitations), October 2026.",
+      "Prisma Postgres has no built-in reactive query sync. [Convex](https://docs.convex.dev/understanding/) reruns a query when its data changes and sends the result over a WebSocket. On Prisma Compute, your app can send updates over [WebSockets](/docs/compute/request-timeout#run-a-websocket-server) or stream them over HTTP.",
   },
 ];
 

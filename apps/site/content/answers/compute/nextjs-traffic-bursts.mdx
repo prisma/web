@@ -5,7 +5,7 @@ summary: "Use managed Next.js hosting with a database close to its server, then 
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-20"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-19"
 readingTime: "7 min read"
 faq:
   - question: "Does emailing 3,000 people mean 3,000 concurrent users?"
@@ -82,6 +82,6 @@ After the rehearsal passes, build and deploy the approved commit to production w
 
 ## When should I choose another setup?
 
-Choose the platform that meets a requirement your rehearsal reveals. For a globally distributed static-heavy frontend, evaluate a host's CDN and caching workflow. For a backend requiring multi-region deployment or a WebSocket server, Prisma Compute's current [limitations](/docs/compute/limitations) may rule it out; Prisma Postgres can still serve another app host.
+Choose the platform that meets a requirement your rehearsal reveals. For a globally distributed static-heavy frontend, evaluate a host's CDN and caching workflow. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server), but [each service runs in one region](/docs/compute/limitations#runtime). If the backend needs multiple regions, Prisma Postgres can still serve another app host.
 
 Compute gives a request 60 seconds to start responding. A stream that has started is not cut off at that deadline, but streaming a response does not make an expensive database query faster. Move long work into a durable workflow and test its retries rather than holding the customer's request while it finishes.
