@@ -40,29 +40,35 @@ function prose(options: {
   placeholder: string;
   allowLinks: boolean;
 }) {
-  return z
-    .string()
-    .trim()
-    .min(options.min, `Write at least ${options.min} characters.`)
-    .max(options.max, `Keep it to ${options.max} characters.`)
-    .refine((value) => countWords(value) >= options.minWords, {
-      message: `Use at least ${options.minWords} words.`,
-    })
-    .refine((value) => !/([a-z])\1{3,}/i.test(value), {
-      message: "Remove the repeated letters.",
-    })
-    .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
-      message: "Write it in sentence case, not capitals.",
-    })
-    .refine((value) => !/lorem ipsum|asdf|qwerty|\btest(ing)?\b.*\btest(ing)?\b/i.test(value), {
-      message: "Describe the extension itself.",
-    })
-    .refine((value) => value !== options.placeholder, {
-      message: "That is the example. Describe your extension.",
-    })
-    .refine((value) => options.allowLinks || !/https?:\/\/|www\./i.test(value), {
-      message: "Leave links out. The repository link is added for you.",
-    });
+  return (
+    z
+      .string()
+      .trim()
+      .min(options.min, `Write at least ${options.min} characters.`)
+      .max(options.max, `Keep it to ${options.max} characters.`)
+      .refine((value) => countWords(value) >= options.minWords, {
+        message: `Use at least ${options.minWords} words.`,
+      })
+      .refine((value) => !/([a-z])\1{3,}/i.test(value), {
+        message: "Remove the repeated letters.",
+      })
+      .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
+        message: "Write it in sentence case, not capitals.",
+      })
+      // Keyboard mash, lorem ipsum, or nothing but "test": prose that mentions
+      // testing (an extension for test helpers, say) is fine.
+      .refine(
+        (value) =>
+          !/lorem ipsum|asdf|qwerty/i.test(value) && !/^\W*(?:test(?:ing)?\b\W*)+$/i.test(value),
+        { message: "Describe the extension itself." },
+      )
+      .refine((value) => value !== options.placeholder, {
+        message: "That is the example. Describe your extension.",
+      })
+      .refine((value) => options.allowLinks || !/https?:\/\/|www\./i.test(value), {
+        message: "Leave links out. The repository link is added for you.",
+      })
+  );
 }
 
 /**

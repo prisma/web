@@ -405,6 +405,11 @@ export function SubmitExtensionForm() {
   const [flashKeys, setFlashKeys] = useState<FillKey[]>([]);
   /** The package name being looked up, cleared when the field changes so a late answer is dropped. */
   const pendingLookup = useRef<string | null>(null);
+  /** The form as last rendered, so a lookup that lands late sees what the visitor typed meanwhile. */
+  const latestForm = useRef(form);
+  useEffect(() => {
+    latestForm.current = form;
+  }, [form]);
   /** The success panel's heading, focused when the form is replaced by it. */
   const successHeading = useRef<HTMLHeadingElement>(null);
 
@@ -479,8 +484,10 @@ export function SubmitExtensionForm() {
       repo: prefill.repo,
       authorName: prefill.authorName,
     };
+    // Decide against the form as it is now, not as it was when the lookup
+    // started: a field typed into meanwhile is the visitor's, not npm's.
     const filled = (Object.keys(candidates) as (keyof typeof candidates)[]).filter(
-      (key) => candidates[key] && !form[key].trim(),
+      (key) => candidates[key] && !latestForm.current[key].trim(),
     );
     setForm((previous) => {
       const next = { ...previous };
@@ -522,6 +529,8 @@ export function SubmitExtensionForm() {
   const packageHint =
     lookup?.state === "loading" ? (
       "Looking it up on npm…"
+    ) : lookup?.state === "unavailable" ? (
+      "Couldn't reach npm. Fill in the fields yourself; they're checked again when you submit."
     ) : lookup?.state === "found" ? (
       // The "From npm" ticks say what was filled; this line only confirms the find.
       <>
