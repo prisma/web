@@ -216,7 +216,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres push live query updates?",
     answer:
-      "Prisma Postgres has no built-in reactive query sync. Convex reruns a query when its data changes and sends the result over a WebSocket. On Prisma Compute, your app can send updates over WebSockets or stream them over HTTP. We checked the [Convex overview](https://docs.convex.dev/understanding/) in October 2026 and the [Prisma Compute WebSocket guide](/docs/compute/request-timeout#run-a-websocket-server) on December 19, 2026.",
+      "Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app can send updates over [WebSockets](/docs/compute/request-timeout#run-a-websocket-server) or stream them over HTTP. Convex reruns a query when its data changes and sends the result over a WebSocket. Source: [Convex overview](https://docs.convex.dev/understanding/), October 2026.",
   },
 ];
 
