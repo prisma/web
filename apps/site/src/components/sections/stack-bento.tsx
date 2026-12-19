@@ -64,8 +64,9 @@ const HOME_CONTENT: StackBentoContent = {
       "Bun runtime on bare metal",
       "Co-located with Prisma Postgres, single-digit ms query latency",
       "WebSocket servers and streaming HTTP responses",
+      "Use waitUntil for short background tasks. Run continuous workers separately.",
       <>
-        Cron and background jobs <em>(coming soon)</em>
+        Built-in cron <em>(coming soon)</em>
       </>,
       // A plain <a>: /docs is another zone (lib/zones.ts). The homepage's
       // Markdown rendition (lib/markdown/home.ts) carries the same link.
