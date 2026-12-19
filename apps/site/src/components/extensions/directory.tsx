@@ -164,7 +164,10 @@ export function ExtensionsDirectory({
     written.current = search;
     const url = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-      window.history.replaceState(window.history.state, "", url);
+      // State null, not history.state: Next skips its URL sync for state that
+      // already carries its own marker, and then useSearchParams would keep
+      // the old search. Next copies its markers back onto null itself.
+      window.history.replaceState(null, "", url);
     }
   }, [ready, kind, database, query]);
 
