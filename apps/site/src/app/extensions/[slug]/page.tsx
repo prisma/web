@@ -16,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Github } from "@/components/icons/forma";
 import { DatabaseBadges, SourceBadge, StatusBadge } from "@/components/extensions/badges";
-import { CopyCommand, MONO } from "@/components/extensions/copy-command";
+import { CopyCommand } from "@/components/extensions/copy-command";
+import { MONO } from "@/components/extensions/mono";
 import { PanelHero } from "@/components/extensions/panel-hero";
 import { getUsageSnippets } from "@/components/extensions/usage-snippets";
 import { createPageMetadata } from "@/lib/page-metadata";
