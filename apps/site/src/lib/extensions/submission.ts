@@ -28,6 +28,14 @@ const countWords = (value: string) =>
   value.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length;
 
 /**
+ * Keyboard mash, lorem ipsum, or nothing but test words. Prose that mentions
+ * testing (an extension for test helpers, say) is fine.
+ */
+function isFiller(value: string) {
+  return /lorem ipsum|asdf|qwerty/i.test(value) || /^\W*(?:test(?:s|ing)?\b\W*)+$/i.test(value);
+}
+
+/**
  * Text a person wrote about the extension: long enough to say something, and
  * free of the obvious filler (keyboard mashing, all capitals, the form's own
  * example). A maintainer still reads every submission; this keeps the junk
@@ -40,35 +48,27 @@ function prose(options: {
   placeholder: string;
   allowLinks: boolean;
 }) {
-  return (
-    z
-      .string()
-      .trim()
-      .min(options.min, `Write at least ${options.min} characters.`)
-      .max(options.max, `Keep it to ${options.max} characters.`)
-      .refine((value) => countWords(value) >= options.minWords, {
-        message: `Use at least ${options.minWords} words.`,
-      })
-      .refine((value) => !/([a-z])\1{3,}/i.test(value), {
-        message: "Remove the repeated letters.",
-      })
-      .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
-        message: "Write it in sentence case, not capitals.",
-      })
-      // Keyboard mash, lorem ipsum, or nothing but "test": prose that mentions
-      // testing (an extension for test helpers, say) is fine.
-      .refine(
-        (value) =>
-          !/lorem ipsum|asdf|qwerty/i.test(value) && !/^\W*(?:test(?:ing)?\b\W*)+$/i.test(value),
-        { message: "Describe the extension itself." },
-      )
-      .refine((value) => value !== options.placeholder, {
-        message: "That is the example. Describe your extension.",
-      })
-      .refine((value) => options.allowLinks || !/https?:\/\/|www\./i.test(value), {
-        message: "Leave links out. The repository link is added for you.",
-      })
-  );
+  return z
+    .string()
+    .trim()
+    .min(options.min, `Write at least ${options.min} characters.`)
+    .max(options.max, `Keep it to ${options.max} characters.`)
+    .refine((value) => countWords(value) >= options.minWords, {
+      message: `Use at least ${options.minWords} words.`,
+    })
+    .refine((value) => !/([a-z])\1{3,}/i.test(value), {
+      message: "Remove the repeated letters.",
+    })
+    .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
+      message: "Write it in sentence case, not capitals.",
+    })
+    .refine((value) => !isFiller(value), { message: "Describe the extension itself." })
+    .refine((value) => value !== options.placeholder, {
+      message: "That is the example. Describe your extension.",
+    })
+    .refine((value) => options.allowLinks || !/https?:\/\/|www\./i.test(value), {
+      message: "Leave links out. The repository link is added for you.",
+    });
 }
 
 /**

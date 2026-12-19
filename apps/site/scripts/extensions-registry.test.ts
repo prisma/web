@@ -260,6 +260,7 @@ test("submissionSchema turns away filler in the summary and description", () => 
     tldrError("test testing test testing test test test"),
     "Describe the extension itself.",
   );
+  assert.equal(tldrError("tests tests tests tests tests tests"), "Describe the extension itself.");
   // Prose about testing is not filler.
   assert.equal(tldrError("Adds test helpers for testing database constraints."), undefined);
   assert.equal(tldrError(SUMMARY_PLACEHOLDER), "That is the example. Describe your extension.");
@@ -326,7 +327,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
         error instanceof SubmissionError &&
         error.status === 400 &&
         error.field === "repo" &&
-        error.message.startsWith('npm lists https://github.com/someone-else/their-thing for '),
+        error.message.startsWith("npm lists https://github.com/someone-else/their-thing for "),
     );
 
     globalThis.fetch = (async () => new Response("{}", { status: 404 })) as typeof fetch;
