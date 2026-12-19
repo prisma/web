@@ -9,11 +9,61 @@ import {
 /** Path of the community registry inside the prisma/web repository. */
 export const COMMUNITY_REGISTRY_PATH = "packages/ui/src/data/extensions/community.json";
 
+/** Where an extension's "how to use" code for its detail page lives, in prisma/web. */
+export const USAGE_SNIPPETS_PATH = "apps/site/src/components/extensions/usage-snippets.ts";
+
 const httpsUrl = z
   .string()
   .trim()
-  .url()
-  .refine((value) => value.startsWith("https://"), "Must be an https URL");
+  .min(1, "Add the repository URL.")
+  .url("Use a full URL, such as https://github.com/you/my-thing.")
+  .refine((value) => value.startsWith("https://"), "Use an https URL.");
+
+/** The form's example text, rejected if it comes back unchanged. */
+export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
+export const DESCRIPTION_PLACEHOLDER =
+  "What it adds, how it is declared in the contract, and anything the database needs installed. Inline `code` is fine.";
+
+const countWords = (value: string) =>
+  value.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length;
+
+/**
+ * Text a person wrote about the extension: long enough to say something, and
+ * free of the obvious filler (keyboard mashing, all capitals, the form's own
+ * example). A maintainer still reads every submission; this keeps the junk
+ * from reaching them.
+ */
+function prose(options: {
+  min: number;
+  max: number;
+  minWords: number;
+  placeholder: string;
+  allowLinks: boolean;
+}) {
+  return z
+    .string()
+    .trim()
+    .min(options.min, `Write at least ${options.min} characters.`)
+    .max(options.max, `Keep it to ${options.max} characters.`)
+    .refine((value) => countWords(value) >= options.minWords, {
+      message: `Use at least ${options.minWords} words.`,
+    })
+    .refine((value) => !/([a-z])\1{3,}/i.test(value), {
+      message: "Remove the repeated letters.",
+    })
+    .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
+      message: "Write it in sentence case, not capitals.",
+    })
+    .refine((value) => !/lorem ipsum|asdf|qwerty|\btest(ing)?\b.*\btest(ing)?\b/i.test(value), {
+      message: "Describe the extension itself.",
+    })
+    .refine((value) => value !== options.placeholder, {
+      message: "That is the example. Describe your extension.",
+    })
+    .refine((value) => options.allowLinks || !/https?:\/\/|www\./i.test(value), {
+      message: "Leave links out. The repository link is added for you.",
+    });
+}
 
 /**
  * Shape of the submission form. Shared by the client form and the API route.
@@ -24,26 +74,42 @@ export const submissionSchema = z.object({
   package: z
     .string()
     .trim()
-    .min(1)
-    .max(214)
+    .min(1, "Add the package name.")
+    .max(214, "npm package names are at most 214 characters.")
     .regex(
       /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/,
-      "Not a valid npm package name",
+      "Use the name as npm lists it: lowercase, with an optional @scope/.",
     ),
   repo: httpsUrl,
-  tldr: z.string().trim().min(10).max(140),
-  description: z.string().trim().min(40).max(600),
+  tldr: prose({
+    min: 30,
+    max: 140,
+    minWords: 5,
+    placeholder: SUMMARY_PLACEHOLDER,
+    allowLinks: false,
+  }),
+  description: prose({
+    min: 80,
+    max: 600,
+    minWords: 12,
+    placeholder: DESCRIPTION_PLACEHOLDER,
+    allowLinks: true,
+  }),
   databases: z
     .array(
       z
         .string()
         .trim()
         .toLowerCase()
-        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use a lowercase slug such as postgresql"),
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase names such as cockroachdb."),
     )
-    .min(1, "Name at least one database")
-    .max(6),
-  authorName: z.string().trim().min(1).max(80),
+    .min(1, "Pick at least one database.")
+    .max(6, "List at most six databases."),
+  authorName: z
+    .string()
+    .trim()
+    .min(1, "Add your name or your organization's.")
+    .max(80, "Keep it to 80 characters."),
   experimental: z.boolean().optional(),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
@@ -56,7 +122,7 @@ export function slugFromPackage(packageName: string): string {
   return packageName
     .toLowerCase()
     .replace(/^@[^/]+\//, "")
-    .replace(/^(prisma-)?orm-extension-/, "")
+    .replace(/^(prisma-)?(orm-)?extension-/, "")
     .replace(/^prisma-/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -102,9 +168,27 @@ export class SubmissionError extends Error {
     public status: number,
     message: string,
     public fallbackUrl?: string,
+    /** The form field the error belongs to, so the form can show it there. */
+    public field?: "package" | "repo",
   ) {
     super(message);
   }
+}
+
+/**
+ * The registry entry a package would collide with, by package name or by the
+ * slug derived from it, including hidden entries: the same rules
+ * `assertNotListed` applies on the server, so the form can say so at once.
+ */
+export function findListed(packageName: string): { entry: ExtensionEntry; hidden: boolean } | null {
+  const name = packageName.trim().toLowerCase();
+  const slug = slugFromPackage(name);
+  const matches = (entry: ExtensionEntry) =>
+    entry.package.toLowerCase() === name || (slug !== "" && entry.slug === slug);
+  const shown = extensions.find(matches);
+  if (shown) return { entry: shown, hidden: false };
+  const hidden = hiddenExtensions.find(matches);
+  return hidden ? { entry: hidden, hidden: true } : null;
 }
 
 /** Reject entries that collide with anything already listed. */
@@ -151,21 +235,100 @@ async function fetchUpstream<T>(
   }
 }
 
-/** Confirm the package is published before we open a pull request for it. */
-export async function assertPublishedOnNpm(packageName: string) {
-  await fetchUpstream(
+const SHORTHAND_HOSTS: Record<string, string> = {
+  github: "github.com",
+  gitlab: "gitlab.com",
+  bitbucket: "bitbucket.org",
+};
+
+/**
+ * Reduce a repository reference to `host/owner/name`, lowercased, so the forms
+ * npm accepts compare equal to the URL someone types: `git+https://…`,
+ * `git://…`, `git+ssh://git@…`, `git@host:owner/name.git`, `github:owner/name`,
+ * and the bare `owner/name` GitHub shorthand. Anything past the name (a
+ * monorepo's `/tree/main/packages/x`) is ignored. Null when it is none of these.
+ */
+export function repositoryKey(reference: string): string | null {
+  let value = reference.trim();
+  const shorthand = value.match(/^(?:(github|gitlab|bitbucket):)?([\w.-]+)\/([\w.-]+)$/i);
+  if (shorthand) {
+    const host = SHORTHAND_HOSTS[(shorthand[1] ?? "github").toLowerCase()];
+    value = `https://${host}/${shorthand[2]}/${shorthand[3]}`;
+  }
+  const scp = value.match(/^[\w.-]+@([\w.-]+):(?!\/\/)(.+)$/);
+  if (scp) value = `https://${scp[1]}/${scp[2]}`;
+  value = value.replace(/^git\+/, "");
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  const [owner, name] = url.pathname.split("/").filter(Boolean);
+  if (!url.hostname || !owner || !name) return null;
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  return `${host}/${owner.toLowerCase()}/${name.toLowerCase().replace(/\.git$/, "")}`;
+}
+
+/** The repository URL of an npm manifest's `repository` field, if it has one. */
+function manifestRepository(manifest: unknown): string | null {
+  if (!manifest || typeof manifest !== "object") return null;
+  const repository = (manifest as { repository?: unknown }).repository;
+  if (typeof repository === "string") return repository;
+  if (repository && typeof repository === "object") {
+    const url = (repository as { url?: unknown }).url;
+    if (typeof url === "string") return url;
+  }
+  return null;
+}
+
+/**
+ * The package's latest manifest (registry.npmjs.org/<name>/latest), or null
+ * when it is not published. Reads `latest`, not the whole package document,
+ * which can run to megabytes for a package with many releases. A manifest
+ * that is not JSON comes back as an empty object: it is still published.
+ */
+export async function fetchNpmManifest(packageName: string): Promise<unknown> {
+  return fetchUpstream(
     "the npm registry",
-    `https://registry.npmjs.org/${encodeURIComponent(packageName)}`,
+    `https://registry.npmjs.org/${encodeURIComponent(packageName)}/latest`,
     { headers: { accept: "application/json" } },
     async (response) => {
-      if (response.status === 404) {
-        throw new SubmissionError(400, `${packageName} is not published on npm.`);
-      }
+      if (response.status === 404) return null;
       if (!response.ok) {
         throw new SubmissionError(502, "Could not reach the npm registry. Try again in a minute.");
       }
+      return ((await response.json().catch(() => null)) ?? {}) as unknown;
     },
   );
+}
+
+/**
+ * Confirm the package is published before we open a pull request for it, and,
+ * given the submitted repository, that it is the one the package's latest
+ * release names in `package.json`. That catches a mistyped URL and a listing
+ * for someone else's package. A package that names no repository, or one we
+ * cannot read, passes: the reviewer still sees both links in the pull request.
+ */
+export async function assertPublishedOnNpm(packageName: string, repo?: string) {
+  const manifest = await fetchNpmManifest(packageName);
+  if (manifest === null) {
+    throw new SubmissionError(400, `${packageName} is not published on npm.`, undefined, "package");
+  }
+
+  if (!repo) return;
+  const listed = manifestRepository(manifest);
+  const listedKey = listed ? repositoryKey(listed) : null;
+  const submittedKey = repositoryKey(repo);
+  if (listedKey && submittedKey && listedKey !== submittedKey) {
+    throw new SubmissionError(
+      400,
+      `npm lists https://${listedKey} for ${packageName}. Use that repository, or fix the repository field in package.json and publish again.`,
+      undefined,
+      "repo",
+    );
+  }
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
@@ -281,6 +444,54 @@ export async function fetchCurrentRegistry(
   return { entries: JSON.parse(decoded) as ExtensionEntry[], sha: file.sha };
 }
 
+/**
+ * The GitHub user or organization that owns a github.com repository URL, or
+ * null for other hosts and anything that is not a plain login.
+ */
+export function githubOwner(repo: string): string | null {
+  try {
+    const url = new URL(repo);
+    if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return null;
+    const owner = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    return /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(owner) ? owner : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The description of a submission's pull request. The pull request is opened
+ * by the site's token, not the submitter, so it mentions the repository's
+ * owner: GitHub then notifies them and they can answer review questions. A
+ * form submission carries no usage example, so the checklist asks the
+ * reviewer to add one from the README before merging.
+ */
+export function pullRequestBody(entry: ExtensionEntry): string {
+  const owner = githubOwner(entry.repo);
+  return [
+    `Adds **${entry.name}** (\`${entry.package}\`) to the community extension directory.`,
+    "",
+    `> ${entry.tldr}`,
+    "",
+    `- Databases: ${entry.databases.join(", ")}`,
+    `- Source: ${entry.repo}`,
+    `- Author: [${entry.author.name}](${entry.author.url})`,
+    "",
+    "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
+    "validation, and the package resolves on npm with this repository.",
+    ...(owner
+      ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
+      : []),
+    "",
+    "Before merging:",
+    "",
+    "- [ ] It targets Prisma ORM 8, and its README shows how to register it.",
+    `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README's registration code: ${entry.repo}#readme`,
+    "",
+    "The docs catalog table regenerates on push.",
+  ].join("\n");
+}
+
 /** Create a branch, commit the updated registry, and open the pull request. */
 export async function openPullRequest(
   config: GitHubConfig,
@@ -308,19 +519,7 @@ export async function openPullRequest(
     },
   });
 
-  const body = [
-    `Adds **${entry.name}** (\`${entry.package}\`) to the community extension directory.`,
-    "",
-    `> ${entry.tldr}`,
-    "",
-    `- Databases: ${entry.databases.join(", ")}`,
-    `- Source: ${entry.repo}`,
-    `- Author: [${entry.author.name}](${entry.author.url})`,
-    "",
-    "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
-    "validation and the package resolves on npm. Review: confirm it targets Prisma 8, skim the",
-    "README, then merge. The docs catalog table regenerates on push.",
-  ].join("\n");
+  const body = pullRequestBody(entry);
 
   const pull = await github<{ html_url: string; number: number }>(
     config,

@@ -1,8 +1,14 @@
 import Link from "next/link";
-import { ArrowRight } from "@/components/icons/forma";
-import { PanelHero } from "@/components/extensions/panel-hero";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import {
+  UTILITY_HEADER_ACTION,
+  UTILITY_HEADER_ARROW,
+  UtilityPageHeader,
+} from "@/components/brand/utility-page-header";
 import { SubmitExtensionForm } from "@/components/extensions/submit-form";
 import { createPageMetadata } from "@/lib/page-metadata";
+
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 
 export const metadata = createPageMetadata({
   title: "Submit a Prisma 8 extension",
@@ -12,50 +18,31 @@ export const metadata = createPageMetadata({
   ogKicker: "Prisma 8 Extensions",
 });
 
-const LINK = "font-semibold text-primary underline underline-offset-4 hover:text-prism-cyan-700";
-
+// /extensions/submit: the utility page header over the form and its live card preview.
 export default function SubmitExtensionPage() {
   return (
     <>
-      <PanelHero
-        kicker="Prisma ORM 8"
+      <UtilityPageHeader
+        bloom="offset"
         title="Submit an extension"
-        lead="Publish the package to npm, fill in six fields, and the form opens a pull request against prisma/web. A maintainer reviews it and the listing goes live on the next deploy."
-        breadcrumb={
-          <Link
-            href="/extensions"
-            className="group flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-prism-cyan-700"
-          >
-            <ArrowRight
-              className="size-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1 motion-reduce:transition-none"
-              aria-hidden
-            />
-            All extensions
-          </Link>
-        }
-      />
+        lead="List your Prisma ORM 8 extension in the directory. A maintainer reviews every submission before it goes live."
+      >
+        <Link href="/extensions" className={UTILITY_HEADER_ACTION}>
+          <ArrowLeft
+            aria-hidden
+            className="size-4 transition-transform group-hover/action:-translate-x-0.5"
+          />
+          All extensions
+        </Link>
+        <a href={DOCS_PUBLISH} className={UTILITY_HEADER_ACTION}>
+          How to build an extension
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </a>
+      </UtilityPageHeader>
 
-      <section className="bg-white px-4 py-10 pb-20 sm:px-8 sm:pb-24">
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+        <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
           <SubmitExtensionForm />
-          <p className="text-sm leading-relaxed text-foreground">
-            Prefer git? Add an entry to{" "}
-            <a
-              href="https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json"
-              className={LINK}
-              rel="noopener noreferrer"
-            >
-              community.json
-            </a>{" "}
-            and open the pull request yourself. New to writing extensions? Start with the{" "}
-            <a
-              href="https://www.prisma.io/blog/prisma-next-call-for-extension-authors"
-              className={LINK}
-            >
-              author guide
-            </a>
-            .
-          </p>
         </div>
       </section>
     </>

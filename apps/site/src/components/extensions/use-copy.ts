@@ -1,0 +1,33 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export type CopyState = "idle" | "copied" | "failed";
+
+/**
+ * Copy text to the clipboard and report how it went: "copied" for a moment
+ * after a copy, or "failed" when the browser refuses (permission denied, or a
+ * page not served over https), which stays until the next attempt so the
+ * caller can tell the visitor to select the text instead.
+ */
+export function useCopy(value: string, timeout = 2000) {
+  const [state, setState] = useState<CopyState>("idle");
+
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = window.setTimeout(() => setState("idle"), timeout);
+    return () => window.clearTimeout(timer);
+  }, [state, timeout]);
+
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return { state, copy };
+}
