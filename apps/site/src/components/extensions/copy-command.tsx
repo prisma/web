@@ -1,11 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check as CheckIcon, Copy as CopyIcon } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Check, Copy } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
 import { MONO } from "./mono";
+
+/**
+ * A "copied" flag that clears `timeout` ms after the latest copy: each copy
+ * restarts the timer, and unmounting cancels it.
+ */
+function useCopiedFlag(timeout: number) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const flash = () => {
+    clearTimeout(timer.current);
+    setCopied(true);
+    timer.current = setTimeout(() => setCopied(false), timeout);
+  };
+  return [copied, flash] as const;
+}
 
 /**
  * A monospace install command that copies itself on click. `ink` is the
@@ -21,15 +37,14 @@ export function CopyCommand({
   className?: string;
   tone?: "paper" | "ink";
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, flash] = useCopiedFlag(1800);
 
   const copy = async (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
     try {
       await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      flash();
     } catch {
       // Clipboard access can be denied; the command stays visible for manual copy.
     }
@@ -96,15 +111,14 @@ export function CopyButton({
   timeout?: number;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, flash] = useCopiedFlag(timeout);
 
   const copy = async (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), timeout);
+      flash();
     } catch {
       // Clipboard access can be denied; the detail page still shows the command.
     }

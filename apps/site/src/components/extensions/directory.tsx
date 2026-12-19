@@ -1,6 +1,7 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,6 +94,18 @@ const CONTROL =
  * string (`?type=`, `?database=`, `?q=`) so a filtered view can be shared; the
  * page itself stays static and reads them after hydration.
  */
+/**
+ * Reports the URL's search string, and reports it again when it changes. It
+ * renders nothing and sits in its own Suspense boundary: `useSearchParams` in
+ * the directory itself would make the static page render the whole directory
+ * on the client.
+ */
+function UrlSearch({ onChange }: { onChange: (search: string) => void }) {
+  const search = useSearchParams().toString();
+  useEffect(() => onChange(search), [search, onChange]);
+  return null;
+}
+
 export function ExtensionsDirectory({
   entries,
   featured,
@@ -108,18 +121,30 @@ export function ExtensionsDirectory({
   const searchRef = useRef<HTMLInputElement>(null);
   const databases = useMemo(() => getListedDatabases(entries), [entries]);
 
-  // Read the filters from the URL once, after hydration.
+  // The URL's search string, from <UrlSearch> below. It is null until after
+  // hydration, so the server render and the first client render match.
+  const [urlSearch, setUrlSearch] = useState<string | null>(null);
+  // The search string this component last wrote, so its own writes are not
+  // read back (which would, say, trim a trailing space while someone types).
+  const written = useRef<string | null>(null);
+
+  // Read the filters from the URL after hydration, and again whenever the URL
+  // changes under a mounted directory: a link to /extensions from a filtered
+  // view, or the back button. A filter the URL does not name goes back to all.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    if (urlSearch === null || urlSearch === written.current) return;
+    const params = new URLSearchParams(urlSearch);
     const urlKind = params.get("type");
     const urlDatabase = params.get("database");
-    if (urlKind && (EXTENSION_KINDS as readonly string[]).includes(urlKind)) {
-      setKind(urlKind as ExtensionKind);
-    }
-    if (urlDatabase && databases.includes(urlDatabase)) setDatabase(urlDatabase);
+    setKind(
+      urlKind && (EXTENSION_KINDS as readonly string[]).includes(urlKind)
+        ? (urlKind as ExtensionKind)
+        : ALL,
+    );
+    setDatabase(urlDatabase && databases.includes(urlDatabase) ? urlDatabase : ALL);
     setQuery(params.get("q") ?? "");
     setReady(true);
-  }, [databases]);
+  }, [urlSearch, databases]);
 
   // Write them back without adding history entries. This uses the immediate
   // query, not the deferred one: the deferred value lags a render behind the
@@ -127,12 +152,16 @@ export function ExtensionsDirectory({
   useEffect(() => {
     if (!ready) return;
     const params = new URLSearchParams(window.location.search);
-    const set = (key: string, value: string) =>
-      value && value !== ALL ? params.set(key, value) : params.delete(key);
-    set("type", kind);
-    set("database", database);
-    set("q", query.trim());
+    const setFilter = (key: string, value: string) =>
+      value === ALL ? params.delete(key) : params.set(key, value);
+    setFilter("type", kind);
+    setFilter("database", database);
+    // The search is free text, so "all" is a real query, not the sentinel.
+    const q = query.trim();
+    if (q) params.set("q", q);
+    else params.delete("q");
     const search = params.toString();
+    written.current = search;
     const url = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
       window.history.replaceState(window.history.state, "", url);
@@ -183,6 +212,11 @@ export function ExtensionsDirectory({
 
   return (
     <div className="flex flex-col gap-12 sm:gap-16">
+      {/* Its own boundary, so reading the URL never stops the server from
+          rendering the cards. */}
+      <Suspense fallback={null}>
+        <UrlSearch onChange={setUrlSearch} />
+      </Suspense>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {isFiltered ? (
