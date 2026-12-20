@@ -1,0 +1,439 @@
+---
+title: "Prisma ORM 8 is here, and it's a big deal"
+slug: "prisma-orm-8"
+date: "2026-12-19"
+authors:
+  - "Will Madden"
+metaTitle: "Prisma ORM 8 is here, and it's a big deal"
+metaDescription: "Prisma ORM 8 is here, and it's ready for production on PostgreSQL! Meet the migration graph, a new query API, extensions, and built-in skills for your agent."
+tags:
+  - "orm"
+  - "announcement"
+heroImagePath: "/prisma-orm-8/imgs/hero.webp"
+heroImageAlt: "Prisma ORM 8, with the 8 drawn as a migration graph, and a database standing beside it"
+metaImagePath: "/prisma-orm-8/imgs/meta.png"
+draft: true
+layout: "launch"
+---
+
+import { AgentSession } from "./AgentSession";
+import { AliceAndBob } from "./AliceAndBob";
+import { CachedQuery } from "./CachedQuery";
+import { SpeedAndSize } from "./Charts";
+import { ContractPanels, MigrationPanels } from "./CodePanels";
+import { DatabasePath } from "./MigrationPath";
+import { Break, Scrub, Section, Wide } from "@/components/launch/Launch";
+
+<Section side="left" lead>
+
+Today we're releasing Prisma ORM 8! We've spent 14 months rebuilding our TypeScript ORM from scratch, and we couldn't be prouder of it.
+
+It's ready for production on PostgreSQL today. It's [faster than Prisma 7 and 80% smaller](#52-faster-80-smaller-100-typescript), and it comes with [hundreds of features and fixes you've wanted for years](/prisma-orm-8-closes-330-most-requested-issues)! To everyone who filed an issue, tried an early release or told us what was missing: thank you. A lot of this started with you.
+
+We designed Prisma ORM 8 for you *and* your agent. Agents now write much of our code and administer our databases, but [database tools haven't kept up](/2026-in-review-claude-dropped-my-database). This one has! Build something ambitious, and leave the database to your agent.
+
+</Section>
+
+<Break figure="braid" lane="left" />
+
+<Section side="right">
+
+## Your Prisma schema is now a contract enforced with your database
+
+<Scrub effect="open">
+  <ContractPanels />
+</Scrub>
+
+*Your models in `contract.prisma`, and the `contract.json` that Prisma generates from them.*
+
+You write your models, and the relationships between them, in the Prisma schema language you know and love. That's your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma compiles it to JSON that lists every table, column, index and constraint your app needs.
+
+That JSON is bundled into your app's code, and it tells Prisma exactly what you can query. When the contract changes, TypeScript shows you and your agent every query that has to change with it.
+
+JSON fields are fully typed in Prisma ORM 8! 800 of you voted for this on GitHub. [Describe what a field holds](https://www.prisma.io/docs/orm/contract-authoring/psl-syntax#value-objects) in your contract, and TypeScript knows its shape, while PostgreSQL rejects anything that doesn't fit:
+
+```prisma
+type Address {
+  street String
+  city   String
+}
+
+model User {
+  // …
+  address Address? // stored as JSON
+}
+```
+
+Your [row-level security](https://www.prisma.io/docs/orm/contract-authoring/advanced-postgresql#rows-that-belong-to-a-user) rules, which tell PostgreSQL who can see which rows, now live in your contract, right next to the models they protect:
+
+```prisma
+model Order {
+  // …
+  @@rls
+}
+
+// your app sets app.user_id to the signed-in user
+policy_select own_orders {
+  target = Order
+  roles  = [app_user]
+  using  = sql`"buyerId" = current_setting('app.user_id')::int`
+}
+```
+
+You and your agent can see at a glance which tables are protected and which aren't, without digging through old migrations to find out.
+
+When you change your contract, Prisma generates the migration that brings your database into line with it. Here's a new `Review` model:
+
+```prisma
+model Review {
+  id       Int    @id @default(autoincrement())
+  rating   Int
+  body     String
+  authorId Int
+  author   User   @relation(fields: [authorId], references: [id])
+}
+```
+
+```text
+$ npx prisma contract emit
+$ npx prisma migration plan --name add_review
+…
+├─ Create table "Review"
+├─ Create index "Review_authorId_idx_e47547ed" on "Review"
+└─ Add foreign key "Review_authorId_fkey" on "Review"
+```
+
+Run `npx prisma db migrate` to apply the migration, and Prisma makes sure your database matches your contract.
+
+</Section>
+
+<Break figure="branches" lane="right" />
+
+<Section side="left">
+
+## The migration graph: not your grandad's SQL files
+
+<Scrub effect="grow">
+  <AliceAndBob />
+</Scrub>
+
+*Two developers each add a migration on their own branch, and then merge their branches together.*
+
+SQL migration files have to run in a fixed order. When two branches each add a migration, merging them leaves one [out of order](/2026-in-review-claude-dropped-my-database), and you or your agent has to fix it by hand.
+
+Prisma ORM 8 replaces those files with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every version of your contract, where each migration is a step from one version to the next. You and your agent can see the whole graph, and plan every migration, with CLI commands. You don't have to read SQL files to work out what your database looks like, and you don't have to write them.
+
+Merging two branches that each add a migration is no problem. The merged contract is a new version in the graph, and one command plans the migration that takes [production](https://www.prisma.io/docs/orm/migrations/the-migration-graph#name-important-states-with-refs) there:
+
+```bash
+npx prisma migration plan --name add_message_to_production --from production
+```
+
+You can set production to [refuse migrations that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), so your agent can't ship a migration that drops a table there by mistake.
+
+<Wide>
+  <DatabasePath />
+</Wide>
+
+*The same graph, just after the branches merge. Pick a database, and the highlighted migration is the one Prisma will run on it.*
+
+When you run `prisma db migrate`, Prisma doesn't blindly apply every file it finds. It works out which migrations your database needs, and runs only those, in the right order, no matter what else is on disk.
+
+</Section>
+
+<Break figure="steps" lane="left" />
+
+<Section side="right">
+
+## Migrations are real code now
+
+<Scrub effect="open">
+  <MigrationPanels />
+</Scrub>
+
+*You edit the TypeScript, and Prisma turns it into the steps that run on your database.*
+
+Prisma generates your migrations in TypeScript instead of SQL, and you and your agent can [change them](https://www.prisma.io/docs/orm/migrations/editing-a-migration) like the rest of your code: reorder the steps, add your own SQL, or write type-checked queries to update your data along the way.
+
+A migration is a real program! Run the file with Node.js, and it writes out the exact steps Prisma will take. You can review them before anything touches your database:
+
+```bash
+node migrations/app/20261219T0706_add_review/migration.ts
+```
+
+If a migration fails, you can [safely run `prisma db migrate` again](https://www.prisma.io/docs/orm/migrations/applying-a-migration#when-something-goes-wrong), because Prisma skips any operation that's already been done. You can't do that with a file full of SQL statements.
+
+</Section>
+
+<Break figure="pinch" lane="right" />
+
+<Section side="left">
+
+## Your ORM queries just got a lot more powerful
+
+```typescript
+const { User, Listing } = db.orm.public;
+
+const seller = await User.where({ id: 1 })
+  .include('listings', (listings) =>
+    listings.combine({
+      newest: listings.orderBy((l) => l.createdAt.desc()).limit(3),
+      priciest: listings.orderBy((l) => l.priceCents.desc()).limit(3),
+      total: listings.count(),
+      averagePrice: listings.avg('priceCents'),
+    }),
+  )
+  .first();
+```
+
+This is one query, and one trip to the database! It loads the same relation in several ways at once, each with its own sorting and limit, along with counts and averages. Prisma 7 needed several queries for that. The query API is brand new, and you build every query by [chaining methods](https://www.prisma.io/docs/orm/reference/orm-client) like these.
+
+[Polymorphic models](https://www.prisma.io/docs/orm/data-modeling/relational-databases#polymorphic-relations) are here! Several models share the fields of a base model, and each one adds its own:
+
+```prisma
+model Listing {
+  // …
+  kind String
+
+  @@discriminator(kind)
+}
+
+model Auction {
+  endsAt          DateTime
+  currentBidCents Int
+
+  @@base(Listing, "auction")
+}
+
+model FixedPrice {
+  acceptsOffers Boolean
+
+  @@base(Listing, "fixed_price")
+}
+```
+
+One query loads them all, and TypeScript knows which fields each one has:
+
+```typescript
+const listings = await Listing.all();
+
+for (const listing of listings) {
+  if (listing.kind === 'auction') {
+    listing.endsAt; // Date
+  } else {
+    listing.acceptsOffers; // boolean
+  }
+}
+```
+
+[Full-text search](https://www.prisma.io/docs/orm/reference/orm-client#full-text-search) is built in on PostgreSQL! Add an index to your contract, and you get a search method that puts the best matches first:
+
+```prisma
+model Listing {
+  // …
+  @@fullTextIndex([title], name: "listing_search")
+}
+```
+
+```typescript
+await Listing.using.listing_search(websearchToTsquery('bike')).all();
+```
+
+You can add [query methods](https://www.prisma.io/docs/orm/reference/orm-client#custom-collection-subclass) of your own, and they chain with the built-in ones. If you've used ActiveRecord, you'll know these as scopes:
+
+```typescript
+class ListingCollection extends Collection<Contract, 'Listing'> {
+  newestFirst() {
+    return this.orderBy((l) => l.createdAt.desc());
+  }
+}
+
+// on your client, add collections: { Listing: ListingCollection }
+await Listing.newestFirst().limit(10).all();
+```
+
+Reusable [query fragments](https://www.prisma.io/docs/orm/reference/orm-client#query-fragments) work on any model that has the right fields. This one leaves out deleted rows:
+
+```typescript
+const notDeleted = db.fragment(
+  // works on any model with this field
+  { deletedAt: field.column(type.DateTime()).optional() },
+  (rows) => rows.where((row) => row.deletedAt.isNull()),
+);
+
+await Listing.with(notDeleted).all();
+await User.with(notDeleted).all();
+```
+
+You can [lock rows](https://www.prisma.io/docs/orm/reference/orm-client#row-locking) as you read them, without writing raw SQL. Here, a background worker picks up the next paid order:
+
+```typescript
+await db.transaction(async (tx) => {
+  const order = await tx.orm.public.Order.where({ state: 'paid' })
+    .forUpdate({ skipLocked: true })
+    .first();
+  // ship it, and mark it as shipped
+});
+```
+
+Run as many workers as you like. No two will pick up the same order!
+
+</Section>
+
+<Break figure="cross" lane="left" />
+
+<Section side="right">
+
+## A type-safe SQL query builder, built in
+
+When the ORM can't express what you need, or you want to tune a query for speed, drop down to the [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder). You write joins, grouping and aggregates in TypeScript, and they're checked against your contract, so you or your agent finds a mistake before the query runs:
+
+```typescript
+const { Order, User } = db.sql.public;
+
+const revenue = await db.query(
+  Order.innerJoin(User, (f, fns) => fns.eq(f.Order.sellerId, f.User.id))
+    .select((f, fns) => ({ seller: f.User.name, revenue: fns.sum(f.Order.amountCents) }))
+    .groupBy((f) => f.User.id)
+    .orderBy((f, fns) => fns.sum(f.Order.amountCents), { direction: 'desc' })
+    .build(),
+);
+```
+
+The SQL it runs is the query you wrote, clause for clause:
+
+```sql
+SELECT "User"."name" AS "seller", SUM("Order"."amountCents") AS "revenue"
+FROM "public"."Order"
+INNER JOIN "public"."User" ON "Order"."sellerId" = "User"."id"
+GROUP BY "User"."id"
+ORDER BY SUM("Order"."amountCents") DESC
+```
+
+</Section>
+
+<Break figure="speed" lane="right" />
+
+<Section side="left">
+
+## 52% faster, 80% smaller, 100% TypeScript
+
+<Scrub effect="bars">
+  <SpeedAndSize />
+</Scrub>
+
+In [our benchmark](/prisma-next-performance-benchmark), Prisma ORM 8 handles 52% more requests per second than Prisma 7. It reaches 87% of the speed you'd get from using the PostgreSQL driver directly!
+
+Prisma ORM 8 is 80% smaller than Prisma 7: about 300 KB compressed, down from 1.7 MB. That's far less to load every time a serverless function starts.
+
+And it's 100% TypeScript, which means you can read, debug and extend all of it.
+
+</Section>
+
+<Break figure="loop" lane="left" />
+
+<Section side="right">
+
+## Browse and install extensions to add new functionality
+
+<Scrub effect="tilt">
+
+![Eight extensions on prisma.io/extensions, four of them from the community](/prisma-orm-8/imgs/extensions.png)
+
+</Scrub>
+
+*The Prisma extensions directory.*
+
+Prisma ORM now has an [extension system](https://www.prisma.io/docs/orm/extensions)! It works like plugins in Vite or webpack: install an extension from npm, add it to your project, and you get new data types, indexes, query operators or middleware.
+
+The [PostGIS extension](https://www.prisma.io/docs/orm/extensions/postgis), for example, adds geospatial data types, and the operations to query them. The types carry through from your contract to your queries and application logic:
+
+```prisma
+model Listing {
+  // …
+  location postgis.Geometry(4326)
+}
+```
+
+```typescript
+// listings within 5 km
+const nearby = await Listing.where((l) => l.location.distanceSphere(here).lt(5000)).all();
+nearby[0].location; // Geometry
+```
+
+Browse the [extensions directory](https://www.prisma.io/extensions) to see what else you can install. Or [write your own and publish it](https://www.prisma.io/docs/orm/extensions#publish-your-own). We can't wait to see what you build!
+
+</Section>
+
+<Break figure="turn" lane="left" />
+
+<Section side="right">
+
+## Use middleware to change how queries run
+
+<Wide>
+  <CachedQuery />
+</Wide>
+
+*The same query runs twice. The second time, the answer comes from the cache.*
+
+With [middleware](https://www.prisma.io/docs/orm/middleware/how-middleware-works), you can run your own code on every query your app makes. Our [caching middleware](https://www.prisma.io/docs/orm/middleware/built-in-cache), for example, answers repeated queries from memory instead of going back to the database. Add it to your client, and mark the queries you want cached:
+
+```typescript
+const db = postgres({
+  // …
+  middleware: [createCacheMiddleware()],
+});
+
+// cache this query
+await Listing.limit(3).all((meta) => meta.annotate(cacheAnnotation({})));
+```
+
+If you need something we haven't built, you can [write your own middleware](https://www.prisma.io/docs/orm/middleware/authoring-custom-middleware), or ask your agent to write it for you.
+
+</Section>
+
+<Break figure="chevron" lane="right" />
+
+<Section side="left">
+
+## Built-in skills make your agent an instant Prisma expert
+
+<Scrub effect="lift">
+  <AgentSession />
+</Scrub>
+
+_One prompt: "Let buyers add listings to their favorites, and show each buyer their favorites, newest first."_
+
+Prisma ORM 8 comes with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that cover everything in this article, so your agent is an expert from day one. Describe the feature you want, and it changes the contract, plans the migration and writes the queries. Every new project includes the skills, and one command adds them to an existing one:
+
+```bash
+npx prisma@latest skills sync
+```
+
+You don't have to learn a new framework before you start. Ask your agent how things work, and you'll learn as you go.
+
+</Section>
+
+<Break figure="finale" lane="right">
+
+## Try it today
+
+```bash
+npm create prisma@latest
+```
+
+</Break>
+
+<Section side="centre">
+
+This one command gives you a new project, set up for you and your agent. Use PostgreSQL if you're going to production, or try MySQL, MariaDB, SQLite or MongoDB in [Early Access](https://www.prisma.io/docs/orm/supported-databases). Support for SQL Server and CockroachDB is coming.
+
+If you already have an app on PostgreSQL, you can:
+
+- [Add Prisma ORM 8 to your existing database](https://www.prisma.io/docs/prisma-orm/add-to-existing-project/postgresql).
+- [Upgrade from Prisma 7](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql-incremental) a piece at a time. Both versions run side by side while you move your queries over. We'll [support Prisma 7 for another 18 months](https://www.prisma.io/docs/orm/release-status).
+
+Whichever way you start, tell your agent to build something ambitious, and let it work without you watching over its shoulder.
+
+</Section>
