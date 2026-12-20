@@ -1,4 +1,5 @@
 import { EIGHT } from "./eight";
+import type { Ray } from "./light";
 
 export type Point = { x: number; y: number };
 export type Figure =
@@ -24,7 +25,13 @@ export type Stop = {
 };
 
 /** The numeral the opening ray passes through. */
-export type Numeral = { left: number; top: number; scale: number };
+export type Numeral = {
+  left: number;
+  top: number;
+  scale: number;
+  /** How much further than the page it moves as you scroll. */
+  drift: number;
+};
 
 export type Frame = { width: number; view: number; lanes: { left: number; right: number } };
 
@@ -47,6 +54,8 @@ export type Route = {
   strands: [Strand, Strand, Strand];
   nodes: { x: number; y: number; radius: number; at: number }[];
   numeral?: Numeral;
+  /** The opening ray, and the scroll distance over which it is drawn. */
+  ray?: Ray & { span: number };
 };
 
 type Corner = Point & { radius?: number };
@@ -59,6 +68,7 @@ type Shape = {
   edge?: (u: number) => number;
   nodes?: number[];
   numeral?: Numeral;
+  ray?: Route["ray"];
   /** Cut every band straight across, however steeply it widens. */
   upright?: boolean;
   from: number;
@@ -192,7 +202,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const scale = tall / EIGHT.height;
       const left = w - wide(Math.max(w * 0.05, (w - 1408) / 2 + 40), 24) - EIGHT.width * scale;
       const centre = left + (EIGHT.width * scale) / 2;
-      const numeral = { left, top: ray(centre) - tall / 2, scale };
+      const numeral = { left, top: ray(centre) - tall / 2, scale, drift: w < 1024 ? 0.12 : 0.28 };
       const back =
         numeral.top + tall + wide(70, 36) + Math.max(0, left + EIGHT.width * scale - after) * RISE;
       const corners: Corner[] = [
@@ -207,12 +217,21 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         .map((c, i) => Math.hypot(c.x - corners[i].x, c.y - corners[i].y));
       const total = lengths.reduce((sum, length) => sum + length, 0);
       const leaves = (lengths[0] + lengths[1] / 2) / total;
+      const to = Math.min(bottom, top + (view * 0.68) / leaves);
       return {
-        from: top,
-        to: Math.min(bottom, top + (view * 0.68) / leaves),
         corners,
-        width: (u) => (u < leaves ? size : slim),
         numeral,
+        width: (u) => (u < leaves ? size : slim),
+        ray: {
+          start: -out,
+          y: ray(0),
+          rise: RISE,
+          size,
+          length: lengths[0],
+          span: ((to - top) * lengths[0]) / total,
+        },
+        from: top,
+        to,
       };
     }
     case "braid":
@@ -375,6 +394,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
   }));
   const nodes: Route["nodes"] = [];
   let numeral: Numeral | undefined;
+  let ray: Route["ray"];
   let lane = frame.lanes.right;
 
   const add = (shape: Shape) => {
@@ -401,6 +421,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       });
     });
     numeral ??= shape.numeral;
+    ray ??= shape.ray;
     for (const u of shape.nodes ?? []) {
       const p = points[Math.round(u * last)];
       nodes.push({ ...p, radius: shape.width(0.3) * 0.62, at: mix(shape.from, shape.to, u) });
@@ -459,5 +480,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     strands,
     nodes,
     numeral,
+    ray,
   };
 }

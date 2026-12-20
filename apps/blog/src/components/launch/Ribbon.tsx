@@ -2,12 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { EIGHT } from "./eight";
-import { buildRoute, type Figure, type Route, type Stop } from "./ribbon-path";
+import { createLight } from "./light";
+import { buildRoute, type Figure, type Numeral, type Route, type Stop } from "./ribbon-path";
 
 const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
 const REACH = 0.8;
 const STAGGER = 26;
+const BLOOM_SCALE = 1 / 8;
 
 function draw(
   ctx: CanvasRenderingContext2D,
@@ -17,6 +19,7 @@ function draw(
   view: number,
   paper: string,
   ink: string,
+  from = 0,
 ) {
   const { at, edge, strands, count, runs } = route;
   const margin = 80;
@@ -44,6 +47,7 @@ function draw(
     if (at[start] > head) break;
     if (!visible(start) && !visible(end) && !visible((start + end) >> 1)) continue;
     const middle = (start + end) >> 1;
+    if (at[middle] < from) continue;
     const order = [0, 1, 2].sort((a, b) => strands[a].depth[middle] - strands[b].depth[middle]);
     for (const band of order) {
       const limit = head - band * STAGGER;
@@ -75,13 +79,11 @@ function draw(
 /** Draws the 8 with the ray across its strokes, leaving its two holes clear. */
 function drawNumeral(
   ctx: CanvasRenderingContext2D,
-  route: Route,
+  { left, top: y, scale }: Numeral,
   top: number,
   ink: string,
   ray: () => void,
 ) {
-  if (!route.numeral) return ray();
-  const { left, top: y, scale } = route.numeral;
   const place = new DOMMatrix([scale, 0, 0, scale, left, y - top]);
   const glyph = new Path2D();
   glyph.addPath(new Path2D(EIGHT.edge + EIGHT.holes), place);
@@ -100,18 +102,25 @@ function drawNumeral(
 /** One ribbon that runs the length of the article and draws itself as you scroll. */
 export function Ribbon() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const lightRef = useRef<HTMLCanvasElement>(null);
+  const bloomRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     const root = canvas?.closest<HTMLElement>("[data-launch]");
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !root || !ctx) return;
+    const lightCanvas = lightRef.current;
+    const bloom = bloomRef.current;
+    const bloomCtx = bloom?.getContext("2d");
+    if (!canvas || !root || !ctx || !lightCanvas || !bloom || !bloomCtx) return;
+    const light = createLight(lightCanvas);
 
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let route: Route | undefined;
     let head = -1;
     let frame = 0;
     let last = 0;
+    let drawn = "";
 
     const render = (now: number) => {
       frame = 0;
@@ -130,16 +139,47 @@ export function Ribbon() {
         head += (target - head) * (1 - Math.exp(-passed / speed));
         if (Math.abs(target - head) < 0.5) head = target;
       }
-      last = now;
-      const scale = canvas.width / canvas.clientWidth;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.clearRect(0, 0, canvas.clientWidth, view);
-      const ray = () => draw(ctx, route!, head, top, view, style.outlineColor, style.color);
-      const bottom = (route.numeral?.top ?? 0) + EIGHT.height * (route.numeral?.scale ?? 0);
-      if (top < bottom + 40) drawNumeral(ctx, route, top, style.color, ray);
-      else ray();
-      if (head !== target && head !== Infinity) frame = requestAnimationFrame(render);
-      else last = 0;
+      const { ray } = route;
+      const numeral = route.numeral && {
+        ...route.numeral,
+        top: route.numeral.top - (still.matches ? 0 : Math.max(0, top) * route.numeral.drift),
+      };
+      const opening = (numeral?.top ?? 0) + EIGHT.height * (numeral?.scale ?? 0) + view * 0.5;
+      const lit = Boolean(light && ray && numeral) && top < opening;
+
+      const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height}`;
+      if (state !== drawn) {
+        drawn = state;
+        const scale = canvas.width / canvas.clientWidth;
+        const paint = () =>
+          draw(ctx, route!, head, top, view, style.outlineColor, style.color, light && ray?.span);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.clearRect(0, 0, canvas.clientWidth, view);
+        if (!light && numeral && top < opening) drawNumeral(ctx, numeral, top, style.color, paint);
+        else paint();
+        bloomCtx.clearRect(0, 0, bloom.width, bloom.height);
+        bloomCtx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
+      }
+
+      lightCanvas.style.visibility = lit ? "visible" : "hidden";
+      if (lit && light && ray && numeral) {
+        const dark = document.documentElement.classList.contains("dark");
+        const reach = (band: number) =>
+          Number.isFinite(head) ? ((head - band * STAGGER) / ray.span) * ray.length : 1e6;
+        light({
+          ray,
+          numeral,
+          reach: [reach(0), reach(1), reach(2)],
+          top,
+          dark,
+          ink: dark ? [0.97, 0.97, 0.96] : [0.082, 0.082, 0.082],
+          time: still.matches ? 0 : now / 1000,
+        });
+      }
+
+      const moving = head !== target && head !== Infinity;
+      last = moving ? now : 0;
+      if (moving || (lit && !still.matches)) frame = requestAnimationFrame(render);
     };
     const request = () => {
       frame ||= requestAnimationFrame(render);
@@ -150,6 +190,11 @@ export function Ribbon() {
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
+      lightCanvas.width = canvas.width;
+      lightCanvas.height = canvas.height;
+      bloom.width = Math.round(canvas.clientWidth * BLOOM_SCALE);
+      bloom.height = Math.round(canvas.clientHeight * BLOOM_SCALE);
+      drawn = "";
       const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].map((el): Stop => {
         const rect = el.getBoundingClientRect();
         return {
@@ -194,7 +239,11 @@ export function Ribbon() {
 
   return (
     <div className="launch-ribbon" aria-hidden="true">
-      <canvas ref={ref} />
+      <div>
+        <canvas ref={bloomRef} className="launch-bloom" />
+        <canvas ref={lightRef} />
+        <canvas ref={ref} />
+      </div>
     </div>
   );
 }
