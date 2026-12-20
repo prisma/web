@@ -322,6 +322,19 @@ test("repositoryKey reads every repository form npm accepts", () => {
     repositoryKey("https://gitlab.com/group/subgroup/extension/-/tree/main"),
     "gitlab.com/group/subgroup/extension",
   );
+  // Other hosts keep the whole project path, so sibling projects differ.
+  assert.notEqual(
+    repositoryKey("https://git.example.com/group/sub/proj-a"),
+    repositoryKey("https://git.example.com/group/sub/proj-b"),
+  );
+  assert.equal(
+    repositoryKey("https://git.example.com/group/sub/proj-a/-/tree/main"),
+    "git.example.com/group/sub/proj-a",
+  );
+  assert.equal(
+    repositoryKey("https://bitbucket.org/someone/my-thing/src/main/packages/a"),
+    "bitbucket.org/someone/my-thing",
+  );
   assert.equal(repositoryKey("not a repository"), null);
   assert.equal(repositoryKey("https://github.com/someone"), null);
 });

@@ -275,13 +275,16 @@ export function repositoryKey(reference: string): string | null {
   if (!url.hostname) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
   const segments = url.pathname.split("/").filter(Boolean);
-  // GitLab nests projects in groups and subgroups, and ends the project path
-  // at "/-/" (as in /-/tree/main). Elsewhere it is owner/name, then anything
-  // after it (/tree/main/packages/a) points inside the same repository.
-  const end = segments.indexOf("-");
-  const path = host.startsWith("gitlab.")
-    ? segments.slice(0, end === -1 ? undefined : end)
-    : segments.slice(0, 2);
+  // On GitHub a repository is owner/name, and anything after it
+  // (/tree/main/packages/a) points inside it. Other hosts can nest projects in
+  // groups (GitLab, self-hosted servers), so keep the whole path up to the
+  // first marker of a view inside the project: /-/ (GitLab), /tree/ or
+  // /blob/, and /src/ (Bitbucket).
+  const marker = segments.findIndex((segment) => ["-", "tree", "blob", "src"].includes(segment));
+  const path =
+    host === "github.com"
+      ? segments.slice(0, 2)
+      : segments.slice(0, marker === -1 ? undefined : marker);
   if (path.length < 2) return null;
   return `${host}/${path
     .join("/")

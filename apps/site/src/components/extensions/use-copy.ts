@@ -15,13 +15,15 @@ export function useCopy(value: string, timeout = 2000) {
   // Counts attempts, so a caller can react to a second failure in a row,
   // which leaves state unchanged.
   const [attempt, setAttempt] = useState(0);
+  // Counts successful copies, so the "copied" moment restarts from each one.
+  const [copies, setCopies] = useState(0);
 
   useEffect(() => {
     if (state !== "copied") return;
-    // Restarts on every attempt, so a second copy gets its full moment too.
+    // Restarts when a copy succeeds, so a second copy gets its full moment too.
     const timer = window.setTimeout(() => setState("idle"), timeout);
     return () => window.clearTimeout(timer);
-  }, [state, attempt, timeout]);
+  }, [state, copies, timeout]);
 
   const copy = async () => {
     setAttempt((count) => count + 1);
@@ -29,6 +31,7 @@ export function useCopy(value: string, timeout = 2000) {
       if (!navigator.clipboard) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(value);
       setState("copied");
+      setCopies((count) => count + 1);
     } catch {
       setState("failed");
     }
