@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { EIGHT } from "./eight";
 import { buildRoute, type Figure, type Route, type Stop } from "./ribbon-path";
 
 const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
@@ -71,6 +72,31 @@ function draw(
   }
 }
 
+/** Draws the 8 with the ray across its strokes, leaving its two holes clear. */
+function drawNumeral(
+  ctx: CanvasRenderingContext2D,
+  route: Route,
+  top: number,
+  ink: string,
+  ray: () => void,
+) {
+  if (!route.numeral) return ray();
+  const { left, top: y, scale } = route.numeral;
+  const place = new DOMMatrix([scale, 0, 0, scale, left, y - top]);
+  const glyph = new Path2D();
+  glyph.addPath(new Path2D(EIGHT.edge + EIGHT.holes), place);
+  const around = new Path2D();
+  around.rect(-1e4, -1e4, 2e4, 2e4);
+  around.addPath(new Path2D(EIGHT.holes), place);
+
+  ctx.fillStyle = ink;
+  ctx.fill(glyph, "evenodd");
+  ctx.save();
+  ctx.clip(around, "evenodd");
+  ray();
+  ctx.restore();
+}
+
 /** One ribbon that runs the length of the article and draws itself as you scroll. */
 export function Ribbon() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -108,7 +134,10 @@ export function Ribbon() {
       const scale = canvas.width / canvas.clientWidth;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, canvas.clientWidth, view);
-      draw(ctx, route, head, top, view, style.outlineColor, style.color);
+      const ray = () => draw(ctx, route!, head, top, view, style.outlineColor, style.color);
+      const bottom = (route.numeral?.top ?? 0) + EIGHT.height * (route.numeral?.scale ?? 0);
+      if (top < bottom + 40) drawNumeral(ctx, route, top, style.color, ray);
+      else ray();
       if (head !== target && head !== Infinity) frame = requestAnimationFrame(render);
       else last = 0;
     };

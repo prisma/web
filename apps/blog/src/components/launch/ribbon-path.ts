@@ -1,3 +1,5 @@
+import { EIGHT } from "./eight";
+
 export type Point = { x: number; y: number };
 export type Figure =
   | "opening"
@@ -21,6 +23,9 @@ export type Stop = {
   lane: "left" | "right";
 };
 
+/** The numeral the opening ray passes through. */
+export type Numeral = { left: number; top: number; scale: number };
+
 export type Frame = { width: number; view: number; lanes: { left: number; right: number } };
 
 export type Strand = {
@@ -41,6 +46,7 @@ export type Route = {
   edge: Float32Array;
   strands: [Strand, Strand, Strand];
   nodes: { x: number; y: number; radius: number; at: number }[];
+  numeral?: Numeral;
 };
 
 type Corner = Point & { radius?: number };
@@ -52,6 +58,7 @@ type Shape = {
   depth?: (band: number, u: number) => number;
   edge?: (u: number) => number;
   nodes?: number[];
+  numeral?: Numeral;
   /** Cut every band straight across, however steeply it widens. */
   upright?: boolean;
   from: number;
@@ -178,13 +185,34 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   switch (stop.figure) {
     case "opening": {
       const size = wide(Math.min(view * 0.105, w * 0.075), 34);
-      const corner = { x: after, y: top + view * wide(0.64, 0.7) };
-      const start = { x: -size * 3, y: corner.y + (after + size * 3) * RISE };
+      const out = size * 3;
+      /** The height of the ray's centre line at a given distance from the left. */
+      const ray = (x: number) => top + view * wide(0.575, 0.66) + (w * 0.75 - x) * RISE;
+      const tall = wide(Math.min(view * 0.66, w * 0.52), Math.min(view * 0.42, w * 0.92));
+      const scale = tall / EIGHT.height;
+      const left = w - wide(Math.max(w * 0.05, (w - 1408) / 2 + 40), 24) - EIGHT.width * scale;
+      const centre = left + (EIGHT.width * scale) / 2;
+      const numeral = { left, top: ray(centre) - tall / 2, scale };
+      const back =
+        numeral.top + tall + wide(70, 36) + Math.max(0, left + EIGHT.width * scale - after) * RISE;
+      const corners: Corner[] = [
+        { x: -out, y: ray(-out) },
+        { x: w + out, y: ray(w + out), radius: 1 },
+        { x: w + out, y: back - (w + out - after) * RISE, radius: 1 },
+        { x: after, y: back, radius: wide(90, 40) },
+        { x: after, y: bottom },
+      ];
+      const lengths = corners
+        .slice(1)
+        .map((c, i) => Math.hypot(c.x - corners[i].x, c.y - corners[i].y));
+      const total = lengths.reduce((sum, length) => sum + length, 0);
+      const leaves = (lengths[0] + lengths[1] / 2) / total;
       return {
-        corners: [start, { ...corner, radius: wide(w * 0.15, 78) }, { x: after, y: bottom }],
-        width: (u) => mix(size, slim, smooth(wide(0.6, 0.52), 1.02, u)),
         from: top,
-        to: top + view * 0.9,
+        to: Math.min(bottom, top + (view * 0.68) / leaves),
+        corners,
+        width: (u) => (u < leaves ? size : slim),
+        numeral,
       };
     }
     case "braid":
@@ -346,6 +374,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     depth: [] as number[],
   }));
   const nodes: Route["nodes"] = [];
+  let numeral: Numeral | undefined;
   let lane = frame.lanes.right;
 
   const add = (shape: Shape) => {
@@ -371,6 +400,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         band.depth.push(shape.depth?.(index, u) ?? 0);
       });
     });
+    numeral ??= shape.numeral;
     for (const u of shape.nodes ?? []) {
       const p = points[Math.round(u * last)];
       nodes.push({ ...p, radius: shape.width(0.3) * 0.62, at: mix(shape.from, shape.to, u) });
@@ -421,5 +451,13 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     const restacked = bands.some(({ depth }) => depth[i] !== depth[i - 1]);
     if (restacked || i - runs[runs.length - 1] >= RUN) runs.push(i);
   }
-  return { count, runs, at: Float32Array.from(at), edge: Float32Array.from(edge), strands, nodes };
+  return {
+    count,
+    runs,
+    at: Float32Array.from(at),
+    edge: Float32Array.from(edge),
+    strands,
+    nodes,
+    numeral,
+  };
 }
