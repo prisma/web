@@ -144,17 +144,17 @@ The `prisma project variable` commands do not set service variables.
 
 ## Move from the REST API
 
-The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to the endpoints below, which the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) describes. The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
+The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to the endpoints below. Each method links to its page in the [REST API reference](/rest-api). The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
 
 | Task | Endpoint |
 | --- | --- |
-| List the groups, or create a custom group | `GET` or `POST /v1/projects/{projectId}/variable-groups` |
-| Read, change or delete a group | `GET`, `PATCH` or `DELETE /v1/projects/{projectId}/variable-groups/{groupName}`. The built-in groups cannot be changed or deleted |
-| List the keys in a group | `GET /v1/projects/{projectId}/variable-groups/{groupName}/variables` |
-| Read, set or delete one key in a group | `GET`, `PUT` or `DELETE /v1/projects/{projectId}/variable-groups/{groupName}/variables/{key}`. `PUT` creates the key and returns 201, or replaces its value and returns 200 |
-| See what every service on a branch receives | `GET /v1/branches/{branchId}/variables`. Each key has its source: the branch's group, or an override |
-| See what one service receives | `GET /v1/services/{serviceId}/variables`. Each key has its source: the group, an override, or the service |
-| Set or delete service variables | The `variables` field of `POST /v1/services/{serviceId}/deployments`. A string sets a key, `null` deletes it, and a key you leave out keeps its value |
+| List the groups, or create a custom group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups) or [`POST`](/rest-api/endpoints/variables/post-projects-by-project-id-variable-groups) `/v1/projects/{projectId}/variable-groups` |
+| Read, change or delete a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name), [`PATCH`](/rest-api/endpoints/variables/patch-projects-by-project-id-variable-groups-by-group-name) or [`DELETE`](/rest-api/endpoints/variables/delete-projects-by-project-id-variable-groups-by-group-name) `/v1/projects/{projectId}/variable-groups/{groupName}`. The built-in groups cannot be changed or deleted |
+| List the keys in a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name-variables) `/v1/projects/{projectId}/variable-groups/{groupName}/variables` |
+| Read, set or delete one key in a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name-variables-by-key), [`PUT`](/rest-api/endpoints/variables/put-projects-by-project-id-variable-groups-by-group-name-variables-by-key) or [`DELETE`](/rest-api/endpoints/variables/delete-projects-by-project-id-variable-groups-by-group-name-variables-by-key) `/v1/projects/{projectId}/variable-groups/{groupName}/variables/{key}`. `PUT` creates the key and returns 201, or replaces its value and returns 200 |
+| See what every service on a branch receives | [`GET`](/rest-api/endpoints/variables/get-branches-by-branch-id-variables) `/v1/branches/{branchId}/variables`. Each key has its source: the branch's group, or an override |
+| See what one service receives | [`GET`](/rest-api/endpoints/variables/get-services-by-service-id-variables) `/v1/services/{serviceId}/variables`. Each key has its source: the group, an override, or the service |
+| Set or delete service variables | The `variables` field of [`POST`](/rest-api/endpoints/deployments/post-services-by-service-id-deployments) `/v1/services/{serviceId}/deployments`. A string sets a key, `null` deletes it, and a key you leave out keeps its value |
 
 No endpoint returns a value.
 
