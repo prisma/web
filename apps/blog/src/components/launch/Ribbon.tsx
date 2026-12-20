@@ -214,6 +214,8 @@ export function Ribbon() {
 
     const measure = () => {
       const box = root.getBoundingClientRect();
+      const layer = canvas.closest<HTMLElement>(".launch-ribbon");
+      if (layer) layer.style.top = `${-(box.top + window.scrollY)}px`;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
