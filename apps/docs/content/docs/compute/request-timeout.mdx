@@ -8,7 +8,7 @@ metaDescription: Prisma Compute cancels a request when your service takes more t
 
 Your service has **60 seconds** to start responding. Compute's ingress starts that clock when it forwards the request to your service. If nothing has come back by then, the client receives `504 Gateway Time-out` and Compute cancels the request.
 
-The deadline covers the wait for your first bytes, not the time your response takes to finish. A response that has started is not cut off when it passes 60 seconds, which is how [streaming responses](#streaming-responses) work.
+The deadline covers the wait for your first bytes, not the time your response takes to finish. A response that has started is not cut off when it passes 60 seconds, which is how [streaming responses](#streaming-responses) work. An upgraded [WebSocket connection](#run-a-websocket-server) has a separate idle timeout.
 
 ## What your service sees
 
@@ -66,7 +66,51 @@ Size each step to finish inside one request, and record progress as you go. A la
 
 Because the 60 seconds covers only the wait for your first bytes, a response that has started is not cut off when it runs past them. Server-sent events and other streaming responses work on that basis: send the first bytes promptly, then keep streaming.
 
-Send something early even when the real payload is not ready, and keep data flowing rather than letting a started stream sit idle for long stretches. For anything long-lived, have the client reconnect rather than holding one connection open indefinitely. WebSocket servers are not supported today; support is planned for early 2027 (see [Known limitations](/compute/limitations)).
+Send something early even when the real payload is not ready, and keep data flowing rather than letting a started stream sit idle for long stretches. For anything long-lived, have the client reconnect rather than holding one connection open indefinitely.
+
+## Run a WebSocket server
+
+WebSocket servers run on Prisma Compute. After the HTTP upgrade, Compute closes the connection if it sees no traffic for **60 seconds**. Send a heartbeat more often than that. A WebSocket ping frame counts as traffic.
+
+Install the `ws` package in your Node.js app to handle WebSocket connections.
+
+```npm title="Terminal"
+npm install ws
+```
+
+Save this example as `server.mjs`. It accepts WebSocket connections on `/ws` and serves HTTP on the same port. The server echoes each message to the sender, pings each client every 25 seconds and drops clients that miss a pong.
+
+```js title="server.mjs"
+import { createServer } from "node:http";
+import { WebSocketServer } from "ws";
+
+const server = createServer((req, res) => res.end("OK"));
+const sockets = new WebSocketServer({ server, path: "/ws" });
+
+sockets.on("connection", (socket) => {
+  socket.on("error", console.error);
+  socket.on("message", (data, isBinary) => socket.send(data, { binary: isBinary }));
+
+  let alive = true;
+  socket.on("pong", () => {
+    alive = true;
+  });
+  const heartbeat = setInterval(() => {
+    if (!alive) return socket.terminate();
+    alive = false;
+    socket.ping();
+  }, 25_000);
+  socket.on("close", () => clearInterval(heartbeat));
+});
+
+server.listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
+```
+
+Listen on `0.0.0.0` and the port Compute provides in `PORT`. Set the `start` script in `package.json` to `node server.mjs` and [deploy the app as one service](/cli/deploy#deploy-one-service-without-composer).
+
+To verify the deployment, connect a WebSocket client to `wss://<your-service-host>/ws`. The HTTP upgrade returns `101 Switching Protocols`. Send `hello` and check that you receive `hello` back. The example accepts anyone who connects. For private data, authenticate clients before accepting the upgrade and check permissions for each message.
+
+While any WebSocket connection is open, the instance stays awake and is [billed for memory](/compute/pricing#included-usage-by-plan). Connections close when a redeploy replaces the instance. Have clients reconnect with backoff, resubscribe and fetch any messages they missed.
 
 ## Next steps
 

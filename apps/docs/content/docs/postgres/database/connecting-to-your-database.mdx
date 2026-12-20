@@ -14,11 +14,13 @@ Don't have a database yet? [`npx create-db`](/postgres/npx-create-db) prints a c
 
 ## Get your connection strings
 
+Each time you open the **Connect to your database** dialog, Console creates a new database password (a *credential*) and shows it inside a connection string. You can open the dialog in two ways: click **Connect** on the database's page, or open **Connection strings** in the database's sidebar and click **Create connection string**.
+
 1. Open your project in the [Prisma Console](https://console.prisma.io).
 1. Select your database.
-1. Click **Connect to your database**.
-1. Click **Generate new connection string**.
-1. Copy both the **pooled** and **direct** connection strings.
+1. Click **Connect**.
+1. On the **Quick connect** tab, copy the connection string. It is the **direct** one.
+1. Turn on **Connection pooling** to show the **pooled** connection string, and copy it too.
 
 ![Animated walkthrough of generating a connection string in Prisma Console: navigating to the database, clicking Connect, generating a new connection string, and copying the result.](/img/postgres/connection-string.gif)
 
@@ -44,7 +46,12 @@ DIRECT_URL="postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 
 ## Access and permissions
 
-Clicking **Generate new connection string** creates a new password for the database, and Console shows it to you inside two connection strings, pooled and direct. This page calls that password a *credential*. Console lists credentials under **Connection strings** in the database's sidebar, and the CLI and the REST API call them *connections*.
+Each time you open the **Connect to your database** dialog, Console creates a new password for the database. This page calls that password a *credential*. Console shows it to you inside two connection strings, direct and pooled.
+
+Each tool names a credential differently:
+
+- Console lists credentials under **Connection strings** in the database's sidebar.
+- The CLI and the REST API call them *connections*.
 
 The `USER` part is the same in every credential for a database, and you can't change it. Only the `PASSWORD` differs between credentials.
 
@@ -62,6 +69,7 @@ If you move a database from another PostgreSQL server, the roles from that serve
 | Running migrations, introspection, `pg_dump`, `pg_restore`, Prisma Studio, or admin tooling | **Direct** | These workflows need session continuity or should bypass the pooler. |
 | Using `LISTEN/NOTIFY` or session-level `SET` commands            | **Direct** | The pooler does not preserve session state across transactions.      |
 | Running queries or jobs that may exceed 10 minutes               | **Direct** | Pooled connections enforce a 10-minute query timeout.                |
+| Connecting an external pooler, such as Cloudflare Hyperdrive     | **Direct** | The external pooler does the pooling; don't stack it on the Prisma Postgres pooler. See [Connection pooling](/postgres/database/connection-pooling#when-to-use-each-connection-type). |
 
 If you swap them, the failure modes are asymmetric. Using the pooled string for migrations produces obvious errors (lock failures, prepared statement errors). Using the direct string for application traffic works at low concurrency but silently exhausts connections under production load. See [Connection pooling](/postgres/database/connection-pooling) for details.
 
@@ -207,11 +215,13 @@ Rotate gives a credential a new password. Prisma then tries to remove the old pa
 npx prisma postgres connection rotate <connection-id>
 ```
 
-The CLI shows the new connection string only this one time, so save it. The REST API returns both the pooled and the direct connection string, as `endpoints.pooled.connectionString` and `endpoints.direct.connectionString`. The two strings are identical except for the host, `pooled.db.prisma.io` or `db.prisma.io`, so if you have one you can write the other. Then put the new strings in your app's environment variables and redeploy.
+The CLI shows the new pooled and direct connection strings only this one time, so save them. The REST API returns both too, as `endpoints.pooled.connectionString` and `endpoints.direct.connectionString`. Then put the new strings in your app's environment variables and redeploy.
 
 ### Databases created through Vercel
 
 If you created the database through the Vercel Marketplace, Vercel created its first credential and stores it in your Vercel project's environment variables. Rotate that one from Vercel, as described in [Rotating your Prisma integration secrets in Vercel](/guides/postgres/vercel#rotating-your-prisma-integration-secrets-in-vercel). Because Vercel manages that password in your environment variables, rotating it from Vercel is the way to replace it, even after a leak. After a leak, also contact [support@prisma.io](mailto:support@prisma.io) to confirm the old password no longer works. A rotation in Vercel doesn't change the credentials you created in Console.
+
+Console lists the credential Vercel created as **Prisma Postgres API Key** under **Connection strings**. Don't delete it there or with the CLI or REST API to retire it: your Vercel project's environment variables use it, so every deployment that reads them loses its connection to the database. Replace it with Rotate Secrets in Vercel instead.
 
 ## Regions and latency
 

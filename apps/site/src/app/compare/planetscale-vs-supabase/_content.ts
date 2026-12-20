@@ -1,3 +1,5 @@
+import { COMPUTE_HOSTING_DETAILS, COMPUTE_HOSTING_SUMMARY } from "../_content";
+
 export const PLANETSCALE_VS_SUPABASE_PATH = "/compare/planetscale-vs-supabase";
 
 export const PLANETSCALE_VS_SUPABASE_TITLE =
@@ -98,8 +100,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Backend services next to the database",
     planetscale:
       "PlanetScale sells databases: Vitess, Neki, and PlanetScale Postgres. Auth, file storage, and app hosting come from other providers.",
-    prisma:
-      "S3-compatible [Object Store buckets](/docs/storage) live in the project, next to its databases. [Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services; WebSocket servers and native cron are not supported today, and both are planned for early 2027. There is no built-in auth or realtime service.",
+    prisma: `S3-compatible [Object Store buckets](/docs/storage) live in the project, next to its databases. ${COMPUTE_HOSTING_SUMMARY} There is no built-in auth or managed realtime service.`,
     supabase:
       "Auth, Storage, Realtime, Edge Functions, and auto-generated REST (PostgREST) and GraphQL APIs. Supabase Compute, for Node, Deno, or Dockerfile services, is in private alpha with a waitlist.",
     sources: {
@@ -206,7 +207,7 @@ export const PRISMA_OPTION = [
   {
     id: "app-hosting",
     title: "The app next to the database",
-    body: "[Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services in the same project as the database. WebSocket servers and native cron are not supported today; both are planned for early 2027.",
+    body: COMPUTE_HOSTING_DETAILS,
   },
 ];
 

@@ -10,7 +10,7 @@ Prisma Studio shows the migration history of your [Prisma ORM](/orm) database as
 
 This guide takes you from an empty directory to inspecting your own migration history. For browsing, editing, and filtering data in general, see [Getting Started](/studio/getting-started).
 
-The Migrations view requires `@prisma/studio-core` 0.32.0 or later, which ships in the stable Prisma CLI since 7.9. Run Studio with `npx prisma@prev studio`. See the [Prisma ORM docs](/orm).
+Run Studio with `npx prisma studio` in your project. See the [Prisma ORM docs](/orm).
 
 ## Prerequisites
 
@@ -31,14 +31,16 @@ npm create prisma@latest -- my-app --yes --provider postgres --authoring psl --t
 
 This scaffolds a [data model](/orm/data-modeling) at `src/prisma/contract.prisma`, authored in [PSL](/orm/contract-authoring/psl-syntax).
 
-Next, create a [Prisma Postgres](/postgres) database and export its connection string. The generated scripts and the CLI read the environment variable, not `.env`:
+Next, create a [Prisma Postgres](/postgres) database:
 
 ```npm
 npx create-db@latest
 ```
 
-```bash
-export DATABASE_URL="<the connection string create-db printed>"
+Create a `.env` file in the project root, for example by copying the `.env.example` file the app comes with, and set `DATABASE_URL` in it to the connection string it prints:
+
+```bash title=".env"
+DATABASE_URL="<the connection string create-db printed>"
 ```
 
 The database expires after 72 hours unless you claim it; `create-db` prints a claim URL to keep it and attach it to your Prisma Console account.
@@ -82,9 +84,11 @@ The first line means Prisma set up its [own tables](/orm/migrations/the-migratio
 
 ## Update the data model
 
-Add an enum and two fields to `src/prisma/contract.prisma`:
+Replace the contents of `src/prisma/contract.prisma` with the version below, which adds an enum and three fields. Keep the `// use prisma-8` line at the top of the file: `prisma contract emit` only reads contract files that contain it.
 
 ```prisma title="src/prisma/contract.prisma"
+// use prisma-8
+
 enum Role {
   USER
   EDITOR
@@ -92,25 +96,25 @@ enum Role {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
+  id        Int                @id @default(autoincrement())
+  email     String             @unique
   username  String?
   name      String?
   bio       String?
-  role      Role     @default(USER)
+  role      Role               @default(USER)
   posts     Post[]
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   title     String
   content   String?
-  published Boolean  @default(false)
-  author    User     @relation(fields: [authorId], references: [id])
+  published Boolean            @default(false)
+  author    User               @relation(fields: [authorId], references: [id])
   authorId  Int
-  createdAt DateTime @default(now())
+  createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
 ```
@@ -139,13 +143,13 @@ Open the URL the command prints; the seeded users come back through the Prisma O
 
 ## Open Prisma Studio
 
-A Prisma ORM 8 project has no `schema.prisma`, so pass the [connection string](/postgres/database/connecting-to-your-database) with `--url`. Run Studio from a directory outside the project: the Prisma ORM 7 CLI that ships Studio cannot read the Prisma ORM 8 `prisma.config.ts` and fails if it finds one:
+From the project directory, with `DATABASE_URL` still set:
 
-```bash
-cd .. && npx prisma@prev studio --url "$DATABASE_URL"
+```npm
+npx prisma studio
 ```
 
-Studio prints the local URL it serves on. Once the database has at least one applied migration, a **Migrations** item appears in the left navigation.
+Studio opens the database your `prisma.config.ts` names, the one you just migrated, in your browser at `http://localhost:5555`, or at another port if that one is taken. Once the database has at least one applied migration, a **Migrations** item appears in the left navigation.
 
 :::note[History lives in your database]
 Studio reads migration history from the connected database, not from your local `migrations/` directory. Migrations applied from CI or another machine appear automatically.
@@ -217,13 +221,11 @@ The hashes are the same ones that make Prisma ORM migrations [a graph rather tha
 
 | Surface | Available |
 |---|---|
-| Local Studio (`npx prisma@prev studio`) | Yes, with `@prisma/studio-core` 0.32.0 or later |
+| Local Studio (`npx prisma studio`) | Yes |
 | [Prisma Console](https://console.prisma.io) (embedded Studio) | Yes, for databases with an applied Prisma ORM migration history |
 | Prisma ORM projects using `prisma migrate` | No |
 
 In Prisma Console, open your database's Studio tab and select **Migrations**. The view is the same as local Studio, the selected migration is part of the Console URL, and no local setup is required.
-
-The stable Prisma CLI bundles the Migrations view since 7.9 (`@prisma/studio-core` 0.33.0). Run `npx prisma@prev studio` from a directory outside your Prisma ORM 8 project; the Prisma ORM 7 CLI cannot read the Prisma ORM 8 `prisma.config.ts`.
 
 ## Limitations
 

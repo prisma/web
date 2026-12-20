@@ -6,8 +6,8 @@ format: "code-first"
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-09"
-readingTime: "3 min read"
+updatedAt: "2026-12-18"
+readingTime: "5 min read"
 faq:
   - question: "What does a Postgres connection string look like?"
     answer: "`postgres://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require`. The user and password are the credential, the host and port say where the server is, and `sslmode=require` turns on TLS. Keep the whole value as one secret."
@@ -73,9 +73,52 @@ DATABASE_URL="<connection string>" npx tsx check.ts
 
 For app traffic, use the pooled string: the same value with the host `pooled.db.prisma.io`. Keep `db.prisma.io` for migrations, `psql` and `pg_dump` ([connection pooling](/docs/postgres/database/connection-pooling)).
 
+## Postgres connection string format
+
+PostgreSQL clients accept a [connection URI](https://www.postgresql.org/docs/17/libpq-connect.html#LIBPQ-CONNSTRING-URIS) with this shape. Both `postgres://` and `postgresql://` work as the scheme:
+
+```text
+postgres://USER:PASSWORD@HOST:PORT/DATABASE?KEY=VALUE&KEY=VALUE
+```
+
+<ConnectionStringDiagram />
+
+| Part | Example | What it is |
+| --- | --- | --- |
+| Scheme | `postgres://` | Tells the client it's a PostgreSQL URL |
+| User | `USER` | The database user |
+| Password | `PASSWORD` | The password, with special characters percent-encoded |
+| Host | `pooled.db.prisma.io` | The server's hostname |
+| Port | `5432` | The PostgreSQL port; 5432 is the default |
+| Database | `postgres` | The database to connect to |
+| Parameters | `?sslmode=require` | Options after `?`, joined with `&` |
+
+### Special characters in the password
+
+Percent-encode special characters in any part of the URL. For example, the password `p@$$w0rd` becomes `p%40%24%24w0rd`:
+
+```ts title="build-url.ts"
+const password = encodeURIComponent("p@$$w0rd"); // "p%40%24%24w0rd"
+const url = `postgres://USER:${password}@HOST:5432/DATABASE?sslmode=require`;
+```
+
+Prisma Postgres connection strings come ready to use, so copy them as they are.
+
 ## Quick answers
 
 <AnswerQuestions />
+
+## Common errors
+
+- **The variable is missing.** It isn't set where the code runs, often only in production. See [DATABASE_URL is missing](/postgres/database-url-missing).
+- **Connection refused or a timeout.** Check the host and port. A corporate firewall or VPN may block outbound PostgreSQL traffic: for Prisma Postgres, allow `db.prisma.io` and `*.db.prisma.io` on port 5432, or use the [serverless driver](/docs/postgres/database/serverless-driver), which connects over HTTPS. If it only fails after a deploy, see [connection timeout after deploy](/postgres/connection-timeout-after-deploy).
+- **SSL errors.** Keep `sslmode=require` in Prisma Postgres strings, and check how your driver reads it. [SSL errors connecting to hosted Postgres](/postgres/ssl-connection-error) covers each driver.
+- **Password authentication fails.** The credential may have been deleted. Generate a new connection string, update `DATABASE_URL` and redeploy.
+- **The URL won't parse.** A special character in the password isn't percent-encoded, or the scheme is wrong.
+
+## Keep it secret
+
+Every Prisma Postgres credential has full access to its database. Give each app its own credential, so you can delete one without breaking the others. If a password leaks, create a new credential, update your environment variables and redeploy, then delete the old one. [Rotate or delete a credential](/docs/postgres/database/connecting-to-your-database#rotate-or-delete-a-credential) has the steps.
 
 ## Where else the string comes from
 

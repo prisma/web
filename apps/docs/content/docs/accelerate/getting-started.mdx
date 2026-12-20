@@ -8,7 +8,7 @@ metaDescription: Learn how to get up and running with Prisma Accelerate.
 
 :::warning[Accelerate retirement]
 
-If your app connects to Prisma Postgres through a hosted Accelerate connection, follow this page: those connections keep working for now, and we'll give at least 30 days' notice before any new cutoff. Accelerate in front of your own database was retired on December 1, 2026. If you used it that way, or want to stop using Accelerate, choose one of these:
+If your app connects to Prisma Postgres through a hosted Accelerate connection, follow this page: those connections keep working for now, and we'll give at least 30 days' notice before any new cutoff. Accelerate in front of your own database was retired on December 8, 2026. If you used it that way, or want to stop using Accelerate, choose one of these:
 
 - [Migrate a PostgreSQL database to Prisma Postgres](/prisma-postgres/import-from-existing-database-postgresql)
 - [Keep your existing database and remove Accelerate](/accelerate/keep-your-database)
@@ -52,19 +52,13 @@ npm install @prisma/client@latest @prisma/extension-accelerate
 
 ### 3. Generate Prisma Client for Accelerate
 
-When using Prisma Accelerate in long-running application servers, such as a server deployed on AWS EC2, you can generate the Prisma Client by executing the following command:
+Generate Prisma Client:
 
 ```npm
 npx prisma generate
 ```
 
-When using Prisma Accelerate in a Serverless or an Edge application, we recommend you to run the following command to generate Prisma Client:
-
-```npm
-npx prisma generate --no-engine
-```
-
-The `--no-engine` flag prevents a Query Engine file from being included in the generated Prisma Client, this ensures the bundle size of your application remains small.
+Use this command for long-running servers, serverless functions and edge runtimes alike. Do not add `--no-engine`: Prisma ORM 7's `prisma generate` rejects it.
 
 ### 4. Extend your Prisma Client instance with the Accelerate extension
 
@@ -114,7 +108,7 @@ By enabling Accelerate and supplying the Accelerate connection string, your quer
 
 :::info
 
-As of Prisma version `5.2.0` you can use Prisma Studio with the Accelerate connection string.
+Prisma Studio does not open Accelerate connection strings (`prisma://` or `prisma+postgres://`). To browse your data in Studio, pass it a direct connection string to your database.
 
 :::
 

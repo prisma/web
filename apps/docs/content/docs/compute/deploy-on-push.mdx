@@ -113,7 +113,7 @@ If the project does not exist yet, create it, which also links the directory:
 npx prisma project create my-app
 ```
 
-Run the command in the project root. Linking records the current directory, and it accepts a parent directory without a warning. If later commands fail with `PROJECT.SETUP_REQUIRED`, re-run `project link` from the project root. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
+Run the command in the project root. Linking records the current directory, and commands run in it or in any directory below it use the link, unless a directory closer to them is linked too: the nearest link wins. See the [`project` command reference](/cli/project) for how the link is stored and resolved.
 
 ## 3. Connect the repository
 
@@ -125,7 +125,7 @@ npx prisma git connect https://github.com/you/my-app
 
 The command opens your browser to install the Prisma GitHub App, or give it access to the repository, if it does not cover the repository yet, then registers the connection. Only that browser step needs an interactive terminal: without one, or with `--no-interactive`, it fails with `CLI.INTERACTION_REQUIRED` and prints the install URL. Open that URL, give the app access to the repository, and run the command again: once the app covers the repository, the command needs no terminal.
 
-Connecting starts the first production build from the default branch.
+Connecting in the Console starts the first production build from the default branch. After `git connect`, push a commit to the default branch to start the first build.
 
 ## 4. Watch the first production build
 

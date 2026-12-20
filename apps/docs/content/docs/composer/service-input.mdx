@@ -79,7 +79,7 @@ A value you supply, rather than write in the code, reaches the app in one of two
 | Who reads the value | Declare it as | Where you set it |
 | --- | --- | --- |
 | The deploy, each time it runs | a **root input field**: a field of the root module's `input` schema | your shell, or CI's environment, when you run `prisma deploy`; `.env` files too if you list them in `prisma.config.ts` |
-| The service, when it starts | a **platform variable**, declared in the root module with `variable({ name })` or `variable.secret({ name })` | on Prisma Compute, in the variable group each environment's branch receives, with `npx prisma project variable add`; under `prisma dev`, your shell or `.env` files |
+| The service, when it starts | a **platform variable**, declared in the root module with `variable({ name })` or `variable.secret({ name })` | on Prisma Compute, in the variable group the environment receives, with `npx prisma project variable add`; under `prisma dev`, your shell or `.env` files |
 
 Use a root input field for a plain value that you supply at each deploy, such as a hostname or a feature flag. Because the deploy has its value, a `resolve()` can compute with it, and a public URL can take it as its hostname. Always use a platform variable for a credential, and use one for any value you want to set once on Prisma Compute instead of supplying it at each deploy. The deploy never has a platform variable's value, so a `resolve()` cannot use one.
 
@@ -133,18 +133,18 @@ The `mailer` service's schema declares `smtpHost: field(type('string'))` and `de
 - **Only the root module, built with `appRoot()`, can declare a platform variable.** Variable names are shared by the whole deployed app, so a reusable Module never names one. In a `module()` body, `provision(variable(...))` fails to compile with an error that names `appRoot()`. A Module that needs the value declares a field in its own `input`, and the root passes the value down (see [A Module's input](/composer/apps-and-modules#a-modules-input)).
 - **Pass a platform variable only into `input`, never into `port`.** The deploy needs the [port](#the-reserved-port) before the service exists, so `port` takes a literal or a root input field.
 
-The deploy does not copy a platform variable's value from your shell or `.env` files. You set it on Prisma Compute, in the [variable group](/compute/environment-variables) that each environment's branch receives: `production` for production, `preview` for every other environment, or a custom group whose rule matches the environment's name:
+The deploy does not copy a platform variable's value from your shell or `.env` files. You set it on Prisma Compute, in the variable group the environment receives: normally `production` for production, and `preview` for every other environment, unless a custom group matches its branch ([Deploying](/composer/deploying#platform-variables) covers the exceptions):
 
 ```npm
 # production
 npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group production
-# every preview environment that no custom group matches
+# every preview environment
 npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group preview
-# the environment named staging, if you created a custom group for it
-npx prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --group staging
 ```
 
-An environment that a custom group matches receives that group instead of `preview`, so the group must hold every variable the environment needs. Custom groups need Composer 0.45.0; [Deploying](/composer/deploying#platform-variables) shows how to create one. `prisma project env add --branch <environment>` sets a branch override, which is deprecated; see [Migrate to variable groups](/compute/migrate-to-variable-groups).
+To give one environment, such as `staging`, values of its own, give it a custom group, as [Give an environment its own values](/composer/deploying#give-an-environment-its-own-values) shows.
+
+`project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project variable update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
 
 `project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link shop`, the project named after your app, or add `--project <id-or-name>` to each command. `npx prisma project list` shows your projects' names and ids. To change a value later, run `npx prisma project variable update` with the same arguments. An app that has never been deployed has no project yet: deploy it once. If a service needs a variable that has no value, the deploy creates the project, stops, and prints the commands with the new project's id.
 
@@ -155,11 +155,11 @@ Before it creates any service or database, the deploy checks that the environmen
   - EMAIL_DELIVERY_CREDENTIAL  (read by service "shop.mailer", field "deliveryCredential")
 
 Set it on the platform, then deploy again:
-  - Set EMAIL_DELIVERY_CREDENTIAL in the variable group "staging" in the Prisma Console.
+  - prisma project variable add 'EMAIL_DELIVERY_CREDENTIAL=<value>' --project 'proj_abc123' --group 'preview'
   docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
-A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.
+Run the command with `npx`. It sets the value in the group the environment receives, which the deploy names: here `preview`, which every preview environment without a custom group receives, including the next new one. A deploy to production normally prints `--group 'production'`. A variable bound to an optional field is listed under `Platform variables with no value:` instead, and the deploy goes on. A value you set or change reaches a service at that environment's next deploy. [Deploying](/composer/deploying#platform-variables) covers the check in full.
 
 A name is an upper-case letter followed by upper-case letters, digits, and underscores, such as `STRIPE_SECRET_KEY`. Composer reserves `DATABASE_URL`, `DATABASE_URL_POOLED`, `PORT`, `PATH`, `HOME`, and any name that starts with `COMPOSER_`. Declare each name once in an app, and do not give a platform variable the name of a root input field. Either mistake stops the deploy before anything is created, and the error names the variable and both places.
 
@@ -229,7 +229,7 @@ Each value listed in `resolve()` must be known when the deploy runs: `environmen
 
 ## Values from outside the code
 
-By default, Composer reads the values you supply from the shell that runs `prisma deploy` or `prisma dev`. Two lists in the `composer` section of `prisma.config.ts` change where it reads them:
+By default, Composer reads the values you supply from the shell that runs `prisma deploy` or `prisma dev`. Two lists in the `deploy` section of `prisma.config.ts` change where it reads them:
 
 - `config` supplies root input fields, for `prisma deploy` and `prisma dev`, and the values of plain platform variables under `prisma dev`.
 - `secrets` supplies the values of platform secrets under `prisma dev`. `prisma deploy` reads this list only so that it can replace any of those values with `[redacted]` if one appears in what it prints. It never sends them to Prisma Compute.
@@ -237,13 +237,13 @@ By default, Composer reads the values you supply from the shell that runs `prism
 Each entry in a list is a function, called an adapter, that returns values by name. Composer ships two. `dotenv()` reads `.env` files, and `environmentVariables()` reads the shell. To read `.env` files and keep reading the shell, list both:
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer, dotenv, environmentVariables } from '@prisma/composer/config';
+import { defineConfig, dotenv, environmentVariables } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -260,7 +260,7 @@ export default definePrismaConfig({
 - **`PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` still come from the shell.**
 - **An adapter is any function** that receives the environment's name and returns values, so a project can write its own.
 
-`prisma dev` reads the lists when it starts and again at each rebuild, and when a value has changed it pauses rebuilds until you restart it.
+`prisma dev` reads the lists when it starts and again at each rebuild. When a value in a `.env` file that `dotenv()` reads has changed, `prisma dev` stops and starts again by itself, so your services get the new value. `environmentVariables()` reads the environment `prisma dev` started with, so to change a shell value, stop `prisma dev` and start it again from a shell that has the new value.
 
 A root input field must not contain a secret's value. `prisma deploy` and `prisma dev` refuse one that does with `CONFIG.SECRET_AS_PLAIN_VALUE`, and `prisma dev` refuses a plain platform variable like that too. The error names the field and the secret, never the value. For example, a database URL with a password in it is a credential as a whole: declare it with `variable.secret({ name: 'APP_DATABASE_URL' })`, pass it to a `secretString()` field, and read it in the service with `.expose()`.
 
@@ -282,7 +282,7 @@ The deploy report prints each service's input after the schema's defaults are ap
 
 ## Upgrading from `envParam()` and `envSecret()`
 
-Composer 0.40.0 removed `envParam()`, `envSecret()`, `secretName()`, and `paramName()` from `@prisma/composer-prisma-cloud`. An app that imports them no longer compiles. These steps are for an app on Composer 0.37 to 0.39, and move it to Composer 0.40.0, the release that removed them. Then upgrade to Composer 0.41.2 as [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) describes; its step 3 includes the change to `targetRef`. On 0.36 or earlier, first move a Module's `params` and `secrets` into its `input`, as [Upgrading from `params` and `secrets`](/composer/apps-and-modules#upgrading-from-params-and-secrets) shows.
+Composer 0.40.0 removed `envParam()`, `envSecret()`, `secretName()`, and `paramName()` from `@prisma/composer-prisma-cloud`. An app that imports them no longer compiles. These steps are for an app on Composer 0.37 to 0.39, and move it to Composer 0.40.0, the release that removed them. Then upgrade to Composer 0.43.0 as [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes) describes; its step 3 includes the change to `targetRef`. On 0.36 or earlier, first move a Module's `params` and `secrets` into its `input`, as [Upgrading from `params` and `secrets`](/composer/apps-and-modules#upgrading-from-params-and-secrets) shows.
 
 | You wrote | What it did | Write instead |
 | --- | --- | --- |

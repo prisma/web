@@ -5,7 +5,7 @@ summary: "Prisma Postgres performs best for AI agents, by a wide margin. In Scop
 author: "Martin Janse van Rensburg"
 authorUrl: "https://github.com/vanrensbird"
 date: "2026-12-09"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-18"
 readingTime: "3 min read"
 headerArt: "databases"
 tocLabels:
@@ -22,9 +22,9 @@ faq:
   - question: "Where did Prisma Postgres rank, and has it ranked first before?"
     answer: "Prisma Postgres ranked first of 42 database providers with 83.1% overall. MotherDuck ranked second at 53.0% and Neon third at 44.1%, and the average across all providers was 12.8%. It also ranked first in Scope's earlier run, from 2 to 6 November 2026, of 18 providers at 88.3%."
   - question: "How do I give my AI agent a Prisma Postgres database?"
-    answer: "Have the agent run `npx create-db`. It creates a Prisma Postgres database with no account and returns a connection string and a claim URL. Open the claim URL within 72 hours to keep the database in your Prisma account. [create-db.prisma.io](https://create-db.prisma.io/) shows how it works."
+    answer: "Have the agent run `npx create-db@latest --json` and give you the claim URL and exact UTC deletion time. You can start without an account. [Claim the database](/docs/postgres/npx-create-db#claiming-your-database) with a free Prisma account before that deadline to keep it."
   - question: "What if npx create-db fails, or I lose the claim URL?"
-    answer: "If the command fails, it prints the reason and exits with code 1. With `--json`, the output has `\"success\": false` and a `message`. Fix what the message names, such as a flag value or the network, and run it again. The claim URL is in the command's output, in `CLAIM_URL` when you use `--env`, and in `claimUrl` with `--json`. A database nobody claims within 72 hours is deleted with its data, so if the URL is gone or the time has passed, run `npx create-db` again and claim the new database."
+    answer: "If the creation result includes `claimUrl`, the database was created. Look for `CLAIM_URL` if you saved the link with `--env`. You can also [recover the link](/docs/postgres/npx-create-db#recover-a-claim-link) with `npx create-db@latest claim proj_abc123`. Replace `proj_abc123` with the original `projectId`. Running the create command again creates a different database. For other failures, check the [JSON error guidance](/docs/postgres/error-reference#create-db-json-errors)."
 related:
   - title: "A Postgres CLI a coding agent can use"
     href: "/postgres/coding-agent-postgres-cli"
@@ -34,7 +34,7 @@ related:
     href: "/docs/postgres/npx-create-db"
 cta:
   title: "Give your agent a database in one command"
-  description: "One command creates a Prisma Postgres database with no account, a connection string and a claim URL. Claim it within 72 hours to keep it."
+  description: "One command creates a Prisma Postgres database with no account, a connection string and a claim URL. Claim it before the deletion time to keep it."
   label: "Go to create-db.prisma.io"
   href: "https://create-db.prisma.io/"
   command: "npx create-db"
@@ -46,7 +46,7 @@ Point your coding agent at Prisma Postgres with one command:
 npx create-db
 ```
 
-It gets a working database in seconds, with no account. Claim it into your Prisma account within 72 hours to keep it ([how it works](https://create-db.prisma.io/)).
+It gets a working database in seconds, with no account. To keep it, claim it with your Prisma account before it expires, by default after 72 hours ([how it works](https://create-db.prisma.io/)).
 
 <ScopeScoreChart />
 
@@ -127,7 +127,7 @@ Add this line to your agent's instructions, such as `AGENTS.md`, `CLAUDE.md` or 
 - `--region` picks the region, for example `--region eu-central-1`.
 - `--ttl` sets how long an unclaimed database lives.
 
-The agent hands you the claim URL. Open it to move the database into your Prisma account and keep it. Unclaimed databases are deleted after 72 hours, data included. [create-db.prisma.io](https://create-db.prisma.io/) walks through the steps, and the [create-db docs](/docs/postgres/npx-create-db) list every option.
+The agent gives you the claim URL and exact UTC deletion time. Open the link and sign in to move the database into your Prisma account before that deadline. An unclaimed database is deleted with its data after 72 hours by default. A shorter `--ttl` moves the deadline earlier. See [how to claim a database](/docs/postgres/npx-create-db#claiming-your-database) and the [CLI reference](/docs/postgres/create-db-reference).
 
 ## What you get with Prisma Postgres
 
@@ -135,6 +135,6 @@ The agent hands you the claim URL. Open it to move the database into your Prisma
 
 If you oversee several agents, each one gets its own database the same way, and you decide which ones to keep:
 
-- **Unclaimed databases stay out of your account.** They are in no workspace and are deleted after 72 hours. A claimed database moves into the workspace you choose in the [Prisma Console](https://console.prisma.io/).
+- **Unclaimed databases stay out of your account.** They expire at the deletion time in the output. A claimed database moves into the workspace you choose in the [Prisma Console](https://console.prisma.io/).
 - **The [free plan](/postgres/free-postgresql-hosting) covers a team's agents.** A workspace holds up to 50 databases, sharing 200,000 operations a month and 2 GB of storage, with no credit card.
 - **Creation is rate-limited per IP address.** Ask agents to create one database per task, not one per test run.

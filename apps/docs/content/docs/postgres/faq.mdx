@@ -6,7 +6,7 @@ metaTitle: FAQ | Prisma Postgres
 metaDescription: Learn about the FAQ regarding Prisma Postgres.
 ---
 
-Common questions about how Prisma Postgres works, how queries are billed, and how it integrates with the Prisma ORM.
+Common questions about how Prisma Postgres works, how queries are billed, and how to connect to it from any Postgres client, including Prisma ORM.
 
 ## General
 
@@ -177,6 +177,18 @@ Prisma Postgres bills one operation per SQL statement, so the fewer statements y
 
 If the writes must succeed or fail together (for example, a user and their first post), keep the transaction for correctness: it is worth the two extra operations. Otherwise, batching lets you collapse multiple rows into a single statement, keeping both your operation count, and your cost down.
 
+### Why do my operations keep growing when nobody is using my app?
+
+Every query that reaches the database counts as an operation, whoever sends it. An app with no visitors can still send thousands of queries a day: from scheduled jobs, health checks, uptime monitors, queue workers that poll a table, preview deployments that still run, or a script left running in a terminal. A job that rewrites a table on a schedule can use millions of operations a month on its own.
+
+To find where the operations come from:
+
+1. Open the database's dashboard in the [Prisma Console](https://console.prisma.io). Its operations chart shows when operations happen and splits them by connection string: **Direct** for a `postgres://` connection string, from any client including Prisma ORM, and **Prisma ORM** for a `prisma+postgres://` one. A steady rate at night, or a spike at the same minute every hour, points at a scheduled job.
+1. Open [Query Insights](/postgres/database/query-insights) for the same database and sort by execution count. The queries at the top use the most operations, and their SQL usually tells you which part of your code sends them.
+1. Check every place that has the database's connection string: other apps and services, preview and staging environments, CI, and local `.env` files. The chart and Query Insights don't show which credential a query used, so stop or pause one source at a time and watch whether the operations drop. If each one has [its own credential](/postgres/database/connecting-to-your-database#access-and-permissions), you can stop a source you no longer use and delete its credential without breaking the others. Deleting the credential alone only blocks new sign-ins, so connections that are already open can keep sending queries.
+
+To keep a runaway job from running up a large bill before you notice, set a [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit). Every member of the workspace gets an email when usage reaches 75% of the limit. At 100%, queries to all of the workspace's databases stop until you raise or remove the limit, so leave room for normal traffic.
+
 ### Is there a sample workload to estimate my expected charges?
 
 We will demonstrate three example workloads and estimate bills for small, medium, and large workloads. Each combine a realistic number of monthly active users (MAUs), a typical level of daily activity per user, and a rounded storage footprint.
@@ -289,7 +301,7 @@ Deleting a database doesn't cancel a paid plan, so you keep paying the monthly p
 - Follow the steps in the previous answer and select the Free plan. The change takes effect at the end of the current billing period.
 - Uninstall the integration: in **Integrations**, click **Manage** on the Prisma integration, then click **Uninstall Integration** at the bottom of the page. This deletes the Prisma workspace the integration created and all its databases, so export first. A final Vercel invoice covers the usage up to that point.
 
-If you restored a backup to a new database in a workspace created through Vercel, that new database doesn't appear in your Vercel dashboard, and the Console shows only a **Manage in Vercel** button for it. Delete it with the Prisma CLI or the REST API instead, as described in [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
+If you restored a backup to a new database in a workspace created through Vercel, that new database doesn't appear in your Vercel dashboard. Delete it in the Console from its **Settings** tab, as described in [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
 
 ## Caching
 
@@ -297,7 +309,7 @@ If you restored a backup to a new database in a workspace created through Vercel
 
 Prisma Postgres includes connection pooling but has no query cache of its own, and query caching is not on our immediate roadmap. `cacheStrategy` works with a Prisma Postgres database only through a hosted Accelerate connection.
 
-If your application passes `cacheStrategy` through a hosted Accelerate connection, that connection keeps working after December 1, 2026, and we'll give at least 30 days' notice before it ends. [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate) shows how to remove the caching APIs and replace the connection. After the switch, cached queries become ordinary database queries. A query served from the cache already counted as one operation, so removing caching does not change how operations are counted. Database load and response latency can change, so test the affected paths under representative traffic.
+If your application passes `cacheStrategy` through a hosted Accelerate connection, that connection keeps working after December 8, 2026, and we'll give at least 30 days' notice before it ends. [Connect to Prisma Postgres without Accelerate](/postgres/database/switch-from-accelerate) shows how to remove the caching APIs and replace the connection. After the switch, cached queries become ordinary database queries. A query served from the cache already counted as one operation, so removing caching does not change how operations are counted. Database load and response latency can change, so test the affected paths under representative traffic.
 
 ## Query Insights
 

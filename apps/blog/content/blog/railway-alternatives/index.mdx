@@ -2,7 +2,7 @@
 title: "Railway alternatives for full-stack TypeScript apps"
 slug: "railway-alternatives"
 date: "2026-12-07"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-19"
 authors:
   - "Gregory Boch"
 metaTitle: "Railway alternatives for a full-stack TypeScript app with PostgreSQL (2026)"
@@ -31,7 +31,7 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 | DigitalOcean App Platform | Git repositories or container images | Previews through a GitHub Actions workflow you add, which deploys a separate app per pull request | Service containers run all month | Managed PostgreSQL: daily backup and restore to any point in the previous 7 days; dev databases aren't backed up by default | $5 service container; Managed PostgreSQL from $15.15 a month |
 | Fly.io | Your Docker image as Machines, in the regions you choose | Review apps per pull request, with no database in the guide | Machines autostop; a stopped Machine bills its root filesystem | Managed Postgres: daily backups on every plan; point-in-time restore on Basic and higher, not on Developer | $2.19 Machine; Managed Postgres from $4 a month on Developer, $38 on Basic |
 | Northflank | Any language from GitHub, GitLab or Bitbucket | From a preview blueprint: a new database, a fork from a snapshot or a shared one | Billed per second for resources | Backup schedules you add | Free Sandbox (2 services, 2 jobs, 1 database); a payment method is required to verify identity |
-| Prisma Compute + Prisma Postgres | TypeScript apps (Node.js, Bun or Next.js) on Bun | Once the repository is connected, with no workflow file, every pushed branch other than the default gets its own services and a new database for each one a Composer module declares; production data isn't copied | The app scales to zero by default; the database bills per operation | Daily snapshots on paid plans; point-in-time recovery on every plan: Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days | Free plan with no usage billing; Starter $10 base, usage metered |
+| Prisma Compute + Prisma Postgres | TypeScript apps (Node.js, Bun or Next.js) on Bun, including WebSocket servers | Once the repository is connected, with no workflow file, every pushed branch other than the default gets its own services and a new database for each one a Composer module declares; production data isn't copied | The app scales to zero when idle. Open sockets keep it awake. The database bills per operation | Daily snapshots on paid plans; point-in-time recovery on every plan: Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days | Free plan with no usage billing; Starter $10 base, usage metered |
 | Render | Node.js, Bun, Python, Ruby, Go, Rust, Elixir or Docker | Full preview environments on a Pro workspace ($25 a month), copied without data | Free web services spin down after 15 minutes; paid run all month | Point-in-time recovery on paid databases (3 days on Hobby, 7 on Pro) | $7 web service + $6 PostgreSQL a month |
 | Sevalla | Any language in a Linux container, with web, worker, cron and job processes | Preview apps per pull request, with no database in the preview settings | Hibernation scales the app to zero; the database bills while it runs | Daily dump kept 7 days; no point-in-time recovery in its backups docs | $5 process + $5 database a month |
 
@@ -41,7 +41,8 @@ Rows are alphabetical. Figures are from each vendor's own pages, on the dates li
 - **Previews:** whether each pull request or branch gets its own database, or shares one.
 - **Idle cost:** whether an unused app keeps billing, and whether sleeping is a default or a setting.
 - **Backups and point-in-time recovery:** what's included, and on which plan.
-- **Long-running work:** WebSocket servers, background workers and cron jobs.
+- **Realtime traffic.** Check the WebSocket idle timeout and what an open connection costs.
+- **Background work.** Check whether you need continuous workers or a built-in cron scheduler.
 
 ## When is Prisma Compute with Prisma Postgres the right pick?
 
@@ -49,15 +50,17 @@ Pick Prisma Compute with Prisma Postgres when you have a TypeScript app (Node.js
 
 An existing app deploys as it is: `npx prisma deploy` uses its own install, build and start scripts, and the server must listen on the port in `PORT`. Connect the repository in the Prisma Console and every push deploys, with no GitHub Actions workflow. For several services, or databases the deploy creates, add a Prisma Composer declaration (a `service.ts` per server and one `module.ts`) and three server changes. A coding agent can make them from the [porting guide](https://www.prisma.io/docs/composer/porting-an-app) prompt.
 
+Railway and Prisma Compute both run WebSocket servers. On [Prisma Compute](https://www.prisma.io/docs/compute/request-timeout#run-a-websocket-server), a connection closes after 60 seconds without traffic, so send a heartbeat every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.
+
 ## When should you stay with Railway, or pick another host?
 
 Railway is often the better fit when:
 
 - **The app isn't TypeScript,** or it ships as a Dockerfile. Railway builds it with zero configuration for the languages Railpack supports, or from the Dockerfile.
-- **It holds WebSocket connections open, runs continuous workers, or needs cron jobs.** Railway runs all three. Prisma Compute doesn't run WebSocket servers or have built-in cron today (both are planned for early 2027).
+- **It runs continuous workers or needs built-in cron.** Railway runs both. Compute supports bounded, best-effort work after a request through `waitUntil`. Native cron is planned for early 2027.
 - **You want to run your own container.**
 
-Among the alternatives, Fly.io fits an app that must run in more than one region, and Render fits WebSocket servers and APIs in other languages next to a managed database.
+Among the alternatives, Fly.io fits an app that must run in more than one region, and Render fits APIs in other languages next to a managed database.
 
 ## Frequently asked questions
 
@@ -85,6 +88,7 @@ Prisma Postgres (every plan, from 12 hours on Free to 30 days on Business and En
 
 ## Update history
 
+- 2026-12-19: the Prisma Compute comparison now covers WebSocket support and memory usage. Continuous workers and built-in cron remain reasons to choose Railway.
 - 2026-12-14: `npx prisma deploy` now deploys an existing repository with no Composer file, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with no GitHub Actions workflow, so the opening, the comparison table, "When is Prisma Compute with Prisma Postgres the right pick?" and "When should you stay with Railway" say so; a preview gets its own new database for databases declared in a Prisma Composer module.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the comparison table and the FAQ say so.
 - 2026-12-07: first published.

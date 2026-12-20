@@ -5,7 +5,7 @@ summary: "Prisma Compute, Fly.io, Railway, Render, Sevalla and Vercel can all st
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-07"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-19"
 readingTime: "4 min read"
 faq:
   - question: "Does an idle Prisma Compute app cost anything?"
@@ -61,9 +61,10 @@ Pick Prisma Compute when you want a TypeScript app (Node.js, Bun or Next.js) tha
 
 With the GitHub repo connected in the Prisma Console ([deploy on push](/docs/compute/deploy-on-push), no workflow file needed), every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new database. An app that reads `DATABASE_URL` instead uses whatever database the preview-scoped value points at. Idle previews scale to zero too.
 
+Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). While any connection is open, the instance stays awake and is [billed for memory](/docs/compute/pricing#included-usage-by-plan). A heartbeat every 25 seconds prevents the 60-second idle timeout. Have clients reconnect after a redeploy. Close connections you no longer need so the instance can scale to zero.
+
 ## When is it the wrong choice?
 
-- **The app holds WebSocket connections open.** Prisma Compute doesn't run WebSocket servers today (support is planned for early 2027). Fly.io, Railway, Render and Sevalla do.
 - **It needs scheduled jobs or a worker that runs continuously.** Prisma Compute has no built-in cron scheduler today (planned for early 2027), and `waitUntil` keeps an instance awake only to finish work after a response, on a best-effort basis.
 - **A response takes more than 60 seconds to start.** That's Prisma Compute's limit for the first byte.
 - **The app isn't TypeScript,** or it needs to run in more than one region. Each Compute service runs in one of six regions.
@@ -82,3 +83,4 @@ With the GitHub repo connected in the Prisma Console ([deploy on push](/docs/com
 
 - 2026-12-07: first published.
 - 2026-12-14: deploy on push needs only the GitHub repo connected in the Prisma Console, with no workflow file.
+- 2026-12-19 · Documented how open WebSocket connections affect scale-to-zero and memory billing.

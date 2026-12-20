@@ -15,8 +15,8 @@ import { CardChrome, HeroPanel, SectionLabel } from "./parts";
 // runs here. Real: the framework and workload names. HTTP services, streaming
 // and background work between requests through the keep-awake primitives are
 // lines in compute/limitations.mdx ("Runtime"); the Bun runtime is in
-// compute/faq.mdx ("Where it has trade-offs"). Cron and WebSocket servers are
-// not part of this release, so they are not listed. No logos, since we hold no
+// compute/faq.mdx ("Where it has trade-offs"). WebSocket servers use the
+// same port as HTTP. Native cron is not available. No logos, since we hold no
 // marks for these projects, so every framework is a text label and a shared
 // icon. Nothing here claims a performance characteristic.
 
@@ -28,16 +28,16 @@ const STARTERS = [
 ];
 
 const WORKLOADS = [
-  { icon: Server, label: "HTTP services" },
+  { icon: Server, label: "HTTP and WebSockets" },
   { icon: ArrowRight, label: "streaming responses" },
-  { icon: Repeat, label: "background work" },
+  { icon: Repeat, label: "bounded background work" },
   { icon: Bot, label: "AI agents" },
   { icon: Layers, label: "Bun runtime" },
 ];
 
 export function RunApps() {
   return (
-    <HeroPanel label="Illustration of Prisma Compute starter apps: a recommended Next.js starter ready to deploy alongside Hono, Express, tRPC API and AI agent starters, over a strip naming the workloads Compute runs: HTTP services, streaming responses, background work between requests and AI agents, on the Bun runtime">
+    <HeroPanel label="Illustration of Prisma Compute starter apps: a recommended Next.js starter ready to deploy alongside Hono, Express, tRPC API and AI agent starters, over a strip naming the workloads Compute runs: HTTP services, WebSocket servers, streaming responses, bounded background work and AI agents, on the Bun runtime">
       <CardChrome
         file="apps"
         right={<span className="font-mono text-[0.625rem] text-muted-foreground">5 starters</span>}

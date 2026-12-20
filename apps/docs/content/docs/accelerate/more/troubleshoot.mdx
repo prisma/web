@@ -80,14 +80,20 @@ If your application's runtime environment supports Prisma ORM natively and you'r
 2. Another instance with the direct database connection string (prefixed with `postgres://`) for specific operations anticipated to exceed the configured query timeout limit or to result in responses larger than the configured query response size limit.
 
 ```ts
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { withAccelerate } from "@prisma/extension-accelerate";
+
 export const prisma = new PrismaClient({
-  datasourceUrl: process.env.DIRECT_DB_CONNECTION,
+  adapter: new PrismaPg({ connectionString: process.env.DIRECT_DB_CONNECTION }),
 });
 
 export const prismaAccelerate = new PrismaClient({
-  datasourceUrl: process.env.ACCELERATE_CONNECTION,
+  accelerateUrl: process.env.ACCELERATE_CONNECTION,
 }).$extends(withAccelerate());
 ```
+
+In Prisma ORM 7, the direct instance connects through a [driver adapter](/orm/v7/core-concepts/supported-databases/postgresql#using-driver-adapters), here `@prisma/adapter-pg`.
 
 This setup allows you to strategically direct certain operations through the direct connection, mitigating the risk of encountering the aforementioned errors. However, this decision should be made with a comprehensive understanding of the potential consequences and an assessment of whether your database infrastructure can support this additional load without compromising overall performance and availability.
 

@@ -5,7 +5,7 @@ summary: "Go from the repo to a live URL in four commands a coding agent can run
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-12-09"
-updatedAt: "2026-12-14"
+updatedAt: "2026-12-19"
 readingTime: "6 min read"
 tocLabels:
   what-the-repo-needs-first: "What the repo needs"
@@ -115,22 +115,22 @@ If the repo already deploys somewhere, you can keep that host and add only the d
 npx create-db@latest --json
 ```
 
-Run your migrations against the printed connection string, then set your host's `DATABASE_URL` and redeploy. The printed string uses the direct host, `db.prisma.io`; for app traffic use the same string with `pooled.db.prisma.io` as the host, which shares the same credentials ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). If the repo has no `.env` file yet, `npx create-db@latest --env .env` writes `DATABASE_URL` and `CLAIM_URL` into a new one instead. On an existing `.env`, `--env` appends both lines and leaves the old `DATABASE_URL` in place, so edit the existing entry instead ([create-db docs](/docs/postgres/npx-create-db)).
+The JSON output gives the connection string as `connectionString`. It uses the direct host, `db.prisma.io`: run your migrations against it. Then set your host's `DATABASE_URL` to the pooled string, which is the same string with `pooled.db.prisma.io` as the host, and redeploy ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). To get the string in a local `.env` as well, run `npx create-db@latest --env .env` in place of the command above: it creates the database and writes `DATABASE_URL` and `CLAIM_URL`, and if the file already has either line, the new value replaces the old one. That command doesn't print the connection string, so use the `DATABASE_URL` value from `.env` in place of `connectionString` ([create-db docs](/docs/postgres/npx-create-db)).
 
 No account or credit card is needed to create the database. It is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before anyone else depends on the app. Any Postgres client works: `pg`, Drizzle, Kysely or Prisma ORM.
 
 ## Check the deploy before you hand over the URL
 
-Each check is one command whose output says pass or fail:
+Check the deployed app before sharing its URL.
 
 1. **The URL answers.** `curl -sS -o /dev/null -w "%{http_code}\n" <url>` prints `200` (or the status your home route returns).
 2. **The app reaches the database.** Request a route that reads from the database, not a static page, and check it returns data instead of a 500.
 3. **The database is claimed.** An unclaimed create-db database is deleted at the time its output showed; a claimed one appears in your workspace in the [Prisma Console](https://console.prisma.io/).
 4. **Backups match what the data is worth.** Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours; Starter adds daily backups on days with database activity, kept 7 days, and 24 hours of point-in-time recovery.
+5. **WebSocket clients reconnect.** If the app runs a [WebSocket server](/docs/compute/request-timeout#run-a-websocket-server), verify the upgrade returns `101`, a heartbeat arrives before 60 seconds of inactivity and clients reconnect after a redeploy.
 
 ## When Prisma Compute is the wrong choice
 
-- **The repo needs WebSocket servers.** Compute doesn't run them today; support is planned for early 2027. Streaming responses and server-sent events work.
 - **A request takes longer than 60 seconds to start responding.** A service has 60 seconds to start responding, after which the client gets `504 Gateway Time-out` ([request timeout](/docs/compute/request-timeout)); a response that has started streaming isn't cut off.
 - **The app writes files it needs to keep, or runs cron jobs.** Compute has no persistent filesystem and no built-in cron scheduler today (native cron is planned for early 2027).
 - **The repo isn't TypeScript or JavaScript.** Compute hosts apps built for Node.js, Bun or Next.js.

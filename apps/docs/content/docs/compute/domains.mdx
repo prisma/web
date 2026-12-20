@@ -82,7 +82,7 @@ npx prisma service domain wait shop.acme.com --service web
 
 `wait` blocks until the custom domain's state is `active`, up to 15 minutes (`--timeout` changes that). It stops at once, with `SERVICE.DOMAIN_VERIFICATION_FAILED`, when the certificate could not be issued, the app was deleted, or no domain ownership covers the hostname, because waiting cannot fix any of them. While the custom domain is waiting for your DNS records, `wait` asks the platform to look them up again every 30 seconds, so you can start it before the records have propagated.
 
-In `--json` mode, `wait` streams newline-delimited status events, one per change of state, so an agent can track the custom domain as it progresses.
+In `--json` mode, `wait` prints one JSON object when it finishes, with the state the custom domain reached.
 
 To read the state once without waiting, use `show`, which exits 0 whatever the state is. [Check a custom domain](#check-a-custom-domain) describes what it prints:
 
@@ -122,23 +122,37 @@ Deleting removes the custom domain from the app. The command asks you to type th
 
 If the project has Availability [delete protection](/console/delete-protection) on, you can't remove a custom domain from an app on the default branch, the production branch, or a pinned branch.
 
+## Use the Console
+
+You can also add, check and remove custom domains in the [Prisma Console](https://console.prisma.io). You need the Admin role, or the Developer role with access to the project; see [Workspace roles and project access](/console/workspace-access).
+
+1. Open your project, choose the branch with the **Branch** switcher in the sidebar, and select **Custom domains** under your app. The page lists the app's custom domains, up to 3, with a **Status** badge for each (see [States](#states)).
+2. Click **Add custom domain**, enter the **Hostname**, and click **Add custom domain** in the dialog. The custom domain's details open and show the DNS records it still needs, the same records as in [Publish the DNS records](#2-publish-the-dns-records). A hostname that a verified domain ownership already covers needs no TXT record.
+3. Publish the records at your DNS provider, then open the custom domain's menu at the end of its row and choose **Check again**, which does what `retry` does. Prisma looks the TXT record up by itself when you add the custom domain, and once more ten minutes later if it found nothing, but it does not check the CNAME again on its own. So if the badge still reads **Not verified** or **Waiting for DNS** after your records have propagated, choose **Check again** once more. If the details say the workspace has no domain ownership that covers the hostname, **Check again** is not offered: delete the custom domain and add it again, which creates the domain ownership, or ask a workspace Admin to add one on the **Domains** page described below. Once DNS checks out, the page updates the badge by itself while the certificate is being issued, and the badge reads **Active** when the hostname serves your app.
+
+The same menu has **Retry certificate** for a custom domain whose certificate failed, **Edit** to change its hostname or the app it points at, and **Delete**. Deleting a custom domain in the Console works like `delete`: the domain ownership and your DNS records stay.
+
+The branch has its own **Custom domains** page, in the sidebar's branch section, which lists the custom domains of every app on the branch and lets you choose the app when you add one. The project's **Topology** page is a map of its apps and the traffic that reaches them. If you deploy with [Prisma Composer](/composer/deploying), which describes an app's services in code, a hostname you set with `publicUrl` appears there as a **Public URL**, and its **Manage custom domains** action opens the branch's **Custom domains** page. {/* plain-language:defined */}
+
+Domain ownerships belong to the workspace, not to an app, so they have their own page: **Domains** in the workspace settings, which only workspace Admins can open. It lists each domain ownership with its status (**Verified**, **Unverified** or **Expiring**), and each one's own page shows the TXT record to publish and the custom domains it covers. Use **Add domain** there to prove ownership of a domain before you add any custom domain under it, or of a wildcard such as `*.acme.com`, which covers every hostname one level below it: `api.acme.com`, but not `acme.com` or `eu.api.acme.com`.
+
 ## States
 
-A custom domain reports two fields. `status` is `pending` until the custom domain goes live, then `active`; it returns to `pending` when no domain ownership keeps it serving any more (the domain ownership expired, another workspace published its own TXT record for the domain, or a workspace Admin deleted the domain ownership) or when the app is deleted. `state` says what the custom domain is doing right now:
+A custom domain reports two fields. `status` is `pending` until the custom domain goes live, then `active`; it returns to `pending` when no domain ownership keeps it serving any more (the domain ownership expired, another workspace published its own TXT record for the domain, or a workspace Admin deleted the domain ownership) or when the app is deleted. `state` says what the custom domain is doing right now. In the Console, the **Status** column of the **Custom domains** page shows the `state` as a badge:
 
-| State                      | Meaning                                              | What to do                                     |
-| -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
-| `no_domain_ownership`      | No domain ownership in the workspace covers the hostname, for example because a workspace Admin deleted it | Delete the custom domain and add it again, which creates the domain ownership |
-| `not_verified`             | The domain ownership is not verified                 | Publish the TXT record                         |
-| `waiting_for_dns`          | The hostname's DNS does not point at Prisma          | Publish the CNAME record                       |
-| `no_live_deployment`       | The app has no live deployment                       | [Deploy the app, or promote a deployment](/compute/deployments) |
-| `no_service`               | The app the custom domain pointed at was deleted     | Delete the custom domain and add it to another app |
-| `in_use_elsewhere`         | Another app holds the hostname                       | Delete the custom domain from that app if it is yours. This app takes the hostname once the other gives it up |
-| `provisioning_certificate` | The TLS certificate is being issued                  | Nothing                                        |
-| `updating`                 | Prisma is applying a change to the custom domain, such as moving it to a newly promoted deployment, or is waiting for the [hourly certificate limit](#limits) | Nothing                                        |
-| `certificate_failed`       | The certificate could not be issued                  | See [When a custom domain fails](#when-a-custom-domain-fails) |
-| `update_failed`            | The platform's last update failed and is being retried | Nothing, or run `retry` to try again now     |
-| `active`                   | The custom domain serves your app                    | Nothing                                        |
+| State                      | Console badge              | Meaning                                              | What to do                                     |
+| -------------------------- | -------------------------- | ---------------------------------------------------- | ---------------------------------------------- |
+| `no_domain_ownership`      | Not verified               | No domain ownership in the workspace covers the hostname, for example because a workspace Admin deleted it | Delete the custom domain and add it again, which creates the domain ownership, or ask a workspace Admin to add one on the Console's **Domains** page |
+| `not_verified`             | Not verified               | The domain ownership is not verified                 | Publish the TXT record                         |
+| `waiting_for_dns`          | Waiting for DNS            | The hostname's DNS does not point at Prisma          | Publish the CNAME record                       |
+| `no_live_deployment`       | No live deployment         | The app has no live deployment                       | [Deploy the app, or promote a deployment](/compute/deployments) |
+| `no_service`               | Not connected to a service | The app the custom domain pointed at was deleted     | Delete the custom domain and add it to another app, or **Edit** it in the Console to point at another app on the branch |
+| `in_use_elsewhere`         | Already in use             | Another app holds the hostname                       | Delete the custom domain from that app if it is yours. This app takes the hostname once the other gives it up |
+| `provisioning_certificate` | Provisioning certificate   | The TLS certificate is being issued                  | Nothing                                        |
+| `updating`                 | Updating                   | Prisma is applying a change to the custom domain, such as moving it to a newly promoted deployment, or is waiting for the [hourly certificate limit](#limits) | Nothing                                        |
+| `certificate_failed`       | Certificate failed         | The certificate could not be issued                  | See [When a custom domain fails](#when-a-custom-domain-fails), then run `retry` or choose **Retry certificate** |
+| `update_failed`            | Update failed              | The platform's last update failed and is being retried | Nothing, or run `retry` to try again now     |
+| `active`                   | Active                     | The custom domain serves your app                    | Nothing                                        |
 
 ## When a custom domain fails
 

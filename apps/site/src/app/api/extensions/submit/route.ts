@@ -91,22 +91,37 @@ export async function POST(request: Request) {
     // Against the registry this deployment shipped with, so duplicates are
     // rejected even before the GitHub-backed check below.
     assertNotListed(entry, []);
-    await assertPublishedOnNpm(entry.package);
+    const npm = await assertPublishedOnNpm(entry.package, entry.repo);
 
     if (!config) {
       throw new SubmissionError(
         503,
-        "Automatic pull requests are not configured on this deployment. Open the prefilled issue instead.",
+        "We couldn't open the pull request automatically. Open this prefilled GitHub issue, and a maintainer will add your extension.",
         buildFallbackIssueUrl(repo, entry),
       );
     }
 
     const current = await fetchCurrentRegistry(config);
     assertNotListed(entry, current.entries);
-    const pull = await openPullRequest(config, entry, current);
-    return NextResponse.json({ ok: true, prUrl: pull.url, prNumber: pull.number });
+    const pull = await openPullRequest(config, entry, current, npm);
+    return NextResponse.json({
+      ok: true,
+      prUrl: pull.url,
+      prNumber: pull.number,
+      slug: entry.slug,
+    });
   } catch (error) {
     if (error instanceof SubmissionError) {
+      // An error about one field goes under that field, like a schema error.
+      if (error.field) {
+        return NextResponse.json(
+          {
+            error: "Check the highlighted fields.",
+            issues: [{ path: error.field, message: error.message }],
+          },
+          { status: error.status },
+        );
+      }
       return NextResponse.json(
         { error: error.message, fallbackUrl: error.fallbackUrl },
         { status: error.status },

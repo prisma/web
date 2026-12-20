@@ -27,7 +27,7 @@ npx prisma project show
 | `project delete <id-or-name>`  | Permanently delete a project, after exact id confirmation      |
 | `project transfer <id-or-name>`| Transfer a project to another workspace (`--to-workspace <id-or-name>` or `--recipient-token <token>`), after exact id confirmation |
 
-When you link a project, Prisma writes the selected workspace and project to `.prisma/local.json`. This file is gitignored and only stores your local link, so it should not be treated as committed configuration. It is the only directory context commands read; everything else is targeted explicitly with arguments and flags. Commands find the link by walking up from the current directory to the nearest directory containing `.prisma/`, so a repository linked at its root works from any subdirectory. The nearest link wins: a subdirectory linked to a different project takes precedence over the root's.
+When you link a project, Prisma writes the selected workspace and project to `.prisma/local.json`. This file is gitignored and only stores your local link, so it should not be treated as committed configuration. It is the only directory context commands read; everything else is targeted explicitly with arguments and flags. Commands find the link by walking up from the current directory to the nearest `.prisma/local.json`, so a repository linked at its root works from any subdirectory. The nearest link wins: a subdirectory linked to a different project takes precedence over the root's.
 
 ## project variable
 
@@ -202,9 +202,11 @@ Use `project env` commands to manage variables for the linked project. Every wri
 | `project env add [KEY=value\|KEY]`    | Create a variable. Pass only `KEY` to read the value from the environment variable of that name, or omit the assignment and pass `--file` | `project variable add --group <role>`. With `--branch`, none: use a custom group or a service variable |
 | `project env update [KEY=value\|KEY]` | Replace an existing variable's value. A bare `KEY` also reads the environment variable of that name | `project variable update --group <role>`. With `--branch`, none: use a custom group or a service variable |
 | `project env list`                    | List variable names and metadata for a scope, never values   | `project variable list`, with `--group <role>` in place of `--role <role>`, and the same `--branch` |
-| `project env delete <key>`            | Delete a variable from a scope                               | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
+| `project env delete <key>`            | Delete a variable from a scope, after exact key confirmation | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
 
-`add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`.
+`add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`. `delete` asks you to type the key. In a script, pass it with `--confirm`, for example `npx prisma project env delete STRIPE_KEY --role production --confirm STRIPE_KEY`. `--yes` does not count as consent.
+
+The `project env` commands are at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove them.
 
 `project env delete` asks you to confirm. To run it without a prompt, such as in a script, pass the variable's key with `--confirm <key>`. Without it, a non-interactive run fails with `CLI.CONSENT_REQUIRED`, and `--yes` does not stand in for it.
 

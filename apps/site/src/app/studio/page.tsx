@@ -28,7 +28,7 @@ import {
 // hairline borders, one accent (yellow: Studio ships with Prisma Postgres).
 // Every screenshot is captured from one local instance of the latest Studio
 // at the same size: the hero in a light browser frame, the feature tour
-// cropped to Studio's panel and flat on the page. The released CLI (`prisma@prev`) can trail that build by a version, so small UI
+// cropped to Studio's panel and flat on the page. The released CLI can trail that build by a version, so small UI
 // details, such as the logo, may differ from what a visitor's command opens.
 
 const studioFaqStructuredData = createFaqStructuredData(

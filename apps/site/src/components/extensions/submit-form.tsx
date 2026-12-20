@@ -1,14 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
+import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
+import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, CheckCircle, Github } from "@/components/icons/forma";
-import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
-import { slugFromPackage, submissionSchema } from "@/lib/extensions/submission";
+import { Github } from "@/components/icons/forma";
+import { RiGrokAiFill, RiOpenaiFill } from "react-icons/ri";
+import {
+  SiClaude,
+  SiCline,
+  SiCursor,
+  SiGithubcopilot,
+  SiGooglegemini,
+  SiPerplexity,
+  SiWindsurf,
+} from "react-icons/si";
+import { BADGE_PATH, badgeMarkdown } from "@/lib/extensions/badge";
+import { EXTENSION_KEYWORD, type NpmPrefill } from "@/lib/extensions/npm-manifest";
+import {
+  DESCRIPTION_PLACEHOLDER,
+  SUMMARY_PLACEHOLDER,
+  authorUrlFromRepo,
+  findListed,
+  slugFromPackage,
+  submissionSchema,
+} from "@/lib/extensions/submission";
+import { cn } from "@/lib/utils";
+import { AgentPromptBlock } from "./agent-prompt-block";
+import { CopyBlock } from "./copy-block";
+import { eclipseButton } from "./eclipse-button";
+import { ExtensionCard, LABEL, LINK_UNDERLINE } from "./extension-card";
+import { MONO } from "./mono";
 
 type FormState = {
   package: string;
@@ -35,75 +62,594 @@ const initialState: FormState = {
   website: "",
 };
 
+type FieldKey = "package" | "repo" | "tldr" | "description" | "databases" | "authorName";
+
+/** Form order, so the first invalid field gets focus after a failed submit. */
+const FIELD_ORDER: FieldKey[] = [
+  "package",
+  "repo",
+  "tldr",
+  "description",
+  "databases",
+  "authorName",
+];
+
 type Result =
   | { kind: "idle" }
   | { kind: "submitting" }
-  | { kind: "success"; prUrl: string | null }
+  | {
+      kind: "success";
+      prUrl: string | null;
+      /** The slug the listing was submitted under, for the badge link. */
+      slug: string;
+    }
   | { kind: "fallback"; message: string; url: string }
-  | { kind: "error"; message: string; issues: Record<string, string> };
+  | {
+      kind: "error";
+      message: string;
+      /** The banner sums up field errors, so it goes once they are all fixed. */
+      aboutFields: boolean;
+    };
 
-const INPUT = "border-black/[0.3] text-primary focus-visible:border-primary";
+/** The npm lookup run when focus leaves the package field. */
+type Lookup =
+  | { name: string; state: "loading" }
+  | { name: string; state: "found"; version: string | null; hasKeyword: boolean }
+  | { name: string; state: "missing" }
+  | { name: string; state: "unavailable" };
 
+const FILL_LABELS = { tldr: "summary", repo: "repository", authorName: "author" } as const;
+type FillKey = keyof typeof FILL_LABELS;
+
+/** How long a field filled from npm keeps its cyan wash before it fades. */
+const FLASH_MS = 1600;
+
+/**
+ * The wash on a field npm just filled, Eclipse's weak neutral background, and
+ * the slow transition that fades it out. Neutral on purpose: it confirms, it
+ * does not celebrate.
+ */
+const FLASH = "bg-secondary";
+const FADE =
+  "transition-[color,background-color,border-color,box-shadow] duration-700 motion-reduce:transition-none";
+
+/** Marks a field npm filled in, until it is edited: Eclipse's neutral meta text. */
+function FromNpm() {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <Check aria-hidden className="size-3" />
+      From npm
+    </span>
+  );
+}
+
+/** Text fields checked on their own when focus leaves them. */
+type TextFieldKey = "package" | "repo" | "tldr" | "description" | "authorName";
+
+const COMMUNITY_JSON =
+  "https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json";
+const TEXT_LINK = `font-medium text-foreground underline ${LINK_UNDERLINE}`;
+
+/**
+ * Eclipse's input at its 2xl size (36px), on the site's tokens, the same
+ * control the directory's toolbar uses. The site does not build Eclipse's own
+ * tokens, so its components cannot be used here directly.
+ */
+const CONTROL =
+  "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
+
+/** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
+const CHECKBOX =
+  "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
+
+/** Eclipse's character count badge: neutral, warning from 80%, error at the limit. */
+function CharCount({ value, max, id }: { value: string; max: number; id: string }) {
+  const count = value.length;
+  const tone =
+    count >= max
+      ? "bg-prism-red-50 text-prism-red-700"
+      : count >= 0.8 * max
+        ? "bg-prism-yellow-50 text-prism-yellow-700"
+        : "bg-secondary text-muted-foreground";
+  return (
+    <span id={id} className={cn("rounded-md px-1.5 py-0.5 text-xs tabular-nums", tone)}>
+      {count}/{max}
+    </span>
+  );
+}
+
+/**
+ * Eclipse's vertical field: a strong label, the control, then one line under
+ * it that is the hint or, once there is one, the error. The line is linked to
+ * the control with aria-describedby by its id, `${htmlFor}-note`.
+ */
 function Field({
   label,
+  htmlFor,
   hint,
   error,
-  htmlFor,
+  aside,
+  live = false,
+  filled = false,
   children,
 }: {
   label: string;
-  hint?: string;
-  error?: string;
-  htmlFor?: string;
+  htmlFor: string;
+  hint?: React.ReactNode;
+  error?: React.ReactNode;
+  aside?: React.ReactNode;
+  /** Announce changes to the note, for one that updates on its own. */
+  live?: boolean;
+  /** Filled in from npm and not edited since. */
+  filled?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={htmlFor} className="text-primary">
-        {label}
-      </Label>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Label htmlFor={htmlFor} className="text-sm font-semibold text-foreground">
+            {label}
+          </Label>
+          {filled ? <FromNpm /> : null}
+        </div>
+        {aside}
+      </div>
       {children}
       {error ? (
-        <p className="text-xs text-destructive">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-foreground">{hint}</p>
+        <p
+          id={`${htmlFor}-note`}
+          aria-live={live ? "polite" : undefined}
+          className="text-sm text-destructive"
+        >
+          {error}
+        </p>
+      ) : hint || live ? (
+        <p
+          id={`${htmlFor}-note`}
+          aria-live={live ? "polite" : undefined}
+          className="text-sm text-muted-foreground"
+        >
+          {hint}
+        </p>
       ) : null}
     </div>
+  );
+}
+
+/** A group of fields under Eclipse's legend role, with a hairline above it. */
+function Group({
+  legend,
+  description,
+  children,
+}: {
+  legend: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <fieldset className="min-w-0 border-t border-border pt-8 first-of-type:border-t-0 first-of-type:pt-0">
+      {/* The legend is the fieldset's first child, so it names the group.
+          Floated, it sits in the flow instead of on the top border. */}
+      <legend className="float-left w-full p-0 font-heading text-base font-semibold text-foreground">
+        {legend}
+      </legend>
+      <p className="clear-left pt-1 text-sm text-muted-foreground">{description}</p>
+      <div className="mt-7 flex flex-col gap-7">{children}</div>
+    </fieldset>
+  );
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The entry the directory card is drawn from, with stand-ins for empty fields. */
+function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
+  const slug = slugFromPackage(form.package);
+  const repo = form.repo.trim();
+  let authorUrl = "";
+  try {
+    if (repo.startsWith("https://")) authorUrl = authorUrlFromRepo(repo);
+  } catch {
+    // Not a URL yet: no avatar until it is.
+  }
+  return {
+    slug: slug || "example",
+    name: slug || "example",
+    package: form.package.trim() || "prisma-orm-extension-example",
+    source: "community",
+    status: form.experimental ? "experimental" : "release-candidate",
+    tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
+    description: form.description,
+    databases,
+    tags: [],
+    repo,
+    author: { name: form.authorName.trim() || "Your name", url: authorUrl },
+    addedAt: today(),
+  };
+}
+
+function Preview({ entry, slug }: { entry: ExtensionEntry; slug: string }) {
+  return (
+    <div>
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className={LABEL}>Preview</h2>
+        <span className={cn("truncate text-xs text-muted-foreground", MONO)}>
+          /extensions/{slug || "example"}
+        </span>
+      </div>
+      {/* The real directory card, inert: its links and copy button point at a
+          listing that does not exist yet. */}
+      <ul inert className="grid">
+        <ExtensionCard entry={entry} />
+      </ul>
+    </div>
+  );
+}
+
+const REQUIREMENTS: React.ReactNode[] = [
+  "Published on npm",
+  <>
+    <code className={cn("text-[0.8125rem] text-foreground", MONO)}>prisma-orm-extension</code> in
+    its <code className={cn("text-[0.8125rem] text-foreground", MONO)}>package.json</code> keywords
+  </>,
+  "Built for Prisma ORM 8",
+  "A registration example in its README, which we copy onto its page",
+];
+
+function Requirements({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <h2 className={LABEL}>Before you submit</h2>
+      <ul className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+        {REQUIREMENTS.map((item, index) => (
+          <li key={index} className="flex gap-2.5">
+            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const NEXT_STEPS = [
+  "We check the package on npm and open a pull request against prisma/web.",
+  "A maintainer reviews the entry and its README.",
+  "The listing goes live on the next deploy after the merge.",
+];
+
+function NextSteps() {
+  return (
+    <div>
+      <h2 className={LABEL}>What happens next</h2>
+      <ol className="mt-3 flex flex-col gap-2.5 text-sm text-muted-foreground">
+        {NEXT_STEPS.map((step, index) => (
+          <li key={step} className="flex gap-2.5">
+            <span
+              aria-hidden
+              className={cn(
+                "flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[0.6875rem] text-foreground",
+                MONO,
+              )}
+            >
+              {index + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 text-sm text-muted-foreground">
+        Prefer git? Add your entry to{" "}
+        {/* The GitHub mark says where the link goes; the underline stays on the name. */}
+        <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
+          <Github aria-hidden className="mr-1 inline-block size-4 align-[-0.1875em]" />
+          community.json
+          <span className="sr-only"> on GitHub</span>
+        </a>{" "}
+        and open the pull request yourself.
+      </p>
+    </div>
+  );
+}
+
+/** Decorative marks of coding agents, single-colour in the muted grey. */
+const AGENT_MARKS = [
+  { name: "Claude", Icon: SiClaude },
+  { name: "Codex", Icon: RiOpenaiFill },
+  { name: "Cursor", Icon: SiCursor },
+  { name: "GitHub Copilot", Icon: SiGithubcopilot },
+  { name: "Gemini", Icon: SiGooglegemini },
+  { name: "Windsurf", Icon: SiWindsurf },
+  { name: "Cline", Icon: SiCline },
+  { name: "Grok", Icon: RiGrokAiFill },
+  { name: "Perplexity", Icon: SiPerplexity },
+] as const;
+
+/**
+ * The agent route, offered before the form: a prompt for a coding agent working
+ * in the extension's own repository, which writes the listing from the code,
+ * adds the usage example the form cannot collect, and opens the pull request.
+ */
+function AgentRoute({ className }: { className?: string }) {
+  return (
+    <section aria-labelledby="agent-route" className={cn("flex flex-col gap-7", className)}>
+      <div className="flex items-center justify-between gap-6 sm:gap-10">
+        <div>
+          <h2 id="agent-route" className="font-heading text-base font-semibold text-foreground">
+            With your coding agent
+          </h2>
+          <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
+            Paste the prompt into your agent in your extension&apos;s repository. It reads the code,
+            writes the listing and a usage example, and opens the pull request.
+          </p>
+        </div>
+        {/* Decorative: three rows of marks, about the height of the heading and
+            two lines of text, hidden from assistive technology. */}
+        <div
+          aria-hidden
+          className="grid shrink-0 grid-cols-3 place-items-center gap-x-4 gap-y-3 text-muted-foreground sm:gap-x-5"
+        >
+          {AGENT_MARKS.map(({ name, Icon }) => (
+            <Icon key={name} className="size-4" />
+          ))}
+        </div>
+      </div>
+      <AgentPromptBlock />
+    </section>
   );
 }
 
 export function SubmitExtensionForm() {
   const [form, setForm] = useState<FormState>(initialState);
   const [result, setResult] = useState<Result>({ kind: "idle" });
+  const [issues, setIssues] = useState<Record<string, string>>({});
+  const [showOther, setShowOther] = useState(false);
+  const [lookup, setLookup] = useState<Lookup | null>(null);
+  /** The registry entry the package would collide with, found when focus leaves the field. */
+  const [listed, setListed] = useState<ReturnType<typeof findListed>>(null);
+  /** Fields filled from npm and not edited since, and those still in their wash. */
+  const [filledKeys, setFilledKeys] = useState<FillKey[]>([]);
+  const [flashKeys, setFlashKeys] = useState<FillKey[]>([]);
+  /** The package name being looked up, cleared when the field changes so a late answer is dropped. */
+  /** Bumped by every lookup and package edit; a response from an older run is dropped. */
+  const lookupRun = useRef(0);
+  /** The lookup as last set, so a repeat blur can reuse its result. */
+  const lookupRef = useRef<Lookup | null>(null);
+  useEffect(() => {
+    lookupRef.current = lookup;
+  }, [lookup]);
+  /** The form as last rendered, so a lookup that lands late sees what the visitor typed meanwhile. */
+  const latestForm = useRef(form);
+  useEffect(() => {
+    latestForm.current = form;
+  }, [form]);
+  /** The success panel's heading, focused when the form is replaced by it. */
+  const successHeading = useRef<HTMLHeadingElement>(null);
 
-  const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  // The submit button disappears with the form, so move focus to the outcome;
+  // focusing the heading also has screen readers announce it.
+  useEffect(() => {
+    if (result.kind === "success") successHeading.current?.focus();
+  }, [result.kind]);
+
+  const clearIssue = (key: string) =>
+    setIssues((previous) => {
+      if (!(key in previous)) return previous;
+      const { [key]: _cleared, ...rest } = previous;
+      return rest;
+    });
+
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((previous) => ({ ...previous, [key]: value }));
+    // Editing a field clears its error until focus leaves it or the next submit.
+    clearIssue(key === "otherDatabases" ? "databases" : key);
+    if (key === "package") {
+      // The filled values stay, but they no longer vouch for this package.
+      lookupRun.current += 1;
+      lookupRef.current = null;
+      setLookup(null);
+      setListed(null);
+      setFilledKeys([]);
+      setFlashKeys([]);
+    } else if (key in FILL_LABELS) {
+      setFilledKeys((previous) => previous.filter((filled) => filled !== key));
+      setFlashKeys((previous) => previous.filter((filled) => filled !== key));
+    }
+  };
 
-  const issues = result.kind === "error" ? result.issues : {};
+  /**
+   * Look the package up on npm (through /api/extensions/npm) and fill the
+   * summary, repository, and author from its latest package.json, into fields
+   * that are still empty only. The server checks again on submit.
+   */
+  const lookUp = async (name: string) => {
+    const missingMessage = `${name} is not published on npm. Publish it, then submit.`;
+    const previous = lookupRef.current;
+    if (previous?.name === name) {
+      // Same package again: keep a lookup in flight or found, and show a
+      // missing result again (the blur check cleared it). A failed one retries.
+      if (previous.state === "loading" || previous.state === "found") return;
+      if (previous.state === "missing") {
+        setIssues((issues) => ({ ...issues, package: missingMessage }));
+        return;
+      }
+    }
+    const run = ++lookupRun.current;
+    const isCurrent = () => lookupRun.current === run;
+    const start: Lookup = { name, state: "loading" };
+    lookupRef.current = start;
+    setLookup(start);
+    const settle = (next: Lookup) => {
+      if (!isCurrent()) return;
+      lookupRef.current = next;
+      setLookup(next);
+    };
+
+    let body: { found?: boolean; prefill?: NpmPrefill };
+    try {
+      const response = await fetch(`/api/extensions/npm?package=${encodeURIComponent(name)}`, {
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      body = await response.json();
+    } catch {
+      settle({ name, state: "unavailable" });
+      return;
+    }
+    if (!isCurrent()) return;
+    if (!body.found || !body.prefill) {
+      settle({ name, state: "missing" });
+      setIssues((previous) => ({
+        ...previous,
+        package: missingMessage,
+      }));
+      return;
+    }
+    const prefill = body.prefill;
+
+    const candidates = {
+      tldr: prefill.summary && prefill.summary.length <= 140 ? prefill.summary : null,
+      repo: prefill.repo,
+      authorName: prefill.authorName,
+    };
+    // Decide against the form as it is now, not as it was when the lookup
+    // started: a field typed into meanwhile is the visitor's, not npm's.
+    const filled = (Object.keys(candidates) as (keyof typeof candidates)[]).filter(
+      (key) => candidates[key] && !latestForm.current[key].trim(),
+    );
+    setForm((previous) => {
+      const next = { ...previous };
+      for (const key of filled) if (!next[key].trim()) next[key] = candidates[key] ?? "";
+      return next;
+    });
+    for (const key of filled) clearIssue(key);
+    setFilledKeys(filled);
+    setFlashKeys(filled);
+    setTimeout(() => setFlashKeys([]), FLASH_MS);
+    settle({
+      name,
+      state: "found",
+      version: prefill.version,
+      hasKeyword: prefill.hasKeyword,
+    });
+  };
+
+  /**
+   * When focus leaves a text field, check it against the same schema the
+   * submit uses, so a malformed URL or package name shows at once. An empty
+   * field is left alone: tabbing through the form should not paint it red.
+   */
+  const check = (key: TextFieldKey) => {
+    const value = form[key];
+    if (!value.trim()) return;
+    const parsed = submissionSchema.shape[key].safeParse(value);
+    if (parsed.success) clearIssue(key);
+    else setIssues((previous) => ({ ...previous, [key]: parsed.error.issues[0].message }));
+    if (key === "package" && parsed.success) {
+      // Already listed: say so and skip the npm lookup, which would only fill
+      // the form for a submission the server will refuse.
+      const hit = findListed(parsed.data);
+      setListed(hit);
+      if (!hit) void lookUp(parsed.data);
+    }
+  };
+
+  const packageHint =
+    lookup?.state === "loading" ? (
+      "Looking it up on npm…"
+    ) : lookup?.state === "unavailable" ? (
+      "Couldn't reach npm. Fill in the fields yourself; they're checked again when you submit."
+    ) : lookup?.state === "found" ? (
+      // The "From npm" ticks say what was filled; this line only confirms the find.
+      <>
+        Found{lookup.version ? ` v${lookup.version}` : ""} on npm
+        {lookup.hasKeyword ? (
+          "."
+        ) : (
+          <>
+            , without the{" "}
+            <code className={cn("whitespace-nowrap text-[0.8125rem]", MONO)}>
+              {EXTENSION_KEYWORD}
+            </code>{" "}
+            keyword.
+          </>
+        )}
+      </>
+    ) : null;
+  const listedNote = listed ? (
+    listed.hidden ? (
+      "Already in the directory's registry."
+    ) : (
+      <>
+        Already listed.{" "}
+        <Link
+          href={`/extensions/${listed.entry.slug}`}
+          className="font-medium underline underline-offset-4"
+        >
+          See its page
+        </Link>
+      </>
+    )
+  ) : null;
   const slug = slugFromPackage(form.package);
+
+  const databases = [
+    ...new Set([
+      ...form.databases,
+      ...form.otherDatabases
+        .split(",")
+        .map((database) => database.trim().toLowerCase())
+        .filter(Boolean),
+    ]),
+  ];
 
   const payload = () => ({
     package: form.package,
     repo: form.repo,
     tldr: form.tldr,
     description: form.description,
-    databases: [
-      ...new Set([
-        ...form.databases,
-        ...form.otherDatabases
-          .split(",")
-          .map((database) => database.trim().toLowerCase())
-          .filter(Boolean),
-      ]),
-    ],
+    databases,
     authorName: form.authorName,
     experimental: form.experimental,
     website: form.website,
   });
 
+  /**
+   * aria props for a control: invalid state, and the note line under it when
+   * there is one (an error, or the package field's npm status).
+   */
+  const describe = (key: FieldKey, extra?: string) => ({
+    "aria-invalid": Boolean(issues[key] || (key === "package" && listed)) || undefined,
+    "aria-describedby":
+      [extra, issues[key] || key === "package" ? `${key}-note` : null].filter(Boolean).join(" ") ||
+      undefined,
+  });
+
+  const fail = (message: string, collected: Record<string, string>) => {
+    setIssues(collected);
+    setResult({ kind: "error", message, aboutFields: Object.keys(collected).length > 0 });
+    const first = FIELD_ORDER.find((key) => collected[key]);
+    if (!first) return;
+    // After the render that marks the field, so the screen reader reads its error.
+    requestAnimationFrame(() => {
+      const target =
+        first === "databases"
+          ? document.getElementById(`database-${KNOWN_DATABASES[0]}`)
+          : document.getElementById(first);
+      target?.focus();
+    });
+  };
+
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = payload();
+
+    const hit = findListed(data.package);
+    if (hit) {
+      setListed(hit);
+      fail("Some fields need attention.", { package: "Already listed." });
+      return;
+    }
 
     const local = submissionSchema.safeParse(data);
     if (!local.success) {
@@ -112,7 +658,7 @@ export function SubmitExtensionForm() {
         const key = String(issue.path[0] ?? "form");
         if (!collected[key]) collected[key] = issue.message;
       }
-      setResult({ kind: "error", message: "Check the highlighted fields.", issues: collected });
+      fail("Some fields need attention.", collected);
       return;
     }
 
@@ -126,12 +672,17 @@ export function SubmitExtensionForm() {
       const json = (await response.json()) as {
         ok?: boolean;
         prUrl?: string | null;
+        slug?: string;
         error?: string;
         fallbackUrl?: string;
         issues?: { path: string; message: string }[];
       };
       if (response.ok && json.ok) {
-        setResult({ kind: "success", prUrl: json.prUrl ?? null });
+        setResult({
+          kind: "success",
+          prUrl: json.prUrl ?? null,
+          slug: json.slug ?? slugFromPackage(data.package),
+        });
         return;
       }
       if (json.fallbackUrl) {
@@ -148,221 +699,375 @@ export function SubmitExtensionForm() {
         const key = issue.path.split(".")[0] || "form";
         if (!collected[key]) collected[key] = issue.message;
       }
-      setResult({ kind: "error", message: json.error ?? "Submission failed.", issues: collected });
+      fail(json.error ?? "Submission failed.", collected);
     } catch {
-      setResult({ kind: "error", message: "Network error. Try again.", issues: {} });
+      fail("Network error. Try again.", {});
     }
   };
 
-  if (result.kind === "success") {
-    return (
-      <div className="flex flex-col items-start gap-4 rounded-2xl border border-black/[0.2] bg-paper p-8">
-        <CheckCircle className="size-8 text-prism-cyan-700" aria-hidden />
-        <h2 className="text-[clamp(1.375rem,2vw,1.75rem)] leading-[1.15] text-primary">
-          Pull request opened
-        </h2>
-        <p className="max-w-[56ch] leading-relaxed text-foreground">
-          A maintainer reviews it, and the listing goes live on the next deploy after the merge.
-        </p>
-        {result.prUrl ? (
-          <Button asChild size="lg">
-            <a href={result.prUrl} rel="noopener noreferrer">
-              <Github aria-hidden />
-              View the pull request
-            </a>
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
+  const entry = previewEntry(form, databases);
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="relative flex flex-col gap-6 rounded-2xl border border-black/[0.2] bg-white p-6 sm:p-8"
-    >
-      {result.kind === "fallback" ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-prism-yellow-700/40 bg-prism-yellow-50 p-5 text-sm text-prism-yellow-700">
-          <p>{result.message}</p>
-          <Button asChild variant="outline" className="w-fit">
-            <a href={result.url} target="_blank" rel="noopener noreferrer">
-              Open the prefilled GitHub issue
-              <ArrowRight aria-hidden />
-            </a>
-          </Button>
-        </div>
-      ) : null}
-      {result.kind === "error" ? (
-        <div className="rounded-xl border border-prism-red-700/40 bg-prism-red-50 p-4 text-sm text-prism-red-700">
-          {result.message}
-        </div>
-      ) : null}
-
-      <div className="grid gap-5 md:grid-cols-2">
-        <Field
-          label="npm package"
-          htmlFor="package"
-          hint={
-            slug
-              ? `Published on npm. Listed at prisma.io/extensions/${slug}.`
-              : "Must be published."
-          }
-          error={issues.package}
-        >
-          <Input
-            id="package"
-            className={INPUT}
-            value={form.package}
-            placeholder="prisma-orm-extension-my-thing"
-            onChange={(event) => update("package", event.target.value)}
-            aria-invalid={Boolean(issues.package)}
-            required
-          />
-        </Field>
-        <Field
-          label="Source repository"
-          htmlFor="repo"
-          hint="The README documents registration. The owner becomes the author link."
-          error={issues.repo}
-        >
-          <Input
-            id="repo"
-            className={INPUT}
-            type="url"
-            value={form.repo}
-            placeholder="https://github.com/you/prisma-orm-extension-my-thing"
-            onChange={(event) => update("repo", event.target.value)}
-            aria-invalid={Boolean(issues.repo)}
-            required
-          />
-        </Field>
-      </div>
-
-      <Field
-        label="One-line summary"
-        htmlFor="tldr"
-        hint={`${form.tldr.length}/140. Shown in the list and in the docs table.`}
-        error={issues.tldr}
-      >
-        <Input
-          id="tldr"
-          className={INPUT}
-          value={form.tldr}
-          maxLength={140}
-          placeholder="Typed JSON columns described and enforced by a zod schema."
-          onChange={(event) => update("tldr", event.target.value)}
-          aria-invalid={Boolean(issues.tldr)}
-          required
-        />
-      </Field>
-      <Field
-        label="Description"
-        htmlFor="description"
-        hint={`${form.description.length}/600. One paragraph. Inline \`code\` is fine.`}
-        error={issues.description}
-      >
-        <Textarea
-          id="description"
-          className={INPUT}
-          value={form.description}
-          maxLength={600}
-          rows={4}
-          placeholder="What it adds, how it is declared in the contract, and anything the database needs installed."
-          onChange={(event) => update("description", event.target.value)}
-          aria-invalid={Boolean(issues.description)}
-          required
-        />
-      </Field>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium text-primary">Databases</span>
-        <div className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2">
-          {KNOWN_DATABASES.map((database) => (
-            <label
-              key={database}
-              className="flex cursor-pointer items-center gap-2 text-sm text-primary"
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,22rem)] lg:justify-between xl:grid-cols-[minmax(0,44rem)_minmax(0,24rem)]">
+      <div className="min-w-0">
+        {result.kind === "success" ? (
+          <div className="flex flex-col items-start rounded-xl border border-border bg-card p-6 sm:p-8">
+            <CircleCheck aria-hidden className="size-6 text-prism-cyan-700" />
+            <h2
+              ref={successHeading}
+              tabIndex={-1}
+              className="mt-4 font-heading text-xl font-semibold text-foreground outline-none sm:text-2xl"
             >
-              <Checkbox
-                checked={form.databases.includes(database)}
-                onCheckedChange={(checked) =>
-                  update(
-                    "databases",
-                    checked === true
-                      ? [...form.databases, database]
-                      : form.databases.filter((item) => item !== database),
-                  )
-                }
+              Pull request opened
+            </h2>
+            <p className="mt-2 max-w-[56ch] text-muted-foreground">
+              A maintainer reviews it, and the listing goes live on the next deploy after the merge.
+              You can follow the review on GitHub.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {result.prUrl ? (
+                <a
+                  href={result.prUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(eclipseButton(), "h-9 px-5")}
+                >
+                  <Github aria-hidden className="size-4" />
+                  View the pull request
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : null}
+              <Link
+                href="/extensions"
+                className={`inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:underline ${LINK_UNDERLINE}`}
+              >
+                <ArrowLeft aria-hidden className="size-4" />
+                All extensions
+              </Link>
+            </div>
+
+            {/* Something to take away: a README badge that links to the listing. */}
+            <div className="mt-8 w-full border-t border-border pt-6">
+              <h3 className={LABEL}>Add the badge to your README</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
+                It links to your extension&apos;s page once the listing is live.
+              </p>
+              {/* A plain img: a static SVG at its own size, nothing to optimise. */}
+              <img
+                src={BADGE_PATH}
+                alt="Prisma extension"
+                width={138}
+                height={20}
+                className="mt-4"
               />
-              {getDatabaseLabel(database)}
-            </label>
-          ))}
+              <CopyBlock
+                className="mt-4"
+                value={badgeMarkdown(result.slug)}
+                copyLabel="Copy Markdown"
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            <Requirements className="mb-8 rounded-xl border border-border bg-surface p-5 lg:hidden" />
+            <AgentRoute />
+            <div aria-hidden className="my-8 flex items-center gap-4 text-sm text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or fill in the form
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <form onSubmit={onSubmit} noValidate className="relative flex flex-col gap-8">
+              <Group legend="Package" description="What people install, and where the code lives.">
+                <div className="grid gap-7 md:grid-cols-2 md:gap-5">
+                  <Field
+                    label="npm package"
+                    htmlFor="package"
+                    hint={packageHint}
+                    error={listedNote ?? issues.package}
+                    live
+                  >
+                    <div className="relative">
+                      <Input
+                        id="package"
+                        className={cn(CONTROL, MONO, "pr-9")}
+                        value={form.package}
+                        placeholder="prisma-orm-extension-example"
+                        autoComplete="off"
+                        spellCheck={false}
+                        onChange={(event) => update("package", event.target.value)}
+                        onBlur={() => check("package")}
+                        required
+                        {...describe("package")}
+                      />
+                      {/* Where the npm lookup is: working, then a tick once found. */}
+                      {lookup?.state === "loading" ? (
+                        <LoaderCircle
+                          aria-hidden
+                          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground motion-reduce:animate-none"
+                        />
+                      ) : lookup?.state === "found" ? (
+                        <Check
+                          aria-hidden
+                          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                      ) : null}
+                    </div>
+                  </Field>
+                  <Field
+                    label="Source repository"
+                    htmlFor="repo"
+                    filled={filledKeys.includes("repo")}
+                    error={issues.repo}
+                  >
+                    <Input
+                      id="repo"
+                      className={cn(CONTROL, FADE, flashKeys.includes("repo") && FLASH)}
+                      type="url"
+                      inputMode="url"
+                      value={form.repo}
+                      placeholder="https://github.com/you/example"
+                      onChange={(event) => update("repo", event.target.value)}
+                      onBlur={() => check("repo")}
+                      required
+                      {...describe("repo")}
+                    />
+                  </Field>
+                </div>
+              </Group>
+
+              <Group
+                legend="Listing"
+                description="The summary goes on the card; the description goes on its own page."
+              >
+                <Field
+                  label="One-line summary"
+                  htmlFor="tldr"
+                  filled={filledKeys.includes("tldr")}
+                  error={issues.tldr}
+                  aside={<CharCount id="tldr-count" value={form.tldr} max={140} />}
+                >
+                  <Input
+                    id="tldr"
+                    className={cn(CONTROL, FADE, flashKeys.includes("tldr") && FLASH)}
+                    value={form.tldr}
+                    maxLength={140}
+                    placeholder={SUMMARY_PLACEHOLDER}
+                    onChange={(event) => update("tldr", event.target.value)}
+                    onBlur={() => check("tldr")}
+                    required
+                    {...describe("tldr", "tldr-count")}
+                  />
+                </Field>
+                <Field
+                  label="Description"
+                  htmlFor="description"
+                  error={issues.description}
+                  aside={<CharCount id="description-count" value={form.description} max={600} />}
+                >
+                  <Textarea
+                    id="description"
+                    className="min-h-28 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm"
+                    value={form.description}
+                    maxLength={600}
+                    placeholder={DESCRIPTION_PLACEHOLDER}
+                    onChange={(event) => update("description", event.target.value)}
+                    onBlur={() => check("description")}
+                    required
+                    {...describe("description", "description-count")}
+                  />
+                </Field>
+              </Group>
+
+              <Group legend="Details" description="Shown under the summary on the card.">
+                <fieldset
+                  className="flex min-w-0 flex-col gap-2"
+                  aria-describedby={issues.databases ? "databases-note" : undefined}
+                >
+                  <legend className="mb-2 text-sm font-semibold text-foreground">
+                    Databases it works with or adds
+                  </legend>
+                  {/* Eclipse's choice card: the label is the card, outlined when checked. */}
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {KNOWN_DATABASES.map((database) => (
+                      <label
+                        key={database}
+                        htmlFor={`database-${database}`}
+                        className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md border border-input bg-background px-3 text-sm text-foreground transition-colors hover:border-foreground/40 has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-secondary/60"
+                      >
+                        <Checkbox
+                          id={`database-${database}`}
+                          className={CHECKBOX}
+                          checked={form.databases.includes(database)}
+                          onCheckedChange={(checked) =>
+                            update(
+                              "databases",
+                              checked === true
+                                ? [...form.databases, database]
+                                : form.databases.filter((item) => item !== database),
+                            )
+                          }
+                        />
+                        {getDatabaseLabel(database)}
+                      </label>
+                    ))}
+                  </div>
+                  {showOther || form.otherDatabases ? (
+                    <Input
+                      id="otherDatabases"
+                      className={cn(CONTROL, "mt-1")}
+                      value={form.otherDatabases}
+                      placeholder="cockroachdb, duckdb"
+                      aria-label="Other databases, comma separated"
+                      autoFocus={showOther && !form.otherDatabases}
+                      onChange={(event) => update("otherDatabases", event.target.value)}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowOther(true)}
+                      className="-my-2 inline-flex w-fit cursor-pointer items-center gap-1 py-2 text-sm font-medium text-foreground hover:underline decoration-prism-cyan-400/60 decoration-2 underline-offset-4"
+                    >
+                      <Plus aria-hidden className="size-4" />
+                      Another database
+                    </button>
+                  )}
+                  {issues.databases ? (
+                    <p id="databases-note" className="text-sm text-destructive">
+                      {issues.databases}
+                    </p>
+                  ) : null}
+                </fieldset>
+
+                <Field
+                  label="Author or organization"
+                  htmlFor="authorName"
+                  filled={filledKeys.includes("authorName")}
+                  error={issues.authorName}
+                >
+                  <Input
+                    id="authorName"
+                    className={cn(
+                      CONTROL,
+                      FADE,
+                      "md:max-w-[calc(50%-0.625rem)]",
+                      flashKeys.includes("authorName") && FLASH,
+                    )}
+                    value={form.authorName}
+                    autoComplete="organization"
+                    onChange={(event) => update("authorName", event.target.value)}
+                    onBlur={() => check("authorName")}
+                    required
+                    {...describe("authorName")}
+                  />
+                </Field>
+
+                {/* Eclipse's horizontal field: checkbox, then title and description. */}
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="experimental"
+                    className={cn(CHECKBOX, "mt-0.5")}
+                    checked={form.experimental}
+                    onCheckedChange={(checked) => update("experimental", checked === true)}
+                    aria-describedby="experimental-note"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <Label
+                      htmlFor="experimental"
+                      className="cursor-pointer text-sm font-semibold text-foreground"
+                    >
+                      Experimental
+                    </Label>
+                    <p id="experimental-note" className="text-sm text-muted-foreground">
+                      The API may still change.
+                    </p>
+                  </div>
+                </div>
+              </Group>
+
+              {/* Honeypot: hidden from people, filled by bots. */}
+              <div
+                className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+                aria-hidden
+              >
+                <label>
+                  Website
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
+                    onChange={(event) => update("website", event.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div className="lg:hidden">
+                <Preview entry={entry} slug={slug} />
+              </div>
+
+              <div className="flex flex-col gap-4 border-t border-border pt-8">
+                {result.kind === "error" &&
+                (!result.aboutFields || Object.keys(issues).length > 0) ? (
+                  <div
+                    role="alert"
+                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700"
+                  >
+                    {result.message}
+                  </div>
+                ) : null}
+                {result.kind === "fallback" ? (
+                  <div
+                    role="alert"
+                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700"
+                  >
+                    <p>{result.message}</p>
+                    <a
+                      href={result.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={eclipseButton({ variant: "outline" })}
+                    >
+                      Open the prefilled GitHub issue
+                      <ArrowUpRight aria-hidden className="size-4" />
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </div>
+                ) : null}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+                  <button
+                    type="submit"
+                    disabled={result.kind === "submitting"}
+                    className={cn(eclipseButton(), "h-9 w-full px-5 disabled:opacity-60 sm:w-auto")}
+                  >
+                    <Github aria-hidden className="size-4" />
+                    {result.kind === "submitting" ? "Opening pull request…" : "Open pull request"}
+                  </button>
+                  <p className="text-sm text-muted-foreground">
+                    On{" "}
+                    <a
+                      href="https://github.com/prisma/web"
+                      className={TEXT_LINK}
+                      rel="noopener noreferrer"
+                    >
+                      prisma/web
+                    </a>
+                    , reviewed by a maintainer before it goes live.
+                  </p>
+                </div>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start">
+        <div className="hidden lg:block">
+          <Preview entry={entry} slug={slug} />
         </div>
-        <Input
-          id="otherDatabases"
-          className={INPUT}
-          value={form.otherDatabases}
-          placeholder="Other, comma separated: cockroachdb, duckdb"
-          aria-label="Other databases"
-          onChange={(event) => update("otherDatabases", event.target.value)}
-        />
-        <p className={issues.databases ? "text-xs text-destructive" : "text-xs text-foreground"}>
-          {issues.databases ?? "The databases it works with, or the database it adds to Prisma 8."}
-        </p>
-      </div>
-
-      <div className="grid gap-5 md:grid-cols-2 md:items-end">
-        <Field label="Author or organization" htmlFor="authorName" error={issues.authorName}>
-          <Input
-            id="authorName"
-            className={INPUT}
-            value={form.authorName}
-            onChange={(event) => update("authorName", event.target.value)}
-            aria-invalid={Boolean(issues.authorName)}
-            required
-          />
-        </Field>
-        <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-primary">
-          <Checkbox
-            checked={form.experimental}
-            onCheckedChange={(checked) => update("experimental", checked === true)}
-          />
-          Still experimental (surface may change)
-        </label>
-      </div>
-
-      {/* Honeypot: hidden from people, filled by bots. */}
-      <div className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden>
-        <label>
-          Website
-          <input
-            type="text"
-            name="website"
-            tabIndex={-1}
-            autoComplete="off"
-            value={form.website}
-            onChange={(event) => update("website", event.target.value)}
-          />
-        </label>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button type="submit" size="lg" disabled={result.kind === "submitting"}>
-          <Github aria-hidden />
-          {result.kind === "submitting" ? "Opening pull request…" : "Open a pull request"}
-        </Button>
-        <p className="text-xs leading-relaxed text-foreground">
-          Opens a pull request against{" "}
-          <a
-            href="https://github.com/prisma/web"
-            className="font-semibold text-primary underline underline-offset-4"
-            rel="noopener noreferrer"
-          >
-            prisma/web
-          </a>
-          . A maintainer reviews it before it goes live.
-        </p>
-      </div>
-    </form>
+        <Requirements className="hidden lg:block" />
+        <NextSteps />
+      </aside>
+    </div>
   );
 }

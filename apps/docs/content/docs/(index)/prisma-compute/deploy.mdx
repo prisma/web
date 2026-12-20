@@ -89,7 +89,7 @@ export default compute({
 });
 ```
 
-The **root module** is the app: it provisions the service. The **deploy config** next to it is the `composer` section of `prisma.config.ts`, read only by the CLI:
+The **root module** is the app: it provisions the service. The **deploy config** next to it is the `deploy` section of `prisma.config.ts`, read only by the CLI:
 
 ```ts title="module.ts"
 import { appRoot } from "@prisma/composer";
@@ -101,13 +101,13 @@ export default appRoot("my-app", ({ provision }) => {
 ```
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from "@prisma/composer/config";
+import { defineConfig } from "@prisma/composer/config";
 import { nodeBuild } from "@prisma/composer/node/control";
 import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
 import { definePrismaConfig } from "prisma/config";
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: "./module.ts",
     extensions: [prismaCloud({ region: "us-east-1" }), nodeBuild()],
     state: prismaState(),
@@ -294,7 +294,7 @@ Notes:
 - Composer does not build; produce one self-contained entry file per service (for example `bun build --target=bun`), then run it locally with `npx prisma dev` and verify each service's local URL responds.
 - Deploy with `npx prisma deploy` and verify the printed public URL with curl.
 - To give a service a database, declare `deps: { db: rawPostgres() }` (imported from @prisma/composer-prisma-cloud) and build the client from the injected `db.url`; do not read connection strings from process.env. For a database typed by Prisma ORM, use `postgres(contract)` from @prisma/composer-prisma-cloud/orm instead.
-- A new project needs a region: set `prismaCloud({ region: "us-east-1" })` (or another region) in the `composer` section of prisma.config.ts, or set PRISMA_REGION, before the first deploy.
+- A new project needs a region: set `prismaCloud({ region: "us-east-1" })` (or another region) in the `deploy` section of prisma.config.ts, or set PRISMA_REGION, before the first deploy.
 - Current docs: https://www.prisma.io/docs/composer.md and https://www.prisma.io/docs/prisma-compute/deploy.md
 ```
 

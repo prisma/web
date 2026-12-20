@@ -18,7 +18,7 @@ On PostgreSQL, everything comes from one module:
 import { Migration, MigrationCLI, col, primaryKey, unique, foreignKey, checkExpression, lit, fn, sql, rawSql, placeholder } from '@prisma/orm-postgres/migration';
 ```
 
-`migration plan` writes the import line with only the names the migration needs. When you add a call by hand, add its name to the import line. Where a migration holds SQL from your contract, such as a default, a check or an index expression, `migration plan` writes it as a `sql` value, as in ``fn(sql`clock_timestamp()`)``, imported from the same module. Every call that takes SQL accepts either a `sql` value or a plain string. A string is used exactly as written, while a `sql` value has its shared indentation and the blank lines at its start and end removed, so leave the strings in a migration you already applied as they are. On MongoDB the module is `@prisma/orm-mongo/target/migration`; the path really does contain `target`, and it is not a placeholder. See [MongoDB operations](#mongodb-operations).
+`migration plan` writes the import line with only the names the migration needs. When you add a call by hand, add its name to the import line. Where a migration holds SQL from your contract, such as a default, a check or an index expression, `migration plan` writes it as a `sql` value, as in ``fn(sql`clock_timestamp()`)``, imported from the same module. Every call that takes SQL accepts either a `sql` value or a plain string. A string is used exactly as written, while a `sql` value has its shared indentation and the blank lines at its start and end removed, so leave the strings in a migration you already applied as they are. On MongoDB the module is `@prisma/orm-mongo/migration`. See [MongoDB operations](#mongodb-operations).
 
 ## The migration file
 
@@ -58,7 +58,7 @@ The four imports at the top point at snapshots, which are copies of your contrac
 | `startContractJson` | The start snapshot's `contract.json`. |
 | `endContractJson` | The end snapshot's `contract.json`. |
 | `operations` | The list of changes. They run in the order you list them, table changes and data changes alike, so a `dataTransform` between two column changes runs between them. Each entry is one call to a method or helper on this page. Return the list as it is; do not `await` the calls. |
-| `this.endContract` | A read-only view of the end contract, for looking up names and settings in your own code. `this.endContract.namespace.public.table.user` is the `user` table in the `public` schema (`namespace` in that path means the PostgreSQL schema). |
+| `this.endContract` | A read-only view of the end contract, for looking up names and settings in your own code. It is also the first argument of a PostgreSQL `dataTransform`. `this.endContract.namespace.public.table.user` is the `user` table in the `public` schema (`namespace` in that path means the PostgreSQL schema). |
 | `this.startContract` | The same for the start contract, or `null` on a first migration. |
 
 A first migration starts from an empty database, so it has no start snapshot. `migration plan` writes it as `extends Migration<never, End>`, without the two `Start` imports and without `startContractJson`.
@@ -132,7 +132,7 @@ Each operation is a method you call on the migration, `this.<name>({ ... })`, wi
 | `addRequiredColumnToEmptyTable` | `schema`, `table`, `column`, `type` | `ALTER TABLE "public"."post" ADD COLUMN "slug" text NOT NULL` | additive |
 | `renameColumn` | `schema?`, `table`, `column`, `to` | `ALTER TABLE "public"."user" RENAME COLUMN "name" TO "fullName"` | widening |
 | `dropColumn` | `schema`, `table`, `column` | `ALTER TABLE "public"."user" DROP COLUMN "bio"` | destructive |
-| `alterColumnType` | `schema`, `table`, `column`, `type`, `using?`, `raw?`, `operationClass?` | `ALTER TABLE "public"."post" ALTER COLUMN "views" TYPE bigint` | destructive, or data with `using` |
+| `alterColumnType` | `schema`, `table`, `column`, `type`, `using?`, `raw?`, `operationClass?` | `ALTER TABLE "public"."post" ALTER COLUMN "views" TYPE int8 USING "views"::int8` | destructive, or data with `using` |
 | `setNotNull` | `schema`, `table`, `column` | `ALTER TABLE "public"."post" ALTER COLUMN "views" SET NOT NULL` | widening |
 | `dropNotNull` | `schema`, `table`, `column` | `ALTER TABLE "public"."post" ALTER COLUMN "views" DROP NOT NULL` | widening |
 | `setDefault` | `schema`, `table`, `column` | `ALTER TABLE "public"."user" ALTER COLUMN "name" SET DEFAULT 'anonymous'` | additive, or widening when the column already has a default |
@@ -179,7 +179,7 @@ A `using` needs a type change. If the new `type` is the type the column already 
 | `addForeignKey` | `schema`, `table`, `foreignKey` | `ALTER TABLE "public"."comment" ADD CONSTRAINT "comment_post_fkey" FOREIGN KEY ("postId") REFERENCES "public"."post" ("id") ON DELETE CASCADE` | additive |
 | `dropConstraint` | `schema`, `table`, `constraint`, `kind?` | `ALTER TABLE "public"."user" DROP CONSTRAINT "user_name_key"` | widening |
 | `addCheckConstraint` | `schema`, `table`, `constraint`, `expression` | `ALTER TABLE "public"."post" ADD CONSTRAINT "post_title_len" CHECK (length("title") > 0)` | additive |
-| `renameCheckConstraint` | `schema`, `table`, `from`, `to` | `ALTER TABLE "public"."post" RENAME CONSTRAINT "post_title_len" TO "post_title_nonempty"` | widening |
+| `renameCheckConstraint` | `schema?`, `table`, `from`, `to` | `ALTER TABLE "public"."post" RENAME CONSTRAINT "post_title_len" TO "post_title_nonempty"` | widening |
 | `renameConstraint` | `schema?`, `table`, `kind`, `from`, `to` | `ALTER TABLE "public"."user" RENAME CONSTRAINT "user_pkey" TO "account_pkey"` | widening |
 | `dropCheckConstraint` | `schema`, `table`, `constraint` | `ALTER TABLE "public"."post" DROP CONSTRAINT "post_title_nonempty"` | widening |
 
@@ -220,7 +220,7 @@ To rename a column, use [`renameColumn`](#columns), and to rename a table, use [
 | `renameIndex` | `schema`, `table`, `from`, `to` | `ALTER INDEX "public"."post_author_idx" RENAME TO "post_author_id_idx"` | widening |
 | `dropIndex` | `schema`, `table`, `index` | `DROP INDEX "public"."post_author_id_idx"` | widening |
 
-`createIndex` takes either `columns`, a list of column names, or `expression`, one SQL string that becomes everything between the parentheses, such as `'lower("title")'`. Everything else goes in `extras`:
+`createIndex` takes either `columns`, a list of columns, or `expression`, one SQL string that becomes everything between the parentheses, such as `'lower("title")'`. Each column is a name, or an object for a column sorted in descending order or with its nulls placed first or last: `{ name: 'createdAt', direction: 'desc', nulls: 'last' }`, where `direction` is `'asc'` or `'desc'` and `nulls` is `'first'` or `'last'`. `migration plan` writes the object form for an index column that the contract sorts with `sort(createdAt, Desc)`. Everything else goes in `extras`:
 
 | Field | What it is |
 | --- | --- |
@@ -337,7 +337,7 @@ this.createRlsPolicy({
 
 | Call | Options | Runs | Class |
 | --- | --- | --- | --- |
-| `this.createExtension` | `extension`, `schema?` | `CREATE EXTENSION "pgcrypto"` | additive |
+| `this.createExtension` | `extension`, `schema?` | `CREATE EXTENSION IF NOT EXISTS "pgcrypto"` | additive |
 | `this.dropExtension` | `extension`, `schema?` | `DROP EXTENSION "pgcrypto"` | destructive |
 | `this.setExtensionSchema` | `extension`, `schema` | `ALTER EXTENSION "citext" SET SCHEMA "extensions"` | widening |
 | `this.installExtension` | `extensionName`, `invariantId`, `id`, `label?` | `CREATE EXTENSION IF NOT EXISTS citext` | additive |
@@ -357,31 +357,31 @@ Without `schema`, the extension goes into the connection's current schema, unles
 
 `migration plan` writes `this.dropExtension` when you remove an `extension` block from the contract, and `this.setExtensionSchema` when you change the schema the block puts the extension in. `dropExtension` runs without `CASCADE`, so it fails while a column or other object still uses the extension. `setExtensionSchema` moves an installed extension, with its types and functions, to the schema `schema`.
 
-`installExtension` is for the older migrations of an [extension package](/orm/extensions) that ships its own migrations, and there `extensionName`, `invariantId`, and `id` are all required. A new package declares its PostgreSQL extension in its contract instead, because `db sign` refuses, with `MIGRATION.SIGN_INVARIANTS_MISSING`, a contract space whose head needs an invariant the database has not recorded. `id` names the operation in error messages, `label` is the text the CLI prints, and `invariantId` is a name other migrations in that package can refer to the install by. Only extension packages use `invariantId`; the optional `invariantId` on `dataTransform` and `rawSql` is for them too, so leave it out.
+`installExtension` is for the older migrations of an [extension package](/orm/extensions) that ships its own migrations, and there `extensionName`, `invariantId`, and `id` are all required. A new package declares its PostgreSQL extension in its contract instead, because `db sign` refuses, with `MIGRATION.SIGN_INVARIANTS_MISSING`, a contract space whose head needs an invariant the database has not recorded. `id` names the operation in error messages, `label` is the text the CLI prints, and `invariantId` is a name other migrations in that package can refer to the install by. The optional `invariantId` on `rawSql` is for extension packages too, so leave it out.
 
 ### Data
 
 | Call | Arguments | Class |
 | --- | --- | --- |
-| `this.dataTransform(contract, name, options)` | the contract object built below; a name for the operation; and `options` with `run`, `check?`, `backfillsColumn?`, and `invariantId?` | data |
+| `this.dataTransform(this.endContract, name, options)` | the contract the query builder was built from, usually `this.endContract` ([another contract](/orm/migrations/editing-a-migration#when-a-backfill-reads-a-column-the-migration-removes) when the backfill reads a column the migration removes); a name for the operation; and `options` with `run`, `check?`, `backfillsColumn?`, and `invariantId?` | data |
 
-`run` is a callback that returns an update built with the [SQL query builder](/orm/reference/sql-query-builder), or a list of such callbacks that run in order. `check` is a callback that returns a query for the rows still needing the change. You write that one query; the precheck passes while it finds rows, and the postcheck passes once it finds none.
+`run` is a callback that returns an update built with the [SQL query builder](/orm/reference/sql-query-builder), or a list of such callbacks that run in order. `check` is a callback that returns a query for the rows still needing the change. You write that one query; the precheck passes while it finds rows, and the postcheck passes once it finds none. `invariantId` is optional: a name for the data change, which a ref can list under `invariants` so that `db migrate --to` that ref runs the migration. Leave it out unless a ref needs it; [Recovery: when a migration fails partway](/orm/migrations/rollbacks-and-recovery#recovery-when-a-migration-fails-partway) shows one use.
 
-The planned file passes the JSON import `endContract` as the first argument of `dataTransform`, and you change it to `contract`, the contract object built below. Both callbacks build their queries with `db`, a query builder, which also needs that contract object. `migration plan` does not write those lines; you add them whenever a migration has a `dataTransform`. Add these imports and this line above the class. `postgres(...)` is given no connection string here, so it never connects to a database:
+The first argument is `this.endContract`, as `migration plan` writes it. Both callbacks build their queries with `db`, a query builder over the same end contract. `migration plan` does not write the lines that build `db`; you add them whenever a migration has a `dataTransform`. Add these imports and this line above the class. `postgres(...)` is given no connection string here, so it never connects to a database:
 
 ```ts
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 
-const { sql: db, contract } = postgres({ contract: contractFromJson<End>(endContract) });
+const { sql: db } = postgres({ contract: contractFromJson<End>(endContract) });
 ```
 
-`endContract` is the end snapshot's JSON, which the planned file already imports, and `End` is its type. When your contract uses an extension package, such as pgvector, pass its runtime export in `extensions`, as `db.ts` does: `postgres({ contract: contractFromJson<End>(endContract), extensions: [pgvector] })`, with `import pgvector from '@prisma/orm-extension-pgvector/runtime'`. Without it, `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. `sql: db` names the query builder `db`, so it cannot clash with the `sql` that a planned file may import from `@prisma/orm-postgres/migration`. Pass `contract`, the object `postgres(...)` returns, because `db` was built from it; the JSON fails once the placeholders are replaced.
+`endContract` is the end snapshot's JSON, which the planned file already imports, and `End` is its type. When your contract uses an extension package, such as pgvector, pass its runtime export in `extensions`, as `db.ts` does: `postgres({ contract: contractFromJson<End>(endContract), extensions: [pgvector] })`, with `import pgvector from '@prisma/orm-extension-pgvector/runtime'`. Without it, `postgres(...)` fails with `RUNTIME.MISSING_EXTENSION_PACK`. `sql: db` names the query builder `db`, so it cannot clash with the `sql` that a planned file may import from `@prisma/orm-postgres/migration`.
 
 Then the operation itself, from the worked example on Editing a migration. Inside each `where`, `f` holds the table's columns and `fns` the comparison functions:
 
 ```ts
-this.dataTransform(contract, 'backfill-user-displayName', {
+this.dataTransform(this.endContract, 'backfill-user-displayName', {
   backfillsColumn: { schema: 'public', table: 'user', column: 'displayName' },
   check: () =>
     db.public.user
@@ -515,7 +515,7 @@ CREATE TABLE "public"."post" (
 A MongoDB `migration.ts` has the same shape, and everything comes from one module:
 
 ```ts
-import { Migration, MigrationCLI, placeholder, createCollection, dropCollection, renameCollection, createIndex, dropIndex, setValidation, collMod, validatedCollection, renameField, unsetField, castField, fillField, dataTransform, rawAggregate, rawUpdateMany } from '@prisma/orm-mongo/target/migration';
+import { Migration, MigrationCLI, placeholder, createCollection, dropCollection, renameCollection, createIndex, dropIndex, setValidation, collMod, validatedCollection, renameField, unsetField, castField, fillField, renameStoredKey, removeStoredKey, fillStoredKey, replaceStoredValue, removeStoredValue, deleteDocuments, dataTransform, rawAggregate, rawUpdateMany } from '@prisma/orm-mongo/migration';
 ```
 
 The operations are plain functions rather than methods, so `operations` returns calls such as `createCollection('products')`, not `this.createCollection(...)`. `this.endContract.collection.products` is the `products` collection in the end contract, with its `validator`.
@@ -574,6 +574,12 @@ dataTransform('Product.status', {
 | `unsetField(collection, field, options?)` | the field's stored name; `options`: `filter` | destructive |
 | `castField(options)` | `options`: `collection`, `field`, `from` (the BSON types the field held, such as `['int']`), `to` (the BSON type to cast to, such as `'long'`), `list?`, `filter?` | widening when every type in `from` casts to `to` without changing the value, destructive otherwise |
 | `fillField(options)` | `options`: `collection`, `field`, `value`, `filter?` | widening |
+| `renameStoredKey(options)` | `options`: `collection`, `field` (the root field's stored name), `path`, `to`, `filter?` | widening |
+| `removeStoredKey(options)` | `options`: `collection`, `field`, `path`, `filter?` | destructive |
+| `fillStoredKey(options)` | `options`: `collection`, `field`, `path`, `value`, `filter?` | widening |
+| `replaceStoredValue(options)` | `options`: `collection`, `field`, `from`, `to`, `path?`, `filter?` | widening |
+| `removeStoredValue(options)` | `options`: `collection`, `field`, `value`, `path?`, `required?`, `enumValue?`, `filter?` | destructive |
+| `deleteDocuments(options)` | `options`: `collection`, `filter`, `collation?` | destructive |
 | `dataTransform(name, options)` | `options`: `run`, `check?`, `invariantId?` | data |
 | `rawAggregate(collection, pipeline)` | an aggregation pipeline; returns a query for a data transform's `check` | |
 | `rawUpdateMany(collection, filter, update, options?)` | a filter, an update document or pipeline, and `options`: `bypassDocumentValidation`; returns an update for a data transform's `run` | |
@@ -588,6 +594,30 @@ renameField('items', 'name', 'title'),
 castField({ collection: 'items', field: 'stock', from: ['int'], to: 'long' }),
 unsetField('items', 'status'),
 ```
+
+The stored key operations change one key inside a [value object](/orm/contract-authoring/psl-syntax#value-objects), which MongoDB stores as an embedded document in a field of the document. `migration plan` writes them for the same `--rename`, `--delete` and `--backfill` of a value object field as on PostgreSQL, described under [Value object fields](#value-object-fields). `field` is the stored name of the top-level field that holds the embedded document, and `path` is a JSONPath that starts at that field's value, `$`, and ends at the key: `'$.lat'` is the key `lat` of the embedded document, and `'$[*].lat'` is the key `lat` of each document in a list. Unlike on PostgreSQL, `[*]` matches only the elements of a list, not the values of an object's members.
+
+- `renameStoredKey` renames the key to `to` in every embedded document that holds it. Its precheck stops the run, before anything changes, while an embedded document holds both the old key and the new one.
+- `removeStoredKey` removes the key from every embedded document that holds it.
+- `fillStoredKey` sets the key to `value` in every embedded document where it is missing or `null`. `value` is an aggregation expression, as in `fillField`: a plain value such as `'DE'` is stored as it is, unless it is a string that starts with `$`, and `{ $toLong: 0 }` stores a long.
+
+```ts
+renameStoredKey({ collection: 'places', field: 'location', path: '$.lat', to: 'latitude' }),
+fillStoredKey({ collection: 'places', field: 'location', path: '$.country', value: 'DE' }),
+```
+
+The stored value operations change one value of an `enum` field, the string or number a member stores. `migration plan` writes them when a member of an `enum` block stores a new value or is removed, and writes `replaceStoredValue` on the discriminator field for `--convert` of a [variant](/orm/contract-authoring/psl-syntax#base-models-and-variants). `field` is the stored name of the top-level field. When the enum field is inside a value object, `path` says where it is, written as for the stored key operations; leave `path` out for a top-level field. When the field holds a list, each element equal to the value counts.
+
+- `replaceStoredValue` changes the value `from` to `to` wherever the field holds it, and in every list element equal to it. `to` is an aggregation expression, so `{ $toDouble: 2 }` stores a double.
+- `removeStoredValue` removes the value: where the field or key equals `value`, the field or key is removed from the document, and in a list, every element equal to `value` is taken out of the list. With `required: true`, which `migration plan` writes for a field that is not optional, the precheck stops the run while any document holds the value outside a list, because removing it would leave a required field empty. `enumValue` names the enum member, so that the failed check names it; `migration plan` fills it in.
+
+```ts
+replaceStoredValue({ collection: 'tasks', field: 'state', from: 'archived', to: 'retired' }),
+```
+
+`deleteDocuments` deletes every document of the collection that `filter` selects. `migration plan` writes it for `--delete` of a variant, with a filter on the discriminator field, such as `{ kind: 'bug' }`. `collation` makes the delete and its check compare strings by that collation instead of the collection's own.
+
+The five stored key and stored value operations write only the documents they change, with `bypassDocumentValidation`, as `renameField` and the others do, and each takes an optional `filter`, a filter document that limits which documents change.
 
 The optional `meta` of `collMod` describes the operation rather than the change. `id` names the operation in error messages, `label` is the text the CLI prints for it, and `operationClass` replaces its class, which is `'widening'` by default. `checkDocuments: true`, on `collMod`'s `meta` or in `setValidation`'s `options`, makes the operation first check that every document in the collection fits the new validator, and stop if one does not. `collMod` refuses `checkDocuments: true` when it sets no validator.
 

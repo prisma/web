@@ -199,6 +199,24 @@ const config = {
       { source: "/pulse/:path+", destination: "/postgres", permanent: true },
       { source: "/data-platform/pulse/:path+", destination: "/postgres", permanent: true },
       { source: "/postgres/real-time-events", destination: "/postgres", permanent: true },
+      // Accelerate's first docs (2023) sat under /data-platform/accelerate.
+      // vercel.json already sends that section's other pages to /accelerate;
+      // these five go to the Accelerate page on the same topic.
+      {
+        source: "/data-platform/accelerate/api-reference",
+        destination: "/accelerate/reference/api-reference",
+        permanent: true,
+      },
+      {
+        source: "/data-platform/accelerate/:page(faq|feedback)",
+        destination: "/accelerate/more/:page",
+        permanent: true,
+      },
+      {
+        source: "/data-platform/accelerate/:page(limitations|current-limitations)",
+        destination: "/accelerate/more/known-limitations",
+        permanent: true,
+      },
       // Prisma Data Platform, its classic projects and the first Platform
       // Console docs (2022 to 2024) were retired. Their pages go to the Console
       // page on the same topic, or the Console overview; Data Proxy pages go to
@@ -637,6 +655,19 @@ const config = {
       // for the orm init page's move to /cli/orm-init: /cli/init is now the
       // top-level init command, so the source URL stays a page.
       { source: "/cli/agent", destination: "/cli/skills", permanent: true },
+      // Pages that moved after their /v8 and /next copies were published. The
+      // version-segment wildcards below would otherwise send these to the old
+      // unversioned URL, which redirects again.
+      {
+        source: "/cli/:version(v8|next)/migration-apply",
+        destination: "/cli/db-migrate",
+        permanent: true,
+      },
+      {
+        source: "/guides/:version(v8|next)/runtimes/deno",
+        destination: "/orm/supported-versions#runtimes",
+        permanent: true,
+      },
       // ── Prisma 8 is the default docs version ──────────────────────────────
       // The former /v8 (and older /next) version segments are now the
       // unversioned tree. Permanent: those URLs circulated during Early Access
@@ -762,6 +793,11 @@ const config = {
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
       {
+        source: "/guides/deployment/bun-workspaces",
+        destination: "/guides/deployment/pnpm-workspaces",
+        permanent: false,
+      },
+      {
         source: "/guides/runtimes/deno",
         destination: "/orm/supported-versions#runtimes",
         permanent: true,
@@ -792,9 +828,9 @@ const config = {
       },
       // Temporary on purpose, so browsers do not cache it: prisma/orm#31151
       // links the Prisma 7 CLI's update notice here, and a dedicated v8
-      // upgrade page may take this URL later. prisma/web#8889 adds the same
-      // redirect to vercel.json, which answers first; once it merges, this
-      // entry can go. Drop both when a v8 page ships.
+      // upgrade page may take this URL later. This is the only rule for the
+      // URL (prisma/web#8889, which would have added it to vercel.json, was
+      // closed). Drop it when a v8 page ships.
       {
         source: "/guides/upgrade-prisma-orm/v8",
         destination: "/guides/upgrade-prisma-orm",

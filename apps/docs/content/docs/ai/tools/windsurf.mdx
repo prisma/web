@@ -10,7 +10,7 @@ metaDescription: Learn tips and best practices for using Prisma ORM with the Win
 [Windsurf Editor](https://windsurf.com/editor/) is an AI code editor with an agent (Cascade) and project rules. This guide covers how to use it with Prisma to:
 
 - Define project-specific best practices with `.windsurfrules`.
-- Use Windsurf's context-aware capabilities.
+- Use Windsurf's awareness of your project's context.
 - Generate schemas, queries, and seed data tailored to your database.
 
 :::note
@@ -54,7 +54,7 @@ Basic Principles
   - Avoid using "any".
   - Create precise, descriptive types.
 - Use JSDoc to document public classes and methods.
-- Maintain a single export per file.
+- Maintain a single main export per file. Framework files that need several named exports, such as Next.js route handlers (GET, POST), are the exception.
 - Write self-documenting, intention-revealing code.
 Nomenclature
 - Use PascalCase for classes and interfaces.
@@ -95,6 +95,7 @@ Error Handling
 - Use global error handling where appropriate.
 - Log errors with sufficient context.
 Prisma-Specific Guidelines
+- This project uses Prisma ORM 8. The models live in the contract, `src/prisma/contract.prisma`, and the client in `src/prisma/db.ts`. Do not use Prisma ORM 7 APIs such as `@prisma/client`, `PrismaClient`, `schema.prisma`, or `prisma generate`.
 - If the project needs a database and has none, and the user names no provider, offer `npx create-db@latest`: a Prisma Postgres database in one command, with no account. Give the user the claim URL and the deletion time it prints; claiming with a free Prisma account keeps the database.
 Schema Design
 - Use meaningful, domain-driven model names.
@@ -102,31 +103,29 @@ Schema Design
   - Use @id for primary keys.
   - Use @unique for natural unique identifiers.
   - Utilize @relation for explicit relationship definitions.
+- Start the contract with the `// use prisma-8` line, and run `npx prisma contract emit` after every change.
 - Keep schemas normalized and DRY.
 - Use meaningful field names and types.
 - Implement soft delete with deletedAt timestamp.
-- Use Prisma's native type decorators.
 Prisma Client Usage
-- Always use type-safe Prisma client operations.
+- Always query through the `db` client in `src/prisma/db.ts`, typed by the emitted contract.
 - Prefer transactions for complex, multi-step operations.
 - Handle optional relations explicitly.
 - Use Prisma's filtering and pagination capabilities.
 Database Migrations
-- Create migrations for schema changes.
+- Create migrations for schema changes with `npx prisma migration plan`, and apply them with `npx prisma db migrate`.
 - Use descriptive migration names.
 - Review migrations before applying.
 - Never modify existing migrations.
-- Keep migrations idempotent.
+- Let `prisma migration plan` write the migration; edit it only to fill in steps it asks for, such as backfilling data.
 Error Handling with Prisma
-- Catch and handle Prisma-specific errors:
-  - PrismaClientKnownRequestError
-  - PrismaClientUnknownRequestError
-  - PrismaClientValidationError
+- Catch Prisma ORM errors by their `code` property: they are `Error` objects with a string `code`, such as `RUNTIME.NO_ROWS` from `.firstOrThrow()`.
+- Check `error.sqlState` for database errors, such as `23505` for a unique constraint violation.
 - Provide user-friendly error messages.
 - Log detailed error information for debugging.
 Testing Prisma Code
-- Use in-memory database for unit tests.
-- Mock Prisma client for isolated testing.
+- Use a separate PostgreSQL test database for integration tests, created from the contract with `npx prisma db init`.
+- Mock your own data-access modules, not the Prisma ORM client, for isolated unit tests.
 - Test different scenarios:
   - Successful operations
   - Error cases
@@ -136,20 +135,19 @@ Testing Prisma Code
 Performance Considerations
 - Use select and include judiciously.
 - Avoid N+1 query problems.
-- Use findMany with take and skip for pagination.
-- Leverage Prisma's distinct for unique results.
+- Use limit and offset, or cursor, for pagination.
+- Use `.distinct(...)` on a query to keep one row per distinct value.
 - Profile and optimize database queries.
 Security Best Practices
 - Never expose raw Prisma client in APIs.
 - Use input validation before database operations.
-- Implement row-level security.
 - Sanitize and validate all user inputs.
 - Use Prisma's built-in protections against SQL injection.
 Coding Style
 - Keep Prisma-related code in dedicated repositories/modules.
 - Separate data access logic from business logic.
 - Create repository patterns for complex queries.
-- Use dependency injection for Prisma services.
+- Import the `db` client from `src/prisma/db.ts` in those modules; do not create another client.
 Code Quality
 - Follow SOLID principles.
 - Prefer composition over inheritance.
@@ -165,7 +163,7 @@ Development Workflow
 
 </details>
 
-## Using Windsurf's context-aware capabilities
+## Using Windsurf's context awareness
 
 Windsurf's [context-awareness](https://docs.windsurf.com/context-awareness/overview) features let you add project files and external resources to the context Windsurf works from. Including your Prisma schema and relevant documentation helps Windsurf generate queries, tests, and seed data that match your database schema.
 
@@ -183,15 +181,15 @@ For example, you might reference:
 
 When asking for code, explanations, or reviews, include the link to the relevant Prisma resource and specify that it should be used as a reference.
 
-```bash
-Generate a migration script using best practices from prisma.io/docs.
+```text
+Plan a migration for this contract change with `npx prisma migration plan`, following prisma.io/docs.
 ```
 
 #### Request persistent awareness:
 
 Ask Windsurf to always consider a specific resource for all Prisma-related work in your project.
 
-```bash
+```text
 Always use the Prisma Changelog at prisma.io/changelog for Prisma updates in this project.
 ```
 
@@ -199,172 +197,158 @@ Always use the Prisma Changelog at prisma.io/changelog for Prisma updates in thi
 
 If you want Windsurf to check for updates or new features, explicitly request it.
 
-```bash
+```text
 Before suggesting Prisma code, check the latest changes from prisma.io/changelog.
 ```
 
 ### Using schema as context
 
-Out of the box, Windsurf automatically considers the current file, other open files, and indexed portions of your codebase as context. To make sure Cascade uses your Prisma schema, keep your `schema.prisma` file open or pinned in the editor.
+Out of the box, Windsurf automatically considers the current file, other open files, and indexed portions of your codebase as context. To make sure Cascade uses your Prisma contract, keep your `src/prisma/contract.prisma` file open or pinned in the editor.
 
 ## Generating Prisma schema
 
-Windsurf can generate a Prisma schema from a description. The more specific the prompt (models, fields, relations, defaults), the closer the result matches what you need. Here is an example prompt and its result:
+Windsurf can generate a Prisma contract, Prisma ORM's schema file, from a description. The more specific the prompt (models, fields, relations, defaults), the closer the result matches what you need. Here is an example prompt and its result:
 
 :::note
 LLMs may produce different results each time, even with the same prompt.
 :::
 
 ```text copy tab="Prompt to generate Prisma schema"
-"Create a Prisma schema for a SaaS app using PostgreSQL as a provider with `User`, `Organization`, and `Subscription` models, ensuring all models include `createdAt` and `updatedAt` DateTime fields with defaults, a soft-delete `deletedAt` field, and proper relationships between entities."
+"Create a Prisma ORM 8 contract for a SaaS app on PostgreSQL with `User`, `Organization`, and `Subscription` models, ensuring all models include `createdAt` and `updatedAt` DateTime fields with defaults, a soft-delete `deletedAt` field, and proper relationships between entities."
 ```
 
-```prisma title="schema.prisma" showLineNumbers tab="Result"
-generator client {
-  provider = "prisma-client"
-  output   = "./generated"
-}
-
-datasource db {
-provider = "postgresql"
-}
+```prisma title="src/prisma/contract.prisma" showLineNumbers tab="Result"
+// use prisma-8
 
 model User {
-id Int @id @default(autoincrement())
-email String @unique
-name String
-password String
-createdAt DateTime @default(now())
-updatedAt DateTime @updatedAt
-deletedAt DateTime?
-organization Organization @relation(fields: [organizationId], references: [id])
-organizationId Int
-role UserRole @default(MEMBER)
+  id             Int                @id @default(autoincrement())
+  email          String             @unique
+  name           String
+  password       String
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  organizationId Int
+  role           UserRole           @default(MEMBER)
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+  deletedAt      DateTime?
 }
 
 model Organization {
-id Int @id @default(autoincrement())
-name String
-slug String @unique
-subscription Subscription?
-users User[]
-createdAt DateTime @default(now())
-updatedAt DateTime @updatedAt
-deletedAt DateTime?
+  id           Int                @id @default(autoincrement())
+  name         String
+  slug         String             @unique
+  subscription Subscription?
+  users        User[]
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+  deletedAt    DateTime?
 }
 
 model Subscription {
-id Int @id @default(autoincrement())
-organization Organization @relation(fields: [organizationId], references: [id])
-organizationId Int @unique
-plan SubscriptionPlan
-status SubscriptionStatus @default(ACTIVE)
-startDate DateTime
-endDate DateTime?
-createdAt DateTime @default(now())
-updatedAt DateTime @updatedAt
-deletedAt DateTime?
+  id             Int                @id @default(autoincrement())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  organizationId Int                @unique
+  plan           SubscriptionPlan
+  status         SubscriptionStatus @default(ACTIVE)
+  startDate      DateTime
+  endDate        DateTime?
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+  deletedAt      DateTime?
 }
 
 enum UserRole {
-ADMIN
-MEMBER
+  ADMIN
+  MEMBER
 }
 
 enum SubscriptionPlan {
-FREE
-BASIC
-PREMIUM
-ENTERPRISE
+  FREE
+  BASIC
+  PREMIUM
+  ENTERPRISE
 }
 
 enum SubscriptionStatus {
-ACTIVE
-CANCELED
-EXPIRED
-PAST_DUE
+  ACTIVE
+  CANCELED
+  EXPIRED
+  PAST_DUE
 }
 ```
 
 ## Generating Prisma queries
 
-Windsurf can write queries against your Prisma schema. State the fields to include, the conditions to apply, and the relations to traverse, and Windsurf generates a query that type-checks against your schema. Here is an example prompt and its resulting query:
+Windsurf can write queries against your Prisma contract. State the fields to include, the conditions to apply, and the relations to traverse, and Windsurf generates a query that type-checks against your schema. Here is an example prompt and its resulting query:
 
 ```text copy tab="Prompt to generate a database query"
 "Generate a query to retrieve all User records associated with an Organization that has an `active` Subscription, while excluding any records where the `deletedAt` field is set."
 ```
 
 ```ts showLineNumbers tab="Result"
-const activeUsers = await prisma.user.findMany({
-  where: {
-    deletedAt: null,
-    organization: {
-      deletedAt: null,
-      subscription: {
-        deletedAt: null,
-        status: "ACTIVE",
-      },
-    },
-  },
-  include: {
-    organization: {
-      include: {
-        subscription: true,
-      },
-    },
-  },
-  orderBy: {
-    createdAt: "desc",
-  },
-  skip: 0,
-  take: 10,
-});
+import { and } from "@prisma/orm-postgres/orm-client";
+import { db } from "./prisma/db";
+
+const activeUsers = await db.orm.public.User
+  .where((user) =>
+    and(
+      user.deletedAt.isNull(),
+      user.organization.some((org) =>
+        and(
+          org.deletedAt.isNull(),
+          org.subscription.some((sub) =>
+            and(sub.deletedAt.isNull(), sub.status.eq("ACTIVE")),
+          ),
+        ),
+      ),
+    ),
+  )
+  .include("organization", (org) => org.include("subscription"))
+  .orderBy((user) => user.createdAt.desc())
+  .limit(10)
+  .offset(0)
+  .all();
 ```
+
+`and` comes with `@prisma/orm-postgres`, the package `db` is built from; it combines several conditions inside one `.where(...)` callback.
 
 ## Creating seed files with Windsurf
 
 Windsurf can generate seed scripts that populate your database with realistic data, including the relations defined in your schema. Here is an example prompt and its resulting seed script:
 
 ```text copy tab="Prompt to seed the database"
-"Generate code to populate the Prisma schema with realistic data for the User, Organization, and Subscription models, ensuring all necessary fields are included."
+"Generate code to populate the Prisma contract with realistic data for the User, Organization, and Subscription models, ensuring all necessary fields are included."
 ```
 
-```ts title="seed.ts" tab="Result"
-import {
-  PrismaClient,
-  UserRole,
-  SubscriptionPlan,
-  SubscriptionStatus,
-} from "../prisma/generated/client";
-
-const prisma = new PrismaClient();
+```ts title="scripts/seed.ts" tab="Result"
+import { db } from "../src/prisma/db";
 
 async function main() {
   // Clear existing data
-  await prisma.user.deleteMany();
-  await prisma.subscription.deleteMany();
-  await prisma.organization.deleteMany();
+  await db.orm.public.User.where({}).deleteAll();
+  await db.orm.public.Subscription.where({}).deleteAll();
+  await db.orm.public.Organization.where({}).deleteAll();
 
   const organizations = [
     {
       name: "Tech Innovators",
       slug: "tech-innovators",
       subscription: {
-        plan: SubscriptionPlan.ENTERPRISE,
-        status: SubscriptionStatus.ACTIVE,
+        plan: "ENTERPRISE",
+        status: "ACTIVE",
         startDate: new Date("2024-01-01"),
       },
       users: [
         {
           name: "Emma Thompson",
           email: "emma@techinnovators.com",
-          role: UserRole.ADMIN,
+          role: "ADMIN",
           password: "password123",
         },
         {
           name: "Michael Chen",
           email: "michael@techinnovators.com",
-          role: UserRole.MEMBER,
+          role: "MEMBER",
           password: "password123",
         },
       ],
@@ -373,21 +357,21 @@ async function main() {
       name: "Digital Solutions",
       slug: "digital-solutions",
       subscription: {
-        plan: SubscriptionPlan.PREMIUM,
-        status: SubscriptionStatus.ACTIVE,
+        plan: "PREMIUM",
+        status: "ACTIVE",
         startDate: new Date("2024-01-15"),
       },
       users: [
         {
           name: "Sarah Wilson",
           email: "sarah@digitalsolutions.com",
-          role: UserRole.ADMIN,
+          role: "ADMIN",
           password: "password123",
         },
         {
           name: "James Miller",
           email: "james@digitalsolutions.com",
-          role: UserRole.MEMBER,
+          role: "MEMBER",
           password: "password123",
         },
       ],
@@ -396,21 +380,21 @@ async function main() {
       name: "Cloud Systems",
       slug: "cloud-systems",
       subscription: {
-        plan: SubscriptionPlan.BASIC,
-        status: SubscriptionStatus.ACTIVE,
+        plan: "BASIC",
+        status: "ACTIVE",
         startDate: new Date("2024-02-01"),
       },
       users: [
         {
           name: "David Garcia",
           email: "david@cloudsystems.com",
-          role: UserRole.ADMIN,
+          role: "ADMIN",
           password: "password123",
         },
         {
           name: "Lisa Wang",
           email: "lisa@cloudsystems.com",
-          role: UserRole.MEMBER,
+          role: "MEMBER",
           password: "password123",
         },
       ],
@@ -419,21 +403,21 @@ async function main() {
       name: "Data Analytics Co",
       slug: "data-analytics",
       subscription: {
-        plan: SubscriptionPlan.PREMIUM,
-        status: SubscriptionStatus.ACTIVE,
+        plan: "PREMIUM",
+        status: "ACTIVE",
         startDate: new Date("2024-01-10"),
       },
       users: [
         {
           name: "Alex Johnson",
           email: "alex@dataanalytics.com",
-          role: UserRole.ADMIN,
+          role: "ADMIN",
           password: "password123",
         },
         {
           name: "Rachel Kim",
           email: "rachel@dataanalytics.com",
-          role: UserRole.MEMBER,
+          role: "MEMBER",
           password: "password123",
         },
       ],
@@ -442,51 +426,38 @@ async function main() {
       name: "Smart Solutions",
       slug: "smart-solutions",
       subscription: {
-        plan: SubscriptionPlan.FREE,
-        status: SubscriptionStatus.ACTIVE,
+        plan: "FREE",
+        status: "ACTIVE",
         startDate: new Date("2024-02-15"),
       },
       users: [
         {
           name: "Daniel Brown",
           email: "daniel@smartsolutions.com",
-          role: UserRole.ADMIN,
+          role: "ADMIN",
           password: "password123",
         },
         {
           name: "Maria Rodriguez",
           email: "maria@smartsolutions.com",
-          role: UserRole.MEMBER,
+          role: "MEMBER",
           password: "password123",
         },
       ],
     },
-  ];
+  ] as const;
 
   for (const org of organizations) {
-    const createdOrg = await prisma.organization.create({
-      data: {
-        name: org.name,
-        slug: org.slug,
-        subscription: {
-          create: {
-            plan: org.subscription.plan,
-            status: org.subscription.status,
-            startDate: org.subscription.startDate,
-          },
-        },
-      },
+    const createdOrg = await db.orm.public.Organization.create({
+      name: org.name,
+      slug: org.slug,
+      subscription: (s) => s.create(org.subscription),
     });
 
     for (const user of org.users) {
-      await prisma.user.create({
-        data: {
-          name: user.name,
-          email: user.email,
-          password: user.password,
-          role: user.role,
-          organizationId: createdOrg.id,
-        },
+      await db.orm.public.User.create({
+        ...user,
+        organizationId: createdOrg.id,
       });
     }
   }
@@ -500,8 +471,14 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await db.close();
   });
+```
+
+Save the script as `scripts/seed.ts` and run it with `DATABASE_URL` set to the database to fill. The tables must already exist, for example from `npx prisma db init`. `tsx` runs TypeScript files directly; install it with `npm install --save-dev tsx` if the project does not have it:
+
+```npm
+npx tsx scripts/seed.ts
 ```
 
 ## Using the Prisma VS Code extension to manage your database

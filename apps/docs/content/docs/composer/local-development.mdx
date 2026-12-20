@@ -6,6 +6,8 @@ metaTitle: Local development | Prisma Composer
 metaDescription: Run a Prisma Composer app locally with prisma dev, find a running service's URL with prisma dev url, run the app in the background, and understand ports, warm restarts, --fresh, and local emulators.
 ---
 
+{/* cspell:ignore servicekey */}
+
 One command brings your whole app up on your machine, every service, its databases and buckets, wired together, with no cloud credentials. `dev` runs the same pipeline a deploy runs, but against local stand-ins for Prisma Compute and Prisma Postgres, so what you run locally is what you ship. Logs are read separately, through the control API's `log` operation.
 
 | You want to... | Run |
@@ -19,7 +21,7 @@ One command brings your whole app up on your machine, every service, its databas
 | See everything running on this machine | `npx prisma emulator list` |
 | Watch the app's logs | the `log` operation (see [Logs](#logs)) |
 
-`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`. `deploy` loads the same file. Local dev never talks to the platform, so no `PRISMA_*` variables are needed. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
+`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`. `deploy` loads the same file. Local dev never talks to the platform, so no `PRISMA_*` variables are needed. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
 
 ## Bring it up
 
@@ -30,13 +32,28 @@ npm run build
 npx prisma dev
 ```
 
-It stands the app up and prints each service's local URL:
+It stands the app up, printing each step as it creates the app's parts, and then prints each service's local URL:
 
 ```prisma-output no-copy
+[dev] compute emulator ready at http://127.0.0.1:4316
+▸ converge
+▸ creating my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes
+▸ creating my-app.gateway
+✔ created my-app.gateway.servicekey.quotes
+▸ creating my-app.quotes.deployment
+✔ created my-app.quotes
+✔ created my-app.gateway
+▸ creating my-app.gateway.deployment
+✔ created my-app.quotes.deployment
+✔ created my-app.gateway.deployment
+✔ converge
 dev: ready
 my-app.gateway: http://localhost:3001
 my-app.quotes: http://localhost:3000
 ```
+
+On a warm start the parts already exist, so it prints no `creating` lines.
 
 `dev` prints `ready` only once every service accepts connections on its port, so a request to a printed URL right away connects. If a service exits before it listens, or does not listen within 30 seconds, `dev` fails instead, stops the app's other services, and names the service, its port, and its log file.
 
@@ -101,7 +118,7 @@ If a detached start fails before every service answers, `dev` stops the whole ap
 npx prisma dev stop
 ```
 
-`dev stop` stops the app that `prisma dev` last ran from this directory and lists what it stopped. When nothing of the app was running, it prints `Nothing of my-app was running.` and still succeeds, with `my-app` replaced by your app's name. Use it too when `prisma dev` was killed without a chance to stop the app.
+`dev stop` stops the app that `prisma dev` last ran from this directory and lists what it stopped. When nothing of the app was running, it prints `Nothing of my-app was running in the environment dev.` and still succeeds, with `my-app` replaced by your app's name and `dev` by the environment. Use it too when `prisma dev` was killed without a chance to stop the app.
 
 Stopping keeps the data and the ports, so the next `dev` is a warm start: same ports, same data.
 
@@ -140,7 +157,7 @@ Run with `--fresh` too if `dev` fails after you upgrade Composer with an error s
 Each database in the app runs as a local Postgres server. What `dev` puts in it depends on how the database is declared:
 
 - **A `postgres()` database:** each time `dev` starts or applies a rebuild, it migrates the database to its `targetRef` with the migrations in the app's `migrations/` directory, the same migrations a deploy applies. With the `targetRef` in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table), that is the contract you last emitted. Your rows stay from one start to the next.
-- **A `rawPostgres()` database:** it starts empty, and `dev` never creates or changes its tables. Run your own migration tool against it.
+- **A `rawPostgres()` database:** it starts empty. If you gave it a `migrate` command, `dev` runs that command each time it starts or applies a rebuild, as a deploy does. [`rawPostgres()`](/composer/api-reference#rawpostgres) shows how to set one. Otherwise `dev` never creates or changes its tables: run your own migration tool against it.
 
 To reach a database from your own tools, such as a migration tool, a seed script, or `psql`, ask `dev url` for its connection string while `dev` runs. For the app in the [database example](/composer/databases#example-an-http-api-that-reads-and-writes-a-table):
 
@@ -176,7 +193,7 @@ import prismaConfig from './prisma.config.ts';
 const result = await log({
   entry: 'module.ts',
   config: {
-    value: prismaConfig.composer,
+    value: prismaConfig.deploy,
     file: fileURLToPath(new URL('./prisma.config.ts', import.meta.url)),
   },
   tail: 20,
@@ -189,7 +206,7 @@ for await (const { service, line } of result.value.lines) {
 }
 ```
 
-`log` reads the `composer` section of your `prisma.config.ts`, so the script imports it and passes it as `config`. Run it with `node logs.ts` from the directory you run `dev` in, while `dev` runs. `log` attaches to the running app and returns the merged stream as `lines`, an async iterable, so nothing prints until you iterate it. The `signal` ends the stream, here after a minute, so the script exits on its own; leave it out and stop with `Ctrl-C`. Each line carries the service it came from:
+`log` reads the `deploy` section of your `prisma.config.ts`, so the script imports it and passes it as `config`. Run it with `node logs.ts` from the directory you run `dev` in, while `dev` runs. Node.js 22.18 or newer runs a `.ts` file directly. `log` attaches to the running app and returns the merged stream as `lines`, an async iterable, so nothing prints until you iterate it. The `signal` ends the stream, here after a minute, so the script exits on its own; leave it out and stop with `Ctrl-C`. Each line carries the service it came from:
 
 ```text no-copy
 [quotes] serving a quote
@@ -208,15 +225,15 @@ It follows live, like `tail -f`, and only reads the running app. It never builds
 Everything above the cloud boundary is real: your actual service code, real databases you can migrate and query, real object storage, and the same wiring a deploy creates, including [service keys](/composer/services-and-contracts#calls-are-authenticated-for-you). What is swapped are the providers underneath: local emulators stand in for Prisma Compute and Prisma Postgres, so no token, workspace, or network is involved. Consequences worth knowing:
 
 - **Direct RPC probes get `401` here too.** `dev` runs the deploy pipeline, so providers only accept their wired consumers, exactly as in production. Exercise a provider through a consumer, or in [tests](/composer/testing), where nothing is provisioned and every call passes through.
-- **Platform variables come from your shell, or from `.env` files if you list them.** Under `prisma dev` nothing is read from Prisma Compute. `prisma dev` looks up each platform variable by name when it starts. By default it reads the shell it runs in, so `import 'dotenv/config'` at the top of `prisma.config.ts`, which loads `.env` into the shell's values, also works. To have Composer read the `.env` files itself, add two lists to the `composer` section of `prisma.config.ts`:
+- **Platform variables come from your shell, or from `.env` files if you list them.** Under `prisma dev` nothing is read from Prisma Compute. `prisma dev` looks up each platform variable by name when it starts. By default it reads the shell it runs in, so `import 'dotenv/config'` at the top of `prisma.config.ts`, which loads `.env` into the shell's values, also works. To have Composer read the `.env` files itself, add two lists to the `deploy` section of `prisma.config.ts`:
 
   ```ts title="prisma.config.ts (excerpt)"
-  import { defineConfig as composer, dotenv, environmentVariables } from '@prisma/composer/config';
+  import { defineConfig, dotenv, environmentVariables } from '@prisma/composer/config';
   import { nodeBuild } from '@prisma/composer/node/control';
   import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 
-  // the value of `composer` inside definePrismaConfig({ ... })
-  composer({
+  // the value of `deploy` inside definePrismaConfig({ ... })
+  defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
@@ -228,8 +245,8 @@ Everything above the cloud boundary is real: your actual service code, real data
   `dotenv()` reads `.env`, `.env.local`, `.env.dev`, and `.env.dev.local` for the environment `dev`, which is the one `prisma dev` runs unless you pass `--environment`, and a later file wins. `environmentVariables()` keeps reading the shell, and its values win over the files. [Values from outside the code](/composer/service-input#values-from-outside-the-code) covers both lists, and when to keep `import 'dotenv/config'`.
 - **What happens to a missing value depends on the service's input schema.** If a service's input schema requires a variable that is unset or empty, `prisma dev` stops before it starts anything and names the variable and the service. If the schema marks the field optional, the service starts and sees that field as absent. `prisma dev` never makes a secret up. A variable declared with a `schema` is checked the way the service checks it at boot, so a value that does not fit stops `prisma dev` before any service starts.
 - **Put local-only values in `.env.dev` or `.env.dev.local`.** With `dotenv()` listed, `.env` and `.env.local` are read by every environment, including a `prisma deploy` to production, where they can fill root input fields. A deploy never sends a platform secret's value from them to Prisma Compute; it only hides that value in what it prints. The environment `test` skips `.env.local`, so a required secret kept only there stops `prisma dev --environment test`.
-- **Restart `prisma dev` after you change a value or the variables the app reads.** `prisma dev` takes the values it gives your services when it starts. If you change a value while it runs, it notices at its next rebuild, pauses rebuilds, and says so. It does the same when an edit adds, removes, or renames a platform variable a service reads. Stop it and run `prisma dev` again, without `--fresh`, and the services that read the value restart with it.
-- **Do not read platform variables through `process.env`.** Under `prisma dev` a service gets only the variables its own input reads, but on Prisma Compute every service receives every variable of its environment.
+- **`prisma dev` restarts itself when a `.env` value or the variables the app reads change.** `prisma dev` takes the values it gives your services when it starts. If you list `dotenv()` and change a value in a `.env` file while it runs, it notices at its next rebuild and starts again with the new values. It does the same when an edit adds, removes, or renames a platform variable a service reads. The restart keeps your ports and your local data. A value you export in your shell is different: a running `prisma dev` cannot see a change made in another shell, and its restart keeps the values it started with. To use a new shell value, stop `prisma dev` and start it again from a shell that has the new value.
+- **Do not read platform variables through `process.env`.** Under `prisma dev` a service that runs its built output gets only the variables its own input reads, and a service that runs a dev server, such as a Next.js service, also gets everything in your shell. On Prisma Compute every service receives every variable its environment receives.
 - **The emulators outlive a session.** They are shared, machine-wide programs, so your data survives `Ctrl-C` and even a reboot until you pass `--fresh`. That is what makes restarts warm.
 
 Windows is not supported yet; see [Limitations](/composer/limitations).

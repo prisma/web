@@ -14,7 +14,7 @@ Query Insights replaces Prisma Optimize and is now included with Prisma Postgres
 
 ## Dashboard
 
-The main Query Insights view gives you a live summary of query activity for your database.
+The main Query Insights view gives you a live summary of query activity for your database. To open it, open a Prisma Postgres database in the Console and click **Queries** in its sidebar. Admins and Developers can open it; see [Workspace roles and project access](/console/workspace-access).
 
 At the top of the page, you can inspect:
 
@@ -22,7 +22,7 @@ At the top of the page, you can inspect:
 - Queries per second
 - A time-based chart for each metric
 - Hover values for exact timestamps and measurements
-- Playback controls for stepping through captured activity
+- A **Pause** button that holds the list still while new queries keep being recorded, and **Play** to resume
 
 This makes it easier to see whether a problem is steady, bursty, or tied to a short window of activity.
 
@@ -56,6 +56,8 @@ The detail view shows:
 - The full SQL statement
 - An AI-generated analysis explaining whether the query needs optimization and why
 - A copyable prompt you can paste directly into your editor or an AI coding assistant to apply the suggested fix
+
+AI analysis is off until a workspace Admin turns it on. When it is off, the detail view shows **Enable AI-powered recommendations** instead. Clicking **Show Query Insights** there turns on AI analysis of queries for every database in the workspace. When you open a query, Prisma then sends a generative AI model the query's SQL statement with parameter values removed, its latency, reads, rows returned and execution count, and the Prisma call that produced it.
 
 The AI analysis describes the likely cause of the performance issue, the specific change it recommends, and the expected impact. The copyable prompt includes your actual query along with context, so you can paste it into your editor or a tool like Cursor, Copilot, or Claude and get a concrete code change without switching context.
 
@@ -119,12 +121,12 @@ Query Insights is most useful when it connects a database symptom to a concrete 
 
 When an endpoint gets slow, Query Insights gives you a practical workflow:
 
-1. Open Query Insights and scan the latency and queries-per-second charts.
+1. Open your database's **Queries** page and scan the latency and queries-per-second charts.
 2. Sort or filter the query list to isolate the expensive statement.
 3. Open the query detail view.
-4. Read the AI analysis and inspect the SQL.
-5. Copy the suggested prompt and paste it into your editor.
-6. Review the suggested change, then apply it in code or schema.
+4. Inspect the SQL. If a workspace Admin has turned on AI analysis, read the analysis too; otherwise the detail view shows **Enable AI-powered recommendations** instead.
+5. With AI analysis on, copy the suggested prompt and paste it into your editor.
+6. Review the change: the one your editor suggests from the prompt, or your own fix if AI analysis is off. Then apply it in code or schema.
 7. Re-run the workload and compare the same signals again.
 
 In most cases, the next change falls into one of these buckets:

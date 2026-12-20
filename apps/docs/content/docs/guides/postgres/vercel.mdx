@@ -1,6 +1,6 @@
 ---
 title: Vercel
-description: Learn how to create Prisma Postgres databases via the Vercel Marketplace and deploy your Next.js, Nuxt, and SvelteKit applications.
+description: Connect Next.js, Nuxt or SvelteKit to Prisma Postgres through Vercel Marketplace. Turn on Create Preview Database for an empty database per preview branch and run migrations in the preview build.
 url: /guides/postgres/vercel
 metaTitle: Prisma Postgres on Vercel via the Marketplace integration
 metaDescription: Create Prisma Postgres databases via the Vercel Marketplace and deploy Next.js apps with built-in connection pooling. No pgBouncer setup required.
@@ -35,6 +35,8 @@ The integration can give each Git branch that Vercel deploys as a preview its ow
 With it on:
 
 - The first preview deployment of a branch gets a new, empty database, and later preview deployments of the same branch reuse it. The integration sets the deployment's connection string for you, so you don't add environment variables for previews. If you added `DATABASE_URL_POOLED` to the Preview environment yourself, as in [Use the pooled connection string](#use-the-pooled-connection-string-for-application-traffic), delete that Preview value, along with any branch-specific Preview value that points at production: a value you added yourself can keep a preview on the production database.
+- Before running migrations, check the resource connected to the project in Vercel. Trace the variable names in your app and migration config to that connection. Check for overrides under **Environment Variables**, including any for the specific branch. If you can't confirm that both use the branch database, stop.
+- After removing overrides, redeploy each affected branch and verify the replacement. [Existing deployments keep their old values](https://vercel.com/docs/environment-variables). Retire older previews that should no longer reach production. Keep the replacement in place when you remove old deployments.
 - Production and its database are not touched. No production data is copied into a preview database.
 - The preview build creates your tables: it applies your committed migrations before `next build`. Vercel runs one build command for production and previews, so run the migrations only on preview builds; if your tests need data, put your seed command in the same condition. With Prisma ORM, set the project's build command to:
 
@@ -44,7 +46,9 @@ With it on:
 
   With Prisma ORM 7, use `prisma migrate deploy` in place of `prisma db migrate`. With Drizzle, Kysely or another client, run that tool's migration command under the same condition. The condition reads `VERCEL_ENV`, which Vercel sets in the build when **Automatically expose System Environment Variables** is on in the project's environment variable settings; check that it is, or the migrations never run. Production builds skip the step, so keep applying production migrations outside Vercel's build, as [Deploy to Vercel](/guides/deployment/vercel) shows. A failed preview build leaves production and its database as they were, but migrations it already applied stay in the branch's preview database, which earlier previews of that branch also use.
 
-- A preview database is deleted, with its data, when the last preview deployment of its branch is deleted, or after 7 days without a deployment of its branch. It is also deleted when you delete the Prisma Postgres resource in Vercel.
+  Vercel can set `VERCEL_ENV` to `preview` in [custom environments](https://vercel.com/docs/environment-variables/system-environment-variables#VERCEL_TARGET_ENV) too. If you use them, replace the condition with `[ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]` to run migrations only in the standard Preview environment.
+
+- A preview database is deleted, with its data, when you delete the only remaining preview deployment for that branch or after 7 days without a deployment of that branch. It is also deleted when you delete the Prisma Postgres resource in Vercel.
 
 Preview databases are available on every plan, Free included, and use the plan's normal usage pricing. Each one counts toward your workspace's database limit (50 databases on Free). When the limit is reached, the preview deployment fails.
 
@@ -102,12 +106,14 @@ Direct connections are capped per database: 45 on Free and Starter, 245 on Pro, 
 const connectionString = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL;
 ```
 
-If your project has no `DATABASE_URL_POOLED`, the database was created before the integration started setting it on October 29, 2026. Add it yourself:
+Databases created before October 29, 2026 may be missing `DATABASE_URL_POOLED`. Add it only to environments that should use this database. If you enabled [preview databases](#preview-databases), remove any `DATABASE_URL_POOLED` you added to Preview yourself and leave **Preview** to the integration. A manually added value can send preview traffic to production.
+
+If preview databases are off, check branch overrides before adding a pooled URL for all previews. A [branch override](https://vercel.com/docs/environment-variables#preview-environment-variables) replaces only a variable with the same name. A branch that overrides only `DATABASE_URL` inherits the shared `DATABASE_URL_POOLED`, which the app uses first. If that branch uses a different database, set a matching pooled URL for the branch first. If the two URLs point to different databases or you can't verify them, stop before deploying or running migrations.
 
 1. Run `vercel integration open prisma` to open Prisma Console, signed in through Vercel.
-2. Select the database and create a connection string. Console shows a pooled and a direct string. See [Get your connection strings](/postgres/database/connecting-to-your-database#get-your-connection-strings).
-3. Add the pooled string to your Vercel project as `DATABASE_URL_POOLED`, in the dashboard or with `vercel env add DATABASE_URL_POOLED <environment>` for each environment the database is connected to. Don't overwrite the variables the integration manages.
-4. Redeploy.
+2. Select the database, open **Connection strings** and select **Create connection string**. Console shows the direct string; turn on **Connection pooling** to show the pooled one. See [Get your connection strings](/postgres/database/connecting-to-your-database#get-your-connection-strings).
+3. In the Vercel dashboard, select the intended environment and add the pooled string as `DATABASE_URL_POOLED`. With the CLI, use `vercel env add DATABASE_URL_POOLED <environment>`. Leave the variables the integration manages unchanged.
+4. Redeploy the affected environments and verify that the app and migrations use the intended database on each branch.
 
 [Rotating your Prisma integration secrets](#rotating-your-prisma-integration-secrets-in-vercel) replaces the credentials in the variables the integration sets. A pooled string you added yourself in step 3 isn't one of them: manage it in Console.
 
@@ -115,10 +121,10 @@ If your project has no `DATABASE_URL_POOLED`, the database was created before th
 
 To view and edit the data in your Prisma Postgres instance, you can use the local version of [Prisma Studio](/studio).
 
-Studio ships with the Prisma ORM 7 CLI and works with Prisma ORM 7 and Prisma ORM 8 databases alike. Point it at the connection string from the **Storage** tab:
+Copy the `DATABASE_URL` value, the direct connection string, from the **Storage** tab and pass it with `--db`:
 
 ```npm
-npx prisma@prev studio --url="$DATABASE_URL"
+npx prisma studio --db "<connection string from the Storage tab>"
 ```
 
 ## Using with Next.js
@@ -187,9 +193,12 @@ Set up Prisma Postgres for this project through the Vercel Marketplace integrati
 1. Load the prisma-postgres-setup skill and follow its Vercel Marketplace reference. If it isn't installed, run `npx skills add prisma/skills --skill prisma-postgres-setup` first.
 2. Check that the project is linked to Vercel (`vercel link`). Run `vercel integration list` and reuse a Prisma Postgres database that is already connected.
 3. Otherwise run `vercel integration add prisma --help` to read the regions and plans, then `vercel integration add prisma/prisma-postgres --name <name> --no-env-pull` (step 4 pulls the variables). Use the `free` plan unless I choose a paid one. If the CLI asks me to accept Prisma's terms in the browser, tell me and wait.
-4. Run `vercel env pull` even if `DATABASE_URL` is already set, because a local value can point at another database. It writes the linked project's Development variables to `.env.local` and keeps variables that exist only in that file. If `.env.local` already exists and the Vercel CLI didn't create it, the pull asks before overwriting it (without a terminal, it stops and asks for `--yes`): ask me first. Then check that `DATABASE_URL` and `DATABASE_URL_POOLED` are set, without printing their values, and that the tools you run next load `.env.local`. If `DATABASE_URL` is still missing, stop and tell me. If `DATABASE_URL` or `DATABASE_URL_POOLED` is in `.env.local` but the project's Development variables don't include it (`vercel env ls development | grep -qw DATABASE_URL` or `grep -qw DATABASE_URL_POOLED` fails), the pull kept an old local value: ask me before using it. A `DATABASE_URL` or `DATABASE_URL_POOLED` exported in the shell takes priority over `.env.local`, so check whether either is set there (`[ -n "${DATABASE_URL+x}" ]`), without printing it, and ask me before unsetting it.
+4. Run `vercel env pull` even if `DATABASE_URL` is already set, because a local value can point at another database. It writes the linked project's Development variables to `.env.local` and keeps variables that exist only in that file. If `.env.local` already exists and the Vercel CLI didn't create it, the pull asks before overwriting it (without a terminal, it stops and asks for `--yes`): ask me first. Check that the next tools load `.env.local`. Check for `DATABASE_URL` and `DATABASE_URL_POOLED` without printing their values. If `DATABASE_URL` is missing, stop and tell me. Parse `vercel env ls development --format json` locally without printing or saving the listing. If the command fails or you can't read the list of keys, stop and tell me. If either key is in `.env.local` but absent from the Development list, the pull kept an old local value. Ask me before using that value. A `DATABASE_URL` or `DATABASE_URL_POOLED` exported in the shell takes priority over `.env.local`, so check whether either is set there (`[ -n "${DATABASE_URL+x}" ]`), without printing it, and ask me before unsetting it.
 5. Connect the ORM or driver the project already uses (ask me if there is none). At runtime, read `DATABASE_URL_POOLED` and fall back to `DATABASE_URL`. Read the direct `DATABASE_URL` instead if the app uses the Prisma Postgres serverless driver (`@prisma/ppg` or `@prisma/adapter-ppg`), which takes the direct connection string, depends on session state (`LISTEN`/`NOTIFY`, temporary tables, session-level `SET`, advisory locks), or runs queries longer than 10 minutes, which the pooler stops. Prisma CLI commands keep using `DATABASE_URL`. Run one read-only query such as `select 1`, and show me the result.
-6. Tell me which environments the database is connected to, and check by name that each of them has `DATABASE_URL_POOLED` (`vercel env ls <environment> | grep -qw DATABASE_URL_POOLED`), without printing the listing. Where it's missing, tell me to add the pooled connection string before production traffic, as the guide describes.
+6. Tell me which environments the database is connected to. Check whether I use per-branch preview databases. Ask me if you're unsure. If I do, ask me to remove any `DATABASE_URL_POOLED` I added to Preview and any branch-specific Preview connection strings I set that point to production. Leave integration-managed variables unchanged. Skip Preview in the next step only if per-branch preview databases are enabled.
+7. For each standard environment that should use this database, parse `vercel env ls <environment> --format json` locally without printing or saving the listing. If the command fails or you can't read the `envs` array, stop and tell me. Count `DATABASE_URL_POOLED` only if an entry has that exact key, targets the environment and has no `gitBranch` value. If no entry matches, mark the pooled URL as missing for that environment and continue to step 8.
+8. If the app uses pooling and per-branch preview databases are off, check branch-specific `DATABASE_URL` and `DATABASE_URL_POOLED` entries before recommending a shared Preview URL. A branch with only a direct URL inherits the shared pooled URL. If that would switch databases, ask me to set a matching pooled URL for the branch first. If the app and migration targets differ or you can't verify them, stop and tell me. For each environment checked in step 7 where the app needs a missing pooled URL, explain how to add it for that environment only.
+9. Before running migrations, trace both the app and migration settings to the intended database in Vercel. Stop if either is unclear. After changes to Preview variables, ask me to redeploy each affected branch and verify the replacement. Older deployments keep their old values. Ask me to retire older previews that should no longer reach production. With per-branch databases enabled, deleting the only remaining preview deployment for a branch deletes its database.
 ```
 
 </AgentPrompt>

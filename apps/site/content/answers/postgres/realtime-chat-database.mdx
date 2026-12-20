@@ -5,13 +5,13 @@ summary: "Use Postgres for durable chat history and an explicit delivery mechani
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-28"
-updatedAt: "2026-12-09"
+updatedAt: "2026-12-19"
 readingTime: "6 min read"
 faq:
   - question: "Does saving a message in Postgres deliver it to connected users?"
     answer: "A database commit persists the message; your app still needs a delivery path and authorized recipients. Prisma Postgres is the database layer, so add an appropriate HTTP update mechanism or a separate realtime service. Test reconnects against saved history."
   - question: "Can Prisma Compute host my WebSocket server?"
-    answer: "Not today. Prisma Compute serves HTTP, including streaming responses such as server-sent events, and WebSocket server support is planned for early 2027. Until then, use a compatible HTTP delivery design or another host for the WebSocket service. That service can still use Prisma Postgres for durable message history."
+    answer: "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server) alongside Prisma Postgres. Connections close after 60 seconds without traffic, so send a ping every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. After a redeploy, reconnect and load missed messages from the database."
   - question: "Should typing indicators and online presence be permanent messages?"
     answer: "Usually typing and presence are temporary state with expiry rules, while sent messages need durable storage. Decide what your app must retain and avoid turning every presence heartbeat into a permanent chat record."
   - question: "Can I keep my current TypeScript database library?"
@@ -53,7 +53,7 @@ The alphabetically listed options differ in how much of the delivery layer you w
 
 Supabase's [Realtime repository](https://github.com/supabase/realtime) explicitly notes that delivery of every message is not guaranteed. Persist important messages and reconcile after reconnect regardless of the provider.
 
-Prisma Compute is useful for the HTTP parts of a custom backend near Prisma Postgres. If the application uses WebSockets, choose a host that supports that server, such as [Render](https://render.com/docs/websocket), or a suitable managed realtime service. Prisma Postgres can remain the data store. Do not choose the database on the assumption that every app host has the same transport support.
+Prisma Compute and [Render](https://render.com/docs/websocket) can both host a WebSocket server. Store messages before broadcasting them, then reload missed messages after a reconnect. With a managed realtime service, the provider handles the connections for you.
 
 ## How do I build and verify the Prisma path?
 
@@ -93,7 +93,7 @@ A count of `1` confirms that the repeated identifier produced one saved message.
 
 ### 3. Verify membership and reconnects through the app
 
-For a small support inbox on Prisma Compute, an HTTP polling design is a concrete starting point. Expose authenticated message routes in your framework, for example a [Hono API](/docs/guides/frameworks/hono): a POST saves an authorized message before returning success, and a GET returns a bounded recent history for an authorized room. The visible chat polls that GET at an interval your latency and budget can support, stops when the room closes and reloads history after reconnecting. Reconcile messages by their stable identifiers and provide pagination for older history. This design trades update latency and repeated reads against implementation work; choose a managed realtime service or a WebSocket host when that trade-off does not fit.
+For a small support inbox on Prisma Compute, an HTTP polling design is a concrete starting point. Expose authenticated message routes in your framework, for example a [Hono API](/docs/guides/frameworks/hono): a POST saves an authorized message before returning success, and a GET returns a bounded recent history for an authorized room. The visible chat polls that GET at an interval your latency and budget can support, stops when the room closes and reloads history after reconnecting. Reconcile messages by their stable identifiers and provide pagination for older history. This design trades update latency and repeated reads against implementation work; use a WebSocket server on Compute or a managed realtime service if you need lower latency.
 
 Create two private rooms and a user who belongs to one. Confirm that this user cannot read or send to the other room by changing an identifier. Revoke membership while the user is connected and verify that later polling requests are rejected. If you choose a subscription service instead, test both subscription authorization and revocation of an existing subscription.
 
@@ -105,6 +105,6 @@ Measure latency and database operations with realistic room sizes and activity. 
 
 ## When should I choose another setup?
 
-Choose Supabase when its integrated realtime and authentication features replace work you do not want to build. Choose a WebSocket-capable host when the server already depends on that transport: Prisma Compute serves HTTP streaming today, and WebSocket server support is planned for early 2027. HTTP streaming does not provide a WebSocket server, and running code in memory does not guarantee continuity through restarts.
+Choose Supabase when its integrated realtime and authentication features replace work you do not want to build. On Prisma Compute, your WebSocket server handles room membership, broadcasts and replay after a reconnect.
 
 Prisma Postgres [credentials have full access to their database](/docs/postgres/database/connecting-to-your-database#access-and-permissions). A separate password is not a restricted role for a public chat client. Keep authorization on the server, or choose a provider with the direct-client access controls your architecture requires.

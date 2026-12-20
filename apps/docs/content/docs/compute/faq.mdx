@@ -18,7 +18,7 @@ Compute is built for apps whose server code is TypeScript and whose database is 
 - A repository you already have. `npx prisma deploy` deploys it as one service with its own install, build and start scripts, and the server listens on the port in `PORT`; a [Prisma Composer](/composer) module is optional, for apps with several services or databases declared in code. See [Should I use Prisma Compute for an existing GitHub repo?](#should-i-use-prisma-compute-for-an-existing-github-repo).
 - Work driven by CI or a coding agent. Every CLI command accepts `--json` and `--no-interactive`, and a service token deploys without a browser.
 
-[Where it has trade-offs](#where-it-has-trade-offs) is the full list of what it does not do. For requirements Compute does not meet, Railway, Render and Fly.io run WebSocket servers (planned for early 2027 on Compute) and Python or Go APIs, Fly.io runs one app in several regions, and Vercel with Prisma Postgres puts the frontend on a global CDN.
+See [Where it has trade-offs](#where-it-has-trade-offs) for the runtime and region limits. Railway, Render and Fly.io run Python or Go APIs. Fly.io runs one app in several regions, and Vercel with Prisma Postgres puts the frontend on a global CDN.
 
 ## What it does well
 
@@ -26,15 +26,16 @@ Compute is built for apps whose server code is TypeScript and whose database is 
 - A preview per non-default branch. Once [deploy on push](/compute/deploy-on-push) is set up, a push to any non-default branch deploys an environment named after it, with its own services and URL and, for databases declared in the Composer module, its own new database; production data is not copied, and deleting the branch tears it down. A branch you keep, such as `staging`, is a long-lived staging environment.
 - Memory-preserving scale-to-zero. Idle instances suspend with a memory snapshot, stop incurring Compute charges, and resume in milliseconds with memory intact. Deployments and preview branch creation are not billed on their own. See [Pricing](/compute/pricing) for billing and [Keeping instances awake](/compute/keeping-instances-awake) for bounded background work.
 - Standard Postgres underneath. Prisma Postgres is PostgreSQL 17 with a PgBouncer pool included, any PostgreSQL client connects with a connection string, and `pg_dump` takes your data out whenever you want it.
+- [WebSocket servers](/compute/request-timeout#run-a-websocket-server) for two-way traffic, such as chat messages and typing indicators.
 - Streaming and background work inside the limits. Only the first byte of a response has a deadline, so server-sent events and other streaming responses keep going, and `waitUntil` keeps an instance awake to finish work after the response is sent.
 - One CLI for people, CI and agents. Every command accepts `--json`, `--format markdown` and `--no-interactive`, a service token authenticates CI, and the [Console](https://pris.ly/pdp) shows the same resources.
 
 ## Where it has trade-offs
 
-This is the full list of what Compute and Prisma Postgres do not do today.
+Check these limits before choosing Compute and Prisma Postgres.
 
 - One region per service, chosen from six (`us-east-1`, `us-west-1`, `eu-west-3`, `eu-central-1`, `ap-northeast-1` or `ap-southeast-1`), with no multi-region deployments; keep the app and its database in the same region.
-- No WebSocket servers today; support is planned for early 2027. Streaming responses and server-sent events work, but a connection your server has to hold open does not, and `waitUntil` and `KeepAwakeGuard` only stop an instance from scaling to zero.
+- [WebSocket connections](/compute/request-timeout#run-a-websocket-server) close after 60 seconds without traffic. Send a heartbeat more often than that and reconnect after a redeploy.
 - 60 seconds to the first byte. A request that has sent nothing back after 60 seconds gets `504 Gateway Time-out`, while a response that has started streaming is not cut off; move longer work out of the request, as [Request timeout](/compute/request-timeout) shows.
 - Bun runtime. Compute runs TypeScript services on Bun for Node.js, Bun and Next.js apps; it does not run Python, Go or Docker images.
 - One service per repository without Composer. Without a Composer configuration, `deploy` deploys the folder as one service, which must listen on the port in `PORT`, and a member of an npm, pnpm, yarn or Bun workspace cannot be deployed that way yet. An app with several services, or databases created per preview, needs a [Composer](/composer) module; see Composer's [limitations](/composer/limitations) before committing to a design.
@@ -49,7 +50,7 @@ This is the full list of what Compute and Prisma Postgres do not do today.
 
 ## How it stacks up
 
-The table compares Prisma Compute with Railway, Render, Fly.io and Vercel on the eight questions that decide most hosting choices. The Prisma column comes from these docs; every other vendor named on this page was checked against its own documentation and pricing pages as of September 2026, and each competitor cell links to the page it rests on. Vendors change these often, so re-check the row you rely on. We make Prisma Compute and Prisma Postgres, so the honest rows are the ones where the others do things Compute does not: WebSocket servers, more than one region, built-in cron jobs and disks. WebSocket servers and native cron are planned for early 2027.
+The table compares Prisma Compute with Railway, Render, Fly.io and Vercel on the eight questions that decide most hosting choices. The Prisma column comes from these docs. Each competitor cell links to its source. We checked those sources in September 2026 unless the row gives a later date. Re-check the limits you rely on before you deploy. We make Prisma Compute and Prisma Postgres. Compare the limits on regions, built-in cron jobs and persistent disks in particular. Native cron on Compute is planned for early 2027.
 
 | | Prisma Compute | Railway | Render | Fly.io | Vercel |
 | --- | --- | --- | --- | --- | --- |
@@ -58,7 +59,7 @@ The table compares Prisma Compute with Railway, Render, Fly.io and Vercel on the
 | Deploy on push from GitHub | Connect the repository, and Prisma builds and deploys every push, with no workflow file; a `prisma/cloud-deploy-action` workflow is optional for custom build steps ([Deploy on push](/compute/deploy-on-push)) | The Railway GitHub app deploys each push to the connected branch ([GitHub autodeploys](https://docs.railway.com/guides/github-autodeploys)) | Auto-deploys each push to the connected branch from GitHub, GitLab or Bitbucket ([deploys](https://render.com/docs/deploys)) | A GitHub Actions workflow you add, running `flyctl` with a `FLY_API_TOKEN` secret ([continuous deployment](https://docs.fly.io/launch/continuous-deployment-with-github-actions/)) | The Git integration deploys every push from GitHub, GitLab, Bitbucket or Azure DevOps ([Git](https://vercel.com/docs/git)) |
 | Preview environments | Once the GitHub repository is connected, every pushed branch other than the default one gets a preview with its own services and, for databases declared in the Composer module, its own new databases; production data is not copied, a `postgres()` database gets your migrations, and the preview is torn down with the branch ([Deploy on push](/compute/deploy-on-push#what-a-preview-database-starts-with)). A push to the default branch deploys production. | An environment per pull request, deleted when the PR merges or closes ([environments](https://docs.railway.com/guides/environments)) | An environment per pull request; database copies start without production data; needs a Pro workspace or higher ([preview environments](https://render.com/docs/preview-environments)) | Review apps per pull request through the `fly-pr-review-apps` action; databases are yours to add in the workflow ([review apps](https://docs.fly.io/blueprints/review-apps-guide/)) | A preview deployment for every push to a non-production branch; a preview database depends on the provider ([environments](https://vercel.com/docs/deployments/environments)) |
 | Regions | One region per service, chosen from six; no multi-region deployments ([limitations](/compute/limitations#runtime)) | Four regions (US West, US East, EU West, Southeast Asia); multi-region replicas available ([regions](https://docs.railway.com/reference/deployment-regions), [scaling](https://docs.railway.com/reference/scaling)) | Five regions (Oregon, Ohio, Virginia, Frankfurt, Singapore); one region per service ([regions](https://render.com/docs/regions)) | More than a dozen regions, and one app can run Machines in several at once ([regions](https://docs.fly.io/reference/regions/)) | Functions run in one region by default (`iad1`); Hobby is single-region, Pro up to five, Enterprise all ([regions](https://vercel.com/docs/functions/configuring-functions/region)) |
-| WebSocket servers | Not today (planned for early 2027); streaming responses work ([limitations](/compute/limitations#runtime)) | Yes; WebSocket connections are exempt from request timeouts ([specs and limits](https://docs.railway.com/networking/public-networking/specs-and-limits)) | Yes; web services accept inbound WebSocket connections ([WebSockets](https://render.com/docs/websocket)) | Yes; the app runs as an ordinary server ([WebSockets with Next.js](https://fly.io/javascript-journal/websockets-with-nextjs/)) | Yes, generally available since 2026-10-20, on Fluid compute; a connection closes when the function reaches its maximum duration ([WebSockets](https://vercel.com/docs/functions/websockets)) |
+| WebSocket servers | Yes. Send a [heartbeat](/compute/request-timeout#run-a-websocket-server) every 25 seconds to avoid the 60-second idle timeout. Open connections keep the instance awake and billed for memory. Have clients reconnect after a redeploy. | Yes; WebSocket connections are exempt from request timeouts ([specs and limits](https://docs.railway.com/networking/public-networking/specs-and-limits)) | Yes; web services accept inbound WebSocket connections ([WebSockets](https://render.com/docs/websocket)) | Yes; the app runs as an ordinary server ([WebSockets with Next.js](https://fly.io/javascript-journal/websockets-with-nextjs/)) | Yes, generally available since 2026-10-20, on Fluid compute; a connection closes when the function reaches its maximum duration ([WebSockets](https://vercel.com/docs/functions/websockets)) |
 | Cron jobs and persistent disk | No built-in cron today (native cron is planned for early 2027; Composer's [`cron` block](/composer/building-blocks#cron) adds a scheduler service that stays awake) and no persistent filesystem ([limitations](/compute/limitations#runtime)) | Cron jobs and volumes, one volume per service ([cron jobs](https://docs.railway.com/reference/cron-jobs), [volumes](https://docs.railway.com/reference/volumes)) | Cron jobs and persistent disks; a disk pins the service to one instance ([cron jobs](https://render.com/docs/cronjobs), [disks](https://render.com/docs/disks)) | Scheduled Machines or a Cron Manager app, and Fly Volumes tied to one Machine ([task scheduling](https://docs.fly.io/blueprints/task-scheduling/), [volumes](https://docs.fly.io/volumes/overview/)) | Cron jobs; functions get a read-only filesystem with a 500 MB `/tmp` ([cron jobs](https://vercel.com/docs/cron-jobs), [runtimes](https://vercel.com/docs/functions/runtimes)) |
 | Free plan and lowest paid plan | Free: 1M requests, 360 GB-hours of memory, 4 vCPU-hours, 10 GB of bandwidth, 200k database operations, 2 GB of storage, 50 databases, no usage billing, no credit card. Starter: $10 a month base with 5M requests and 1M operations included, then metered ([pricing](https://www.prisma.io/pricing), [Compute pricing](/compute/pricing)) | Free plan with $5 of usage credit a month and no credit card; Hobby is $5 a month including $5 of usage ([Free plan](https://docs.railway.com/pricing/free-plan), [plans](https://docs.railway.com/pricing/plans)) | Hobby workspace with no monthly fee; free web services spin down after 15 minutes idle. Pro workspace is $25 a month plus compute ([free tier](https://render.com/docs/free), [pricing](https://render.com/pricing)) | No free plan; pay as you go with no plan fee, and the smallest Machine is about $2 a month ([pricing](https://docs.fly.io/about/pricing/)) | Hobby is free for non-commercial use; Pro is $20 a month including one seat and $20 of usage credit ([Hobby](https://vercel.com/docs/plans/hobby), [Pro](https://vercel.com/docs/plans/pro-plan)) |
 
@@ -80,7 +81,7 @@ Compute runs TypeScript apps on Bun. Workers offers a [subset of Node.js APIs](h
 
 ### Should I use Prisma Compute for an Express or Hono API?
 
-Yes, when it runs on Node.js or Bun: `npx prisma deploy` deploys the repository as one service with its own install, build and start scripts, and the server must listen on the port in `PORT`; see [`deploy`](/cli/deploy#deploy-one-service-without-composer). To deploy it with its database declared in code, declare the server with Composer's `compute()` and the `node` build adapter, as the [porting page](/composer/porting-an-app) and the [Hono guide](/guides/frameworks/hono) show. Each request has 60 seconds to send its first byte and the API cannot hold WebSocket connections open today (support is planned for early 2027), so long jobs go through `waitUntil` or a queue and realtime goes through server-sent events or a separate host.
+Yes, when it runs on Node.js or Bun: `npx prisma deploy` deploys the repository as one service with its own install, build and start scripts, and the server must listen on the port in `PORT`; see [`deploy`](/cli/deploy#deploy-one-service-without-composer). To deploy it with its database declared in code, declare the server with Composer's `compute()` and the `node` build adapter, as the [porting page](/composer/porting-an-app) and the [Hono guide](/guides/frameworks/hono) show. HTTP requests have 60 seconds to send the first byte. Use server-sent events for one-way updates or a [WebSocket server](/compute/request-timeout#run-a-websocket-server) for two-way messages. For longer jobs, use [`waitUntil` or a queue](/compute/request-timeout#work-that-takes-longer-than-60-seconds).
 
 ### Should I use Prisma Compute for a Next.js app?
 
@@ -96,7 +97,7 @@ Yes, and you do not need Prisma Composer for it. `npx prisma deploy` deploys the
 
 ### Should I use Prisma Compute for a WebSocket server?
 
-Not today: WebSocket servers are not supported on Compute (support is planned for early 2027), and `waitUntil` only keeps an instance awake without changing how long a connection can live. Railway, Render and Fly.io all run WebSocket servers, as the table above shows, so put the socket server on one of them and keep the rest of the app and the database here if that split suits you.
+Yes. WebSocket servers run on Prisma Compute. Compute closes a connection after 60 seconds without traffic, so send a heartbeat more often than that, for example a ping every 25 seconds. While any WebSocket connection is open, the instance stays awake and is [billed for memory](/compute/pricing#included-usage-by-plan). Connections close on redeploy, so have clients reconnect. See [Run a WebSocket server](/compute/request-timeout#run-a-websocket-server) for a Node.js example.
 
 ## Which package do I install?
 
@@ -122,7 +123,7 @@ A branch is an isolated environment for one line of work. It usually matches a G
 
 ## Does `git connect` deploy my app?
 
-Yes. It links a project to a GitHub repository, and connecting starts the first production build. From then on, Prisma builds and deploys every push, and deleting a Git branch removes its preview. See [Deploy on push](/compute/deploy-on-push), and the [GitHub integration docs](/compute/github) for the connection itself.
+It links a project to a GitHub repository but deploys nothing by itself; Prisma builds and deploys every push from then on. To start the first build, push a commit to the default branch. Importing the repository in the Console starts the first build right away. Deleting a Git branch removes its preview. See [Deploy on push](/compute/deploy-on-push), and the [GitHub integration docs](/compute/github) for the connection itself.
 
 ## What does a GitHub push do?
 
@@ -157,16 +158,15 @@ No, variables resolve at deploy time, so the app picks up a new value only after
 Use a service token and explicit targets:
 
 ```bash
-PRISMA_SERVICE_TOKEN=... npx prisma service show \
+PRISMA_SERVICE_TOKEN=... npx prisma service show web \
   --project my-app \
-  --service web \
   --json \
   --no-interactive
 ```
 
 Passing every target explicitly keeps the run self-contained. `--json` makes the result parseable, and `--no-interactive` turns any prompt into a structured error.
 
-## Why `SERVICE.PROJECT_SETUP_REQUIRED`?
+## Why `PROJECT.SETUP_REQUIRED`?
 
 The current directory isn't linked to a project, and the CLI won't guess one from package or directory names. Create or link a project first with `project create` or `project link`, or name one directly on the command with `--project`.
 

@@ -44,6 +44,9 @@ app space:  migrations/app/20260707T1010_rollback_display_name
 ℹ DDL preview
 
 ALTER TABLE "public"."user" DROP COLUMN "displayName";
+
+→ Review migrations/app/20260707T1010_rollback_display_name
+→ Apply the migration: prisma db migrate
 ```
 
 Read the migration before you apply it, because `db migrate` runs destructive operations without asking you to confirm, and this one drops a column. Open its `migration.ts`, and run `npx prisma migration show 20260707T1010_rollback_display_name` to see its SQL. When you are happy with it, complete the rollback in this order:
@@ -73,18 +76,40 @@ When a migration fails, `db migrate` stops at the operation that failed rather t
 ```prisma-output
 ✘ [MIGRATION.PRECHECK_FAILED] 3 rows of "user" hold NULL in "nickname", so it cannot become required.
   why: Operation alterNullability.setNotNull.user.nickname failed during precheck: ensure no NULL values in "nickname". The failed apply changed nothing.
-→ Set a value in those 3 rows and re-run `prisma db migrate`
-→ Delete `migrations/app/20260707T1012_require_nickname` (copy any code you wrote in its migration.ts first), plan it again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname --backfill User.nickname`, adding any other statements you planned it with, fill in the migration.ts it writes, run that migration.ts with the `node` command `migration plan` prints, and run `prisma db migrate`
-→ Keep the field optional: make it optional in the contract source again, delete `migrations/app/20260707T1012_require_nickname` (copy any code you wrote in its migration.ts first), and plan it again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned it with, put back any code you copied, run that migration.ts with the `node` command `migration plan` prints, and apply it with `prisma db migrate`
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.PRECHECK_FAILED
+→ Set a value in those 3 rows; then run `prisma db migrate`
+→ Copy any code you wrote in the migration.ts of `migrations/app/20260707T1012_require_nickname`; then delete `migrations/app/20260707T1012_require_nickname`; then plan the migration again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname --backfill User.nickname`, adding any other statements you planned the migration with; then add the code you copied to the migration.ts that plan writes, and fill in the rest of it; then run that migration.ts with the `node` command `migration plan` prints; then run `prisma db migrate`
+→ To keep the field optional, make it optional again in the contract source; then run `prisma contract emit`; then copy any code you wrote in the migration.ts of `migrations/app/20260707T1012_require_nickname`; then delete `migrations/app/20260707T1012_require_nickname`; then plan the migration again with `prisma migration plan --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`, adding any other statements you planned the migration with. If that plan writes a migration, add the code you copied to the migration.ts that plan writes; then run that migration.ts with the `node` command `migration plan` prints; then run `prisma db migrate`. If it writes none (it prints `No changes detected` or `No changes to plan`) and you copied no code, run `prisma db migrate`. If it writes none and you copied code, a migration for that code would start and end at the same contract, and `db migrate` runs such a migration only when the ref it goes to requires an invariant the migration provides. So write it with `prisma migration new --from 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0 --name require_nickname`; then add the code to the migration.ts it writes, in a `dataTransform` with a new `invariantId` that no other migration uses; then run that migration.ts with the `node` command `migration new` prints; then point a new ref, one that declares no policies, at the emitted contract with `prisma migration ref set <ref> <contract>`, giving the emitted contract's hash, and add that `invariantId` to the `invariants` in the ref's file; then run `prisma db migrate --to <ref>`, which runs that migration. Each of these runs also applies any migration the failed run left unapplied
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.PRECHECK_FAILED
 ```
 
-The lines that start with `→` are the ways forward, each with the commands to run. When one of them has you change the contract source, run `npx prisma contract emit` before `migration plan`, because `migration plan` reads the emitted `contract.json`. If the contract then matches the state the plan starts from, as it does here when `nickname` is optional again, `migration plan` prints `No changes detected` and writes no migration, so there is no `migration.ts` to run and nothing left to apply.
+The lines that start with `→` are the three ways forward, and each lists its commands in the order you run them. Here they are in steps:
+
+- **Fix the rows yourself.** Give those 3 rows a `nickname`, then run `npx prisma db migrate` again.
+- **Fill the rows from the migration.** Delete the migration's directory, after copying any code you wrote in its `migration.ts`, and plan it again with `--backfill User.nickname`. Put your copied code back, write the backfill in the `migration.ts` the plan writes, run it with the `node` command the plan prints, and run `db migrate`.
+- **Keep `nickname` optional.** Make the field optional in your contract and run `npx prisma contract emit`. Copy any code you wrote in the failed migration's `migration.ts`, delete the migration's directory, and plan it again without `--backfill`, as the third `→` line gives. What comes next depends on what the plan writes:
+  - **The plan writes a migration.** The failed migration also changed other parts of the contract. Put your copied code in the new `migration.ts`, run it with the `node` command the plan prints, and run `npx prisma db migrate`.
+  - **The plan writes nothing, and you copied no code.** It prints `No changes detected` or `No changes to plan`. Run `npx prisma db migrate`.
+  - **The plan writes nothing, and you copied code, on PostgreSQL.**
+    1. Run the `migration new` command from the third `→` line. In the `migration.ts` it writes, put your code in a [`dataTransform`](/orm/reference/migration-api#data) and give it an `invariantId`, a name for this data change, such as `invariantId: 'backfill-user-nickname'`. Use a name no other migration uses: a database that has already recorded the name skips the migration and reports success without running your code. Run the file with the `node` command `migration new` prints.
+    2. Create a new ref for this change, with a name no ref has yet, such as `nickname-backfill`: `npx prisma migration ref set nickname-backfill 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0`. The hash is the contract you just emitted, which is the `--from` hash in the third `→` line, because the plan found nothing to change from there. `contract emit` also prints it as `storageHash`.
+    3. Open the ref's file, `migrations/app/refs/nickname-backfill.json`, and add the `invariantId` to its `invariants` list:
+       ```json title="migrations/app/refs/nickname-backfill.json"
+       {
+         "formatVersion": 1,
+         "hash": "3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0",
+         "invariants": ["backfill-user-nickname"]
+       }
+       ```
+    4. Run `npx prisma db migrate --to nickname-backfill`. It runs the new migration, and the database records `backfill-user-nickname`.
+    5. Commit the new migration and the ref's file. A plain `npx prisma db migrate` does not run the new migration, so run `db migrate --to nickname-backfill` once against each other database where your copied code should run, such as production. A database that has recorded `backfill-user-nickname` skips the migration, and later runs there need no `--to`.
+  - **The plan writes nothing, and you copied code, on SQLite.** On SQLite a `dataTransform` takes no `invariantId`, so you can't give the code one the way the PostgreSQL case does. Write no migration for it. Run `npx prisma db migrate`, then run the SQL statements from your code against the database yourself, with any SQLite client, such as the `sqlite3` command-line tool.
+
+  Each `db migrate` in these steps without `--to` also applies any migration the failed run left unapplied.
 
 How much a failed run leaves behind depends on your database, and [when something goes wrong](/orm/migrations/applying-a-migration#when-something-goes-wrong) explains what you are left to clean up on PostgreSQL and on MongoDB before you try again.
 
 1. **Read which check failed.** The error tells you where the run stopped, because it names the operation and the [check](/orm/migrations/how-migrations-work#every-operation-checks-itself) that failed, and a precheck is a check that runs before its operation rather than after. In the example above, the precheck found rows with `NULL` in `nickname`, so the run stopped before setting the column to `NOT NULL`.
-2. **Fix the cause, then run `npx prisma db migrate` again.** Re-running the same command is the whole of recovery, because there is no `migrate resolve` step first. Sometimes the cause is the environment, such as a PostgreSQL extension the server lacks or permissions it is missing. Sometimes it is the migration itself, which is why a migration can pass in development and fail in production, where the data is different. In the example above the data is what stopped the run, and there are two ways to fix it. You can set a value in those rows yourself and run `db migrate` again, as the error's first `→` line says. Or, to fill them from the migration, delete the migration's directory and plan it again with `--from` and `--backfill User.nickname`, as the second `→` line gives, then [fill in `nickname` for existing rows](/orm/migrations/editing-a-migration#worked-example-making-a-column-required) in the `migration.ts` it writes, recompile, and apply again.
+2. **Fix the cause, then run `npx prisma db migrate` again.** Re-running the same command is the whole of recovery, because there is no `migrate resolve` step first. Sometimes the cause is the environment, such as a PostgreSQL extension the server lacks or permissions it is missing. Sometimes it is the migration itself, which is why a migration can pass in development and fail in production, where the data is different. In the example above the data is what stopped the run, and there are three ways to fix it. You can set a value in those rows yourself and run `db migrate` again, as the error's first `→` line says. Or, to fill them from the migration, delete the migration's directory and plan it again with `--from` and `--backfill User.nickname`, as the second `→` line gives, then [fill in `nickname` for existing rows](/orm/migrations/editing-a-migration#worked-example-making-a-column-required) in the `migration.ts` it writes, recompile, and apply again. Or keep `nickname` optional, as the third `→` line gives and the steps above describe.
 
 ### Drift: when the database changed without a migration [#drift-when-the-database-isnt-where-migrations-left-it]
 
@@ -92,7 +117,7 @@ Drift is what you have when your database no longer matches what your migrations
 
 In the first kind, the contract signature records a contract state that no migration starts or ends at. You get there in one of these ways: [`npx prisma db update`](/cli/db-update) made the database match your contract without a migration, or the database applied a migration that was later deleted or planned again. The second often happens when a branch is deployed to a shared database such as staging and then rebased, because planning its migration again gives it a new contract state. The next `db migrate` fails with an error whose `code` is `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs any operation. [`npx prisma migration status`](/cli/migration-status) warns about the same situation ahead of time, with the same code.
 
-The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the ways back, and the first of them says which databases it is for:
+The error tells you the last contract state in your history that the database reached, and what the database applied after it. Below that, the lines that start with `→` give the way back. Which one they give depends on the database's [change policy](/orm/migrations/database-policies#change-policy) and on the run's target, which is the state you named with `--to`, or your emitted contract, `contract.json`, when you named none. A database that records no policy has the default change policy, `migrate` and `reconcile`, and `reconcile` is the value that lets `db update` change it. So for such a database the error usually prints two `db update` commands:
 
 ```npm
 npx prisma db migrate --db "$DATABASE_URL"
@@ -100,20 +125,34 @@ npx prisma db migrate --db "$DATABASE_URL"
 
 ```prisma-output
 ✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
-  why: The database's contract signature names 267755c4…, which no migration in migrations/app starts or ends at. After 9f1e02ab…, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
-→ Unless this database changes only through migrations, as production does, move it with db update; its data stays:
-→ Preview the changes: prisma db update --to 4b1c…e09a --dry-run --db <url>
-→ Reconcile the database: prisma db update --to 4b1c…e09a --db <url>
-→ Otherwise plan a migration from 9f1e02ab… to its current contract, then one to 4b1c…e09a, and deploy again.
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH
+  why: The database's contract signature names e71f115b5b2508b13f40cafbb18864e7f617f0f2d564dd2890836afd4e3de2ab, which no migration in migrations/app starts or ends at. After ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
+→ db update moves the database without a reset, and asks before losing data unless the database permits it. Preview the changes: prisma db update --dry-run --db <url>
+→ Reconcile the database: prisma db update --db <url>
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH
 ```
 
-With `--json`, the error's `meta` holds `spaceId`, `signatureHash`, `targetHash`, and, when the database's record shows them, `lastGraphHash`, the last contract state in your history that the database reached, and `missingMigrations`, the migrations it applied after that which are no longer on disk.
+The printed commands move the database to the run's target. When the run had `--to prod`, they carry `--to prod`. When the run had no `--to` and a migration in your history ends at your emitted contract, they carry `--to` with that contract's hash. When the run had no `--to` and no migration ends at your emitted contract, they have no `--to`, because `db update` goes to the contract in `contract.json` when you name nothing.
+
+The error prints no command in these cases:
+
+- The database is already at the target, but no migration ends there, for example after `db update` moved it to your contract without a migration. The `→` line tells you to plan one migration from the last contract state in your history to the target, whatever the change policy. When the target is your emitted contract, run `npx prisma migration plan --from <hash> --name <name>` with the hash the `→` line names, commit the migration, and deploy again.
+- The database's change policy is only `migrate`, as a production database's usually is, so `db update` may not change it. The `→` line tells you to plan two migrations, as below:
+
+```prisma-output
+✘ [MIGRATION.SIGNATURE_NOT_IN_GRAPH] The database is at a contract that is not in the migration graph
+  why: The database's contract signature names e71f115b5b2508b13f40cafbb18864e7f617f0f2d564dd2890836afd4e3de2ab, which no migration in migrations/app starts or ends at. After ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7, the last graph contract it reached, it applied 20261013T0910_request_description, which is no longer on disk.
+→ This database's change policy permits only migrations. Author migrations that bring it back onto the graph: one from ef595d83cfb58bbcef35a4fb7f24ddd0a70cf9101eb48ec97daa6b404a8825d7 to its current contract, then one from there to d61dceb2733f37255959f5047aa74a1ec690eff85c999d71e0714b14630f59f4. Commit them and deploy again.
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGNATURE_NOT_IN_GRAPH
+```
+
+The item **A database that changes only through migrations** below gives the `migration plan` commands for those two migrations, with their flags.
+
+With `--json`, the error's `meta` holds `spaceId`, `signature.storageHash`, the contract state the database is at, `targetHash`, `change`, the database's change policy, and, when the database's record shows them, `lastGraphHash`, the last contract state in your history that the database reached, and `missingMigrations`, the migrations it applied after that which are no longer on disk.
 
 Do not reset or drop the database to get past this error. Neither way back needs a reset, but both can drop a column or table that the target contract removes, so read what each will do before you run it:
 
-- **A database whose migration history does not need to be kept**, such as a local, development, preview, or staging database, shared or not. Run the two `db update` commands the error prints. The first, with `--dry-run`, shows what would change, so read every drop it lists. `db update` does not run the data transforms of the migrations it skips, so copy any data they would have moved by hand before you run the second command. The next `db migrate` then finds the database at its target.
-- **A database that changes only through migrations**, such as production. Plan a migration from `lastGraphHash` to the contract state the database is at. When the error has no `lastGraphHash`, because the database recorded no migration in your history, its advice names the nearest contract in your migration graph, or the empty contract when you have no migrations; start from that. Then plan one from there to your target, commit both, and deploy. `migration plan` plans to the contract you emitted, so for the first migration, put the database's contract in your contract source: check out the contract source from the commit where the deleted migration was planned, run `npx prisma contract emit`, check that the `storageHash` in `contract.json` is the `signatureHash` from the error, and run `npx prisma migration plan --from <lastGraphHash> --name <name>`. Then restore your contract source, emit it again, and run `npx prisma migration plan --from <signatureHash> --name <name>`. A new database could run the first migration, so copy into it the data transforms of the migrations in `missingMigrations`.
+- **A database whose migration history does not need to be kept**, such as a local, development, preview, or staging database, shared or not. Run the two `db update` commands the error prints. The first, with `--dry-run`, shows what would change, so read every drop it lists. `db update` does not run the data transforms of the migrations it skips, so copy any data they would have moved by hand before you run the second command. The commands move the database to the target of the failed run, so the next `db migrate` with the same `--to`, or with none, finds the database at its target.
+- **A database that changes only through migrations**, such as production. Plan a migration from `lastGraphHash` to the contract state the database is at. When the error has no `lastGraphHash`, because the database recorded no migration in your history, its advice names the nearest contract in your migration graph, or the empty contract when you have no migrations; start from that. Then plan one from there to your target, commit both, and deploy. `migration plan` plans to the contract you emitted, so for the first migration, put the database's contract in your contract source: check out the contract source from the commit where the deleted migration was planned, run `npx prisma contract emit`, check that the `storageHash` in `contract.json` is the error's `signature.storageHash`, and run `npx prisma migration plan --from <lastGraphHash> --name <name>`. Then restore your contract source, emit it again, and run `npx prisma migration plan --from <signature.storageHash> --name <name>`. A new database could run the first migration, so copy into it the data transforms of the migrations in `missingMigrations`.
 
 When `db update` applied the contract you have now and you want to keep that change, run `npx prisma migration plan`. If it stops because the `db` ref is not in your migration graph, run the command it prints. Either way, the migration it plans ends at the state `db update` applied, so the next `db migrate` there has nothing to run.
 

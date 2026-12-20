@@ -15,6 +15,7 @@ import { getBaseUrl } from "@/lib/url";
 import { formatAnswerDate, type AnswerPage as AnswerPageContent } from "@/lib/answer-pages";
 import { getMDXComponents } from "@/mdx-components";
 import { ConnectionPoolingDiagram } from "./connection-pooling-diagram";
+import { ConnectionStringDiagram } from "./connection-string-diagram";
 import { EnvironmentDiagram } from "./environment-diagram";
 import { AgentsSnippet } from "./agents-snippet";
 import { AnswerCta } from "./answer-cta";
@@ -208,6 +209,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
             <Body
               components={getMDXComponents({
                 ConnectionPoolingDiagram,
+                ConnectionStringDiagram,
                 EnvironmentDiagram,
                 ServerlessPathsDiagram,
                 PitrRestoreDiagram,
@@ -275,6 +277,7 @@ export function AnswerPage({ page }: { page: AnswerPageContent }) {
         <aside className="hidden lg:block">
           <nav
             aria-label="On this page"
+            data-toc-rail
             className="sticky top-28 -ml-2 max-h-[calc(100vh-8rem)] overflow-y-auto pr-3 pl-2 [scrollbar-color:var(--color-border)_transparent] [scrollbar-width:thin]"
           >
             {/* Share links, then a hairline, then the contents, as in the

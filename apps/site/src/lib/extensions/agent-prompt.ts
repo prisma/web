@@ -1,0 +1,31 @@
+import { COMMUNITY_REGISTRY_PATH, USAGE_SNIPPETS_PATH } from "./submission";
+
+export { USAGE_SNIPPETS_PATH };
+
+/** Where an entry's shape and rules are defined, in prisma/web. */
+export const ENTRY_TYPE_PATH = "packages/ui/src/data/extensions.ts";
+
+/**
+ * The prompt the submit page offers for a coding agent working in the
+ * extension's own repository. The agent can read the code, so it writes the
+ * listing from what the extension actually does and adds the usage example
+ * the form cannot collect, then opens the pull request the form would have.
+ * The page shows the intro and steps as formatted text, with backticked spans
+ * as code; copying gives the plain text in `AGENT_PROMPT`. The repository
+ * paths are checked against the repo in scripts/extensions-registry.test.ts.
+ */
+export const AGENT_PROMPT_INTRO =
+  "List this repository's Prisma ORM 8 extension in the directory at prisma.io/extensions.";
+
+export const AGENT_PROMPT_STEPS = [
+  "Read this repository's package.json, README, and source to learn what the extension adds and how it is registered. Its package.json must list the `prisma-orm-extension` keyword.",
+  `Fork prisma/web and add one entry to \`${COMMUNITY_REGISTRY_PATH}\`, following the \`ExtensionEntry\` type and \`validateExtensionEntry\` in \`${ENTRY_TYPE_PATH}\`. Write the tldr (one sentence, 30 to 140 characters) and the description (one paragraph, 80 to 600 characters) from the code, not from marketing copy. Set \`addedAt\` to today's date.`,
+  `Add a usage example for the entry's slug to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, taken from the README's registration code.`,
+  'Run `pnpm check` and `pnpm --filter site test`, then open a pull request titled "feat(extensions): list <name>" that links this repository.',
+] as const;
+
+export const AGENT_PROMPT = [
+  AGENT_PROMPT_INTRO,
+  "",
+  ...AGENT_PROMPT_STEPS.map((step, index) => `${index + 1}. ${step}`),
+].join("\n");

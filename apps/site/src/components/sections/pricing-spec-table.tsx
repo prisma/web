@@ -246,7 +246,7 @@ export const GROUPS: Group[] = [
   {
     // Accelerate limits restored 2026-08-25 — table only, not the plan cards
     // (see the header note). Values are the old site's last published figures.
-    // Accelerate in front of other databases was retired on December 1, 2026.
+    // Accelerate in front of other databases was retired on December 8, 2026.
     // Hosted Accelerate connections to Prisma Postgres keep working (at least
     // 30 days' notice before any cutoff) and bill as below, so the rows stay
     // and the label says so. The header links to
