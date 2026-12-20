@@ -34,6 +34,11 @@ export const blogPosts = defineCollections({
      * posts, RSS feed, sitemap and agent-facing text files leave it out.
      */
     draft: z.boolean().optional(),
+    /**
+     * "launch" gives a post the whole page: a full-screen title, and no rail or
+     * reading column, so the post lays out its own sections.
+     */
+    layout: z.enum(["launch"]).optional(),
     prev: z.string().optional(),
     next: z.string().optional(),
     /**

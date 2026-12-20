@@ -24,6 +24,7 @@ import { toAuthorSlug } from "@/lib/authors";
 import { SeriesBanner } from "@/components/SeriesBanner";
 import { SeriesMarker } from "@/components/SeriesMarker";
 import { SeriesNavigation } from "@/components/SeriesNavigation";
+import { LaunchPost } from "@/components/launch/LaunchPost";
 import { KeepReading } from "@/components/KeepReading";
 import { getSeriesContext } from "@/lib/series";
 import { getRelatedPosts } from "@/lib/related-posts";
@@ -226,8 +227,109 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
     : "";
   const showUpdated = Boolean(updatedDay) && updatedDay !== publishedDay;
 
-  return (
-    <div className="z-1 mx-auto w-full max-w-[88rem] px-4 pt-10 pb-8 sm:px-6 md:pt-16 lg:px-10">
+  const byline = (
+    <AuthorAvatarGroup
+      authors={page.data.authors}
+      variant="byline"
+      meta={
+        <>
+          {/* A small calendar before the date and a clock before the
+                    reading time (client, 2026-11-25). */}
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays aria-hidden className="size-3.5 text-foreground-neutral-weaker" />
+            {showUpdated && page.data.updatedAt ? (
+              <span
+                title={
+                  page.data.date
+                    ? `Published ${formatDate(new Date(page.data.date).toISOString())}`
+                    : undefined
+                }
+              >
+                Updated{" "}
+                <time dateTime={new Date(page.data.updatedAt).toISOString()}>
+                  {formatDate(new Date(page.data.updatedAt).toISOString())}
+                </time>
+              </span>
+            ) : page.data.date ? (
+              <time dateTime={new Date(page.data.date).toISOString()}>
+                {formatDate(new Date(page.data.date).toISOString())}
+              </time>
+            ) : null}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock aria-hidden className="size-3.5 text-foreground-neutral-weaker" />
+            {readMinutes} min read
+          </span>
+        </>
+      }
+    />
+  );
+  const body = (
+    <MDX
+      components={getMDXComponents({
+        a: createRelativeLink(blog, page),
+        h2: (props) => {
+          const providedId =
+            typeof (props as { id?: unknown }).id === "string"
+              ? ((props as { id?: string }).id ?? "")
+              : "";
+          const final_id = providedId || headingAnchorId(props.children);
+          // A heading whose MDX contains a link cannot also be wrapped
+          // in the permalink anchor — that nests <a> inside <a>. There
+          // the link icon becomes the permalink instead.
+          const hasLink = containsLink(props.children);
+          const icon = (
+            <i className="fa-regular text-lg! fa-link shrink-0 text-fd-muted-foreground opacity-0 transition-opacity" />
+          );
+          return (
+            <h2
+              className="type-title-2xl flex scroll-m-28 flex-row items-center gap-2 hover:[&_i]:opacity-100"
+              id={final_id}
+            >
+              {hasLink ? (
+                props.children
+              ) : (
+                <a data-card href={`#${final_id}`}>
+                  {props.children}
+                </a>
+              )}
+              {hasLink ? (
+                <a
+                  data-card
+                  href={`#${final_id}`}
+                  aria-label={`Permalink to ${extractText(props.children)}`}
+                >
+                  {icon}
+                </a>
+              ) : (
+                icon
+              )}
+            </h2>
+          );
+        },
+      })}
+    />
+  );
+  const ending = (
+    <>
+      <AuthorBio authors={page.data.authors} />
+
+      {seriesContext ? (
+        <>
+          <SeriesBanner series={seriesContext} />
+          <SeriesNavigation series={seriesContext} />
+        </>
+      ) : null}
+      <KeepReading posts={relatedPosts} />
+
+      {/* Conversion CTA. A post can relabel it and point it at a tracked
+            Console URL through the `cta` frontmatter field instead of adding
+            a second button inside the article. */}
+      <BlogCTA {...(page.data.cta ?? {})} />
+    </>
+  );
+  const structuredData = (
+    <>
       {blogPostingJsonLd ? (
         <JsonLd id="blog-posting-structured-data" data={blogPostingJsonLd} />
       ) : null}
@@ -235,6 +337,32 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
         <JsonLd id="blog-breadcrumb-structured-data" data={breadcrumbJsonLd} />
       ) : null}
       {faqJsonLd ? <JsonLd id="blog-faq-structured-data" data={faqJsonLd} /> : null}
+    </>
+  );
+
+  if (page.data.layout === "launch") {
+    return (
+      <>
+        {structuredData}
+        <LaunchPost
+          title={page.data.title}
+          byline={byline}
+          ending={
+            <>
+              <BlogShare desc={page.data.metaDescription as string} />
+              {ending}
+            </>
+          }
+        >
+          {body}
+        </LaunchPost>
+      </>
+    );
+  }
+
+  return (
+    <div className="z-1 mx-auto w-full max-w-[88rem] px-4 pt-10 pb-8 sm:px-6 md:pt-16 lg:px-10">
+      {structuredData}
       {/* Page width like the docs and Attio (client, 2026-11-25: "both of
           them, and our docs, use the page width much better"): up to 88rem
           with responsive gutters, so the article column grows to ~970px at
@@ -294,43 +422,7 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
             the post changed after it was published, otherwise the publish
             date. The publish date stays in the tooltip and in the JSON-LD
             (datePublished), so search and AI answers still get it. */}
-        <div className="mt-8">
-          <AuthorAvatarGroup
-            authors={page.data.authors}
-            variant="byline"
-            meta={
-              <>
-                {/* A small calendar before the date and a clock before the
-                    reading time (client, 2026-11-25). */}
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays aria-hidden className="size-3.5 text-foreground-neutral-weaker" />
-                  {showUpdated && page.data.updatedAt ? (
-                    <span
-                      title={
-                        page.data.date
-                          ? `Published ${formatDate(new Date(page.data.date).toISOString())}`
-                          : undefined
-                      }
-                    >
-                      Updated{" "}
-                      <time dateTime={new Date(page.data.updatedAt).toISOString()}>
-                        {formatDate(new Date(page.data.updatedAt).toISOString())}
-                      </time>
-                    </span>
-                  ) : page.data.date ? (
-                    <time dateTime={new Date(page.data.date).toISOString()}>
-                      {formatDate(new Date(page.data.date).toISOString())}
-                    </time>
-                  ) : null}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock aria-hidden className="size-3.5 text-foreground-neutral-weaker" />
-                  {readMinutes} min read
-                </span>
-              </>
-            }
-          />
-        </div>
+        <div className="mt-8">{byline}</div>
         {seriesContext ? <SeriesMarker series={seriesContext} /> : null}
       </header>
 
@@ -346,50 +438,7 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
           {/* Body */}
           <article className="flex w-full min-w-0 flex-col pb-8">
             <div className="prose min-w-0 [&_figure]:w-full [&_figure]:md:max-w-140 [&_figure]:lg:max-w-200">
-              <MDX
-                components={getMDXComponents({
-                  a: createRelativeLink(blog, page),
-                  h2: (props) => {
-                    const providedId =
-                      typeof (props as { id?: unknown }).id === "string"
-                        ? ((props as { id?: string }).id ?? "")
-                        : "";
-                    const final_id = providedId || headingAnchorId(props.children);
-                    // A heading whose MDX contains a link cannot also be wrapped
-                    // in the permalink anchor — that nests <a> inside <a>. There
-                    // the link icon becomes the permalink instead.
-                    const hasLink = containsLink(props.children);
-                    const icon = (
-                      <i className="fa-regular text-lg! fa-link shrink-0 text-fd-muted-foreground opacity-0 transition-opacity" />
-                    );
-                    return (
-                      <h2
-                        className="type-title-2xl flex scroll-m-28 flex-row items-center gap-2 hover:[&_i]:opacity-100"
-                        id={final_id}
-                      >
-                        {hasLink ? (
-                          props.children
-                        ) : (
-                          <a data-card href={`#${final_id}`}>
-                            {props.children}
-                          </a>
-                        )}
-                        {hasLink ? (
-                          <a
-                            data-card
-                            href={`#${final_id}`}
-                            aria-label={`Permalink to ${extractText(props.children)}`}
-                          >
-                            {icon}
-                          </a>
-                        ) : (
-                          icon
-                        )}
-                      </h2>
-                    );
-                  },
-                })}
-              />
+              {body}
             </div>
           </article>
 
@@ -404,20 +453,7 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
               <BlogShare desc={page.data.metaDescription as string} />
             </div>
 
-            <AuthorBio authors={page.data.authors} />
-
-            {seriesContext ? (
-              <>
-                <SeriesBanner series={seriesContext} />
-                <SeriesNavigation series={seriesContext} />
-              </>
-            ) : null}
-            <KeepReading posts={relatedPosts} />
-
-            {/* Conversion CTA. A post can relabel it and point it at a tracked
-            Console URL through the `cta` frontmatter field instead of adding
-            a second button inside the article. */}
-            <BlogCTA {...(page.data.cta ?? {})} />
+            {ending}
           </div>
         </div>
         <aside className="hidden md:block">
