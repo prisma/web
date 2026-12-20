@@ -47,6 +47,8 @@ export type Frame = {
   still: boolean;
   /** Where the title and byline end. */
   textEnd: number;
+  /** How far across the page the byline reaches. */
+  textRight: number;
   view: number;
   lanes: { left: number; right: number };
 };
@@ -260,7 +262,7 @@ function fitWidth(points: Point[], { width, unfitted }: Shape): number[] {
 }
 
 function buildHero(
-  { width: w, still, textEnd }: Frame,
+  { width: w, still, textEnd, textRight }: Frame,
   view: number,
   small: boolean,
 ): Omit<Hero, "entry"> {
@@ -275,7 +277,7 @@ function buildHero(
   const centre = left + (EIGHT.width * scale) / 2;
   const gap = 20;
   const half = size * 1.5 * Math.hypot(1, RISE);
-  const belowText = textEnd + gap + half + w * (small ? 0.9 : 0.33) * RISE;
+  const belowText = textEnd + gap * 1.8 + half + (textRight + gap) * RISE;
   const middle = Math.max(view * (small ? 0.71 : 0.575) + w * 0.75 * RISE, belowText);
   const settled = view * 0.575 + (w * 0.75 - centre) * RISE - tall / 2;
   const top = small ? Math.max(middle - centre * RISE - tall / 2, textEnd + gap) : settled;

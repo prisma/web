@@ -18,7 +18,9 @@ const REACH = 0.8;
 const STAGGER = 26;
 /** How many samples are checked at a time for being on screen. */
 const RUN = 32;
-const BLOOM_SCALE = 1 / 8;
+const BLOOM_SCALE = 1 / 4;
+/** How far the glow spreads, in pixels of the page. */
+const BLOOM_BLUR = 21;
 /** How long the opening takes to catch up with a jump of the page, in milliseconds. */
 const GLIDE = 85;
 /** The speed of the ray as you start to scroll. It catches up with the page from there. */
@@ -143,6 +145,45 @@ function drawPrism(ctx: CanvasRenderingContext2D, { x, y, side }: Prism, top: nu
   ctx.restore();
 }
 
+/**
+ * Draws a small blurred copy of the ribbon, which the page stretches into its glow.
+ * Blurring the stretched copy with a CSS filter halves the frame rate in Safari.
+ */
+function createBloom(target: HTMLCanvasElement) {
+  const spare = document.createElement("canvas");
+  const [first, second] = [target, spare].map((canvas) => canvas.getContext("2d"));
+  if (!first || !second) return null;
+  const sigma = BLOOM_BLUR * BLOOM_SCALE;
+  const reach = Math.ceil(sigma * 2.6);
+  const offsets = Array.from({ length: reach * 2 + 1 }, (_, i) => i - reach);
+  const weights = offsets.map((k) => Math.exp((-k * k) / (2 * sigma * sigma)));
+  const sum = weights.reduce((a, b) => a + b);
+
+  const smear = (from: HTMLCanvasElement, to: CanvasRenderingContext2D, x: number, y: number) => {
+    to.globalCompositeOperation = "copy";
+    offsets.forEach((k, i) => {
+      to.globalAlpha = weights[i] / sum;
+      to.drawImage(from, k * x, k * y);
+      to.globalCompositeOperation = "lighter";
+    });
+  };
+  return {
+    resize(width: number, height: number) {
+      for (const canvas of [target, spare]) {
+        canvas.width = Math.round(width * BLOOM_SCALE);
+        canvas.height = Math.round(height * BLOOM_SCALE);
+      }
+    },
+    draw(source: HTMLCanvasElement) {
+      first.globalCompositeOperation = "copy";
+      first.globalAlpha = 1;
+      first.drawImage(source, 0, 0, target.width, target.height);
+      smear(target, second, 1, 0);
+      smear(spare, first, 0, 1);
+    },
+  };
+}
+
 /** The 8 with the ray across its strokes, for browsers without WebGL. */
 function drawHero(
   ctx: CanvasRenderingContext2D,
@@ -187,9 +228,8 @@ export function Ribbon() {
     const root = canvas?.closest<HTMLElement>("[data-launch]");
     const ctx = canvas?.getContext("2d");
     const lightCanvas = lightRef.current;
-    const bloom = bloomRef.current;
-    const bloomCtx = bloom?.getContext("2d");
-    if (!canvas || !root || !ctx || !lightCanvas || !bloom || !bloomCtx) return;
+    const bloom = bloomRef.current && createBloom(bloomRef.current);
+    if (!canvas || !root || !ctx || !lightCanvas || !bloom) return;
     const light = createLight(lightCanvas);
 
     const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -254,8 +294,7 @@ export function Ribbon() {
         ctx.clearRect(0, 0, width, view);
         if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach, tail);
         draw(ctx, route, head, top, view, style.color);
-        bloomCtx.clearRect(0, 0, bloom.width, bloom.height);
-        bloomCtx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
+        bloom.draw(canvas);
       }
 
       const lit = Boolean(light && shown);
@@ -292,8 +331,7 @@ export function Ribbon() {
       canvas.height = Math.round(canvas.clientHeight * ratio);
       lightCanvas.width = canvas.width;
       lightCanvas.height = canvas.height;
-      bloom.width = Math.round(canvas.clientWidth * BLOOM_SCALE);
-      bloom.height = Math.round(canvas.clientHeight * BLOOM_SCALE);
+      bloom.resize(canvas.clientWidth, canvas.clientHeight);
       drawn = "";
       const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].map((el): Stop => {
         const rect = el.getBoundingClientRect();
@@ -318,6 +356,12 @@ export function Ribbon() {
         view: window.innerHeight,
         still: still.matches,
         textEnd: (byline?.getBoundingClientRect().bottom ?? box.top) - box.top,
+        textRight: Math.max(
+          0,
+          ...[...(byline?.querySelectorAll("*") ?? [])]
+            .filter((el) => !el.childElementCount)
+            .map((el) => el.getBoundingClientRect().right - box.left),
+        ),
         screens: parseFloat(getComputedStyle(root).getPropertyValue("--screens")),
         lanes: { left: width / 2 - reach, right: width / 2 + reach },
       });
@@ -326,6 +370,8 @@ export function Ribbon() {
 
     const observer = new ResizeObserver(measure);
     observer.observe(root);
+    /** The title changes height when its font arrives, inside an opening that does not. */
+    for (const el of root.querySelectorAll(".launch-opening > *")) observer.observe(el);
     const theme = new MutationObserver(request);
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
     window.addEventListener("scroll", request, { passive: true });
