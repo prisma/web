@@ -76,6 +76,8 @@ type Corner = Point & { radius?: number };
 type Shape = {
   corners: Corner[];
   width: (u: number) => number;
+  /** How quickly the ribbon may widen, per pixel of its length. */
+  flare?: number;
   /** Each band's distance from the centre line, in band widths. */
   spread?: (band: number, u: number) => number;
   depth?: (band: number, u: number) => number;
@@ -159,6 +161,8 @@ function trace(corners: Corner[]): { points: Point[]; length: number } {
 }
 
 const SWAPS = 6;
+/** How far along the pattern the braid starts, and how far from its end it stops. */
+const WOVEN = 0.17;
 /** Where each band sits after a given number of swaps in a three-strand braid. */
 const BRAID = Array.from({ length: SWAPS + 1 }, (_, swaps) => {
   const order = [0, 1, 2];
@@ -178,6 +182,42 @@ const braidDepth = (band: number, u: number) => {
   const moving = BRAID[i + 1][band] - BRAID[i][band];
   return moving === 0 ? 0 : moving > 0 === (i % 2 === 0) ? 1 : -1;
 };
+
+/** The planned width at each point, held to what the bends leave room for and eased in and out. */
+function fitWidth(points: Point[], shape: Shape): number[] {
+  const last = points.length - 1;
+  const sizes = points.map((_, i) => shape.width(i / last));
+  if (shape.upright || shape.flare === Infinity) return sizes;
+  const reach = 6;
+  for (let i = reach; i <= last - reach; i++) {
+    const [a, b, c] = [points[i - reach], points[i], points[i + reach]];
+    const turn = Math.abs(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x));
+    const bend = Math.min(turn, Math.PI * 2 - turn);
+    if (bend < 0.01) continue;
+    const radius = Math.hypot(c.x - a.x, c.y - a.y) / 2 / bend;
+    sizes[i] = Math.min(sizes[i], (radius * 0.86) / 1.5);
+  }
+  const step = STEP * (shape.flare ?? 0.24);
+  for (let i = 1; i <= last; i++) sizes[i] = Math.min(sizes[i], sizes[i - 1] + step);
+  for (let i = last - 1; i >= 0; i--) sizes[i] = Math.min(sizes[i], sizes[i + 1] + step);
+  const around = 14;
+  for (let round = 0; round < 3; round++) {
+    const before = [...sizes];
+    /** Past either end, the curve continues as its own mirror image, so the end itself stays put. */
+    const read = (i: number) =>
+      i < 0
+        ? 2 * before[0] - before[Math.min(last, -i)]
+        : i > last
+          ? 2 * before[last] - before[Math.max(0, 2 * last - i)]
+          : before[i];
+    for (let i = 0; i <= last; i++) {
+      let sum = 0;
+      for (let k = -around; k <= around; k++) sum += read(i + k);
+      sizes[i] = sum / (around * 2 + 1);
+    }
+  }
+  return sizes;
+}
 
 function buildHero(
   { width: w, still, textEnd }: Frame,
@@ -214,8 +254,10 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   const after = frame.lanes[stop.lane];
   const small = w < 768;
   const wide = (desktop: number, phone: number) => (small ? phone : desktop);
-  const radius = Math.min(h * 0.24, w * 0.16);
+  const radius = Math.min(h * 0.27, w * 0.17);
   const base = { from: top, to: bottom };
+  /** The width of one band in the patterns between sections. */
+  const fat = small ? w * 0.075 : clamp(w * 0.052, 46, 92);
   const swell =
     (size: number, a = 0.12, b = 0.38, c = 0.6, d = 0.92) =>
     (u: number) =>
@@ -252,32 +294,32 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       };
     }
     case "braid": {
-      const along = (u: number) => (u - 0.2) / 0.6;
-      const woven = (u: number) => u > 0.2 && u < 0.8;
-      const width = swell(wide(38, 13));
+      const along = (u: number) => (u - WOVEN) / (1 - WOVEN * 2);
+      const woven = (u: number) => u > WOVEN && u < 1 - WOVEN;
+      const width = swell(fat, 0.03, 0.2, 0.8, 0.97);
       /** The space between neighbouring strands, in band widths. */
-      const gap = (u: number) => 0.16 * bump(0.14, 0.26, 0.74, 0.86, u);
+      const gap = (u: number) => 0.13 * bump(0.08, 0.2, 0.8, 0.92, u);
       return {
         ...base,
         corners: crossing(),
         width,
         spread: (band, u) => braid(band, along(u)) * (1 + gap(u)),
         depth: (band, u) => (woven(u) ? braidDepth(band, along(u)) : 0),
-        edge: (band, u) => (woven(u) && braidDepth(band, along(u)) > 0 ? gap(u) * width(u) : 0),
+        edge: (band, u) => (woven(u) && braidDepth(band, along(u)) > 0 ? gap(u) : 0),
       };
     }
     case "branches": {
       const middle = w / 2;
-      const size = wide(26, 10);
-      const reach = Math.min(w * 0.3, 430) / size;
+      const size = fat * 0.85;
+      const reach = Math.min(w * 0.31, 460) / size;
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: top + h * 0.12, radius: radius * 0.6 },
-          { x: middle, y: top + h * 0.12, radius: radius * 0.6 },
-          { x: middle, y: top + h * 0.88, radius: radius * 0.6 },
-          { x: after, y: top + h * 0.88, radius: radius * 0.6 },
+          { x: before, y: top + h * 0.12, radius: Math.max(radius * 0.6, size * 1.8) },
+          { x: middle, y: top + h * 0.12, radius: Math.max(radius * 0.6, size * 1.8) },
+          { x: middle, y: top + h * 0.88, radius: Math.max(radius * 0.6, size * 1.8) },
+          { x: after, y: top + h * 0.88, radius: Math.max(radius * 0.6, size * 1.8) },
           { x: after, y: bottom },
         ],
         width: swell(size, 0.04, 0.2, 0.8, 0.96),
@@ -285,30 +327,32 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       };
     }
     case "steps": {
-      const steps = 4;
+      const steps = 3;
+      const size = fat * 0.78;
       const corners: Corner[] = [{ x: before, y: top }];
       for (let i = 0; i < steps; i++) {
         const y = top + h * mix(0.16, 0.84, i / (steps - 1));
-        const r = Math.min(wide(54, 24), h * 0.1);
+        const r = Math.min(size * 1.9, Math.abs(after - before) / steps / 2, h * 0.17);
         corners.push({ x: mix(before, after, i / steps), y, radius: r });
         corners.push({ x: mix(before, after, (i + 1) / steps), y, radius: r });
       }
       corners.push({ x: after, y: bottom });
-      return { ...base, corners, width: swell(wide(22, 8), 0, 0.16, 0.84, 1) };
+      return { ...base, corners, width: swell(size, 0, 0.16, 0.84, 1) };
     }
     case "pinch":
       return {
         ...base,
         corners: crossing(),
         width: (u) =>
-          mix(slim, wide(46, 15), bump(0.08, 0.3, 0.7, 0.92, u)) *
+          mix(slim, fat * 1.35, bump(0.08, 0.3, 0.7, 0.92, u)) *
           (1 - 0.94 * bump(0.36, 0.49, 0.51, 0.64, u)),
+        flare: 0.34,
         nodes: [0.5],
       };
     case "cross":
-      return { ...base, corners: crossing(), width: swell(wide(30, 11)) };
+      return { ...base, corners: crossing(), width: swell(fat * 1.25) };
     case "speed": {
-      const size = wide(Math.min(w * 0.085, 128), 38);
+      const size = small ? w * 0.16 : Math.min(w * 0.115, 190);
       const out = size * 3;
       const rise = ((w + out * 2) * RISE) / 2;
       const y = top + h / 2;
@@ -325,12 +369,13 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: top + h * 0.9, radius: turn },
           { x: after, y: bottom },
         ],
+        flare: Infinity,
         width: (u) => (u > 0.24 && u < 0.76 ? size : slim),
       };
     }
     case "loop": {
-      const size = wide(28, 10);
-      const r = Math.min(h * 0.23, w * 0.17);
+      const size = fat * 0.85;
+      const r = Math.min(h * 0.24, w * (small ? 0.2 : 0.126));
       const middle = w / 2;
       const y = top + h * 0.62;
       const half = ((before - after) * RISE) / 2;
@@ -347,40 +392,41 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: bottom },
         ],
         width: swell(size, 0.04, 0.2, 0.82, 0.97),
-        edge: (_, u) => wide(7, 3) * bump(0.58, 0.68, 0.86, 0.94, u),
+        edge: (_, u) => 0.13 * bump(0.58, 0.68, 0.86, 0.94, u),
       };
     }
     case "turn": {
       const reach = mix(before, w - before, wide(0.72, 0.82));
-      const r = h * 0.2;
+      const r = h * 0.25;
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: top + h * 0.26, radius: r * 0.8 },
-          { x: reach, y: top + h * 0.26, radius: r },
-          { x: reach, y: top + h * 0.7, radius: r },
-          { x: after, y: top + h * 0.7, radius: r * 0.8 },
+          { x: before, y: top + h * 0.24, radius: r * 0.8 },
+          { x: reach, y: top + h * 0.24, radius: r },
+          { x: reach, y: top + h * 0.76, radius: r },
+          { x: after, y: top + h * 0.76, radius: r * 0.8 },
           { x: after, y: bottom },
         ],
-        width: swell(wide(30, 10), 0.04, 0.25, 0.75, 0.96),
+        width: swell(fat, 0.04, 0.25, 0.75, 0.96),
       };
     }
     case "chevron": {
       const left = mix(before, after, 0.2);
+      const size = fat * 0.85;
       const right = mix(before, after, 0.74);
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: top + h * 0.1, radius: radius * 0.4 },
-          { x: left, y: top + h * 0.1, radius: wide(70, 26) },
-          { x: right, y: top + h * 0.47, radius: wide(64, 26) },
-          { x: left, y: top + h * 0.84, radius: wide(58, 24) },
-          { x: after, y: top + h * 0.84, radius: radius * 0.4 },
+          { x: before, y: top + h * 0.1, radius: size * 1.7 },
+          { x: left, y: top + h * 0.1, radius: size * 1.7 },
+          { x: right, y: top + h * 0.47, radius: size * 2.3 },
+          { x: left, y: top + h * 0.84, radius: size * 2.3 },
+          { x: after, y: top + h * 0.84, radius: size * 1.7 },
           { x: after, y: bottom },
         ],
-        width: swell(wide(26, 9), 0.04, 0.2, 0.8, 0.96),
+        width: swell(size, 0.04, 0.2, 0.8, 0.96),
       };
     }
     case "finale": {
@@ -420,6 +466,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
   const add = (shape: Shape) => {
     const { points } = trace(shape.corners);
     const last = points.length - 1;
+    const sizes = fitWidth(points, shape);
     points.forEach((p, i) => {
       if (at.length && i === 0) return;
       const u = i / last;
@@ -428,7 +475,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       const normal =
         shape.upright && u > 0.3 ? { x: -1, y: 0 } : { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
-      const size = shape.width(u);
+      const size = sizes[i];
       at.push(mix(shape.from, shape.to, u));
       upright.push(Boolean(shape.upright) && u > 0.3);
       bands.forEach((band, index) => {
@@ -437,13 +484,13 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         band.y.push(p.y + normal.y * offset);
         band.half.push(size / 2);
         band.depth.push(shape.depth?.(index, u) ?? 0);
-        band.edge.push(shape.edge?.(index, u) ?? 0);
+        band.edge.push((shape.edge?.(index, u) ?? 0) * size);
       });
     });
     hero ??= shape.hero;
     for (const u of shape.nodes ?? []) {
       const p = points[Math.round(u * last)];
-      nodes.push({ ...p, radius: shape.width(0.3) * 0.62, at: mix(shape.from, shape.to, u) });
+      nodes.push({ ...p, radius: shape.width(0.3) * 0.42, at: mix(shape.from, shape.to, u) });
     }
   };
 
