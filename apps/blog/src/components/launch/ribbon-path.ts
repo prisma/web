@@ -254,17 +254,17 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   const after = frame.lanes[stop.lane];
   const small = w < 768;
   const wide = (desktop: number, phone: number) => (small ? phone : desktop);
-  const radius = Math.min(h * 0.27, w * 0.17);
+  const radius = Math.min(h * 0.27, w * 0.21);
   const base = { from: top, to: bottom };
   /** The width of one band in the patterns between sections. */
-  const fat = small ? w * 0.075 : clamp(w * 0.052, 46, 92);
+  const fat = small ? w * 0.1 : clamp(w * 0.075, 60, 136);
   const swell =
     (size: number, a = 0.12, b = 0.38, c = 0.6, d = 0.92) =>
     (u: number) =>
       mix(slim, size, bump(a, b, c, d, u));
   /** Down one side, across at the brand's angle, and down the other. */
-  const crossing = (middle = 0.5, r = radius): Corner[] => {
-    const half = (Math.abs(after - before) * RISE) / 2;
+  const crossing = (middle = 0.5, r = radius, rise = RISE): Corner[] => {
+    const half = (Math.abs(after - before) * rise) / 2;
     const y = top + h * middle;
     const up = after > before ? 1 : -1;
     return [
@@ -296,12 +296,12 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     case "braid": {
       const along = (u: number) => (u - WOVEN) / (1 - WOVEN * 2);
       const woven = (u: number) => u > WOVEN && u < 1 - WOVEN;
-      const width = swell(fat, 0.03, 0.2, 0.8, 0.97);
+      const width = swell(fat * 0.84, 0.03, 0.2, 0.8, 0.97);
       /** The space between neighbouring strands, in band widths. */
       const gap = (u: number) => 0.13 * bump(0.08, 0.2, 0.8, 0.92, u);
       return {
         ...base,
-        corners: crossing(),
+        corners: crossing(0.5, radius, 0.62),
         width,
         spread: (band, u) => braid(band, along(u)) * (1 + gap(u)),
         depth: (band, u) => (woven(u) ? braidDepth(band, along(u)) : 0),
@@ -311,7 +311,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     case "branches": {
       const middle = w / 2;
       const size = fat * 0.85;
-      const reach = Math.min(w * 0.31, 460) / size;
+      const reach = Math.min(w * 0.38, 640) / size;
       return {
         ...base,
         corners: [
@@ -328,7 +328,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     }
     case "steps": {
       const steps = 3;
-      const size = fat * 0.78;
+      const size = Math.min(fat * 0.78, Math.abs(after - before) / steps / 3.3);
       const corners: Corner[] = [{ x: before, y: top }];
       for (let i = 0; i < steps; i++) {
         const y = top + h * mix(0.16, 0.84, i / (steps - 1));
@@ -352,7 +352,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     case "cross":
       return { ...base, corners: crossing(), width: swell(fat * 1.25) };
     case "speed": {
-      const size = small ? w * 0.16 : Math.min(w * 0.115, 190);
+      const size = small ? w * 0.16 : Math.min(w * 0.13, 230);
       const out = size * 3;
       const rise = ((w + out * 2) * RISE) / 2;
       const y = top + h / 2;
@@ -375,7 +375,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     }
     case "loop": {
       const size = fat * 0.85;
-      const r = Math.min(h * 0.24, w * (small ? 0.2 : 0.126));
+      const r = Math.min(h * 0.24, w * (small ? 0.24 : 0.168));
       const middle = w / 2;
       const y = top + h * 0.62;
       const half = ((before - after) * RISE) / 2;
@@ -396,7 +396,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       };
     }
     case "turn": {
-      const reach = mix(before, w - before, wide(0.72, 0.82));
+      const reach = mix(before, w - before, wide(0.96, 0.92));
       const r = h * 0.25;
       return {
         ...base,
@@ -412,9 +412,9 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       };
     }
     case "chevron": {
-      const left = mix(before, after, 0.2);
+      const left = mix(before, after, wide(0.06, 0.2));
       const size = fat * 0.85;
-      const right = mix(before, after, 0.74);
+      const right = mix(before, after, wide(1.06, 0.86));
       return {
         ...base,
         corners: [

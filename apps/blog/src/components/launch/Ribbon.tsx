@@ -72,7 +72,7 @@ function draw(
       );
       ctx.globalCompositeOperation = "destination-out";
       for (const band of bands)
-        if (strands[band].edge[middle] > 0.05) fill(band, start, lasts[band], 1);
+        if (strands[band].edge[middle] > 0.05) fill(band, start ? start + 1 : 0, lasts[band], 1);
       ctx.globalCompositeOperation = "source-over";
       for (const band of bands) {
         ctx.fillStyle = COLORS[band];
