@@ -164,12 +164,13 @@ function trace(corners: Corner[]): { points: Point[]; length: number } {
 /** The space between neighbouring strands, in band widths. */
 export const GAP = 0.13;
 
-/** How much of the pattern is left plain at either end of the plait. */
-const PLAIN = 0.15;
-/** Turns the position along the pattern into an angle that starts and stops gently. */
+/** A straight stretch of a pattern, as two positions along it from 0 to 1. */
+type Stretch = { from: number; to: number };
+
+/** Turns the position along the plait into an angle that starts and stops gently. */
 const PLAIT_EASE = 0.14;
-const plaitAngle = (u: number) => {
-  const v = clamp((u - PLAIN) / (1 - PLAIN * 2));
+const plaitAngle = (u: number, { from, to }: Stretch) => {
+  const v = clamp((u - from) / (to - from));
   const eased =
     v < PLAIT_EASE
       ? v ** 2 / (2 * PLAIT_EASE)
@@ -178,24 +179,26 @@ const plaitAngle = (u: number) => {
         : v - PLAIT_EASE / 2;
   return (eased / (1 - PLAIT_EASE)) * 360;
 };
-const plaitPosition = (angle: number) => {
-  let [low, high] = [PLAIN, 1 - PLAIN];
-  for (let i = 0; i < 20; i++) {
-    const middle = (low + high) / 2;
-    if (plaitAngle(middle) < angle) low = middle;
-    else high = middle;
-  }
-  return low;
-};
 /** A three-strand plait: each strand follows the same wave, a third of a turn behind the last. */
-const plait = (band: number, u: number) =>
-  Math.sin(((plaitAngle(u) + (band - 1) * 120) * Math.PI) / 180) / Math.sin(Math.PI / 3);
+const plait = (band: number, u: number, stretch: Stretch) =>
+  Math.sin(((plaitAngle(u, stretch) + (band - 1) * 120) * Math.PI) / 180) / Math.sin(Math.PI / 3);
 /** Every 60 degrees one strand passes over another, and goes under the next one 60 degrees later. */
-const PLAIT_CROSSINGS: Crossing[] = [2, 0, 1, 2, 0, 1].map((band, i) => ({
-  bands: [band],
-  from: plaitPosition(Math.max(0, 30 + i * 60 - 60)),
-  to: plaitPosition(Math.min(360, 30 + i * 60 + 42)),
-}));
+const plaitCrossings = (stretch: Stretch): Crossing[] => {
+  const positionOf = (angle: number) => {
+    let { from: low, to: high } = stretch;
+    for (let i = 0; i < 20; i++) {
+      const middle = (low + high) / 2;
+      if (plaitAngle(middle, stretch) < angle) low = middle;
+      else high = middle;
+    }
+    return low;
+  };
+  return [2, 0, 1, 2, 0, 1].map((band, i) => ({
+    bands: [band],
+    from: positionOf(Math.max(0, i * 60 - 30)),
+    to: positionOf(Math.min(360, i * 60 + 72)),
+  }));
+};
 
 /** The planned width at each point, held to what the bends leave room for and eased in and out. */
 function fitWidth(points: Point[], shape: Shape): number[] {
@@ -290,6 +293,29 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
     ];
   };
 
+  /** Down one side, level across the page, and down the other. */
+  const across = (share = 0.17) => {
+    const bend = Math.min(h * 0.34, span * share);
+    const y = top + h / 2;
+    const round = (bend * Math.PI) / 2;
+    const total = h + span - bend * 4 + round * 2;
+    const from = (h / 2 - bend + round) / total;
+    return {
+      corners: [
+        { x: before, y: top },
+        { x: before, y, radius: bend },
+        { x: after, y, radius: bend },
+        { x: after, y: bottom },
+      ],
+      straight: { from, to: 1 - from },
+      length: span - bend * 2,
+    };
+  };
+  const spaced = (u: number, { from, to }: Stretch) => {
+    const ease = (to - from) * 0.12;
+    return bump(from, from + ease * 2, to - ease * 2, to, u);
+  };
+
   switch (stop.figure) {
     case "opening": {
       const screen = h / frame.screens;
@@ -308,39 +334,36 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         to: bottom,
       };
     }
-    case "braid":
+    case "braid": {
+      const { corners, straight, length } = across(0.18);
+      const inset = (straight.to - straight.from) * 0.05;
+      const woven = { from: straight.from + inset, to: straight.to - inset };
+      const size = Math.min(length / 6.9, h * 0.19);
       return {
         ...base,
-        corners: crossing(0.5, radius, 0.4),
-        width: swell(Math.min(fat, span * 0.105), 0.02, 0.2, 0.8, 0.98),
-        spread: (band, u) => plait(band, u) * (1 + GAP * bump(0.06, 0.2, 0.8, 0.94, u)),
-        crossings: PLAIT_CROSSINGS,
+        corners,
+        width: swell(size, 0, straight.from, straight.to, 1),
+        spread: (band, u) => plait(band, u, woven) * (1 + GAP * spaced(u, woven)),
+        crossings: plaitCrossings(woven),
       };
+    }
     case "branches": {
-      const middle = w / 2;
-      const size = fat * 0.85;
-      const reach = Math.min(w * 0.38, h * 0.56) / size;
-      const bend = size * 1.8;
-      const edge = h * 0.13;
-      /** Two rounded corners come before the straight part, each shorter than a square one. */
-      const saved = bend * (2 - Math.PI / 2);
-      const lead = edge + span / 2 - saved * 2;
-      const length = lead * 2 + h - edge * 2;
-      const split = (lead + bend) / length;
-      const open = split + (0.5 - split) * 0.78;
+      const { corners, straight, length } = across();
+      const size = Math.min(length / 7.6, h * 0.14);
+      const reach = 1.55;
+      const along = (v: number) => mix(straight.from, straight.to, v);
+      /** The first branch leaves and comes back a little before the second. */
+      const away = (band: number, u: number) =>
+        band === 0
+          ? bump(along(0), along(0.36), along(0.46), along(0.82), u)
+          : band === 2
+            ? bump(along(0.18), along(0.54), along(0.64), along(1), u)
+            : 0;
       return {
         ...base,
-        corners: [
-          { x: before, y: top },
-          { x: before, y: top + edge, radius: bend },
-          { x: middle, y: top + edge, radius: bend },
-          { x: middle, y: bottom - edge, radius: bend },
-          { x: after, y: bottom - edge, radius: bend },
-          { x: after, y: bottom },
-        ],
-        width: swell(size, 0.04, 0.2, 0.8, 0.96),
-        spread: (band, u) =>
-          (band - 1) * (1 + (reach - 1) * bump(split, open, 1 - open, 1 - split, u)),
+        corners,
+        width: swell(size, 0, straight.from, straight.to, 1),
+        spread: (band, u) => (band - 1) * (1 + reach * away(band, u)),
       };
     }
     case "steps": {
@@ -348,7 +371,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const size = Math.min(fat * 0.78, Math.abs(after - before) / steps / 3.3);
       const corners: Corner[] = [{ x: before, y: top }];
       for (let i = 0; i < steps; i++) {
-        const y = top + h * mix(0.16, 0.84, i / (steps - 1));
+        const y = top + h * mix(0.14, 0.74, i / (steps - 1));
         const r = Math.min(size * 1.9, Math.abs(after - before) / steps / 2, h * 0.17);
         corners.push({ x: mix(before, after, i / steps), y, radius: r });
         corners.push({ x: mix(before, after, (i + 1) / steps), y, radius: r });
@@ -419,13 +442,13 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: top + h * 0.23, radius: r * 0.8 },
-          { x: reach, y: top + h * 0.23, radius: r },
-          { x: reach, y: top + h * 0.7, radius: r },
-          { x: after, y: top + h * 0.7, radius: r * 0.8 },
+          { x: before, y: top + h * 0.21, radius: r * 0.8 },
+          { x: reach, y: top + h * 0.21, radius: r },
+          { x: reach, y: top + h * 0.72, radius: r },
+          { x: after, y: top + h * 0.72, radius: r * 0.8 },
           { x: after, y: bottom },
         ],
-        width: swell(fat, 0.04, 0.25, 0.75, 0.96),
+        width: swell(Math.min(fat, h * 0.125), 0.04, 0.25, 0.75, 0.96),
       };
     }
     case "chevron": {
