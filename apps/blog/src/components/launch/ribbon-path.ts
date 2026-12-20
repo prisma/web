@@ -59,21 +59,17 @@ export type Strand = {
   half: Float32Array;
 };
 
-/** A stretch where some bands pass over others, with a gap either side of them. */
+/** A stretch where some bands pass over others. */
 export type Crossing = {
   bands: number[];
   from: number;
   to: number;
-  /** The gap keeps its width to both ends instead of closing up. */
-  whole?: boolean;
 };
 export type Route = {
   count: number;
   /** The scroll position at which each sample is drawn. */
   at: Float32Array;
   strands: [Strand, Strand, Strand];
-  /** Samples where a new piece starts, not joined to the one before. */
-  breaks: number[];
   /** In the order they have to be drawn. */
   crossings: Crossing[];
   nodes: { x: number; y: number; radius: number; at: number }[];
@@ -83,12 +79,6 @@ export type Route = {
 type Corner = Point & { radius?: number };
 type Shape = {
   corners: Corner[];
-  /** How far the ribbon is moved sideways, in pixels. */
-  sway?: (u: number) => number;
-  /** Sharp corners, with the edge of every band meeting on the same line. */
-  mitred?: boolean;
-  /** Starts a new piece instead of carrying on from the last one. */
-  detached?: boolean;
   width: (u: number) => number;
   /** Keeps the planned width even where a bend has no room for it. */
   unfitted?: boolean;
@@ -219,46 +209,41 @@ function trace(corners: Corner[]): Point[] {
   return soften(points, Math.round((tightest * EASE) / STEP));
 }
 
-/** The space between a ribbon and the one it crosses, in band widths. */
-export const GAP = 0.2;
 /** How much of a bend's radius the ribbon may fill. */
 const ROOM = 0.74;
 
-/**
- * Straight lines with sharp corners. Each sample has the direction to its band edges, which leans
- * towards the corners so that every edge turns on the line that halves the angle.
- */
-function mitre(corners: Point[]): { points: Point[]; normals: Point[] } {
-  const sides = corners.slice(1).map((b, i) => {
-    const a = corners[i];
-    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    return { l, x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
+const SWAPS = 6;
+/** Where each band sits after a given number of swaps in a three-strand braid. */
+const BRAID = Array.from({ length: SWAPS + 1 }, (_, swaps) => {
+  const order = [0, 1, 2];
+  for (let i = 0; i < swaps; i++) {
+    const at = i % 2;
+    [order[at], order[at + 1]] = [order[at + 1], order[at]];
+  }
+  return [0, 1, 2].map((band) => order.indexOf(band) - 1);
+});
+const braid = (band: number, u: number) => {
+  const k = clamp(u) * SWAPS;
+  const i = Math.min(SWAPS - 1, Math.floor(k));
+  return mix(BRAID[i][band], BRAID[i + 1][band], smooth(0, 1, k - i));
+};
+/** Strands take turns to pass on top, from one side and then the other. */
+const braidCrossings = ({ from, to }: { from: number; to: number }): Crossing[] =>
+  Array.from({ length: SWAPS }, (_, i) => {
+    const step = i % 2 === 0 ? 1 : -1;
+    const over = [0, 1, 2].filter((band) => BRAID[i + 1][band] - BRAID[i][band] === step);
+    return {
+      bands: over,
+      from: mix(from, to, i / SWAPS),
+      to: mix(from, to, (i + 1) / SWAPS),
+    };
   });
-  const leans = corners.map((_, i) => {
-    const a = sides[Math.max(0, i - 1)];
-    const b = sides[Math.min(sides.length - 1, i)];
-    const k = 1 / (1 + a.x * b.x + a.y * b.y);
-    return { x: (a.x + b.x) * k, y: (a.y + b.y) * k };
-  });
-  const points = [corners[0]];
-  const normals = [leans[0]];
-  sides.forEach(({ l }, i) => {
-    const steps = Math.max(1, Math.round(l / STEP));
-    for (let k = 1; k <= steps; k++) {
-      const f = k / steps;
-      const between = (a: Point, b: Point) => ({ x: mix(a.x, b.x, f), y: mix(a.y, b.y, f) });
-      points.push(between(corners[i], corners[i + 1]));
-      normals.push(between(leans[i], leans[i + 1]));
-    }
-  });
-  return { points, normals };
-}
 
 /** The planned width at each point, scaled down until the tightest bend has room for it. */
-function fitWidth(points: Point[], { width, unfitted, mitred }: Shape): number[] {
+function fitWidth(points: Point[], { width, unfitted }: Shape): number[] {
   const last = points.length - 1;
   const sizes = points.map((_, i) => width(i / last));
-  if (unfitted || mitred) return sizes;
+  if (unfitted) return sizes;
   const slim = Math.min(sizes[0], sizes[last]);
   const reach = 3;
   let scale = 1;
@@ -301,7 +286,7 @@ function buildHero(
   };
 }
 
-function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape | Shape[] {
+function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape {
   const { width: w, view } = frame;
   const { top, bottom } = stop;
   const h = bottom - top;
@@ -366,75 +351,18 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         to: bottom,
       };
     }
-    /** Two links facing the reader, joined by one that is edge on. */
     case "chain": {
-      const band = Math.min((h * 0.58) / 4, (w - 28) / 10.4);
-      const size = band / 3;
-      const y = top + h / 2;
-      const inside = (x: number) => clamp(x, band / 2 + 12, w - band / 2 - 12);
-      const [start, end] = [inside(before), inside(after)];
-      const way = Math.sign(end - start);
-      const between = band * 1.45;
-      const long = (Math.abs(end - start) - between) / 2;
-      const inner = start + way * long;
-      const outer = end - way * long;
-      const r = band * 1.5;
-      const chamfer = r * 0.62;
-      const side = r - chamfer;
-      const tail = h / 2;
-      const quarter = side + chamfer * Math.SQRT2;
-      const total = tail + quarter * 4 + (long - chamfer * 2) * 2;
-      const grow = (u: number) => mix(slim, size, smooth(0.7, 1, (u * total) / tail));
-      const settle = (u: number) => 1 - smooth(0, 0.8, (u * total) / tail);
-      const closing = (quarter * 1.1) / total;
-      const bands = [0, 1, 2];
-      const ring = (from: number, to: number, toward: number): Point[] => [
-        { x: from, y },
-        { x: from, y: y + side },
-        { x: from + toward * chamfer, y: y + r },
-        { x: to - toward * chamfer, y: y + r },
-        { x: to, y: y + side },
-        { x: to, y: y - side },
-        { x: to - toward * chamfer, y: y - r },
-        { x: from + toward * chamfer, y: y - r },
-        { x: from, y: y - side },
-        { x: from, y },
-      ];
-      const [second, third] = [mix(top, bottom, 0.42), mix(top, bottom, 0.58)];
-      const hook = way * band * 1.05;
-      return [
-        {
-          mitred: true,
-          sway: (u) => (before - start) * settle(u),
-          width: grow,
-          corners: [{ x: start, y: top }, ...ring(start, inner, way)],
-          crossings: [{ bands, from: 1 - closing, to: 1 }],
-          from: top,
-          to: second,
-        },
-        {
-          mitred: true,
-          detached: true,
-          width: () => size,
-          corners: [
-            { x: inner - hook, y },
-            { x: outer + hook, y },
-          ],
-          crossings: [{ bands, from: 0, to: 1, whole: true }],
-          from: second,
-          to: third,
-        },
-        {
-          mitred: true,
-          detached: true,
-          sway: (u) => (after - end) * settle(1 - u),
-          width: (u) => grow(1 - u),
-          corners: [...ring(end, outer, -way), { x: end, y: bottom }],
-          crossings: [{ bands, from: 0, to: closing }],
-          from: third,
-          to: bottom,
-        },
-      ];
+      const size = Math.min(fat * 0.8, span * wide(0.088, 0.07));
+      const lead = (h - span * RISE) / 2;
+      const from = lead / (lead * 2 + span * Math.hypot(1, RISE)) + 0.062;
+      const woven = { from, to: 1 - from };
+      return {
+        ...base,
+        corners: crossing(0.5, Math.min(h * 0.3, w * 0.21)),
+        width: swell(size, 0, 0.26, 0.74, 1),
+        spread: (band, u) => braid(band, (u - from) / (1 - from * 2)),
+        crossings: braidCrossings(woven),
+      };
     }
     case "branches": {
       const { corners, straight, length } = across();
@@ -602,7 +530,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     ny: [] as number[],
     half: [] as number[],
   }));
-  const breaks: number[] = [];
   const nodes: Route["nodes"] = [];
   let hero: Hero | undefined;
   let lane = frame.lanes.right;
@@ -610,14 +537,10 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
   const crossings: Crossing[] = [];
 
   const add = (shape: Shape) => {
-    const joined = at.length > 0 && !shape.detached;
+    const joined = at.length > 0;
     const first = at.length - (joined ? 1 : 0);
-    if (shape.detached) breaks.push(first);
-    const { points, normals } = shape.mitred
-      ? mitre(shape.corners)
-      : { points: trace(shape.corners), normals: undefined };
+    const points = trace(shape.corners);
     const last = points.length - 1;
-    if (shape.sway) points.forEach((p, i) => (p.x += shape.sway!(i / last)));
     const sizes = fitWidth(points, shape);
     points.forEach((p, i) => {
       if (joined && i === 0) return;
@@ -625,7 +548,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       const a = points[Math.max(0, i - 1)];
       const b = points[Math.min(last, i + 1)];
       const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const normal = normals?.[i] ?? { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
+      const normal = { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
       const size = sizes[i];
       at.push(mix(shape.from, shape.to, u));
       bands.forEach((band, index) => {
@@ -637,14 +560,13 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         band.half.push(size / 2);
       });
     });
-    if (shape.spread) for (const band of [bands[0], bands[2]]) squareUp(band, first, at.length - 1);
+    if (shape.spread) for (const band of bands) squareUp(band, first, at.length - 1);
     hero ??= shape.hero;
-    for (const { bands: over, from, to, whole } of shape.crossings ?? [])
+    for (const { bands: over, from, to } of shape.crossings ?? [])
       crossings.push({
         bands: over,
         from: first + Math.round(from * last),
         to: first + Math.round(to * last),
-        whole,
       });
     for (const u of shape.nodes ?? []) {
       const p = points[Math.round(u * last)];
@@ -664,7 +586,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         from,
         to: stop.top,
       });
-    for (const shape of [shapeFor(stop, lane, frame, slim)].flat()) add(shape);
+    add(shapeFor(stop, lane, frame, slim));
     lane = frame.lanes[stop.lane];
     from = stop.bottom;
   }
@@ -680,7 +602,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     count: at.length,
     at: Float32Array.from(at),
     strands,
-    breaks,
     crossings,
     nodes,
     hero,
