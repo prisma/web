@@ -176,11 +176,13 @@ const braidDepth = (band: number, u: number) => {
 function buildHero(w: number, view: number, screens: number, small: boolean): Hero {
   const size = small ? 34 : Math.min(view * 0.105, w * 0.075);
   const start = -size * 3;
-  const middle = view * (small ? 0.66 : 0.575) + w * 0.75 * RISE;
-  const tall = small ? Math.min(view * 0.42, w * 0.92) : Math.min(view * 0.66, w * 0.52);
+  const middle = view * (small ? 0.71 : 0.575) + w * 0.75 * RISE;
+  const ratio = EIGHT.width / EIGHT.height;
+  const tall = small
+    ? Math.min(view * 0.53, (w * 0.96) / ratio)
+    : Math.min(view * 1.04, (w * 0.51) / ratio);
   const scale = tall / EIGHT.height;
-  const margin = small ? 24 : Math.max(w * 0.05, (w - 1408) / 2 + 40);
-  const left = w - margin - EIGHT.width * scale;
+  const left = w * (small ? 1.04 : 1.015) - tall * ratio;
   const centre = left + (EIGHT.width * scale) / 2;
   return {
     view,

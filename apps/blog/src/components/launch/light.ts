@@ -24,10 +24,13 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 color;
 uniform vec2 uView;
-uniform float uScale, uLift, uTime, uDark;
+uniform float uScale, uLift, uDark;
 uniform vec4 uRay;
 uniform vec3 uReach, uInk;
-uniform float uBend;
+uniform float uBend, uMagnify;
+
+/* How closely the enlarged beams follow the 8 as it slides over the ray. */
+const float FOLLOW = 0.5;
 uniform vec4 uBox;
 uniform sampler2D uShape, uDepth;
 
@@ -35,8 +38,8 @@ const vec3 BEAM[3] = vec3[3](vec3(0.004, 0.843, 0.894), vec3(0.953, 0.765, 0.024
 
 vec4 over(vec4 a, vec4 b) { return a + b * (1.0 - a.a); }
 
-/* The beams at a point. Each can be lifted by its own amount, in beam widths. */
-vec4 beams(vec2 p, vec3 lift, float halo) {
+/* The beams at a point, with their edges kept sharp at the given magnification. */
+vec4 beams(vec2 p, float magnified, float halo) {
   float slope = inversesqrt(1.0 + uRay.y * uRay.y);
   float across = (p.y - (uRay.x - uRay.y * p.x)) * slope;
   float along = (p.x - uRay.w) / slope - across * uRay.y;
@@ -44,18 +47,16 @@ vec4 beams(vec2 p, vec3 lift, float halo) {
   vec3 tint = vec3(0.0);
   float near = 0.0, weight = 0.0;
   for (int i = 0; i < 3; i++) {
-    float c = across / uRay.z + lift[i] - float(i - 1);
+    float c = across / uRay.z - float(i - 1);
     float edge = (0.5 - abs(c)) * uRay.z;
-    float drawn = clamp((uReach[i] - along) + 0.5, 0.0, 1.0);
-    float wave = 0.5 + 0.5 * sin(along * 0.0042 - uTime * 0.9 + float(i) * 1.1);
-    vec3 lit = BEAM[i] + (0.05 + 0.1 * wave) * exp(-c * c * 9.0) * mix(vec3(0.35), vec3(1.0), uDark);
-    float cover = clamp(edge + 0.5, 0.0, 1.0) * drawn;
-    solid = over(vec4(lit * cover, cover), solid);
+    float drawn = clamp((uReach[i] - along) * magnified + 0.5, 0.0, 1.0);
+    float cover = clamp(edge * magnified + 0.5, 0.0, 1.0) * drawn;
+    solid += vec4(BEAM[i], 1.0) * cover;
     float away = max(-edge, 0.0) + max(along - uReach[i], 0.0);
     float g = 0.5 * exp(-away / (uRay.z * 0.22)) + 0.3 * exp(-away / (uRay.z * 0.85));
     tint += BEAM[i] * g * g;
     weight += g * g;
-    near = max(near, g * (0.88 + 0.24 * wave));
+    near = max(near, g);
   }
   float a = near * halo;
   return over(min(solid, vec4(1.0)), vec4(tint / max(weight, 1e-4) * a, a));
@@ -72,7 +73,7 @@ vec3 haze(vec2 p) {
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uView.y * uScale - gl_FragCoord.y) / uScale;
   p.y += uLift;
-  vec4 light = beams(p, vec3(0.0), mix(0.34, 0.62, uDark));
+  vec4 light = beams(p, 1.0, mix(0.34, 0.62, uDark));
   vec2 uv = (p - uBox.xy) / uBox.zw;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { color = light; return; }
 
@@ -85,8 +86,11 @@ void main() {
   float steep = length(tilt);
   vec2 inward = tilt / max(steep, 1e-4);
 
-  vec2 seen = p + tilt * uRay.z * uBend;
-  vec4 through = beams(seen, vec3(0.5), mix(0.7, 0.45, uDark));
+  vec2 middle = uBox.xy + uBox.zw * 0.5;
+  vec2 source = vec2(middle.x, uRay.x - uRay.y * middle.x);
+  vec2 image = mix(source, middle, FOLLOW);
+  vec2 seen = source + (p - image) / uMagnify + tilt * uRay.z * uBend;
+  vec4 through = beams(seen, uMagnify, mix(0.7, 0.45, uDark));
   vec4 inside = over(through, vec4(uInk, 1.0));
 
   float lightward = dot(inward, normalize(vec2(0.5, 0.86)));
@@ -132,6 +136,8 @@ function distances(grid: Float32Array, width: number, height: number) {
 }
 
 const PAD = 12;
+/** How much of the height of the 8 the enlarged beams take up. */
+const FILL = 0.86;
 /** Pixels per unit of the 8. Beyond this the shader sharpens the edge itself. */
 const SHAPE_SCALE = 2.5;
 /** How far in from its edge the glass curves, in the units of the 8. */
@@ -231,9 +237,18 @@ export function createLight(canvas: HTMLCanvasElement) {
 
   const place = (name: string) => gl.getUniformLocation(program, name);
   const at = Object.fromEntries(
-    ["uView", "uScale", "uLift", "uTime", "uDark", "uRay", "uReach", "uInk", "uBox", "uBend"].map(
-      (name) => [name, place(name)],
-    ),
+    [
+      "uView",
+      "uScale",
+      "uLift",
+      "uDark",
+      "uRay",
+      "uReach",
+      "uInk",
+      "uBox",
+      "uBend",
+      "uMagnify",
+    ].map((name) => [name, place(name)]),
   );
   const texture = (unit: number, name: string) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -260,12 +275,13 @@ export function createLight(canvas: HTMLCanvasElement) {
     gl.uniform2f(at.uView, canvas.clientWidth, canvas.height / scale);
     gl.uniform1f(at.uScale, scale);
     gl.uniform1f(at.uLift, scene.lift);
-    gl.uniform1f(at.uTime, scene.time);
     gl.uniform1f(at.uDark, scene.dark ? 1 : 0);
     gl.uniform4f(at.uRay, ray.y, ray.rise, ray.size, ray.start);
     gl.uniform3f(at.uReach, ...reach);
     gl.uniform3f(at.uInk, ...ink);
-    gl.uniform1f(at.uBend, -0.6 + 0.09 * Math.sin(scene.time * 0.55));
+    const magnify = (EIGHT.height * numeral.scale * FILL) / (ray.size * 3);
+    gl.uniform1f(at.uMagnify, magnify);
+    gl.uniform1f(at.uBend, (-1 + 0.15 * Math.sin(scene.time * 0.55)) / magnify);
     gl.uniform4f(
       at.uBox,
       numeral.left - PAD * numeral.scale,
