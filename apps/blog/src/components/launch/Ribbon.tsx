@@ -3,7 +3,14 @@
 import { useEffect, useRef } from "react";
 import { EIGHT } from "./eight";
 import { createLight } from "./light";
-import { buildRoute, type Figure, type Hero, type Route, type Stop } from "./ribbon-path";
+import {
+  buildRoute,
+  type Figure,
+  type Hero,
+  type Prism,
+  type Route,
+  type Stop,
+} from "./ribbon-path";
 
 const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
@@ -33,7 +40,6 @@ function draw(
   head: number,
   top: number,
   view: number,
-  paper: string,
   ink: string,
 ) {
   const { at, strands, count, crossings } = route;
@@ -89,17 +95,52 @@ function draw(
     }
   }
 
-  for (const node of route.nodes) {
-    const grown = Math.min(1, Math.max(0, (head - node.at) / 90));
-    if (!grown || node.y < top - 100 || node.y > top + view + 100) continue;
-    ctx.fillStyle = paper;
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = node.radius * 0.28;
-    ctx.beginPath();
-    ctx.arc(node.x, node.y - top, node.radius * grown, 0, Math.PI * 2);
-    ctx.fill();
+  for (const prism of route.prisms)
+    if (prism.y > top - prism.side && prism.y < top + view + prism.side)
+      drawPrism(ctx, prism, top, ink);
+}
+
+function drawPrism(ctx: CanvasRenderingContext2D, { x, y, side }: Prism, top: number, ink: string) {
+  const tall = (side * Math.sqrt(3)) / 2;
+  const peak = y - top - (tall * 2) / 3;
+  const foot = y - top + tall / 3;
+  const round = side * 0.07;
+  const shine = (color: string, stops: [number, number][]) => {
+    const gradient = ctx.createLinearGradient(x - side / 2, peak + tall * 0.2, x + side / 2, foot);
+    for (const [at, strength] of stops)
+      gradient.addColorStop(at, `color-mix(in srgb, ${color} ${strength}%, transparent)`);
+    return gradient;
+  };
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, foot);
+  ctx.arcTo(x + side / 2, foot, x, peak, round);
+  ctx.arcTo(x, peak, x - side / 2, foot, round);
+  ctx.arcTo(x - side / 2, foot, x, foot, round);
+  ctx.closePath();
+  ctx.fillStyle = shine("white", [
+    [0, 34],
+    [0.4, 8],
+    [1, 20],
+  ]);
+  ctx.fill();
+  ctx.clip();
+  /** Wide faint strokes inside narrow ones, so the edge of the glass looks rounded. */
+  for (const [width, strength] of [
+    [0.16, 9],
+    [0.1, 11],
+    [0.055, 16],
+    [0.02, 60],
+  ]) {
+    ctx.strokeStyle = shine(ink, [
+      [0, strength],
+      [0.55, strength * 0.3],
+      [1, strength * 0.75],
+    ]);
+    ctx.lineWidth = side * width;
     ctx.stroke();
   }
+  ctx.restore();
 }
 
 /** The 8 with the ray across its strokes, for browsers without WebGL. */
@@ -212,7 +253,7 @@ export function Ribbon() {
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, width, view);
         if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach, tail);
-        draw(ctx, route, head, top, view, style.outlineColor, style.color);
+        draw(ctx, route, head, top, view, style.color);
         bloomCtx.clearRect(0, 0, bloom.width, bloom.height);
         bloomCtx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
       }

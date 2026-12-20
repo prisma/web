@@ -7,7 +7,7 @@ export type Figure =
   | "chain"
   | "branches"
   | "steps"
-  | "boost"
+  | "prism"
   | "cross"
   | "speed"
   | "loop"
@@ -72,9 +72,12 @@ export type Route = {
   strands: [Strand, Strand, Strand];
   /** In the order they have to be drawn. */
   crossings: Crossing[];
-  nodes: { x: number; y: number; radius: number; at: number }[];
+  prisms: Prism[];
   hero?: Hero;
 };
+
+/** A glass triangle standing on its base, around its centre. */
+export type Prism = { x: number; y: number; side: number };
 
 type Corner = Point & { radius?: number };
 type Shape = {
@@ -85,7 +88,7 @@ type Shape = {
   /** Each band's distance from the centre line, in band widths. */
   spread?: (band: number, u: number) => number;
   crossings?: Crossing[];
-  nodes?: number[];
+  prism?: Prism;
   hero?: Hero;
   from: number;
   to: number;
@@ -100,8 +103,6 @@ export const smooth = (from: number, to: number, v: number) => {
   const k = clamp((v - from) / (to - from));
   return k * k * k * (k * (k * 6 - 15) + 10);
 };
-const bump = (from: number, up: number, down: number, to: number, v: number) =>
-  smooth(from, up, v) * (1 - smooth(down, to, v));
 /** A gentler rise and fall, for widths. */
 const gentle = (from: number, to: number, v: number) => {
   const k = clamp((v - from) / (to - from));
@@ -396,14 +397,60 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       corners.push({ x: after, y: bottom });
       return { ...base, corners, width: swell(size, 0, 0.26, 0.74, 1) };
     }
-    /** Slim on the way in, and much wider on the way out. */
-    case "boost":
+    /** A thin beam goes into a glass prism, and a fan of light shoots out of the page. */
+    case "prism": {
+      const side = Math.min(h * 0.48, span * 0.42);
+      const x = mix(before, after, 0.36);
+      const y = top + h * 0.35;
+      const way = Math.sign(after - before);
+      /** Half the width of the glass where the beam goes through. */
+      const face = side * 0.287;
+      const [enter, leave] = [x - way * face, x + way * face];
+      const shore = way > 0 ? w : 0;
+      const reach = Math.abs(shore - leave);
+      const [fall, back] = [0.1, 0.09];
+      const low = top + h * 0.91;
+      /** The height between the beam and the returning ribbon, where the fan leaves the page. */
+      const room = low - Math.abs(shore - after) * back - slim * 1.5 - h * 0.12 - y - reach * fall;
+      const spread = Math.min(h * 0.16, reach * 0.2, room / 1.5);
+      /** Far enough out of the page to hide where the fan ends. */
+      const away = shore + way * (spread * 2 + 140);
+      const rise = Math.abs(enter - before) * RISE;
+      const landing = y + Math.abs(away - leave) * fall;
+      const lengths = [
+        y + rise - top + Math.hypot(enter - before, rise),
+        face * 2,
+        Math.abs(away - leave) * Math.hypot(1, fall),
+        low - Math.abs(away - after) * back - landing,
+        Math.abs(away - after) * Math.hypot(1, back),
+        bottom - low,
+      ];
+      const total = lengths.reduce((a, b) => a + b);
+      const start = lengths[0] / total;
+      const end = start + (lengths[1] + lengths[2]) / total;
+      const thin = slim * 0.6;
       return {
         ...base,
-        corners: crossing(0.5, Math.min(h * 0.22, w * 0.16)),
-        width: (u) => mix(slim, fat * 1.8, bump(0.47, 0.68, 0.62, 0.95, u)),
-        nodes: [0.5],
+        corners: [
+          { x: before, y: top },
+          { x: before, y: y + rise, radius: Math.min(h * 0.2, span * 0.2) },
+          { x: enter, y, radius: 1 },
+          { x: leave, y, radius: 1 },
+          { x: away, y: landing, radius: 1 },
+          { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
+          { x: after, y: low, radius: wide(90, 40) },
+          { x: after, y: bottom },
+        ],
+        unfitted: true,
+        width: (u) =>
+          u < start
+            ? mix(slim, thin, smooth(start * 0.4, start, u))
+            : u < end + lengths[3] / total / 2
+              ? mix(thin, spread, ((u - start) * total) / reach)
+              : slim,
+        prism: { x, y: y + side * 0.08, side },
       };
+    }
     case "cross":
       return { ...base, corners: crossing(), width: swell(fat * 1.25) };
     case "speed": {
@@ -530,7 +577,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     ny: [] as number[],
     half: [] as number[],
   }));
-  const nodes: Route["nodes"] = [];
+  const prisms: Prism[] = [];
   let hero: Hero | undefined;
   let lane = frame.lanes.right;
 
@@ -568,10 +615,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         from: first + Math.round(from * last),
         to: first + Math.round(to * last),
       });
-    for (const u of shape.nodes ?? []) {
-      const p = points[Math.round(u * last)];
-      nodes.push({ ...p, radius: Math.max(slim * 2.1, 13), at: mix(shape.from, shape.to, u) });
-    }
+    if (shape.prism) prisms.push(shape.prism);
   };
 
   let from = stops[0]?.top ?? 0;
@@ -603,7 +647,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     at: Float32Array.from(at),
     strands,
     crossings,
-    nodes,
+    prisms,
     hero,
   };
 }
