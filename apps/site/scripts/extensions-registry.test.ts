@@ -164,6 +164,22 @@ test("assertPublishedOnNpm maps upstream failures to SubmissionError statuses", 
     await assert.rejects(assertPublishedOnNpm("some-package"), rejectsWithStatus(502));
     stub(async () => new Response("{}", { status: 200 }));
     await assertPublishedOnNpm("some-package");
+    // Malformed JSON passes as a manifest with no metadata...
+    stub(async () => new Response("not json", { status: 200 }));
+    await assertPublishedOnNpm("some-package");
+    // ...but a body that fails to arrive is still an upstream failure.
+    stub(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new TypeError("terminated"));
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    await assert.rejects(assertPublishedOnNpm("some-package"), rejectsWithStatus(502));
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -209,6 +225,8 @@ test("slugFromPackage strips scopes and the conventional prefixes", () => {
   assert.equal(slugFromPackage("prisma-extension-autozod"), "autozod");
   assert.equal(slugFromPackage("prisma-foo"), "foo");
   assert.equal(slugFromPackage("my.pkg_name"), "my-pkg-name");
+  // The server trims the package before deriving the slug; the form must agree.
+  assert.equal(slugFromPackage(" prisma-extension-foo "), "foo");
 });
 
 test("isTrustedOrigin accepts same-host, production, and local origins only", () => {
@@ -295,6 +313,15 @@ test("repositoryKey reads every repository form npm accepts", () => {
     assert.equal(repositoryKey(reference), key, reference);
   }
   assert.equal(repositoryKey("gitlab:someone/my-thing"), "gitlab.com/someone/my-thing");
+  // GitLab keeps its groups and subgroups, and stops at /-/.
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/subgroup/extension.git"),
+    "gitlab.com/group/subgroup/extension",
+  );
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/subgroup/extension/-/tree/main"),
+    "gitlab.com/group/subgroup/extension",
+  );
   assert.equal(repositoryKey("not a repository"), null);
   assert.equal(repositoryKey("https://github.com/someone"), null);
 });

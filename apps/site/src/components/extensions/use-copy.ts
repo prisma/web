@@ -12,6 +12,9 @@ export type CopyState = "idle" | "copied" | "failed";
  */
 export function useCopy(value: string, timeout = 2000) {
   const [state, setState] = useState<CopyState>("idle");
+  // Counts attempts, so a caller can react to a second failure in a row,
+  // which leaves state unchanged.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (state !== "copied") return;
@@ -20,6 +23,7 @@ export function useCopy(value: string, timeout = 2000) {
   }, [state, timeout]);
 
   const copy = async () => {
+    setAttempt((count) => count + 1);
     try {
       if (!navigator.clipboard) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(value);
@@ -29,5 +33,5 @@ export function useCopy(value: string, timeout = 2000) {
     }
   };
 
-  return { state, copy };
+  return { state, attempt, copy };
 }

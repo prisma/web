@@ -126,6 +126,7 @@ export type SubmissionInput = z.infer<typeof submissionSchema>;
 /** Derive a directory slug (and display name) from an npm package name. */
 export function slugFromPackage(packageName: string): string {
   return packageName
+    .trim()
     .toLowerCase()
     .replace(/^@[^/]+\//, "")
     .replace(/^(prisma-)?(orm-)?extension-/, "")
@@ -271,10 +272,21 @@ export function repositoryKey(reference: string): string | null {
   } catch {
     return null;
   }
-  const [owner, name] = url.pathname.split("/").filter(Boolean);
-  if (!url.hostname || !owner || !name) return null;
+  if (!url.hostname) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
-  return `${host}/${owner.toLowerCase()}/${name.toLowerCase().replace(/\.git$/, "")}`;
+  const segments = url.pathname.split("/").filter(Boolean);
+  // GitLab nests projects in groups and subgroups, and ends the project path
+  // at "/-/" (as in /-/tree/main). Elsewhere it is owner/name, then anything
+  // after it (/tree/main/packages/a) points inside the same repository.
+  const end = segments.indexOf("-");
+  const path = host.startsWith("gitlab.")
+    ? segments.slice(0, end === -1 ? undefined : end)
+    : segments.slice(0, 2);
+  if (path.length < 2) return null;
+  return `${host}/${path
+    .join("/")
+    .toLowerCase()
+    .replace(/\.git$/, "")}`;
 }
 
 /** The repository URL of an npm manifest's `repository` field, if it has one. */
@@ -305,7 +317,13 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
       if (!response.ok) {
         throw new SubmissionError(502, "Could not reach the npm registry. Try again in a minute.");
       }
-      return ((await response.json().catch(() => null)) ?? {}) as unknown;
+      // Malformed JSON reads as a manifest with no metadata; a timeout or a
+      // dropped connection while reading the body is still an upstream error.
+      const manifest = await response.json().catch((error: unknown) => {
+        if (error instanceof SyntaxError) return null;
+        throw error;
+      });
+      return (manifest ?? {}) as unknown;
     },
   );
 }
@@ -484,7 +502,8 @@ export function pullRequestBody(entry: ExtensionEntry): string {
     `- Author: [${entry.author.name}](${entry.author.url})`,
     "",
     "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
-    "validation, and the package resolves on npm with this repository.",
+    "validation and the package resolves on npm. Where npm lists a repository for it,",
+    "that repository matches this one.",
     ...(owner
       ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
       : []),

@@ -34,7 +34,7 @@ function Inline({ text }: { text: string }) {
 export function AgentPromptBlock({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
-  const { state, copy } = useCopy(AGENT_PROMPT);
+  const { state, attempt, copy } = useCopy(AGENT_PROMPT);
   const copied = state === "copied";
   const failed = state === "failed";
   const fallback = useRef<HTMLTextAreaElement>(null);
@@ -44,7 +44,7 @@ export function AgentPromptBlock({ className }: { className?: string }) {
   // numbering and backticks the agent needs.
   useEffect(() => {
     if (failed) fallback.current?.select();
-  }, [failed]);
+  }, [failed, attempt]);
 
   return (
     <div className={className}>

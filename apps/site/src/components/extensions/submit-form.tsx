@@ -223,12 +223,14 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-7 border-t border-border pt-8 first-of-type:border-t-0 first-of-type:pt-0">
-      <div>
-        <legend className="font-heading text-base font-semibold text-foreground">{legend}</legend>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children}
+    <fieldset className="min-w-0 border-t border-border pt-8 first-of-type:border-t-0 first-of-type:pt-0">
+      {/* The legend is the fieldset's first child, so it names the group.
+          Floated, it sits in the flow instead of on the top border. */}
+      <legend className="float-left w-full p-0 font-heading text-base font-semibold text-foreground">
+        {legend}
+      </legend>
+      <p className="clear-left pt-1 text-sm text-muted-foreground">{description}</p>
+      <div className="mt-7 flex flex-col gap-7">{children}</div>
     </fieldset>
   );
 }
@@ -404,7 +406,13 @@ export function SubmitExtensionForm() {
   const [filledKeys, setFilledKeys] = useState<FillKey[]>([]);
   const [flashKeys, setFlashKeys] = useState<FillKey[]>([]);
   /** The package name being looked up, cleared when the field changes so a late answer is dropped. */
-  const pendingLookup = useRef<string | null>(null);
+  /** Bumped by every lookup and package edit; a response from an older run is dropped. */
+  const lookupRun = useRef(0);
+  /** The lookup as last set, so a repeat blur can reuse its result. */
+  const lookupRef = useRef<Lookup | null>(null);
+  useEffect(() => {
+    lookupRef.current = lookup;
+  }, [lookup]);
   /** The form as last rendered, so a lookup that lands late sees what the visitor typed meanwhile. */
   const latestForm = useRef(form);
   useEffect(() => {
@@ -432,7 +440,8 @@ export function SubmitExtensionForm() {
     clearIssue(key === "otherDatabases" ? "databases" : key);
     if (key === "package") {
       // The filled values stay, but they no longer vouch for this package.
-      pendingLookup.current = null;
+      lookupRun.current += 1;
+      lookupRef.current = null;
       setLookup(null);
       setListed(null);
       setFilledKeys([]);
@@ -449,11 +458,26 @@ export function SubmitExtensionForm() {
    * that are still empty only. The server checks again on submit.
    */
   const lookUp = async (name: string) => {
-    if (pendingLookup.current === name) return;
-    pendingLookup.current = name;
-    setLookup({ name, state: "loading" });
+    const missingMessage = `${name} is not published on npm. Publish it, then submit.`;
+    const previous = lookupRef.current;
+    if (previous?.name === name) {
+      // Same package again: keep a lookup in flight or found, and show a
+      // missing result again (the blur check cleared it). A failed one retries.
+      if (previous.state === "loading" || previous.state === "found") return;
+      if (previous.state === "missing") {
+        setIssues((issues) => ({ ...issues, package: missingMessage }));
+        return;
+      }
+    }
+    const run = ++lookupRun.current;
+    const isCurrent = () => lookupRun.current === run;
+    const start: Lookup = { name, state: "loading" };
+    lookupRef.current = start;
+    setLookup(start);
     const settle = (next: Lookup) => {
-      if (pendingLookup.current === name) setLookup(next);
+      if (!isCurrent()) return;
+      lookupRef.current = next;
+      setLookup(next);
     };
 
     let body: { found?: boolean; prefill?: NpmPrefill };
@@ -467,17 +491,16 @@ export function SubmitExtensionForm() {
       settle({ name, state: "unavailable" });
       return;
     }
-    if (pendingLookup.current !== name) return;
+    if (!isCurrent()) return;
     if (!body.found || !body.prefill) {
       settle({ name, state: "missing" });
       setIssues((previous) => ({
         ...previous,
-        package: `${name} is not published on npm. Publish it, then submit.`,
+        package: missingMessage,
       }));
       return;
     }
     const prefill = body.prefill;
-    if (pendingLookup.current !== name) return;
 
     const candidates = {
       tldr: prefill.summary && prefill.summary.length <= 140 ? prefill.summary : null,
@@ -591,7 +614,7 @@ export function SubmitExtensionForm() {
    * there is one (an error, or the package field's npm status).
    */
   const describe = (key: FieldKey, extra?: string) => ({
-    "aria-invalid": Boolean(issues[key]) || undefined,
+    "aria-invalid": Boolean(issues[key] || (key === "package" && listed)) || undefined,
     "aria-describedby":
       [extra, issues[key] || key === "package" ? `${key}-note` : null].filter(Boolean).join(" ") ||
       undefined,
