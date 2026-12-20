@@ -193,7 +193,7 @@ function buildHero({ width: w, screens, textEnd }: Frame, view: number, small: b
   const top = small ? Math.max(middle - centre * RISE - tall / 2, textEnd + gap) : settled;
   return {
     view,
-    trail: screens < 1.8 ? 0 : view * 0.45,
+    trail: screens < 1.6 ? 0 : view * 0.45,
     numeral: { left, top, scale },
     ray: { start, y: middle, rise: RISE, size, length: (w - start * 2) * Math.hypot(1, RISE) },
   };

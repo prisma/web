@@ -15,7 +15,7 @@ const GLIDE = 85;
 /** The speed of the ray as you start to scroll. It catches up with the page from there. */
 const RAY_START = 0.45;
 /** The scroll, in screens, over which the ray races off to the right. */
-const LEAVE = { from: 0.5, to: 0.88 };
+const LEAVE = { from: 0.34, to: 0.72 };
 /** How much further the 8 moves than the ray behind it. */
 const PARALLAX = 0.5;
 
