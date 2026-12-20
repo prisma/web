@@ -204,11 +204,9 @@ Use `project env` commands to manage variables for the linked project. Every wri
 | `project env list`                    | List variable names and metadata for a scope, never values   | `project variable list`, with `--group <role>` in place of `--role <role>`, and the same `--branch` |
 | `project env delete <key>`            | Delete a variable from a scope, after exact key confirmation | `project variable delete --group <role>`. With `--branch`, none: `project env delete --branch` remains the only CLI command that deletes an override |
 
-`add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`. `delete` asks you to type the key. In a script, pass it with `--confirm`, for example `npx prisma project env delete STRIPE_KEY --role production --confirm STRIPE_KEY`. `--yes` does not count as consent.
+`add` and `update` also accept `--file <path>` to read `KEY=VALUE` assignments from a dotenv file, and every `project env` command takes `--project <id-or-name>`. `delete` asks you to type the key. In a script, pass it with `--confirm`, for example `npx prisma project env delete STRIPE_KEY --role production --confirm STRIPE_KEY`. Without it, a non-interactive run fails with `CLI.CONSENT_REQUIRED`, and `--yes` does not stand in for it.
 
 The `project env` commands are at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove them.
-
-`project env delete` asks you to confirm. To run it without a prompt, such as in a script, pass the variable's key with `--confirm <key>`. Without it, a non-interactive run fails with `CLI.CONSENT_REQUIRED`, and `--yes` does not stand in for it.
 
 `project env list --branch` lists the `preview` values and the branch's overrides of a preview branch. On the production branch, it fails with `PROJECT.ENV_BRANCH_SCOPE_IS_PRODUCTION`, and `project env list --role production` lists the production values instead. On a branch that receives a custom group, it fails with `PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP` and suggests `project variable list --branch <git-name>`, which shows what the branch receives.
 
