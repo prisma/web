@@ -41,6 +41,8 @@ export type Frame = {
   width: number;
   /** How many screens tall the opening is. */
   screens: number;
+  /** Where the title and byline end. */
+  textEnd: number;
   view: number;
   lanes: { left: number; right: number };
 };
@@ -173,10 +175,9 @@ const braidDepth = (band: number, u: number) => {
   return moving === 0 ? 0 : moving > 0 === (i % 2 === 0) ? 1 : -1;
 };
 
-function buildHero(w: number, view: number, screens: number, small: boolean): Hero {
+function buildHero({ width: w, screens, textEnd }: Frame, view: number, small: boolean): Hero {
   const size = small ? 34 : Math.min(view * 0.105, w * 0.075);
   const start = -size * 3;
-  const middle = view * (small ? 0.71 : 0.575) + w * 0.75 * RISE;
   const ratio = EIGHT.width / EIGHT.height;
   const tall = small
     ? Math.min(view * 0.53, (w * 0.96) / ratio)
@@ -184,6 +185,9 @@ function buildHero(w: number, view: number, screens: number, small: boolean): He
   const scale = tall / EIGHT.height;
   const left = w * (small ? 1.04 : 1.015) - tall * ratio;
   const centre = left + (EIGHT.width * scale) / 2;
+  const planned = view * (small ? 0.71 : 0.575) + w * 0.75 * RISE;
+  const clear = textEnd + 20 + tall / 2 + centre * RISE;
+  const middle = small ? Math.max(planned, clear) : planned;
   return {
     view,
     hold: screens < 1.8 ? 0 : view * 0.45,
@@ -221,7 +225,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   switch (stop.figure) {
     case "opening": {
       const screen = h / frame.screens;
-      const hero = buildHero(w, screen, frame.screens, small);
+      const hero = buildHero(frame, screen, small);
       const back = bottom - screen * 0.35;
       const out = slim * 3;
       return {

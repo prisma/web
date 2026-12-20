@@ -231,6 +231,7 @@ export function Ribbon() {
           bottom: rect.bottom - box.top,
         };
       });
+      const byline = root.querySelector(".launch-opening > :last-child");
       const width = canvas.clientWidth;
       const section = root.querySelector<HTMLElement>(".launch-section");
       const style = getComputedStyle(section ?? root);
@@ -242,6 +243,7 @@ export function Ribbon() {
       route = buildRoute(stops, {
         width,
         view: window.innerHeight,
+        textEnd: (byline?.getBoundingClientRect().bottom ?? box.top) - box.top,
         screens: parseFloat(getComputedStyle(root).getPropertyValue("--screens")),
         lanes: { left: width / 2 - reach, right: width / 2 + reach },
       });
