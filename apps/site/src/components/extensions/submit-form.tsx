@@ -77,7 +77,12 @@ const FIELD_ORDER: FieldKey[] = [
 type Result =
   | { kind: "idle" }
   | { kind: "submitting" }
-  | { kind: "success"; prUrl: string | null }
+  | {
+      kind: "success";
+      prUrl: string | null;
+      /** The slug the listing was submitted under, for the badge link. */
+      slug: string;
+    }
   | { kind: "fallback"; message: string; url: string }
   | {
       kind: "error";
@@ -667,12 +672,17 @@ export function SubmitExtensionForm() {
       const json = (await response.json()) as {
         ok?: boolean;
         prUrl?: string | null;
+        slug?: string;
         error?: string;
         fallbackUrl?: string;
         issues?: { path: string; message: string }[];
       };
       if (response.ok && json.ok) {
-        setResult({ kind: "success", prUrl: json.prUrl ?? null });
+        setResult({
+          kind: "success",
+          prUrl: json.prUrl ?? null,
+          slug: json.slug ?? slugFromPackage(data.package),
+        });
         return;
       }
       if (json.fallbackUrl) {
@@ -750,7 +760,11 @@ export function SubmitExtensionForm() {
                 height={20}
                 className="mt-4"
               />
-              <CopyBlock className="mt-4" value={badgeMarkdown(slug)} copyLabel="Copy Markdown" />
+              <CopyBlock
+                className="mt-4"
+                value={badgeMarkdown(result.slug)}
+                copyLabel="Copy Markdown"
+              />
             </div>
           </div>
         ) : (

@@ -41,7 +41,7 @@ export function CopyBlock({
         {copied ? "Copied to the clipboard." : ""}
       </span>
       {state === "failed" ? (
-        <p role="alert" className="text-sm text-foreground">
+        <p role="status" className="text-sm text-foreground">
           Copying didn&apos;t work here. Select the text below and copy it.
         </p>
       ) : null}

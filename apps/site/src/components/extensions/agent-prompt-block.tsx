@@ -83,7 +83,7 @@ export function AgentPromptBlock({ className }: { className?: string }) {
       </div>
       {failed ? (
         <div className="mt-5 flex flex-col gap-2">
-          <p role="alert" className="text-sm text-foreground">
+          <p role="status" className="text-sm text-foreground">
             Copying didn&apos;t work here. The prompt is selected below: press ⌘C or Ctrl+C.
           </p>
           <textarea
