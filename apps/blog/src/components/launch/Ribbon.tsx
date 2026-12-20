@@ -12,6 +12,8 @@ const STAGGER = 26;
 const BLOOM_SCALE = 1 / 8;
 /** How long the opening takes to catch up with a jump of the page, in milliseconds. */
 const GLIDE = 85;
+/** The speed of the ray as you start to scroll. It catches up with the page from there. */
+const RAY_START = 0.45;
 /** How much further the 8 moves than the ray behind it. */
 const PARALLAX = 0.5;
 
@@ -162,10 +164,11 @@ export function Ribbon() {
       const lag = width < 1024 ? 40 : view * 0.25;
       glide.at = Math.min(scroll + lag, Math.max(scroll - lag, glide.at));
 
-      const hold = route.hero?.hold ?? 0;
-      const pinned = top - scroll + Math.max(0, glide.at - hold);
-      const lift = hold ? pinned : top;
-      const drift = hold ? Math.max(0, glide.at) * PARALLAX : 0;
+      const trail = route.hero?.trail ?? 0;
+      const moved = Math.max(0, glide.at);
+      const behind = trail && trail * (1 - Math.exp((-moved * (1 - RAY_START)) / trail));
+      const lift = trail ? top - scroll + moved - behind : top;
+      const drift = trail ? moved * PARALLAX : 0;
       const hero = route.hero && {
         ...route.hero,
         numeral: { ...route.hero.numeral, top: route.hero.numeral.top - drift },

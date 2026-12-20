@@ -27,14 +27,14 @@ export type Stop = {
 /** Where the 8 stands. */
 export type Numeral = { left: number; top: number; scale: number };
 
-/** The first screen: a ray through an 8. It holds still while the title scrolls away, then follows. */
+/** The first screen: a ray through an 8. Each scrolls away at its own speed. */
 export type Hero = {
   ray: Ray;
   numeral: Numeral;
   /** The height of one screen. */
   view: number;
-  /** How far the title scrolls before the rest follows. */
-  hold: number;
+  /** How far the ray ends up behind the page, or 0 to scroll with it. */
+  trail: number;
 };
 
 export type Frame = {
@@ -193,7 +193,7 @@ function buildHero({ width: w, screens, textEnd }: Frame, view: number, small: b
   const top = small ? Math.max(middle - centre * RISE - tall / 2, textEnd + gap) : settled;
   return {
     view,
-    hold: screens < 1.8 ? 0 : view * 0.45,
+    trail: screens < 1.8 ? 0 : view * 0.45,
     numeral: { left, top, scale },
     ray: { start, y: middle, rise: RISE, size, length: (w - start * 2) * Math.hypot(1, RISE) },
   };
