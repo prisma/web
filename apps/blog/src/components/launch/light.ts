@@ -9,7 +9,8 @@ type Scene = {
   numeral: Numeral;
   /** How far along the ray each beam has been drawn. */
   reach: [number, number, number];
-  top: number;
+  /** How far the whole scene has moved up the screen. */
+  lift: number;
   ink: [number, number, number];
   dark: boolean;
   time: number;
@@ -23,10 +24,10 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 color;
 uniform vec2 uView;
-uniform float uScale, uTop, uTime, uDark;
+uniform float uScale, uLift, uTime, uDark;
 uniform vec4 uRay;
 uniform vec3 uReach, uInk;
-uniform float uBend, uSplit;
+uniform float uBend;
 uniform vec4 uBox;
 uniform sampler2D uShape, uDepth;
 
@@ -70,12 +71,14 @@ vec3 haze(vec2 p) {
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uView.y * uScale - gl_FragCoord.y) / uScale;
-  p.y += uTop;
+  p.y += uLift;
   vec4 light = beams(p, vec3(0.0), mix(0.34, 0.62, uDark));
   vec2 uv = (p - uBox.xy) / uBox.zw;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { color = light; return; }
 
-  vec4 shape = texture(uShape, uv);
+  float grown = uBox.z * uScale / float(textureSize(uShape, 0).x);
+  float sharp = max(grown, 1.0);
+  vec2 shape = clamp((textureLod(uShape, uv, max(-log2(grown), 0.0)).rg - 0.5) * sharp + 0.5, 0.0, 1.0);
   float glass = shape.r, hole = shape.g;
   vec3 surface = texture(uDepth, uv).rgb;
   vec2 tilt = surface.xy;
@@ -83,7 +86,7 @@ void main() {
   vec2 inward = tilt / max(steep, 1e-4);
 
   vec2 seen = p + tilt * uRay.z * uBend;
-  vec4 through = beams(seen, vec3(0.5) + vec3(uSplit, 0.0, -uSplit), mix(0.7, 0.45, uDark));
+  vec4 through = beams(seen, vec3(0.5), mix(0.7, 0.45, uDark));
   vec4 inside = over(through, vec4(uInk, 1.0));
 
   float lightward = dot(inward, normalize(vec2(0.5, 0.86)));
@@ -129,6 +132,8 @@ function distances(grid: Float32Array, width: number, height: number) {
 }
 
 const PAD = 12;
+/** Pixels per unit of the 8. Beyond this the shader sharpens the edge itself. */
+const SHAPE_SCALE = 2.5;
 /** How far in from its edge the glass curves, in the units of the 8. */
 const BEVEL = 64;
 
@@ -169,7 +174,7 @@ function soften(grid: Float32Array, width: number, height: number, radius: numbe
 
 /** Which way the glass slopes at each point, and how thick it is there. */
 function measureSurface() {
-  const scale = 0.6;
+  const scale = 0.8;
   const shape = paintShape(scale);
   if (!shape) return;
   const { width, height } = shape.canvas;
@@ -182,7 +187,7 @@ function measureSurface() {
     const k = 1 - Math.min(1, Math.sqrt(grid[i]) / scale / BEVEL);
     grid[i] = Math.sqrt(1 - k * k);
   }
-  soften(grid, width, height, 4);
+  soften(grid, width, height, 5);
   const surface = new Float32Array(width * height * 4);
   const slope = (scale * BEVEL) / 3;
   for (let y = 0; y < height; y++)
@@ -226,19 +231,9 @@ export function createLight(canvas: HTMLCanvasElement) {
 
   const place = (name: string) => gl.getUniformLocation(program, name);
   const at = Object.fromEntries(
-    [
-      "uView",
-      "uScale",
-      "uTop",
-      "uTime",
-      "uDark",
-      "uRay",
-      "uReach",
-      "uInk",
-      "uBox",
-      "uBend",
-      "uSplit",
-    ].map((name) => [name, place(name)]),
+    ["uView", "uScale", "uLift", "uTime", "uDark", "uRay", "uReach", "uInk", "uBox", "uBend"].map(
+      (name) => [name, place(name)],
+    ),
   );
   const texture = (unit: number, name: string) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -252,27 +247,25 @@ export function createLight(canvas: HTMLCanvasElement) {
   const { surface, width, height } = measured;
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, surface);
   texture(0, "uShape");
+  const shape = paintShape(SHAPE_SCALE);
+  if (!shape) return;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shape.canvas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 
-  let painted = 0;
   return (scene: Scene) => {
     const { ray, numeral, reach, ink } = scene;
     const scale = canvas.width / canvas.clientWidth;
-    if (painted !== numeral.scale * scale) {
-      painted = numeral.scale * scale;
-      const shape = paintShape(painted);
-      if (shape) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shape.canvas);
-    }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(at.uView, canvas.clientWidth, canvas.height / scale);
     gl.uniform1f(at.uScale, scale);
-    gl.uniform1f(at.uTop, scene.top);
+    gl.uniform1f(at.uLift, scene.lift);
     gl.uniform1f(at.uTime, scene.time);
     gl.uniform1f(at.uDark, scene.dark ? 1 : 0);
     gl.uniform4f(at.uRay, ray.y, ray.rise, ray.size, ray.start);
     gl.uniform3f(at.uReach, ...reach);
     gl.uniform3f(at.uInk, ...ink);
     gl.uniform1f(at.uBend, -0.6 + 0.09 * Math.sin(scene.time * 0.55));
-    gl.uniform1f(at.uSplit, scene.dark ? 0.035 : 0);
     gl.uniform4f(
       at.uBox,
       numeral.left - PAD * numeral.scale,

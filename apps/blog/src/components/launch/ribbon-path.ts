@@ -24,16 +24,26 @@ export type Stop = {
   lane: "left" | "right";
 };
 
-/** The numeral the opening ray passes through. */
-export type Numeral = {
-  left: number;
-  top: number;
-  scale: number;
-  /** How much further than the page it moves as you scroll. */
-  drift: number;
+/** Where the 8 stands. */
+export type Numeral = { left: number; top: number; scale: number };
+
+/** The first screen: a ray through an 8. It holds still while the title scrolls away, then follows. */
+export type Hero = {
+  ray: Ray;
+  numeral: Numeral;
+  /** The height of one screen. */
+  view: number;
+  /** How far the title scrolls before the rest follows. */
+  hold: number;
 };
 
-export type Frame = { width: number; view: number; lanes: { left: number; right: number } };
+export type Frame = {
+  width: number;
+  /** How many screens tall the opening is. */
+  screens: number;
+  view: number;
+  lanes: { left: number; right: number };
+};
 
 export type Strand = {
   x: Float32Array;
@@ -53,9 +63,7 @@ export type Route = {
   edge: Float32Array;
   strands: [Strand, Strand, Strand];
   nodes: { x: number; y: number; radius: number; at: number }[];
-  numeral?: Numeral;
-  /** The opening ray, and the scroll distance over which it is drawn. */
-  ray?: Ray & { span: number };
+  hero?: Hero;
 };
 
 type Corner = Point & { radius?: number };
@@ -67,8 +75,7 @@ type Shape = {
   depth?: (band: number, u: number) => number;
   edge?: (u: number) => number;
   nodes?: number[];
-  numeral?: Numeral;
-  ray?: Route["ray"];
+  hero?: Hero;
   /** Cut every band straight across, however steeply it widens. */
   upright?: boolean;
   from: number;
@@ -166,6 +173,23 @@ const braidDepth = (band: number, u: number) => {
   return moving === 0 ? 0 : moving > 0 === (i % 2 === 0) ? 1 : -1;
 };
 
+function buildHero(w: number, view: number, screens: number, small: boolean): Hero {
+  const size = small ? 34 : Math.min(view * 0.105, w * 0.075);
+  const start = -size * 3;
+  const middle = view * (small ? 0.66 : 0.575) + w * 0.75 * RISE;
+  const tall = small ? Math.min(view * 0.42, w * 0.92) : Math.min(view * 0.66, w * 0.52);
+  const scale = tall / EIGHT.height;
+  const margin = small ? 24 : Math.max(w * 0.05, (w - 1408) / 2 + 40);
+  const left = w - margin - EIGHT.width * scale;
+  const centre = left + (EIGHT.width * scale) / 2;
+  return {
+    view,
+    hold: screens < 1.8 ? 0 : view * 0.45,
+    numeral: { left, top: middle - centre * RISE - tall / 2, scale },
+    ray: { start, y: middle, rise: RISE, size, length: (w - start * 2) * Math.hypot(1, RISE) },
+  };
+}
+
 function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape {
   const { width: w, view } = frame;
   const { top, bottom } = stop;
@@ -194,44 +218,20 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
 
   switch (stop.figure) {
     case "opening": {
-      const size = wide(Math.min(view * 0.105, w * 0.075), 34);
-      const out = size * 3;
-      /** The height of the ray's centre line at a given distance from the left. */
-      const ray = (x: number) => top + view * wide(0.575, 0.66) + (w * 0.75 - x) * RISE;
-      const tall = wide(Math.min(view * 0.66, w * 0.52), Math.min(view * 0.42, w * 0.92));
-      const scale = tall / EIGHT.height;
-      const left = w - wide(Math.max(w * 0.05, (w - 1408) / 2 + 40), 24) - EIGHT.width * scale;
-      const centre = left + (EIGHT.width * scale) / 2;
-      const numeral = { left, top: ray(centre) - tall / 2, scale, drift: w < 1024 ? 0.12 : 0.28 };
-      const back =
-        numeral.top + tall + wide(70, 36) + Math.max(0, left + EIGHT.width * scale - after) * RISE;
-      const corners: Corner[] = [
-        { x: -out, y: ray(-out) },
-        { x: w + out, y: ray(w + out), radius: 1 },
-        { x: w + out, y: back - (w + out - after) * RISE, radius: 1 },
-        { x: after, y: back, radius: wide(90, 40) },
-        { x: after, y: bottom },
-      ];
-      const lengths = corners
-        .slice(1)
-        .map((c, i) => Math.hypot(c.x - corners[i].x, c.y - corners[i].y));
-      const total = lengths.reduce((sum, length) => sum + length, 0);
-      const leaves = (lengths[0] + lengths[1] / 2) / total;
-      const to = Math.min(bottom, top + (view * 0.68) / leaves);
+      const screen = h / frame.screens;
+      const hero = buildHero(w, screen, frame.screens, small);
+      const back = bottom - screen * 0.35;
+      const out = slim * 3;
       return {
-        corners,
-        numeral,
-        width: (u) => (u < leaves ? size : slim),
-        ray: {
-          start: -out,
-          y: ray(0),
-          rise: RISE,
-          size,
-          length: lengths[0],
-          span: ((to - top) * lengths[0]) / total,
-        },
-        from: top,
-        to,
+        hero,
+        corners: [
+          { x: w + out, y: back - (w + out - after) * RISE },
+          { x: after, y: back, radius: wide(90, 40) },
+          { x: after, y: bottom },
+        ],
+        width: () => slim,
+        from: bottom - screen * 0.25,
+        to: bottom,
       };
     }
     case "braid":
@@ -393,8 +393,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     depth: [] as number[],
   }));
   const nodes: Route["nodes"] = [];
-  let numeral: Numeral | undefined;
-  let ray: Route["ray"];
+  let hero: Hero | undefined;
   let lane = frame.lanes.right;
 
   const add = (shape: Shape) => {
@@ -420,8 +419,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         band.depth.push(shape.depth?.(index, u) ?? 0);
       });
     });
-    numeral ??= shape.numeral;
-    ray ??= shape.ray;
+    hero ??= shape.hero;
     for (const u of shape.nodes ?? []) {
       const p = points[Math.round(u * last)];
       nodes.push({ ...p, radius: shape.width(0.3) * 0.62, at: mix(shape.from, shape.to, u) });
@@ -479,7 +477,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     edge: Float32Array.from(edge),
     strands,
     nodes,
-    numeral,
-    ray,
+    hero,
   };
 }

@@ -3,13 +3,17 @@
 import { useEffect, useRef } from "react";
 import { EIGHT } from "./eight";
 import { createLight } from "./light";
-import { buildRoute, type Figure, type Numeral, type Route, type Stop } from "./ribbon-path";
+import { buildRoute, type Figure, type Hero, type Route, type Stop } from "./ribbon-path";
 
 const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
 const REACH = 0.8;
 const STAGGER = 26;
 const BLOOM_SCALE = 1 / 8;
+/** How long the opening takes to catch up with a jump of the page, in milliseconds. */
+const GLIDE = 85;
+/** How much further the 8 moves than the ray behind it. */
+const PARALLAX = 0.35;
 
 function draw(
   ctx: CanvasRenderingContext2D,
@@ -19,7 +23,6 @@ function draw(
   view: number,
   paper: string,
   ink: string,
-  from = 0,
 ) {
   const { at, edge, strands, count, runs } = route;
   const margin = 80;
@@ -47,7 +50,6 @@ function draw(
     if (at[start] > head) break;
     if (!visible(start) && !visible(end) && !visible((start + end) >> 1)) continue;
     const middle = (start + end) >> 1;
-    if (at[middle] < from) continue;
     const order = [0, 1, 2].sort((a, b) => strands[a].depth[middle] - strands[b].depth[middle]);
     for (const band of order) {
       const limit = head - band * STAGGER;
@@ -76,26 +78,37 @@ function draw(
   }
 }
 
-/** Draws the 8 with the ray across its strokes, leaving its two holes clear. */
-function drawNumeral(
+/** The 8 with the ray across its strokes, for browsers without WebGL. */
+function drawHero(
   ctx: CanvasRenderingContext2D,
-  { left, top: y, scale }: Numeral,
-  top: number,
+  { ray, numeral }: Hero,
+  lift: number,
   ink: string,
-  ray: () => void,
+  reach: (band: number) => number,
 ) {
-  const place = new DOMMatrix([scale, 0, 0, scale, left, y - top]);
+  const place = new DOMMatrix([numeral.scale, 0, 0, numeral.scale, numeral.left, numeral.top]);
   const glyph = new Path2D();
   glyph.addPath(new Path2D(EIGHT.edge + EIGHT.holes), place);
   const around = new Path2D();
   around.rect(-1e4, -1e4, 2e4, 2e4);
   around.addPath(new Path2D(EIGHT.holes), place);
 
+  ctx.save();
+  ctx.translate(0, -lift);
   ctx.fillStyle = ink;
   ctx.fill(glyph, "evenodd");
-  ctx.save();
   ctx.clip(around, "evenodd");
-  ray();
+  ctx.translate(ray.start, ray.y - ray.start * ray.rise);
+  ctx.rotate(-Math.atan(ray.rise));
+  COLORS.forEach((color, band) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(
+      0,
+      (band - 1.5) * ray.size - 0.35,
+      Math.min(reach(band), ray.length),
+      ray.size + 0.7,
+    );
+  });
   ctx.restore();
 }
 
@@ -121,65 +134,79 @@ export function Ribbon() {
     let frame = 0;
     let last = 0;
     let drawn = "";
+    let glide: { aim: number; at: number } | undefined;
 
     const render = (now: number) => {
       frame = 0;
       if (!route) return;
       const article = root.getBoundingClientRect().top;
       const scrolled = -article;
+      const scroll = window.scrollY;
       const top = canvas.getBoundingClientRect().top - article;
       const view = window.innerHeight;
       const style = getComputedStyle(canvas);
       const target = scrolled + view * REACH + route.strands.length * STAGGER;
+      const elapsed = Math.min(50, last ? now - last : 16);
       if (still.matches) head = Infinity;
       else {
         if (head === Infinity || head < 0) head = scrolled > view ? target : 0;
-        const passed = Math.min(50, last ? now - last : 16);
         const speed = head < view * REACH && scrolled < 40 ? 330 : 110;
-        head += (target - head) * (1 - Math.exp(-passed / speed));
+        head += (target - head) * (1 - Math.exp(-elapsed / speed));
         if (Math.abs(target - head) < 0.5) head = target;
       }
-      const { ray } = route;
-      const numeral = route.numeral && {
-        ...route.numeral,
-        top: route.numeral.top - (still.matches ? 0 : Math.max(0, top) * route.numeral.drift),
-      };
-      const opening = (numeral?.top ?? 0) + EIGHT.height * (numeral?.scale ?? 0) + view * 0.5;
-      const lit = Boolean(light && ray && numeral) && top < opening;
+      if (still.matches || !glide) glide = { aim: scroll, at: scroll };
+      const ease = 1 - Math.exp(-elapsed / GLIDE);
+      glide.aim += (scroll - glide.aim) * ease;
+      glide.at += (glide.aim - glide.at) * ease;
+      const width = canvas.clientWidth;
+      const lag = width < 1024 ? 40 : view * 0.25;
+      glide.at = Math.min(scroll + lag, Math.max(scroll - lag, glide.at));
 
-      const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height}`;
+      const hold = route.hero?.hold ?? 0;
+      const pinned = top - scroll + Math.max(0, glide.at - hold);
+      const lift = hold ? pinned : top;
+      const drift = hold ? Math.max(0, glide.at) * PARALLAX : 0;
+      const hero = route.hero && {
+        ...route.hero,
+        numeral: { ...route.hero.numeral, top: route.hero.numeral.top - drift },
+      };
+      const shown = hero && lift < view * 1.4;
+      const reach = (band: number) =>
+        hero && Number.isFinite(head)
+          ? ((head - band * STAGGER) / (hero.view * 0.68)) * hero.ray.length
+          : 1e6;
+
+      const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height} ${light ? "" : glide.at}`;
       if (state !== drawn) {
         drawn = state;
-        const scale = canvas.width / canvas.clientWidth;
-        const paint = () =>
-          draw(ctx, route!, head, top, view, style.outlineColor, style.color, light && ray?.span);
+        const scale = canvas.width / width;
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        ctx.clearRect(0, 0, canvas.clientWidth, view);
-        if (!light && numeral && top < opening) drawNumeral(ctx, numeral, top, style.color, paint);
-        else paint();
+        ctx.clearRect(0, 0, width, view);
+        if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach);
+        draw(ctx, route, head, top, view, style.outlineColor, style.color);
         bloomCtx.clearRect(0, 0, bloom.width, bloom.height);
         bloomCtx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
       }
 
+      const lit = Boolean(light && shown);
       lightCanvas.style.visibility = lit ? "visible" : "hidden";
-      if (lit && light && ray && numeral) {
+      if (light && hero && shown) {
         const dark = document.documentElement.classList.contains("dark");
-        const reach = (band: number) =>
-          Number.isFinite(head) ? ((head - band * STAGGER) / ray.span) * ray.length : 1e6;
         light({
-          ray,
-          numeral,
+          ray: hero.ray,
+          numeral: hero.numeral,
+          lift,
           reach: [reach(0), reach(1), reach(2)],
-          top,
           dark,
           ink: dark ? [0.97, 0.97, 0.96] : [0.082, 0.082, 0.082],
           time: still.matches ? 0 : now / 1000,
         });
       }
 
-      const moving = head !== target && head !== Infinity;
+      const gliding = Math.abs(scroll - glide.at) > 0.2;
+      const moving = !still.matches && (head !== target || gliding || lit);
       last = moving ? now : 0;
-      if (moving || (lit && !still.matches)) frame = requestAnimationFrame(render);
+      if (moving) frame = requestAnimationFrame(render);
     };
     const request = () => {
       frame ||= requestAnimationFrame(render);
@@ -215,6 +242,7 @@ export function Ribbon() {
       route = buildRoute(stops, {
         width,
         view: window.innerHeight,
+        screens: parseFloat(getComputedStyle(root).getPropertyValue("--screens")),
         lanes: { left: width / 2 - reach, right: width / 2 + reach },
       });
       request();
