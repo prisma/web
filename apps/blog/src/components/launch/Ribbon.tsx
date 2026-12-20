@@ -170,7 +170,7 @@ export function Ribbon() {
         ...route.hero,
         numeral: { ...route.hero.numeral, top: route.hero.numeral.top - drift },
       };
-      const shown = hero && lift < view * 1.4;
+      const shown = hero && lift < view * 1.8;
       const reach = (band: number) =>
         hero && Number.isFinite(head)
           ? ((head - band * STAGGER) / (hero.view * 0.68)) * hero.ray.length

@@ -30,7 +30,7 @@ uniform vec3 uReach, uInk;
 uniform float uBend, uMagnify;
 
 /* How closely the enlarged beams follow the 8 as it slides over the ray. */
-const float FOLLOW = 0.5;
+const float FOLLOW = 0.65;
 uniform vec4 uBox;
 uniform sampler2D uShape, uDepth;
 
@@ -137,7 +137,7 @@ function distances(grid: Float32Array, width: number, height: number) {
 
 const PAD = 12;
 /** How much of the height of the 8 the enlarged beams take up. */
-const FILL = 0.86;
+const FILL = 0.92;
 /** Pixels per unit of the 8. Beyond this the shader sharpens the edge itself. */
 const SHAPE_SCALE = 2.5;
 /** How far in from its edge the glass curves, in the units of the 8. */

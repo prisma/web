@@ -176,22 +176,25 @@ const braidDepth = (band: number, u: number) => {
 };
 
 function buildHero({ width: w, screens, textEnd }: Frame, view: number, small: boolean): Hero {
-  const size = small ? 34 : Math.min(view * 0.105, w * 0.075);
+  const size = small ? w * 0.16 : Math.min(view * 0.18, w * 0.12);
   const start = -size * 3;
   const ratio = EIGHT.width / EIGHT.height;
   const tall = small
     ? Math.min(view * 0.53, (w * 0.96) / ratio)
-    : Math.min(view * 1.04, (w * 0.51) / ratio);
+    : Math.min(view * 1.04, (w * (w < 1024 ? 0.46 : 0.51)) / ratio);
   const scale = tall / EIGHT.height;
   const left = w * (small ? 1.04 : 1.015) - tall * ratio;
   const centre = left + (EIGHT.width * scale) / 2;
-  const planned = view * (small ? 0.71 : 0.575) + w * 0.75 * RISE;
-  const clear = textEnd + 20 + tall / 2 + centre * RISE;
-  const middle = small ? Math.max(planned, clear) : planned;
+  const gap = 20;
+  const half = size * 1.5 * Math.hypot(1, RISE);
+  const belowText = textEnd + gap + half + w * (small ? 0.9 : 0.33) * RISE;
+  const middle = Math.max(view * (small ? 0.71 : 0.575) + w * 0.75 * RISE, belowText);
+  const settled = view * 0.575 + (w * 0.75 - centre) * RISE - tall / 2;
+  const top = small ? Math.max(middle - centre * RISE - tall / 2, textEnd + gap) : settled;
   return {
     view,
     hold: screens < 1.8 ? 0 : view * 0.45,
-    numeral: { left, top: middle - centre * RISE - tall / 2, scale },
+    numeral: { left, top, scale },
     ray: { start, y: middle, rise: RISE, size, length: (w - start * 2) * Math.hypot(1, RISE) },
   };
 }
