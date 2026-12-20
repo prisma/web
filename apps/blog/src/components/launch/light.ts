@@ -9,6 +9,8 @@ type Scene = {
   numeral: Numeral;
   /** How far along the ray each beam has been drawn. */
   reach: [number, number, number];
+  /** How far along the ray the back end of each beam has got. */
+  tail: [number, number, number];
   /** How far the whole scene has moved up the screen. */
   lift: number;
   ink: [number, number, number];
@@ -26,7 +28,7 @@ out vec4 color;
 uniform vec2 uView;
 uniform float uScale, uLift, uDark;
 uniform vec4 uRay;
-uniform vec3 uReach, uInk;
+uniform vec3 uReach, uTail, uInk;
 uniform float uBend, uMagnify, uShift;
 uniform vec4 uBox;
 uniform sampler2D uShape, uDepth;
@@ -46,10 +48,11 @@ vec4 beams(vec2 p, float magnified, float halo) {
   for (int i = 0; i < 3; i++) {
     float c = across / uRay.z - float(i - 1);
     float edge = (0.5 - abs(c)) * uRay.z;
-    float drawn = clamp((uReach[i] - along) * magnified + 0.5, 0.0, 1.0);
+    float drawn = clamp((uReach[i] - along) * magnified + 0.5, 0.0, 1.0)
+      * clamp((along - uTail[i]) * magnified + 0.5, 0.0, 1.0);
     float cover = clamp(edge * magnified + 0.5, 0.0, 1.0) * drawn;
     solid += vec4(BEAM[i], 1.0) * cover;
-    float away = max(-edge, 0.0) + max(along - uReach[i], 0.0);
+    float away = max(-edge, 0.0) + max(max(along - uReach[i], uTail[i] - along), 0.0);
     float g = 0.5 * exp(-away / (uRay.z * 0.22)) + 0.3 * exp(-away / (uRay.z * 0.85));
     tint += BEAM[i] * g * g;
     weight += g * g;
@@ -252,6 +255,7 @@ export function createLight(canvas: HTMLCanvasElement) {
       "uDark",
       "uRay",
       "uReach",
+      "uTail",
       "uInk",
       "uBox",
       "uBend",
@@ -287,6 +291,7 @@ export function createLight(canvas: HTMLCanvasElement) {
     gl.uniform1f(at.uDark, scene.dark ? 1 : 0);
     gl.uniform4f(at.uRay, ray.y, ray.rise, ray.size, ray.start);
     gl.uniform3f(at.uReach, ...reach);
+    gl.uniform3f(at.uTail, ...scene.tail);
     gl.uniform3f(at.uInk, ...ink);
     const height = EIGHT.height * numeral.scale;
     const magnify = (height * FILL) / (ray.size * 3);

@@ -14,6 +14,8 @@ const BLOOM_SCALE = 1 / 8;
 const GLIDE = 85;
 /** The speed of the ray as you start to scroll. It catches up with the page from there. */
 const RAY_START = 0.45;
+/** The scroll, in screens, over which the ray races off to the right. */
+const LEAVE = { from: 0.5, to: 0.88 };
 /** How much further the 8 moves than the ray behind it. */
 const PARALLAX = 0.5;
 
@@ -87,6 +89,7 @@ function drawHero(
   lift: number,
   ink: string,
   reach: (band: number) => number,
+  tail: (band: number) => number,
 ) {
   const place = new DOMMatrix([numeral.scale, 0, 0, numeral.scale, numeral.left, numeral.top]);
   const glyph = new Path2D();
@@ -104,12 +107,10 @@ function drawHero(
   ctx.rotate(-Math.atan(ray.rise));
   COLORS.forEach((color, band) => {
     ctx.fillStyle = color;
-    ctx.fillRect(
-      0,
-      (band - 1.5) * ray.size - 0.35,
-      Math.min(reach(band), ray.length),
-      ray.size + 0.7,
-    );
+    const back = Math.max(0, tail(band));
+    const front = Math.min(reach(band), ray.length);
+    if (front > back)
+      ctx.fillRect(back, (band - 1.5) * ray.size - 0.35, front - back, ray.size + 0.7);
   });
   ctx.restore();
 }
@@ -179,13 +180,20 @@ export function Ribbon() {
           ? ((head - band * STAGGER) / (hero.view * 0.68)) * hero.ray.length
           : 1e6;
 
+      const tail = (band: number) => {
+        if (!hero || !trail) return -1e6;
+        const gone =
+          (glide!.at / hero.view - LEAVE.from) / (LEAVE.to - LEAVE.from) - (band - 1) * 0.12;
+        return gone <= 0 ? -1e6 : hero.ray.length * gone ** 2.2;
+      };
+
       const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height} ${light ? "" : glide.at}`;
       if (state !== drawn) {
         drawn = state;
         const scale = canvas.width / width;
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, width, view);
-        if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach);
+        if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach, tail);
         draw(ctx, route, head, top, view, style.outlineColor, style.color);
         bloomCtx.clearRect(0, 0, bloom.width, bloom.height);
         bloomCtx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
@@ -200,6 +208,7 @@ export function Ribbon() {
           numeral: hero.numeral,
           lift,
           reach: [reach(0), reach(1), reach(2)],
+          tail: [tail(0), tail(1), tail(2)],
           dark,
           ink: dark ? [0.97, 0.97, 0.96] : [0.082, 0.082, 0.082],
           time: still.matches ? 0 : now / 1000,
