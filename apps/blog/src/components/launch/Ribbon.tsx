@@ -41,15 +41,16 @@ function draw(
       ({ y, half }) => y[i] > top - half[i] - margin && y[i] < top + view + half[i] + margin,
     );
 
-  const fill = (band: number, from: number, to: number, grow: number) => {
+  /** Fills a band, or the same band widened by its gap on either side. */
+  const fill = (band: number, from: number, to: number, before = 0, after = 0) => {
     const { x, y, nx, ny, half, edge } = strands[band];
     ctx.beginPath();
     for (let i = from; i <= to; i++) {
-      const r = half[i] + (grow ? edge[i] : 0.35);
+      const r = half[i] + 0.35 + edge[i] * after;
       ctx.lineTo(x[i] + nx[i] * r, y[i] + ny[i] * r - top);
     }
     for (let i = to; i >= from; i--) {
-      const r = half[i] + (grow ? edge[i] : 0.35);
+      const r = half[i] + 0.35 + edge[i] * before;
       ctx.lineTo(x[i] - nx[i] * r, y[i] - ny[i] * r - top);
     }
     ctx.fill();
@@ -71,12 +72,20 @@ function draw(
         (band) => strands[band].depth[middle] === level && lasts[band] > start,
       );
       ctx.globalCompositeOperation = "destination-out";
+      const together = bands.length === 3;
       for (const band of bands)
-        if (strands[band].edge[middle] > 0.05) fill(band, start ? start + 1 : 0, lasts[band], 1);
+        if (strands[band].edge[middle] > 0.05)
+          fill(
+            band,
+            start ? start + 1 : 0,
+            lasts[band],
+            together && band < 2 ? 0 : 1,
+            together && band > 0 ? 0 : 1,
+          );
       ctx.globalCompositeOperation = "source-over";
       for (const band of bands) {
         ctx.fillStyle = COLORS[band];
-        fill(band, Math.max(0, start - 1), lasts[band], 0);
+        fill(band, Math.max(0, start - 1), lasts[band]);
       }
     }
   }
