@@ -22,7 +22,7 @@ export function CopyBlock({
   copyLabel: string;
   className?: string;
 }) {
-  const { state, attempt, copy } = useCopy(value);
+  const { state, failures, copy } = useCopy(value);
   const copied = state === "copied";
   const failed = state === "failed";
   const fallback = useRef<HTMLTextAreaElement>(null);
@@ -31,7 +31,7 @@ export function CopyBlock({
     if (!failed) return;
     fallback.current?.focus();
     fallback.current?.select();
-  }, [failed, attempt]);
+  }, [failed, failures]);
 
   const textClass = cn(
     "w-full whitespace-pre-wrap break-words rounded-md border border-border bg-background p-3 text-xs leading-relaxed text-foreground",

@@ -248,12 +248,23 @@ const SHORTHAND_HOSTS: Record<string, string> = {
   bitbucket: "bitbucket.org",
 };
 
+const OWNER_NAME_HOSTS = new Set(["github.com", "bitbucket.org"]);
+
+/**
+ * Whether a submitted repository key names npm's repository, or a page inside
+ * it (such as /commits/main on a host that nests projects).
+ */
+export function repositoryContains(listedKey: string, submittedKey: string): boolean {
+  return submittedKey === listedKey || submittedKey.startsWith(`${listedKey}/`);
+}
+
 /**
  * Reduce a repository reference to `host/owner/name`, lowercased, so the forms
  * npm accepts compare equal to the URL someone types: `git+https://…`,
  * `git://…`, `git+ssh://git@…`, `git@host:owner/name.git`, `github:owner/name`,
- * and the bare `owner/name` GitHub shorthand. Anything past the name (a
- * monorepo's `/tree/main/packages/x`) is ignored. Null when it is none of these.
+ * and the bare `owner/name` GitHub shorthand. On GitHub and Bitbucket anything
+ * past the name (a monorepo's `/tree/main/packages/x`) is ignored; elsewhere
+ * the key is the full project path. Null when it is none of these.
  */
 export function repositoryKey(reference: string): string | null {
   let value = reference.trim();
@@ -275,16 +286,15 @@ export function repositoryKey(reference: string): string | null {
   if (!url.hostname) return null;
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
   const segments = url.pathname.split("/").filter(Boolean);
-  // On GitHub a repository is owner/name, and anything after it
-  // (/tree/main/packages/a) points inside it. Other hosts can nest projects in
-  // groups (GitLab, self-hosted servers), so keep the whole path up to the
-  // first marker of a view inside the project: /-/ (GitLab), /tree/ or
-  // /blob/, and /src/ (Bitbucket).
-  const marker = segments.findIndex((segment) => ["-", "tree", "blob", "src"].includes(segment));
-  const path =
-    host === "github.com"
-      ? segments.slice(0, 2)
-      : segments.slice(0, marker === -1 ? undefined : marker);
+  // GitHub and Bitbucket repositories are owner/name, and anything after it
+  // (/tree/main/packages/a, /src/main) points inside one. GitLab and other
+  // servers nest projects in groups, where any word can be a group name, so
+  // keep the whole path up to GitLab's /-/ view marker. A view URL on such a
+  // host still matches its repository through repositoryContains.
+  const end = segments.indexOf("-");
+  const path = OWNER_NAME_HOSTS.has(host)
+    ? segments.slice(0, 2)
+    : segments.slice(0, end === -1 ? undefined : end);
   if (path.length < 2) return null;
   return `${host}/${path
     .join("/")
@@ -351,7 +361,7 @@ export async function assertPublishedOnNpm(
   const listed = manifestRepository(manifest);
   const listedKey = listed ? repositoryKey(listed) : null;
   const submittedKey = repositoryKey(repo);
-  if (listedKey && submittedKey && listedKey !== submittedKey) {
+  if (listedKey && submittedKey && !repositoryContains(listedKey, submittedKey)) {
     throw new SubmissionError(
       400,
       `npm lists https://${listedKey} for ${packageName}. Use that repository, or fix the repository field in package.json and publish again.`,

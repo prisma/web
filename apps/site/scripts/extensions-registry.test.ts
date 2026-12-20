@@ -26,6 +26,7 @@ import {
   findListed,
   githubOwner,
   pullRequestBody,
+  repositoryContains,
   formatRegistry,
   isTrustedOrigin,
   repositoryKey,
@@ -322,7 +323,8 @@ test("repositoryKey reads every repository form npm accepts", () => {
     repositoryKey("https://gitlab.com/group/subgroup/extension/-/tree/main"),
     "gitlab.com/group/subgroup/extension",
   );
-  // Other hosts keep the whole project path, so sibling projects differ.
+  // Hosts that nest projects keep the whole path, so sibling projects differ,
+  // and words like src or tree can be group names there.
   assert.notEqual(
     repositoryKey("https://git.example.com/group/sub/proj-a"),
     repositoryKey("https://git.example.com/group/sub/proj-b"),
@@ -331,10 +333,27 @@ test("repositoryKey reads every repository form npm accepts", () => {
     repositoryKey("https://git.example.com/group/sub/proj-a/-/tree/main"),
     "git.example.com/group/sub/proj-a",
   );
+  assert.notEqual(
+    repositoryKey("https://gitlab.com/acme/tools/src/pkg-a"),
+    repositoryKey("https://gitlab.com/acme/tools/src/pkg-b"),
+  );
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/src/extension"),
+    "gitlab.com/group/src/extension",
+  );
   assert.equal(
     repositoryKey("https://bitbucket.org/someone/my-thing/src/main/packages/a"),
     "bitbucket.org/someone/my-thing",
   );
+  // A page inside npm's repository matches it; a sibling project doesn't.
+  const listedKey = "git.example.com/group/proj";
+  assert.ok(
+    repositoryContains(
+      listedKey,
+      repositoryKey("https://git.example.com/group/proj/commits/main")!,
+    ),
+  );
+  assert.ok(!repositoryContains(listedKey, "git.example.com/group/proj-b"));
   assert.equal(repositoryKey("not a repository"), null);
   assert.equal(repositoryKey("https://github.com/someone"), null);
 });

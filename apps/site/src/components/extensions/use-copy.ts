@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type CopyState = "idle" | "copied" | "failed";
 
@@ -12,30 +12,34 @@ export type CopyState = "idle" | "copied" | "failed";
  */
 export function useCopy(value: string, timeout = 2000) {
   const [state, setState] = useState<CopyState>("idle");
-  // Counts attempts, so a caller can react to a second failure in a row,
+  // Counts failed copies, so a caller can react to a second failure in a row,
   // which leaves state unchanged.
-  const [attempt, setAttempt] = useState(0);
+  const [failures, setFailures] = useState(0);
   // Counts successful copies, so the "copied" moment restarts from each one.
   const [copies, setCopies] = useState(0);
+  // The latest attempt: an earlier write that settles late is ignored.
+  const latest = useRef(0);
 
   useEffect(() => {
     if (state !== "copied") return;
-    // Restarts when a copy succeeds, so a second copy gets its full moment too.
     const timer = window.setTimeout(() => setState("idle"), timeout);
     return () => window.clearTimeout(timer);
   }, [state, copies, timeout]);
 
   const copy = async () => {
-    setAttempt((count) => count + 1);
+    const id = ++latest.current;
     try {
       if (!navigator.clipboard) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(value);
+      if (id !== latest.current) return;
       setState("copied");
       setCopies((count) => count + 1);
     } catch {
+      if (id !== latest.current) return;
       setState("failed");
+      setFailures((count) => count + 1);
     }
   };
 
-  return { state, attempt, copy };
+  return { state, failures, copy };
 }
