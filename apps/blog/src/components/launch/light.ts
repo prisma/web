@@ -27,10 +27,7 @@ uniform vec2 uView;
 uniform float uScale, uLift, uDark;
 uniform vec4 uRay;
 uniform vec3 uReach, uInk;
-uniform float uBend, uMagnify;
-
-/* How closely the enlarged beams follow the 8 as it slides over the ray. */
-const float FOLLOW = 0.65;
+uniform float uBend, uMagnify, uShift;
 uniform vec4 uBox;
 uniform sampler2D uShape, uDepth;
 
@@ -88,7 +85,7 @@ void main() {
 
   vec2 middle = uBox.xy + uBox.zw * 0.5;
   vec2 source = vec2(middle.x, uRay.x - uRay.y * middle.x);
-  vec2 image = mix(source, middle, FOLLOW);
+  vec2 image = middle + vec2(0.0, uShift);
   vec2 seen = source + (p - image) / uMagnify + tilt * uRay.z * uBend;
   vec4 through = beams(seen, uMagnify, mix(0.7, 0.45, uDark));
   vec4 inside = over(through, vec4(uInk, 1.0));
@@ -206,6 +203,17 @@ function measureSurface() {
   return { surface, width, height };
 }
 
+/**
+ * How fast the enlarged beams move through the 8 as it leaves the ray. They start gently, so the 8 is
+ * full of color at rest, and are gone at the moment the ray is no longer behind it.
+ */
+function pace(below: number, halfHeight: number, halfRay: number, magnify: number) {
+  const apart = halfHeight + halfRay;
+  const gone = (halfHeight + halfRay * magnify) / apart;
+  const k = Math.min(1, Math.max(0, below / apart));
+  return 0.35 + (gone - 0.35) * k * k * (3 - 2 * k);
+}
+
 /** Draws the opening's glowing ray and the glass 8. Returns nothing where WebGL isn't available. */
 export function createLight(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
@@ -248,6 +256,7 @@ export function createLight(canvas: HTMLCanvasElement) {
       "uBox",
       "uBend",
       "uMagnify",
+      "uShift",
     ].map((name) => [name, place(name)]),
   );
   const texture = (unit: number, name: string) => {
@@ -279,8 +288,12 @@ export function createLight(canvas: HTMLCanvasElement) {
     gl.uniform4f(at.uRay, ray.y, ray.rise, ray.size, ray.start);
     gl.uniform3f(at.uReach, ...reach);
     gl.uniform3f(at.uInk, ...ink);
-    const magnify = (EIGHT.height * numeral.scale * FILL) / (ray.size * 3);
+    const height = EIGHT.height * numeral.scale;
+    const magnify = (height * FILL) / (ray.size * 3);
+    const centre = numeral.left + (EIGHT.width * numeral.scale) / 2;
+    const below = ray.y - ray.rise * centre - (numeral.top + height / 2);
     gl.uniform1f(at.uMagnify, magnify);
+    gl.uniform1f(at.uShift, below * pace(below, height / 2, ray.size * 1.5, magnify));
     gl.uniform1f(at.uBend, (-1 + 0.15 * Math.sin(scene.time * 0.55)) / magnify);
     gl.uniform4f(
       at.uBox,

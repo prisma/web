@@ -13,7 +13,7 @@ const BLOOM_SCALE = 1 / 8;
 /** How long the opening takes to catch up with a jump of the page, in milliseconds. */
 const GLIDE = 85;
 /** How much further the 8 moves than the ray behind it. */
-const PARALLAX = 0.35;
+const PARALLAX = 0.5;
 
 function draw(
   ctx: CanvasRenderingContext2D,
