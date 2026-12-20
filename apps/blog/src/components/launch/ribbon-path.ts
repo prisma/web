@@ -35,6 +35,8 @@ export type Hero = {
   view: number;
   /** How far the ray ends up behind the page, or 0 to scroll with it. */
   trail: number;
+  /** The scroll position at which the slim ribbon comes in. */
+  entry: number;
 };
 
 export type Frame = {
@@ -54,6 +56,8 @@ export type Strand = {
   ny: Float32Array;
   half: Float32Array;
   depth: Float32Array;
+  /** The gap cut into whatever this band passes over. */
+  edge: Float32Array;
 };
 export type Route = {
   count: number;
@@ -61,8 +65,6 @@ export type Route = {
   runs: number[];
   /** The scroll position at which each sample is drawn. */
   at: Float32Array;
-  /** How much of a gap separates a band from the one it crosses. */
-  edge: Float32Array;
   strands: [Strand, Strand, Strand];
   nodes: { x: number; y: number; radius: number; at: number }[];
   hero?: Hero;
@@ -75,7 +77,7 @@ type Shape = {
   /** Each band's distance from the centre line, in band widths. */
   spread?: (band: number, u: number) => number;
   depth?: (band: number, u: number) => number;
-  edge?: (u: number) => number;
+  edge?: (band: number, u: number) => number;
   nodes?: number[];
   hero?: Hero;
   /** Cut every band straight across, however steeply it widens. */
@@ -84,8 +86,8 @@ type Shape = {
   to: number;
 };
 
-const STEP = 7;
-const RUN = 24;
+const STEP = 5;
+const RUN = 32;
 const RISE = Math.tan((16 * Math.PI) / 180);
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
@@ -175,7 +177,11 @@ const braidDepth = (band: number, u: number) => {
   return moving === 0 ? 0 : moving > 0 === (i % 2 === 0) ? 1 : -1;
 };
 
-function buildHero({ width: w, screens, textEnd }: Frame, view: number, small: boolean): Hero {
+function buildHero(
+  { width: w, screens, textEnd }: Frame,
+  view: number,
+  small: boolean,
+): Omit<Hero, "entry"> {
   const size = small ? w * 0.16 : Math.min(view * 0.18, w * 0.12);
   const start = -size * 3;
   const ratio = EIGHT.width / EIGHT.height;
@@ -228,7 +234,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   switch (stop.figure) {
     case "opening": {
       const screen = h / frame.screens;
-      const hero = buildHero(frame, screen, small);
+      const hero = { ...buildHero(frame, screen, small), entry: bottom - screen * 0.25 };
       const back = bottom - screen * 0.35;
       const out = slim * 3;
       return {
@@ -243,16 +249,21 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         to: bottom,
       };
     }
-    case "braid":
+    case "braid": {
+      const along = (u: number) => (u - 0.2) / 0.6;
+      const woven = (u: number) => u > 0.2 && u < 0.8;
+      const width = swell(wide(38, 13));
+      /** The space between neighbouring strands, in band widths. */
+      const gap = (u: number) => 0.16 * bump(0.14, 0.26, 0.74, 0.86, u);
       return {
         ...base,
         corners: crossing(),
-        width: swell(wide(38, 13)),
-        spread: (band, u) =>
-          braid(band, (u - 0.2) / 0.6) * (1 + 0.12 * bump(0.16, 0.24, 0.76, 0.84, u)),
-        depth: (band, u) => (u > 0.2 && u < 0.8 ? braidDepth(band, (u - 0.2) / 0.6) : 0),
-        edge: (u) => wide(5, 2.5) * bump(0.16, 0.24, 0.76, 0.84, u),
+        width,
+        spread: (band, u) => braid(band, along(u)) * (1 + gap(u)),
+        depth: (band, u) => (woven(u) ? braidDepth(band, along(u)) : 0),
+        edge: (band, u) => (woven(u) && braidDepth(band, along(u)) > 0 ? gap(u) * width(u) : 0),
       };
+    }
     case "branches": {
       const middle = w / 2;
       const size = wide(26, 10);
@@ -334,8 +345,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: bottom },
         ],
         width: swell(size, 0.04, 0.2, 0.82, 0.97),
-        edge: (u) => wide(5, 2.5) * bump(0.2, 0.3, 0.8, 0.9, u),
-        depth: () => 0,
+        edge: (_, u) => wide(7, 3) * bump(0.58, 0.68, 0.86, 0.94, u),
       };
     }
     case "turn": {
@@ -393,13 +403,13 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
 export function buildRoute(stops: Stop[], frame: Frame): Route {
   const slim = frame.width < 768 ? 3 : frame.width < 1100 ? 6 : 13;
   const at: number[] = [];
-  const edge: number[] = [];
   const upright: boolean[] = [];
   const bands = [0, 1, 2].map(() => ({
     x: [] as number[],
     y: [] as number[],
     half: [] as number[],
     depth: [] as number[],
+    edge: [] as number[],
   }));
   const nodes: Route["nodes"] = [];
   let hero: Hero | undefined;
@@ -418,7 +428,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         shape.upright && u > 0.3 ? { x: -1, y: 0 } : { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
       const size = shape.width(u);
       at.push(mix(shape.from, shape.to, u));
-      edge.push(shape.edge?.(u) ?? 0);
       upright.push(Boolean(shape.upright) && u > 0.3);
       bands.forEach((band, index) => {
         const offset = (shape.spread?.(index, u) ?? index - 1) * size;
@@ -426,6 +435,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
         band.y.push(p.y + normal.y * offset);
         band.half.push(size / 2);
         band.depth.push(shape.depth?.(index, u) ?? 0);
+        band.edge.push(shape.edge?.(index, u) ?? 0);
       });
     });
     hero ??= shape.hero;
@@ -470,6 +480,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       y: Float32Array.from(band.y),
       half: Float32Array.from(band.half),
       depth: Float32Array.from(band.depth),
+      edge: Float32Array.from(band.edge),
       nx,
       ny,
     };
@@ -483,7 +494,6 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     count,
     runs,
     at: Float32Array.from(at),
-    edge: Float32Array.from(edge),
     strands,
     nodes,
     hero,

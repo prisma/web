@@ -64,9 +64,13 @@ vec4 beams(vec2 p, float magnified, float halo) {
 
 /* Soft light with no hard edge between the beams. */
 vec3 haze(vec2 p) {
-  float across = (p.y - (uRay.x - uRay.y * p.x)) * inversesqrt(1.0 + uRay.y * uRay.y) / uRay.z;
+  float slope = inversesqrt(1.0 + uRay.y * uRay.y);
+  float across = (p.y - (uRay.x - uRay.y * p.x)) * slope / uRay.z;
+  float along = (p.x - uRay.w) / slope;
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < 3; i++) sum += BEAM[i] * exp(-pow(across + 0.3 - float(i - 1), 2.0) * 1.6);
+  for (int i = 0; i < 3; i++)
+    sum += BEAM[i] * exp(-pow(across + 0.3 - float(i - 1), 2.0) * 1.6)
+      * smoothstep(-uRay.z, uRay.z, along - uTail[i]);
   return sum;
 }
 

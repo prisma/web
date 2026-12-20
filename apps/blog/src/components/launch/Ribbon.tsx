@@ -15,9 +15,15 @@ const GLIDE = 85;
 /** The speed of the ray as you start to scroll. It catches up with the page from there. */
 const RAY_START = 0.45;
 /** The scroll, in screens, over which the ray races off to the right. */
-const LEAVE = { from: 0.34, to: 0.72 };
+const LEAVE = { from: 0.04, to: 0.44 };
 /** How much further the 8 moves than the ray behind it. */
 const PARALLAX = 0.5;
+
+/** How much of the ray a beam has left behind, from 0 to 1. Each beam leaves a little after the last. */
+const exit = (screens: number, band: number) => {
+  const gone = (screens - LEAVE.from) / (LEAVE.to - LEAVE.from) - band * 0.12;
+  return gone <= 0 ? -1 : Math.min(1.1, gone ** 1.8);
+};
 
 function draw(
   ctx: CanvasRenderingContext2D,
@@ -28,7 +34,7 @@ function draw(
   paper: string,
   ink: string,
 ) {
-  const { at, edge, strands, count, runs } = route;
+  const { at, strands, count, runs } = route;
   const margin = 80;
   const visible = (i: number) =>
     strands.some(
@@ -36,7 +42,7 @@ function draw(
     );
 
   const fill = (band: number, from: number, to: number, grow: number) => {
-    const { x, y, nx, ny, half } = strands[band];
+    const { x, y, nx, ny, half, edge } = strands[band];
     ctx.beginPath();
     for (let i = from; i <= to; i++) {
       const r = half[i] + (grow ? edge[i] : 0.35);
@@ -54,18 +60,24 @@ function draw(
     if (at[start] > head) break;
     if (!visible(start) && !visible(end) && !visible((start + end) >> 1)) continue;
     const middle = (start + end) >> 1;
-    const order = [0, 1, 2].sort((a, b) => strands[a].depth[middle] - strands[b].depth[middle]);
-    for (const band of order) {
+    const lasts = strands.map((_, band) => {
       const limit = head - band * STAGGER;
       let last = end;
       while (last > start && at[last] > limit) last--;
-      if (last <= start) continue;
-      if (edge[middle] > 0.2) {
-        ctx.fillStyle = paper;
-        fill(band, start, last, 1);
+      return last;
+    });
+    for (const level of [-1, 0, 1]) {
+      const bands = [0, 1, 2].filter(
+        (band) => strands[band].depth[middle] === level && lasts[band] > start,
+      );
+      ctx.globalCompositeOperation = "destination-out";
+      for (const band of bands)
+        if (strands[band].edge[middle] > 0.05) fill(band, start, lasts[band], 1);
+      ctx.globalCompositeOperation = "source-over";
+      for (const band of bands) {
+        ctx.fillStyle = COLORS[band];
+        fill(band, Math.max(0, start - 1), lasts[band], 0);
       }
-      ctx.fillStyle = COLORS[band];
-      fill(band, start, last, 0);
     }
   }
 
@@ -175,17 +187,15 @@ export function Ribbon() {
         numeral: { ...route.hero.numeral, top: route.hero.numeral.top - drift },
       };
       const shown = hero && lift < view * 1.8;
+      const rayGone = !hero || !trail || exit(glide.at / hero.view, 2) >= 1;
+      if (hero && !rayGone) head = Math.min(head, hero.entry);
       const reach = (band: number) =>
         hero && Number.isFinite(head)
           ? ((head - band * STAGGER) / (hero.view * 0.68)) * hero.ray.length
           : 1e6;
 
-      const tail = (band: number) => {
-        if (!hero || !trail) return -1e6;
-        const gone =
-          (glide!.at / hero.view - LEAVE.from) / (LEAVE.to - LEAVE.from) - (band - 1) * 0.12;
-        return gone <= 0 ? -1e6 : hero.ray.length * gone ** 2.2;
-      };
+      const tail = (band: number) =>
+        hero && trail ? hero.ray.length * exit(glide!.at / hero.view, band) : -1e6;
 
       const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height} ${light ? "" : glide.at}`;
       if (state !== drawn) {
