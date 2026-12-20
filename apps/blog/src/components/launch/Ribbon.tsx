@@ -7,7 +7,6 @@ import {
   buildRoute,
   GAP,
   smooth,
-  STEP,
   type Figure,
   type Hero,
   type Route,
@@ -45,7 +44,7 @@ function draw(
   paper: string,
   ink: string,
 ) {
-  const { at, strands, count, crossings } = route;
+  const { at, strands, count, crossings, breaks } = route;
   const margin = 200;
   const visible = (i: number) =>
     strands.some(
@@ -66,7 +65,7 @@ function draw(
     before: (i: number) => number = () => 0.35,
     after = before,
   ) => {
-    const { x, y, nx, ny, half, tight } = strands[band];
+    const { x, y, nx, ny, half } = strands[band];
     const last = drawnTo(band, from, to);
     if (last <= from) return;
     ctx.beginPath();
@@ -79,30 +78,22 @@ function draw(
       ctx.lineTo(x[i] - nx[i] * r, y[i] - ny[i] * r - top);
     }
     ctx.fill();
-    /** Where a band bends tightly its edge folds over, so discs fill in its true outline. */
-    for (let i = from; i <= last; i++) {
-      const r = half[i] + Math.min(before(i), after(i));
-      const room = (r + 2) / STEP;
-      if (!tight[i] || i + room > last || i - room < from) continue;
-      ctx.beginPath();
-      ctx.arc(x[i], y[i] - top, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
   };
 
   for (let start = 0; start < count - 1; start += RUN) {
     const end = Math.min(count - 1, start + RUN);
     if (at[start] > head) break;
     if (!visible(start) && !visible(end)) continue;
-    const tail = Math.max(0, start - RUN);
-    strands.forEach((strand, band) => {
+    const cut = breaks.find((i) => i > start - 1 && i <= end);
+    strands.forEach((_, band) => {
       ctx.fillStyle = COLORS[band];
-      const bends = strand.tight[start] || strand.tight[end];
-      fill(band, bends ? tail : Math.max(0, start - 1), end);
+      if (cut === undefined) return fill(band, Math.max(0, start - 1), end);
+      fill(band, Math.max(0, start - 1), cut - 1);
+      fill(band, cut, end);
     });
   }
 
-  for (const { bands, from, to } of crossings) {
+  for (const { bands, from, to, whole } of crossings) {
     if (at[from] > head) continue;
     if (!visible(from) && !visible(to) && !visible((from + to) >> 1)) continue;
     const ease = (to - from) * 0.2;
@@ -110,8 +101,7 @@ function draw(
       strands[bands[0]].half[i] *
       2 *
       GAP *
-      smooth(from, from + ease, i) *
-      (1 - smooth(to - ease, to, i));
+      (whole ? 1 : smooth(from, from + ease, i) * (1 - smooth(to - ease, to, i)));
     const none = () => 0;
     ctx.globalCompositeOperation = "destination-out";
     for (const band of bands)
@@ -125,7 +115,7 @@ function draw(
     ctx.globalCompositeOperation = "source-over";
     for (const band of bands) {
       ctx.fillStyle = COLORS[band];
-      fill(band, Math.max(0, from - 1), Math.min(count - 1, to + 1));
+      fill(band, from, to);
     }
   }
 
@@ -310,7 +300,7 @@ export function Ribbon() {
       const gutter = parseFloat(style.paddingLeft) || 0;
       const side = ((section?.offsetWidth ?? width) - gutter * 2) / 2;
       const columns = style.gridTemplateColumns.split(" ");
-      const free = columns.length > 1 ? parseFloat(columns[1]) : -gutter;
+      const free = columns.length > 1 ? parseFloat(columns[1]) : -gutter * 1.2;
       const reach = side - free / 2;
       route = buildRoute(stops, {
         width,
