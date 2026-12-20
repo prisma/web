@@ -354,16 +354,26 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
  * for someone else's package. A package that names no repository, or one we
  * cannot read, passes: the reviewer still sees both links in the pull request.
  */
+/**
+ * What the repository comparison established: the same project, one link
+ * pointing inside the other (a view URL on a host that nests projects), or no
+ * comparison because npm lists no repository we could read.
+ */
+export type RepositoryCheck =
+  | { kind: "same" }
+  | { kind: "related"; listed: string }
+  | { kind: "unchecked" };
+
 export async function assertPublishedOnNpm(
   packageName: string,
   repo?: string,
-): Promise<{ repositoryMatched: boolean }> {
+): Promise<{ repository: RepositoryCheck }> {
   const manifest = await fetchNpmManifest(packageName);
   if (manifest === null) {
     throw new SubmissionError(400, `${packageName} is not published on npm.`, undefined, "package");
   }
 
-  if (!repo) return { repositoryMatched: false };
+  if (!repo) return { repository: { kind: "unchecked" } };
   const listed = manifestRepository(manifest);
   const listedKey = listed ? repositoryKey(listed) : null;
   const submittedKey = repositoryKey(repo);
@@ -375,9 +385,10 @@ export async function assertPublishedOnNpm(
       "repo",
     );
   }
-  // True only when both sides were read and are the same project root, so the
-  // pull request claims a match only when one was established.
-  return { repositoryMatched: Boolean(listedKey && submittedKey && listedKey === submittedKey) };
+  // Say exactly what was established, so the pull request claims no more.
+  if (!listedKey || !submittedKey) return { repository: { kind: "unchecked" } };
+  if (listedKey === submittedKey) return { repository: { kind: "same" } };
+  return { repository: { kind: "related", listed: `https://${listedKey}` } };
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
@@ -517,7 +528,7 @@ export function githubOwner(repo: string): string | null {
  */
 export function pullRequestBody(
   entry: ExtensionEntry,
-  { repositoryMatched = false }: { repositoryMatched?: boolean } = {},
+  { repository = { kind: "unchecked" } }: { repository?: RepositoryCheck } = {},
 ): string {
   const owner = githubOwner(entry.repo);
   return [
@@ -530,9 +541,12 @@ export function pullRequestBody(
     `- Author: [${entry.author.name}](${entry.author.url})`,
     "",
     "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
-    repositoryMatched
-      ? "validation, the package resolves on npm, and npm lists this repository for it."
-      : "validation and the package resolves on npm. npm lists no repository we could compare.",
+    "validation and the package resolves on npm.",
+    repository.kind === "same"
+      ? "npm lists this repository for it."
+      : repository.kind === "related"
+        ? `npm lists ${repository.listed}, a page in the same repository.`
+        : "npm lists no repository we could compare.",
     ...(owner
       ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
       : []),
@@ -551,7 +565,7 @@ export async function openPullRequest(
   config: GitHubConfig,
   entry: ExtensionEntry,
   current: { entries: ExtensionEntry[]; sha: string },
-  checks: { repositoryMatched?: boolean } = {},
+  checks: { repository?: RepositoryCheck } = {},
 ): Promise<{ url: string; number: number }> {
   const base = await github<{ object: { sha: string } }>(
     config,

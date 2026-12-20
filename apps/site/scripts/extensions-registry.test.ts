@@ -375,7 +375,9 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
   const repo = "https://github.com/someone/my-thing";
   try {
     manifest({ repository: { type: "git", url: "git+https://github.com/someone/my-thing.git" } });
-    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: true });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "same" },
+    });
     // A monorepo package: the repository plus a directory matches a /tree/ URL.
     manifest({
       repository: { url: "https://github.com/someone/my-thing.git", directory: "packages/a" },
@@ -383,13 +385,22 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     await assertPublishedOnNpm("my-thing", `${repo}/tree/main/packages/a`);
     // No repository, or one that cannot be read: pass, the reviewer sees both.
     manifest({});
-    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: false });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "unchecked" },
+    });
+    // npm lists a view URL on a host that nests projects: accepted, as related.
+    manifest({ repository: "https://gitlab.com/group/proj/tree/main" });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://gitlab.com/group/proj"), {
+      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+    });
     manifest({ repository: "file:../somewhere" });
-    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: false });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "unchecked" },
+    });
     // An owner-only URL can't be compared, so no match is claimed either.
     manifest({ repository: { url: "git+https://github.com/someone/my-thing.git" } });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://github.com/someone"), {
-      repositoryMatched: false,
+      repository: { kind: "unchecked" },
     });
 
     manifest({ repository: "github:someone-else/their-thing" });
@@ -497,8 +508,14 @@ test("the pull request mentions the repository owner and asks for a usage exampl
   // The repository match is claimed only when the server established it.
   assert.match(body, /npm lists no repository we could compare/);
   assert.match(
-    pullRequestBody(entry, { repositoryMatched: true }),
+    pullRequestBody(entry, { repository: { kind: "same" } }),
     /npm lists this repository for it/,
+  );
+  assert.match(
+    pullRequestBody(entry, {
+      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+    }),
+    /npm lists https:\/\/gitlab\.com\/group\/proj\/tree\/main, a page in the same repository\./,
   );
 
   const elsewhere = pullRequestBody({ ...entry, repo: "https://gitlab.com/someone/thing" });
