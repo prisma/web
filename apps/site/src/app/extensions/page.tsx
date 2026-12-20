@@ -2,7 +2,11 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ListPlus, Puzzle } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { extensions } from "@prisma-docs/ui/data/extensions";
-import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
+import {
+  UTILITY_HEADER_ACTION,
+  UTILITY_HEADER_ARROW,
+  UtilityPageHeader,
+} from "@/components/brand/utility-page-header";
 import { MONO } from "@/components/extensions/mono";
 import { NpmMark } from "@/components/extensions/npm-mark";
 import { ExtensionsDirectory } from "@/components/extensions/directory";
@@ -19,13 +23,6 @@ const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";
 const REGISTRY_SOURCE = "https://github.com/prisma/web/tree/main/packages/ui/src/data/extensions";
 const INLINE_LINK = `text-foreground underline ${LINK_UNDERLINE}`;
-
-/**
- * The header's two actions: plain semibold text with a small arrow. On hover
- * the page's cyan link underline appears and the arrow slides along.
- */
-const HEADER_ACTION = `group/action inline-flex items-center gap-1 font-semibold text-foreground ${LINK_UNDERLINE} hover:underline focus-visible:underline`;
-const HEADER_ARROW = "size-4 transition-transform group-hover/action:translate-x-0.5";
 
 export const metadata = createPageMetadata({
   title: PAGE_TITLE,
@@ -94,27 +91,24 @@ export default function ExtensionsPage() {
     <>
       <JsonLd id="extensions-collection" data={structuredData} />
 
-      <header className="relative overflow-hidden bg-white pb-12 pt-32 md:pb-14 md:pt-40">
-        <SpectralHeaderBackdrop />
-        {/* Same container as the changelog header, so the two line up. */}
-        <div className="relative mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
-          <h1 className="text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.05]">Extensions</h1>
-          <p className="mt-5 max-w-[60ch] text-pretty text-lg leading-relaxed text-muted-foreground">
+      <UtilityPageHeader
+        title="Extensions"
+        lead={
+          <>
             Databases, column types, indexes, query operations, and middleware for Prisma ORM 8.
             Each one is an npm package you install and register in your config.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <Link href="/extensions/submit" className={HEADER_ACTION}>
-              Submit an extension
-              <ArrowRight aria-hidden className={HEADER_ARROW} />
-            </Link>
-            <a href={DOCS_EXTENSIONS} className={HEADER_ACTION}>
-              How extensions work
-              <ArrowRight aria-hidden className={HEADER_ARROW} />
-            </a>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      >
+        <Link href="/extensions/submit" className={UTILITY_HEADER_ACTION}>
+          Submit an extension
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </Link>
+        <a href={DOCS_EXTENSIONS} className={UTILITY_HEADER_ACTION}>
+          How extensions work
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </a>
+      </UtilityPageHeader>
 
       <section className="bg-white pb-16 pt-8 lg:pt-12">
         <div className="mx-auto flex max-w-[88rem] flex-col gap-16 px-4 sm:px-6 lg:px-10">
