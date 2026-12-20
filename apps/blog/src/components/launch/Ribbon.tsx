@@ -3,12 +3,23 @@
 import { useEffect, useRef } from "react";
 import { EIGHT } from "./eight";
 import { createLight } from "./light";
-import { buildRoute, type Figure, type Hero, type Route, type Stop } from "./ribbon-path";
+import {
+  buildRoute,
+  GAP,
+  smooth,
+  STEP,
+  type Figure,
+  type Hero,
+  type Route,
+  type Stop,
+} from "./ribbon-path";
 
 const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
 const REACH = 0.8;
 const STAGGER = 26;
+/** How many samples are drawn at a time. */
+const RUN = 32;
 const BLOOM_SCALE = 1 / 8;
 /** How long the opening takes to catch up with a jump of the page, in milliseconds. */
 const GLIDE = 85;
@@ -34,59 +45,87 @@ function draw(
   paper: string,
   ink: string,
 ) {
-  const { at, strands, count, runs } = route;
-  const margin = 80;
+  const { at, strands, count, crossings } = route;
+  const margin = 200;
   const visible = (i: number) =>
     strands.some(
       ({ y, half }) => y[i] > top - half[i] - margin && y[i] < top + view + half[i] + margin,
     );
+  const drawnTo = (band: number, start: number, end: number) => {
+    const limit = head - band * STAGGER;
+    let last = end;
+    while (last > start && at[last] > limit) last--;
+    return last;
+  };
 
-  /** Fills a band, or the same band widened by its gap on either side. */
-  const fill = (band: number, from: number, to: number, before = 0, after = 0) => {
-    const { x, y, nx, ny, half, edge } = strands[band];
+  /** Fills a band, widened on either side by the given number of pixels. */
+  const fill = (
+    band: number,
+    from: number,
+    to: number,
+    before: (i: number) => number = () => 0.35,
+    after = before,
+  ) => {
+    const { x, y, nx, ny, half, tight } = strands[band];
+    const last = drawnTo(band, from, to);
+    if (last <= from) return;
     ctx.beginPath();
-    for (let i = from; i <= to; i++) {
-      const r = half[i] + 0.35 + edge[i] * after;
+    for (let i = from; i <= last; i++) {
+      const r = half[i] + after(i);
       ctx.lineTo(x[i] + nx[i] * r, y[i] + ny[i] * r - top);
     }
-    for (let i = to; i >= from; i--) {
-      const r = half[i] + 0.35 + edge[i] * before;
+    for (let i = last; i >= from; i--) {
+      const r = half[i] + before(i);
       ctx.lineTo(x[i] - nx[i] * r, y[i] - ny[i] * r - top);
     }
     ctx.fill();
+    /** Where a band bends tightly its edge folds over, so discs fill in its true outline. */
+    for (let i = from; i <= last; i++) {
+      const r = half[i] + Math.min(before(i), after(i));
+      const room = (r + 2) / STEP;
+      if (!tight[i] || i + room > last || i - room < from) continue;
+      ctx.beginPath();
+      ctx.arc(x[i], y[i] - top, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   };
 
-  for (const [run, start] of runs.entries()) {
-    const end = Math.min(count - 1, (runs[run + 1] ?? count - 1) + 1);
+  for (let start = 0; start < count - 1; start += RUN) {
+    const end = Math.min(count - 1, start + RUN);
     if (at[start] > head) break;
-    if (!visible(start) && !visible(end) && !visible((start + end) >> 1)) continue;
-    const middle = (start + end) >> 1;
-    const lasts = strands.map((_, band) => {
-      const limit = head - band * STAGGER;
-      let last = end;
-      while (last > start && at[last] > limit) last--;
-      return last;
+    if (!visible(start) && !visible(end)) continue;
+    const tail = Math.max(0, start - RUN);
+    strands.forEach((strand, band) => {
+      ctx.fillStyle = COLORS[band];
+      const bends = strand.tight[start] || strand.tight[end];
+      fill(band, bends ? tail : Math.max(0, start - 1), end);
     });
-    for (const level of [-1, 0, 1]) {
-      const bands = [0, 1, 2].filter(
-        (band) => strands[band].depth[middle] === level && lasts[band] > start,
+  }
+
+  for (const { bands, from, to } of crossings) {
+    if (at[from] > head) continue;
+    if (!visible(from) && !visible(to) && !visible((from + to) >> 1)) continue;
+    const ease = (to - from) * 0.2;
+    const gap = (i: number) =>
+      strands[bands[0]].half[i] *
+      2 *
+      GAP *
+      smooth(from, from + ease, i) *
+      (1 - smooth(to - ease, to, i));
+    const none = () => 0;
+    ctx.globalCompositeOperation = "destination-out";
+    for (const band of bands)
+      fill(
+        band,
+        from,
+        to,
+        band === Math.max(...bands) ? gap : none,
+        band === Math.min(...bands) ? gap : none,
       );
-      ctx.globalCompositeOperation = "destination-out";
-      const together = bands.length === 3;
-      for (const band of bands)
-        if (strands[band].edge[middle] > 0.05)
-          fill(
-            band,
-            start ? start + 1 : 0,
-            lasts[band],
-            together && band < 2 ? 0 : 1,
-            together && band > 0 ? 0 : 1,
-          );
-      ctx.globalCompositeOperation = "source-over";
-      for (const band of bands) {
-        ctx.fillStyle = COLORS[band];
-        fill(band, Math.max(0, start - 1), lasts[band]);
-      }
+    ctx.globalCompositeOperation = "source-over";
+    for (const band of bands) {
+      ctx.fillStyle = COLORS[band];
+      fill(band, Math.max(0, from - 1), Math.min(count - 1, to + 1));
     }
   }
 
