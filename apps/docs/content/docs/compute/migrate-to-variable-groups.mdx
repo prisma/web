@@ -20,7 +20,7 @@ Prisma Compute now stores the variables your services receive in variable groups
 2. Branch overrides: values for one preview branch, set with `prisma project env add --branch <git-name>`.
 3. The REST API endpoints under `/v1/environment-variables`.
 
-From the `prisma` release that adds `prisma project variable`, every successful `prisma project env` command prints a warning. The command still runs and exits with code `0`.
+From `prisma` 8.0.0-rc.45, the first release with `prisma project variable`, every successful `prisma project env` command prints a warning. The command still runs and exits with code `0`.
 
 1. [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED) names the `prisma project variable` command that replaces the one you ran, with `--group <role>` in place of `--role <role>`.
 2. [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) takes its place on an `add`, `update` or `delete` with `--branch`. It suggests a branch variable in a custom group for that branch, or a service variable. When the branch already receives a custom group, or its name has characters that a group's rule cannot hold, it suggests adding the key to the group the branch receives instead.
@@ -51,7 +51,7 @@ Your existing values are already in the new system. Values you set with `--role 
 
 ## Before you start
 
-1. You need a `prisma` release with the `prisma project variable` commands. To check yours, run `npx prisma project variable --help`.
+1. You need `prisma` 8.0.0-rc.45 or later, the first release with the `prisma project variable` commands. To check yours, run `npx prisma project variable --help`.
 2. If you deploy with Prisma Composer, upgrade to Composer 0.45.0 first, as [Upgrade Prisma Composer](#upgrade-prisma-composer) describes.
 
 ## Replace each command
@@ -101,7 +101,7 @@ These steps move the overrides of a branch named `staging` into a custom group, 
 
    From its next deploy, the branch receives the `staging` group instead of the group it receives now, even when a prefix rule also matches it.
 
-   Skip this step if the branch already receives a custom group with the rule `equals staging`. A project can have only one group for each rule, so `group create` would fail with `VARIABLE.GROUP_ALREADY_EXISTS`. Add the override values to that existing group in step 3 instead, with `update` for a key it already has. `prisma project variable group list` shows each group's rule.
+   Skip this step if the branch already receives a custom group with the rule `equals staging`. A project can have only one group for each rule, so `group create` would fail with `VARIABLE.GROUP_RULE_CONFLICT`. Add the override values to that existing group in step 3 instead, with `update` for a key it already has. `prisma project variable group list` shows each group's rule.
 
 3. Add every key the branch needs to the new group. Groups do not inherit, so add the values the branch still uses from the group it receives now, as well as its override values. The CLI never shows values, so take them from your own copy, or reveal them in the [Prisma Console](https://console.prisma.io). A dotenv file adds them all in one command:
 
@@ -144,7 +144,7 @@ The `prisma project variable` commands do not set service variables.
 
 ## Move from the REST API
 
-The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to the endpoints below. They are experimental: the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) marks them so, and the generated [REST API reference](/rest-api) leaves them out. The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
+The `/v1/environment-variables` endpoints keep their contract. They never return variables in custom groups, and they answer 404 for them. Move to the endpoints below, which the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor) describes. The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
 
 | Task | Endpoint |
 | --- | --- |
@@ -160,11 +160,10 @@ No endpoint returns a value.
 
 ## Upgrade Prisma Composer
 
-If you deploy with [Prisma Composer](/composer), upgrade to Composer 0.45.0 before you create a custom group or replace an override. Every workspace can use Composer 0.45.0. An app on an older Composer first makes the changes that each release it skips needs:
+If you deploy with [Prisma Composer](/composer), upgrade to Composer 0.45.0 before you create a custom group or replace an override. Every workspace can use Composer 0.45.0. [Upgrading to Composer 0.45.0](/composer/deploying#upgrading-to-composer-0450) takes an app from Composer 0.43.0. An app on an older Composer first makes the changes that each release it skips needs:
 
 1. On Composer 0.37 to 0.39: [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
-2. On Composer 0.40.0 or 0.41: [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes).
-3. From Composer 0.44.0 on: the notes of each release, as [Prisma Composer](/versioning-and-support#prisma-composer) describes.
+2. On Composer 0.40.0 or 0.41: [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes), which ends on Composer 0.43.0.
 
 Composer before 0.45.0 works with the old system:
 
@@ -176,11 +175,7 @@ Composer 0.45.0 works with variable groups:
 1. It sends each service's `COMPOSER_` keys with the service's deployment, as service variables. A deploy writes no variable rows.
 2. It checks each platform variable against the group the environment's branch receives.
 
-To upgrade, update `@prisma/composer` and `@prisma/composer-prisma-cloud` to 0.45.0, and `@prisma/composer-cli` too if your app lists it. In the same change, upgrade `prisma` to a release that uses Composer 0.45.0: with a `prisma` that uses another Composer version, `prisma deploy` stops. Then deploy each environment. The first deploy of an environment with Composer 0.45.0 does this:
-
-1. It replaces each service's deployment once, with a new deployment that carries the service's variables.
-2. It deletes the `COMPOSER_` rows that the older Composer wrote, each one after the old deployment that used it has stopped. On production, Composer's keys leave your `production` group.
-3. After this deploy, an older Composer cannot deploy that environment. It stops while it plans the deploy.
+The first deploy of an environment with Composer 0.45.0 gives each service a new deployment that carries its variables, then deletes the `COMPOSER_` rows that the older Composer wrote. After it, an older Composer cannot deploy that environment. [Upgrading to variables stored on each service](/composer/deploying#upgrading-to-variables-stored-on-each-service) describes this deploy.
 
 Keys that start with `COMPOSER_` belong to Composer. Do not move or delete them. A service can hold at most 50 service variables, and Composer 0.45.0 stops a deploy that would send more than 50 values for one service before it changes anything.
 
