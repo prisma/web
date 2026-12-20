@@ -251,11 +251,17 @@ const SHORTHAND_HOSTS: Record<string, string> = {
 const OWNER_NAME_HOSTS = new Set(["github.com", "bitbucket.org"]);
 
 /**
- * Whether a submitted repository key names npm's repository, or a page inside
- * it (such as /commits/main on a host that nests projects).
+ * Whether two repository keys name the same project, allowing either to be a
+ * page inside the other: on hosts that nest projects a view URL such as
+ * /tree/main or /commits/main keeps its extra segments, whether npm lists it
+ * or the visitor types it. Sibling projects (proj-a, proj-b) never match.
  */
 export function repositoryContains(listedKey: string, submittedKey: string): boolean {
-  return submittedKey === listedKey || submittedKey.startsWith(`${listedKey}/`);
+  return (
+    submittedKey === listedKey ||
+    submittedKey.startsWith(`${listedKey}/`) ||
+    listedKey.startsWith(`${submittedKey}/`)
+  );
 }
 
 /**
@@ -369,9 +375,9 @@ export async function assertPublishedOnNpm(
       "repo",
     );
   }
-  // True only when both sides were read and compared, so the pull request
-  // claims a match only when one was established.
-  return { repositoryMatched: Boolean(listedKey && submittedKey) };
+  // True only when both sides were read and are the same project root, so the
+  // pull request claims a match only when one was established.
+  return { repositoryMatched: Boolean(listedKey && submittedKey && listedKey === submittedKey) };
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;

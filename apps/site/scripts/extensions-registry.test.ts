@@ -354,6 +354,14 @@ test("repositoryKey reads every repository form npm accepts", () => {
     ),
   );
   assert.ok(!repositoryContains(listedKey, "git.example.com/group/proj-b"));
+  // And the other way: npm lists a view URL, the visitor types the project.
+  assert.ok(
+    repositoryContains(
+      repositoryKey("https://gitlab.com/group/proj/tree/main")!,
+      "gitlab.com/group/proj",
+    ),
+  );
+  assert.ok(!repositoryContains("gitlab.com/group/proj-a/tree/main", "gitlab.com/group/proj-b"));
   assert.equal(repositoryKey("not a repository"), null);
   assert.equal(repositoryKey("https://github.com/someone"), null);
 });
