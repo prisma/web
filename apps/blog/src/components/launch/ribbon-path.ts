@@ -43,6 +43,8 @@ export type Frame = {
   width: number;
   /** How many screens tall the opening is. */
   screens: number;
+  /** Nothing moves on its own, because the reader asked for less motion. */
+  still: boolean;
   /** Where the title and byline end. */
   textEnd: number;
   view: number;
@@ -178,7 +180,7 @@ const braidDepth = (band: number, u: number) => {
 };
 
 function buildHero(
-  { width: w, screens, textEnd }: Frame,
+  { width: w, still, textEnd }: Frame,
   view: number,
   small: boolean,
 ): Omit<Hero, "entry"> {
@@ -199,7 +201,7 @@ function buildHero(
   const top = small ? Math.max(middle - centre * RISE - tall / 2, textEnd + gap) : settled;
   return {
     view,
-    trail: screens < 1.6 ? 0 : view * 0.45,
+    trail: still ? 0 : view * 0.45,
     numeral: { left, top, scale },
     ray: { start, y: middle, rise: RISE, size, length: (w - start * 2) * Math.hypot(1, RISE) },
   };
@@ -234,8 +236,8 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   switch (stop.figure) {
     case "opening": {
       const screen = h / frame.screens;
-      const hero = { ...buildHero(frame, screen, small), entry: bottom - screen * 0.25 };
-      const back = bottom - screen * 0.35;
+      const hero = { ...buildHero(frame, screen, small), entry: bottom - screen * 0.15 };
+      const back = bottom - screen * (frame.still ? 0.35 : 0.2);
       const out = slim * 3;
       return {
         hero,
@@ -245,7 +247,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: bottom },
         ],
         width: () => slim,
-        from: bottom - screen * 0.25,
+        from: bottom - screen * 0.15,
         to: bottom,
       };
     }

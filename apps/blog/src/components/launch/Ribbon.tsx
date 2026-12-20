@@ -267,6 +267,7 @@ export function Ribbon() {
       route = buildRoute(stops, {
         width,
         view: window.innerHeight,
+        still: still.matches,
         textEnd: (byline?.getBoundingClientRect().bottom ?? box.top) - box.top,
         screens: parseFloat(getComputedStyle(root).getPropertyValue("--screens")),
         lanes: { left: width / 2 - reach, right: width / 2 + reach },
