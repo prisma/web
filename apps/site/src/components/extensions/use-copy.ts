@@ -18,9 +18,10 @@ export function useCopy(value: string, timeout = 2000) {
 
   useEffect(() => {
     if (state !== "copied") return;
+    // Restarts on every attempt, so a second copy gets its full moment too.
     const timer = window.setTimeout(() => setState("idle"), timeout);
     return () => window.clearTimeout(timer);
-  }, [state, timeout]);
+  }, [state, attempt, timeout]);
 
   const copy = async () => {
     setAttempt((count) => count + 1);

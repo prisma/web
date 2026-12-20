@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     // Against the registry this deployment shipped with, so duplicates are
     // rejected even before the GitHub-backed check below.
     assertNotListed(entry, []);
-    await assertPublishedOnNpm(entry.package, entry.repo);
+    const npm = await assertPublishedOnNpm(entry.package, entry.repo);
 
     if (!config) {
       throw new SubmissionError(
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
 
     const current = await fetchCurrentRegistry(config);
     assertNotListed(entry, current.entries);
-    const pull = await openPullRequest(config, entry, current);
+    const pull = await openPullRequest(config, entry, current, npm);
     return NextResponse.json({
       ok: true,
       prUrl: pull.url,

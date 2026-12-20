@@ -335,13 +335,16 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
  * for someone else's package. A package that names no repository, or one we
  * cannot read, passes: the reviewer still sees both links in the pull request.
  */
-export async function assertPublishedOnNpm(packageName: string, repo?: string) {
+export async function assertPublishedOnNpm(
+  packageName: string,
+  repo?: string,
+): Promise<{ repositoryMatched: boolean }> {
   const manifest = await fetchNpmManifest(packageName);
   if (manifest === null) {
     throw new SubmissionError(400, `${packageName} is not published on npm.`, undefined, "package");
   }
 
-  if (!repo) return;
+  if (!repo) return { repositoryMatched: false };
   const listed = manifestRepository(manifest);
   const listedKey = listed ? repositoryKey(listed) : null;
   const submittedKey = repositoryKey(repo);
@@ -353,6 +356,9 @@ export async function assertPublishedOnNpm(packageName: string, repo?: string) {
       "repo",
     );
   }
+  // True only when both sides were read and compared, so the pull request
+  // claims a match only when one was established.
+  return { repositoryMatched: Boolean(listedKey && submittedKey) };
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
@@ -490,7 +496,10 @@ export function githubOwner(repo: string): string | null {
  * form submission carries no usage example, so the checklist asks the
  * reviewer to add one from the README before merging.
  */
-export function pullRequestBody(entry: ExtensionEntry): string {
+export function pullRequestBody(
+  entry: ExtensionEntry,
+  { repositoryMatched = false }: { repositoryMatched?: boolean } = {},
+): string {
   const owner = githubOwner(entry.repo);
   return [
     `Adds **${entry.name}** (\`${entry.package}\`) to the community extension directory.`,
@@ -502,8 +511,9 @@ export function pullRequestBody(entry: ExtensionEntry): string {
     `- Author: [${entry.author.name}](${entry.author.url})`,
     "",
     "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
-    "validation and the package resolves on npm. Where npm lists a repository for it,",
-    "that repository matches this one.",
+    repositoryMatched
+      ? "validation, the package resolves on npm, and npm lists this repository for it."
+      : "validation and the package resolves on npm. npm lists no repository we could compare.",
     ...(owner
       ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
       : []),
@@ -522,6 +532,7 @@ export async function openPullRequest(
   config: GitHubConfig,
   entry: ExtensionEntry,
   current: { entries: ExtensionEntry[]; sha: string },
+  checks: { repositoryMatched?: boolean } = {},
 ): Promise<{ url: string; number: number }> {
   const base = await github<{ object: { sha: string } }>(
     config,
@@ -544,7 +555,7 @@ export async function openPullRequest(
     },
   });
 
-  const body = pullRequestBody(entry);
+  const body = pullRequestBody(entry, checks);
 
   const pull = await github<{ html_url: string; number: number }>(
     config,

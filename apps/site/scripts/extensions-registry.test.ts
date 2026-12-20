@@ -335,7 +335,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
   const repo = "https://github.com/someone/my-thing";
   try {
     manifest({ repository: { type: "git", url: "git+https://github.com/someone/my-thing.git" } });
-    await assertPublishedOnNpm("my-thing", repo);
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: true });
     // A monorepo package: the repository plus a directory matches a /tree/ URL.
     manifest({
       repository: { url: "https://github.com/someone/my-thing.git", directory: "packages/a" },
@@ -343,9 +343,14 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     await assertPublishedOnNpm("my-thing", `${repo}/tree/main/packages/a`);
     // No repository, or one that cannot be read: pass, the reviewer sees both.
     manifest({});
-    await assertPublishedOnNpm("my-thing", repo);
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: false });
     manifest({ repository: "file:../somewhere" });
-    await assertPublishedOnNpm("my-thing", repo);
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), { repositoryMatched: false });
+    // An owner-only URL can't be compared, so no match is claimed either.
+    manifest({ repository: { url: "git+https://github.com/someone/my-thing.git" } });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://github.com/someone"), {
+      repositoryMatched: false,
+    });
 
     manifest({ repository: "github:someone-else/their-thing" });
     await assert.rejects(
@@ -449,6 +454,12 @@ test("the pull request mentions the repository owner and asks for a usage exampl
   assert.match(body, new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``));
   assert.ok(body.includes(`${entry.repo}#readme`));
   assert.doesNotMatch(body, /\u2014/, "no em dashes");
+  // The repository match is claimed only when the server established it.
+  assert.match(body, /npm lists no repository we could compare/);
+  assert.match(
+    pullRequestBody(entry, { repositoryMatched: true }),
+    /npm lists this repository for it/,
+  );
 
   const elsewhere = pullRequestBody({ ...entry, repo: "https://gitlab.com/someone/thing" });
   assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
