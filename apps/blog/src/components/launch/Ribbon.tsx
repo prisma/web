@@ -17,8 +17,8 @@ const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
 const REACH = 0.8;
 const STAGGER = 26;
-/** How far the page colour shows around a band where it crosses others. */
-const OUTLINE = 3.5;
+/** How far the page colour shows around a band where it crosses over the ribbon. */
+const OUTLINE = 4;
 /** How many samples are checked at a time for being on screen. */
 const RUN = 32;
 const BLOOM_SCALE = 1 / 4;
@@ -118,12 +118,15 @@ function draw(
     return last;
   };
 
-  /** Fills a band, widened on either side by the given number of pixels. */
-  const fill = (band: number, from: number, to: number, extra = 0.35) => {
+  /** Adds a band's outline to the current path, widened on either side by the given number of pixels. */
+  const trace = (band: number, from: number, to: number, extra = 0.35) => {
     const { x, y, nx, ny, half } = strands[band];
     const last = drawnTo(band, from, to);
     if (last <= from) return;
-    ctx.beginPath();
+    ctx.moveTo(
+      x[from] + nx[from] * (half[from] + extra),
+      y[from] + ny[from] * (half[from] + extra) - top,
+    );
     for (let i = from; i <= last; i++) {
       const r = half[i] + extra;
       ctx.lineTo(x[i] + nx[i] * r, y[i] + ny[i] * r - top);
@@ -132,6 +135,11 @@ function draw(
       const r = half[i] + extra;
       ctx.lineTo(x[i] - nx[i] * r, y[i] - ny[i] * r - top);
     }
+    ctx.closePath();
+  };
+  const fill = (band: number, from: number, to: number, extra = 0.35) => {
+    ctx.beginPath();
+    trace(band, from, to, extra);
     ctx.fill();
   };
 
@@ -158,11 +166,21 @@ function draw(
   for (const { bands, from, to, outlined } of crossings.slice(crossed.first, crossed.end)) {
     if (at[from] > head) continue;
     if (!visible(from) && !visible(to) && !visible((from + to) >> 1)) continue;
-    if (outlined)
-      for (const band of bands) {
-        ctx.fillStyle = paper;
-        fill(band, from, to, OUTLINE);
-      }
+    if (outlined) {
+      ctx.save();
+      ctx.beginPath();
+      const length = to - from;
+      const gap = Math.round(length * 0.08);
+      for (const [start, end] of [
+        [Math.max(0, from - length * 2), from - gap],
+        [to + gap, Math.min(count - 1, to + length)],
+      ])
+        for (const band of bands) trace(band, start, end);
+      ctx.clip();
+      ctx.fillStyle = paper;
+      for (const band of bands) fill(band, from, to, OUTLINE);
+      ctx.restore();
+    }
     for (const band of bands) {
       ctx.fillStyle = COLORS[band];
       fill(band, from, to);

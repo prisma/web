@@ -411,9 +411,10 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const way = Math.sign(after - before);
       /** Half the width of the glass where the beam goes through. */
       const face = side * 0.287;
-      const [enter, leave] = [x - way * face, x + way * face];
+      /** The fan starts spreading where the beam meets the glass. */
+      const enter = x - way * face;
       const shore = way > 0 ? w : 0;
-      const reach = Math.abs(shore - leave);
+      const reach = Math.abs(shore - enter);
       const [fall, back] = [-0.05, 0.09];
       const low = top + h * 0.91;
       /** The height between the beam and the returning ribbon, where the fan leaves the page. */
@@ -421,27 +422,28 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const spread = Math.min(h * 0.16, reach * 0.2, room / 1.5);
       /** Far enough out of the page to hide where the fan ends. */
       const away = shore + way * (spread * 2 + 140);
-      const rise = Math.abs(enter - before) * RISE;
-      const landing = y + Math.abs(away - leave) * fall;
+      const rise = 0;
+      const turn = Math.min(h * 0.2, span * 0.2);
+      const landing = y + Math.abs(away - enter) * fall;
       const lengths = [
         y + rise - top + Math.hypot(enter - before, rise),
-        face * 2,
-        Math.abs(away - leave) * Math.hypot(1, fall),
+        Math.abs(away - enter) * Math.hypot(1, fall),
         low - Math.abs(away - after) * back - landing,
         Math.abs(away - after) * Math.hypot(1, back),
         bottom - low,
       ];
       const total = lengths.reduce((a, b) => a + b);
       const start = lengths[0] / total;
-      const end = start + (lengths[1] + lengths[2]) / total;
+      /** Where the beam leaves the bend and runs straight at the glass. */
+      const straight = (y - top) / total;
+      const end = start + lengths[1] / total;
       const thin = slim * 0.35;
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: y + rise, radius: Math.min(h * 0.2, span * 0.2) },
+          { x: before, y: y + rise, radius: turn },
           { x: enter, y, radius: 1 },
-          { x: leave, y, radius: 1 },
           { x: away, y: landing, radius: 1 },
           { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
           { x: after, y: low, radius: wide(90, 40) },
@@ -450,26 +452,37 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         unfitted: true,
         width: (u) =>
           u < start
-            ? mix(slim, thin, smooth(start * 0.4, start, u))
-            : u < end + lengths[3] / total / 2
-              ? mix(thin, spread, ((u - start) * total) / reach)
+            ? mix(slim, thin, smooth(straight, start, u))
+            : u < end + lengths[2] / total / 2
+              ? mix(thin, spread, (((u - start) * total) / reach) ** 0.75)
               : slim,
         prism: { x, y: y + side * 0.08, side },
       };
     }
-    /** Level across the page, then over an edge and straight down: dropping down a level. */
+    /** A plunge: down into a deep, narrow dip and back up, as you drop down a level. */
     case "drop": {
-      const level = top + h * 0.18;
-      const r = Math.min(h * 0.2, span * 0.2);
+      const middle = (before + after) / 2;
+      const gap = Math.min(span * 0.13, h * 0.17);
+      const r = gap * 0.95;
+      const size = Math.min(fat * 0.7, r * 0.55);
+      const [high, deep, low] = [top + h * 0.14, top + h * 0.84, top + h * 0.22];
+      const [near, far] = [
+        middle - Math.sign(after - before) * gap,
+        middle + Math.sign(after - before) * gap,
+      ];
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: level, radius: r * 0.7 },
-          { x: after, y: level, radius: r * 1.4 },
+          { x: before, y: high, radius: r },
+          { x: near, y: high, radius: r },
+          { x: near, y: deep, radius: r },
+          { x: far, y: deep, radius: r },
+          { x: far, y: low, radius: r },
+          { x: after, y: low, radius: r },
           { x: after, y: bottom },
         ],
-        width: swell(Math.min(fat * 0.6, h * 0.07), 0.04, 0.22, 0.5, 1),
+        width: swell(size, 0.04, 0.16, 0.66, 0.78),
       };
     }
     case "speed": {
