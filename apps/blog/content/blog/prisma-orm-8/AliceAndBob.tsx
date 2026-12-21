@@ -8,7 +8,10 @@ import { PlayButton } from "./PlayButton";
 const DESCRIPTION =
   "Alice and Bob start from the same contract. Alice adds an Order model on her branch, merges it into main and ships her migration to production. Bob adds a Message model on his branch and runs his migration on his own database. Bob merges main into his branch. His database is missing Order, so Prisma plans and runs a migration for it. Bob then merges his branch into main. Production is missing Message, so Prisma does the same. Each database takes its own path to the same contract, and nothing has to be reordered.";
 
-/** When each caption starts, in seconds: the title card, then the nine steps of the story. */
+/**
+ * When each caption starts, in seconds: the title card, then the nine steps of the story.
+ * Copied from `FILM_CHAPTERS` in the film's source; update both when the film is re-rendered.
+ */
 const CHAPTERS = [0, 3, 9, 13.5, 18.5, 22.5, 27.5, 32.5, 38, 43.5];
 
 function SkipButton({ back, onClick }: { back?: boolean; onClick: () => void }) {
@@ -34,11 +37,16 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
     if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+        const inView = entries.some(
+          ({ intersectionRatio, intersectionRect, rootBounds }) =>
+            intersectionRatio >= 0.85 ||
+            (rootBounds !== null && intersectionRect.height >= rootBounds.height * 0.8),
+        );
+        if (!inView) return;
         observer.disconnect();
         if (video.currentTime === 0) video.play().catch(() => {});
       },
-      { threshold: 0.85 },
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     );
     observer.observe(video);
     return () => observer.disconnect();
