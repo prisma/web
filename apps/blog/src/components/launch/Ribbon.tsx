@@ -17,6 +17,8 @@ const COLORS = ["#01d7e4", "#f3c306", "#f34a60"];
 /** How far down the window the ribbon has been drawn. */
 const REACH = 0.8;
 const STAGGER = 26;
+/** How far the page colour shows around a band where it crosses others. */
+const OUTLINE = 3.5;
 /** How many samples are checked at a time for being on screen. */
 const RUN = 32;
 const BLOOM_SCALE = 1 / 4;
@@ -100,6 +102,7 @@ function draw(
   top: number,
   view: number,
   ink: string,
+  paper: string,
 ) {
   const { at, strands, count, crossings } = route;
   const margin = 200;
@@ -116,17 +119,17 @@ function draw(
   };
 
   /** Fills a band, widened on either side by the given number of pixels. */
-  const fill = (band: number, from: number, to: number) => {
+  const fill = (band: number, from: number, to: number, extra = 0.35) => {
     const { x, y, nx, ny, half } = strands[band];
     const last = drawnTo(band, from, to);
     if (last <= from) return;
     ctx.beginPath();
     for (let i = from; i <= last; i++) {
-      const r = half[i] + 0.35;
+      const r = half[i] + extra;
       ctx.lineTo(x[i] + nx[i] * r, y[i] + ny[i] * r - top);
     }
     for (let i = last; i >= from; i--) {
-      const r = half[i] + 0.35;
+      const r = half[i] + extra;
       ctx.lineTo(x[i] - nx[i] * r, y[i] - ny[i] * r - top);
     }
     ctx.fill();
@@ -152,9 +155,14 @@ function draw(
     });
 
   const crossed = located.crossings(near.top, near.bottom);
-  for (const { bands, from, to } of crossings.slice(crossed.first, crossed.end)) {
+  for (const { bands, from, to, outlined } of crossings.slice(crossed.first, crossed.end)) {
     if (at[from] > head) continue;
     if (!visible(from) && !visible(to) && !visible((from + to) >> 1)) continue;
+    if (outlined)
+      for (const band of bands) {
+        ctx.fillStyle = paper;
+        fill(band, from, to, OUTLINE);
+      }
     for (const band of bands) {
       ctx.fillStyle = COLORS[band];
       fill(band, from, to);
@@ -316,7 +324,7 @@ export function Ribbon() {
     if (!canvas || !root || !ctx || !bloom) return;
     /** A new canvas each time, so a context released on cleanup is never reused. */
     const lightCanvas = document.createElement("canvas");
-    canvas.before(lightCanvas);
+    canvas.after(lightCanvas);
     const light = createLight(lightCanvas, () => {
       drawn = "";
       request();
@@ -326,6 +334,7 @@ export function Ribbon() {
     let route: Route | undefined;
     let located: Located | undefined;
     let ink = "";
+    let paper = "";
     let head = -1;
     let frame = 0;
     let timer = 0;
@@ -388,8 +397,8 @@ export function Ribbon() {
         const scale = canvas.width / width;
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, width, view);
+        draw(ctx, route, located, head, top, view, ink, paper);
         if (!glass && hero && shown) drawHero(ctx, hero, lift, ink, reach, tail);
-        draw(ctx, route, located, head, top, view, ink);
         bloom.draw(canvas);
       }
 
@@ -437,7 +446,7 @@ export function Ribbon() {
       const layer = canvas.closest<HTMLElement>(".launch-ribbon");
       if (layer) layer.style.top = `${-(box.top + window.scrollY)}px`;
       fit();
-      ink = getComputedStyle(canvas).color;
+      ({ color: ink, outlineColor: paper } = getComputedStyle(canvas));
       drawn = "";
       const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].flatMap(
         (el): Stop[] => {
@@ -483,7 +492,7 @@ export function Ribbon() {
       else request();
     };
     const theme = () => {
-      ink = getComputedStyle(canvas).color;
+      ({ color: ink, outlineColor: paper } = getComputedStyle(canvas));
       request();
     };
 

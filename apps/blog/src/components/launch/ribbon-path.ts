@@ -8,7 +8,7 @@ export const FIGURES = [
   "branches",
   "steps",
   "prism",
-  "cross",
+  "drop",
   "speed",
   "loop",
   "turn",
@@ -68,6 +68,8 @@ export type Crossing = {
   bands: number[];
   from: number;
   to: number;
+  /** Edged in the page colour, so overlapping bands stay apart. */
+  outlined?: boolean;
 };
 export type Route = {
   count: number;
@@ -412,7 +414,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const [enter, leave] = [x - way * face, x + way * face];
       const shore = way > 0 ? w : 0;
       const reach = Math.abs(shore - leave);
-      const [fall, back] = [0.1, 0.09];
+      const [fall, back] = [-0.05, 0.09];
       const low = top + h * 0.91;
       /** The height between the beam and the returning ribbon, where the fan leaves the page. */
       const room = low - Math.abs(shore - after) * back - slim * 1.5 - h * 0.12 - y - reach * fall;
@@ -432,7 +434,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const total = lengths.reduce((a, b) => a + b);
       const start = lengths[0] / total;
       const end = start + (lengths[1] + lengths[2]) / total;
-      const thin = slim * 0.6;
+      const thin = slim * 0.35;
       return {
         ...base,
         corners: [
@@ -455,8 +457,21 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         prism: { x, y: y + side * 0.08, side },
       };
     }
-    case "cross":
-      return { ...base, corners: crossing(), width: swell(fat * 1.25) };
+    /** Level across the page, then over an edge and straight down: dropping down a level. */
+    case "drop": {
+      const level = top + h * 0.18;
+      const r = Math.min(h * 0.2, span * 0.2);
+      return {
+        ...base,
+        corners: [
+          { x: before, y: top },
+          { x: before, y: level, radius: r * 0.7 },
+          { x: after, y: level, radius: r * 1.4 },
+          { x: after, y: bottom },
+        ],
+        width: swell(Math.min(fat * 0.6, h * 0.07), 0.04, 0.22, 0.6, 1),
+      };
+    }
     case "speed": {
       const size = small ? w * 0.16 : Math.min(w * 0.11, 190);
       const out = size * 3;
@@ -498,7 +513,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: bottom },
         ],
         width: swell(size, 0.04, 0.2, 0.82, 0.97),
-        crossings: [{ bands: [0, 1, 2], from: 0.6, to: 0.92 }],
+        crossings: [{ bands: [0, 1, 2], from: 0.6, to: 0.92, outlined: true }],
       };
     }
     case "turn": {
@@ -613,11 +628,12 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     });
     if (shape.spread) for (const band of bands) squareUp(band, first, at.length - 1);
     hero ??= shape.hero;
-    for (const { bands: over, from, to } of shape.crossings ?? [])
+    for (const { bands: over, from, to, outlined } of shape.crossings ?? [])
       crossings.push({
         bands: over,
         from: first + Math.round(from * last),
         to: first + Math.round(to * last),
+        outlined,
       });
     if (shape.prism) prisms.push(shape.prism);
   };
