@@ -420,17 +420,23 @@ export function Ribbon() {
       frame ||= requestAnimationFrame(render);
     };
 
+    /** Matches the canvases' pixels to their size on the page. */
+    const fit = () => {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const pixels = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.round(n * ratio));
+      if (canvas.width === pixels[0] && canvas.height === pixels[1]) return;
+      [canvas.width, canvas.height] = pixels;
+      [lightCanvas.width, lightCanvas.height] = pixels;
+      bloom.resize(canvas.clientWidth, canvas.clientHeight);
+      drawn = "";
+      request();
+    };
+
     const measure = () => {
       const box = root.getBoundingClientRect();
       const layer = canvas.closest<HTMLElement>(".launch-ribbon");
       if (layer) layer.style.top = `${-(box.top + window.scrollY)}px`;
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
-      const pixels = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.round(n * ratio));
-      if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) {
-        [canvas.width, canvas.height] = pixels;
-        [lightCanvas.width, lightCanvas.height] = pixels;
-        bloom.resize(canvas.clientWidth, canvas.clientHeight);
-      }
+      fit();
       ink = getComputedStyle(canvas).color;
       drawn = "";
       const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].flatMap(
@@ -481,6 +487,8 @@ export function Ribbon() {
       request();
     };
 
+    const sized = new ResizeObserver(fit);
+    sized.observe(canvas);
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     /** The title changes height when its font arrives, inside an opening that does not. */
@@ -495,6 +503,7 @@ export function Ribbon() {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       observer.disconnect();
+      sized.disconnect();
       themes.disconnect();
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", resize);
