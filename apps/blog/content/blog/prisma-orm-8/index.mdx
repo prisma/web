@@ -43,7 +43,44 @@ We designed Prisma ORM 8 for you *and* your agent. Agents now write much of our 
 ## Your Prisma schema is now a contract enforced with your database
 
 <Scrub effect="open">
-  <ContractPanels />
+<ContractPanels>
+
+```prisma
+model Listing {
+  id         Int      @id @default(autoincrement())
+  title      String
+  priceCents Int
+  kind       String
+  createdAt  DateTime @default(now())
+  sellerId   Int
+  seller     User     @relation(…)
+  orders     Order[]
+  …
+}
+```
+
+```json
+"fields": {
+  …
+  "priceCents": {
+    "nullable": false,
+    "type": {
+      "codecId": "pg/int4@1",
+      "kind": "scalar"
+    }
+  },
+  …
+  "title": {
+    "nullable": false,
+    "type": {
+      "codecId": "pg/text@1",
+      "kind": "scalar"
+    }
+  }
+}
+```
+
+</ContractPanels>
 </Scrub>
 
 *Your models in `contract.prisma`, and the `contract.json` that Prisma generates from them.*
@@ -150,7 +187,61 @@ When you run `prisma db migrate`, Prisma doesn't blindly apply every file it fin
 ## Migrations are real code now
 
 <Scrub effect="open">
-  <MigrationPanels />
+<MigrationPanels>
+
+```ts
+this.createTable({
+  schema: 'public',
+  table: 'Order',
+  columns: [
+    col('amountCents', 'int4', …),
+    col('buyerId', 'int4', …),
+    …
+    col('id', 'SERIAL', …),
+    …
+    col('state', 'text', {
+      notNull: true,
+      default: lit('paid'),
+      …
+    }),
+  ],
+  constraints: [primaryKey(['id'])],
+}),
+```
+
+```json
+{
+  …
+  "label": "Create table \"Order\"",
+  …
+  "precheck": [{
+    "description":
+      "ensure table \"Order\" does not exist",
+    …
+  }],
+
+  "execute": [{
+    "description": "create table \"Order\"",
+    "sql":
+      "CREATE TABLE \"public\".\"Order\" (
+      \"amountCents\" int4 NOT NULL,
+      \"buyerId\" int4 NOT NULL,
+      …
+      \"state\" text DEFAULT 'paid' NOT NULL,
+      PRIMARY KEY (\"id\")
+    )",
+    …
+  }],
+
+  "postcheck": [{
+    "description":
+      "verify table \"Order\" exists",
+    …
+  }]
+}
+```
+
+</MigrationPanels>
 </Scrub>
 
 *You edit the TypeScript, and Prisma turns it into the steps that run on your database.*

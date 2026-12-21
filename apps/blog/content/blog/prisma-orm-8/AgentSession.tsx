@@ -1,6 +1,6 @@
 "use client";
 
-import { Line, type Language } from "./CodePanels";
+import { Line, type Language } from "./SplitPanels";
 import { PlayButton } from "./PlayButton";
 import { Scene } from "./Scene";
 import { progress, useTimeline } from "./useTimeline";
