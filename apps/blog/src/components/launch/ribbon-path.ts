@@ -403,46 +403,56 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       corners.push({ x: after, y: bottom });
       return { ...base, corners, width: swell(size, 0, 0.26, 0.74, 1) };
     }
-    /** A thin beam goes into a glass prism, and a fan of light shoots out of the page. */
+    /**
+     * A thin beam goes into a glass prism. It bends where it enters the glass, crosses it as one
+     * beam, and bends again where it leaves, splitting into a fan that shoots out of the page.
+     */
     case "prism": {
       const side = Math.min(h * 0.48, span * 0.42);
       const x = mix(before, after, 0.36);
-      const y = top + h * 0.35;
       const way = Math.sign(after - before);
-      /** Half the width of the glass where the beam goes through. */
-      const face = side * 0.287;
-      /** The fan starts spreading where the beam meets the glass. */
-      const enter = x - way * face;
+      const tall = (side * Math.sqrt(3)) / 2;
+      const middle = top + h * 0.35 + side * 0.08;
+      const peak = middle - (tall * 2) / 3;
+      /** Where a face of the glass is, at a given height. */
+      const face = (y: number, toward: number) => x + (toward * (y - peak) * side) / 2 / tall;
+      const y = peak + tall * 0.52;
+      const out = y + tall * 0.14;
+      const enter = { x: face(y, -way), y };
+      const leave = { x: face(out, way), y: out };
       const shore = way > 0 ? w : 0;
-      const reach = Math.abs(shore - enter);
-      const [fall, back] = [-0.05, 0.09];
+      const reach = Math.abs(shore - leave.x);
+      const [fall, back] = [0.03, 0.09];
       const low = top + h * 0.91;
-      /** The height between the beam and the returning ribbon, where the fan leaves the page. */
-      const room = low - Math.abs(shore - after) * back - slim * 1.5 - h * 0.12 - y - reach * fall;
+      /** The height between the fan and the returning ribbon, where the fan leaves the page. */
+      const room = low - Math.abs(shore - after) * back - slim * 1.5 - h * 0.1 - out - reach * fall;
       const spread = Math.min(h * 0.16, reach * 0.2, room / 1.5);
       /** Far enough out of the page to hide where the fan ends. */
       const away = shore + way * (spread * 2 + 140);
       const turn = Math.min(h * 0.2, span * 0.2);
-      const landing = y + Math.abs(away - enter) * fall;
+      const landing = out + Math.abs(away - leave.x) * fall;
       const lengths = [
-        y - top + Math.abs(enter - before),
-        Math.abs(away - enter) * Math.hypot(1, fall),
+        y - top + Math.abs(enter.x - before),
+        Math.hypot(leave.x - enter.x, leave.y - enter.y),
+        Math.abs(away - leave.x) * Math.hypot(1, fall),
         low - Math.abs(away - after) * back - landing,
         Math.abs(away - after) * Math.hypot(1, back),
         bottom - low,
       ];
       const total = lengths.reduce((a, b) => a + b);
-      const start = lengths[0] / total;
       /** Where the beam leaves the bend and runs straight at the glass. */
       const straight = (y - top) / total;
-      const end = start + lengths[1] / total;
+      const inside = lengths[0] / total;
+      const split = inside + lengths[1] / total;
+      const end = split + lengths[2] / total;
       const thin = slim * 0.35;
       return {
         ...base,
         corners: [
           { x: before, y: top },
           { x: before, y, radius: turn },
-          { x: enter, y, radius: 1 },
+          { ...enter, radius: 1 },
+          { ...leave, radius: 1 },
           { x: away, y: landing, radius: 1 },
           { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
           { x: after, y: low, radius: wide(90, 40) },
@@ -450,12 +460,12 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         ],
         unfitted: true,
         width: (u) =>
-          u < start
-            ? mix(slim, thin, smooth(straight, start, u))
-            : u < end + lengths[2] / total / 2
-              ? mix(thin, spread, (((u - start) * total) / reach) ** 0.75)
+          u < split
+            ? mix(slim, thin, smooth(straight, inside, u))
+            : u < end + lengths[3] / total / 2
+              ? mix(thin, spread, ((u - split) * total) / reach)
               : slim,
-        prism: { x, y: y + side * 0.08, side },
+        prism: { x, y: middle, side },
       };
     }
     /** A plunge: down into a deep, narrow dip and back up, as you drop down a level. */
