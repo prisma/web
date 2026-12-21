@@ -167,6 +167,12 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
 }
 
 /**
+ * Fields whose Field shows a hint under them even without an error, so their
+ * control points at it. Keep in step with the `hint` props below.
+ */
+const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set(["package", "description", "authorName"]);
+
+/**
  * Eclipse's vertical field: a strong label, the control, then one line under
  * it that is the hint or, once there is one, the error. The line is linked to
  * the control with aria-describedby by its id, `${htmlFor}-note`.
@@ -286,8 +292,9 @@ const PREVIEW_VIEWS: { value: PreviewView; label: string }[] = [
 /**
  * The listing as it will appear, in either of its two places: the card in
  * the directory, or the top of its own page, where the description is the
- * "What it does" paragraph. Both are inert: they point at a listing that
- * does not exist yet.
+ * "What it does" paragraph. The card is inert, since its links point at a
+ * listing that does not exist yet. The page has no controls, so it stays
+ * readable to screen readers.
  */
 function Preview({
   entry,
@@ -347,7 +354,7 @@ function Preview({
 function PagePreview({ entry }: { entry: ExtensionEntry }) {
   const description = entry.description.trim();
   return (
-    <div inert className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="border-b border-border bg-surface px-4 py-4">
         <p className="font-heading text-base font-semibold text-foreground">{entry.name}</p>
         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
@@ -713,8 +720,9 @@ export function SubmitExtensionForm() {
   const describe = (key: FieldKey, extra?: string) => ({
     "aria-invalid": Boolean(issues[key] || (key === "package" && listed)) || undefined,
     "aria-describedby":
-      [extra, issues[key] || key === "package" ? `${key}-note` : null].filter(Boolean).join(" ") ||
-      undefined,
+      [extra, issues[key] || FIELDS_WITH_HINTS.has(key) ? `${key}-note` : null]
+        .filter(Boolean)
+        .join(" ") || undefined,
   });
 
   const fail = (message: string, collected: Record<string, string>) => {

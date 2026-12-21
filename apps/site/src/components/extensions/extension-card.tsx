@@ -125,7 +125,7 @@ export function CardMeta({ entry, className }: { entry: ExtensionEntry; classNam
   const items = [
     {
       key: "author",
-      className: "text-foreground",
+      className: "whitespace-nowrap text-foreground",
       content: (
         <>
           {entry.source === "official" ? <Check aria-hidden className="size-3" /> : null}
@@ -146,7 +146,7 @@ export function CardMeta({ entry, className }: { entry: ExtensionEntry; classNam
           <span
             key={item.key}
             className={cn(
-              "relative ml-3 inline-flex items-center gap-1 whitespace-nowrap before:absolute before:-left-2 before:content-['·'] before:text-muted-foreground",
+              "relative ml-3 inline-flex items-center gap-1 before:absolute before:-left-2 before:content-['·'] before:text-muted-foreground",
               item.className,
             )}
           >
