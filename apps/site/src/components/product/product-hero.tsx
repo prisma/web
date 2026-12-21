@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CheckBold } from "@/components/icons/forma";
 import { GlassGlide } from "@/components/brand/glass-glide";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
+import { MeshBloom } from "@/components/brand/mesh-bloom";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { PrismRay } from "@/components/brand/prism-ray";
 import { RoleKicker } from "@/components/brand/role-kicker";
@@ -50,6 +51,67 @@ function Headline({ headline, emphasis }: { headline: string; emphasis?: string 
   );
 }
 
+// The launch announcement above the headline (2026-12-20), built only from
+// Eclipse parts with their values written out, because the site does not load
+// Eclipse's tokens: a 32px element (h-element-xl) with Eclipse's square radius
+// (0.625rem), a md Badge in the ORM yellow, the text in type-text-sm-strong and
+// foreground-neutral, a vertical separator, and the link in the same text
+// colour (2026-12-20). Flat on the page with no background (2026-12-20): no
+// fill, outline, shadow or glow, so the badge lines up with the headline's
+// left edge (2026-12-20). On a phone only the badge and the news
+// show. From lg it sits on the top edge of the hero visual (see the copy
+// column below).
+function HeroAnnouncement({
+  badge,
+  text,
+  link,
+  href,
+  className,
+}: {
+  badge: string;
+  text: string;
+  link: string;
+  href: string;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group/announcement inline-flex h-8 max-w-full items-center gap-3 rounded-[0.625rem] text-sm font-medium text-[#3a3b3c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a3b3c]",
+        className,
+      )}
+    >
+      {/* The badge in the ORM's colour (2026-12-20): Eclipse's orm-reverse
+          Badge background (background-orm, #fff7e0) with foreground-orm-strong
+          (#965100) for the text, 5.7:1. Eclipse's own orm-reverse text
+          (#b46700) is 4.0:1, under the 4.5:1 small text needs. */}
+      <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-[0.625rem] bg-[#fff7e0] px-2 text-xs font-medium text-[#965100]">
+        {badge}
+      </span>
+      <span className="truncate">{text}</span>
+      <span aria-hidden className="hidden h-4 w-px shrink-0 bg-[#e5e5e4] sm:block" />
+      <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+        {link}
+        <ArrowRight
+          className="size-3.5 transition-transform duration-200 group-hover/announcement:translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden
+        />
+      </span>
+    </Link>
+  );
+}
+
+// GitHub's own mark (Octicons mark-github), solid as GitHub's brand rules
+// ask: the outline icons in the site's sets go thin and grey at 14px.
+function GitHubMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden className={className}>
+      <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.37A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" />
+    </svg>
+  );
+}
+
 function HeroMicroline({
   microline,
   href,
@@ -94,7 +156,8 @@ export function ProductHero({
   visual,
   visualAspect = true,
   headlineMeasure = "max-w-[min(16ch,100%)]",
-  columns = "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]",
+  columns,
+  splitFrom = "md",
   belowBenefits,
   subheadline,
   checks,
@@ -106,9 +169,26 @@ export function ProductHero({
   bleed = false,
   textureOpacity = 0.06,
   bloomOpacity = 1,
+  bloom = "css",
+  hideRay = false,
   primaryStill = false,
   ctaSize = "lg",
+  proof,
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
+  /**
+   * The trust line under the buttons (/orm): siteConfig.proof with the live
+   * GitHub star count swapped in (getLiveProof in lib/github-stars.ts, which
+   * refreshes from GitHub at most once an hour). Omit it for no line.
+   */
+  proof?: readonly { id: string; stat: string; label: string }[];
+  /**
+   * How the coloured bloom is drawn: "css", stacked radial gradients and
+   * blurred beams (default), or "mesh", a WebGL mesh gradient that fades in
+   * over the CSS bloom once it has mounted (/orm, as a trial).
+   */
+  bloom?: "css" | "mesh";
+  /** Leave out the striped prism ray that crosses behind the visual (/orm). */
+  hideRay?: boolean;
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
   hideKicker?: boolean;
   /** Copy only: no visual column; the ray and glass prism still cross the empty right side. */
@@ -123,7 +203,8 @@ export function ProductHero({
   fillFold?: boolean;
   /**
    * Show the secondary CTA as a plain text link with an arrow instead of an
-   * outlined button; on hover it fades to ink at 55% (/studio).
+   * outlined button. On hover the text keeps its colour and the arrow moves
+   * right (/studio, /orm; it faded to ink at 55% until 2026-12-20).
    */
   secondaryAsLink?: boolean;
   /** No card: the textured background runs the full width of the page (/studio). */
@@ -154,6 +235,13 @@ export function ProductHero({
    */
   columns?: string;
   /**
+   * Where copy and visual go side by side. "xl" keeps them stacked until
+   * 1280px, for a visual that only lays itself out side by side from there
+   * (/orm's field trace); below that it would stand beside the copy as a tall
+   * column. The announcement's spacing follows the same breakpoint.
+   */
+  splitFrom?: "md" | "xl";
+  /**
    * Extra hero content under the benefit list. It cannot sit above the CTA:
    * the CTA follows the subheadline so it clears the fold at 1440x800.
    */
@@ -170,6 +258,12 @@ export function ProductHero({
   checks?: readonly string[];
 }) {
   const Illustration = hero.illustration ? PRODUCT_ILLUSTRATIONS[hero.illustration] : null;
+  const wide = splitFrom === "xl";
+  const gridColumns =
+    columns ??
+    (wide
+      ? "xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
+      : "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]");
 
   return (
     <section
@@ -215,6 +309,21 @@ export function ProductHero({
           <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
           <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
         </div>
+        {/* The mesh bloom covers the CSS one once it paints, and dissolves
+            into white towards the top of the hero rather than ending on a
+            line. */}
+        {bloom === "mesh" ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[22rem]"
+            style={{
+              maskImage: "linear-gradient(to top, #000 35%, transparent)",
+              WebkitMaskImage: "linear-gradient(to top, #000 35%, transparent)",
+            }}
+          >
+            <MeshBloom opacity={bloomOpacity} />
+          </div>
+        ) : null}
         {/* copy-only heroes keep the ray, crossing the empty right side
             where the demo would sit (lg up, so it never runs behind the copy) */}
         {hideVisual ? (
@@ -274,11 +383,29 @@ export function ProductHero({
               fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
               // fill the fold: clear the fixed header and no more
               fillFold && "lg:w-full lg:pb-8 lg:pt-24",
-              hideVisual ? undefined : columns,
+              // An announcement adds a line above the headline, so on phones
+              // the space above it gives that back (iPhone SE keeps the
+              // buttons on its first screen). Only /orm has one.
+              hero.announcement && "max-md:pt-28",
+              // With the split from xl (/orm), pt-24 only just clears the
+              // fixed nav where the announcement leads the column: stacked
+              // between lg and xl, and on short screens from xl.
+              fillFold && wide && "lg:pt-28 xl:pt-24 xl:[@media(max-height:740px)]:pt-28",
+              hideVisual ? undefined : gridColumns,
             )}
           >
             {/* copy */}
-            <div className="flex flex-col items-start">
+            {/* With an announcement, from lg (xl with splitFrom="xl") the column stretches to the
+                visual's height: the pill sits on the visual's top edge, which
+                puts it midway between the nav and the headline (about 90px
+                each side at 1440x900), and two equal spacers centre the rest
+                of the copy in the space below it. */}
+            <div
+              className={cn(
+                "flex flex-col items-start",
+                hero.announcement && !hideVisual && (wide ? "xl:self-stretch" : "lg:self-stretch"),
+              )}
+            >
               {/* the site's standard tagline: sentence case, ink at 70%, colour
                   carried by the dot — never uppercase, letter-spaced or grey
                   (documented on /brand) */}
@@ -287,6 +414,18 @@ export function ProductHero({
               {hideKicker ? null : (
                 <RoleKicker color={PLATFORM_PRODUCT_ACCENTS[accent]}>{name}</RoleKicker>
               )}
+              {hero.announcement ? (
+                <HeroAnnouncement
+                  {...hero.announcement}
+                  className={wide ? "mb-7 xl:mb-0" : "mb-7 lg:mb-0"}
+                />
+              ) : null}
+              {hero.announcement && !hideVisual ? (
+                <div
+                  aria-hidden
+                  className={wide ? "hidden xl:block xl:flex-1" : "hidden lg:block lg:flex-1"}
+                />
+              ) : null}
               {/* 16ch is the intended measure, but at the top of the clamp it
                   resolves wider than this column, so the column has to be the
                   hard limit — otherwise a headline with a long nowrap emphasis
@@ -310,10 +449,13 @@ export function ProductHero({
                 {secondaryAsLink ? (
                   <a
                     href={hero.secondaryCta.href}
-                    className="inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground transition-colors duration-[120ms] hover:text-foreground/55 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+                    className="group/secondary inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
                   >
                     {hero.secondaryCta.label}
-                    <ArrowRight className="size-4" aria-hidden />
+                    <ArrowRight
+                      className="size-4 transition-transform duration-200 ease-out group-hover/secondary:translate-x-1 group-focus-visible/secondary:translate-x-1 motion-reduce:transition-none"
+                      aria-hidden
+                    />
                   </a>
                 ) : (
                   <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
@@ -321,6 +463,36 @@ export function ProductHero({
                   </PrismButtonOutline>
                 )}
               </div>
+              {/* The trust line (2026-12-20, /orm), as under the homepage's
+                  buttons. Spacing: 28px under the buttons, which their glow
+                  (about 8px) brings to about 20px to the eye, and still less
+                  than the 32px above them, so it reads as part of the button
+                  group rather than a new paragraph; it starts on the copy's left edge; 6px
+                  from the GitHub mark to its number and 10px either side of
+                  the dot. Numbers in ink at semibold, words in grey. On a
+                  phone the two facts stack and the dot goes, so it never
+                  hangs at the end of a line. */}
+              {proof && proof.length > 0 ? (
+                <p className="mt-7 flex flex-col gap-1 text-sm leading-5 text-muted-foreground sm:flex-row sm:items-center sm:gap-2.5">
+                  {proof.map(({ id, stat, label }, i) => (
+                    <span key={id} className="contents">
+                      {i > 0 ? (
+                        <span aria-hidden className="hidden text-foreground/20 sm:inline">
+                          ·
+                        </span>
+                      ) : null}
+                      <span className="inline-flex items-center whitespace-nowrap">
+                        {i === 0 ? "Trusted by\u00a0" : null}
+                        {id === "github-stars" ? (
+                          <GitHubMark className="mr-1.5 size-[1.05em] shrink-0 text-foreground" />
+                        ) : null}
+                        <span className="font-semibold text-foreground">{stat}</span>
+                        &nbsp;{label}
+                      </span>
+                    </span>
+                  ))}
+                </p>
+              ) : null}
               {checks && checks.length > 0 ? (
                 <HeroChecks labels={checks} className="mt-8 flex flex-col gap-2.5" />
               ) : null}
@@ -359,6 +531,12 @@ export function ProductHero({
                 />
               ) : null}
               {belowBenefits ? <div className="mt-8 w-full">{belowBenefits}</div> : null}
+              {hero.announcement && !hideVisual ? (
+                <div
+                  aria-hidden
+                  className={wide ? "hidden xl:block xl:flex-1" : "hidden lg:block lg:flex-1"}
+                />
+              ) : null}
             </div>
 
             {/* the demo: the ray crosses the panel behind it — light passing
@@ -369,12 +547,14 @@ export function ProductHero({
                 {/* Full-bleed heroes have no card edge to hide the ray's far
                     end, so it fades out sooner and is gone before the edge of
                     the screen. */}
-                <PrismRay
-                  className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
-                  mask={bleed ? "short-end" : "both"}
-                  angle={-50}
-                  intensity="hero"
-                />
+                {hideRay ? null : (
+                  <PrismRay
+                    className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
+                    mask={bleed ? "short-end" : "both"}
+                    angle={-50}
+                    intensity="hero"
+                  />
+                )}
                 <div className="relative md:h-full">
                   {/* length, not truthiness: `tour: []` is a plausible
                     intermediate state while editing content, and it is truthy —

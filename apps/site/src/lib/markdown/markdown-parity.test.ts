@@ -36,8 +36,9 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
   ],
   "/orm": [
     "src/components/product/product-hero.tsx",
+    "src/app/orm/_components/orm-workflow.tsx",
     "src/components/product/product-problem.tsx",
-    "src/components/product/product-features.tsx",
+    "src/app/orm/_components/orm-features.tsx",
     "src/components/product/product-narrative.tsx",
     "src/components/product/product-detail-blocks.tsx",
     "src/components/product/product-platform.tsx",

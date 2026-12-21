@@ -1,6 +1,12 @@
 import { getComparisonMarkdownPages } from "./markdown/comparisons";
 import { computeContent } from "@/components/product/content/compute";
-import { ormContent, ormFeedback, ormMigrations } from "@/components/product/content/orm";
+import {
+  ormContent,
+  ormFeatures,
+  ormFeedback,
+  ormMigrations,
+  ormWorkflow,
+} from "@/components/product/content/orm";
 import { postgresContent } from "@/components/product/content/postgres";
 import {
   AGENT_MARKDOWN_PATHS,
@@ -84,6 +90,12 @@ export const markdownPages: Record<AgentMarkdownPath, MarkdownPage> = {
     renderBody: () =>
       renderProductMarkdown({
         content: ormContent,
+        // The walkthrough under the logo band (app/orm/_components/orm-workflow.tsx).
+        afterHero: [{ kind: "workflow", ...ormWorkflow }],
+        // What's new in Prisma ORM 8 (app/orm/_components/orm-features.tsx).
+        features: { kind: "feature-tiles", ...ormFeatures },
+        // app/orm/page.tsx renders the problem just above the closing CTA.
+        problemAt: "end",
         afterFeatures: [
           {
             kind: "narrative",

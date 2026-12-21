@@ -19,14 +19,23 @@ import { Bar, SectionLabel } from "./parts";
 // and the second pass verifies — which is what "iterate to success without
 // human intervention" looks like in one frame.
 //
-// Real: the CLI verbs, the filenames, and the rejection reason (schema drift,
-// straight from the approved copy). Abstracted: every prose string, because the
-// point is the shape of the loop, not the wording of one error.
+// Real: the CLI verbs, the filenames, and the rejection. Abstracted: every
+// prose string, because the point is the shape of the loop, not the wording of
+// one error.
+//
+// Rebuilt for Prisma ORM 8 on 2026-12-20. It showed `prisma migrate plan`
+// rejecting the run for schema drift, but `migration plan` never connects to a
+// database, so it cannot see drift. The loop is now the one the docs' rollbacks
+// page walks through: `db migrate` stops on MIGRATION.PRECHECK_FAILED (rows
+// still hold NULL in a column becoming required) and changes nothing, the agent
+// adds a backfill to migration.ts, and the next run applies and signs the
+// database. The window title was `prisma dev`, which in Prisma 8 runs a
+// Composer app, so it is now the agent's terminal.
 
 // The project the agent is working in.
 const FILES = [
-  { icon: Table, label: "schema.prisma", active: true },
-  { icon: Database, label: "migrations", active: false },
+  { icon: Table, label: "contract.prisma", active: false },
+  { icon: Database, label: "migration.ts", active: true },
   { icon: Code, label: "app.ts", active: false },
 ];
 
@@ -63,7 +72,7 @@ export function FeedbackLoop() {
   return (
     <div
       role="img"
-      aria-label="Illustration of an agent's feedback loop with Prisma: a planned migration is rejected up front for schema drift with a reason, the agent edits the schema and re-plans, and the second pass is verified"
+      aria-label="Illustration of an agent's feedback loop with Prisma: a migration stops on a failed precheck before it changes anything, the agent adds a backfill to the migration and runs it again, and the second run applies and the database matches the contract"
       className="pointer-events-none relative select-none overflow-hidden rounded-2xl border border-border bg-card text-left shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-4px_rgba(21,21,21,0.06),0_32px_64px_-16px_rgba(21,21,21,0.14)]"
     >
       {/* window chrome */}
@@ -74,7 +83,7 @@ export function FeedbackLoop() {
           <span className="size-2.5 rounded-full bg-border" />
         </div>
         <span className="mx-auto rounded-md border border-border/70 bg-card px-3 py-1 font-mono text-[0.625rem] leading-none text-muted-foreground">
-          prisma dev
+          terminal
         </span>
         <span className="flex w-16 items-center justify-end gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
           <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
@@ -104,7 +113,7 @@ export function FeedbackLoop() {
             <SectionLabel>Verified</SectionLabel>
             <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-foreground">
               <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
-              schema in sync
+              matches contract
             </span>
             <Bar className="h-1 w-full" />
           </div>
@@ -131,13 +140,13 @@ export function FeedbackLoop() {
           <div className="flex flex-col gap-4 px-4 py-5 sm:px-5">
             {/* rejected up front, with the reason */}
             <Step n={1}>
-              <Command>prisma migrate plan</Command>
+              <Command>prisma db migrate</Command>
               <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/40 p-3">
-                <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-foreground">
+                <p className="flex min-w-0 items-center gap-1.5 font-mono text-[0.6875rem] text-foreground">
                   <XCircle className="size-3 shrink-0 text-prism-red-500" />
-                  schema drift detected
-                  <span className="ml-auto text-[0.625rem] font-semibold text-muted-foreground">
-                    rejected
+                  <span className="min-w-0 truncate">MIGRATION.PRECHECK_FAILED</span>
+                  <span className="ml-auto shrink-0 text-[0.625rem] font-semibold text-muted-foreground">
+                    nothing changed
                   </span>
                 </p>
                 <Bar className="h-1 w-4/5" />
@@ -145,12 +154,12 @@ export function FeedbackLoop() {
               </div>
             </Step>
 
-            {/* the agent reads the reason and fixes the schema */}
+            {/* the agent reads the reason and adds a backfill */}
             <Step n={2}>
               <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-muted-foreground">
                 <Code className="size-3 shrink-0" />
-                <span className="text-foreground">schema.prisma</span>
-                edited
+                <span className="text-foreground">migration.ts</span>
+                backfill added
               </p>
               <div className="flex flex-col gap-1.5">
                 <Bar className="h-1 w-2/3 bg-prism-cyan-100" />
@@ -160,11 +169,11 @@ export function FeedbackLoop() {
 
             {/* second pass clears */}
             <Step n={3}>
-              <Command>prisma migrate plan</Command>
+              <Command>prisma db migrate</Command>
               <p className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-foreground">
                 <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
-                verified
-                <span className="text-muted-foreground">· schema in sync</span>
+                applied
+                <span className="text-muted-foreground">· signed with contract</span>
               </p>
             </Step>
           </div>
