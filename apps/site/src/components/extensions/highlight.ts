@@ -66,6 +66,11 @@ const ECLIPSE_LIGHT: ThemeRegistration = {
   ],
 };
 
+// Built once per server process, when the module loads. Import this module
+// from server components only: a client component that imported
+// highlightLines would put shiki and these grammars in the browser bundle.
+// InstallTabs, a client component, takes its tokens as props and imports
+// only the CodeToken type, which is erased.
 const highlighter = createHighlighterCoreSync({
   themes: [ECLIPSE_LIGHT],
   langs: [typescript, prisma, bash],
@@ -88,7 +93,15 @@ export function languageFor(file: string): CodeLanguage {
  */
 export function highlightLines(code: string, language: CodeLanguage): CodeToken[][] {
   return highlighter
-    .codeToTokensBase(code, { lang: language, theme: ECLIPSE_LIGHT.name })
+    .codeToTokensBase(code, {
+      lang: language,
+      theme: ECLIPSE_LIGHT.name,
+      // Shiki stops colouring a line after 500 ms by default. A busy build
+      // can hit that on the first line, while the grammar compiles, and the
+      // page then ships that line uncoloured. Snippets are short and come
+      // from our own data, so there is nothing to guard against.
+      tokenizeTimeLimit: 0,
+    })
     .map((line) =>
       line.map((token) => ({
         content: token.content,
