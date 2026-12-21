@@ -8,59 +8,68 @@ import { ExtensionTile } from "./extension-tile";
 import { KindGlass } from "./kind-glass";
 import { EXTENSION_KIND_LABELS, getExtensionKind } from "./kinds";
 import { MONO } from "./mono";
+import { pickFeatured } from "@/lib/extensions/featured-picks";
 
 /**
- * The editorial row at the top of the directory: one database package and the
- * two most asked-for column types. Each snippet is the line from the entry's
- * usage snippet (usage-snippets.ts) that shows what it adds, so keep them in
- * step. An entry that is hidden or removed simply drops out.
+ * The featured row at the top of the directory. Which extensions it shows is
+ * decided by pickFeatured: new listings for their first two weeks, otherwise
+ * each extension in turn.
  *
- * Each panel gets its own glass shape and nothing else differs: every shape is
- * centred behind its snippet, at about 384px tall (the widths differ
- * because the shapes' proportions do), so each fills its panel and bleeds off
- * the top and bottom by the same amount. The tilts (-4, 6 and 14 degrees) keep
- * every edge at least 8 degrees off parallel with any edge in the other two
- * panels and with the panel's own sides.
+ * Each panel shows one line of code. The extensions below have a line taken
+ * from their usage snippet (usage-snippets.ts) that shows what they add, so
+ * keep them in step; any other extension shows its install command.
  */
-const FEATURED: {
-  slug: string;
-  code: string;
+const CODE: Record<string, string> = {
+  postgresql: "$ npm install @prisma/orm-postgres",
+  pgvector: "types {\n  Embedding1536 = pgvector.Vector(1536)\n}",
+  postgis: "types {\n  Point4326 = postgis.Geometry(4326)\n}",
+};
+
+/**
+ * One glass per panel position, so the row looks the same whichever
+ * extensions are in it. Every shape is centred behind its snippet, at about
+ * 384px tall (the widths differ because the shapes' proportions do), so each
+ * fills its panel and bleeds off the top and bottom by the same amount. The
+ * tilts (-4, 6 and 14 degrees) keep every edge at least 8 degrees off
+ * parallel with any edge in the other two panels and with the panel's own
+ * sides.
+ */
+const PANELS: {
   shape: keyof typeof SHAPES;
   /** Width, chosen so the three come out the same height, and tilt. */
   glass: string;
 }[] = [
-  {
-    slug: "postgresql",
-    code: "$ npm install @prisma/orm-postgres",
-    shape: "hexagon",
-    glass: "w-96 -rotate-4",
-  },
-  {
-    slug: "pgvector",
-    code: "types {\n  Embedding1536 = pgvector.Vector(1536)\n}",
-    shape: "rect",
-    glass: "w-120 rotate-6",
-  },
-  {
-    slug: "postgis",
-    code: "types {\n  Point4326 = postgis.Geometry(4326)\n}",
-    shape: "triangle",
-    glass: "w-112 rotate-14",
-  },
+  { shape: "hexagon", glass: "w-96 -rotate-4" },
+  { shape: "rect", glass: "w-120 rotate-6" },
+  { shape: "triangle", glass: "w-112 rotate-14" },
 ];
+
+/**
+ * The install command, as one line when it fits the panel and otherwise split
+ * after `npm install` with a shell line continuation, so a long scoped name
+ * isn't cut off.
+ */
+function installCommand(packageName: string): string {
+  const command = `$ npm install ${packageName}`;
+  return command.length <= 40 ? command : `$ npm install \\\n    ${packageName}`;
+}
 
 export function FeaturedExtensions({
   entries,
   downloads = {},
+  now,
 }: {
   entries: ExtensionEntry[];
   /** npm downloads over the last 30 days, by package name, where known. */
   downloads?: Record<string, number>;
+  /** When the page is rendered; it decides which extensions are featured. */
+  now: Date;
 }) {
-  const featured = FEATURED.flatMap((item) => {
-    const entry = entries.find((candidate) => candidate.slug === item.slug);
-    return entry ? [{ ...item, entry }] : [];
-  });
+  const featured = pickFeatured(entries, now).map((entry, index) => ({
+    entry,
+    code: CODE[entry.slug] ?? installCommand(entry.package),
+    ...PANELS[index % PANELS.length],
+  }));
   if (featured.length === 0) return null;
 
   return (
@@ -96,7 +105,7 @@ export function FeaturedExtensions({
                 <pre
                   aria-hidden
                   className={cn(
-                    "relative max-w-full overflow-hidden rounded-lg border border-border bg-card px-2 py-3 text-xs text-foreground shadow-md sm:px-3",
+                    "relative max-w-full overflow-hidden rounded-lg border border-border bg-card px-2 py-3 text-xs text-foreground shadow-md max-sm:whitespace-pre-wrap sm:px-3",
                     MONO,
                   )}
                 >

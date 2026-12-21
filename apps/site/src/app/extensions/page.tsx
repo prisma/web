@@ -125,7 +125,9 @@ export default async function ExtensionsPage() {
           <ExtensionsDirectory
             entries={extensions}
             downloads={downloads}
-            featured={<FeaturedExtensions entries={extensions} downloads={downloads} />}
+            featured={
+              <FeaturedExtensions entries={extensions} downloads={downloads} now={new Date()} />
+            }
           />
         </div>
       </section>

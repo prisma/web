@@ -16,6 +16,7 @@ import {
   getListedDatabases,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
+import { byDownloads } from "@/lib/extensions/featured-picks";
 import { eclipseButton } from "./eclipse-button";
 import { ExtensionCard, LINK_UNDERLINE } from "./extension-card";
 import {
@@ -87,7 +88,7 @@ const CONTROL =
 /**
  * The directory under the header: a toolbar (count, type, database, search),
  * then, unfiltered, the featured row and the newest listings over one grid per
- * kind (databases, column types, middleware), each sorted by name. Who
+ * kind (databases, column types, middleware), each most downloaded first. Who
  * maintains an entry is shown on its card but does not order or group the
  * list. Any filter or query collapses it to the grids, so an entry is never
  * shown twice while someone is looking for it. The filters live in the query
@@ -201,7 +202,7 @@ export function ExtensionsDirectory({
     kind: value,
     entries: filtered
       .filter((entry) => getExtensionKind(entry) === value)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .sort(byDownloads(downloads)),
   })).filter((group) => group.entries.length > 0);
 
   const isFiltered = kind !== ALL || database !== ALL || deferredQuery.trim() !== "";
