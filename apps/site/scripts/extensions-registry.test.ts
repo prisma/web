@@ -601,3 +601,18 @@ test("code in a Markdown description doesn't trip the checks on the writing", ()
     false,
   );
 });
+
+test("indented and unclosed code count as code, and code doesn't make up the word count", () => {
+  const prose =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write.";
+  const indented = `${prose}\n\n    const aaaa = ASDF;\n`;
+  const unclosed = `${prose}\n\n\`\`\`ts\nconst aaaa = qwerty();\n`;
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: indented }).success, true);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: unclosed }).success, true);
+  const mostlyCode =
+    "It adds JSON.\n\n```ts\nconst one = two(three, four, five, six, seven, eight, nine, ten);\n```";
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: mostlyCode }).success,
+    false,
+  );
+});

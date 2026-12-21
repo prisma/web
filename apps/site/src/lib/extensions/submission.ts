@@ -6,6 +6,7 @@ import {
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
+import { parseExtensionMarkdown, type MarkdownNode } from "@prisma-docs/ui/lib/extension-markdown";
 
 /** Path of the community registry inside the prisma/web repository. */
 export const COMMUNITY_REGISTRY_PATH = "packages/ui/src/data/extensions/community.json";
@@ -43,23 +44,35 @@ function isFiller(value: string) {
 }
 
 /**
+ * The words of a Markdown text without its code: the text of every node
+ * except code blocks (fenced, indented, or left unclosed) and inline code.
+ * Parsed with the same parser that renders descriptions, so what counts as
+ * code here is exactly what the page shows as code.
+ */
+export function withoutCode(markdown: string): string {
+  const words: string[] = [];
+  const walk = (node: MarkdownNode) => {
+    if (node.type === "code" || node.type === "inlineCode" || node.type === "html") return;
+    if (node.type === "text" && node.value) words.push(node.value);
+    for (const child of node.children ?? []) walk(child);
+  };
+  walk(parseExtensionMarkdown(markdown));
+  return words.join(" ");
+}
+
+/**
  * Text a person wrote about the extension: long enough to say something, and
  * free of the obvious filler (keyboard mashing, all capitals, the form's own
  * example). A maintainer still reads every submission; this keeps the junk
  * from reaching them.
  */
-/** Markdown without its code: fenced blocks and inline code spans. */
-export function withoutCode(markdown: string): string {
-  return markdown.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, " ").replace(/`[^`\n]*`/g, " ");
-}
-
 function prose(options: {
   min: number;
   max: number;
   minWords: number;
   placeholder: string;
   allowLinks: boolean;
-  /** Markdown: code in it is left out of the checks on the writing itself. */
+  /** Markdown: its code is left out of the word count and the checks on the writing. */
   markdown?: boolean;
 }) {
   const writing = (value: string) => (options.markdown ? withoutCode(value) : value);
@@ -68,7 +81,7 @@ function prose(options: {
     .trim()
     .min(options.min, `Write at least ${options.min} characters.`)
     .max(options.max, `Keep it to ${options.max} characters.`)
-    .refine((value) => countWords(value) >= options.minWords, {
+    .refine((value) => countWords(writing(value)) >= options.minWords, {
       message: `Use at least ${options.minWords} words.`,
     })
     .refine((value) => !/([a-z])\1{3,}/i.test(writing(value)), {
