@@ -98,6 +98,8 @@ export function markdownKeyDown(
   maxLength: number,
   onChange: (text: string) => void,
 ) {
+  // Enter or a shortcut while an input method is composing belongs to it.
+  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
   const field = event.currentTarget;
   if (event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
     const edit = continueList(read(field));

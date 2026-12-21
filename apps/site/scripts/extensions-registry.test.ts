@@ -591,3 +591,13 @@ test("a submission's kind files it under the right section", () => {
   assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
   assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
 });
+
+test("code in a Markdown description doesn't trip the checks on the writing", () => {
+  const description =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write. For example:\n\n```ts\nconst aaaa = asdf();\n```\n\nKeys like `qwerty` work too.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${description} Aaaaaargh.` }).success,
+    false,
+  );
+});

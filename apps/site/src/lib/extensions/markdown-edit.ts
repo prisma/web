@@ -5,6 +5,17 @@
  */
 export type Edit = { text: string; start: number; end: number };
 
+/** Where the line holding `position` starts. lastIndexOf would clamp -1 to 0, so 0 is its own case. */
+function lineStartOf(text: string, position: number): number {
+  return position === 0 ? 0 : text.lastIndexOf("\n", position - 1) + 1;
+}
+
+/** Where the line holding `position` ends, before its newline. */
+function lineEndOf(text: string, position: number): number {
+  const at = text.indexOf("\n", position);
+  return at === -1 ? text.length : at;
+}
+
 /**
  * Wraps the selection in a marker such as `**`, or unwraps it when it is
  * already wrapped. With nothing selected it inserts the markers around a
@@ -59,9 +70,9 @@ const LINE_PREFIX: Record<LineStyle, RegExp> = {
  * when every selected line already has it. Numbered lines count up from 1.
  */
 export function toggleLines({ text, start, end }: Edit, style: LineStyle): Edit {
-  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
-  const lineEndAt = text.indexOf("\n", end);
-  const lineEnd = lineEndAt === -1 ? text.length : lineEndAt;
+  const lineStart = lineStartOf(text, start);
+  // A selection that ends at the start of a line doesn't take in that line.
+  const lineEnd = lineEndOf(text, end > start ? end - 1 : end);
   const lines = text.slice(lineStart, lineEnd).split("\n");
   const pattern = LINE_PREFIX[style];
   const remove = lines.every((line) => pattern.test(line));
@@ -90,12 +101,14 @@ export function toggleLines({ text, start, end }: Edit, style: LineStyle): Edit 
  */
 export function continueList({ text, start, end }: Edit): Edit | null {
   if (start !== end) return null;
-  const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+  const lineStart = lineStartOf(text, start);
   const line = text.slice(lineStart, start);
   const match = /^(\s*)(- |\* |(\d+)\. )(.*)$/.exec(line);
   if (!match) return null;
   const [, indent, marker, number, content] = match;
-  if (content.trim() === "") {
+  // Empty means nothing on the whole line, not only before the caret.
+  const rest = text.slice(start, lineEndOf(text, start));
+  if (content.trim() === "" && rest.trim() === "") {
     // An empty item ends the list: its marker becomes a blank line, which
     // Markdown needs so the next paragraph isn't read as part of the last item.
     const next = `${text.slice(0, lineStart)}\n${text.slice(start)}`;

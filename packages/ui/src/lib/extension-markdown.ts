@@ -15,6 +15,8 @@ export type MarkdownNode = {
   children?: MarkdownNode[];
   value?: string;
   url?: string;
+  /** A link reference's or definition's normalized label. */
+  identifier?: string;
   depth?: number;
   ordered?: boolean | null;
   start?: number | null;

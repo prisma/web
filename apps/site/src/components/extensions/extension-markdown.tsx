@@ -17,36 +17,62 @@ export function ExtensionMarkdown({ text, className }: { text: string; className
   const root = parseExtensionMarkdown(text);
   return (
     <div className={cn("flex flex-col gap-3 leading-relaxed text-foreground", className)}>
-      {renderChildren(root, false)}
+      {renderChildren(root, false, collectDefinitions(root))}
     </div>
   );
 }
 
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;
 
-function renderChildren(node: MarkdownNode, tight: boolean): ReactNode {
+/** Link definitions (`[docs]: https://…`) by their identifier, for reference-style links. */
+type Definitions = Map<string, string>;
+
+function collectDefinitions(node: MarkdownNode, found: Definitions = new Map()): Definitions {
+  if (node.type === "definition" && node.identifier && node.url && !found.has(node.identifier)) {
+    found.set(node.identifier, node.url);
+  }
+  for (const child of node.children ?? []) collectDefinitions(child, found);
+  return found;
+}
+
+function renderChildren(node: MarkdownNode, tight: boolean, defs: Definitions): ReactNode {
   return (node.children ?? []).map((child, index) => (
-    <Fragment key={index}>{renderNode(child, tight)}</Fragment>
+    <Fragment key={index}>{renderNode(child, tight, defs)}</Fragment>
   ));
 }
 
-function renderNode(node: MarkdownNode, tight: boolean): ReactNode {
+function renderLink(url: string | undefined, children: ReactNode): ReactNode {
+  return url && SAFE_URL.test(url) ? (
+    <a
+      href={url}
+      className="underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
+      rel="nofollow noopener noreferrer"
+    >
+      {children}
+    </a>
+  ) : (
+    children
+  );
+}
+
+function renderNode(node: MarkdownNode, tight: boolean, defs: Definitions): ReactNode {
+  const children = (inTight = false) => renderChildren(node, inTight, defs);
   switch (node.type) {
     case "text":
       return node.value;
     case "paragraph":
       // A tight list's items hold one paragraph each; render it as the item's text.
-      return tight ? renderChildren(node, false) : <p>{renderChildren(node, false)}</p>;
+      return tight ? children() : <p>{children()}</p>;
     case "heading":
       return (node.depth ?? 1) <= 2 ? (
-        <h3 className="pt-1 font-semibold text-foreground">{renderChildren(node, false)}</h3>
+        <h3 className="pt-1 font-semibold text-foreground">{children()}</h3>
       ) : (
-        <h4 className="pt-1 text-[0.9375em] font-semibold text-foreground">
-          {renderChildren(node, false)}
-        </h4>
+        <h4 className="pt-1 text-[0.9375em] font-semibold text-foreground">{children()}</h4>
       );
     case "list": {
-      const items = renderChildren(node, !node.spread);
+      // Loose if the list or any of its items has a blank line between parts.
+      const loose = Boolean(node.spread) || (node.children ?? []).some((item) => item.spread);
+      const items = renderChildren(node, !loose, defs);
       return node.ordered ? (
         <ol start={node.start ?? undefined} className="flex list-decimal flex-col gap-1 pl-5">
           {items}
@@ -56,11 +82,19 @@ function renderNode(node: MarkdownNode, tight: boolean): ReactNode {
       );
     }
     case "listItem":
-      return <li className={cn(!tight && "flex flex-col gap-2")}>{renderChildren(node, tight)}</li>;
+      // The item keeps its own display, so its bullet or number shows; a loose
+      // item's paragraphs are spaced by an inner wrapper.
+      return tight ? (
+        <li>{children(true)}</li>
+      ) : (
+        <li>
+          <div className="flex flex-col gap-2">{children()}</div>
+        </li>
+      );
     case "blockquote":
       return (
         <blockquote className="flex flex-col gap-2 border-l-2 border-border pl-3 text-muted-foreground">
-          {renderChildren(node, false)}
+          {children()}
         </blockquote>
       );
     case "code":
@@ -79,29 +113,19 @@ function renderNode(node: MarkdownNode, tight: boolean): ReactNode {
         <code className={cn("rounded bg-black/[0.06] px-1 text-[0.9em]", MONO)}>{node.value}</code>
       );
     case "emphasis":
-      return <em>{renderChildren(node, false)}</em>;
+      return <em>{children()}</em>;
     case "strong":
-      return <strong className="font-semibold">{renderChildren(node, false)}</strong>;
+      return <strong className="font-semibold">{children()}</strong>;
     case "delete":
-      return <del>{renderChildren(node, false)}</del>;
+      return <del>{children()}</del>;
     case "break":
       return <br />;
     case "thematicBreak":
       return <hr className="border-border" />;
     case "link":
-      return node.url && SAFE_URL.test(node.url) ? (
-        <a
-          href={node.url}
-          className="underline decoration-foreground/30 underline-offset-2 hover:decoration-foreground"
-          rel="nofollow noopener noreferrer"
-        >
-          {renderChildren(node, false)}
-        </a>
-      ) : (
-        renderChildren(node, false)
-      );
+      return renderLink(node.url, children());
     case "linkReference":
-      return renderChildren(node, false);
+      return renderLink(node.identifier ? defs.get(node.identifier) : undefined, children());
     // Raw HTML, images, definitions and anything else are left out.
     default:
       return null;

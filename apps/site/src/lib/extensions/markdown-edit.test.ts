@@ -41,3 +41,12 @@ test("Enter continues a list, counts up, and ends it on an empty item", () => {
   assert.equal(show(continueList(field("- One\n- []")) as Edit), "- One\n\n[]");
   assert.equal(continueList(field("Plain text[]")), null);
 });
+
+test("edits at the very start of the text, and selections ending at a line break", () => {
+  assert.equal(toggleLines(field("[]\nOne"), "bullet").text, "- \nOne");
+  assert.equal(toggleLines(field("[One\n]Two"), "bullet").text, "- One\nTwo");
+});
+
+test("Enter before an item's text continues the list instead of ending it", () => {
+  assert.equal(show(continueList(field("- []One")) as Edit), "- \n- []One");
+});

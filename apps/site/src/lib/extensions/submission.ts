@@ -48,13 +48,21 @@ function isFiller(value: string) {
  * example). A maintainer still reads every submission; this keeps the junk
  * from reaching them.
  */
+/** Markdown without its code: fenced blocks and inline code spans. */
+export function withoutCode(markdown: string): string {
+  return markdown.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, " ").replace(/`[^`\n]*`/g, " ");
+}
+
 function prose(options: {
   min: number;
   max: number;
   minWords: number;
   placeholder: string;
   allowLinks: boolean;
+  /** Markdown: code in it is left out of the checks on the writing itself. */
+  markdown?: boolean;
 }) {
+  const writing = (value: string) => (options.markdown ? withoutCode(value) : value);
   return z
     .string()
     .trim()
@@ -63,13 +71,13 @@ function prose(options: {
     .refine((value) => countWords(value) >= options.minWords, {
       message: `Use at least ${options.minWords} words.`,
     })
-    .refine((value) => !/([a-z])\1{3,}/i.test(value), {
+    .refine((value) => !/([a-z])\1{3,}/i.test(writing(value)), {
       message: "Remove the repeated letters.",
     })
-    .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
+    .refine((value) => !/[A-Z]/.test(writing(value)) || /[a-z]/.test(writing(value)), {
       message: "Write it in sentence case, not capitals.",
     })
-    .refine((value) => !isFiller(value), { message: "Describe the extension itself." })
+    .refine((value) => !isFiller(writing(value)), { message: "Describe the extension itself." })
     .refine((value) => value !== options.placeholder, {
       message: "That is the example. Describe your extension.",
     })
@@ -78,14 +86,14 @@ function prose(options: {
     });
 }
 
+/** A valid npm package name: lowercase, with an optional `@scope/`. */
+export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
 /**
  * Shape of the submission form. Shared by the client form and the API route.
  * The form asks for what only the author knows; slug, display name, and the
  * author link are derived from the package name and repository.
  */
-/** A valid npm package name: lowercase, with an optional `@scope/`. */
-export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-
 export const submissionSchema = z.object({
   package: z
     .string()
@@ -107,6 +115,7 @@ export const submissionSchema = z.object({
     minWords: 12,
     placeholder: DESCRIPTION_PLACEHOLDER,
     allowLinks: true,
+    markdown: true,
   }),
   databases: z
     .array(

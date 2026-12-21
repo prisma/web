@@ -36,6 +36,23 @@ test("every listed description renders", () => {
   for (const entry of extensions) {
     const out = html(entry.description);
     assert.ok(out.length > entry.description.length / 2, entry.slug);
-    assert.doesNotMatch(out, /<h[1-6]/, `${entry.slug} has no headings today`);
+    assert.doesNotMatch(out, /<script|<img|javascript:/, entry.slug);
   }
+});
+
+test("loose lists keep their bullets and space their paragraphs", () => {
+  const loose = html("- First\n\n- Second");
+  assert.match(loose, /<li><div[^>]*><p>First<\/p><\/div><\/li>/);
+  assert.doesNotMatch(loose, /<li class/);
+  // One item with two paragraphs makes the whole list loose.
+  const spread = html("- First paragraph\n\n  Second paragraph");
+  assert.match(spread, /<p>First paragraph<\/p><p>Second paragraph<\/p>/);
+});
+
+test("reference-style links resolve to their definitions, safely", () => {
+  const out = html(
+    "See [the docs][docs] and [this][bad].\n\n[docs]: https://example.com/docs\n[bad]: javascript:alert(1)",
+  );
+  assert.match(out, /<a href="https:\/\/example\.com\/docs"[^>]*>the docs<\/a>/);
+  assert.doesNotMatch(out, /javascript:/);
 });
