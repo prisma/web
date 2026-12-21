@@ -1,40 +1,53 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-type Options = { duration: number; still: number; loop?: boolean; time?: number };
+type Options = { duration: number; still: number; loop?: boolean };
 
 /**
  * Seconds into an animation. The server render, and readers who prefer reduced
- * motion, get the still. It plays when the figure is on screen.
+ * motion, get the still. It plays when the figure comes on screen, and pauses
+ * while the figure is off screen.
  */
-export function useTimeline({ duration, still, loop = false, time }: Options) {
+export function useTimeline({ duration, still, loop = false }: Options) {
   const ref = useRef<HTMLElement>(null) as RefObject<HTMLElement | null>;
   const [t, setT] = useState(still);
   const [playing, setPlaying] = useState(false);
   const clock = useRef(0);
   const touched = useRef(false);
+  const running = useRef(false);
 
   useEffect(() => {
     const node = ref.current;
-    if (time !== undefined || !node || typeof IntersectionObserver === "undefined") return;
+    if (!node || typeof IntersectionObserver === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let started = false;
+    let resume = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (touched.current) return observer.disconnect();
-        if (!entries.some((entry) => entry.isIntersecting)) {
-          setT(0);
+        const visible = entries.some((entry) => entry.isIntersecting);
+        if (!visible) {
+          if (running.current) {
+            resume = true;
+            setPlaying(false);
+          } else if (!started && !touched.current) setT(0);
           return;
         }
-        clock.current = 0;
-        setPlaying(true);
-        observer.disconnect();
+        if (resume) {
+          resume = false;
+          setPlaying(true);
+        } else if (!started && !touched.current) {
+          clock.current = 0;
+          setPlaying(true);
+        }
+        started = true;
       },
       { threshold: 0.35 },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [time]);
+  }, []);
 
   useEffect(() => {
+    running.current = playing;
     if (!playing) return;
     let frame = 0;
     let last = performance.now();
@@ -68,7 +81,7 @@ export function useTimeline({ duration, still, loop = false, time }: Options) {
     setT(value);
     setPlaying(false);
   }, []);
-  return { ref, t: time ?? t, playing, toggle, seek };
+  return { ref, t, playing, toggle, seek };
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));

@@ -100,8 +100,8 @@ const FAVORITES = [
   { title: "Walnut desk", added: "14 Dec" },
 ];
 
-export const SESSION_DURATION = 34;
-export const SESSION_STILL = 27;
+const SESSION_DURATION = 34;
+const SESSION_STILL = 27;
 
 function Stage({ step, t }: { step: Step; t: number }) {
   const lines = step.code.split("\n");
@@ -130,11 +130,10 @@ function Stage({ step, t }: { step: Step; t: number }) {
 }
 
 /** A replay of a real session: one prompt becomes a model, a migration and a query. */
-export function AgentSession({ time }: { time?: number }) {
+export function AgentSession() {
   const { ref, t, playing, toggle, seek } = useTimeline({
     duration: SESSION_DURATION,
     still: SESSION_STILL,
-    time,
   });
   const typed = Math.round(PROMPT.length * Math.min(1, Math.max(0, (t - 0.4) / 3.2)));
   const finished = t >= RESULT_START;
@@ -144,13 +143,14 @@ export function AgentSession({ time }: { time?: number }) {
     <Scene ref={ref}>
       <div className="o8-session">
         <div className="o8-ask">
-          <p className="o8-prompt" aria-label={PROMPT}>
+          <p className="o8-prompt">
+            <span className="o8-sr">{PROMPT}</span>
             <span aria-hidden="true">
               <span className="o8-caret">&gt;</span> {PROMPT.slice(0, typed)}
               <span className="o8-untyped">{PROMPT.slice(typed)}</span>
             </span>
           </p>
-          {time === undefined && <PlayButton playing={playing} onClick={toggle} />}
+          <PlayButton playing={playing} onClick={toggle} />
         </div>
         <div className="o8-session-body">
           <div className="o8-session-steps">

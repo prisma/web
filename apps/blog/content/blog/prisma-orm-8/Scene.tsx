@@ -5,7 +5,7 @@ import { withBlogBasePathForImageSrc } from "@/lib/url";
 const image = (name: string) => withBlogBasePathForImageSrc(`/prisma-orm-8/imgs/${name}`);
 
 export type Database = "production" | "bob";
-export const DATABASE_IMAGE: Record<Database, string> = {
+const DATABASE_IMAGE: Record<Database, string> = {
   production: image("database.webp"),
   bob: image("database-bob.webp"),
 };
@@ -97,18 +97,5 @@ export function DatabaseObject({
         />
       )}
     </g>
-  );
-}
-
-export function OpeningArtwork() {
-  return (
-    <figure className="o8 o8-opening not-prose">
-      <img
-        src={image("opening.webp")}
-        width={2000}
-        height={950}
-        alt="The number 8, drawn as a migration graph that splits into two branches and merges again, twice. A cyan, yellow and red stripe runs from it, behind a database that stands beside it."
-      />
-    </figure>
   );
 }

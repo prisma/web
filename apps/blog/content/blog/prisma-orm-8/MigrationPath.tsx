@@ -287,8 +287,7 @@ export function DatabasePath() {
           className="o8-svg"
           data-layout={layout.name}
           viewBox={`0 0 ${layout.width} ${layout.height}`}
-          role="img"
-          aria-label={path.summary}
+          aria-hidden="true"
         >
           <defs>
             <linearGradient id={`o8-spectrum-${layout.name}`}>

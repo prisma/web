@@ -5,8 +5,8 @@ import { PlayButton } from "./PlayButton";
 import { DatabaseObject, Scene, Word } from "./Scene";
 import { progress, useTimeline } from "./useTimeline";
 
-export const CACHE_DURATION = 20;
-export const CACHE_STILL = 18;
+const CACHE_DURATION = 20;
+const CACHE_STILL = 18;
 
 const ROWS = ["Mountain bike", "Desk lamp", "Walnut desk"];
 const QUERY_WIDTH = 164;
@@ -187,12 +187,11 @@ const STATUS: { start: number; text: ReactNode }[] = [
 ];
 
 /** The same query twice: once from the database, once from the cache. */
-export function CachedQuery({ time }: { time?: number }) {
+export function CachedQuery() {
   const { ref, t, playing, toggle } = useTimeline({
     duration: CACHE_DURATION,
     still: CACHE_STILL,
     loop: true,
-    time,
   });
   const status = STATUS.reduce(
     (found, item) => (t >= item.start ? item.text : found),
@@ -207,7 +206,7 @@ export function CachedQuery({ time }: { time?: number }) {
           <p className="o8-scene-title" data-lines="2">
             {status}
           </p>
-          {time === undefined && <PlayButton playing={playing} onClick={toggle} />}
+          <PlayButton playing={playing} onClick={toggle} />
         </>
       }
     >
