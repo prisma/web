@@ -6,7 +6,7 @@ import { withBlogBasePathForImageSrc } from "@/lib/url";
 import { PlayButton } from "./PlayButton";
 
 const DESCRIPTION =
-  "Alice and Bob start from the same contract. Alice adds an Order model and ships her migration to production. Bob adds a Message model and runs his migration on his own database. When their branches merge, production only needs Message and Bob\u2019s database only needs Order, so Prisma plans and runs one migration for each.";
+  "Alice and Bob start from the same contract. Alice adds an Order model on her branch, merges it into main and ships her migration to production. Bob adds a Message model on his branch and runs his migration on his own database. Bob merges main into his branch. His database is missing Order, so Prisma plans and runs a migration for it. Bob then merges his branch into main. Production is missing Message, so Prisma does the same. Each database takes its own path to the same contract, and nothing has to be reordered.";
 
 function Film({ shape }: { shape: "wide" | "tall" }) {
   const ref = useRef<HTMLVideoElement>(null);
