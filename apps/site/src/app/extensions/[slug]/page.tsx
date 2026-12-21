@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Github } from "@/components/icons/forma";
 import { DatabaseBadges, SourceBadge, StatusBadge } from "@/components/extensions/badges";
 import { CopyCommand } from "@/components/extensions/copy-command";
-import { InlineCode } from "@/components/extensions/inline-code";
+import { ExtensionMarkdown } from "@/components/extensions/extension-markdown";
 import { MONO } from "@/components/extensions/mono";
 import { PanelHero } from "@/components/extensions/panel-hero";
 import { getUsageSnippets } from "@/components/extensions/usage-snippets";
@@ -154,9 +154,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
           <div className="flex min-w-0 flex-col gap-8">
             <div className="flex flex-col gap-3">
               <SectionTitle>What it does</SectionTitle>
-              <p className="max-w-[70ch] leading-relaxed text-foreground">
-                <InlineCode text={entry.description} />
-              </p>
+              <ExtensionMarkdown text={entry.description} className="max-w-[70ch]" />
               {entry.source === "community" ? (
                 <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">
                   Registration steps are in the package README in the{" "}

@@ -529,10 +529,10 @@ test("the pull request mentions the repository owner and asks for a usage exampl
   assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
 });
 
-test("the description takes up to 800 characters, in the form and in the registry check", () => {
+test("the description takes up to 4000 characters, in the form and in the registry check", () => {
   const sentence = "Adds typed JSON columns to a Prisma 8 project, checked by a zod schema. ";
   const fits = `${sentence
-    .repeat(20)
+    .repeat(80)
     .slice(0, DESCRIPTION_MAX - 1)
     .trimEnd()}.`.padEnd(DESCRIPTION_MAX, ".");
   assert.equal(fits.length, DESCRIPTION_MAX);
@@ -580,4 +580,14 @@ test("download counts read as 34.7K on cards and 34,716 in full", () => {
   assert.equal(formatDownloadsCompact(34716), "34.7K");
   assert.equal(formatDownloadsCompact(1808715), "1.8M");
   assert.equal(formatDownloadsFull(34716), "34,716");
+});
+
+test("a submission's kind files it under the right section", () => {
+  const base = submissionSchema.parse(validInput);
+  assert.deepEqual(toRegistryEntry(base, "2026-12-21").tags, []);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "middleware" }, "2026-12-21").tags, [
+    "middleware",
+  ]);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
+  assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
 });

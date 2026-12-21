@@ -5,6 +5,7 @@ import {
   validateExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
+import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
 
 /** Path of the community registry inside the prisma/web repository. */
 export const COMMUNITY_REGISTRY_PATH = "packages/ui/src/data/extensions/community.json";
@@ -22,10 +23,13 @@ const httpsUrl = z
 /** The form's example text, rejected if it comes back unchanged. */
 export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
 export const DESCRIPTION_PLACEHOLDER =
-  "What it adds to Prisma ORM, what problem it solves, and anything the database needs installed first, such as a Postgres extension.";
+  "What your extension does for a Prisma ORM project, and the problem it solves.\n\n- Anything the database needs installed first, such as a Postgres extension\n- What it doesn't do yet";
 
-/** The longest "What it does" paragraph, in characters; the registry check uses the same cap. */
-export const DESCRIPTION_MAX = 800;
+/**
+ * The longest description, in characters: Markdown for the "What it does"
+ * section of the extension's page. The registry check uses the same cap.
+ */
+export const DESCRIPTION_MAX = 4000;
 
 const countWords = (value: string) =>
   value.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length;
@@ -119,6 +123,8 @@ export const submissionSchema = z.object({
     .trim()
     .min(1, "Add your name or your organization's.")
     .max(80, "Keep it to 80 characters."),
+  /** What it adds, which files it under Databases, Column types, or Middleware. */
+  kind: z.enum(EXTENSION_KINDS).optional(),
   experimental: z.boolean().optional(),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
@@ -151,6 +157,15 @@ export function authorUrlFromRepo(repo: string): string {
   return repo;
 }
 
+/**
+ * The registry's tags for what an extension adds: the directory files an
+ * entry tagged `database` or `middleware` under those, and anything else
+ * under column types.
+ */
+export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
+  return kind === "column-types" ? [] : [kind];
+}
+
 export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
   const slug = slugFromPackage(input.package);
   const entry: ExtensionEntry = {
@@ -163,7 +178,7 @@ export function toRegistryEntry(input: SubmissionInput, addedAt: string): Extens
     description: input.description,
     // The form can name a database twice (checkbox plus the free-form field).
     databases: [...new Set(input.databases)],
-    tags: [],
+    tags: tagsForKind(input.kind),
     repo: input.repo,
     author: { name: input.authorName, url: authorUrlFromRepo(input.repo) },
     addedAt,

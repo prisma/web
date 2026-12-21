@@ -30,13 +30,16 @@ import {
   findListed,
   slugFromPackage,
   submissionSchema,
+  tagsForKind,
 } from "@/lib/extensions/submission";
 import { cn } from "@/lib/utils";
 import { AgentPromptBlock } from "./agent-prompt-block";
 import { CopyBlock } from "./copy-block";
 import { eclipseButton } from "./eclipse-button";
 import { ExtensionCard, LABEL, LINK_UNDERLINE } from "./extension-card";
-import { InlineCode } from "./inline-code";
+import { ExtensionMarkdown } from "./extension-markdown";
+import { MarkdownToolbar, markdownKeyDown } from "./markdown-toolbar";
+import type { ExtensionKind } from "./kinds";
 import { MONO } from "./mono";
 
 type FormState = {
@@ -48,6 +51,8 @@ type FormState = {
   /** Databases outside KNOWN_DATABASES, comma separated, for an extension that adds one. */
   otherDatabases: string;
   authorName: string;
+  /** What it adds: where the directory files it, and the label on its card. */
+  kind: ExtensionKind;
   experimental: boolean;
   website: string;
 };
@@ -60,6 +65,7 @@ const initialState: FormState = {
   databases: ["postgresql"],
   otherDatabases: "",
   authorName: "",
+  kind: "column-types",
   experimental: false,
   website: "",
 };
@@ -147,6 +153,9 @@ const CONTROL =
   "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
 
 /** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
+/** Code inside running text: a light chip, as on the extension pages, so it reads apart from the words. */
+const CODE_CHIP = cn("rounded bg-black/[0.06] px-1 py-px text-[0.8125rem] text-foreground", MONO);
+
 const CHECKBOX =
   "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
 
@@ -170,7 +179,12 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
  * Fields whose Field shows a hint under them even without an error, so their
  * control points at it. Keep in step with the `hint` props below.
  */
-const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set(["package", "description", "authorName"]);
+const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set([
+  "package",
+  "tldr",
+  "description",
+  "authorName",
+]);
 
 /**
  * Eclipse's vertical field: a strong label, the control, then one line under
@@ -275,74 +289,52 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
     description: form.description,
     databases,
-    tags: [],
+    tags: tagsForKind(form.kind),
     repo,
     author: { name: form.authorName.trim() || "Your name", url: authorUrl },
     addedAt: today(),
   };
 }
 
-type PreviewView = "card" | "page";
-
-const PREVIEW_VIEWS: { value: PreviewView; label: string }[] = [
-  { value: "card", label: "Card" },
-  { value: "page", label: "Page" },
-];
-
 /**
- * The listing as it will appear, in either of its two places: the card in
- * the directory, or the top of its own page, where the description is the
- * "What it does" paragraph. The card is inert, since its links point at a
- * listing that does not exist yet. The page has no controls, so it stays
- * readable to screen readers.
+ * The listing as it will appear: its card in the directory, with the
+ * description added below it as the "What it does" section of its own page.
+ * The card is inert, since its links point at a listing that does not exist
+ * yet. The description has no controls, so it stays readable to screen
+ * readers.
  */
 function Preview({
   entry,
   slug,
   downloads,
-  view,
-  onViewChange,
 }: {
   entry: ExtensionEntry;
   slug: string;
   downloads: number | null;
-  view: PreviewView;
-  onViewChange: (view: PreviewView) => void;
 }) {
+  const description = entry.description.trim();
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className={LABEL}>Preview</h2>
-        <div
-          role="group"
-          aria-label="Preview as"
-          className="inline-flex rounded-md border border-border p-0.5"
-        >
-          {PREVIEW_VIEWS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={view === option.value}
-              onClick={() => onViewChange(option.value)}
-              className={cn(
-                "cursor-pointer rounded-[0.3rem] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-                view === option.value
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
+      <h2 className={cn(LABEL, "mb-3")}>Preview</h2>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {/* The card's own frame gives way to the one around both parts. */}
+        <ul inert className="grid [&>li]:rounded-none [&>li]:border-0">
+          <ExtensionCard entry={entry} downloads={downloads} showKind downloadsPlaceholder />
+        </ul>
+        <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+          <p className="text-xs text-muted-foreground">
+            On its own page, under &quot;What it does&quot;
+          </p>
+          {description ? (
+            <ExtensionMarkdown text={description} className="break-words text-sm" />
+          ) : (
+            <p className="text-sm text-muted-foreground">Your description goes here.</p>
+          )}
+          <p className="rounded-md border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            Then the setup example, taken from your README.
+          </p>
         </div>
       </div>
-      {view === "card" ? (
-        <ul inert className="grid">
-          <ExtensionCard entry={entry} downloads={downloads} />
-        </ul>
-      ) : (
-        <PagePreview entry={entry} />
-      )}
       <p className={cn("mt-2 truncate text-xs text-muted-foreground", MONO)}>
         prisma.io/extensions/{slug || "example"}
       </p>
@@ -350,41 +342,11 @@ function Preview({
   );
 }
 
-/** The top of the extension's own page, scaled down to the sidebar. */
-function PagePreview({ entry }: { entry: ExtensionEntry }) {
-  const description = entry.description.trim();
-  return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="border-b border-border bg-surface px-4 py-4">
-        <p className="font-heading text-base font-semibold text-foreground">{entry.name}</p>
-        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
-      </div>
-      <div className="flex flex-col gap-3 px-4 py-4">
-        <p className="text-sm font-semibold text-foreground">What it does</p>
-        <p className="break-words text-sm leading-relaxed text-foreground">
-          {description ? (
-            <InlineCode text={description} />
-          ) : (
-            <span className="text-muted-foreground">
-              Your description, as the first paragraph on this page.
-            </span>
-          )}
-        </p>
-        <p className="rounded-md border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          The setup example from your README goes here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 const REQUIREMENTS: React.ReactNode[] = [
   "Publish it to npm.",
   <>
-    Add <code className={cn("text-[0.8125rem] text-foreground", MONO)}>prisma-orm-extension</code>{" "}
-    to the <code className={cn("text-[0.8125rem] text-foreground", MONO)}>keywords</code> in its{" "}
-    <code className={cn("text-[0.8125rem] text-foreground", MONO)}>package.json</code>, so people
-    can also find it by searching npm.
+    Add the keyword <code className={CODE_CHIP}>prisma-orm-extension</code> to its package.json, so
+    people can also find it by searching npm.
   </>,
   "Build it for Prisma ORM 8. The directory lists Prisma ORM 8 extensions only.",
   "Show in its README the code a project adds to use it. That setup example goes on its page.",
@@ -407,10 +369,29 @@ function Requirements({ className }: { className?: string }) {
   );
 }
 
+const KIND_CHOICES: { value: ExtensionKind; label: string; hint: string }[] = [
+  { value: "database", label: "Database support", hint: "Lets Prisma ORM use a database" },
+  {
+    value: "column-types",
+    label: "Column types",
+    hint: "New column types, with their indexes and queries",
+  },
+  { value: "middleware", label: "Middleware", hint: "Runs around your queries, like a cache" },
+];
+
 const NEXT_STEPS = [
-  "Your agent or this form opens a pull request on GitHub that adds your extension to the directory.",
-  "A Prisma maintainer checks the listing, and adds the setup example from your README if the pull request doesn't have one yet.",
-  "Once it's merged, your extension appears at prisma.io/extensions with the next site update.",
+  {
+    title: "Pull request",
+    body: "Your agent or this form opens a pull request on GitHub that adds your extension to the directory.",
+  },
+  {
+    title: "Review",
+    body: "A Prisma maintainer checks the listing, usually within 10 working days, and adds the setup example from your README if the pull request doesn't have one yet.",
+  },
+  {
+    title: "Listed",
+    body: "Once it's merged, your extension appears at prisma.io/extensions with the next site update.",
+  },
 ];
 
 function NextSteps() {
@@ -419,7 +400,7 @@ function NextSteps() {
       <h2 className={LABEL}>What happens next</h2>
       <ol className="mt-3 flex flex-col gap-2.5 text-sm text-muted-foreground">
         {NEXT_STEPS.map((step, index) => (
-          <li key={step} className="flex gap-2.5">
+          <li key={step.title} className="flex gap-2.5">
             <span
               aria-hidden
               className={cn(
@@ -429,7 +410,9 @@ function NextSteps() {
             >
               {index + 1}
             </span>
-            <span>{step}</span>
+            <span>
+              <span className="font-medium text-foreground">{step.title}:</span> {step.body}
+            </span>
           </li>
         ))}
       </ol>
@@ -474,9 +457,9 @@ function AgentRoute({ className }: { className?: string }) {
             Submit with your coding agent
           </h2>
           <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
-            Copy the prompt into Claude Code, Codex, or another coding agent, running in your
-            extension&apos;s repository. It reads your code, writes the listing and its setup
-            example, and opens a pull request that adds your extension to the directory.
+            Open Claude Code, Codex, or another coding agent in your extension&apos;s repository and
+            paste this prompt. It reads your code, writes your extension&apos;s entry and a setup
+            example, and opens a pull request that adds it to the directory.
           </p>
         </div>
         {/* Decorative: three rows of marks, about the height of the heading and
@@ -501,8 +484,7 @@ export function SubmitExtensionForm() {
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [showOther, setShowOther] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
-  /** Which of the listing's two places the preview shows; the field in focus picks it. */
-  const [previewView, setPreviewView] = useState<PreviewView>("card");
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   /** The registry entry the package would collide with, found when focus leaves the field. */
   const [listed, setListed] = useState<ReturnType<typeof findListed>>(null);
   /** Fields filled from npm and not edited since, and those still in their wash. */
@@ -709,6 +691,7 @@ export function SubmitExtensionForm() {
     description: form.description,
     databases,
     authorName: form.authorName,
+    kind: form.kind,
     experimental: form.experimental,
     website: form.website,
   });
@@ -809,15 +792,7 @@ export function SubmitExtensionForm() {
   const entry = previewEntry(form, databases);
   const previewDownloads =
     lookup?.state === "found" && lookup.name === form.package.trim() ? lookup.downloads : null;
-  const preview = (
-    <Preview
-      entry={entry}
-      slug={slug}
-      downloads={previewDownloads}
-      view={previewView}
-      onViewChange={setPreviewView}
-    />
-  );
+  const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,22rem)] lg:justify-between xl:grid-cols-[minmax(0,44rem)_minmax(0,24rem)]">
@@ -953,12 +928,13 @@ export function SubmitExtensionForm() {
               <Group
                 legend="Summary and description"
                 description={
-                  'The summary is the line on its card in the directory. The description is the "What it does" paragraph on its own page. Switch the preview between Card and Page to see each.'
+                  'The summary is the line on its card in the directory. The description is the "What it does" section on its own page. The preview shows both.'
                 }
               >
                 <Field
                   label="One-line summary"
                   htmlFor="tldr"
+                  hint="One sentence, at least 30 characters."
                   filled={filledKeys.includes("tldr")}
                   error={issues.tldr}
                   aside={<CharCount id="tldr-count" value={form.tldr} max={140} />}
@@ -970,7 +946,6 @@ export function SubmitExtensionForm() {
                     maxLength={140}
                     placeholder={SUMMARY_PLACEHOLDER}
                     onChange={(event) => update("tldr", event.target.value)}
-                    onFocus={() => setPreviewView("card")}
                     onBlur={() => check("tldr")}
                     required
                     {...describe("tldr", "tldr-count")}
@@ -981,9 +956,10 @@ export function SubmitExtensionForm() {
                   htmlFor="description"
                   hint={
                     <>
-                      One paragraph of plain text. Wrap code in backticks, like{" "}
-                      <code className={cn("text-[0.8125rem] text-foreground", MONO)}>`citext`</code>
-                      . Leave out setup steps: the setup example from your README goes under it.
+                      Markdown, like a short README, at least 80 characters. Type it, or use the
+                      buttons to add paragraphs, lists, links, and code such as{" "}
+                      <code className={CODE_CHIP}>`citext`</code>. Leave out setup steps: we take
+                      the setup example from your README and show it under your description.
                     </>
                   }
                   error={issues.description}
@@ -995,25 +971,67 @@ export function SubmitExtensionForm() {
                     />
                   }
                 >
-                  <Textarea
-                    id="description"
-                    className="min-h-28 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm"
-                    value={form.description}
-                    maxLength={DESCRIPTION_MAX}
-                    placeholder={DESCRIPTION_PLACEHOLDER}
-                    onChange={(event) => update("description", event.target.value)}
-                    onFocus={() => setPreviewView("page")}
-                    onBlur={() => check("description")}
-                    required
-                    {...describe("description", "description-count")}
-                  />
+                  <div>
+                    <MarkdownToolbar
+                      field={descriptionRef}
+                      controls="description"
+                      maxLength={DESCRIPTION_MAX}
+                      onChange={(text) => update("description", text)}
+                    />
+                    <Textarea
+                      ref={descriptionRef}
+                      id="description"
+                      className="min-h-40 rounded-t-none border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm"
+                      value={form.description}
+                      maxLength={DESCRIPTION_MAX}
+                      placeholder={DESCRIPTION_PLACEHOLDER}
+                      onChange={(event) => update("description", event.target.value)}
+                      onKeyDown={(event) =>
+                        markdownKeyDown(event, DESCRIPTION_MAX, (text) =>
+                          update("description", text),
+                        )
+                      }
+                      onBlur={() => check("description")}
+                      required
+                      {...describe("description", "description-count")}
+                    />
+                  </div>
                 </Field>
               </Group>
 
               <Group
-                legend="Databases and author"
-                description="Shown at the foot of its card in the directory."
+                legend="Category, databases and author"
+                description="Shown on its card in the directory."
               >
+                <fieldset className="flex min-w-0 flex-col gap-2">
+                  <legend className="mb-2 text-sm font-semibold text-foreground">Category</legend>
+                  <p className="-mt-1 mb-1 text-sm text-muted-foreground">
+                    Pick the one that fits best. It decides which section of the directory lists it,
+                    and the label on its card.
+                  </p>
+                  {/* Eclipse's choice card, as for the databases, with one choice. */}
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {KIND_CHOICES.map((choice) => (
+                      <label
+                        key={choice.value}
+                        className="flex cursor-pointer items-start gap-2.5 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:border-foreground/40 has-[:checked]:border-foreground has-[:checked]:bg-secondary/60"
+                      >
+                        <input
+                          type="radio"
+                          name="kind"
+                          value={choice.value}
+                          checked={form.kind === choice.value}
+                          onChange={() => update("kind", choice.value)}
+                          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">{choice.label}</span>
+                          <span className="text-xs text-muted-foreground">{choice.hint}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <fieldset
                   className="flex min-w-0 flex-col gap-2"
                   aria-describedby={issues.databases ? "databases-note" : undefined}
@@ -1022,7 +1040,7 @@ export function SubmitExtensionForm() {
                     Databases it supports
                   </legend>
                   <p className="-mt-1 mb-1 text-sm text-muted-foreground">
-                    Tick each one it works with. If it works with all of them, tick them all.
+                    Tick each one it works with. For one not listed, add it under Another database.
                   </p>
                   {/* Eclipse's choice card: the label is the card, outlined when checked. */}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
