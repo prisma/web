@@ -85,7 +85,8 @@ export type Route = {
 /** A glass triangle standing on its base, around its centre. */
 export type Prism = { x: number; y: number; side: number };
 
-type Corner = Point & { radius?: number };
+/** A sharp corner is a hard turn that smoothing leaves alone, like light bending into glass. */
+type Corner = Point & { radius?: number; sharp?: boolean };
 type Shape = {
   corners: Corner[];
   width: (u: number) => number;
@@ -162,8 +163,15 @@ function trace(corners: Corner[]): Point[] {
       raw.push({ x: mix(a.x, b.x, i / steps), y: mix(a.y, b.y, i / steps) });
   };
   let from: Point = corners[0];
+  const sharp: number[] = [];
   for (let i = 1; i < corners.length - 1; i++) {
     const c = corners[i];
+    if (c.sharp) {
+      line(from, c);
+      sharp.push(raw.length - 1);
+      from = c;
+      continue;
+    }
     const a = corners[i - 1];
     const b = corners[i + 1];
     const la = Math.hypot(a.x - c.x, a.y - c.y);
@@ -201,6 +209,7 @@ function trace(corners: Corner[]): Point[] {
   const lengths = [0];
   for (let i = 1; i < raw.length; i++)
     lengths.push(lengths[i - 1] + Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y));
+  const sharpAt = sharp.map((i) => lengths[i]);
   const length = lengths[lengths.length - 1];
   const count = Math.max(2, Math.ceil(length / STEP));
   const points: Point[] = [];
@@ -213,7 +222,13 @@ function trace(corners: Corner[]): Point[] {
     points.push({ x: mix(raw[k].x, raw[k + 1].x, f), y: mix(raw[k].y, raw[k + 1].y, f) });
   }
   if (tightest === Infinity) return points;
-  return soften(points, Math.round((tightest * EASE) / STEP));
+  const reach = Math.round((tightest * EASE) / STEP);
+  /** Each run between sharp corners is smoothed on its own, so the corners stay sharp. */
+  const cuts = [0, ...sharpAt.map((at) => Math.round((at / length) * count)), count];
+  return cuts.slice(1).flatMap((end, k) => {
+    const run = soften(points.slice(cuts[k], end + 1), reach);
+    return k === 0 ? run : run.slice(1);
+  });
 }
 
 /** How much of a bend's radius the ribbon may fill. */
@@ -422,17 +437,21 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const leave = { x: face(out, way), y: out };
       const shore = way > 0 ? w : 0;
       const reach = Math.abs(shore - leave.x);
-      const [fall, back] = [0.03, 0.09];
+      /** The fan bends toward the base of the glass, but never drops more than it has room for. */
+      const fall = Math.min(0.06, 70 / reach);
+      const back = 0.09 * Math.min(1, 900 / Math.abs(shore - after));
       const low = top + h * 0.91;
       /** The height between the fan and the returning ribbon, where the fan leaves the page. */
       const room = low - Math.abs(shore - after) * back - slim * 1.5 - h * 0.1 - out - reach * fall;
-      const spread = Math.min(h * 0.16, reach * 0.2, room / 1.5);
+      const spread = Math.min(h * 0.3, reach * 0.2, room / 1.5);
       /** Far enough out of the page to hide where the fan ends. */
       const away = shore + way * (spread * 2 + 140);
       const turn = Math.min(h * 0.2, span * 0.2);
       const landing = out + Math.abs(away - leave.x) * fall;
+      /** The beam climbs to the glass, as light does into a prism. */
+      const below = y + Math.abs(enter.x - before) * 0.12;
       const lengths = [
-        y - top + Math.abs(enter.x - before),
+        below - top + Math.hypot(enter.x - before, below - y),
         Math.hypot(leave.x - enter.x, leave.y - enter.y),
         Math.abs(away - leave.x) * Math.hypot(1, fall),
         low - Math.abs(away - after) * back - landing,
@@ -440,19 +459,16 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         bottom - low,
       ];
       const total = lengths.reduce((a, b) => a + b);
-      /** Where the beam leaves the bend and runs straight at the glass. */
-      const straight = (y - top) / total;
       const inside = lengths[0] / total;
       const split = inside + lengths[1] / total;
       const end = split + lengths[2] / total;
-      const thin = slim * 0.35;
       return {
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y, radius: turn },
-          { ...enter, radius: 1 },
-          { ...leave, radius: 1 },
+          { x: before, y: below, radius: turn },
+          { ...enter, sharp: true },
+          { ...leave, sharp: true },
           { x: away, y: landing, radius: 1 },
           { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
           { x: after, y: low, radius: wide(90, 40) },
@@ -461,9 +477,9 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         unfitted: true,
         width: (u) =>
           u < split
-            ? mix(slim, thin, smooth(straight, inside, u))
+            ? slim
             : u < end + lengths[3] / total / 2
-              ? mix(thin, spread, ((u - split) * total) / reach)
+              ? mix(slim, spread, ((u - split) * total) / reach)
               : slim,
         prism: { x, y: middle, side },
       };

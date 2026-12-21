@@ -217,13 +217,7 @@ function drawPrism(ctx: CanvasRenderingContext2D, { x, y, side }: Prism, top: nu
   ]);
   ctx.fill();
   ctx.clip();
-  /** Wide faint strokes inside narrow ones, so the edge of the glass looks rounded. */
-  for (const [width, strength] of [
-    [0.16, 9],
-    [0.1, 11],
-    [0.055, 16],
-    [0.02, 60],
-  ]) {
+  const edge = (width: number, strength: number) => {
     ctx.strokeStyle = shine(ink, [
       [0, strength],
       [0.55, strength * 0.3],
@@ -231,7 +225,12 @@ function drawPrism(ctx: CanvasRenderingContext2D, { x, y, side }: Prism, top: nu
     ]);
     ctx.lineWidth = side * width;
     ctx.stroke();
-  }
+  };
+  /** A soft glow just inside the rim, so the edge of the glass looks rounded. */
+  ctx.filter = `blur(${side * 0.025}px)`;
+  edge(0.12, 22);
+  ctx.filter = "none";
+  edge(0.02, 60);
   ctx.restore();
 }
 
