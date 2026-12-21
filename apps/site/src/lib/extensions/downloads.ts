@@ -3,14 +3,21 @@
  * public downloads API. Pages that show them refresh the figure once a day.
  * A package npm has no count for, or a failed request, gives null, and the
  * page leaves the figure out rather than showing zero.
+ *
+ * Each package is its own request: npm's bulk lookup refuses scoped names,
+ * and most listings are scoped.
  */
+import { NPM_PACKAGE_NAME } from "./submission";
+
 const DOWNLOADS_API = "https://api.npmjs.org/downloads/point/last-month/";
 const ONE_DAY = 60 * 60 * 24;
 
 export async function getMonthlyDownloads(packageName: string): Promise<number | null> {
+  // The name can come from the submission form, so only a valid npm name is
+  // looked up, and it is encoded so it can't change the request's path.
+  if (packageName.length > 214 || !NPM_PACKAGE_NAME.test(packageName)) return null;
   try {
-    // The API takes the name as npm lists it, scope and slash included.
-    const response = await fetch(`${DOWNLOADS_API}${packageName}`, {
+    const response = await fetch(`${DOWNLOADS_API}${encodeURIComponent(packageName)}`, {
       next: { revalidate: ONE_DAY },
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(5000),

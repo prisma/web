@@ -552,12 +552,19 @@ test("monthly downloads come from npm's last-month count, and a failure gives nu
   try {
     globalThis.fetch = (async (url: string | URL) => {
       asked.push(String(url));
-      if (String(url).endsWith("/@scope/broken")) return new Response("nope", { status: 404 });
+      if (String(url).endsWith("/%40scope%2Fbroken")) return new Response("nope", { status: 404 });
       if (String(url).endsWith("/offline")) throw new TypeError("fetch failed");
       return Response.json({ downloads: 34716, package: "x" });
     }) as typeof fetch;
     assert.equal(await getMonthlyDownloads("@prisma/orm-postgres"), 34716);
-    assert.equal(asked[0], "https://api.npmjs.org/downloads/point/last-month/@prisma/orm-postgres");
+    assert.equal(
+      asked[0],
+      "https://api.npmjs.org/downloads/point/last-month/%40prisma%2Form-postgres",
+    );
+    // Anything that isn't an npm name is never sent.
+    assert.equal(await getMonthlyDownloads("../../registry/x"), null);
+    assert.equal(await getMonthlyDownloads("pkg?x=1"), null);
+    assert.equal(asked.length, 1);
     assert.equal(await getMonthlyDownloads("@scope/broken"), null);
     assert.equal(await getMonthlyDownloads("offline"), null);
     assert.deepEqual(await getMonthlyDownloadsFor(["a", "@scope/broken", "offline"]), {

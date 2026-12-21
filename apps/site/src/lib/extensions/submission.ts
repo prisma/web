@@ -79,16 +79,16 @@ function prose(options: {
  * The form asks for what only the author knows; slug, display name, and the
  * author link are derived from the package name and repository.
  */
+/** A valid npm package name: lowercase, with an optional `@scope/`. */
+export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
 export const submissionSchema = z.object({
   package: z
     .string()
     .trim()
     .min(1, "Add the package name.")
     .max(214, "npm package names are at most 214 characters.")
-    .regex(
-      /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/,
-      "Use the name as npm lists it: lowercase, with an optional @scope/.",
-    ),
+    .regex(NPM_PACKAGE_NAME, "Use the name as npm lists it: lowercase, with an optional @scope/."),
   repo: httpsUrl,
   tldr: prose({
     min: 30,
