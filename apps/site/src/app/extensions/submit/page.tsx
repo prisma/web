@@ -1,12 +1,14 @@
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import {
   UTILITY_HEADER_ACTION,
   UTILITY_HEADER_ARROW,
   UtilityPageHeader,
 } from "@/components/brand/utility-page-header";
+import { ExtensionsBreadcrumb } from "@/components/extensions/breadcrumb";
 import { SubmitExtensionForm } from "@/components/extensions/submit-form";
 import { createPageMetadata } from "@/lib/page-metadata";
+import { createBreadcrumbStructuredData } from "@/lib/structured-data";
 
 const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
 
@@ -22,18 +24,23 @@ export const metadata = createPageMetadata({
 export default function SubmitExtensionPage() {
   return (
     <>
+      <JsonLd
+        id="extension-submit-breadcrumb"
+        data={createBreadcrumbStructuredData([
+          { name: "Extensions", path: "/extensions" },
+          { name: "Submit an extension", path: "/extensions/submit" },
+        ])}
+      />
       <UtilityPageHeader
         bloom="offset"
+        eyebrow={
+          <ExtensionsBreadcrumb
+            items={[{ name: "Extensions", href: "/extensions" }, { name: "Submit an extension" }]}
+          />
+        }
         title="Submit an extension"
         lead="The Prisma extensions directory is where developers find packages that add to Prisma ORM 8: support for a database, new column types and indexes, middleware, and more. List yours here so they can find and install it."
       >
-        <Link href="/extensions" className={UTILITY_HEADER_ACTION}>
-          <ArrowLeft
-            aria-hidden
-            className="size-4 transition-transform group-hover/action:-translate-x-0.5"
-          />
-          All extensions
-        </Link>
         <a href={DOCS_PUBLISH} className={UTILITY_HEADER_ACTION}>
           How to build an extension
           <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
