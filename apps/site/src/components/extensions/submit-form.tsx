@@ -715,7 +715,8 @@ export function SubmitExtensionForm() {
 
   /**
    * aria props for a control: invalid state, and the note line under it when
-   * there is one (an error, or the package field's npm status).
+   * there is one (an error, or a hint that is always shown: see
+   * FIELDS_WITH_HINTS, which covers the package field's npm status).
    */
   const describe = (key: FieldKey, extra?: string) => ({
     "aria-invalid": Boolean(issues[key] || (key === "package" && listed)) || undefined,
