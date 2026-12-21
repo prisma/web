@@ -234,7 +234,7 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
       meta={
         <>
           {/* A small calendar before the date and a clock before the
-                    reading time (client, 2026-11-25). */}
+              reading time (client, 2026-11-25). */}
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays aria-hidden className="size-3.5 text-foreground-neutral-weaker" />
             {showUpdated && page.data.updatedAt ? (

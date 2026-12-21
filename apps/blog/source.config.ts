@@ -36,7 +36,10 @@ export const blogPosts = defineCollections({
     draft: z.boolean().optional(),
     /**
      * "launch" gives a post the whole page: a full-screen title, and no rail or
-     * reading column, so the post lays out its own sections.
+     * reading column, so the post lays out its own sections. It is built for the
+     * Prisma ORM 8 post (its opening shows an 8, and the ribbon's figures follow
+     * that article), so another launch needs its own. The launch page leaves out
+     * the breadcrumb, the excerpt, the series marker and "On this page".
      */
     layout: z.enum(["launch"]).optional(),
     prev: z.string().optional(),
