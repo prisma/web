@@ -17,9 +17,11 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Github } from "@/components/icons/forma";
 import { DatabaseBadges, SourceBadge, StatusBadge } from "@/components/extensions/badges";
 import { CopyCommand } from "@/components/extensions/copy-command";
+import { InlineCode } from "@/components/extensions/inline-code";
 import { MONO } from "@/components/extensions/mono";
 import { PanelHero } from "@/components/extensions/panel-hero";
 import { getUsageSnippets } from "@/components/extensions/usage-snippets";
+import { formatDownloadsFull, getMonthlyDownloads } from "@/lib/extensions/downloads";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createSoftwareApplicationStructuredData } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
@@ -46,24 +48,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   });
 }
 
-/** Render a description paragraph, turning `code` spans into <code>. */
-function InlineCode({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return (
-    <>
-      {parts.map((part, index) =>
-        part.startsWith("`") && part.endsWith("`") ? (
-          <code key={index} className={cn("rounded bg-black/[0.06] px-1 text-[0.9em]", MONO)}>
-            {part.slice(1, -1)}
-          </code>
-        ) : (
-          <span key={index}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
 const LINK = "font-semibold text-primary underline underline-offset-4 hover:text-prism-cyan-700";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -78,6 +62,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   if (!entry) notFound();
 
   const snippets = getUsageSnippets(entry);
+  const downloads = await getMonthlyDownloads(entry.package);
 
   const structuredData = createSoftwareApplicationStructuredData({
     path: `/extensions/${entry.slug}`,
@@ -87,6 +72,14 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
 
   const facts: { label: string; value: React.ReactNode }[] = [
     { label: "Package", value: <code className={MONO}>{entry.package}</code> },
+    ...(downloads === null
+      ? []
+      : [
+          {
+            label: "npm downloads",
+            value: `${formatDownloadsFull(downloads)} in the last 30 days`,
+          },
+        ]),
     { label: "Maintainer", value: EXTENSION_SOURCE_LABELS[entry.source] },
     { label: "Status", value: EXTENSION_STATUS_LABELS[entry.status] },
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
