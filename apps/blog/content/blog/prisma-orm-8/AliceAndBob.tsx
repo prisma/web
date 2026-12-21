@@ -6,13 +6,13 @@ import { withBlogBasePathForImageSrc } from "@/lib/url";
 import { PlayButton } from "./PlayButton";
 
 const DESCRIPTION =
-  "Alice and Bob start from the same contract. Alice adds an Order model on her branch, merges it into main and ships her migration to production. Bob adds a Message model on his branch and runs his migration on his own database. Bob merges main into his branch. His database is missing Order, so Prisma plans and runs a migration for it. Bob then merges his branch into main. Production is missing Message, so Prisma does the same. Each database takes its own path to the same contract, and nothing has to be reordered.";
+  "Introducing the migration graph. Alice and Bob start from the same contract. Alice adds an Order model on her branch, merges it into main and ships her migration to production. Bob adds a Message model on his branch and runs his migration on his own database. Bob merges main into his branch. With SQL files, Bob\u2019s database would now be out of order: it ran the newer file but not the older one. In the graph, Bob\u2019s database is missing Order, so Bob plans a migration for it. Bob then merges his branch into main. Production is missing Message, so Bob plans one for that too. Each database gets only the migrations it needs.";
 
 /**
- * When each caption starts, in seconds: the title card, then the nine steps of the story.
+ * When each caption starts, in seconds: the title card, then the ten steps of the story.
  * Copied from `FILM_CHAPTERS` in the film's source; update both when the film is re-rendered.
  */
-const CHAPTERS = [0, 3, 9, 13.5, 18.5, 22.5, 27.5, 32.5, 38, 43.5];
+const CHAPTERS = [0, 3, 9, 13.5, 18.5, 22.5, 27.5, 32.5, 38.5, 44, 49.5];
 
 function SkipButton({ back, onClick }: { back?: boolean; onClick: () => void }) {
   return (

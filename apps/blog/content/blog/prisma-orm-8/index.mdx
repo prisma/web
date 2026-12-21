@@ -164,27 +164,27 @@ Run `npx prisma db migrate` to apply the migration, and Prisma makes sure your d
   <AliceAndBob />
 </Scrub>
 
-*Alice and Bob each add a migration on their own branch. After both branches merge into main, each database takes its own path to the same contract.*
+*Alice and Bob each add a migration on their own branch. After both branches merge into main, each database gets only the migrations it needs.*
 
-SQL migration files have to run in a fixed order. When two branches each add a migration, merging them leaves one [out of order](/2026-in-review-claude-dropped-my-database), and you or your agent has to fix it by hand.
+Prisma ORM 8 replaces SQL migration files, which have to run in a [fixed order](/2026-in-review-claude-dropped-my-database), with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every version of your contract, where each migration is a step from one version to the next. You and your agent can see the whole graph, and plan every migration, with CLI commands. You don't have to read SQL files to work out what your database looks like, and you don't have to write them.
 
-Prisma ORM 8 replaces those files with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every version of your contract, where each migration is a step from one version to the next. You and your agent can see the whole graph, and plan every migration, with CLI commands. You don't have to read SQL files to work out what your database looks like, and you don't have to write them.
-
-Merging two branches that each add a migration is no problem. The merged contract is a new version in the graph, and one command plans the migration that takes [production](https://www.prisma.io/docs/orm/migrations/the-migration-graph#name-important-states-with-refs) there:
+Merging two branches that each add a migration is no problem. The merged contract is a new version in the graph, and one command plans each new step into it, for example from [production](https://www.prisma.io/docs/orm/migrations/the-migration-graph#name-important-states-with-refs):
 
 ```bash
-npx prisma migration plan --name add_message_to_production --from production
+npx prisma migration plan --name add_message_after_order --from production
 ```
 
-You can set production to [refuse migrations that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), so your agent can't ship a migration that drops a table there by mistake.
+Bob plans `add_order_after_message` for his own database the same way.
+
+When you run `prisma db migrate`, Prisma doesn't run every migration in the project. It works out which ones your database needs, and runs only those, in the right order.
 
 <Wide>
   <DatabasePath />
 </Wide>
 
-*The same graph, just after the branches merge. Pick a database, and the highlighted migration is the one Prisma will run on it.*
+*The finished graph. Pick a database to see which migration Prisma runs to bring it up to date with main.*
 
-When you run `prisma db migrate`, Prisma doesn't blindly apply every file it finds. It works out which migrations your database needs, and runs only those, in the right order, no matter what else is on disk.
+Because every migration is planned ahead, you can also set production to [refuse migrations that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), so your agent can't ship a migration that drops a table there by mistake.
 
 </Section>
 

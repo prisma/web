@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DatabaseObject, Scene, type Database } from "./Scene";
 
 type CardId = "base" | "order" | "message" | "merged";
-type EdgeId = "add_order" | "add_message" | "add_message_to_production" | "add_order_to_bobs_db";
+type EdgeId = "add_order" | "add_message" | "add_message_after_order" | "add_order_after_message";
 type Accent = "yellow" | "cyan";
 type Point = { x: number; y: number };
 type Model = { name: string; accent?: Accent };
@@ -13,8 +13,8 @@ type Tone = "applied" | "run" | "off";
 const EDGES: Record<EdgeId, { from: CardId; to: CardId; side: -1 | 1; accent: Accent }> = {
   add_order: { from: "base", to: "order", side: -1, accent: "yellow" },
   add_message: { from: "base", to: "message", side: 1, accent: "cyan" },
-  add_message_to_production: { from: "order", to: "merged", side: -1, accent: "cyan" },
-  add_order_to_bobs_db: { from: "message", to: "merged", side: 1, accent: "yellow" },
+  add_message_after_order: { from: "order", to: "merged", side: -1, accent: "cyan" },
+  add_order_after_message: { from: "message", to: "merged", side: 1, accent: "yellow" },
 };
 const EDGE_IDS = Object.keys(EDGES) as EdgeId[];
 
@@ -45,13 +45,13 @@ const LAYOUTS: Layout[] = [
       base: { x: 380, y: 508, rows: [[USER, LISTING]], tag: "Contract" },
       order: { x: 190, y: 292, rows: [[USER, LISTING, ORDER]] },
       message: { x: 570, y: 292, rows: [[USER, LISTING, MESSAGE]] },
-      merged: { x: 380, y: 84, rows: [[USER, LISTING, ORDER, MESSAGE]], tag: "Merged contract" },
+      merged: { x: 380, y: 84, rows: [[USER, LISTING, ORDER, MESSAGE]], tag: "main" },
     },
     labels: {
       add_order: { x: 272, y: 396 },
       add_message: { x: 488, y: 396 },
-      add_message_to_production: { x: 232, y: 184 },
-      add_order_to_bobs_db: { x: 528, y: 184 },
+      add_message_after_order: { x: 232, y: 184 },
+      add_order_after_message: { x: 528, y: 184 },
     },
     databases: {
       production: { x: 98, y: 384, size: 106, name: "Production" },
@@ -75,14 +75,14 @@ const LAYOUTS: Layout[] = [
           [USER, LISTING],
           [ORDER, MESSAGE],
         ],
-        tag: "Merged contract",
+        tag: "main",
       },
     },
     labels: {
       add_order: { x: 118, y: 528 },
       add_message: { x: 284, y: 528 },
-      add_message_to_production: { x: 142, y: 272 },
-      add_order_to_bobs_db: { x: 284, y: 190 },
+      add_message_after_order: { x: 142, y: 272 },
+      add_order_after_message: { x: 284, y: 190 },
     },
     databases: {
       production: { x: 180, y: 400, size: 84, name: "Production" },
@@ -159,8 +159,19 @@ function ContractCard({ layout, id, off }: { layout: Layout; id: CardId; off: bo
         <g className="o8-tag" transform={`translate(0 ${-height / 2 - 4})`}>
           <rect x={-tagWidth / 2} y={-14} width={tagWidth} height={28} rx={8} />
           <g transform={`translate(${-tagWidth / 2 + 9} -7)`}>
-            <rect className="o8-tag-icon" x={1} y={1} width={12} height={12} rx={2.5} />
-            <path d="M4 5h6M4 9h4" />
+            {card.tag === "main" ? (
+              <g className="o8-tag-icon" transform="scale(0.875)">
+                <circle cx={5} cy={3.5} r={1.6} />
+                <circle cx={5} cy={12.5} r={1.6} />
+                <circle cx={11} cy={5.5} r={1.6} />
+                <path d="M5 5.1v5.8M11 7.1c0 2.4-6 1.6-6 3.8" />
+              </g>
+            ) : (
+              <>
+                <rect className="o8-tag-icon" x={1} y={1} width={12} height={12} rx={2.5} />
+                <path d="M4 5h6M4 9h4" />
+              </>
+            )}
           </g>
           <text x={10} y={font * 0.35} fontSize={font - 0.5}>
             {card.tag}
@@ -240,18 +251,18 @@ const PATHS: Record<
   production: {
     label: "Production",
     applied: "add_order",
-    run: "add_message_to_production",
+    run: "add_message_after_order",
     off: "message",
     summary:
-      "Production has already run add_order. It will run add_message_to_production to reach the merged contract, and it doesn’t need add_message or add_order_to_bobs_db.",
+      "Production has already run add_order. It will run add_message_after_order to reach the contract on main, and it doesn’t need add_message or add_order_after_message.",
   },
   bob: {
     label: "Bob’s database",
     applied: "add_message",
-    run: "add_order_to_bobs_db",
+    run: "add_order_after_message",
     off: "order",
     summary:
-      "Bob’s database has already run add_message. It will run add_order_to_bobs_db to reach the merged contract, and it doesn’t need add_order or add_message_to_production.",
+      "Bob’s database has already run add_message. It will run add_order_after_message to reach the contract on main, and it doesn’t need add_order or add_message_after_order.",
   },
 };
 
