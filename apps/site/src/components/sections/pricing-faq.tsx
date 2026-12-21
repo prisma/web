@@ -30,9 +30,24 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
       "At around 50K monthly active users, Prisma Pro comes to about $72–90 a month, against $70–125 for Railway Pro, $95–145 for Supabase Pro and $130–240 for Netlify Pro. Database data transfer is included, and you can set a hard spend limit. [See the comparison](#compare).",
   },
   {
-    question: "Is usage-based pricing cheaper than a fixed plan for a small app?",
+    question: "How much does a side project cost on Free?",
     answer:
-      "It depends on how busy your app is, but you never pay for idle time: an app that isn't serving traffic scales to zero and costs nothing. A typical web app with about 570,000 requests a month comes to about $11.25 on Starter, the $10 plan plus about $1.25 of Compute usage. [Estimate your own app](/pricing/calculator).",
+      "A side project with 1 GB of data and 60,000 requests a month can cost $0. At three SQL statements per request, that's 60,000 × 3 = 180,000 operations, leaving 20,000 for the rest of the workspace. [Prisma Compute adds $0 in this example](/pricing/calculator?app=api&requests=60000&ops=180000&storage=1). The calculator's API profile uses 5 GB-hours of memory, 1 active vCPU-hour and 1.5 GB of outbound bandwidth at that traffic, all within Free.",
+  },
+  {
+    question: "Can a read-heavy SaaS app get expensive with per-operation pricing?",
+    answer:
+      "Yes, if each request runs many SQL statements. Take a dashboard with 2.4 million requests a month and 12 GB of data. At three reads per request, 7.2 million operations fit within Pro's 10 million, so the database costs $49. At 12 reads per request, 2.4 million × 12 = 28.8 million operations. The extra 18.8 million cost $2 per million, bringing the bill to $49 + $37.60 = $86.60. Hosting the app on [Prisma Compute](https://www.prisma.io/docs/compute/pricing) adds $5.26 in either example if app usage stays at 200 GB-hours of memory ($1.20), 40 active vCPU-hours ($2.56) and 60 GB outbound ($1.50). Pro includes the requests. That's $54.26 or $91.86 with hosting.",
+  },
+  {
+    question: "When is Supabase cheaper than Prisma Postgres for a read-heavy app?",
+    answer:
+      "At 2.4 million requests a month and 12 SQL reads per request, Supabase Pro on Medium is cheaper ($75.66 vs. $86.60 on Prisma Pro). At three reads, Prisma drops to $49. Supabase stays at $75.66 because you pay by the hour for the instance. These database estimates assume 12 GB of data, 60 GB of database transfer and no app hosting. For an organization with one [Supabase Pro](https://supabase.com/pricing) project over 720 hours, that's $25 + [720 × $0.0822 for Medium](https://supabase.com/docs/guides/platform/manage-your-usage/compute) − $10 in compute credits + [$1.48 for disk](https://supabase.com/docs/guides/platform/manage-your-usage/disk-size) (20 GB provisioned, 8 GB included). This is a hypothetical workload. A different instance size changes the comparison. Prices checked 2026-12-21.",
+  },
+  {
+    question: "What would an agency pay for five small apps?",
+    answer:
+      "About $15.10 a month on Starter in this example. Five apps in one workspace each make 100,000 requests a month, run three SQL statements per request and store 1 GB. That's 5 × 100,000 × 3 = 1.5 million operations and 5 GB total. Starter includes 1 million operations and 10 GB, so the extra half million operations at $8 per million bring the database bill to $10 + $4 = $14. Hosting all five apps on [Prisma Compute adds about $1.10](/pricing/calculator?app=api&requests=500000&ops=1500000&storage=5) for memory, active CPU and bandwidth using the calculator's API profile. The 500,000 requests fit within Starter's 5 million.",
   },
   {
     // Added 2026-12-01: the Free plan runs production apps within its limits.
@@ -40,7 +55,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
     // happens at the operations limit from docs postgres/faq.
     question: "Can I run a production app on the Free plan?",
     answer:
-      "Yes. The Free plan runs production apps within its limits, with no credit card: 200,000 database operations a month and 2 GB of storage per workspace, shared by up to 50 databases, and for an app on Prisma Compute, 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month. It has no daily backups (they start on Starter, kept 7 days on Starter and Pro and 30 on Business), and its point-in-time recovery reaches back 12 hours. When a workspace uses all 200,000 operations, its databases stop accepting queries until the next calendar month or an upgrade, with a one-time 24-hour grace period, and no data is deleted. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
+      "Yes. The Free plan runs production apps within its limits, with no credit card: 200,000 database operations a month and 2 GB of storage per workspace, shared by up to 50 databases, and for an app on Prisma Compute, 1M requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month. It has no daily backups (they start on Starter, kept 7 days on Starter and Pro and 30 on Business), and its point-in-time recovery reaches back 12 hours. When a workspace uses all 200,000 operations, its databases stop accepting reads and writes until you upgrade or the next calendar month starts. Your data stays intact. Once per workspace, you can select Restore access for 24 hours in the Console. [What happens at the limit](https://www.prisma.io/docs/postgres/faq#what-happens-if-i-exceed-the-included-queries-on-the-free-tier).",
   },
   {
     // Moved here from the Free plan card (client, 2026-11-22), where "Or skip
@@ -61,7 +76,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "What happens if I exceed my plan's operations?",
     answer:
-      "Overage rates kick in automatically at the per-million rate shown on your plan. You can set a spend limit on any paid plan: it counts usage charges in a billing cycle, and queries to your workspace's databases stop when it is reached. An idle database adds no operation charges, only storage for the data it holds: [see how that compares with scale to zero](/postgres/serverless-postgres-scale-to-zero).",
+      "Free stops reads and writes at 200,000 operations per workspace each month. There are no overage charges on Free. Paid plans bill extra operations at the listed rate per million. Every paid plan includes a hard spend limit you set in the Console. When you reach it, database queries stop. An idle database adds no operation charges, only storage for the data it holds: [see how that compares with scale to zero](/postgres/serverless-postgres-scale-to-zero).",
   },
   {
     // Added 2026-12-01 from the Metal team's confirmed limits (2026-11-25):
@@ -106,7 +121,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "Can I stop an AI agent from running up a bill?",
     answer:
-      "Yes. Set a spending limit on any paid plan. It counts usage charges for your apps and databases, not the plan fee. Your team gets an email at 75%, and at 100% database queries are blocked until you raise the limit. No data is deleted.",
+      "Every paid plan includes a hard spend limit you set in the Console. Your team gets an email at 75%. At 100%, database queries stop. Budget separately for [Prisma Compute usage](https://www.prisma.io/docs/compute/pricing). [How spending limits work](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit).",
   },
   {
     question: "Do preview deployments from my coding agent cost anything?",
