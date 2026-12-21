@@ -1,0 +1,205 @@
+---
+title: Optional filters
+description: Filter on a value only when the caller gives one, with with() and optionalFilters(), and pass null to match rows that have no value.
+url: /orm/fundamentals/optional-filters
+metaTitle: Optional filters in Prisma 8 (replaces Prisma.skip and strictUndefinedChecks)
+metaDescription: 'Prisma 8 refuses undefined in a filter. Write optional filters with with() and optionalFilters(), change every row with where(all()), and map Prisma 7 queries that used Prisma.skip or strictUndefinedChecks.'
+---
+
+A list endpoint often filters on a value only when the request has one: `?status=draft` narrows the list, and no `status` shows everything. In Prisma 8 you write that test in your own code, inside `.with(...)`, and a filter given `undefined` is an error. This page shows how to write optional filters, how to change every row on purpose, and how your Prisma 7 queries map.
+
+The examples use PostgreSQL. The ORM API works the same way on MySQL, MariaDB and SQLite. MongoDB differs in a few places, covered in [MongoDB](#mongodb).
+
+## Why `undefined` is refused
+
+Prisma 7 left a field out of a filter when its value was `undefined`. So `findFirst({ where: { email: undefined } })` returned the first user, and `deleteMany({ where: { id: undefined } })` deleted every row in the table. A missing value turned into a filter that matched far more rows than the code meant.
+
+Prisma 8 refuses a filter value that is `undefined`. Where the type shows the value may be `undefined`, the query does not compile, and the compiler says:
+
+```text no-copy
+this value may be undefined; if it is required, check it before the query; if the filter is optional, use with(), which then matches more rows; to match rows that have no value, pass null
+```
+
+Where the type does not show it, for example a value typed `any` or plain JavaScript, the call throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) before anything is sent to the database. Fix it by deciding what the value means.
+
+If the value is required, check it before the query and stop when it is missing:
+
+```typescript
+if (id === undefined) throw new Error("id is required");
+
+await db.orm.public.Article.where({ tenantId, id }).deleteAll();
+```
+
+If you want the rows that have no value, pass `null`:
+
+```typescript
+const unassigned = await db.orm.public.Article.where({ authorId: null }).all();
+```
+
+If the filter is optional, put it in `.with(...)`, described next.
+
+## Write an optional filter with `with()`
+
+`collection.with((q) => ...)` calls your function with the collection. When the function returns `undefined`, `null`, `false` or `''`, `.with(...)` returns the collection unchanged, so the filter is skipped. Destructure the input first, then test each value:
+
+```typescript
+const { status, published, since, search, tag } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .with((q) => published !== undefined && q.where({ published }))
+  .with((q) => since && q.where((a) => a.createdAt.gte(since)))
+  .with((q) => search && q.where((a) => a.title.ilike(`%${search}%`)))
+  .with((q) => tag && q.where((a) => a.tags.some({ name: tag })))
+  .all();
+```
+
+`.with(...)` applies or skips a whole condition, so it works for any filter: a range, a text search, a list, or a relation condition. Destructuring matters because TypeScript forgets a check on `input.since` inside the nested callback.
+
+### `!== undefined` or `&&`
+
+The test you write decides which values count as "no filter":
+
+- `value !== undefined && ...` is always right. It keeps `null`, `''`, `0` and `false` as values to filter by, as Prisma 7 did. Use it for identifiers, numbers and booleans.
+- `value && ...` is the short form for text and dates where a blank means "no filter", such as a search box.
+- `flag === true && ...` is for an optional boolean that decides whether to add some other filter, as in `onlyMine === true && q.where({ authorId: me })`.
+
+The compiler refuses the short form for a number and for an optional boolean, because `0` or `false` would silently drop the filter.
+
+### Equality filters with `optionalFilters()`
+
+For several optional equality filters, `optionalFilters({ ... })` replaces one `.with(...)` line per field. It filters on each value that is set and skips each that is `undefined`; `null`, `0`, `false` and `''` are values to filter by:
+
+```typescript
+import { optionalFilters } from "@prisma/orm-postgres/orm-client";
+
+const { status, stock, published } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with(optionalFilters({ status, stock, published }))
+  .all();
+```
+
+`optionalFilters` is part of the SQL ORM API. Import it from your database package's `orm-client` entry point, such as `@prisma/orm-mysql/orm-client`. Its types refuse a field the model does not have and a value of the wrong type, as `where` does. When every value is `undefined`, the collection is unchanged.
+
+Name the fields you allow, as above. Passing a request object, as in `optionalFilters(req.query)`, would let the caller filter on any field of the model, including ones the endpoint does not expose, so the types refuse an object typed `any` or one with an index signature.
+
+For anything other than equality, combine it with `.with(...)`:
+
+```typescript
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with(optionalFilters({ status, published }))
+  .with((q) => since && q.where((a) => a.createdAt.gte(since)))
+  .all();
+```
+
+### Keep required values out of `with()`
+
+A required value belongs in `.where(...)`, which refuses it when it is missing. Inside `.with(...)` or `optionalFilters`, a missing value drops the filter and the query matches more rows:
+
+```typescript
+// Deletes everything the tenant has when id is missing
+await db.orm.public.Article.where({ tenantId }).with(optionalFilters({ id })).deleteAll();
+```
+
+Check `id` before the query instead, as in [Why `undefined` is refused](#why-undefined-is-refused).
+
+### Conditions inside one `where`
+
+`.with(...)` skips a whole condition. For optional parts inside `or(...)` or a relation filter, build the list in plain JavaScript and use `!== undefined`, because the compiler does not check that code for a lost `0` or `false`:
+
+```typescript
+import { or } from "@prisma/orm-postgres/orm-client";
+
+const articles = await db.orm.public.Article
+  .with((q) => (title !== undefined || slug !== undefined) && q.where((a) => or(
+    ...(title !== undefined ? [a.title.eq(title)] : []),
+    ...(slug !== undefined ? [a.slug.eq(slug)] : []),
+  )))
+  .all();
+```
+
+With neither value, this returns every row. To return none, stop before the query.
+
+The rest of the query API refuses `undefined` in the same way. A comparison such as `a.status.eq(undefined)`, an `undefined` item in `.in([...])`, a `where` callback that returns no condition such as `(a) => status && a.status.eq(status)`, a `cursor()` value, and a prepared statement's parameter all throw when the query runs. Pass `null` to `eq` or `neq` for "has no value", and for a page with no cursor write `.with((q) => lastId !== undefined && q.cursor({ id: lastId }))`. The [error reference](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) lists each case.
+
+## Change every row with `where(all())`
+
+`updateFirst`, `updateAll`, `updateAndCount`, `deleteFirst`, `deleteAll` and `deleteAndCount` need a filter. A collection that may have no filter, including one whose only filter is inside a `.with(...)` that can be skipped, does not compile. A filter that comes out empty at run time, such as `.where({})`, throws [`ORM.WHERE_MISSING`](/orm/reference/error-reference#ORM.WHERE_MISSING) before anything is sent.
+
+To change every row on purpose, say so with `.where(all())`. A later filter narrows it, which is how you write a bulk write whose filter is optional:
+
+```typescript
+import { all, optionalFilters } from "@prisma/orm-postgres/orm-client";
+
+await db.orm.public.Session.where(all()).deleteAll();
+
+await db.orm.public.Article.where(all())
+  .with(optionalFilters({ status }))
+  .updateAll({ archived: true });
+```
+
+Add `.where(all())` only where the code is meant to change every row, not to get past the compile error. Do not use it as a fallback, as in `.where(filter ?? all())`: when the fallback is taken, the write changes every row.
+
+## Coming from Prisma 7
+
+Prisma 8 has no `Prisma.skip`. An optional filter is the `.with(...)` test above, or `optionalFilters` for equality.
+
+Prisma 8 has no `strictUndefinedChecks` option either. That Prisma 7 preview option made an explicit `undefined` in a query an error. Prisma 8 always refuses an `undefined` filter value, at compile time where the type shows it and at run time otherwise.
+
+| Prisma 7 | Prisma 8 |
+| --- | --- |
+| `deleteMany({ where: { tenantId, id } })`, `id` required but typed optional | `if (id === undefined) throw ...`, then `.where({ tenantId, id }).deleteAll()` |
+| `deleteMany()` | `.where(all()).deleteAll()`, or `.where(all()).deleteAndCount()` for the number |
+| `where: { authorId: null }` | `.where({ authorId: null })` |
+| `where: { tenantId, status, authorId }`, the last two optional | `.where({ tenantId })`<br />`.with(optionalFilters({ status, authorId }))` |
+| `published` (boolean or `undefined`) | `.with(optionalFilters({ published }))` |
+| `where: { createdAt: { gte: since, lte: until } }` | `.with((q) => since && q.where((a) => a.createdAt.gte(since)))`<br />`.with((q) => until && q.where((a) => a.createdAt.lte(until)))` |
+| `where: { title: { contains: search, mode: 'insensitive' } }` | ``.with((q) => search && q.where((a) => a.title.ilike(`%${search}%`)))`` |
+| `status: { in: statuses }` | `.with((q) => statuses && q.where((a) => a.status.in(statuses)))` |
+| `tags: tag ? { some: { name: tag } } : undefined` | `.with((q) => tag && q.where((a) => a.tags.some({ name: tag })))` |
+| `cursor: { id: lastId }, skip: 1`, `lastId` optional | `.with((q) => lastId !== undefined && q.cursor({ id: lastId }))`, with no `skip`: the page starts after the cursor's row |
+| `include: { comments: { where: { approved } } }` | `.include('comments', (c) => c.with(optionalFilters({ approved })))` |
+
+## MongoDB
+
+The MongoDB ORM refuses `undefined` in a filter too, and you write optional filters with `.with(...)` in the same way. It differs in these places:
+
+- There is no `optionalFilters`. Write one `.with(...)` per field, and use `MongoFieldFilter` for anything other than equality:
+
+  ```typescript
+  import { MongoFieldFilter } from "@prisma/orm-mongo/query-ast/execution";
+
+  const { status, authorId, since } = input; // each may be undefined
+
+  const articles = await db.orm.articles
+    .where({ tenantId })
+    .with((q) => status !== undefined && q.where({ status }))
+    .with((q) => authorId !== undefined && q.where({ authorId }))
+    .with((q) => since && q.where(MongoFieldFilter.gte("createdAt", since)))
+    .all();
+  ```
+
+- `undefined` is also refused as a key of an embedded document, an item of a list, and the value of a filter expression such as `MongoFieldFilter.eq("status", status)`. The MongoDB driver would send `undefined` as `null`, which also matches documents that do not have the field.
+- `null` matches a field that is `null` or missing.
+- You can write `input.status` without destructuring, because MongoDB filters are objects, not callbacks, so TypeScript keeps the check.
+- `.where(all())`, with `all` from `@prisma/orm-mongo/orm`, works for `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` only. `updateFirst`, `deleteFirst` and `upsert` need a condition that names the document, because the MongoDB ORM takes no `orderBy` before them and would change any document.
+- A filter on one field of an embedded document uses a dot path. Prisma 7's `address: { is: { city } }` with an optional `city` becomes `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq("address.city", city)))`.
+- In a prepared statement, `null` is a value, not "no filter". For an optional filter, prepare a second statement without that parameter.
+
+## Use with your agent
+
+Projects created with `npm create prisma@latest` include the [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8), and in an existing project you run `npx prisma skills sync` to add them. The `prisma-8` skill covers optional filters, so try prompts like these:
+
+- "Using the prisma-8 skill, move the optional query-string filters in this list endpoint into with() and optionalFilters(), and keep tenantId in where()."
+- "Find every query here that passes a value that may be undefined to where(), and tell me which are required values and which are optional filters."
+- "Convert these Prisma 7 queries that use Prisma.skip to Prisma 8."
+
+## Next
+
+- [Read data](/orm/fundamentals/reading-data): filters, sorting and pagination.
+- [Write data](/orm/fundamentals/writing-data): updates and deletes, which need a filter.
+- [Query fragments](/orm/reference/orm-client#query-fragments): share a filter between queries with `with()`.
