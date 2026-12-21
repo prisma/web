@@ -12,11 +12,14 @@ import {
  * the same height on every utility page however long the lead runs.
  */
 export function UtilityPageHeader({
+  eyebrow,
   title,
   lead,
   bloom,
   children,
 }: {
+  /** A line above the title, such as a link back to the page's directory. */
+  eyebrow?: React.ReactNode;
   title: React.ReactNode;
   lead: React.ReactNode;
   /** Which arrangement of the backdrop's bloom to use; see SpectralHeaderBackdrop. */
@@ -27,6 +30,7 @@ export function UtilityPageHeader({
     <header className="relative min-h-[27.5rem] overflow-hidden bg-white pb-12 pt-32 md:min-h-[27rem] md:pb-14 md:pt-40">
       <SpectralHeaderBackdrop bloom={bloom} />
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
+        {eyebrow ? <div className="mb-5 text-sm">{eyebrow}</div> : null}
         <h1 className="text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.05]">{title}</h1>
         <p className="mt-5 max-w-[60ch] text-pretty text-lg leading-relaxed text-muted-foreground">
           {lead}
