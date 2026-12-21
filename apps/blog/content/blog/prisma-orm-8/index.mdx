@@ -30,9 +30,9 @@ import { Scrub } from "@/components/launch/Scrub";
 
 Today we're releasing Prisma ORM 8! We've spent 14 months rebuilding our TypeScript ORM from scratch, and we couldn't be prouder of it.
 
-It's ready for production on PostgreSQL today. It's [faster than Prisma 7 and 80% smaller](#52-faster-80-smaller-100-typescript), and it comes with [hundreds of features and fixes you've wanted for years](/prisma-orm-8-closes-330-most-requested-issues)! To everyone who filed an issue, tried an early release or told us what was missing: thank you. A lot of this started with you.
+It's ready for production on PostgreSQL today. It's [faster than Prisma 7 and 80% smaller](#52-faster-80-smaller-100-typescript), and it comes with [hundreds of features and fixes you've wanted for years](https://www.prisma.io/blog/prisma-orm-8-closes-330-most-requested-issues)! To everyone who filed an issue, tried an early release or told us what was missing: thank you. A lot of this started with you.
 
-We designed Prisma ORM 8 for you *and* your agent. Agents now write much of our code and administer our databases, but [database tools haven't kept up](/2026-in-review-claude-dropped-my-database). This one has! Build something ambitious, and leave the database to your agent.
+We designed Prisma ORM 8 for you *and* your agent. Agents now write much of our code and administer our databases, but [database tools haven't kept up](https://www.prisma.io/blog/2026-in-review-claude-dropped-my-database). This one has! Build something ambitious, and leave the database to your agent.
 
 </Section>
 
@@ -93,7 +93,7 @@ model Listing {
 
 *Your models in `contract.prisma`, and the `contract.json` that Prisma generates from them.*
 
-You write your models, and the relationships between them, in the Prisma schema language you know and love. That's your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma compiles it to JSON that lists every table, column, index and constraint your app needs.
+You write your models, and the relationships between them, in the Prisma schema language you know and love. That's your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma compiles it to JSON that lists every table, column, index and constraint your app needs. Prefer TypeScript? You can [write your contract with a TypeScript builder](https://www.prisma.io/docs/orm/contract-authoring/typescript-schema-builder) instead.
 
 That JSON is bundled into your app's code, and it tells Prisma exactly what you can query. When the contract changes, TypeScript shows you and your agent every query that has to change with it.
 
@@ -166,7 +166,7 @@ Run `npx prisma db migrate` to apply the migration, and Prisma makes sure your d
 
 *Alice and Bob each add a migration on their own branch. After both branches merge into main, each database gets only the migrations it needs.*
 
-Prisma ORM 8 replaces SQL migration files, which have to run in a [fixed order](/2026-in-review-claude-dropped-my-database), with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every version of your contract, where each migration is a step from one version to the next. You and your agent can see the whole graph, and plan every migration, with CLI commands. You don't have to read SQL files to work out what your database looks like, and you don't have to write them.
+Prisma ORM 8 replaces SQL migration files, which have to run in a [fixed order](https://www.prisma.io/blog/2026-in-review-claude-dropped-my-database), with a [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph): a map of every version of your contract, where each migration is a step from one version to the next. You and your agent can see the whole graph, and plan every migration, with CLI commands. You don't have to read SQL files to work out what your database looks like, and you don't have to write them.
 
 Merging two branches that each add a migration is no problem. The merged contract is a new version in the graph, and one command plans each new step into it, for example from [production](https://www.prisma.io/docs/orm/migrations/the-migration-graph#name-important-states-with-refs):
 
@@ -264,11 +264,14 @@ this.createTable({
 
 Prisma generates your migrations in TypeScript instead of SQL, and you and your agent can [change them](https://www.prisma.io/docs/orm/migrations/editing-a-migration) like the rest of your code: reorder the steps, add your own SQL, or write type-checked queries to update your data along the way.
 
-A migration is a real program! Run the file with Node.js, and it writes out the exact steps Prisma will take. You can review them before anything touches your database:
+A migration is a real program! Run the file with Node.js, and it writes out the exact steps Prisma will take, without touching your database:
 
-```bash
-node migrations/app/20261219T0706_add_review/migration.ts
+```text
+$ node migrations/app/20261219T0706_add_review/migration.ts
+Wrote ops.json + migration.json to …/migrations/app/20261219T0706_add_review
 ```
+
+Review the steps in `ops.json`, then run `prisma db migrate` to apply them.
 
 If a migration fails, you can [safely run `prisma db migrate` again](https://www.prisma.io/docs/orm/migrations/applying-a-migration#when-something-goes-wrong), because Prisma skips any operation that's already been done. You can't do that with a file full of SQL statements.
 
@@ -419,6 +422,8 @@ GROUP BY "User"."id"
 ORDER BY SUM("Order"."amountCents") DESC
 ```
 
+The ORM and the query builder share one client, so you can use both in the same [transaction](https://www.prisma.io/docs/orm/fundamentals/transactions).
+
 </Section>
 
 <Break figure="speed" lane="right" />
@@ -431,7 +436,7 @@ ORDER BY SUM("Order"."amountCents") DESC
   <SpeedAndSize />
 </Scrub>
 
-In [our benchmark](/prisma-next-performance-benchmark), Prisma ORM 8 handles 52% more requests per second than Prisma 7. It reaches 87% of the speed you'd get from using the PostgreSQL driver directly!
+In [our benchmark](https://www.prisma.io/blog/prisma-next-performance-benchmark), Prisma ORM 8 handles 52% more requests per second than Prisma 7. It reaches 87% of the speed you'd get from using the PostgreSQL driver directly!
 
 Prisma ORM 8 is 80% smaller than Prisma 7: about 300 KB compressed, down from 1.7 MB. That's far less to load every time a serverless function starts.
 

@@ -9,6 +9,7 @@ import { cn } from "@prisma-docs/ui/lib/cn";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import * as icons from "lucide-react";
 import { Mermaid } from "@/components/Mermaid";
+import { headings } from "@/components/Heading";
 import {
   Accordion,
   Accordions,
@@ -50,6 +51,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
   const mdxComponents = {
     ...(icons as unknown as MDXComponents),
     ...defaultMdxComponents,
+    ...headings,
     Accordion,
     Accordions,
     Button: ProseButton,

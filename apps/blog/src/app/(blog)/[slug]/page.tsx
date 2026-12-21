@@ -3,6 +3,7 @@ import { pageContent } from "@prisma-docs/ui/lib/page-content";
 import { formatTag, formatDate } from "@/lib/format";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getMDXComponents } from "@/mdx-components";
+import { Heading } from "@/components/Heading";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { blog, isDraft } from "@/lib/source";
 import { RailThemeToggle } from "@/components/RailThemeToggle";
@@ -30,7 +31,7 @@ import { getSeriesContext } from "@/lib/series";
 import { getRelatedPosts } from "@/lib/related-posts";
 import { getBaseUrl, withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 import { findCanonicalSlug } from "@/lib/slug-fallback";
-import { containsLink, extractText, headingAnchorId } from "@/lib/heading-anchor";
+import { headingAnchorId } from "@/lib/heading-anchor";
 import Link from "next/link";
 import { CalendarDays, Clock, Text as TextIcon } from "lucide-react";
 import type { Metadata } from "next";
@@ -274,38 +275,7 @@ export default async function Page(props: { params: Promise<{ slug: string }> })
               ? ((props as { id?: string }).id ?? "")
               : "";
           const final_id = providedId || headingAnchorId(props.children);
-          // A heading whose MDX contains a link cannot also be wrapped
-          // in the permalink anchor — that nests <a> inside <a>. There
-          // the link icon becomes the permalink instead.
-          const hasLink = containsLink(props.children);
-          const icon = (
-            <i className="fa-regular text-lg! fa-link shrink-0 text-fd-muted-foreground opacity-0 transition-opacity" />
-          );
-          return (
-            <h2
-              className="type-title-2xl flex scroll-m-28 flex-row items-center gap-2 hover:[&_i]:opacity-100"
-              id={final_id}
-            >
-              {hasLink ? (
-                props.children
-              ) : (
-                <a data-card href={`#${final_id}`}>
-                  {props.children}
-                </a>
-              )}
-              {hasLink ? (
-                <a
-                  data-card
-                  href={`#${final_id}`}
-                  aria-label={`Permalink to ${extractText(props.children)}`}
-                >
-                  {icon}
-                </a>
-              ) : (
-                icon
-              )}
-            </h2>
-          );
+          return <Heading as="h2" {...props} id={final_id} className="type-title-2xl" />;
         },
       })}
     />
