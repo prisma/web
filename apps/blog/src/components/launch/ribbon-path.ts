@@ -469,7 +469,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
           { x: after, y: level, radius: r * 1.4 },
           { x: after, y: bottom },
         ],
-        width: swell(Math.min(fat * 0.6, h * 0.07), 0.04, 0.22, 0.6, 1),
+        width: swell(Math.min(fat * 0.6, h * 0.07), 0.04, 0.22, 0.5, 1),
       };
     }
     case "speed": {
