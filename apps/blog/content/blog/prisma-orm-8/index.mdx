@@ -20,7 +20,7 @@ import { AgentSession } from "./AgentSession";
 import { AliceAndBob } from "./AliceAndBob";
 import { CachedQuery } from "./CachedQuery";
 import { SpeedAndSize } from "./Charts";
-import { ContractPanels, MigrationPanels } from "./CodePanels";
+import { CodePanels, Panel } from "./CodePanels";
 import { ExtensionCards } from "./ExtensionCards";
 import { DatabasePath } from "./MigrationPath";
 import { Break, Section, Wide } from "@/components/launch/Launch";
@@ -43,7 +43,9 @@ We designed Prisma ORM 8 for you *and* your agent. Agents now write much of our 
 ## Your Prisma schema is now a contract enforced with your database
 
 <Scrub effect="open">
-<ContractPanels>
+<CodePanels initial={58}>
+
+<Panel file="contract.prisma" highlight="4">
 
 ```prisma
 model Listing {
@@ -58,6 +60,10 @@ model Listing {
   …
 }
 ```
+
+</Panel>
+
+<Panel file="contract.json" highlight="3-9">
 
 ```json
 "fields": {
@@ -80,7 +86,9 @@ model Listing {
 }
 ```
 
-</ContractPanels>
+</Panel>
+
+</CodePanels>
 </Scrub>
 
 *Your models in `contract.prisma`, and the `contract.json` that Prisma generates from them.*
@@ -187,7 +195,9 @@ When you run `prisma db migrate`, Prisma doesn't blindly apply every file it fin
 ## Migrations are real code now
 
 <Scrub effect="open">
-<MigrationPanels>
+<CodePanels initial={44}>
+
+<Panel file="migration.ts" highlight="1">
 
 ```ts
 this.createTable({
@@ -208,6 +218,10 @@ this.createTable({
   constraints: [primaryKey(['id'])],
 }),
 ```
+
+</Panel>
+
+<Panel file="ops.json" note="Step 1 of 7" highlight="5-9,11-22,24-28">
 
 ```json
 {
@@ -241,7 +255,9 @@ this.createTable({
 }
 ```
 
-</MigrationPanels>
+</Panel>
+
+</CodePanels>
 </Scrub>
 
 *You edit the TypeScript, and Prisma turns it into the steps that run on your database.*
