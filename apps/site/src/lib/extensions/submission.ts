@@ -5,6 +5,8 @@ import {
   validateExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
+import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
+import { parseExtensionMarkdown, type MarkdownNode } from "@prisma-docs/ui/lib/extension-markdown";
 
 /** Path of the community registry inside the prisma/web repository. */
 export const COMMUNITY_REGISTRY_PATH = "packages/ui/src/data/extensions/community.json";
@@ -22,10 +24,13 @@ const httpsUrl = z
 /** The form's example text, rejected if it comes back unchanged. */
 export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
 export const DESCRIPTION_PLACEHOLDER =
-  "What it adds to Prisma ORM, what problem it solves, and anything the database needs installed first, such as a Postgres extension.";
+  "What your extension does for a Prisma ORM project, and the problem it solves.\n\n- Anything the database needs installed first, such as a Postgres extension\n- What it doesn't do yet";
 
-/** The longest "What it does" paragraph, in characters; the registry check uses the same cap. */
-export const DESCRIPTION_MAX = 800;
+/**
+ * The longest description, in characters: Markdown for the "What it does"
+ * section of the extension's page. The registry check uses the same cap.
+ */
+export const DESCRIPTION_MAX = 4000;
 
 const countWords = (value: string) =>
   value.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length;
@@ -39,6 +44,36 @@ function isFiller(value: string) {
 }
 
 /**
+ * The words of a Markdown text without its code: the text of every node
+ * except code blocks (fenced, indented, or left unclosed) and inline code.
+ * Parsed with the same parser that renders descriptions, so what counts as
+ * code here is exactly what the page shows as code.
+ */
+export function withoutCode(markdown: string): string {
+  // Inline pieces join as written, so **bold** inside a word stays one word;
+  // each block ends with a line break, so blocks never run together.
+  const textOf = (node: MarkdownNode): string => {
+    if (node.type === "code" || node.type === "inlineCode" || node.type === "html") return "";
+    if (node.type === "text") return node.value ?? "";
+    if (node.type === "break") return "\n";
+    const inner = (node.children ?? []).map(textOf).join("");
+    return INLINE.has(node.type) ? inner : `${inner}\n`;
+  };
+  return textOf(parseExtensionMarkdown(markdown)).trim();
+}
+
+// Images render as nothing, so they join the text around them like other inline nodes.
+const INLINE = new Set([
+  "emphasis",
+  "strong",
+  "delete",
+  "link",
+  "linkReference",
+  "image",
+  "imageReference",
+]);
+
+/**
  * Text a person wrote about the extension: long enough to say something, and
  * free of the obvious filler (keyboard mashing, all capitals, the form's own
  * example). A maintainer still reads every submission; this keeps the junk
@@ -50,22 +85,32 @@ function prose(options: {
   minWords: number;
   placeholder: string;
   allowLinks: boolean;
+  /** Markdown: its code is left out of the word count and the checks on the writing. */
+  markdown?: boolean;
 }) {
+  // Parsed once per value, and not at all past the length limit, which
+  // rejects it anyway: the checks below run even after .max() fails.
+  let last: { value: string; writing: string } | undefined;
+  const writing = (value: string) => {
+    if (!options.markdown || value.length > options.max) return value;
+    if (last?.value !== value) last = { value, writing: withoutCode(value) };
+    return last.writing;
+  };
   return z
     .string()
     .trim()
     .min(options.min, `Write at least ${options.min} characters.`)
     .max(options.max, `Keep it to ${options.max} characters.`)
-    .refine((value) => countWords(value) >= options.minWords, {
+    .refine((value) => countWords(writing(value)) >= options.minWords, {
       message: `Use at least ${options.minWords} words.`,
     })
-    .refine((value) => !/([a-z])\1{3,}/i.test(value), {
+    .refine((value) => !/([a-z])\1{3,}/i.test(writing(value)), {
       message: "Remove the repeated letters.",
     })
-    .refine((value) => !/[A-Z]/.test(value) || /[a-z]/.test(value), {
+    .refine((value) => !/[A-Z]/.test(writing(value)) || /[a-z]/.test(writing(value)), {
       message: "Write it in sentence case, not capitals.",
     })
-    .refine((value) => !isFiller(value), { message: "Describe the extension itself." })
+    .refine((value) => !isFiller(writing(value)), { message: "Describe the extension itself." })
     .refine((value) => value !== options.placeholder, {
       message: "That is the example. Describe your extension.",
     })
@@ -74,14 +119,14 @@ function prose(options: {
     });
 }
 
+/** A valid npm package name: lowercase, with an optional `@scope/`. */
+export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
 /**
  * Shape of the submission form. Shared by the client form and the API route.
  * The form asks for what only the author knows; slug, display name, and the
  * author link are derived from the package name and repository.
  */
-/** A valid npm package name: lowercase, with an optional `@scope/`. */
-export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-
 export const submissionSchema = z.object({
   package: z
     .string()
@@ -103,6 +148,7 @@ export const submissionSchema = z.object({
     minWords: 12,
     placeholder: DESCRIPTION_PLACEHOLDER,
     allowLinks: true,
+    markdown: true,
   }),
   databases: z
     .array(
@@ -119,6 +165,8 @@ export const submissionSchema = z.object({
     .trim()
     .min(1, "Add your name or your organization's.")
     .max(80, "Keep it to 80 characters."),
+  /** What it adds, which files it under Databases, Column types, or Middleware. */
+  kind: z.enum(EXTENSION_KINDS).optional(),
   experimental: z.boolean().optional(),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
@@ -151,6 +199,15 @@ export function authorUrlFromRepo(repo: string): string {
   return repo;
 }
 
+/**
+ * The registry's tags for what an extension adds: the directory files an
+ * entry tagged `database` or `middleware` under those, and anything else
+ * under column types.
+ */
+export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
+  return kind === "column-types" ? [] : [kind];
+}
+
 export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
   const slug = slugFromPackage(input.package);
   const entry: ExtensionEntry = {
@@ -163,7 +220,7 @@ export function toRegistryEntry(input: SubmissionInput, addedAt: string): Extens
     description: input.description,
     // The form can name a database twice (checkbox plus the free-form field).
     databases: [...new Set(input.databases)],
-    tags: [],
+    tags: tagsForKind(input.kind),
     repo: input.repo,
     author: { name: input.authorName, url: authorUrlFromRepo(input.repo) },
     addedAt,

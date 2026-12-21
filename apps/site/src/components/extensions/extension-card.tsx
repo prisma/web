@@ -21,7 +21,8 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * One cell of the directory grid, set in Eclipse's type roles: a section title
  * for the name, the package in monospace with a copy button for its install
  * command, body text for what it adds, and meta text for who maintains it.
- * `showKind` adds the type label, for the mixed "Recently added" row. `downloads` is the
+ * `showKind` adds the type label, for the mixed "Recently added" row and the
+ * submit form's preview. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
  * corner when known; an experimental extension says so under its summary.
  */
@@ -29,10 +30,13 @@ export function ExtensionCard({
   entry,
   showKind = false,
   downloads = null,
+  downloadsPlaceholder = false,
 }: {
   entry: ExtensionEntry;
   showKind?: boolean;
   downloads?: number | null;
+  /** For the submit form's preview: show where the count goes before npm has one. */
+  downloadsPlaceholder?: boolean;
 }) {
   return (
     <li className="group/card relative flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground">
@@ -42,7 +46,7 @@ export function ExtensionCard({
           {showKind ? (
             <span className={LABEL}>{EXTENSION_KIND_LABELS[getExtensionKind(entry)]}</span>
           ) : null}
-          <CardDownloads downloads={downloads} />
+          <CardDownloads downloads={downloads} placeholder={downloadsPlaceholder} />
         </div>
       </div>
       <h3 className="mt-4 font-heading text-base font-semibold text-foreground">
@@ -163,8 +167,24 @@ export function CardMeta({ entry, className }: { entry: ExtensionEntry; classNam
  * figure in a tooltip on hover. The trigger sits above the card's stretched
  * link, so hovering it opens the tooltip instead of only highlighting the card.
  */
-export function CardDownloads({ downloads }: { downloads: number | null }) {
-  if (downloads === null) return null;
+export function CardDownloads({
+  downloads,
+  placeholder = false,
+}: {
+  downloads: number | null;
+  /** With no count, show the mark and a dash where the count will go. */
+  placeholder?: boolean;
+}) {
+  if (downloads === null) {
+    if (!placeholder) return null;
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/70 tabular-nums">
+        <NpmOutlineMark className="size-3.5" />
+        <span aria-hidden>–/mo</span>
+        <span className="sr-only">npm downloads appear here once npm counts them</span>
+      </span>
+    );
+  }
   const fullDownloads = `${formatDownloadsFull(downloads)} npm downloads in the last 30 days`;
   return (
     <TooltipProvider delayDuration={200}>

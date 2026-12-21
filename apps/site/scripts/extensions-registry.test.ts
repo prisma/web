@@ -36,6 +36,7 @@ import {
   SubmissionError,
   submissionSchema,
   toRegistryEntry,
+  withoutCode,
 } from "@/lib/extensions/submission";
 import { prefillFromManifest } from "@/lib/extensions/npm-manifest";
 import { AGENT_PROMPT, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH } from "@/lib/extensions/agent-prompt";
@@ -529,10 +530,10 @@ test("the pull request mentions the repository owner and asks for a usage exampl
   assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
 });
 
-test("the description takes up to 800 characters, in the form and in the registry check", () => {
+test("the description takes up to 4000 characters, in the form and in the registry check", () => {
   const sentence = "Adds typed JSON columns to a Prisma 8 project, checked by a zod schema. ";
   const fits = `${sentence
-    .repeat(20)
+    .repeat(80)
     .slice(0, DESCRIPTION_MAX - 1)
     .trimEnd()}.`.padEnd(DESCRIPTION_MAX, ".");
   assert.equal(fits.length, DESCRIPTION_MAX);
@@ -580,4 +581,52 @@ test("download counts read as 34.7K on cards and 34,716 in full", () => {
   assert.equal(formatDownloadsCompact(34716), "34.7K");
   assert.equal(formatDownloadsCompact(1808715), "1.8M");
   assert.equal(formatDownloadsFull(34716), "34,716");
+});
+
+test("a submission's kind files it under the right section", () => {
+  const base = submissionSchema.parse(validInput);
+  assert.deepEqual(toRegistryEntry(base, "2026-12-21").tags, []);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "middleware" }, "2026-12-21").tags, [
+    "middleware",
+  ]);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
+  assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
+});
+
+test("code in a Markdown description doesn't trip the checks on the writing", () => {
+  const description =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write. For example:\n\n```ts\nconst aaaa = asdf();\n```\n\nKeys like `qwerty` work too.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${description} Aaaaaargh.` }).success,
+    false,
+  );
+});
+
+test("indented and unclosed code count as code, and code doesn't make up the word count", () => {
+  const prose =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write.";
+  const indented = `${prose}\n\n    const aaaa = ASDF;\n`;
+  const unclosed = `${prose}\n\n\`\`\`ts\nconst aaaa = qwerty();\n`;
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: indented }).success, true);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: unclosed }).success, true);
+  const mostlyCode =
+    "It adds JSON.\n\n```ts\nconst one = two(three, four, five, six, seven, eight, nine, ten);\n```";
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: mostlyCode }).success,
+    false,
+  );
+});
+
+test("formatting inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("Pro**vides** strong**ly** typ**ed**"), "Provides strongly typed");
+  assert.equal(withoutCode("One.\n\nTwo"), "One.\nTwo");
+  const split =
+    "Pro**vides** strong**ly** typ**ed** Post**greSQL** col**umns** wi**th** vali**dation** today.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: split }).success, false);
+});
+
+test("an image inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("foo![x](https://example.com/a.png)bar"), "foobar");
+  assert.equal(withoutCode("foo![x][logo]bar\n\n[logo]: https://example.com/a.png"), "foobar");
 });

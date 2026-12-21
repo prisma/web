@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import {
   extensions,
@@ -20,7 +19,8 @@ import { LABEL, LINK_UNDERLINE } from "@/components/extensions/extension-card";
 import { ExtensionTile } from "@/components/extensions/extension-tile";
 import { NpmOutlineMark } from "@/components/extensions/npm-mark";
 import { Github } from "@/components/icons/forma";
-import { InlineCode } from "@/components/extensions/inline-code";
+import { ExtensionsBreadcrumb } from "@/components/extensions/breadcrumb";
+import { ExtensionMarkdown } from "@/components/extensions/extension-markdown";
 import { getExtensionKind, type ExtensionKind } from "@/components/extensions/kinds";
 import { MONO } from "@/components/extensions/mono";
 import { getUsageSnippets } from "@/components/extensions/usage-snippets";
@@ -67,16 +67,6 @@ const KIND_PLURALS: Record<ExtensionKind, string> = {
   "column-types": "Column types",
   middleware: "Middleware",
 };
-
-const BREADCRUMB_LINK = "transition-colors hover:text-foreground";
-
-function BreadcrumbSeparator() {
-  return (
-    <li aria-hidden role="presentation" className="inline-flex items-center [&>svg]:size-3.5">
-      <ChevronRight aria-hidden />
-    </li>
-  );
-}
 
 const PACKAGE_MANAGERS = [
   { manager: "npm", verb: "install" },
@@ -134,28 +124,13 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
 
       <UtilityPageHeader
         eyebrow={
-          // Eclipse's Breadcrumb (eclipse.prisma.io/docs/components/breadcrumb).
-          <nav aria-label="Breadcrumb">
-            <ol className="m-0 flex list-none flex-wrap items-center gap-1 break-words p-0 text-sm text-muted-foreground sm:gap-1.5">
-              <li className="inline-flex items-center gap-1.5">
-                <Link href="/extensions" className={BREADCRUMB_LINK}>
-                  Extensions
-                </Link>
-              </li>
-              <BreadcrumbSeparator />
-              <li className="inline-flex items-center gap-1.5">
-                <Link href={`/extensions?type=${kind}`} className={BREADCRUMB_LINK}>
-                  {KIND_PLURALS[kind]}
-                </Link>
-              </li>
-              <BreadcrumbSeparator />
-              <li className="inline-flex items-center gap-1.5">
-                <span aria-current="page" className="font-normal text-foreground">
-                  {entry.name}
-                </span>
-              </li>
-            </ol>
-          </nav>
+          <ExtensionsBreadcrumb
+            items={[
+              { name: "Extensions", href: "/extensions" },
+              { name: KIND_PLURALS[kind], href: `/extensions?type=${kind}` },
+              { name: entry.name },
+            ]}
+          />
         }
         title={
           <span className="flex items-center gap-4">
@@ -193,9 +168,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
           <div className="flex min-w-0 flex-col gap-12">
             <div className="flex flex-col gap-4">
               <SectionTitle>What it does</SectionTitle>
-              <p className="max-w-[70ch] leading-relaxed text-foreground">
-                <InlineCode text={entry.description} />
-              </p>
+              <ExtensionMarkdown text={entry.description} className="max-w-[70ch]" />
             </div>
             <div className="flex flex-col gap-6">
               <SectionTitle>Set it up</SectionTitle>

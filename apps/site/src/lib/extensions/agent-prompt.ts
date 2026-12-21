@@ -19,7 +19,7 @@ export const AGENT_PROMPT_INTRO =
 
 export const AGENT_PROMPT_STEPS = [
   "Read this repository's package.json, README, and source to learn what the extension adds and how a project sets it up. Its package.json must list the `prisma-orm-extension` keyword.",
-  `Fork prisma/web and add one entry to \`${COMMUNITY_REGISTRY_PATH}\`, following the \`ExtensionEntry\` type and \`validateExtensionEntry\` in \`${ENTRY_TYPE_PATH}\`. Write the \`tldr\` (the one-line summary on its card, 30 to 140 characters) and the \`description\` (the "What it does" paragraph on its page, 80 to 800 characters, plain text with backticked code) from the code, not from marketing copy. Set \`addedAt\` to today's date.`,
+  `Fork prisma/web and add one entry to \`${COMMUNITY_REGISTRY_PATH}\`, following the \`ExtensionEntry\` type and \`validateExtensionEntry\` in \`${ENTRY_TYPE_PATH}\`. Write the \`tldr\` (the one-line summary on its card, 30 to 140 characters) and the \`description\` (the "What it does" section on its page, 80 to 4,000 characters of Markdown like a short README: what it adds, the problem it solves, and anything the database needs first, in paragraphs, short lists and backticked code, with no images or HTML and no setup steps) from the code, not from marketing copy. Set \`addedAt\` to today's date.`,
   `Add a setup example for the entry's slug to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, taken from the README's setup code.`,
   'Run `pnpm check` and `pnpm --filter site test`, then open a pull request titled "feat(extensions): list <name>" that links this repository.',
 ] as const;
