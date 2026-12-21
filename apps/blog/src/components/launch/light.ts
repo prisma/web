@@ -139,7 +139,7 @@ function distances(grid: Float32Array, width: number, height: number) {
   for (let y = 0; y < height; y++) pass(width, y * width, 1);
 }
 
-const PAD = 12;
+export const PAD = 12;
 /** How much of the height of the 8 the enlarged beams take up. */
 const FILL = 0.92;
 /** Pixels per unit of the 8. Beyond this the shader sharpens the edge itself. */
@@ -221,30 +221,40 @@ function pace(below: number, halfHeight: number, halfRay: number, magnify: numbe
   return 0.35 + (gone - 0.35) * k * k * (3 - 2 * k);
 }
 
-/** Draws the opening's glowing ray and the glass 8. Returns nothing where WebGL isn't available. */
-export function createLight(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
-  const measured = gl && measureSurface();
-  if (!gl || !measured) return;
-
+/** Compiles the program and uploads the textures. Returns nothing if a step fails. */
+function setUp(gl: WebGL2RenderingContext) {
+  const measured = measureSurface();
+  const shape = paintShape(SHAPE_SCALE);
+  if (!measured || !shape) return;
   const program = gl.createProgram();
+  const shaders: WebGLShader[] = [];
+  const buffer = gl.createBuffer();
+  const textures: WebGLTexture[] = [];
+  const dispose = () => {
+    for (const texture of textures) gl.deleteTexture(texture);
+    for (const shader of shaders) gl.deleteShader(shader);
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+  };
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
     [gl.FRAGMENT_SHADER, FRAGMENT],
   ] as const) {
     const shader = gl.createShader(type);
-    if (!shader) return;
+    if (!shader) return dispose();
+    shaders.push(shader);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.warn("The launch post's light could not start", gl.getProgramInfoLog(program));
-    return;
+    if (!gl.isContextLost())
+      console.warn("The launch post's light could not start", gl.getProgramInfoLog(program));
+    return dispose();
   }
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(gl.getAttribLocation(program, "at"));
   gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
@@ -268,8 +278,10 @@ export function createLight(canvas: HTMLCanvasElement) {
     ].map((name) => [name, place(name)]),
   );
   const texture = (unit: number, name: string) => {
+    const created = gl.createTexture();
+    textures.push(created);
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.bindTexture(gl.TEXTURE_2D, created);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -279,13 +291,11 @@ export function createLight(canvas: HTMLCanvasElement) {
   const { surface, width, height } = measured;
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.FLOAT, surface);
   texture(0, "uShape");
-  const shape = paintShape(SHAPE_SCALE);
-  if (!shape) return;
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, shape.canvas);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 
-  return (scene: Scene) => {
+  const draw = (canvas: HTMLCanvasElement, scene: Scene) => {
     const { ray, numeral, reach, ink } = scene;
     const scale = canvas.width / canvas.clientWidth;
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -312,5 +322,41 @@ export function createLight(canvas: HTMLCanvasElement) {
       (EIGHT.height + PAD * 2) * numeral.scale,
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  return { draw, dispose };
+}
+
+/**
+ * Draws the opening's glowing ray and the glass 8. Returns nothing where WebGL isn't available.
+ * `ready` is false while the browser has taken the context away; `onChange` runs when that changes.
+ */
+export function createLight(canvas: HTMLCanvasElement, onChange: () => void) {
+  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
+  if (!gl) return;
+  let scene = setUp(gl);
+  if (!scene) return;
+  const lost = (event: Event) => {
+    event.preventDefault();
+    scene = undefined;
+    onChange();
+  };
+  const restored = () => {
+    scene = setUp(gl);
+    onChange();
+  };
+  canvas.addEventListener("webglcontextlost", lost);
+  canvas.addEventListener("webglcontextrestored", restored);
+  return {
+    get ready() {
+      return scene !== undefined;
+    },
+    draw: (state: Scene) => scene?.draw(canvas, state),
+    dispose() {
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+      scene?.dispose();
+      scene = undefined;
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
   };
 }

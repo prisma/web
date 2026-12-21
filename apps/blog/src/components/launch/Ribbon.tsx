@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { EIGHT } from "./eight";
-import { createLight } from "./light";
+import { createLight, PAD } from "./light";
 import {
   buildRoute,
+  FIGURES,
   type Figure,
   type Hero,
   type Prism,
@@ -29,6 +30,13 @@ const RAY_START = 0.45;
 const LEAVE = { from: 0.04, to: 0.44 };
 /** How much further the 8 moves than the ray behind it. */
 const PARALLAX = 0.5;
+/**
+ * The wait before redrawing the glass while only its slow shimmer moves, in milliseconds. With the
+ * wait for the next display frame, that redraws it about 30 times a second.
+ */
+const SHIMMER = 1000 / 60;
+/** The most a phone's address bar changes the height of the window, in pixels. */
+const ADDRESS_BAR = 150;
 
 /** How much of the ray a beam has left behind, from 0 to 1. Each beam leaves a little after the last. */
 const exit = (screens: number, band: number) => {
@@ -36,9 +44,58 @@ const exit = (screens: number, band: number) => {
   return gone <= 0 ? -1 : Math.min(1.1, gone ** 1.8);
 };
 
+/**
+ * For a list of vertical extents, finds the stretch of the list that can overlap a band of the page,
+ * so drawing doesn't have to check every part of the route above and below the screen.
+ */
+function spans(extents: [low: number, high: number][]) {
+  const n = extents.length;
+  const highest = new Float32Array(n);
+  const lowest = new Float32Array(n);
+  for (let i = 0; i < n; i++) highest[i] = Math.max(highest[i - 1] ?? -Infinity, extents[i][1]);
+  for (let i = n - 1; i >= 0; i--) lowest[i] = Math.min(lowest[i + 1] ?? Infinity, extents[i][0]);
+  const search = (test: (i: number) => boolean) => {
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (test(mid)) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  };
+  return (top: number, bottom: number) => ({
+    first: search((i) => highest[i] > top),
+    end: search((i) => lowest[i] >= bottom),
+  });
+}
+
+/** Where each run of samples and each crossing can be on the page. */
+function locate({ strands, count, crossings }: Route) {
+  const extent = (samples: number[]): [number, number] => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const i of samples)
+      for (const { y, half } of strands) {
+        low = Math.min(low, y[i] - half[i]);
+        high = Math.max(high, y[i] + half[i]);
+      }
+    return [low, high];
+  };
+  const runs: [number, number][] = [];
+  for (let start = 0; start < count - 1; start += RUN)
+    runs.push(extent([start, Math.min(count - 1, start + RUN)]));
+  return {
+    runs: spans(runs),
+    crossings: spans(crossings.map(({ from, to }) => extent([from, to, (from + to) >> 1]))),
+  };
+}
+type Located = ReturnType<typeof locate>;
+
 function draw(
   ctx: CanvasRenderingContext2D,
   route: Route,
+  located: Located,
   head: number,
   top: number,
   view: number,
@@ -46,6 +103,7 @@ function draw(
 ) {
   const { at, strands, count, crossings } = route;
   const margin = 200;
+  const near = { top: top - margin, bottom: top + view + margin };
   const visible = (i: number) =>
     strands.some(
       ({ y, half }) => y[i] > top - half[i] - margin && y[i] < top + view + half[i] + margin,
@@ -75,7 +133,12 @@ function draw(
   };
 
   const stretches: { from: number; to: number }[] = [];
-  for (let start = 0; start < count - 1 && at[start] <= head; start += RUN) {
+  const runs = located.runs(near.top, near.bottom);
+  for (
+    let start = runs.first * RUN;
+    start < Math.min(count - 1, runs.end * RUN) && at[start] <= head;
+    start += RUN
+  ) {
     const end = Math.min(count - 1, start + RUN);
     if (!visible(start) && !visible(end)) continue;
     const last = stretches.at(-1);
@@ -88,7 +151,8 @@ function draw(
       fill(band, from, to);
     });
 
-  for (const { bands, from, to } of crossings) {
+  const crossed = located.crossings(near.top, near.bottom);
+  for (const { bands, from, to } of crossings.slice(crossed.first, crossed.end)) {
     if (at[from] > head) continue;
     if (!visible(from) && !visible(to) && !visible((from + to) >> 1)) continue;
     for (const band of bands) {
@@ -217,38 +281,68 @@ function drawHero(
   ctx.restore();
 }
 
+const known = new Set<string>(FIGURES);
+const isFigure = (value: string | undefined): value is Figure => known.has(value ?? "");
+const isLane = (value: string | undefined): value is Stop["lane"] =>
+  value === "left" || value === "right";
+
+/** Whether any part of the opening is on screen: the 8, or the ray until it has left. */
+function onScreen(
+  { ray, numeral }: Hero,
+  lift: number,
+  width: number,
+  view: number,
+  rayLeft: boolean,
+) {
+  const top = numeral.top - lift - PAD * numeral.scale;
+  const bottom = numeral.top - lift + (EIGHT.height + PAD) * numeral.scale;
+  if (bottom > 0 && top < view) return true;
+  if (rayLeft) return false;
+  const glow = ray.size * 8;
+  const ends = [ray.y - lift, ray.y - lift - ray.rise * width];
+  return Math.max(...ends) + glow > 0 && Math.min(...ends) - glow < view;
+}
+
 /** One ribbon that runs the length of the article and draws itself as you scroll. */
 export function Ribbon() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const lightRef = useRef<HTMLCanvasElement>(null);
   const bloomRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     const root = canvas?.closest<HTMLElement>("[data-launch]");
     const ctx = canvas?.getContext("2d");
-    const lightCanvas = lightRef.current;
     const bloom = bloomRef.current && createBloom(bloomRef.current);
-    if (!canvas || !root || !ctx || !lightCanvas || !bloom) return;
-    const light = createLight(lightCanvas);
+    if (!canvas || !root || !ctx || !bloom) return;
+    /** A new canvas each time, so a context released on cleanup is never reused. */
+    const lightCanvas = document.createElement("canvas");
+    canvas.before(lightCanvas);
+    const light = createLight(lightCanvas, () => {
+      drawn = "";
+      request();
+    });
 
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let route: Route | undefined;
+    let located: Located | undefined;
+    let ink = "";
     let head = -1;
     let frame = 0;
+    let timer = 0;
     let last = 0;
     let drawn = "";
+    let measuredView = 0;
     let glide: { aim: number; at: number } | undefined;
 
     const render = (now: number) => {
       frame = 0;
-      if (!route) return;
+      clearTimeout(timer);
+      if (!route || !located) return;
       const article = root.getBoundingClientRect().top;
       const scrolled = -article;
       const scroll = window.scrollY;
       const top = canvas.getBoundingClientRect().top - article;
       const view = window.innerHeight;
-      const style = getComputedStyle(canvas);
       const target = scrolled + view * REACH + route.strands.length * STAGGER;
       const elapsed = Math.min(50, last ? now - last : 16);
       if (still.matches) head = Infinity;
@@ -275,8 +369,9 @@ export function Ribbon() {
         ...route.hero,
         numeral: { ...route.hero.numeral, top: route.hero.numeral.top - drift },
       };
-      const shown = hero && lift < view * 1.8;
       const rayGone = !hero || !trail || exit(glide.at / hero.view, 2) >= 1;
+      const shown = hero && onScreen(hero, lift, width, view, rayGone && Boolean(trail));
+      const aim = hero && !rayGone ? Math.min(target, hero.entry) : target;
       if (hero && !rayGone) head = Math.min(head, hero.entry);
       const reach = (band: number) =>
         hero && Number.isFinite(head)
@@ -286,22 +381,23 @@ export function Ribbon() {
       const tail = (band: number) =>
         hero && trail ? hero.ray.length * exit(glide!.at / hero.view, band) : -1e6;
 
-      const state = `${head} ${top} ${style.color} ${canvas.width} ${canvas.height} ${light ? "" : glide.at}`;
+      const glass = Boolean(light?.ready);
+      const state = `${head} ${top} ${ink} ${canvas.width} ${canvas.height} ${glass ? "" : glide.at}`;
       if (state !== drawn) {
         drawn = state;
         const scale = canvas.width / width;
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, width, view);
-        if (!light && hero && shown) drawHero(ctx, hero, lift, style.color, reach, tail);
-        draw(ctx, route, head, top, view, style.color);
+        if (!glass && hero && shown) drawHero(ctx, hero, lift, ink, reach, tail);
+        draw(ctx, route, located, head, top, view, ink);
         bloom.draw(canvas);
       }
 
-      const lit = Boolean(light && shown);
+      const lit = glass && Boolean(shown);
       lightCanvas.style.visibility = lit ? "visible" : "hidden";
-      if (light && hero && shown) {
+      if (lit && hero) {
         const dark = document.documentElement.classList.contains("dark");
-        light({
+        light?.draw({
           ray: hero.ray,
           numeral: hero.numeral,
           lift,
@@ -314,9 +410,11 @@ export function Ribbon() {
       }
 
       const gliding = Math.abs(scroll - glide.at) > 0.2;
-      const moving = !still.matches && (head !== target || gliding || lit);
+      const moving = !still.matches && (head !== aim || gliding);
       last = moving ? now : 0;
       if (moving) frame = requestAnimationFrame(render);
+      else if (lit && !still.matches && !document.hidden)
+        timer = window.setTimeout(request, SHIMMER);
     };
     const request = () => {
       frame ||= requestAnimationFrame(render);
@@ -327,44 +425,59 @@ export function Ribbon() {
       const layer = canvas.closest<HTMLElement>(".launch-ribbon");
       if (layer) layer.style.top = `${-(box.top + window.scrollY)}px`;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(canvas.clientWidth * ratio);
-      canvas.height = Math.round(canvas.clientHeight * ratio);
-      lightCanvas.width = canvas.width;
-      lightCanvas.height = canvas.height;
-      bloom.resize(canvas.clientWidth, canvas.clientHeight);
+      const pixels = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.round(n * ratio));
+      if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) {
+        [canvas.width, canvas.height] = pixels;
+        [lightCanvas.width, lightCanvas.height] = pixels;
+        bloom.resize(canvas.clientWidth, canvas.clientHeight);
+      }
+      ink = getComputedStyle(canvas).color;
       drawn = "";
-      const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].map((el): Stop => {
-        const rect = el.getBoundingClientRect();
-        return {
-          figure: el.dataset.ribbon as Figure,
-          lane: el.dataset.lane as Stop["lane"],
-          top: rect.top - box.top,
-          bottom: rect.bottom - box.top,
-        };
-      });
-      const byline = root.querySelector(".launch-opening > :last-child");
+      const stops = [...root.querySelectorAll<HTMLElement>("[data-ribbon]")].flatMap(
+        (el): Stop[] => {
+          const { ribbon: figure, lane } = el.dataset;
+          if (!isFigure(figure) || !isLane(lane)) return [];
+          const rect = el.getBoundingClientRect();
+          return [{ figure, lane, top: rect.top - box.top, bottom: rect.bottom - box.top }];
+        },
+      );
+      const text = root.querySelector("[data-ribbon-text]");
       const width = canvas.clientWidth;
-      const section = root.querySelector<HTMLElement>(".launch-section");
-      const style = getComputedStyle(section ?? root);
+      const lanes = root.querySelector<HTMLElement>("[data-ribbon-lanes]");
+      const style = getComputedStyle(lanes ?? root);
       const gutter = parseFloat(style.paddingLeft) || 0;
-      const side = ((section?.offsetWidth ?? width) - gutter * 2) / 2;
+      const side = ((lanes?.offsetWidth ?? width) - gutter * 2) / 2;
       const columns = style.gridTemplateColumns.split(" ");
       const free = columns.length > 1 ? parseFloat(columns[1]) : -gutter * 1.2;
       const reach = side - free / 2;
+      measuredView = window.innerHeight;
       route = buildRoute(stops, {
         width,
-        view: window.innerHeight,
+        view: measuredView,
         still: still.matches,
-        textEnd: (byline?.getBoundingClientRect().bottom ?? box.top) - box.top,
+        textEnd: (text?.getBoundingClientRect().bottom ?? box.top) - box.top,
         textRight: Math.max(
           0,
-          ...[...(byline?.querySelectorAll("*") ?? [])]
+          ...[...(text?.querySelectorAll("*") ?? [])]
             .filter((el) => !el.childElementCount)
             .map((el) => el.getBoundingClientRect().right - box.left),
         ),
         screens: parseFloat(getComputedStyle(root).getPropertyValue("--screens")),
         lanes: { left: width / 2 - reach, right: width / 2 + reach },
       });
+      located = locate(route);
+      request();
+    };
+    /**
+     * A phone's address bar shows and hides as the reader scrolls, which resizes the window. The route
+     * is rebuilt only for a bigger change; changes of width reach `measure` through the observer.
+     */
+    const resize = () => {
+      if (Math.abs(window.innerHeight - measuredView) > ADDRESS_BAR) measure();
+      else request();
+    };
+    const theme = () => {
+      ink = getComputedStyle(canvas).color;
       request();
     };
 
@@ -372,18 +485,23 @@ export function Ribbon() {
     observer.observe(root);
     /** The title changes height when its font arrives, inside an opening that does not. */
     for (const el of root.querySelectorAll(".launch-opening > *")) observer.observe(el);
-    const theme = new MutationObserver(request);
-    theme.observe(document.documentElement, { attributeFilter: ["class"] });
+    const themes = new MutationObserver(theme);
+    themes.observe(document.documentElement, { attributeFilter: ["class"] });
     window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", request);
     still.addEventListener("change", request);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
       observer.disconnect();
-      theme.disconnect();
+      themes.disconnect();
       window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", request);
       still.removeEventListener("change", request);
+      light?.dispose();
+      lightCanvas.remove();
     };
   }, []);
 
@@ -391,7 +509,6 @@ export function Ribbon() {
     <div className="launch-ribbon" aria-hidden="true">
       <div>
         <canvas ref={bloomRef} className="launch-bloom" />
-        <canvas ref={lightRef} />
         <canvas ref={ref} />
       </div>
     </div>

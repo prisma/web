@@ -2,18 +2,20 @@ import { EIGHT } from "./eight";
 import type { Ray } from "./light";
 
 export type Point = { x: number; y: number };
-export type Figure =
-  | "opening"
-  | "chain"
-  | "branches"
-  | "steps"
-  | "prism"
-  | "cross"
-  | "speed"
-  | "loop"
-  | "turn"
-  | "chevron"
-  | "finale";
+export const FIGURES = [
+  "opening",
+  "chain",
+  "branches",
+  "steps",
+  "prism",
+  "cross",
+  "speed",
+  "loop",
+  "turn",
+  "chevron",
+  "finale",
+] as const;
+export type Figure = (typeof FIGURES)[number];
 
 /** A stop on the route, in pixels from the top left of the article. */
 export type Stop = {
@@ -97,11 +99,11 @@ type Shape = {
 };
 
 /** The distance between samples along the ribbon, in pixels. */
-export const STEP = 5;
+const STEP = 5;
 const RISE = Math.tan((16 * Math.PI) / 180);
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
-export const smooth = (from: number, to: number, v: number) => {
+const smooth = (from: number, to: number, v: number) => {
   const k = clamp((v - from) / (to - from));
   return k * k * k * (k * (k * 6 - 15) + 10);
 };
