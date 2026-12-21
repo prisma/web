@@ -32,7 +32,10 @@ export function ExtensionsBreadcrumb({ items }: { items: Crumb[] }) {
                   {item.name}
                 </Link>
               ) : (
-                <span aria-current="page" className="font-normal text-foreground">
+                <span
+                  aria-current={index === items.length - 1 ? "page" : undefined}
+                  className="font-normal text-foreground"
+                >
                   {item.name}
                 </span>
               )}
