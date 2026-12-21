@@ -19,13 +19,3 @@ export function getExtensionKind(entry: ExtensionEntry): ExtensionKind {
   if (isMiddleware(entry)) return "middleware";
   return "column-types";
 }
-
-/** "15 December 2026" for an ISO date, the same on server and client. */
-export function formatAddedAt(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}

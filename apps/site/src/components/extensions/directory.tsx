@@ -315,7 +315,6 @@ export function ExtensionsDirectory({
                 <ExtensionCard
                   key={entry.slug}
                   entry={entry}
-                  showAddedAt
                   showKind
                   downloads={downloads[entry.package] ?? null}
                 />

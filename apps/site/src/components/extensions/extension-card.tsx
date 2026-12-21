@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-command";
 import { ExtensionTile } from "./extension-tile";
-import { EXTENSION_KIND_LABELS, formatAddedAt, getExtensionKind } from "./kinds";
+import { EXTENSION_KIND_LABELS, getExtensionKind } from "./kinds";
 import { MONO } from "./mono";
 import { NpmOutlineMark } from "./npm-mark";
 
@@ -21,19 +21,16 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * One cell of the directory grid, set in Eclipse's type roles: a section title
  * for the name, the package in monospace with a copy button for its install
  * command, body text for what it adds, and meta text for who maintains it.
- * `showAddedAt` swaps the databases for the listing date, and `showKind` adds
- * the type label, both for the mixed "Recently added" row. `downloads` is the
+ * `showKind` adds the type label, for the mixed "Recently added" row. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
  * corner when known; an experimental extension says so under its summary.
  */
 export function ExtensionCard({
   entry,
-  showAddedAt = false,
   showKind = false,
   downloads = null,
 }: {
   entry: ExtensionEntry;
-  showAddedAt?: boolean;
   showKind?: boolean;
   downloads?: number | null;
 }) {
@@ -59,7 +56,7 @@ export function ExtensionCard({
       <PackageLine entry={entry} className="mt-0.5" />
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
       <StatusLine entry={entry} className="mt-2" />
-      <CardMeta entry={entry} showAddedAt={showAddedAt} className="mt-auto pt-4" />
+      <CardMeta entry={entry} className="mt-auto pt-4" />
     </li>
   );
 }
@@ -118,21 +115,13 @@ export function PackageLine({ entry, className }: { entry: ExtensionEntry; class
 }
 
 /**
- * The card's footer: who maintains it, then its databases or its listing date.
+ * The card's footer: who maintains it, then its databases.
  * Each item after the first brings its own dot, drawn just left of it. The
  * inner row reaches one gap past the left edge and the outer one clips it, so
  * an item that wraps to the start of a line loses its dot and no line ends or
  * starts with a stray separator.
  */
-export function CardMeta({
-  entry,
-  showAddedAt = false,
-  className,
-}: {
-  entry: ExtensionEntry;
-  showAddedAt?: boolean;
-  className?: string;
-}) {
+export function CardMeta({ entry, className }: { entry: ExtensionEntry; className?: string }) {
   const items = [
     {
       key: "author",
@@ -144,17 +133,11 @@ export function CardMeta({
         </>
       ),
     },
-    showAddedAt
-      ? {
-          key: "added",
-          className: undefined,
-          content: <time dateTime={entry.addedAt}>{formatAddedAt(entry.addedAt)}</time>,
-        }
-      : {
-          key: "databases",
-          className: undefined,
-          content: entry.databases.map(getDatabaseLabel).join(", "),
-        },
+    {
+      key: "databases",
+      className: undefined,
+      content: entry.databases.map(getDatabaseLabel).join(", "),
+    },
   ];
   return (
     <div className={cn("overflow-hidden", className)}>
