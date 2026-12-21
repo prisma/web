@@ -210,27 +210,13 @@ function drawPrism(ctx: CanvasRenderingContext2D, { x, y, side }: Prism, top: nu
   ctx.arcTo(x, peak, x - side / 2, foot, round);
   ctx.arcTo(x - side / 2, foot, x, foot, round);
   ctx.closePath();
-  ctx.fillStyle = shine("white", [
-    [0, 34],
-    [0.4, 8],
-    [1, 20],
+  ctx.strokeStyle = shine(ink, [
+    [0, 60],
+    [0.55, 18],
+    [1, 45],
   ]);
-  ctx.fill();
-  ctx.clip();
-  const edge = (width: number, strength: number) => {
-    ctx.strokeStyle = shine(ink, [
-      [0, strength],
-      [0.55, strength * 0.3],
-      [1, strength * 0.75],
-    ]);
-    ctx.lineWidth = side * width;
-    ctx.stroke();
-  };
-  /** A soft glow just inside the rim, so the edge of the glass looks rounded. */
-  ctx.filter = `blur(${side * 0.025}px)`;
-  edge(0.12, 22);
-  ctx.filter = "none";
-  edge(0.02, 60);
+  ctx.lineWidth = side * 0.02;
+  ctx.stroke();
   ctx.restore();
 }
 

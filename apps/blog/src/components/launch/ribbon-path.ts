@@ -478,6 +478,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         corners: [
           { x: before, y: top },
           { x: before, y: below, radius: turn },
+          { x: mix(enter.x, before, 0.4), y: mix(enter.y, below, 0.4), sharp: true },
           { ...enter, sharp: true, face: { x: -way / 2, y: Math.sqrt(3) / 2 } },
           {
             ...leave,
@@ -631,7 +632,8 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
  * Returns, for each face sample, the step along the face for one pixel of offset.
  */
 function refract(points: Point[], sizes: number[], corners: Corner[]) {
-  const faces = new Map<number, { step: Point; across: Point }>();
+  const faces = new Map<number, { step: Point; out: Point; across: Point }>();
+  const fans = new Map<number, { width: number; grows: number; lean: number; end: number }>();
   const last = points.length - 1;
   const normal = (i: number) => {
     const [a, b] = [points[i], points[i + 1]];
@@ -664,24 +666,34 @@ function refract(points: Point[], sizes: number[], corners: Corner[]) {
     const forward = { x: f.y, y: -f.x };
     const travel = { x: points[at + 1].x - points[at].x, y: points[at + 1].y - points[at].y };
     const sign = Math.sign(forward.x * travel.x + forward.y * travel.y) || 1;
+    const leaving = f.x * after.x + f.y * after.y;
+    const past = { x: forward.x * sign, y: forward.y * sign };
     faces.set(at, {
       step: { x: f.x / across, y: f.y / across },
-      across: { x: forward.x * sign, y: forward.y * sign },
+      out: { x: f.x / leaving, y: f.y / leaving },
+      across: past,
     });
     const wanted = (sizes[at - 1] * (f.x * after.x + f.y * after.y)) / across;
     const next = places[k + 1];
     if (next !== undefined) for (let i = at + 1; i < next; i++) sizes[i] = wanted;
     if (corner.fan) {
+      const grows = (corner.fan.to - wanted) / corner.fan.over;
+      const d = { x: after.y, y: -after.x };
+      /** How far along the path a point one pixel to the side is from the face. */
+      const lean = (past.x * after.x + past.y * after.y) / (past.x * d.x + past.y * d.y);
       let along = 0;
+      let end = at;
       for (let i = at + 1; i < last; i++) {
         along += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
         if (along > corner.fan.over) break;
-        sizes[i] = mix(wanted, corner.fan.to, along / corner.fan.over);
+        sizes[i] = wanted + grows * along;
+        end = i;
       }
+      fans.set(at, { width: wanted, grows, lean, end });
     }
     sizes[at] = sizes[at - 1];
   });
-  return faces;
+  return { faces, fans };
 }
 
 /** Points a band's edges away from its own path. */
@@ -721,7 +733,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     const points = trace(shape.corners);
     const last = points.length - 1;
     const sizes = fitWidth(points, shape);
-    const faces = refract(points, sizes, shape.corners);
+    const { faces, fans } = refract(points, sizes, shape.corners);
     points.forEach((p, i) => {
       if (joined && i === 0) return;
       const u = i / last;
@@ -732,29 +744,62 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       const size = sizes[i];
       at.push(mix(shape.from, shape.to, u));
       /** Near a face of the glass, a band that would cross it is held on it. */
-      const face = [...faces].find(([at]) => Math.abs(at - i) <= FACE_REACH);
+      const face = [...faces]
+        .filter(([at]) => Math.abs(at - i) <= FACE_REACH)
+        .sort(([a], [b]) => Math.abs(a - i) - Math.abs(b - i))[0];
+      /**
+       * In a fan, an edge that leaves the slanted face further along has widened less by then.
+       * Bending each edge out by the square of its place puts every edge's line through its own
+       * point on the face, where the band inside the glass ends.
+       */
+      const fanned = [...fans].find(([at, { end }]) => i > at && i <= end);
+      const bend = fanned ? fanned[1].grows * fanned[1].width * fanned[1].lean : 0;
+      const sideAt = (m: number) => m * size + m * m * bend;
       bands.forEach((band, index) => {
-        const offset = (shape.spread?.(index, u) ?? index - 1) * size;
+        const lane = shape.spread?.(index, u) ?? index - 1;
+        const offset = (sideAt(lane - 0.5) + sideAt(lane + 0.5)) / 2;
+        const width = sideAt(lane + 0.5) - sideAt(lane - 0.5);
         if (face) {
-          const [at, { step, across }] = face;
+          const [at, { step: into, out, across }] = face;
           const corner = points[at];
-          const q = { x: p.x + normal.x * offset, y: p.y + normal.y * offset };
-          const side = (q.x - corner.x) * across.x + (q.y - corner.y) * across.y;
-          if (i === at || (i < at ? side > 0 : side < 0)) {
-            const held = (shape.spread?.(index, at / last) ?? index - 1) * sizes[at];
-            band.x.push(corner.x + step.x * held);
-            band.y.push(corner.y + step.y * held);
-            band.nx.push(-step.x);
-            band.ny.push(-step.y);
-            band.half.push(sizes[at] / 2);
-            return;
-          }
+          /** Each edge that would cross the face stops on it instead. */
+          const step = i > at ? out : into;
+          const fan = fans.get(at);
+          /** Where an edge's own straight line meets the face, as the fan widens along it. */
+          const onFace = (k: number) => {
+            if (i <= at || !fan)
+              return { x: corner.x + step.x * k * size, y: corner.y + step.y * k * size };
+            const next = points[at + 1];
+            const l = Math.hypot(next.x - corner.x, next.y - corner.y) || 1;
+            const d = { x: (next.x - corner.x) / l, y: (next.y - corner.y) / l };
+            const n = { x: -d.y, y: d.x };
+            const an = across.x * n.x + across.y * n.y;
+            const curve = k * k * fan.grows * fan.width * fan.lean;
+            const at0 =
+              -((k * fan.width + curve) * an) /
+              (across.x * d.x + across.y * d.y + k * fan.grows * an);
+            const reach = k * (fan.width + fan.grows * at0) + curve;
+            return { x: corner.x + d.x * at0 + n.x * reach, y: corner.y + d.y * at0 + n.y * reach };
+          };
+          const edge = (k: number) => {
+            const o = sideAt(k);
+            const e = { x: p.x + normal.x * o, y: p.y + normal.y * o };
+            const past = (e.x - corner.x) * across.x + (e.y - corner.y) * across.y;
+            return i === at || (i < at ? past > 0 : past < 0) ? onFace(k) : e;
+          };
+          const [a, b] = [edge(lane - 0.5), edge(lane + 0.5)];
+          band.x.push((a.x + b.x) / 2);
+          band.y.push((a.y + b.y) / 2);
+          band.nx.push(-(b.x - a.x) / size);
+          band.ny.push(-(b.y - a.y) / size);
+          band.half.push(size / 2);
+          return;
         }
         band.x.push(p.x + normal.x * offset);
         band.y.push(p.y + normal.y * offset);
         band.nx.push(-normal.x);
         band.ny.push(-normal.y);
-        band.half.push(size / 2);
+        band.half.push(width / 2);
       });
     });
     if (shape.spread) for (const band of bands) squareUp(band, first, at.length - 1);
