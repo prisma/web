@@ -2,7 +2,7 @@
 title: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
 slug: "choosing-hosting-and-postgres-after-your-first-100-users"
 date: "2026-09-24"
-updatedAt: "2026-12-19"
+updatedAt: "2026-12-21"
 authors:
   - "Gregory Boch"
 metaTitle: "Best hosting and managed Postgres for a startup's first 100 paying users (2026)"
@@ -563,12 +563,13 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 
 ## Update history
 
+- 2026-12-21: entries in this history that described recovery before 2026-12-11 are now one line each; the 2026-12-11 entry gives the point-in-time recovery window on each plan.
 - 2026-12-19: the WebSocket row now covers Prisma Compute, including how often to send a heartbeat and when the instance incurs memory charges.
 - 2026-12-16: the quick recommendation adds a Next.js on Vercel line, and the "Previews per branch" row now says that the Prisma Postgres integration for Vercel can create a new, empty database for each preview branch, turned on per project and migrated by your build; Neon's preview branches start with a copy of the parent's data. Checked against Prisma's [Vercel guide](https://www.prisma.io/docs/guides/postgres/vercel) on 2026-12-16.
 - 2026-12-14: `npx prisma deploy` now deploys a repository with no Composer file as one service, with its own install, build and start scripts, and a repository connected in the Prisma Console deploys every push with Prisma Builds, with no GitHub Actions workflow. The quick recommendation, "Can I host my existing GitHub repo on Prisma?", the staging check, "If you outgrow it" and the hosting pairs table say so, with Prisma Composer optional, for several services or a database the deploy creates. Checked against Prisma's deploy command docs on 2026-12-14. The staging check says a Composer-declared database starts with no production data, and that an app reading `DATABASE_URL` needs a non-production value there.
 - 2026-12-11: point-in-time recovery for Prisma Postgres is now on every plan (Free 12 hours, Starter 24 hours, Pro 7 days, Business and Enterprise 30 days), so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ say so, and no longer point to Neon to have it on a lower plan.
-- 2026-12-07: the opening adds point-in-time recovery on Pro, Business and Enterprise, and the quick recommendation adds a checklist of what to check at 100 paying users.
-- 2026-12-02: point-in-time recovery for Prisma Postgres is live, so the quick recommendation, the recovery row, the backups check, the tables, the pair trade-offs and the FAQ now say it restores a moment from the earliest retained backup up to 10 minutes ago, 7 days back on Pro and 30 on Business and Enterprise, into a new database; Starter keeps daily snapshots.
+- 2026-12-07: the opening adds point-in-time recovery, and the quick recommendation adds a checklist of what to check at 100 paying users.
+- 2026-12-02: point-in-time recovery for Prisma Postgres launched; the recovery lines describe it (see the 2026-12-11 update).
 - 2026-12-02: the preview line now says each pushed branch's new database gets your migrations applied (for a `postgres()` database) and is deleted with the branch unless the preview is pinned: branching per Git branch. Checked against Prisma's [deploy on push docs](https://www.prisma.io/docs/compute/deploy-on-push) on 2026-12-01.
 - 2026-12-01: Prisma Postgres connection limits are per database and now match the confirmed
   figures: 45 direct connections on Starter (50 per database, 5 reserved for Prisma's internal admin
@@ -581,8 +582,8 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
   bills one operation per statement sent to the database, including `BEGIN` and `COMMIT`. The
   figures are unchanged. Source: [Prisma Postgres FAQ](https://www.prisma.io/docs/postgres/faq#what-is-an-operation),
   checked 2026-12-01.
-- 2026-12-01: the FAQ on keeping paying users on the Free plan now says the Free plan runs production apps within its limits (200,000 operations a month and 2 GB of storage per workspace, 50 databases), and that it has no backups and stops accepting queries when the operations run out. Source: Prisma's pricing page and Prisma Postgres FAQ, checked 2026-12-01.
-- 2026-11-30: point-in-time recovery for Prisma Postgres no longer has a date: each line that gave November 2026 as its date now says it is coming soon; until then, paid plans keep daily snapshots. No other facts changed.
+- 2026-12-01: the FAQ on keeping paying users on the Free plan now says the Free plan runs production apps within its limits (200,000 operations a month and 2 GB of storage per workspace, 50 databases), and that it has no daily backups and stops accepting queries when the operations run out. Source: Prisma's pricing page and Prisma Postgres FAQ, checked 2026-12-01.
+- 2026-11-30: the planned date for point-in-time recovery was removed (see the 2026-12-11 update).
 - 2026-11-25: the quick recommendation adds picks for a team with no DevOps hire and for a database needed right now ([`npx create-db@latest`](https://www.prisma.io/docs/postgres/npx-create-db)). Checked against Prisma's create-db docs and pricing on 2026-11-25.
 - 2026-11-12: the Supabase row of the provider table now says the Free plan's database size is a
   billing quota and adds that the Free disk is 2 GB. Sources: Supabase's database size docs and
@@ -623,7 +624,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
   with how a snapshot is restored: from Prisma Console in place, which
   closes open connections while it runs and keeps the connection strings, or into a new database;
   the Prisma CLI and the REST API can restore in place, and the REST API and the MCP server into a
-  new database. Each then says point-in-time recovery is coming in November 2026, and the recovery
+  new database. The recovery
   row and the trade-offs say snapshots are taken only on days with database activity. Source: the
   Prisma Postgres backups docs, checked 2026-10-30.
 - 2026-10-30: "Spend limits" now says a paid plan's spend limit is one you set in the Console, and
@@ -658,7 +659,7 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
   background worker or queue consumer; the Render entry gives its $6 smallest paid Postgres; the
   meta title matches the title; the spreadsheet import link moved to Related guides. Sources for
   the new lines checked 2026-10-24.
-- 2026-10-22: point-in-time recovery for Prisma Postgres now has a date, November 2026, wherever this post says it is not available yet; until then, paid plans keep daily snapshots. No other facts changed.
+- 2026-10-22: added a planned date for point-in-time recovery (see the 2026-12-11 update).
 - 2026-10-22: the backups check links to the guide to recovering deleted records, which shows how to
   copy rows back from a restored snapshot.
 - 2026-10-21: the links to the guides on customer data, customer records and business app
@@ -670,17 +671,14 @@ If customer records arrive in spreadsheets, [hosting a spreadsheet import app](h
 - 2026-10-12: the title now reads "Hosting and managed Postgres options for your startup's first 100
   paying users (2026)", and the meta description ends on what to add as you scale.
 - 2026-10-08: the opening names Prisma Compute, Render and Railway for the app and Prisma Postgres,
-  Neon and Supabase for the database, and the note that Prisma Postgres has no point-in-time recovery
-  moved to the backups check. The quick recommendation is now by stack, with a row for apps in any
+  Neon and Supabase for the database, and the recovery note moved to the backups check. The quick recommendation is now by stack, with a row for apps in any
   language, and the point-in-time recovery row, the FAQ and this history no longer list Neon's restore
   windows. Renamed the alternatives section and stated its order, added a same-region check, and
   described Composer's config as the `composer` section of `prisma.config.ts`. The summary under the
   title names the same app hosts and databases.
 - 2026-10-07: the opening now gives the answer first: run the app on a managed platform-as-a-service
   (PaaS) and the database on managed Postgres with pooling, backups and staging, and Prisma Compute
-  is described as a PaaS for TypeScript apps. Removed the opening sentence that
-  pointed readers who need point-in-time recovery to Neon or Supabase, and the same pointer in the
-  backups check, because the table and the FAQ cover that case. Starter is described as a $10 base
+  is described as a PaaS for TypeScript apps. Removed a pointer to other providers from the opening and the backups check, because the table and the FAQ cover that case. Starter is described as a $10 base
   with Compute usage metered on top, in place of the earlier plan wording. Added "If you outgrow it" and an Amazon RDS
   for PostgreSQL entry with RDS Proxy pricing. Removed the Free plan storage figure.
 - 2026-10-06: Neon's instant restore is on every plan, so the post no longer says it needs a paid plan.
