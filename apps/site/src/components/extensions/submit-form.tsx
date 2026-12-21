@@ -152,10 +152,10 @@ const TEXT_LINK = `font-medium text-foreground underline ${LINK_UNDERLINE}`;
 const CONTROL =
   "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
 
-/** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
 /** Code inside running text: a light chip, as on the extension pages, so it reads apart from the words. */
 const CODE_CHIP = cn("rounded bg-black/[0.06] px-1 py-px text-[0.8125rem] text-foreground", MONO);
 
+/** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
 const CHECKBOX =
   "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
 

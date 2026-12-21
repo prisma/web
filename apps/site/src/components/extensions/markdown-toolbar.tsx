@@ -173,7 +173,11 @@ export function MarkdownToolbar({
                 type="button"
                 tabIndex={index === active ? 0 : -1}
                 aria-label={action.label}
-                aria-keyshortcuts={action.key ? `Meta+${action.key.toUpperCase()}` : undefined}
+                aria-keyshortcuts={
+                  action.key
+                    ? `${mod === "⌘" ? "Meta" : "Control"}+${action.key.toUpperCase()}`
+                    : undefined
+                }
                 // Keep the field's selection: the button acts on it.
                 onMouseDown={(event) => event.preventDefault()}
                 onFocus={() => setActive(index)}
