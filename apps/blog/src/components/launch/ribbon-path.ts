@@ -422,11 +422,10 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
       const spread = Math.min(h * 0.16, reach * 0.2, room / 1.5);
       /** Far enough out of the page to hide where the fan ends. */
       const away = shore + way * (spread * 2 + 140);
-      const rise = 0;
       const turn = Math.min(h * 0.2, span * 0.2);
       const landing = y + Math.abs(away - enter) * fall;
       const lengths = [
-        y + rise - top + Math.hypot(enter - before, rise),
+        y - top + Math.abs(enter - before),
         Math.abs(away - enter) * Math.hypot(1, fall),
         low - Math.abs(away - after) * back - landing,
         Math.abs(away - after) * Math.hypot(1, back),
@@ -442,7 +441,7 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         ...base,
         corners: [
           { x: before, y: top },
-          { x: before, y: y + rise, radius: turn },
+          { x: before, y, radius: turn },
           { x: enter, y, radius: 1 },
           { x: away, y: landing, radius: 1 },
           { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
