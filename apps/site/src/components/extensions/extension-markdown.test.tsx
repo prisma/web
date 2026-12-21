@@ -36,7 +36,8 @@ test("every listed description renders", () => {
   for (const entry of extensions) {
     const out = html(entry.description);
     assert.ok(out.length > entry.description.length / 2, entry.slug);
-    assert.doesNotMatch(out, /<script|<img|javascript:/, entry.slug);
+    // A description may mention javascript: as text; only a link to it is unsafe.
+    assert.doesNotMatch(out, /<script|<img|href="javascript:/i, entry.slug);
   }
 });
 

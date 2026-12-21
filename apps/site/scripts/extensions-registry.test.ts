@@ -36,6 +36,7 @@ import {
   SubmissionError,
   submissionSchema,
   toRegistryEntry,
+  withoutCode,
 } from "@/lib/extensions/submission";
 import { prefillFromManifest } from "@/lib/extensions/npm-manifest";
 import { AGENT_PROMPT, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH } from "@/lib/extensions/agent-prompt";
@@ -615,4 +616,12 @@ test("indented and unclosed code count as code, and code doesn't make up the wor
     submissionSchema.safeParse({ ...validInput, description: mostlyCode }).success,
     false,
   );
+});
+
+test("formatting inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("Pro**vides** strong**ly** typ**ed**"), "Provides strongly typed");
+  assert.equal(withoutCode("One.\n\nTwo"), "One.\nTwo");
+  const split =
+    "Pro**vides** strong**ly** typ**ed** Post**greSQL** col**umns** wi**th** vali**dation** today.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: split }).success, false);
 });

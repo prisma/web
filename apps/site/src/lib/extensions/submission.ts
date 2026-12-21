@@ -50,15 +50,19 @@ function isFiller(value: string) {
  * code here is exactly what the page shows as code.
  */
 export function withoutCode(markdown: string): string {
-  const words: string[] = [];
-  const walk = (node: MarkdownNode) => {
-    if (node.type === "code" || node.type === "inlineCode" || node.type === "html") return;
-    if (node.type === "text" && node.value) words.push(node.value);
-    for (const child of node.children ?? []) walk(child);
+  // Inline pieces join as written, so **bold** inside a word stays one word;
+  // each block ends with a line break, so blocks never run together.
+  const textOf = (node: MarkdownNode): string => {
+    if (node.type === "code" || node.type === "inlineCode" || node.type === "html") return "";
+    if (node.type === "text") return node.value ?? "";
+    if (node.type === "break") return "\n";
+    const inner = (node.children ?? []).map(textOf).join("");
+    return INLINE.has(node.type) ? inner : `${inner}\n`;
   };
-  walk(parseExtensionMarkdown(markdown));
-  return words.join(" ");
+  return textOf(parseExtensionMarkdown(markdown)).trim();
 }
+
+const INLINE = new Set(["emphasis", "strong", "delete", "link", "linkReference"]);
 
 /**
  * Text a person wrote about the extension: long enough to say something, and
@@ -75,7 +79,14 @@ function prose(options: {
   /** Markdown: its code is left out of the word count and the checks on the writing. */
   markdown?: boolean;
 }) {
-  const writing = (value: string) => (options.markdown ? withoutCode(value) : value);
+  // Parsed once per value, and not at all past the length limit, which
+  // rejects it anyway: the checks below run even after .max() fails.
+  let last: { value: string; writing: string } | undefined;
+  const writing = (value: string) => {
+    if (!options.markdown || value.length > options.max) return value;
+    if (last?.value !== value) last = { value, writing: withoutCode(value) };
+    return last.writing;
+  };
   return z
     .string()
     .trim()
