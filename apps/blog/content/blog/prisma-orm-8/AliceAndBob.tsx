@@ -8,6 +8,24 @@ import { PlayButton } from "./PlayButton";
 const DESCRIPTION =
   "Alice and Bob start from the same contract. Alice adds an Order model on her branch, merges it into main and ships her migration to production. Bob adds a Message model on his branch and runs his migration on his own database. Bob merges main into his branch. His database is missing Order, so Prisma plans and runs a migration for it. Bob then merges his branch into main. Production is missing Message, so Prisma does the same. Each database takes its own path to the same contract, and nothing has to be reordered.";
 
+/** When each caption starts, in seconds: the title card, then the nine steps of the story. */
+const CHAPTERS = [0, 3, 9, 13.5, 18.5, 22.5, 27.5, 32.5, 38, 43.5];
+
+function SkipButton({ back, onClick }: { back?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="o8-play"
+      aria-label={back ? "Previous step" : "Next step"}
+      onClick={onClick}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        {back ? <path d="M3 3h2v10H3zM13 3v10L6 8z" /> : <path d="M11 3h2v10h-2zM3 3v10l7-5z" />}
+      </svg>
+    </button>
+  );
+}
+
 function Film({ shape }: { shape: "wide" | "tall" }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -20,7 +38,7 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
         observer.disconnect();
         if (video.currentTime === 0) video.play().catch(() => {});
       },
-      { threshold: 0.5 },
+      { threshold: 0.85 },
     );
     observer.observe(video);
     return () => observer.disconnect();
@@ -30,6 +48,17 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
     const video = ref.current;
     if (video?.paused) video.play().catch(() => {});
     else video?.pause();
+  };
+  const skip = (back: boolean) => {
+    const video = ref.current;
+    if (!video) return;
+    const now = video.currentTime;
+    const to = back
+      ? (CHAPTERS.findLast((start) => start < now - 1) ?? 0)
+      : CHAPTERS.find((start) => start > now + 0.1);
+    if (to === undefined) return;
+    video.currentTime = to;
+    if (video.paused) video.play().catch(() => {});
   };
   return (
     <div className="o8-film" data-shape={shape}>
@@ -47,7 +76,11 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
       />
-      <PlayButton playing={playing} onClick={toggle} />
+      <div className="o8-film-controls">
+        <SkipButton back onClick={() => skip(true)} />
+        <PlayButton playing={playing} onClick={toggle} />
+        <SkipButton onClick={() => skip(false)} />
+      </div>
     </div>
   );
 }
