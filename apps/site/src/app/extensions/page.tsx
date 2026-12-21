@@ -12,6 +12,8 @@ import { NpmMark } from "@/components/extensions/npm-mark";
 import { ExtensionsDirectory } from "@/components/extensions/directory";
 import { FeaturedExtensions } from "@/components/extensions/featured";
 import { LINK_UNDERLINE } from "@/components/extensions/extension-card";
+import { getMonthlyDownloadsFor } from "@/lib/extensions/downloads";
+import { isBlogPostPublished, PRISMA_ORM_8_POST } from "@/lib/blog-post-published";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createCollectionPageStructuredData } from "@/lib/structured-data";
 
@@ -21,8 +23,6 @@ const PAGE_DESCRIPTION =
 const DOCS_EXTENSIONS = "https://www.prisma.io/docs/orm/extensions/using-extensions";
 const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";
-const REGISTRY_SOURCE = "https://github.com/prisma/web/tree/main/packages/ui/src/data/extensions";
-const INLINE_LINK = `text-foreground underline ${LINK_UNDERLINE}`;
 
 export const metadata = createPageMetadata({
   title: PAGE_TITLE,
@@ -49,9 +49,7 @@ const BUILD_YOUR_OWN = [
     icon: Puzzle,
     external: false,
     body: (
-      <>
-        The developer docs cover an extension&apos;s entry points, its name, and how to publish it.
-      </>
+      <>The Prisma ORM docs explain how to write an extension, name it, and publish it to npm.</>
     ),
   },
   {
@@ -63,8 +61,8 @@ const BUILD_YOUR_OWN = [
     external: true,
     body: (
       <>
-        Every community extension lists the <code className={MONO}>prisma-orm-extension</code>{" "}
-        keyword in its <code className={MONO}>package.json</code>.
+        Search npm for the <code className={MONO}>prisma-orm-extension</code> keyword to find
+        extensions that aren&apos;t listed here yet.
       </>
     ),
   },
@@ -75,18 +73,21 @@ const BUILD_YOUR_OWN = [
     external: false,
     body: (
       <>
-        The form opens the pull request for you. Listings live in{" "}
-        <a href={REGISTRY_SOURCE} className={INLINE_LINK} rel="noopener noreferrer">
-          prisma/web
-        </a>
-        .
+        Fill in a short form, or hand a prompt to your coding agent. Either way, a pull request adds
+        your extension to this page.
       </>
     ),
   },
 ];
 
 // /extensions: the changelog's header over a marketplace-style directory.
-export default function ExtensionsPage() {
+export default async function ExtensionsPage() {
+  const [downloads, launchPostLive] = await Promise.all([
+    getMonthlyDownloadsFor(extensions.map((entry) => entry.package)),
+    // The lead links "Prisma ORM 8" to its launch post once the post is published.
+    isBlogPostPublished(PRISMA_ORM_8_POST),
+  ]);
+
   return (
     <>
       <JsonLd id="extensions-collection" data={structuredData} />
@@ -95,8 +96,17 @@ export default function ExtensionsPage() {
         title="Extensions"
         lead={
           <>
-            Databases, column types, indexes, query operations, and middleware for Prisma ORM 8.
-            Each one is an npm package you install and register in your config.
+            Extensions add to{" "}
+            {launchPostLive ? (
+              <a href={PRISMA_ORM_8_POST} className={`text-foreground underline ${LINK_UNDERLINE}`}>
+                Prisma ORM 8
+              </a>
+            ) : (
+              "Prisma ORM 8"
+            )}
+            : support for a database, new column types with their indexes and queries, and
+            middleware. Each one is an npm package. How extensions work shows how to install one and
+            add it to your project.
           </>
         }
       >
@@ -114,7 +124,8 @@ export default function ExtensionsPage() {
         <div className="mx-auto flex max-w-[88rem] flex-col gap-16 px-4 sm:px-6 lg:px-10">
           <ExtensionsDirectory
             entries={extensions}
-            featured={<FeaturedExtensions entries={extensions} />}
+            downloads={downloads}
+            featured={<FeaturedExtensions entries={extensions} downloads={downloads} />}
           />
         </div>
       </section>

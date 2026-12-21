@@ -22,7 +22,10 @@ const httpsUrl = z
 /** The form's example text, rejected if it comes back unchanged. */
 export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
 export const DESCRIPTION_PLACEHOLDER =
-  "What it adds, how it is declared in the contract, and anything the database needs installed. Inline `code` is fine.";
+  "What it adds to Prisma ORM, what problem it solves, and anything the database needs installed first, such as a Postgres extension.";
+
+/** The longest "What it does" paragraph, in characters; the registry check uses the same cap. */
+export const DESCRIPTION_MAX = 800;
 
 const countWords = (value: string) =>
   value.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length;
@@ -96,7 +99,7 @@ export const submissionSchema = z.object({
   }),
   description: prose({
     min: 80,
-    max: 600,
+    max: DESCRIPTION_MAX,
     minWords: 12,
     placeholder: DESCRIPTION_PLACEHOLDER,
     allowLinks: true,

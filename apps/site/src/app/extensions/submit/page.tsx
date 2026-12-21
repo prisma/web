@@ -13,7 +13,7 @@ const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own
 export const metadata = createPageMetadata({
   title: "Submit a Prisma 8 extension",
   description:
-    "List your Prisma ORM 8 extension or middleware in the directory. The form validates your entry and opens a pull request for you.",
+    "List your Prisma ORM 8 extension in the Prisma extensions directory, where developers find packages that add databases, column types, indexes, and middleware. Submit with your coding agent or a short form.",
   path: "/extensions/submit",
   ogKicker: "Prisma 8 Extensions",
 });
@@ -25,7 +25,7 @@ export default function SubmitExtensionPage() {
       <UtilityPageHeader
         bloom="offset"
         title="Submit an extension"
-        lead="List your Prisma ORM 8 extension in the directory. A maintainer reviews every submission before it goes live."
+        lead="The Prisma extensions directory is where developers find packages that add to Prisma ORM 8: support for a database, new column types and indexes, middleware, and more. List yours here so they can find and install it."
       >
         <Link href="/extensions" className={UTILITY_HEADER_ACTION}>
           <ArrowLeft

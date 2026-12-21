@@ -139,8 +139,8 @@ export function validateExtensionEntry(input: unknown): string[] {
     problems.push(`status must be one of ${EXTENSION_STATUSES.join(", ")}`);
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
-  if (!isNonEmptyString(entry.description, 600)) {
-    problems.push("description is required (max 600 characters)");
+  if (!isNonEmptyString(entry.description, 800)) {
+    problems.push("description is required (max 800 characters)");
   }
   if (
     !Array.isArray(entry.databases) ||

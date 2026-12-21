@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { cn } from "@/lib/utils";
 import type { SHAPES } from "@/components/brand/glass-prism";
 import { Texture } from "@/components/brand/texture";
-import { LABEL } from "./extension-card";
+import { CardDownloads, CardMeta, LABEL, PackageLine, StatusLine } from "./extension-card";
 import { ExtensionTile } from "./extension-tile";
 import { KindGlass } from "./kind-glass";
 import { EXTENSION_KIND_LABELS, getExtensionKind } from "./kinds";
@@ -50,7 +49,14 @@ const FEATURED: {
   },
 ];
 
-export function FeaturedExtensions({ entries }: { entries: ExtensionEntry[] }) {
+export function FeaturedExtensions({
+  entries,
+  downloads = {},
+}: {
+  entries: ExtensionEntry[];
+  /** npm downloads over the last 30 days, by package name, where known. */
+  downloads?: Record<string, number>;
+}) {
   const featured = FEATURED.flatMap((item) => {
     const entry = entries.find((candidate) => candidate.slug === item.slug);
     return entry ? [{ ...item, entry }] : [];
@@ -67,7 +73,7 @@ export function FeaturedExtensions({ entries }: { entries: ExtensionEntry[] }) {
           {featured.map(({ entry, code, shape, glass }) => (
             <li
               key={entry.slug}
-              className="group/featured relative w-80 shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground sm:w-96 xl:w-auto"
+              className="group/featured group/card relative flex w-80 flex-col shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground sm:w-96 xl:w-auto"
             >
               <div className="relative flex h-44 items-center justify-center overflow-hidden bg-surface px-2 sm:h-48 sm:px-4">
                 <Texture opacity={0.05} />
@@ -97,23 +103,27 @@ export function FeaturedExtensions({ entries }: { entries: ExtensionEntry[] }) {
                   {code}
                 </pre>
               </div>
-              <div className="flex items-start gap-4 p-4">
+              <div className="flex flex-1 items-start gap-4 p-4">
                 <ExtensionTile entry={entry} />
-                <div className="min-w-0">
-                  <h3 className="font-heading text-base font-semibold text-foreground">
-                    <Link
-                      href={`/extensions/${entry.slug}`}
-                      className="after:absolute after:inset-0 after:content-['']"
-                    >
-                      {entry.name}
-                    </Link>
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
+                <div className="flex min-w-0 flex-1 flex-col self-stretch">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-heading text-base font-semibold text-foreground">
+                      <Link
+                        href={`/extensions/${entry.slug}`}
+                        className="after:absolute after:inset-0 after:content-['']"
+                      >
+                        {entry.name}
+                      </Link>
+                    </h3>
+                    <div className="pt-1">
+                      <CardDownloads downloads={downloads[entry.package] ?? null} />
+                    </div>
+                  </div>
+                  <PackageLine entry={entry} className="mt-0.5" />
+                  <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
+                  <StatusLine entry={entry} className="mt-2" />
+                  <CardMeta entry={entry} className="mt-auto pt-4" />
                 </div>
-                <ArrowRight
-                  aria-hidden
-                  className="ml-auto mt-1 size-4 shrink-0 text-foreground opacity-0 transition-opacity group-hover/featured:opacity-100"
-                />
               </div>
             </li>
           ))}
