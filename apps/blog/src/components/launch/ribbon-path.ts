@@ -85,8 +85,17 @@ export type Route = {
 /** A glass triangle standing on its base, around its centre. */
 export type Prism = { x: number; y: number; side: number };
 
-/** A sharp corner is a hard turn that smoothing leaves alone, like light bending into glass. */
-type Corner = Point & { radius?: number; sharp?: boolean };
+/**
+ * A sharp corner is a hard turn that smoothing leaves alone. One with a face is where light
+ * crosses into or out of glass: every band turns where it meets the face, as real light does.
+ */
+type Corner = Point & {
+  radius?: number;
+  sharp?: boolean;
+  face?: Point;
+  /** After this face the width grows to `to` pixels over `over` pixels of path. */
+  fan?: { to: number; over: number };
+};
 type Shape = {
   corners: Corner[];
   width: (u: number) => number;
@@ -104,6 +113,8 @@ type Shape = {
 /** The distance between samples along the ribbon, in pixels. */
 const STEP = 5;
 const RISE = Math.tan((16 * Math.PI) / 180);
+/** How many samples either side of a glass face are checked for crossing it. */
+const FACE_REACH = 8;
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 const smooth = (from: number, to: number, v: number) => {
@@ -467,8 +478,13 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
         corners: [
           { x: before, y: top },
           { x: before, y: below, radius: turn },
-          { ...enter, sharp: true },
-          { ...leave, sharp: true },
+          { ...enter, sharp: true, face: { x: -way / 2, y: Math.sqrt(3) / 2 } },
+          {
+            ...leave,
+            sharp: true,
+            face: { x: way / 2, y: Math.sqrt(3) / 2 },
+            fan: { to: spread, over: reach },
+          },
           { x: away, y: landing, radius: 1 },
           { x: away, y: low - Math.abs(away - after) * back, radius: 1 },
           { x: after, y: low, radius: wide(90, 40) },
@@ -609,6 +625,65 @@ function shapeFor(stop: Stop, before: number, frame: Frame, slim: number): Shape
   }
 }
 
+/**
+ * Makes bands turn on the faces of glass. Each face corner snaps to its sample, and widths
+ * after it change so every band's edge meets the face at the same point from both sides.
+ * Returns, for each face sample, the step along the face for one pixel of offset.
+ */
+function refract(points: Point[], sizes: number[], corners: Corner[]) {
+  const faces = new Map<number, { step: Point; across: Point }>();
+  const last = points.length - 1;
+  const normal = (i: number) => {
+    const [a, b] = [points[i], points[i + 1]];
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
+  };
+  const glass = corners.filter((c) => c.face);
+  const near = (c: Point) => {
+    let at = 1;
+    for (let i = 1; i < last; i++)
+      if (
+        Math.hypot(points[i].x - c.x, points[i].y - c.y) <
+        Math.hypot(points[at].x - c.x, points[at].y - c.y)
+      )
+        at = i;
+    return at;
+  };
+  const places = glass.map(near);
+  glass.forEach((corner, k) => {
+    const at = places[k];
+    points[at] = { x: corner.x, y: corner.y };
+  });
+  glass.forEach((corner, k) => {
+    const at = places[k];
+    const f = corner.face!;
+    const before = normal(at - 1);
+    const after = normal(at);
+    const across = f.x * before.x + f.y * before.y;
+    /** Across the face, pointing the way the light travels. */
+    const forward = { x: f.y, y: -f.x };
+    const travel = { x: points[at + 1].x - points[at].x, y: points[at + 1].y - points[at].y };
+    const sign = Math.sign(forward.x * travel.x + forward.y * travel.y) || 1;
+    faces.set(at, {
+      step: { x: f.x / across, y: f.y / across },
+      across: { x: forward.x * sign, y: forward.y * sign },
+    });
+    const wanted = (sizes[at - 1] * (f.x * after.x + f.y * after.y)) / across;
+    const next = places[k + 1];
+    if (next !== undefined) for (let i = at + 1; i < next; i++) sizes[i] = wanted;
+    if (corner.fan) {
+      let along = 0;
+      for (let i = at + 1; i < last; i++) {
+        along += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        if (along > corner.fan.over) break;
+        sizes[i] = mix(wanted, corner.fan.to, along / corner.fan.over);
+      }
+    }
+    sizes[at] = sizes[at - 1];
+  });
+  return faces;
+}
+
 /** Points a band's edges away from its own path. */
 function squareUp(
   { x, y, nx, ny }: Record<"x" | "y" | "nx" | "ny", number[]>,
@@ -646,6 +721,7 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
     const points = trace(shape.corners);
     const last = points.length - 1;
     const sizes = fitWidth(points, shape);
+    const faces = refract(points, sizes, shape.corners);
     points.forEach((p, i) => {
       if (joined && i === 0) return;
       const u = i / last;
@@ -655,8 +731,25 @@ export function buildRoute(stops: Stop[], frame: Frame): Route {
       const normal = { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
       const size = sizes[i];
       at.push(mix(shape.from, shape.to, u));
+      /** Near a face of the glass, a band that would cross it is held on it. */
+      const face = [...faces].find(([at]) => Math.abs(at - i) <= FACE_REACH);
       bands.forEach((band, index) => {
         const offset = (shape.spread?.(index, u) ?? index - 1) * size;
+        if (face) {
+          const [at, { step, across }] = face;
+          const corner = points[at];
+          const q = { x: p.x + normal.x * offset, y: p.y + normal.y * offset };
+          const side = (q.x - corner.x) * across.x + (q.y - corner.y) * across.y;
+          if (i === at || (i < at ? side > 0 : side < 0)) {
+            const held = (shape.spread?.(index, at / last) ?? index - 1) * sizes[at];
+            band.x.push(corner.x + step.x * held);
+            band.y.push(corner.y + step.y * held);
+            band.nx.push(-step.x);
+            band.ny.push(-step.y);
+            band.half.push(sizes[at] / 2);
+            return;
+          }
+        }
         band.x.push(p.x + normal.x * offset);
         band.y.push(p.y + normal.y * offset);
         band.nx.push(-normal.x);
