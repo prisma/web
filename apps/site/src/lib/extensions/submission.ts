@@ -62,7 +62,16 @@ export function withoutCode(markdown: string): string {
   return textOf(parseExtensionMarkdown(markdown)).trim();
 }
 
-const INLINE = new Set(["emphasis", "strong", "delete", "link", "linkReference"]);
+// Images render as nothing, so they join the text around them like other inline nodes.
+const INLINE = new Set([
+  "emphasis",
+  "strong",
+  "delete",
+  "link",
+  "linkReference",
+  "image",
+  "imageReference",
+]);
 
 /**
  * Text a person wrote about the extension: long enough to say something, and

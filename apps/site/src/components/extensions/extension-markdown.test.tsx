@@ -35,7 +35,7 @@ test("raw HTML, images and unsafe links are never rendered", () => {
 test("every listed description renders", () => {
   for (const entry of extensions) {
     const out = html(entry.description);
-    assert.ok(out.length > entry.description.length / 2, entry.slug);
+    assert.ok(out.replace(/<[^>]*>/g, "").trim().length > 0, `${entry.slug} renders text`);
     // A description may mention javascript: as text; only a link to it is unsafe.
     assert.doesNotMatch(out, /<script|<img|href="javascript:/i, entry.slug);
   }

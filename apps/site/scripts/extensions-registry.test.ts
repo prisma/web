@@ -625,3 +625,8 @@ test("formatting inside a word doesn't split it for the word count", () => {
     "Pro**vides** strong**ly** typ**ed** Post**greSQL** col**umns** wi**th** vali**dation** today.";
   assert.equal(submissionSchema.safeParse({ ...validInput, description: split }).success, false);
 });
+
+test("an image inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("foo![x](https://example.com/a.png)bar"), "foobar");
+  assert.equal(withoutCode("foo![x][logo]bar\n\n[logo]: https://example.com/a.png"), "foobar");
+});
