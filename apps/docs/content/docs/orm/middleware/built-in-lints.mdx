@@ -57,7 +57,7 @@ The rules are named after the SQL they are about, and you write your queries in 
 | `.first(...)` | none, because it adds `LIMIT 1` for you |
 | a query where you never called `.select(...)` | `LINT.SELECT_STAR` |
 | `deleteAll()`, `deleteAndCount()`, `updateAll()`, or `updateAndCount()` after a `.where(...)` with a condition in it | none |
-| `deleteAll()`, `deleteAndCount()`, `updateAll()`, or `updateAndCount()` after `.where({})` | `LINT.DELETE_WITHOUT_WHERE` or `LINT.UPDATE_WITHOUT_WHERE` |
+| `deleteAll()`, `deleteAndCount()`, `updateAll()`, or `updateAndCount()` after `.where(all())` | `LINT.DELETE_WITHOUT_WHERE` or `LINT.UPDATE_WITHOUT_WHERE` |
 | the query builder's `delete()` or `update()` with no `where()` | `LINT.DELETE_WITHOUT_WHERE` or `LINT.UPDATE_WITHOUT_WHERE` |
 
 So `await db.orm.public.User.limit(50).all()` sets off `LINT.SELECT_STAR`, while `await db.orm.public.User.select('id', 'email').limit(50).all()` does not. In `db.orm.public.User`, `public` is the PostgreSQL schema and `User` is your model name. The SQL query builder reaches the same table by its name in the database, as `db.sql.public.User`. These examples assume a `User` model with no `@@map`, so the table has the same name as the model.
@@ -183,7 +183,7 @@ The first way is to write a `WHERE` clause that is true for every row, which sta
 await db.orm.public.User.where((u) => u.id.isNotNull()).deleteAndCount();
 ```
 
-An empty filter does not work for this. `.where({})` adds no condition, so `db.orm.public.User.where({}).deleteAll()` sends a `DELETE` with no `WHERE`, and `lints` blocks it with `LINT.DELETE_WITHOUT_WHERE`.
+`.where(all())` does not work for this. It tells the ORM that the write is meant for every row, but it adds no condition, so `db.orm.public.User.where(all()).deleteAll()` sends a `DELETE` with no `WHERE`, and `lints` blocks it with `LINT.DELETE_WITHOUT_WHERE`. An empty filter such as `.where({})` never reaches `lints`: the ORM refuses the write with `ORM.WHERE_MISSING` before anything is sent.
 
 With the SQL query builder, the callback's first argument, `f`, has one property for each column, and the second, `fns`, holds the comparison helpers. Comparing a column to `null` gives you a null check rather than a comparison, so `fns.ne(f.id, null)` gives `id IS NOT NULL` and `fns.eq(f.id, null)` gives `id IS NULL`:
 

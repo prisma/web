@@ -287,7 +287,7 @@ Restrict a query to rows matching a filter.
 - On PostgreSQL, `where()` takes either a callback that calls an operator on a column (`u.email.eq(...)`) or an object of field-and-value pairs that must match exactly.
 - On MongoDB, `where()` takes either an object of field-and-value pairs that must match exactly or a `MongoFieldFilter`. The object form can only test for equality. For anything else, such as greater-than, use `MongoFieldFilter` (see [MongoFieldFilter](#mongofieldfilter)).
 - Calling `where()` more than once on the same query requires a row to match all of the filters.
-- A filter value may not be `undefined`. Where the type shows it, the call does not compile, and otherwise it throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is sent. Check a required value before the query, pass `null` to match rows that have no value, and write a filter that applies only when there is a value inside [`with()`](#query-fragments), as [Optional filters](/orm/fundamentals/optional-filters) shows.
+- A filter value may not be `undefined`. Where the type shows it, the call does not compile, and otherwise it throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is sent. Check a required value before the query, pass `null` to match rows that have no value, and write a filter that applies only when there is a value inside [`with()`](#with), as [Optional filters](/orm/fundamentals/optional-filters) shows.
 - `where(all())` adds no condition and says that a write is meant for every row the other filters match. See the warning under [Write methods](#mutation-terminals).
 - A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>`, and for `Numeric<10, 2>`, which a `Decimal(as: string, precision: 10, scale: 2)` field reads. A bare `Decimal` field reads and takes a `BigNumber`, imported from `@prisma/orm-postgres/runtime`.
 - `.eq()` is one operator of many. [Filter conditions and operators](#filter-conditions-and-operators), further down this page, lists them all for both databases.
@@ -1083,7 +1083,7 @@ const similar = await db.orm.public.Post.using.embedding_nearest(queryEmbedding,
 
 ### Query fragments [#query-fragments]
 
-A query fragment is a function from a collection to a collection, a piece of a query you share between places. `with(fragment)` runs one on a collection and returns its result: `db.orm.public.Post.with((posts) => posts.where({ userId }))` has the same type as `db.orm.public.Post.where({ userId })`. A fragment that only filters, such as a soft-delete filter, is called a scope. Two helpers make the fragments TypeScript cannot type on its own, and a third turns a sort field from a request into an order.
+A query fragment is a function from a collection to a collection, a piece of a query you share between places. [`with(fragment)`](#with) runs one on a collection and returns its result: `db.orm.public.Post.with((posts) => posts.where({ userId }))` has the same type as `db.orm.public.Post.where({ userId })`. A fragment that only filters, such as a soft-delete filter, is called a scope. Two helpers make the fragments TypeScript cannot type on its own, and a third turns a sort field from a request into an order.
 
 #### Remarks
 
@@ -1130,6 +1130,106 @@ import { orderByField } from '@prisma/orm-postgres/orm-client';
 const posts = await db.orm.public.Post
   .orderBy(orderByField(db.orm.public.Post, input.orderBy, input.direction, ['title', 'createdAt']))
   .all();
+```
+
+### `with()`
+
+Apply a function to the collection and return its result, or the collection unchanged when the function returns no collection. This is how you write a [query fragment](#query-fragments) and an [optional filter](/orm/fundamentals/optional-filters).
+
+#### Remarks
+
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
+- `collection.with((q) => ...)` calls the function with the collection. When the function returns `undefined`, `null`, `false` or `''`, `with()` returns the collection unchanged. Otherwise the result must be an object, such as a collection or a promise.
+- The compiler refuses a function that may return `0` or `true`, and one that returns nothing, such as one with a forgotten `return`. When the call runs, a number, `true`, or any other value that is not an object and not one of the four throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
+- A filter inside `with()` that may be skipped is not recorded in the collection's type, so an update or delete after it does not compile. Filter the collection with `where()` first, or write `where(all())` to change every row the optional filters match.
+
+#### Options
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `fragment` | Function from the collection to a collection, or to `undefined`, `null`, `false` or `''` | Yes | The fragment to apply. |
+
+#### Examples
+
+```typescript tab="PostgreSQL"
+const { status, since } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .with((q) => since && q.where((a) => a.createdAt.gte(since)))
+  .all();
+```
+
+```typescript tab="MongoDB"
+const { status } = input; // may be undefined
+
+const articles = await db.orm.articles
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .all();
+```
+
+### `optionalFilters()`
+
+Build a fragment for `with()` that filters on each value that is set and skips each that is `undefined`.
+
+#### Remarks
+
+- PostgreSQL, SQLite, MySQL, and MariaDB. Import it from your database package's `orm-client` entry point, such as `@prisma/orm-postgres/orm-client`. MongoDB has no `optionalFilters()`; write one `with()` per field.
+- Each value that is not `undefined` adds an equality filter, as `where({ field: value })` does. `null`, `0`, `false` and `''` are values to filter by. When every value is `undefined`, the collection is unchanged.
+- The types refuse a field the model does not have, a value of the wrong type, a field that cannot be compared for equality, such as a `Json` field, and an object typed `any` or with an index signature. Name the fields you allow, as in `optionalFilters({ status, published })`, and never pass a request object such as `req.query`.
+- Inside a method of a custom collection class, where the collection is `this`, the types cannot check the fields. When the call runs, a key the model does not have throws an error whose `code` is `ORM.FIELD_UNKNOWN`, also when its value is `undefined`.
+- Pass it to `with()`. Passed to `where()`, `first()` or a relation filter, it throws an error whose `code` is `ORM.ARGUMENT_INVALID`. `optionalFilters()` given anything but one object throws the same code.
+- Keep a required value in `where()`, which refuses it when it is missing. In `optionalFilters()` a missing value drops the filter.
+
+#### Options
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `values` | Object of field names and values, each value possibly `undefined` | Yes | The equality filters to apply when their value is set. |
+
+#### Examples
+
+```typescript
+import { optionalFilters } from '@prisma/orm-postgres/orm-client';
+
+const { status, stock, published } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with(optionalFilters({ status, stock, published }))
+  .all();
+```
+
+### `all()`
+
+A condition that says a write is meant for every row the other filters match.
+
+#### Remarks
+
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB. Import it from your database package's `orm-client` entry point, or from `@prisma/orm-mongo/orm` on MongoDB.
+- `where(all())` adds no condition. It lets `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` compile and run on a collection with no other filter. A later `where()` or `with()` narrows it.
+- On MongoDB, `where(all())` counts only for `updateAll()`, `updateAndCount()`, `deleteAll()` and `deleteAndCount()`. `updateFirst()`, `deleteFirst()` and `upsert()` need a condition that names the document.
+- In a nested write on a to-many relation, `where(all())` does not satisfy `updateFirst()` or `deleteFirst()`.
+- An empty `and()` and `where({})` do not mean every row: a write after them throws an error whose `code` is `ORM.WHERE_MISSING`. Do not write `where(filter ?? all())`: when the fallback is taken, the write changes every row.
+
+#### Examples
+
+```typescript tab="PostgreSQL"
+import { all, optionalFilters } from '@prisma/orm-postgres/orm-client';
+
+await db.orm.public.Session.where(all()).deleteAll();
+
+await db.orm.public.Article.where(all())
+  .with(optionalFilters({ status }))
+  .updateAll({ archived: true });
+```
+
+```typescript tab="MongoDB"
+import { all } from '@prisma/orm-mongo/orm';
+
+await db.orm.sessions.where(all()).deleteAll();
 ```
 
 ## Write methods [#mutation-terminals]
