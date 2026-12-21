@@ -287,6 +287,8 @@ Restrict a query to rows matching a filter.
 - On PostgreSQL, `where()` takes either a callback that calls an operator on a column (`u.email.eq(...)`) or an object of field-and-value pairs that must match exactly.
 - On MongoDB, `where()` takes either an object of field-and-value pairs that must match exactly or a `MongoFieldFilter`. The object form can only test for equality. For anything else, such as greater-than, use `MongoFieldFilter` (see [MongoFieldFilter](#mongofieldfilter)).
 - Calling `where()` more than once on the same query requires a row to match all of the filters.
+- A filter value may not be `undefined`. Where the type shows it, the call does not compile, and otherwise it throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is sent. Check a required value before the query, pass `null` to match rows that have no value, and write a filter that applies only when there is a value inside [`with()`](#query-fragments), as [Optional filters](/orm/fundamentals/optional-filters) shows.
+- `where(all())` adds no condition and says that a write is meant for every row the other filters match. See the warning under [Write methods](#mutation-terminals).
 - A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>`, and for `Numeric<10, 2>`, which a `Decimal(as: string, precision: 10, scale: 2)` field reads. A bare `Decimal` field reads and takes a `BigNumber`, imported from `@prisma/orm-postgres/runtime`.
 - `.eq()` is one operator of many. [Filter conditions and operators](#filter-conditions-and-operators), further down this page, lists them all for both databases.
 
@@ -1139,7 +1141,7 @@ For Prisma ORM 7 users: `createMany` is `createAndCount()`, which returns the co
 To catch one of the errors named below, wrap the call in `try` and `catch`, then compare `error.code` with the string given here. For a task-oriented walkthrough, see [Writing data](/orm/fundamentals/writing-data). On MongoDB, a write method rejects a chain that already has `orderBy()`, `limit()`, or `offset()` on it, and every write except `updateAll()` and `deleteAll()` also rejects `include()`. Both throw an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. For grouping several writes into one unit, see [Transactions](/orm/fundamentals/transactions).
 
 :::warning[Filter before you update or delete]
-Always call `where()` before an update or a delete. On MongoDB the six update and delete methods and `upsert()` check for a filter and throw an error whose `code` is `ORM.WHERE_MISSING`, with a message naming the method you called, such as `updateAll() requires a .where() filter. Call .where() before .updateAll()`. On PostgreSQL, these methods do not compile without a `where()`, and neither do they on a collection filtered on some code paths only, such as `search ? db.orm.public.Post.where({ title: search }) : db.orm.public.Post`. Nothing checks for the filter at run time. If a call without a filter does reach the database, `updateFirst()` and `deleteFirst()` change a single row and you cannot predict which one, and `updateAll()` and `deleteAll()` change every row.
+Always call `where()` with a condition before an update or a delete. On PostgreSQL, SQLite, MySQL and MariaDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` do not compile without a `where()`, and neither do they on a collection filtered on some code paths only, such as `search ? db.orm.public.Post.where({ title: search }) : db.orm.public.Post`, or one whose only filter is in a `with()` that may be skipped. When the code runs, the same six methods, and `upsert()` on MongoDB, throw an error whose `code` is `ORM.WHERE_MISSING` before anything is sent if the filter holds no condition: after `where({})`, a filter object built from data that came out empty, or `variant(...)` alone, which names a kind of row and is not a filter. A filter value that is `undefined` is refused too; see [Optional filters](/orm/fundamentals/optional-filters). To change every row on purpose, write `where(all())`, with `all` from the ORM client (`@prisma/orm-mongo/orm` on MongoDB). On MongoDB, `where(all())` counts for `updateAll()`, `updateAndCount()`, `deleteAll()` and `deleteAndCount()` only, because `updateFirst()`, `deleteFirst()` and `upsert()` need a condition that names the document.
 :::
 
 The examples below use `aliceId`, `bobId`, `carolId`, `postId`, `tagId`, `tutorialId`, and `userId` for the ids of rows that already exist. Substitute your own.
@@ -1473,7 +1475,7 @@ Update every matching row and collect the results.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to change every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
 - On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression, such as `fns.add(o.amount, 1)` or raw SQL from `fns.raw` with the type of value it returns. TypeScript rejects a value the column cannot hold: an expression that returns another type, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. The object form takes the same values, expressions too. `updateAndCount()`, `updateFirst()`, and a relation's nested `updateFirst()` and `updateAll()` take the same callback. `upsert()` and a nested `create()` take only plain values.
 - A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
@@ -1525,7 +1527,7 @@ Update every matching row and return the count.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to change every row. See the warning at the top of this section.
 - On MongoDB the count leaves out documents that already held the new values. On PostgreSQL it counts every matched row.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
@@ -1598,7 +1600,7 @@ Remove every matching row and collect the results.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this deletes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to delete every row. See the warning at the top of this section.
 - Every matching row is deleted before the first row reaches you. Stopping the loop early does not save any of them.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
@@ -1630,7 +1632,7 @@ Remove every matching row and return the count.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this deletes every row. See the warning at the top of this section. Returns `0` when no row matches.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to delete every row. See the warning at the top of this section. Returns `0` when no row matches.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
 #### Options
@@ -2230,7 +2232,7 @@ A plain object of equality matches, ANDed together.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- Multiple keys are combined with implicit AND. A key set to `undefined` is skipped.
+- Multiple keys are combined with implicit AND. A key set to `undefined` is refused, with a compile error where the type shows it and an error whose `code` is `ORM.ARGUMENT_INVALID` when the call runs. Pass `null` to match no value, and see [Optional filters](/orm/fundamentals/optional-filters) for a filter that applies only when there is a value.
 - On PostgreSQL, a key set to `null` becomes an IS NULL check. On MongoDB it matches documents where the field is null and documents where the field is missing.
 - On MongoDB, what a list field matches depends on the value you give it. A whole list, such as `{ tags: ['a', 'b'] }`, matches a stored list equal to it. `{ tags: [] }` matches an empty list. `{ tags: null }` matches a document whose list is null or missing, not a list that holds a `null` item.
 - On PostgreSQL, the shorthand object cannot filter a field whose type cannot be compared for equality, such as `Json`. Use the callback form, which has whatever methods that type does support. On a `Json` field those are `isNull()` and `isNotNull()`.
@@ -2334,7 +2336,7 @@ On MongoDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, and `upsert()` t
 - For a top-level field, read it off the update builder as a property: `u.bio.set('Hello')`.
 - For a field inside an embedded object, call the update builder as a function with the dot path: `u('address.city').set('San Francisco')`. The `upsert()` callback cannot use a dot path. Given one, `upsert()` throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. Set the whole embedded object on its top-level field instead, as in `u.address.set({ street: '1 Market St', city: 'San Francisco', zip: '94105', country: 'US' })`. Give every field of the embedded object, including the optional ones.
 
-All four methods require `.where()`, and without one they throw an error whose `code` is `ORM.WHERE_MISSING`. `.where({})` does not satisfy that rule, because an empty object adds no condition. To change every document, pass a filter that matches them all, such as `MongoFieldFilter.isNotNull('id')`. An `id` filter takes the hex string that a read gives you back, as the examples below show. On `upsert()`, `.where()` picks the document to update, exactly as on `updateFirst()`, and the full example is under [`upsert()`](#upsert). `updateFirst()` returns the updated document, or `null` when nothing matched, and `updateAll()` returns an [`AsyncIterableResult`](#asynciterableresult) of the changed documents. [`updateAndCount()`](#updateandcount) exists on both databases, and it returns the number of changed documents.
+All four methods require `.where()` with a condition, and without one they throw an error whose `code` is `ORM.WHERE_MISSING`. `.where({})` and `.variant(...)` alone do not satisfy that rule, because they add no condition. To change every document with `updateAll()` or `updateAndCount()`, write `.where(all())`, with `all` from `@prisma/orm-mongo/orm`; `updateFirst()` and `upsert()` need a condition that names the document. An `id` filter takes the hex string that a read gives you back, as the examples below show. On `upsert()`, `.where()` picks the document to update, exactly as on `updateFirst()`, and the full example is under [`upsert()`](#upsert). `updateFirst()` returns the updated document, or `null` when nothing matched, and `updateAll()` returns an [`AsyncIterableResult`](#asynciterableresult) of the changed documents. [`updateAndCount()`](#updateandcount) exists on both databases, and it returns the number of changed documents.
 
 ### Available operations (MongoDB)
 
