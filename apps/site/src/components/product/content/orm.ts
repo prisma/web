@@ -410,16 +410,15 @@ export const ormExtensions = {
   ] as OrmExtension[],
 };
 
-export type OrmSupportStatus = "ready" | "early-access" | "soon";
+export type OrmSupportStatus = "ready" | "early-access";
 
 export const ORM_SUPPORT_LABELS: Record<OrmSupportStatus, string> = {
   ready: "Ready for production",
   "early-access": "Early Access",
-  soon: "Coming soon",
 };
 
 export const ormSupport = {
-  heading: "Database support, today and coming soon",
+  heading: "Database support",
   link: { label: "What Early Access means", href: `${DOCS}/orm/supported-databases` },
   databases: [
     { name: "PostgreSQL", icon: "postgresql", status: "ready" },
@@ -427,7 +426,6 @@ export const ormSupport = {
     { name: "MariaDB", icon: "mariadb", status: "early-access" },
     { name: "SQLite", icon: "sqlite", status: "early-access" },
     { name: "MongoDB", icon: "mongodbsimple", status: "early-access" },
-    { name: "SQL Server", icon: "sqlserver", status: "soon" },
   ] as { name: string; icon: string; status: OrmSupportStatus }[],
 };
 
@@ -520,8 +518,13 @@ export const ormQuestions = {
 };
 
 export const ormStart = {
-  heading: "Try Prisma ORM 8 today",
-  body: "One command gives you a new project, set up for you and your agents.",
+  heading: { first: "Go build", second: "your app" },
+  body: "Prisma and your agents will handle the database.",
   command: ORM_START_COMMAND,
+  prompt: {
+    label: "Copy a prompt for your agent",
+    copied: "Copied. Paste it to your agent",
+    text: `Create a new app with Prisma ORM 8. Run "${ORM_START_COMMAND}", and read the Prisma skills that it installs. Then ask me what I want to build.`,
+  },
   primary: { label: "Start a new project", href: `${DOCS}/prisma-orm/quickstart/postgresql` },
 };

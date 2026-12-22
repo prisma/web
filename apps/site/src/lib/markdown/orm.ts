@@ -95,9 +95,10 @@ export function renderOrmMarkdown(): string {
 
     link(ormSupport.link),
 
-    heading(2, ormStart.heading),
+    heading(2, `${ormStart.heading.first} ${ormStart.heading.second}`),
     paragraphs(ormStart.body),
     fence("bash", ormStart.command),
+    paragraphs(`Or give your agent this prompt: ${ormStart.prompt.text}`),
     ctaList([ormHero.addToApp]),
   ]);
 }

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   Check,
-  Clock,
   Code,
   GraduationCap,
   Layers,
@@ -36,6 +35,7 @@ import { SiteLink } from "@/components/site-link";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
 import { AgentWorkspace } from "./agent-workspace";
+import { CopyPrompt } from "./copy-prompt";
 import { ExtensionCarousel } from "./extension-carousel";
 import { LanguageOfYourApp } from "./language";
 import { MigrationPaths } from "./migration-paths";
@@ -423,7 +423,7 @@ export function Questions() {
   );
 }
 
-const LEVELS = ["ready", "early-access", "soon"] as const;
+const LEVELS = ["ready", "early-access"] as const;
 
 export function Support() {
   const cell = "border-t border-black/[0.08] px-3 py-3.5 sm:px-6";
@@ -458,27 +458,22 @@ export function Support() {
                     {name}
                   </span>
                 </th>
-                {LEVELS.map((level) => {
-                  const Mark = level === "soon" ? Clock : Check;
-                  return (
-                    <td key={level} className={cn(cell, "text-center")}>
-                      {status === level ? (
-                        <span
-                          className={cn(
-                            "inline-flex size-7 items-center justify-center rounded-full",
-                            level === "ready"
-                              ? "bg-[#12894a] text-white"
-                              : level === "soon"
-                                ? "text-[#646567]"
-                                : "bg-[#eceef1] text-[#3a3b3c]",
-                          )}
-                        >
-                          <Mark aria-label={ORM_SUPPORT_LABELS[level]} className="size-4" />
-                        </span>
-                      ) : null}
-                    </td>
-                  );
-                })}
+                {LEVELS.map((level) => (
+                  <td key={level} className={cn(cell, "text-center")}>
+                    {status === level ? (
+                      <span
+                        className={cn(
+                          "inline-flex size-7 items-center justify-center rounded-full",
+                          level === "ready"
+                            ? "bg-[#12894a] text-white"
+                            : "bg-[#eceef1] text-[#3a3b3c]",
+                        )}
+                      >
+                        <Check aria-label={ORM_SUPPORT_LABELS[level]} className="size-4" />
+                      </span>
+                    ) : null}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -489,23 +484,40 @@ export function Support() {
   );
 }
 
+/** The page ends where it began: the hero's paper, turned over, with the visitor's next step on the back. */
 export function Start() {
+  const { heading, body, command, prompt } = ormStart;
   return (
     <section
       aria-labelledby="start-heading"
-      className="relative overflow-hidden bg-white px-4 py-24 sm:px-8 sm:py-32"
+      className="relative overflow-hidden bg-[#121212] bg-[radial-gradient(45%_80%_at_100%_0%,rgba(1,215,228,0.28),transparent),radial-gradient(40%_70%_at_70%_120%,rgba(243,195,6,0.2),transparent),radial-gradient(45%_70%_at_15%_115%,rgba(243,74,96,0.28),transparent)] px-4 py-28 sm:px-8 sm:py-40"
     >
-      <SpectralHeaderBackdrop />
-      <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-3 [filter:drop-shadow(6px_0_14px_rgba(0,0,0,0.8))] sm:w-8 xl:w-12"
+      >
+        <div className="size-full bg-[linear-gradient(to_right,#fff_35%,#d9dce0_72%,#f6f7f8_86%,#c4c8ce)] [clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />
+      </div>
+      <div className="relative mx-auto max-w-site max-sm:pl-4 sm:pl-10 xl:pl-14">
         <h2
           id="start-heading"
-          className="text-balance text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06]"
+          className="text-balance font-heading text-[clamp(3rem,9vw,8rem)] font-semibold leading-[0.98] text-white"
         >
-          {ormStart.heading}
+          {heading.first} <span className="text-prism-cyan-300">{heading.second}</span>
         </h2>
-        <p className="mt-6 text-lg text-muted-foreground">{ormStart.body}</p>
-        <CopyCommand command={ormStart.command} tone="ink" wrap className="mt-8 max-w-xl" />
-        <TextLink link={ormHero.addToApp} className="mt-8" />
+        <p className="mt-7 text-xl text-white/80 sm:text-2xl">{body}</p>
+        <CopyCommand
+          command={command}
+          wrap
+          className="mt-12 max-w-xl border-transparent px-5 py-4 text-sm sm:text-base"
+        />
+        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-5">
+          <CopyPrompt {...prompt} />
+          <TextLink
+            link={ormHero.addToApp}
+            className="text-white decoration-white/30 hover:decoration-white focus-visible:outline-white"
+          />
+        </div>
       </div>
     </section>
   );

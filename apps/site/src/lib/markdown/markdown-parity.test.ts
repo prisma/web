@@ -354,6 +354,8 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormAgents.titles,
     content.ormAgents.statuses,
     content.ormAgents.mistakes,
+    content.ormStart.prompt.label,
+    content.ormStart.prompt.copied,
     content.ormAgents.tasks,
     content.ormAgents.databases,
     content.ORM_SUPPORT_LABELS,
