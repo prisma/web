@@ -6,88 +6,158 @@ metaTitle: Deploy a Prisma app to Sevalla
 metaDescription: Learn how to deploy a Node.js server that uses Prisma ORM to Sevalla.
 ---
 
-This guide explains how to deploy a Node.js server that uses Prisma ORM and PostgreSQL to [Sevalla](https://sevalla.com). The app exposes a REST API and uses Prisma Client to query a PostgreSQL database. Both the app and database will be hosted on Sevalla.
+This guide explains how to deploy a Node.js server that uses Prisma ORM 7 and PostgreSQL to [Sevalla](https://sevalla.com). The app exposes a REST API and uses Prisma Client to query a PostgreSQL database. Both the app and database will be hosted on Sevalla.
 
 Sevalla is a developer-focused PaaS that hosts applications, databases, object storage, and static sites.
 
-It supports Git-based deployments, Dockerfiles, and Procfiles and runs on Google Kubernetes Engine with global delivery via Cloudflare.
+It supports Git-based deployments, Dockerfiles, and Procfiles, and serves traffic through Cloudflare.
 
 For this example, it's helpful to know:
 
-- Sevalla supports long-running "serverful" applications with built-in autoscaling and flexible pod sizes.
+- Sevalla supports long-running "serverful" applications with built-in autoscaling and flexible process sizes.
 - Git-based deployments are integrated with GitHub, GitLab, and Bitbucket.
 - PostgreSQL, MySQL, MariaDB, Redis, and Valkey databases are natively supported.
 - Applications and databases can be securely connected through private networking with automatic environment variable injection.
+
+:::note[Using Prisma ORM 8?]
+
+Prisma ORM 8 has its own version of this guide: [Deploy a Prisma ORM app to Sevalla](/guides/deployment/sevalla).
+
+:::
 
 ## Prerequisites
 
 You need:
 
-- A [Sevalla account](https://sevalla.com) (comes with $50 in free credits)
-- A GitHub repository with your application code.
+- A [Sevalla account](https://sevalla.com). New accounts get free credit.
+- A GitHub, GitLab, or Bitbucket repository with a Node.js application that uses Prisma ORM 7.
 
-> **Note:** If you don't have a project ready, you can use our [example Prisma project](https://github.com/sevalla-templates/express-prisma-demo). It's a simple Express.js application that uses Prisma ORM and includes a REST API, a frontend for testing endpoints, a defined Prisma schema with migrations, and an optional database seeding script.
+:::note
 
-:::tip[No hosted database yet?]
-
-Run `npx create-db@latest` to get a [Prisma Postgres](/postgres) connection string in seconds, with no account and no card, then skip [Set up the database on Sevalla](#set-up-the-database-on-sevalla): add the string to your Sevalla application as an environment variable named `DATABASE_URL` before you deploy. An unclaimed database is deleted automatically, so open the claim URL from the output and claim it, for free, before you share the app. See [create-db](/postgres/npx-create-db#claiming-your-database).
+Sevalla's [example Prisma project](https://github.com/sevalla-templates/express-prisma-demo) does not use Prisma ORM 7, so do not deploy it with this page. To build a Prisma ORM 7 app for Sevalla from scratch, follow [Use PostgreSQL from Node.js with Prisma](https://docs.sevalla.com/guides/javascript/prisma) in the Sevalla docs.
 
 :::
 
+:::tip[No hosted database yet?]
+
+Run `npx create-db@latest` to get a [Prisma Postgres](/postgres) connection string in seconds, with no account and no card, then skip [Set up the database on Sevalla](#set-up-the-database-on-sevalla): add the string to your Sevalla application as an environment variable named `DATABASE_URL` before you deploy. Your app reaches this database over the public internet, not Sevalla's private network, so choose a Prisma Postgres region near your Sevalla location. An unclaimed database is deleted automatically, so open the claim URL from the output and claim it, for free, before you share the app. See [create-db](/postgres/npx-create-db#claiming-your-database).
+
+:::
+
+## Understand what your app needs
+
+Before deploying, check that your project has the Prisma ORM 7 pieces that Sevalla's build and the migration job rely on.
+
+**The Prisma config file.** In Prisma ORM 7, the CLI reads the database address and the seed command from the Prisma config file, `prisma.config.ts`, at the project root. A current `prisma init` names this file `prisma7.config.ts`. A seed command under `prisma.seed` in `package.json` is ignored:
+
+```ts title="prisma.config.ts"
+import "dotenv/config";
+import { defineConfig } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+    seed: "node prisma/seed.js",
+  },
+  datasource: {
+    url: process.env["DATABASE_URL"],
+  },
+});
+```
+
+**A driver adapter.** Prisma ORM 7 connects through a driver adapter, and the client is imported from the generator's `output` path:
+
+```js title="db.js"
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "./generated/prisma/client.ts";
+
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+
+export const prisma = new PrismaClient({ adapter });
+```
+
+The generated client is TypeScript. Node.js 24 runs `.ts` files directly, so this import needs no compile step there: pin Node.js 24 with `"engines": { "node": "24.x" }` in `package.json`. This example requires Node.js 24.
+
+**The `build` and `start` scripts.** Sevalla's builder runs the `build` script and starts the app with the `start` script. The `build` script must run `prisma generate`, so the build creates the client. If your app already has a build command, such as `tsc`, run `prisma generate` before it: `prisma generate && tsc`. For an app with no other build step:
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "prisma generate",
+    "start": "node server.js"
+  }
+}
+```
+
+**`prisma` and `dotenv` in `dependencies`.** The migration job and the seed command run the Prisma CLI from your application's image, and the build removes dev dependencies. Keep `prisma`, and `dotenv` if your Prisma config file imports it, in `dependencies`, not `devDependencies`.
+
+**Committed migrations.** Commit the `prisma/migrations` folder. The migration job applies what is in it.
+
 ## Create an app on Sevalla
 
-First, create a new application on your Sevalla dashboard. Click **Applications** on the sidebar and then click the **Create an app** button, as shown below.
+In the sidebar of your Sevalla dashboard, click **Applications**, then click **Create** > **Application**.
 
-![Sevalla app creation interface](/img/orm/prisma-client/deployment/traditional/images/sevalla-app-creation.png)
+Under **Source**, click **Private repository**, then choose the **Git provider**, the **Repository**, and the **Branch** (usually `main`). If the **Repository** list is empty, connect your Git provider on the **Git connections** page in the sidebar first. Sevalla can also deploy any public Git URL: click **Public repository** and enter the **Repository URL**.
 
-Next, select your Git repository. Sevalla supports deploying from both private and public repositories. If you're using our example project, you don't need to fork it. Enter the URL `https://github.com/sevalla-templates/express-prisma-demo`.
+Under **Location**, choose a **Data center**, then choose the process **Size**. **H1** is enough for this example. To add a custom domain later, choose **S1** or larger.
 
-![Choose repository interface in Sevalla](/img/orm/prisma-client/deployment/traditional/images/sevalla-choose-repository.png)
-
-Choose the appropriate branch (usually `main` or `master`), set your application's name, select the desired deployment region, and pick your pod size. (You can start with 0.5 CPU / 1GB RAM using your free credits)
-
-![Name application interface in Sevalla](/img/orm/prisma-client/deployment/traditional/images/sevalla-name-application.png)
-
-Click **Create**, but skip the deploy step for now, so it does not fail since we have not added the database.
+Click **Create application**. Creating an application does not deploy it. Wait with the first deployment until the database is connected.
 
 ## Set up the database on Sevalla
 
-On your Sevalla dashboard, click **Databases** \> **Add database**. Select **PostgreSQL** (or your preferred configured database type), and then provide a database name, username, and password, or use the default generated details.
+In the sidebar, click **Databases**, then click **Create database**. Under **Database**, choose **PostgreSQL** and the newest version. Enter a **Display name**, choose the same **Data center** as your application and a **Size**, then click **Create database**.
 
-![Create database interface in Sevalla](/img/orm/prisma-client/deployment/traditional/images/sevalla-create-database.png)
+Once the database is created, connect it to your application:
 
-Next, give the database a recognizable name for easy identification within your Sevalla dashboard. Ensure you select the **same region** as your application, choose an appropriate database size, and click **Create**.
+1. Open the database and click the **Networking** tab.
+2. Under **Private networking**, in **Connected applications**, click **Add internal connection**.
+3. Choose the **Application**.
+4. Turn on **Add environment variables to the application**.
+5. In the list of variables, change the key `DB_URL` to `DATABASE_URL`.
+6. Click **Add internal connection**.
 
-Once your database has been created, scroll down to the **Connected Applications** section and click **Add Connection**.
+The connection adds `DB_URL`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`. Prisma ORM reads `DATABASE_URL`, which is why you rename `DB_URL`. The variables reach the application at its next deployment, so add the connection before you deploy. The same step is available from the application's **Networking** tab.
 
-Select the application you created previously and enable "Add environment variables". Make sure the variable name is set to `DATABASE_URL` (if it defaults to `DB_URL`, change it accordingly).
+## Run migrations before each deployment
 
-![App internal connection interface in Sevalla](/img/orm/prisma-client/deployment/traditional/images/sevalla-app-internal-connection.png)
+Sevalla runs migrations in a job that starts before each deployment. It runs once per deployment, after the build and before the new version gets traffic.
 
-Finally, click **Add connection**. This securely links your application to your database and configures the necessary environment variable.
+1. Open your application and click the **Processes** tab.
+2. Click **Create process**, then choose **Job**.
+3. Enter `Migrate` as the **Name** and `npx prisma migrate deploy` as the **Custom start command**.
+4. Keep the **Start policy** at **Before deployment**. Choose the smallest **Resource** (**H1**), then click **Create process**.
+
+`prisma migrate deploy` applies the migrations in `prisma/migrations` that are not in the database yet. If the job fails, the deployment stops and the previous version continues to serve traffic.
 
 ## Trigger deployment
 
-Now that your application and database are connected, return to your application's **Deployment** tab and click **Deploy**.
+Now that your application and database are connected, return to your application's **Overview** tab and click **Deploy now**. The deployment appears on the **Deployments** tab.
 
-> **Note:** Sevalla automatically builds your application using Nixpacks, detecting your project's `package.json` and `start` script. If you'd rather use a Dockerfile or Buildpacks, navigate to **Settings** \> **Build**, and click **Update Settings** under the **Build environment** section to customize your build method.
+> **Note:** Sevalla builds your application with Ingot, its default builder. Ingot detects `package.json`, runs your `build` script, which runs `prisma generate`, and starts the app with your `start` script. To use a Dockerfile or Buildpacks instead, see [Builds](https://docs.sevalla.com/applications/builds/overview) in the Sevalla docs.
 
 ## Seed the database (optional)
 
-If your project includes a seed script (typically located at `prisma/seed.js`), you can populate your database with initial or demo data after deploying your application.
+If your project includes a seed script, you can populate your database with initial or demo data after the first deployment. The seed works only after the migrations have run, and it needs the seed command in the Prisma config file, as shown in [Understand what your app needs](#understand-what-your-app-needs).
 
-To do this, navigate to your application's **Web Terminal** (under **Applications** \> **\[Your App\]** \> **Web Terminal**) and run the following command:
+Open your application, click the **Web terminal** tab, and run the following command in the `sh` session of the web process:
 
 ```npm
 npx prisma db seed
 ```
 
-This is what the web terminal looks like:
+You can then browse the data in Sevalla's [Database studio](https://docs.sevalla.com/databases/studio): open the database and click the **SQL studio** tab.
 
-![Sevalla web terminal interface](/img/orm/prisma-client/deployment/traditional/images/sevalla-web-terminal.png)
+## Scale the connection pool
 
-Once this is done, you can manage and interact with your database directly via Sevalla's built-in interactive studio. As shown below, we can see the seeded data:
+`PrismaPg` opens up to 10 connections per instance. If you scale the web process, add up the pools of every instance and compare the total with your database's connection limit. To lower the pool size per instance, pass `max`:
 
-![Sevalla database studio interface](/img/orm/prisma-client/deployment/traditional/images/sevalla-database-studio.png)
+```js title="db.js"
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL, max: 5 });
+```
 
-You have deployed a Node.js application using Prisma ORM to Sevalla, with the app and database connected over private networking.
+You have deployed a Node.js application that uses Prisma ORM to Sevalla.
+
+## Learn more
+
+- [Use PostgreSQL from Node.js with Prisma](https://docs.sevalla.com/guides/javascript/prisma) in the Sevalla docs also covers the migration job, a Dockerfile build, and the same steps through the Sevalla API and CLI.

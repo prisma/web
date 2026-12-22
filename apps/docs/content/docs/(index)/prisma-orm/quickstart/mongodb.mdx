@@ -39,11 +39,7 @@ Run the remaining steps in the new project directory, such as `cd my-app` for a 
 DATABASE_URL="mongodb://localhost:27017/mydb?replicaSet=rs0&directConnection=true"
 ```
 
-Nothing in the generated project loads `.env`, so export `DATABASE_URL` in the shell you work in. Both the `prisma` commands and the app read it from there:
-
-```bash
-export DATABASE_URL="mongodb://localhost:27017/mydb?replicaSet=rs0&directConnection=true"
-```
+Both the `prisma` commands and the app read `DATABASE_URL` from this file.
 
 The setup output also asks you to set `MONGODB_URL`. That variable is only for running or deploying the app with Prisma Composer, and this quickstart does not need it.
 
@@ -71,7 +67,7 @@ npm run migrate
 
 `db migrate` also writes `migrations/app/refs/db.json`, the `db` ref, which records the contract state your development database is now at. Your next `migration plan` starts from it.
 
-The output includes `Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)`, or `(2 operation(s))` with the TypeScript starter, and a line starting `Advanced ref "db"`. If it fails with a connection error, confirm `DATABASE_URL` is exported in this shell and points at a running MongoDB server.
+The output includes `Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)`, or `(2 operation(s))` with the TypeScript starter, and a line starting `Advanced ref "db"`. If it fails with a connection error, confirm `DATABASE_URL` in `.env` points at a running MongoDB server.
 
 The `1 contract space` in the summary is the migration history for your own models. Prisma ORM calls it the `app` [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page), and its migrations are in `migrations/app/`.
 

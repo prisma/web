@@ -40,7 +40,7 @@ npx prisma@latest orm init --yes --target postgres --authoring psl
 
 The command selects PostgreSQL and writes your schema in Prisma Schema Language (`psl`). It installs Prisma ORM and creates `src/prisma/contract.prisma` for your schema, `src/prisma/db.ts` for the database client, and `prisma.config.ts` for the CLI.
 
-The contract entry in `prisma.config.ts` lists the [capabilities](/orm/contract-authoring/capabilities) your schema requires, from the oldest PostgreSQL version it must run on. `orm init` lists those of PostgreSQL 18. The database you deploy to in step 7 is Prisma Postgres, which runs PostgreSQL 17, so change both `postgres18` names in `prisma.config.ts` to `postgres17`. If your local database is older, use its version's list, such as `postgres16`. Step 7.1 shows the full file.
+The `capabilities` block in `src/prisma/contract.prisma` lists the [database and connection features your schema requires](/orm/contract-authoring/capabilities), from the oldest PostgreSQL version it must run on. `orm init` includes those of PostgreSQL 18, `+postgres18`. The database you deploy to in step 7 is Prisma Postgres, which runs PostgreSQL 17, so the schema in the next step includes `+postgres17` instead. If your local database is older, include its version's list, such as `+postgres16`.
 
 Create a `.env` file at the project root with your PostgreSQL connection string. If you used `create-db`, copy the connection string it prints, and open its separate claim URL in your browser to save the database in your Prisma account before it expires after 72 hours:
 
@@ -52,10 +52,15 @@ Both the CLI and the database client load this file automatically.
 
 ## 3. Define and initialize the database
 
-Prisma ORM calls your schema a contract. Replace the starter schema with a user model, keeping `// use prisma-8` so the CLI uses the schema format for Prisma ORM 8:
+Prisma ORM calls your schema a contract. Replace the starter schema with a user model, keeping `// use prisma-8` so the CLI uses the schema format for Prisma ORM 8, and the `capabilities` block with `+postgres17`:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 model User {
   id    Int     @id @default(autoincrement())
@@ -72,7 +77,7 @@ npx prisma migration plan --name init
 npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Planned 3 operation(s)
 ℹ No db ref set — planning from an empty database. Run db init, db update, or db sign if a database already exists.
 
@@ -276,27 +281,24 @@ Replace `prisma.config.ts` with the configuration below to deploy to Compute in 
 
 The `config: "./prisma.config.ts"` setting in `module.ts` tells Composer to read this file for the hosted database's migrations. Set `orm.migrations.dir` to the project-root `migrations` directory, where step 3 wrote the migration. Deployment applies them to the new hosted database, while local commands use the connection from your `.env`.
 
-Keep `state: prismaState()` so Composer saves the server and database IDs in the hosted project and updates those resources on future deploys. The contract requires `postgres17` because the hosted database is Prisma Postgres, which runs PostgreSQL 17:
+Keep `state: prismaState()` so Composer saves the server and database IDs in the hosted project and updates those resources on future deploys. The contract's `capabilities` block, from step 3, includes `+postgres17` because the hosted database is Prisma Postgres, which runs PostgreSQL 17:
 
 ```ts title="prisma.config.ts"
 import 'dotenv/config';
-import { defineConfig as composer } from '@prisma/composer/config';
+import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
 import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
-import { defineConfig as ormConfig, postgres17, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: './module.ts',
     extensions: [prismaCloud({ region: 'us-east-1' }), nodeBuild()],
     state: prismaState(),
   }),
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres17, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     migrations: { dir: "./migrations" },
     db: {
       connection: process.env['DATABASE_URL']!,
@@ -412,11 +414,13 @@ npx prisma deploy
 
 Keep the generated `migrations` directory, including its `refs` directory, with your project. Deployment applies these migrations before starting the server.
 
-```text no-copy
-my-remix-app
-├─ database   postgres-database db_abc123
-└─ web        compute-service cps_abc123
-              https://xyz.ewr.prisma.build
+```prisma-output no-copy
+my-remix-app.web: https://xyz.ewr.prisma.build
+✔ Deployed my-remix-app to production in 1m 10s.
+
+Address                Deployed
+my-remix-app.database  postgres-database db_abc123
+my-remix-app.web       compute-service cps_abc123
 ```
 
 The app name in `module.ts` selects the project in your current workspace. The first deploy creates that project; later deploys update its server and database using the IDs saved by `prismaState()`.
@@ -434,8 +438,8 @@ For automatic deployments and previews per Git branch, see [Deploy on push](/com
 ```text
 Create a Remix 3 app with Prisma ORM, render database users, and deploy to Prisma Compute, following https://www.prisma.io/docs/guides/frameworks/remix.md.
 
-1. Run `npx remix@latest new my-app`, enter the project, and run `npm install`. Add Prisma ORM with `npx prisma@latest orm init --yes --target postgres --authoring psl`. Change `postgres18` to `postgres17` in the import and in `requiredCapabilities` in `prisma.config.ts`, because the deploy uses Prisma Postgres, which runs PostgreSQL 17, and the list names the oldest version the contract must run on.
-2. Use the PostgreSQL connection string I provide, or create a Prisma Postgres database with `npx create-db@latest` and show me its claim URL to open in a browser before the database expires after 72 hours. Set DATABASE_URL in .env to the separate PostgreSQL connection string it prints.
+1. Run `npx remix@latest new my-app`, enter the project, and run `npm install`. Add Prisma ORM with `npx prisma@latest orm init --yes --target postgres --authoring psl`. In the `capabilities` block of `src/prisma/contract.prisma`, change `+postgres18` to `+postgres17`, because the deploy uses Prisma Postgres, which runs PostgreSQL 17, and the block names the oldest version the contract must run on.
+2. Use the PostgreSQL connection string I provide, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Set `DATABASE_URL` in `.env` to the PostgreSQL connection string.
 3. Define the User model and run `npx prisma contract emit`, `npx prisma migration plan --name init`, `npx prisma db migrate`, and the seed script from the guide. Every database the app uses gets its tables from these committed migrations. Add `migrations` to the `exclude` list in `tsconfig.json`, as the guide shows.
 4. Update the home page component and controller from the guide. Run `npm run typecheck`, start `npm run dev`, and verify http://localhost:44100 renders Alice and Bob. Stop the server after verification.
 5. Follow the deployment section to add the Composer configuration, including the `targetRef` in `module.ts`, the Compute server startup file, the build script, and the `.gitignore` entries. Point production at the step 3 migration with `npx prisma migration ref set production <its directory name>`. Check `npx prisma auth whoami`; if I am not signed in, ask me to run `npx prisma auth login`. Run `npm run build` and `npx prisma deploy`, then verify the live page and that its /assets/ requests return 200. In the deployed server, set DATABASE_URL to the connection supplied by service.load().database.url. Keep the local connection string for local commands.

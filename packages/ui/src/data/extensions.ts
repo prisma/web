@@ -37,7 +37,7 @@ type BaseExtensionEntry = {
   package: string;
   /** One sentence, shown on cards and in the docs table. */
   tldr: string;
-  /** One short paragraph, shown on the detail page. Inline code allowed. */
+  /** Markdown like a short README, shown as "What it does" on the detail page. Raw HTML and images are not rendered. */
   description: string;
   /**
    * Lowercase database slugs the extension works with, or, for an extension
@@ -194,8 +194,8 @@ export function validateExtensionEntry(input: unknown): string[] {
     problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
-  if (!isNonEmptyString(entry.description, 600)) {
-    problems.push("description is required (max 600 characters)");
+  if (!isNonEmptyString(entry.description, 4000)) {
+    problems.push("description is required (max 4000 characters)");
   }
   if (
     !Array.isArray(entry.databases) ||

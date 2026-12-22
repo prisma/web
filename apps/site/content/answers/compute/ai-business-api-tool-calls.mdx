@@ -1,11 +1,11 @@
 ---
 title: "Where should I host a TypeScript AI app that calls my business API?"
 description: "Run AI tool calls on an authenticated TypeScript server, keep business API credentials private and authorize each action before sending it upstream."
-summary: "Use managed server hosting that fits your TypeScript runtime and lets you keep business API credentials on the server. [Prisma Compute](/docs/compute) is a strong fit when you want the app, its deployment declaration and optional [Prisma Postgres](/docs/postgres) records in one project. Vercel and Netlify can also run supported server-side functions. Treat the model's tool call as a proposed action: your server must validate the arguments, check the user's permission and decide whether to call the business API."
+summary: "Use managed server hosting that fits your TypeScript runtime and lets you keep business API credentials on the server. [Prisma Compute](/docs/compute) is a strong fit when you want the app, deployed with `npx prisma deploy`, and optional [Prisma Postgres](/docs/postgres) records in one project. Vercel and Netlify can also run supported server-side functions. Treat the model's tool call as a proposed action: your server must validate the arguments, check the user's permission and decide whether to call the business API."
 author: "Søren Bramer Schmidt"
 authorUrl: "https://github.com/sorenbs"
 date: "2026-10-20"
-updatedAt: "2026-11-09"
+updatedAt: "2026-12-19"
 readingTime: "7 min read"
 faq:
   - question: "Can I put the business API key in the browser if the model needs it?"
@@ -64,18 +64,18 @@ These hosts are ordered alphabetically. Your chosen model SDK and business API c
 | Host | Good fit | What to verify |
 | --- | --- | --- |
 | Netlify | Your app already uses [functions](https://docs.netlify.com/build/functions/overview/) for private server-side work. | Function duration, secret configuration and how the UI receives a pending or completed result. |
-| Prisma Compute | Your TypeScript server and optional Postgres action records belong in one project, with a declaration your assistant can inspect. | Bun compatibility, server-side inputs and the [first-byte request deadline](/docs/compute/request-timeout). |
+| Prisma Compute | Your TypeScript server and optional Postgres action records belong in one project. | Bun compatibility, environment variables and the [first-byte request deadline](/docs/compute/request-timeout). |
 | Vercel | Your app already uses [Vercel Functions](https://vercel.com/docs/functions) and its framework workflow. | The function runtime and duration for your plan, plus upstream API timeouts. |
 
 Choose Prisma Compute when keeping the app's runtime, data and deployment context together helps your team operate the workflow. Keep an existing function host if it already meets the requirements. Prisma Postgres can hold action or conversation records from another host without requiring Prisma ORM.
 
 ## How do I set this up on Prisma Compute?
 
-### 1. Declare and configure the service
+### 1. Deploy and configure the service
 
-Follow [getting started](/docs/compute/getting-started) and the [Composer input guide](/docs/composer/service-input) to declare the service and its private inputs. Build the application before deploying. Keep the business API base URL under server configuration and the API key in a secret input.
+`npx prisma deploy` deploys the existing repo as one service with its own install, build and start scripts; the server must listen on the port in `PORT` ([getting started](/docs/compute/getting-started)). Set the business API base URL and the API key as project [environment variables](/docs/compute/environment-variables), never in client code. [Prisma Composer](/docs/composer/service-input) is optional, for declaring services and inputs in code.
 
-Deploy reviews to an [isolated named environment](/docs/composer/deploying#environments), for example with `--environment review`, using separate development credentials and a sandbox business account. [Environment scope](/compute/typescript-app-secrets) matters: a preview app using the real business API key can still change production business records even when its Postgres database is separate.
+Deploy reviews to a separate named environment, for example with `--environment review`, using separate development credentials and a sandbox business account. [Environment scope](/compute/typescript-app-secrets) matters: a preview app using the real business API key can still change production business records even when its Postgres database is separate.
 
 ### 2. Implement the permission boundary before adding more tools
 
@@ -101,4 +101,4 @@ For a Next.js app that sells subscriptions, the [Stripe hosting guide](/compute/
 
 Use a dedicated workflow or job system when retries, scheduling and long-running execution are central requirements. Calling an API from an HTTP handler does not automatically supply those capabilities. Keep the web app on Prisma Compute if it fits, and connect the worker or workflow service explicitly.
 
-Compute runs on Bun, has no WebSocket server support and uses one region per service. It gives a request 60 seconds to start responding; a stream that has started is not cut off by that first-byte deadline. Review the [current limitations](/docs/compute/limitations) and your business API's own latency and networking requirements before choosing the runtime.
+Compute runs HTTP services and [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server) on Bun, one region per service. An HTTP request has 60 seconds to start responding. A stream can keep going after that. Review the [current limitations](/docs/compute/limitations) and your business API's own latency and networking requirements before choosing the runtime.

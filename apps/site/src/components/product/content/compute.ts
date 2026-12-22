@@ -42,6 +42,13 @@ import type { ProductPageContent } from "../types";
 //    no committed Compute config file (compute/limitations.mdx, "Runtime" and
 //    "CLI"). It returns only as a Composer scheduled-jobs card once the
 //    product team confirms one; the configJobs illustration stays for that.
+//
+// 2026-12-14 (DR-10003): npx prisma deploy now deploys an existing repo as one
+// service with its own install, build and start (cli/deploy.mdx), and
+// connecting the GitHub repo in the Console turns on Prisma Builds, so every
+// push deploys with no workflow (compute/deploy-on-push.mdx). Copy that said
+// an app needs a Composer declaration or the deploy workflow first changed;
+// Composer stays as the optional way to declare several services or databases.
 const CONSOLE = "https://console.prisma.io/sign-up";
 const DOCS = "/docs";
 
@@ -67,7 +74,7 @@ export const computeContent: ProductPageContent = {
     subheadline:
       "Prisma Compute hosts TypeScript apps (Node.js, Bun or Next.js) next to Prisma Postgres in one project.",
     benefits: [
-      "Set up deploy on push, and every feature branch gets a preview with its own declared databases",
+      "Connect a GitHub repo, and every feature branch gets a preview with its own declared databases",
       "Your app runs next to Prisma Postgres, in one of six regions",
       "Streams responses and scales to zero when idle, for agents as well as apps",
     ],
@@ -78,25 +85,25 @@ export const computeContent: ProductPageContent = {
       {
         label: "Connect",
         caption:
-          "Deploy from your machine with npx prisma deploy, or connect the GitHub repo and add the deploy workflow to deploy on every push.",
+          "Deploy from your machine with npx prisma deploy, or connect the GitHub repo and every push deploys, with no workflow file.",
         illustration: "repoConnect",
       },
       {
         label: "Deploy",
         caption:
-          "One deploy provisions the services and databases declared in module.ts, and applies the migrations of any database typed by a Prisma ORM contract.",
+          "One deploy runs your app's install, build and start. With a Composer module, it also provisions the databases it declares and migrates each postgres() database; a rawPostgres() one keeps your own migration step.",
         illustration: "deployLog",
       },
       {
         label: "Live",
         caption:
-          "Production, plus a preview per feature branch with its own services and declared databases once deploy on push is set up.",
+          "Production, plus a preview per feature branch with its own services and declared databases once the GitHub repo is connected.",
         illustration: "deployments",
       },
       {
         label: "Apps",
         caption:
-          "Bring a Next.js, Hono or Bun app, or an agent: add a Composer declaration (service.ts and module.ts) around the server code you already have, then deploy.",
+          "Bring a Next.js, Hono or Bun app, or an agent: deploy runs its own install, build and start scripts. It listens on PORT.",
         illustration: "runApps",
       },
     ],
@@ -111,7 +118,7 @@ export const computeContent: ProductPageContent = {
       { icon: "gitBranch", label: "A preview or staging environment per Git branch" },
       { icon: "rocket", label: "Ship app and database in one deploy" },
       { icon: "bot", label: "Host streaming agents natively" },
-      { icon: "settings", label: "One module.ts for app and database" },
+      { icon: "settings", label: "One project for app and database" },
     ],
   },
   features: {
@@ -131,7 +138,7 @@ export const computeContent: ProductPageContent = {
       {
         name: "A preview per feature branch",
         description:
-          "Once deploy on push is set up, every feature branch (any branch except the default) gets its own services and a new database for each one the Composer module declares, and deleting the branch tears them down. A database typed by a Prisma ORM contract gets your migrations applied on deploy; one declared with rawPostgres() keeps your own migration step. No shared test DB that passes tests production fails.",
+          "Once the GitHub repo is connected, every feature branch (any branch except the default) gets its own services and a new database for each one the Composer module declares, and deleting the branch tears them down. A database typed by a Prisma ORM contract gets your migrations applied on deploy; one declared with rawPostgres() keeps your own migration step. No shared test DB that passes tests production fails.",
         href: "/docs/compute/deploy-on-push",
         illustration: "branchedStack",
       },
@@ -152,7 +159,7 @@ export const computeContent: ProductPageContent = {
   },
   platform: {
     // The second sentence is the exit line shared with /postgres, verbatim.
-    body: "Prisma Compute is where the stack comes together: your app, your database, and your data model on one platform. Standard Postgres underneath: leave with pg_dump; the Composer module is a TypeScript file in your repo, not a runtime.",
+    body: "Prisma Compute is where the stack comes together: your app, your database, and your data model on one platform. Standard Postgres underneath: leave with pg_dump; an optional Composer module is a TypeScript file in your repo, not a runtime.",
   },
   // The shared "Compare Prisma" reading list (sections/compare-links.tsx), the
   // same list /postgres and /pricing show. Only the sentence above it is this
@@ -170,12 +177,17 @@ export const computeContent: ProductPageContent = {
     {
       question: "Can I host my existing GitHub repo with a TypeScript frontend and Node API here?",
       answer:
-        "Yes, when the frontend and the API are TypeScript services built for Node.js, Bun or Next.js. Add a Composer declaration around the server code you already have (a service.ts per service and one module.ts, named as the entry in the composer section of prisma.config.ts); the porting guide in the docs has a prompt your coding agent can write it from. Run your build, then deploy with npx prisma deploy. For deploy on push, connect the repository and add the prisma/cloud-deploy-action workflow; from then on every feature branch gets a preview with its own declared databases. For the same workflow on other hosts, see [how to host a test version of your app without replacing production](/blog/host-a-test-version-without-replacing-production).",
+        "Yes, when the frontend and the API are TypeScript services built for Node.js, Bun or Next.js. Run npx prisma deploy in the repository: it deploys the app as one service with its own install, build and start scripts, and the server must listen on the port in PORT. Connect the GitHub repository in the Prisma Console and Prisma Builds deploys every push, with no workflow file: the default branch deploys production, and every other branch gets a preview. Prisma Composer is optional: use it to declare several services, or databases that each preview gets new (the porting guide in the docs has a prompt your coding agent can write the declaration from). For the same workflow on other hosts, see [how to host a test version of your app without replacing production](/blog/host-a-test-version-without-replacing-production).",
+    },
+    {
+      question: "Can I run a WebSocket server on Prisma Compute?",
+      answer:
+        "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). Connections close after 60 seconds without traffic, so send a heartbeat every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.",
     },
     {
       question: "What does Prisma Compute not do?",
       answer:
-        "Compute does not support WebSocket servers, cron scheduling or a persistent filesystem today, and each service runs in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. The runtime is Bun. The Compute FAQ in the docs has the full list of trade-offs.",
+        "Compute runs HTTP services on Bun, each in one region, chosen from six. A request has 60 seconds to send its first byte, and a response that has started streaming is not cut off. There is no persistent filesystem or built-in cron scheduler. Native cron is planned for early 2027. The Compute FAQ in the docs has the full list of trade-offs.",
     },
     {
       question: "Do I need Prisma ORM?",

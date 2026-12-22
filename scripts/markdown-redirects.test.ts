@@ -311,6 +311,9 @@ const PROBES: Array<
     200,
   ],
   ["/docs/guide.md", [[308, "/docs/guides.md"]], 200],
+  ["/docs/postgres/introduction/backups", [[308, "/docs/postgres/database/backups"]], 200],
+  ["/docs/postgres/introduction/backups.md", [[308, "/docs/postgres/database/backups.md"]], 200],
+  ["/docs/postgres/introduction/backups/unknown", [], 404],
   ["/docs/orm/reference/errors.md", [[308, "/docs/orm/v7/reference/errors.md"]], 200],
   [
     "/docs/v8/add-to-existing-project.md",

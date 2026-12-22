@@ -90,6 +90,36 @@ const config = {
         permanent: true,
       },
       {
+        source: "/prisma-next-evolution",
+        destination: "/the-next-evolution-of-prisma-orm",
+        permanent: true,
+      },
+      {
+        source: "/series/fullstack-remix-prisma-mongodb-MaTVLuwpaICD",
+        destination: "/series/fullstack-remix-prisma-mongodb",
+        permanent: true,
+      },
+      {
+        source: "/series/improving-query-performance-using-indexes-2gozGfdxjevI",
+        destination: "/series/improving-query-performance-using-indexes",
+        permanent: true,
+      },
+      {
+        source: "/series/nestjs-prisma-kges29apbbik",
+        destination: "/series/nestjs-prisma-rest-api",
+        permanent: true,
+      },
+      {
+        source: "/series/prisma-orm-the-complete-rust-to-typescript-migration-journey",
+        destination: "/series/rust-to-typescript-migration-journey",
+        permanent: true,
+      },
+      {
+        source: "/series/ultimate-guide-to-testing-eTzz0U4wwV",
+        destination: "/series/testing-with-prisma",
+        permanent: true,
+      },
+      {
         source: "/series/what-is-nexus-wsobadcm7oju",
         destination:
           "/introducing-graphql-nexus-code-first-graphql-server-development-ll6s1yy5cxl5",

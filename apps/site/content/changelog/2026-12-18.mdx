@@ -1,0 +1,43 @@
+---
+title: "Prisma Studio shows which database you're connected to"
+date: "2026-12-18"
+version: "2026-12-18"
+slug: "2026-12-18"
+headline: "Prisma Studio shows which database you're connected to"
+tags:
+  - "Prisma"
+  - "Prisma Studio"
+  - "Prisma ORM"
+  - "Prisma CLI"
+  - "Prisma Composer"
+canonical: "/changelog#log2026-12-18"
+metaDescription: "Prisma Studio 0.39.0 names the database you are connected to. Also: what to check before you upgrade to Prisma ORM 8.0.0-rc.29 and Prisma Composer 0.45.0."
+share:
+  active: true
+  content: "Look at this page: "
+---
+[Prisma Studio 0.39.0](https://github.com/prisma/studio/releases/tag/v0.39.0) names the connected database above the schema picker.
+
+In the table view, Tab and Shift+Tab now move between cells, like in a spreadsheet. Dates and timestamps save exactly as typed.
+
+## Before you upgrade to Prisma ORM 8.0.0-rc.29
+
+Follow the [upgrade guide](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md) in order, because some steps run on the release you have now:
+
+1. Check your database version. MySQL older than 8.4, MariaDB older than 10.11 and SQLite older than 3.38 are refused.
+2. If your project files contain `__unbound__`, deploy every pending migration before you upgrade. You then [sign each existing database once](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md), in the deploy that ships the upgrade.
+
+In your code, [`updateFirst()`](https://www.prisma.io/docs/orm/fundamentals/writing-data#update-one-record) replaces `update()`, and `deleteFirst()` replaces `delete()`. MySQL, MariaDB and SQLite contracts must also [list the capabilities they require](https://www.prisma.io/docs/orm/contract-authoring/capabilities).
+
+## Prisma Composer 0.45.0 can switch an app to an empty database
+
+If an environment uses its own `DATABASE_URL`, its first deploy with Prisma Composer 0.45.0 moves the app to the database Prisma Composer created, which starts empty. Move any data you need first ([upgrade notes](https://www.prisma.io/docs/composer/deploying#upgrading-to-variables-stored-on-each-service)).
+
+## Fixes and improvements
+
+- Prisma CLI 8.0.0-rc.45 prints [one JSON object](https://www.prisma.io/docs/cli/configuration#json-output) per command with `--json`, so scripts read `.result` instead of `.envelope.result`. Commands that stream, such as `prisma deploy`, still end with the old wrapper.
+- `prisma bucket key delete` and `prisma project env delete` now require `--confirm <key>` in scripts.
+- [`prisma git connect`](https://www.prisma.io/docs/cli/git) now sets up Prisma Builds, which deploys every push. Remove an existing `prisma/cloud-deploy-action` workflow, or each push deploys twice.
+- [`prisma postgres pitr restore`](https://www.prisma.io/docs/cli/postgres) restores a Prisma Postgres database to a past moment, into a new database.
+- Prisma 8 no longer supports Deno. Use Node.js, or Bun on a best-effort basis.
+- New guides: [Next.js build-time secrets on Prisma Compute](https://www.prisma.io/docs/guides/compute/nextjs-build-time-secrets) and [back up Supabase before `prisma migrate deploy`](https://www.prisma.io/docs/guides/v7/integrations/supabase-backup-before-migrate).

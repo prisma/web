@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { byDownloads, isNewListing, pickFeatured } from "./featured-picks";
+
+const entry = (slug: string, addedAt = "2026-01-01", name = slug) =>
+  ({ slug, name, package: `pkg-${slug}`, addedAt }) as ExtensionEntry;
+
+const slugs = (entries: ExtensionEntry[]) => entries.map((e) => e.slug);
+const OLD = ["a", "b", "c", "d", "e"].map((slug) => entry(slug));
+
+test("a listing is new for its first fourteen days", () => {
+  const listed = entry("x", "2026-12-15");
+  assert.equal(isNewListing(listed, new Date("2026-12-15T00:00:00Z")), true);
+  assert.equal(isNewListing(listed, new Date("2026-12-28T23:59:00Z")), true);
+  assert.equal(isNewListing(listed, new Date("2026-12-29T00:00:00Z")), false);
+  assert.equal(isNewListing(listed, new Date("2026-12-14T00:00:00Z")), false);
+});
+
+test("new listings are featured first, newest first, and the rest fill in by turn", () => {
+  const now = new Date("2026-12-21T12:00:00Z");
+  const picks = pickFeatured([...OLD, entry("new", "2026-12-15")], now);
+  assert.equal(picks.length, 3);
+  assert.equal(picks[0].slug, "new");
+  assert.equal(new Set(slugs(picks)).size, 3);
+
+  const four = ["n1", "n2", "n3", "n4"].map((slug, i) => entry(slug, `2026-12-1${i + 5}`));
+  assert.deepEqual(slugs(pickFeatured([...OLD, ...four], now)), ["n4", "n3", "n2"]);
+});
+
+test("with nothing new, every extension gets the same number of turns", () => {
+  const counts = new Map<string, number>();
+  // Five extensions, three slots: over five weeks each is featured three times.
+  for (let week = 0; week < 5; week++) {
+    const now = new Date(Date.UTC(2027, 0, 4 + week * 7, 12));
+    const picks = pickFeatured(OLD, now);
+    assert.equal(new Set(slugs(picks)).size, 3);
+    for (const pick of picks) counts.set(pick.slug, (counts.get(pick.slug) ?? 0) + 1);
+  }
+  assert.deepEqual([...counts.values()], [3, 3, 3, 3, 3]);
+});
+
+test("the turn holds for a whole week and moves on Monday", () => {
+  const monday = pickFeatured(OLD, new Date("2027-01-04T00:00:00Z"));
+  const sunday = pickFeatured(OLD, new Date("2027-01-10T23:59:00Z"));
+  const nextMonday = pickFeatured(OLD, new Date("2027-01-11T00:00:00Z"));
+  assert.deepEqual(slugs(monday), slugs(sunday));
+  assert.notDeepEqual(slugs(monday), slugs(nextMonday));
+});
+
+test("fewer extensions than slots features all of them once", () => {
+  assert.deepEqual(slugs(pickFeatured([entry("a"), entry("b")], new Date("2027-01-04"))).sort(), [
+    "a",
+    "b",
+  ]);
+});
+
+test("listings sort by downloads, unknown counts last, then by name", () => {
+  const list = [entry("low", undefined, "Low"), entry("none", undefined, "Alpha"), entry("high")];
+  const sorted = [...list].sort(byDownloads({ "pkg-low": 10, "pkg-high": 500 }));
+  assert.deepEqual(slugs(sorted), ["high", "low", "none"]);
+});

@@ -11,7 +11,7 @@ metaDescription: 'Build a static Astro marketing site, add the Node adapter so P
 
 This guide builds a small marketing site with [Astro](https://astro.build) (a home page, a pricing page, and an about page) and deploys it to [Prisma Compute](/compute). Every page is rendered to static HTML at build time, so the site needs no database and no Prisma ORM.
 
-Compute runs a server process, not a folder of files. The one Astro-specific step is adding the Node adapter, which keeps your pages static and adds a small server that serves them.
+This guide deploys the site as a [Prisma Composer](/composer) app, and a Composer service runs a server process, not a folder of files. The one Astro-specific step is adding the Node adapter, which keeps your pages static and adds a small server that serves them. Without Composer, `npx prisma deploy` can also deploy the folder of static files the build writes as one service; see [Deploy one service without Composer](/cli/deploy#deploy-one-service-without-composer).
 
 ## Prerequisites
 
@@ -229,13 +229,13 @@ export default appRoot("marketing-site", ({ provision }) => {
 The deploy config tells the CLI where to deploy. The `region` is where the first deploy creates the project, and where every deploy creates the app's services and databases. Set it before the first deploy and do not change it afterwards; see [Region](/composer/deploying#region):
 
 ```ts title="prisma.config.ts"
-import { defineConfig as composer } from "@prisma/composer/config";
+import { defineConfig } from "@prisma/composer/config";
 import { nodeBuild } from "@prisma/composer/node/control";
 import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
 import { definePrismaConfig } from "prisma/config";
 
 export default definePrismaConfig({
-  composer: composer({
+  deploy: defineConfig({
     entry: "./module.ts",
     extensions: [prismaCloud({ region: "us-east-1" }), nodeBuild()],
     state: prismaState(),
@@ -259,7 +259,7 @@ npm run build
 npx prisma dev
 ```
 
-```text no-copy
+```prisma-output no-copy
 dev: ready
 marketing-site.web: http://localhost:3000
 ```
@@ -291,14 +291,12 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-Plan: 4 to create, 1 tasks
-...
-marketing-site
-└─ web   compute-service cps_abc123
-         https://abc123.ewr.prisma.build
-...
-Done: 5 succeeded (16.8s)
+```prisma-output no-copy
+marketing-site.web: https://abc123.ewr.prisma.build
+✔ Deployed marketing-site to production in 16.8s.
+
+Address             Deployed
+marketing-site.web  compute-service cps_abc123
 ```
 
 The deploy creates a project named `marketing-site` in your workspace and prints the live URL. If a project with that name already exists and its deploy state cannot be verified, the deploy stops with `HostedStateBootstrapError`; rename the module in `module.ts` or pass `--name <unique-name>`.
@@ -327,12 +325,12 @@ npm run build
 npx prisma deploy
 ```
 
-```text no-copy
-Plan: 2 to update, 1 to replace, 1 tasks
-...
-marketing-site
-└─ web   compute-service cps_abc123
-         https://abc123.ewr.prisma.build
+```prisma-output no-copy
+marketing-site.web: https://abc123.ewr.prisma.build
+✔ Deployed marketing-site to production in 14.2s.
+
+Address             Deployed
+marketing-site.web  compute-service cps_abc123
 ```
 
 The deploy reuses the project and keeps the URL. Fetch it again and you get the new heading. To deploy on every push instead of from your terminal, see [Deploy on push](/compute/deploy-on-push).

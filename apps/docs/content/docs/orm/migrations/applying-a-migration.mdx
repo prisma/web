@@ -3,7 +3,7 @@ title: Applying a migration
 description: 'The db migrate command applies the migrations you planned, until your database matches your contract, with a preview, checks on every operation, and safe re-runs.'
 url: /orm/migrations/applying-a-migration
 metaTitle: Applying a migration in Prisma ORM
-metaDescription: 'How the Prisma ORM db migrate command applies migrations, from targeting refs and hashes and previewing with --show to checking status and running safely in development and production.'
+metaDescription: 'How the Prisma ORM db migrate command applies migrations, from targeting refs and hashes and previewing with --dry-run to checking status and running safely in development and production.'
 ---
 
 Once you have planned migrations with `npx prisma migration plan`, `npx prisma db migrate` is the command that runs them against a database, until that database matches your contract. It replaces Prisma ORM 7's [`prisma migrate deploy`](/orm/coming-from-prisma-orm-7#commands), and works on every [supported database](/orm/supported-databases): PostgreSQL, and MongoDB, SQLite, MySQL and MariaDB, which are at [Early Access](/versioning-and-support#maturity-levels).
@@ -18,7 +18,7 @@ Prisma ORM decides what to run by comparing two records: the contract you want, 
 
 When a run succeeds, it shows you what it did: each migration's operations, and then the contract signature it wrote, on the `signed with contract` line:
 
-```text
+```prisma-output
 ✔ Applied 1 migration(s) (3 operation(s)) across 1 contract space(s)
 
 App space
@@ -39,7 +39,7 @@ Before you apply migrations to staging or production, run the following commands
 npx prisma migration check
 
 # 2. Which migrations would run?
-npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"
+npx prisma db migrate --dry-run --db "$PRODUCTION_DATABASE_URL"
 
 # 3. Run them.
 npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
@@ -49,7 +49,7 @@ The examples in the rest of this section use a project with two migrations, `ini
 
 `npx prisma migration status --db "$PRODUCTION_DATABASE_URL"` never changes the database, so you can run it against production whenever you want to know which contract state that database matches. It draws your migration history, marks each migration as applied or pending, and shows which contract state the database matches:
 
-```text
+```prisma-output
 ○   9e8b4fc  @contract
 │↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops  ⧗ pending
 ○   a79ba15  @db (db)
@@ -65,9 +65,9 @@ Read the diagram from the bottom up, because it starts with an empty database an
 
 When migrations are pending, `migration status` also prints a `db migrate --to <hash>` command that you can copy, and if that hash is your `@contract` state you can leave `--to` off, because that is the state `db migrate` runs to anyway.
 
-`db migrate --show` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
+`db migrate --dry-run` is the preview, and it changes nothing: it draws the same history, marks each migration it would apply with `will run`, and lists them in the order they would run:
 
-```text
+```prisma-output
 ○   9e8b4fc  @contract
 │↑  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  ↑ will run
 ○   a79ba15  @db (db)
@@ -79,17 +79,19 @@ When migrations are pending, `migration status` also prints a `db migrate --to <
   20260707T1006_add_user_phone  a79ba15 → 9e8b4fc
 ```
 
-`--show` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
+`--dry-run` tells you which migrations will run, but not what is inside them, so when you want one migration's operations and its SQL, run `npx prisma migration show 20260707T1006_add_user_phone` instead, as [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) shows.
 
-After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows you what that database has actually had applied to it, rather than what your local files say: it prints the **ledger**, the database's own list of every migration applied to it. Like `--show`, it changes nothing:
+After applying, `npx prisma migration log --db "$PRODUCTION_DATABASE_URL"` shows you what that database has actually had applied to it, rather than what your local files say: it prints the **ledger**, the database's own list of every migration applied to it. Like `--dry-run`, it changes nothing:
 
-```text
+```prisma-output no-copy
+│  database:  postgres://****:****@db.prisma.io:5432/postgres?sslmode=require
+
 Applied at                  Migration                     Change             Ops
 2026-07-07 10:05:32 +00:00  20260707T1005_init            ∅ → a79ba15        2 ops
 2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops
 ```
 
-In a pipeline, nobody reads the preview, so the job is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+In a pipeline, the first two steps run on each pull request, before it merges, while a failure can still be fixed on the branch. The preview there connects to production with a role that can only read Prisma ORM's own tables, and the check fails when no migrations lead from production's current state to the ref. It does not read your application's tables, so it cannot show that a migration will succeed on the data in them; rehearse a migration that depends on data on staging. The deploy job after the merge is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [GitHub Actions](/guides/integrations/github-actions) shows both jobs.
 
 ### Rehearse on an empty database
 
@@ -97,11 +99,11 @@ To rehearse step 3 on a PostgreSQL project, run the same migrations against an e
 
 ```bash
 npx create-db@latest
-npx prisma db migrate --show --db "<connection string printed by create-db>"
+npx prisma db migrate --dry-run --db "<connection string printed by create-db>"
 npx prisma db migrate --db "<connection string printed by create-db>"
 ```
 
-The run starts from the first migration, because a new database has no contract signature. Once your history has branches, that path can differ from the one your production database takes, so compare the `--show` preview, which the block runs before it applies anything, with `npx prisma db migrate --show --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
+The run starts from the first migration, because a new database has no contract signature. Once your history has branches, that path can differ from the one your production database takes, so compare the `--dry-run` preview, which the block runs before it applies anything, with `npx prisma db migrate --dry-run --db "$PRODUCTION_DATABASE_URL"` (see [What happens when you run db migrate](/orm/migrations/the-migration-graph#what-happens-when-you-run-db-migrate)). The migrations listed for production should be the last ones listed for the empty database, in the same order; if they are not, rehearse on staging instead. Add the same `--to` if you deploy with one. An empty database holds no rows and may lack an extension your server has, so rehearse data transforms and extension migrations on staging. The temporary database is deleted after 72 hours unless you claim it with a free Prisma account, using the claim URL in the same output.
 
 ## Choosing a target
 
@@ -117,11 +119,11 @@ When the state you want is an earlier one than the database already matches, pla
 
 When an operation fails, `db migrate` stops and prints what failed and why:
 
-```text
+```prisma-output
 ✘ [MIGRATION.EXECUTION_FAILED] Operation extension.vector failed during execution: create extension "vector"
   why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".
-→ Resolve the cause the failure names, then re-run `prisma db migrate`
-  docs: https://docs.prisma.io/docs/orm/v8/reference/error-reference#MIGRATION.EXECUTION_FAILED
+→ Resolve the cause the failure names, then run `prisma db migrate`
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.EXECUTION_FAILED
 ```
 
 Here, an operation from the pgvector [extension package](#extension-spaces) failed because the `vector` PostgreSQL extension is not available on the database server. Install it there, or enable it in your database host's settings, and then run `db migrate` again.
@@ -136,7 +138,7 @@ MongoDB does not give you that clean slate, because a run there is not one trans
 - **A migration that was deleted or planned again after the database applied it**, for example a branch deployed to staging and then rebased.
 - **A migration from a Git branch you have not merged**, which a shared database such as staging already applied. Merge that branch so that you have the migration too, and if your branch also added migrations, plan one migration from the state that database matches, as [A worked example](/orm/migrations/the-migration-graph#a-worked-example) shows.
 
-The error's `why` says which of these happened, and its next actions give two ways back that do not reset the database: `db update` for a database whose migration history does not need to be kept, and new migrations for a database that changes only through migrations, such as production. Never reset the database. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) walks through both.
+The error's `why` says which of these happened, and its `→` lines give the way back for that database and for the run's target, which is the state you named with `--to`, or your emitted contract when you named none. Depending on the database's [change policy](/orm/migrations/database-policies#change-policy) and that target, they print two `db update` commands or tell you which migrations to plan; [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) lists each case. Neither way resets the database. Never reset the database. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) walks through both.
 
 A database that already had tables gets its contract signature from `npx prisma db sign`, so `db migrate` refuses to run against it until a migration in your history ends at the signed state, as [The automatic baseline](/orm/migrations/generating-a-migration#the-automatic-baseline) shows. For a database Prisma ORM 7 migrated, follow [Transfer migration ownership](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) in the upgrade guide.
 
@@ -163,7 +165,7 @@ In development, `db migrate` also updates the `db` ref, so the next `migration p
 - one directory per [extension package](#extension-spaces) that ships migrations, such as `migrations/pgvector/`
 - `contract.prisma`, `contract.json`, and `contract.d.ts`
 
-When you deploy by hand, run the three commands in [Check before, preview, then apply](#check-before-preview-then-apply). The point of the `migration check` step is to tell you that what you are about to apply is still what was reviewed. In a pipeline, the deploy job runs only the last of them, `db migrate` with `--to <ref>`, which that section explains. That one command is all the pipeline needs, because `db migrate` refuses to run when a migration's `ops.json` or `migration.json` no longer matches the hash recorded for it.
+When you deploy by hand, run the three commands in [Check before, preview, then apply](#check-before-preview-then-apply). The point of the `migration check` step is to tell you that what you are about to apply is still what was reviewed. In a pipeline, `migration check` and the preview run on each pull request, and the deploy job runs only the last command, `db migrate` with `--to <ref>`, which that section explains. The deploy checks the migration files again: `db migrate` refuses to run when a migration's `ops.json` or `migration.json` no longer matches the hash recorded for it. It cannot tell that someone forgot to update the ref, because it then finds nothing new to run, so [the pull request job](/guides/integrations/github-actions#4-check-every-pull-request) also compares the ref with `contract.json`.
 
 Each migration's `migration.json` records a hash, `migrationHash`, computed from the rest of `migration.json` and from `ops.json`. If either file changes after the hash was recorded, for example because you edited it by hand, `migration check` fails with an error whose `code` is `MIGRATION.CHECK_HASH_MISMATCH`, as [Editing a migration](/orm/migrations/editing-a-migration) explains. `db migrate` and `migration status` refuse the same edited migration with a different code, `MIGRATION.CONTRACT_SPACE_VIOLATION`, and the message names the migration, the hash it recorded, and the hash of the files as they are now. The fix is the same for both codes: either restore the migration's files from Git, or move the hand edit into `migration.ts` and recompile with `node migrations/app/<dir>/migration.ts`.
 
@@ -177,22 +179,22 @@ If two deployments can run at once, what happens next depends on your database. 
 
 If your project uses a [Prisma ORM extension package](/orm/extensions/using-extensions), such as pgvector support, the output shows more than one **contract space**, which is a separate migration history: your app has one, and so does each extension package that ships migrations. `migration plan` writes an extension's migrations to `migrations/<space>/`, such as `migrations/pgvector/`, and you have to commit that directory, because `db migrate` fails without it. A single run applies every space and reports each one separately, while `--to` applies only to your app. What an extension space ends up matching is decided by what you committed rather than by what is in `node_modules`, because `db migrate` applies the migrations in that committed directory until the database matches the newest state there, not the package version you have installed:
 
-```text
+```prisma-output
 ✔ Applied 2 migration(s) (4 operation(s)) across 2 contract space(s)
 
 Extension space: pgvector
 ├─ Create schema "public"
 ├─ Create extension "vector"
-└─ signed with contract ef0dfdfe01e7b138787218693f30ecd01f3152890ea31a60c5b2d92b7b3f48dd
+└─ signed with contract c813e7b2ab6a2be80a4828441d01e59862909c202cb5a5c664690c3ce56533e9
 App space
 ├─ Create schema "public"
 ├─ Create table "user"
-└─ signed with contract 11fd955c70ae8085d00c6da43f03db7487ecb1c67b16024d2bde29e788b12167
+└─ signed with contract b0153a3d0444de3cd6d39e09d1d4876614db6377fe7e0fa936cfce029c2ee4dd
 ```
 
 :::note[What's early]
 
-Applying, targeting, previewing, refs, the ledger, and applying several contract spaces in one run all work today. Not built yet: a rehearsal that applies migrations to a throwaway copy of the database first, and a check at apply time that `ops.json` still matches `migration.ts`. Until then, preview with `--show` and rehearse on a staging database, or on an empty one as [Rehearse on an empty database](#rehearse-on-an-empty-database) shows.
+Applying, targeting, previewing, refs, the ledger, and applying several contract spaces in one run all work today. Not built yet: a rehearsal that applies migrations to a throwaway copy of the database first, and a check at apply time that `ops.json` still matches `migration.ts`. Until then, preview with `--dry-run` and rehearse on a staging database, or on an empty one as [Rehearse on an empty database](#rehearse-on-an-empty-database) shows.
 
 :::
 

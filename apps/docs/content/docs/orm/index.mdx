@@ -43,10 +43,15 @@ Prisma ORM 8 supports PostgreSQL, which is Generally Available. MongoDB, SQLite 
 
 ## Example
 
-Here is a contract with two models, a query that reads them, and what the query prints against a database that holds two users and two posts. The first line of the contract, `// use prisma-8`, is required, and the setup commands write it for you. `db` is exported from `src/prisma/db.ts`, which reads `DATABASE_URL` and creates the client. For a new app, `npm create prisma@latest` writes both files. For an app you already have, `npx prisma@latest orm init` writes them. Run the query file with `npx tsx index.ts`, after a page under "Start here" has created the tables.
+Here is a contract with two models, a query that reads them, and what the query prints against a database that holds two users and two posts. The first line of the contract, `// use prisma-8`, is required, and the `capabilities` block lists the database features the contract requires. The setup commands write both for you. `db` is exported from `src/prisma/db.ts`, which reads `DATABASE_URL` and creates the client. For a new app, `npm create prisma@latest` writes both files. For an app you already have, `npx prisma@latest orm init` writes them. Run the query file with `npx tsx index.ts`, after a page under "Start here" has created the tables.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id    Int     @id @default(autoincrement())

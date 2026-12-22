@@ -44,16 +44,22 @@ type Plan = {
   note: string;
   cta: string;
   popular: boolean;
+  /** Whether signing up needs a credit card, where the page states it: Free's
+   *  note and the spec table's spend-limit row ("no card required"). null: the
+   *  page does not say, so the "Plans at a glance" table leaves the cell
+   *  empty rather than guess. */
+  creditCard: string | null;
   requests: string;
   ops: string;
   opsRate: string | null;
   storage: string;
   storageRate: string | null;
   databases: string;
-  /** null: Free has no backups (spec table: "Not available"). */
+  /** null: Free has no daily backups (spec table: "Not available"). */
   backups: string | null;
-  /** Point-in-time recovery window; null on Free and Starter, which have
-   *  none (Starter's daily backups are snapshots). Live since 2026-12-02. */
+  /** Point-in-time recovery window, on every plan: 12 hours on Free and 24 on
+   *  Starter (Pro and up since 2026-12-02; Free and Starter since 2026-12-11).
+   *  Separate from daily backups, which Free does not have. */
   pitr: string | null;
   spendLimit: string;
   /** Markdown-style links allowed: rendered through renderFaqAnswer. */
@@ -67,6 +73,7 @@ export const PLANS: Plan[] = [
     note: "Free forever for production apps within its limits. No credit card.",
     cta: "Start for free",
     popular: false,
+    creditCard: "Not required",
     requests: "1M",
     ops: "200k",
     opsRate: null,
@@ -74,7 +81,7 @@ export const PLANS: Plan[] = [
     storageRate: null,
     databases: "50",
     backups: null,
-    pitr: null,
+    pitr: "12 hours",
     spendLimit: "Fixed at $0",
     compliance: "GDPR",
   },
@@ -84,6 +91,7 @@ export const PLANS: Plan[] = [
     note: "For apps that need backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
+    creditCard: null,
     requests: "5M",
     ops: "1M",
     opsRate: "$8 per million",
@@ -91,7 +99,7 @@ export const PLANS: Plan[] = [
     storageRate: "$2.00 per GB",
     databases: "1,000",
     backups: "Daily, 7-day retention",
-    pitr: null,
+    pitr: "24 hours",
     spendLimit: "Included",
     compliance: "GDPR",
   },
@@ -101,6 +109,7 @@ export const PLANS: Plan[] = [
     note: "For apps with real traffic.",
     cta: "Start on Pro",
     popular: false,
+    creditCard: null,
     requests: "20M",
     ops: "10M",
     opsRate: "$2 per million",
@@ -118,6 +127,7 @@ export const PLANS: Plan[] = [
     note: "For teams with compliance needs.",
     cta: "Start on Business",
     popular: false,
+    creditCard: null,
     requests: "100M",
     ops: "50M",
     opsRate: "$1 per million",
@@ -294,10 +304,10 @@ function TableSection({
     // spacer row: a spacer with column lines left short stubs under the
     // Compute rates cell, which spans the paid columns (client, 2026-11-24).
     <tbody className="[&>tr:last-child>*]:pb-7">
-      {/* The section's name, centred on a light band across the whole
-          table (client, 2026-11-24: "move the Compute and Postgres titles to
-          the middle and create a new section"). Each product reads as its
-          own block; the column lines start again under it. */}
+      {/* The section's name on a light band across the whole table, so each
+          product reads as its own block; the column lines start again under
+          it. Left-aligned with the row labels and set larger than them
+          (Shane, 2026-11-26: centred, the titles were easy to miss). */}
       <tr>
         <th
           scope="rowgroup"
@@ -307,11 +317,11 @@ function TableSection({
             FRAME_L,
             FRAME_R,
             // Opaque: the band now sits on the page's wash, not a white box.
-            "border-b border-b-black/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,white)] px-4 py-3 text-center font-normal",
+            "border-b border-b-black/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,white)] px-4 py-3.5 text-left font-normal xl:px-6",
             first && "rounded-tl-2xl",
           )}
         >
-          <span className="text-sm font-semibold text-foreground">{title}</span>
+          <span className="text-base font-semibold tracking-tight text-foreground">{title}</span>
         </th>
       </tr>
       {children}

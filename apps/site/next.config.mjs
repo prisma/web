@@ -68,6 +68,9 @@ const agentMarkdownPaths = [
   "/compare/kysely",
   "/compare/mongoose",
   "/compare/neon",
+  "/compare/neon-vs-planetscale",
+  "/compare/neon-vs-supabase",
+  "/compare/planetscale-vs-supabase",
   "/compare/planetscale",
   "/compare/supabase",
   "/compare/vercel-neon-drizzle",
@@ -228,10 +231,10 @@ const config = {
         destination: "/postgres/free-postgresql-hosting.md",
         permanent: true,
       },
+      { source: "/lp/start", destination: "/postgres", permanent: false },
       // Short URL for the HIPAA page.
       { source: "/hipaa", destination: "/postgres/hipaa", permanent: true },
       // Search Console 404s: published docs URLs missing the /docs base path.
-      // Exact mappings preserve the /orm marketing page and unknown-path 404s.
       { source: "/ai/mcp-tools", destination: "/docs/ai/mcp-tools", permanent: true },
       { source: "/composer", destination: "/docs/composer", permanent: true },
       {
@@ -239,49 +242,12 @@ const config = {
         destination: "/docs/postgres/npx-create-db",
         permanent: true,
       },
-      {
-        source: "/orm/v6/prisma-client/queries/pagination",
-        destination: "/docs/orm/v6/prisma-client/queries/pagination",
-        permanent: true,
-      },
-      {
-        source: "/orm/reference/migration-api",
-        destination: "/docs/orm/reference/migration-api",
-        permanent: true,
-      },
-      {
-        source: "/orm/v6/more/ai-tools/github-copilot",
-        destination: "/docs/orm/v6/more/ai-tools/github-copilot",
-        permanent: true,
-      },
-      {
-        source: "/orm/v6/overview/databases/sqlite",
-        destination: "/docs/orm/v6/overview/databases/sqlite",
-        permanent: true,
-      },
-      {
-        source: "/orm/v6/prisma-client/client-extensions/shared-extensions/permit-rbac",
-        destination: "/docs/orm/v6/prisma-client/client-extensions/shared-extensions/permit-rbac",
-        permanent: true,
-      },
-      {
-        source:
-          "/orm/v6/prisma-client/debugging-and-troubleshooting/troubleshooting-binary-size-issues",
-        destination:
-          "/docs/orm/v6/prisma-client/debugging-and-troubleshooting/troubleshooting-binary-size-issues",
-        permanent: true,
-      },
-      {
-        source: "/orm/v6/prisma-client/deployment/deploy-migrations-from-a-local-environment",
-        destination:
-          "/docs/orm/v6/prisma-client/deployment/deploy-migrations-from-a-local-environment",
-        permanent: true,
-      },
-      {
-        source: "/orm/v6/prisma-client/deployment/edge/deploy-to-cloudflare",
-        destination: "/docs/orm/v6/prisma-client/deployment/edge/deploy-to-cloudflare",
-        permanent: true,
-      },
+      // Every page below /orm lives in the docs. `:path+` leaves the /orm
+      // product page alone, and a path the docs don't have still ends in a 404.
+      { source: "/orm/:path+", destination: "/docs/orm/:path+", permanent: true },
+      // TODO(paradedb-hidden): the ParadeDB extension page is temporarily
+      // hidden. Remove this rule when it is listed again.
+      { source: "/extensions/paradedb", destination: "/extensions", permanent: false },
       // 2026 rebrand: old-site URLs whose content moved in the redesign IA.
       { source: "/about", destination: "/company", permanent: true },
       { source: "/careers", destination: "/company/careers", permanent: true },
@@ -292,7 +258,16 @@ const config = {
       { source: "/sla", destination: "/legal/sla", permanent: true },
       { source: "/security", destination: "/legal/security-and-compliance", permanent: true },
       { source: "/startups", destination: "/programs/startups", permanent: true },
-      { source: "/partners", destination: "/programs/partners", permanent: true },
+      { source: "/partners", destination: "/affiliates", permanent: true },
+      // The affiliate terms are section 23 of the Terms of Service (no
+      // separate agreement); Tolt's terms URL still points at /partners/tos.
+      {
+        source: "/partners/tos",
+        destination: "/legal/terms#23.-affiliate-program",
+        permanent: true,
+      },
+      // The partner page became the Prisma Affiliate Program at /affiliates.
+      { source: "/programs/partners", destination: "/affiliates", permanent: true },
       { source: "/oss-friends", destination: "/programs/oss-friends", permanent: true },
       // Template gallery renamed to /apps.
       { source: "/templates", destination: "/apps", permanent: true },
@@ -611,7 +586,7 @@ const config = {
         permanent: true,
       },
       // Point straight at the final 200 destination, matching vercel.json:
-      // Accelerate keeps its docs until it retires on December 1, 2026, and
+      // Accelerate keeps its docs until it retires on December 8, 2026, and
       // Optimize was replaced by Query Insights (there is no /optimize page in
       // apps/docs). /pulse goes to /postgres.
       {
@@ -681,8 +656,7 @@ const config = {
       },
       {
         source: "/ambassador",
-        // /partners is itself redirected to /programs/partners.
-        destination: "/programs/partners",
+        destination: "/affiliates",
         permanent: true,
       },
       {
@@ -773,11 +747,6 @@ const config = {
         permanent: true,
         source: "/blog/prisma-pulse-in-general-availability",
         destination: "https://www.prisma.io/docs/postgres",
-      },
-      {
-        permanent: false,
-        source: "/affiliates",
-        destination: "/",
       },
     ];
   },

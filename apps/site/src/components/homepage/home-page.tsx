@@ -10,8 +10,7 @@ import { LogoCloud } from "@/components/sections/logo-cloud";
 import { PricingScale } from "@/components/sections/pricing-scale";
 import { StackBento } from "@/components/sections/stack-bento";
 import { TestimonialsReveal } from "@/components/sections/testimonials-reveal";
-import { isExperimentEnabled, type Variant } from "@/lib/homepage-experiment";
-import { ExperimentExposure } from "./experiment-exposure";
+import type { Variant } from "@/lib/homepage-experiment";
 
 /**
  * Both builds of the homepage share this metadata: the test version is served
@@ -38,8 +37,8 @@ export function HomePage({ variant }: { variant: Variant }) {
       <TestimonialsReveal />
       <Faq />
       <CtaBurst ctaLocation="closing" />
-      {/* Same condition as the proxy's assignment: no assignment, no exposure. */}
-      {isExperimentEnabled() && <ExperimentExposure variant={variant} />}
+      {/* No exposure report: the hero test has ended (lib/homepage-experiment.ts).
+          `ExperimentExposure` is kept for the next test. */}
     </>
   );
 }

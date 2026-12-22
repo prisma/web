@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { githubLogin } from "@/lib/github-login";
 
 // The /apps gallery is fed by the Compute template manifest in
 // prisma/prisma-examples. The manifest is the source of truth for which
@@ -74,19 +75,19 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     id: "hono",
     label: "Hono",
     logo: "/logos/hono.svg",
-    href: "/docs/guides/next/frameworks/hono",
+    href: "/docs/guides/frameworks/hono",
   },
   "tanstack-start": {
     id: "tanstack-start",
     label: "TanStack Start",
     logo: "/logos/tanstack.svg",
-    href: "/docs/guides/next/frameworks/tanstack-start",
+    href: "/docs/guides/frameworks/tanstack-start",
   },
   astro: {
     id: "astro",
     label: "Astro",
     logo: "/logos/astro.svg",
-    href: "/docs/guides/next/frameworks/astro",
+    href: "/docs/guides/frameworks/astro",
   },
   nestjs: {
     id: "nestjs",
@@ -99,13 +100,13 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     id: "nuxt",
     label: "Nuxt",
     logo: "/logos/nuxt.svg",
-    href: "/docs/guides/next/frameworks/nuxt",
+    href: "/docs/guides/frameworks/nuxt",
   },
   sveltekit: {
     id: "sveltekit",
     label: "SvelteKit",
     logo: "/logos/svelte.svg",
-    href: "/docs/guides/next/frameworks/sveltekit",
+    href: "/docs/guides/frameworks/sveltekit",
   },
   solidstart: { id: "solidstart", label: "SolidStart", logo: "/logos/solid-start.svg" },
   "react-router": { id: "react-router", label: "React Router", logo: "/logos/rr7.svg" },
@@ -147,7 +148,7 @@ export const STACK: Record<StackId, StackMeta> = {
     href: "/postgres",
     logo: "/icons/technologies/prisma-postgres.svg",
   },
-  bun: { id: "bun", label: "Bun", href: "/docs/guides/next/runtimes/bun", logo: "/logos/bun.svg" },
+  bun: { id: "bun", label: "Bun", href: "/docs/guides/runtimes/bun", logo: "/logos/bun.svg" },
   typescript: {
     id: "typescript",
     label: "TypeScript",
@@ -179,29 +180,6 @@ export const PRISMA_AUTHOR: AuthorMeta = {
   href: "https://github.com/prisma",
   logo: null,
 };
-
-// GitHub usernames are 1–39 characters, alphanumeric or hyphens, and cannot
-// start or end with a hyphen. The avatar URL is the profile plus `.png`,
-// which redirects to avatars.githubusercontent.com.
-const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
-
-function githubLogin(href: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(href);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:") return null;
-  const host = url.hostname.toLowerCase();
-  if (host !== "github.com" && host !== "www.github.com") return null;
-  const segments = url.pathname.split("/").filter(Boolean);
-  // /orgs/{login}/… is an organization page. The first segment is the route,
-  // not the account, so the avatar login is the one after it.
-  const login = segments[0]?.toLowerCase() === "orgs" ? segments[1] : segments[0];
-  if (!login || !GITHUB_LOGIN.test(login)) return null;
-  return login;
-}
 
 function isPrismaAuthor(author: Pick<AuthorMeta, "name" | "href">): boolean {
   return author.name === "Prisma" && githubLogin(author.href)?.toLowerCase() === "prisma";

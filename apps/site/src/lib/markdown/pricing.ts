@@ -21,6 +21,12 @@ import {
   COST_CONTROLS_HEADING,
 } from "@/components/sections/pricing-ledger";
 import {
+  PLANS_AT_A_GLANCE_HEADERS,
+  PLANS_AT_A_GLANCE_HEADING,
+  PLANS_AT_A_GLANCE_LEDE,
+  PLANS_AT_A_GLANCE_ROWS,
+} from "@/components/sections/pricing-at-a-glance";
+import {
   COMPUTE_USAGE_RATES,
   FREE_COMPUTE_NOTE,
   PLAN_SECTIONS,
@@ -243,7 +249,7 @@ const SPEC_GROUPS: {
     ],
   },
   {
-    label: "Accelerate cache (being retired)",
+    label: "Accelerate cache (Prisma Postgres only)",
     note: { label: "How to switch", href: "/docs/accelerate#retirement-options" },
     rows: [
       ["Operations included", "60,000", "60,000", "60,000", "60,000"],
@@ -286,7 +292,7 @@ const SPEC_GROUPS: {
         "Daily, 7-day retention",
         "Daily, 30-day retention",
       ],
-      ["Point-in-time recovery", "—", "—", "7 days", "30 days"],
+      ["Point-in-time recovery", "12 hours", "24 hours", "7 days", "30 days"],
     ],
   },
   {
@@ -378,6 +384,11 @@ export function renderPricingMarkdown(): string {
     ]),
     table(COMPARISON_HEADERS, COMPARISON_ROWS),
     paragraphs(COMPARISON_BASIS),
+
+    // PricingAtAGlance: one row per plan, read from the same constants.
+    heading(2, PLANS_AT_A_GLANCE_HEADING),
+    paragraphs(PLANS_AT_A_GLANCE_LEDE),
+    table([...PLANS_AT_A_GLANCE_HEADERS], PLANS_AT_A_GLANCE_ROWS),
 
     heading(2, "Compare plans"),
     paragraphs([

@@ -12,9 +12,9 @@ A deploy produces a **version** of a service: one built artifact that can serve 
 
 Versions are created four ways:
 
-- **A git push.** After you [set up deploy on push](/compute/deploy-on-push), your repository's GitHub Actions workflow builds each pushed branch and runs `deploy` on its [Prisma Composer](/composer) module: the default Git branch deploys to production, and every other branch gets an isolated preview.
+- **A git push.** After you [connect the repository](/compute/deploy-on-push), Prisma builds each pushed branch and deploys it, as one service or, when the repository has a [Prisma Composer](/composer) module, as every service the module declares: the default Git branch deploys to production, and every other branch gets an isolated preview.
 - **The [Console](https://pris.ly/pdp).** Trigger a build and deploy from the browser.
-- **[`deploy`](/cli/deploy).** For a [Prisma Composer](/composer) app, `deploy` assembles the services you have already built and provisions them from your terminal or CI.
+- **[`deploy`](/cli/deploy).** From your terminal or CI, `deploy` deploys a repository without Composer as one service, running its own install, build and start scripts. For a [Prisma Composer](/composer) app, it assembles the services you have already built and provisions them.
 - **The [REST API](/rest-api), without Composer.** `POST /v1/services/{serviceId}/deployments` creates a version and returns a pre-signed upload URL for your built artifact; the endpoint is marked experimental in the [OpenAPI specification](https://api.prisma.io/v1/swagger-editor). Tools such as [Alchemy](/compute/alchemy) deploy this way.
 
 The `service` commands below manage the versions those flows create. They are targeted explicitly: the service is the first positional argument, and version-scoped commands take a globally unique version id, so there is no interactive picker and no dependence on your current git branch.
@@ -25,7 +25,7 @@ The `service` commands below manage the versions those flows create. They are ta
 npx prisma service show web
 npx prisma service open web
 npx prisma service version list web
-npx prisma service version show ver_123
+npx prisma service version show cpv_123
 ```
 
 `service show` describes the service and its live version, `service open` opens its URL, `version list` lists the version history, and `version show` shows one version in detail.
@@ -36,7 +36,7 @@ Read a version's logs with `service logs`. It defaults to the live version; `--v
 
 ```npm
 npx prisma service logs web --follow
-npx prisma service logs web --version-id ver_123 --tail 200
+npx prisma service logs web --version-id cpv_123 --tail 200
 ```
 
 Build output for a deploy is available in the [Console](https://pris.ly/pdp) alongside the version it produced.
@@ -46,7 +46,7 @@ Build output for a deploy is available in the [Console](https://pris.ly/pdp) alo
 Promote a preview version to production:
 
 ```npm
-npx prisma service version promote ver_123
+npx prisma service version promote cpv_123
 ```
 
 Promotion rebuilds the version with **production** environment variables and makes the result live behind the service's endpoint. The rebuild is what lets a version built for a preview branch pick up production environment variables on its way to production.
@@ -55,7 +55,7 @@ Roll back production to a previous version. Rollback reuses an existing build, s
 
 ```npm
 npx prisma service version rollback web
-npx prisma service version rollback web --to ver_123
+npx prisma service version rollback web --to cpv_123
 ```
 
 Without `--to`, rollback targets the version before the live one.
@@ -63,9 +63,9 @@ Without `--to`, rollback targets the version before the live one.
 ## Start, stop, delete
 
 ```npm
-npx prisma service version stop ver_123
-npx prisma service version start ver_123
-npx prisma service version delete ver_123
+npx prisma service version stop cpv_123
+npx prisma service version start cpv_123
+npx prisma service version delete cpv_123
 ```
 
 Stopping a version takes it out of service without deleting its artifact; starting it brings it back. Deleting a version permanently removes it and the artifact it holds, after confirmation.
@@ -76,7 +76,7 @@ Stopping a version takes it out of service without deleting its artifact; starti
 npx prisma service delete web
 ```
 
-This permanently deletes the service from the branch you target with `--branch`. Pass `--yes` to skip the confirmation prompt.
+This permanently deletes the service from the branch you target with `--branch`, or from the project's default branch when you leave `--branch` out. The default branch is not always the production branch, so pass `--branch` to be sure which one you delete from. The command asks you to type the service name to confirm; pass `--confirm web` to run it without a prompt.
 
 If the project has Availability [delete protection](/console/delete-protection) on, you can't delete a service on the default branch, the production branch, or a pinned branch. You can't delete its live version either.
 

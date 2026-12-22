@@ -260,11 +260,55 @@ test("every Prisma 7 cutover URL and its .md copy reach the page in one permanen
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
+test("old Accelerate pooling links go directly to the current guide", () => {
+  const target = "/docs/postgres/database/connection-pooling";
+  assert.ok(pages.has(target));
+  for (const source of [
+    "/docs/guides/database/accelerate/connection-pooling",
+    "/docs/v6/accelerate/connection-pooling",
+  ]) {
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(source + suffix), {
+        destination: target + suffix,
+        permanent: true,
+      });
+      assert.equal(redirectFor(target + suffix), null);
+    }
+  }
+  // The move notice stays reachable at its own address.
+  for (const suffix of ["", ".md"]) {
+    assert.equal(redirectFor("/docs/accelerate/connection-pooling" + suffix), null);
+  }
+});
+
+test("moved pages reach their page in one redirect from their /v8 and /next copies", () => {
+  // The version-segment wildcards would send these to the old unversioned
+  // URL, which redirects again; exact entries above the wildcards prevent it.
+  const failures: string[] = [];
+  for (const version of ["v8", "next"]) {
+    for (const [from, to] of [
+      [`/docs/cli/${version}/migration-apply`, "/docs/cli/db-migrate"],
+      [`/docs/cli/${version}/migration-apply.md`, "/docs/cli/db-migrate.md"],
+      [`/docs/guides/${version}/runtimes/deno`, "/docs/orm/supported-versions#runtimes"],
+      [`/docs/guides/${version}/runtimes/deno.md`, "/docs/orm/supported-versions.md#runtimes"],
+    ]) {
+      const first = hop(from);
+      if (!first || first.location !== to || first.status !== 308)
+        failures.push(`${from}: ${first ? `${first.status} ${first.location}` : "no redirect"}`);
+      else if (hop(to.replace(/#.*$/, ""))) failures.push(`${to}: redirects again`);
+    }
+  }
+  assert.ok(pages.has("/docs/cli/db-migrate"));
+  assert.ok(pages.has("/docs/orm/supported-versions"));
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
 test("/guides/upgrade-prisma-orm/v8 is a temporary redirect to the upgrade guide", () => {
   // prisma/orm#31151 links the Prisma 7 CLI's update notice here, and
   // a dedicated v8 page may take the URL later, so a browser must not cache
-  // this redirect. Either table may answer it (prisma/web#8889 adds the same
-  // rule to vercel.json).
+  // this redirect. The next.config.mjs entry is the only rule for the URL
+  // (prisma/web#8889, which would have added a twin to vercel.json, was
+  // closed).
   const failures: string[] = [];
   for (const [from, to] of [
     ["/docs/guides/upgrade-prisma-orm/v8", "/docs/guides/upgrade-prisma-orm"],
@@ -336,4 +380,465 @@ test("the pre-v7 URL of every Prisma 7 page reaches a page in one permanent redi
   }
   assert.ok(checked > 100, `expected the Prisma 7 pages, checked ${checked}`);
   assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("URL history follows redirects before counting compatibility stubs as pages", async () => {
+  const { resolveHistory } = await import("./docs-url-history");
+  const sample = { first: "ref", last: "ref", months: 0 };
+  const result = resolveHistory(
+    new Map([
+      ["/docs/postgres/iac/alchemy", sample],
+      ["/docs/prisma-orm", sample],
+    ]),
+  );
+  assert.deepEqual(
+    result.map(({ status, hops, target }) => [status, hops, target]),
+    [
+      ["redirect", 1, "/docs/compute/alchemy"],
+      ["redirect", 1, "/docs/prisma-postgres/quickstart/prisma-orm"],
+    ],
+  );
+});
+
+/**
+ * Old ORM URLs that land on a Prisma 7 page that does not exist: links and
+ * crawlers still request these under /docs/orm/v7/, and the same path without
+ * the version (/docs/orm/<path>) used to reach that missing /v7 page through
+ * the cutover wildcards. Each entry is the path after /docs/orm/v7/ and the
+ * page it now reaches. Both spellings, and their `.md` copies, have to get
+ * there in one permanent redirect. `V7_ONLY` marks a path whose unversioned
+ * URL already has its own rule (or is a current page), which this list leaves
+ * alone. A target may name a section (`#fragment`); the `.md` copy keeps the
+ * fragment after the suffix. `prisma-schema/data-model` and
+ * `prisma-client/setup-and-configuration/no-rust-engine` keep their own
+ * unversioned rules, whose targets were corrected, and get a /v7-only rule
+ * here. Some paths are malformed copies of real pages (an HTML-escaped
+ * `&quot`, a `|` or an encoded `#` with link text after it, a trailing dot);
+ * the percent-encoded spellings of those characters are checked as well.
+ */
+const V7_ONLY = true;
+const MISSING_V7_PAGES: [path: string, target: string, v7Only?: boolean][] = [
+  ["more/ai-tools/skills", "/docs/ai/tools/skills"],
+  ["more/skills", "/docs/ai/tools/skills"],
+  ["prisma-migrate/understanding-prisma-migrate/migrate-resolve", "/docs/cli/v7/migrate/resolve"],
+  ["prisma-migrate/workflows/status", "/docs/cli/v7/migrate/status"],
+  ["more/upgrades", "/docs/guides/upgrade-prisma-orm"],
+  [
+    "more/upgrade-guides/upgrading-versions/upgrading-to-prisma-7",
+    "/docs/guides/upgrade-prisma-orm/v7",
+    V7_ONLY,
+  ],
+  ["prisma-client/deployment/pnpm-workspaces", "/docs/guides/v7/deployment/pnpm-workspaces"],
+  ["guides/nestjs", "/docs/guides/v7/frameworks/nestjs"],
+  ["prisma-client/upgrade-to-prisma-8", "/docs/orm/coming-from-prisma-orm-7"],
+  ["reference/sql-query-builder", "/docs/orm/reference/sql-query-builder", V7_ONLY],
+  ["core-concepts/supported-databases/neon", "/docs/orm/v6/overview/databases/neon"],
+  [
+    "prisma-client/deployment/serverless",
+    "/docs/orm/v6/prisma-client/deployment/serverless",
+    V7_ONLY,
+  ],
+  [
+    "prisma-client/queries/case-sensitivity",
+    "/docs/orm/v6/prisma-client/queries/case-sensitivity",
+    V7_ONLY,
+  ],
+  ["prisma-client/queries/custom-models&quot", "/docs/orm/v6/prisma-client/queries/custom-models"],
+  [
+    "prisma-client/setup-and-configuration/no-rust-engine%233-install-the-driver-adapter",
+    "/docs/orm/v6/prisma-client/setup-and-configuration/no-rust-engine",
+  ],
+  [
+    "prisma-client/setup-and-configuration/no-rust-engine|Official",
+    "/docs/orm/v6/prisma-client/setup-and-configuration/no-rust-engine",
+  ],
+  [
+    "prisma-client/setup-and-configuration/no-rust-engine",
+    "/docs/orm/v6/prisma-client/setup-and-configuration/no-rust-engine",
+  ],
+  [
+    "prisma-migrate/workflows/team-development",
+    "/docs/orm/v6/prisma-migrate/workflows/team-development",
+    V7_ONLY,
+  ],
+  ["more/under-the-hood/telemetry", "/docs/orm/v6/tools/prisma-cli#telemetry"],
+  [
+    "core-concepts/supported-databases/supported-databases",
+    "/docs/orm/v7/core-concepts/supported-databases",
+  ],
+  [
+    "overview/databases/postgresql",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql",
+    V7_ONLY,
+  ],
+  [
+    "prisma-client/setup-and-configuration/databases/postgresql",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql",
+  ],
+  [
+    "prisma-client/special-fields-and-types/native-types/postgresql",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql#type-mappings",
+  ],
+  [
+    "prisma-client/setup-and-configuration/driver-adapters/pg",
+    "/docs/orm/v7/core-concepts/supported-databases/postgresql#using-driver-adapters",
+  ],
+  ["more/help-and-troubleshooting/nuxt-help", "/docs/orm/v7/more/troubleshooting/nuxt"],
+  [
+    "prisma-migrate/workflows/deploy",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  [
+    "prisma-migrate/workflows/deploy-to-production",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  [
+    "prisma-migrate/workflows/deploy-with-prisma-migrate",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  [
+    "prisma-migrate/workflows/deploying-database-changes",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  [
+    "prisma-migrate/workflows/deploying-to-production",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  [
+    "prisma-migrate/workflows/prisma-migrate-in-deployment",
+    "/docs/orm/v7/prisma-client/deployment/deploy-database-changes-with-prisma-migrate",
+  ],
+  ["prisma-client/deployment", "/docs/orm/v7/prisma-client/deployment/deploy-prisma", V7_ONLY],
+  [
+    "prisma-client/deployment/edge/deploy-to-cloudflare&quot",
+    "/docs/orm/v7/prisma-client/deployment/edge/deploy-to-cloudflare",
+  ],
+  [
+    "prisma-client/observability/open-telemetry",
+    "/docs/orm/v7/prisma-client/observability-and-logging/opentelemetry-tracing",
+  ],
+  [
+    "prisma-client/observability/telemetry",
+    "/docs/orm/v7/prisma-client/observability-and-logging/opentelemetry-tracing",
+  ],
+  [
+    "prisma-client/performance",
+    "/docs/orm/v7/prisma-client/queries/advanced/query-optimization-performance",
+  ],
+  ["prisma-client/queries/delete-many", "/docs/orm/v7/prisma-client/queries/crud"],
+  ["prisma-client/queries", "/docs/orm/v7/prisma-client/queries/crud", V7_ONLY],
+  ["prisma-client/queries/retrieving-data", "/docs/orm/v7/prisma-client/queries/crud#read"],
+  [
+    "prisma-client/special-fields-and-types/connect-or-create",
+    "/docs/orm/v7/prisma-client/queries/relation-queries",
+  ],
+  ["prisma-schema/relations/eager-loading", "/docs/orm/v7/prisma-client/queries/relation-queries"],
+  [
+    "prisma-client/queries/interactive-transactions",
+    "/docs/orm/v7/prisma-client/queries/transactions",
+  ],
+  [
+    "prisma-orm/setup-and-configuration/databases-connections",
+    "/docs/orm/v7/prisma-client/setup-and-configuration/databases-connections",
+  ],
+  [
+    "more/connection-management",
+    "/docs/orm/v7/prisma-client/setup-and-configuration/databases-connections/connection-management",
+  ],
+  [
+    "prisma-client/setup-and-configuration/databases/pgbouncer",
+    "/docs/orm/v7/prisma-client/setup-and-configuration/databases-connections/pgbouncer",
+  ],
+  ["prisma-client/setup", "/docs/orm/v7/prisma-client/setup-and-configuration/introduction"],
+  [
+    "prisma-client/setup-and-configuration",
+    "/docs/orm/v7/prisma-client/setup-and-configuration/introduction",
+    V7_ONLY,
+  ],
+  [
+    "prisma-client/special-fields-and-types/decimal-and-floating-point-numbers",
+    "/docs/orm/v7/prisma-client/special-fields-and-types",
+  ],
+  [
+    "prisma-client/special-fields-and-types/working-with-bigint",
+    "/docs/orm/v7/prisma-client/special-fields-and-types",
+  ],
+  [
+    "prisma-client/special-fields-and-types/working-with-decimal",
+    "/docs/orm/v7/prisma-client/special-fields-and-types",
+  ],
+  [
+    "prisma-client/special-fields-and-functions/null-and-undefined",
+    "/docs/orm/v7/prisma-client/special-fields-and-types/null-and-undefined",
+  ],
+  [
+    "prisma-client/special-fields-and-operations/null-and-undefined",
+    "/docs/orm/v7/prisma-client/special-fields-and-types/null-and-undefined",
+  ],
+  [
+    "prisma-client/special-fields-and-types/working-with-null-and-undefined",
+    "/docs/orm/v7/prisma-client/special-fields-and-types/null-and-undefined",
+  ],
+  [
+    "prisma-schema/data-model/json-fields",
+    "/docs/orm/v7/prisma-client/special-fields-and-types/working-with-json-fields",
+  ],
+  ["prisma-client/testing.", "/docs/orm/v7/prisma-client/testing/unit-testing"],
+  [
+    "prisma-client/queries/raw-database-access/prisma-sql",
+    "/docs/orm/v7/prisma-client/using-raw-sql",
+  ],
+  ["prisma-client/queries/raw-sql", "/docs/orm/v7/prisma-client/using-raw-sql"],
+  ["prisma-client/when-can-i-use-raw-sql", "/docs/orm/v7/prisma-client/using-raw-sql"],
+  [
+    "prisma-client/queries/raw-queries-access-the-database/raw-queries",
+    "/docs/orm/v7/prisma-client/using-raw-sql/raw-queries",
+  ],
+  [
+    "prisma-client/using-raw-sql/typedsql&quot",
+    "/docs/orm/v7/prisma-client/using-raw-sql/typedsql",
+  ],
+  ["prisma-migrate/overview", "/docs/orm/v7/prisma-migrate"],
+  [
+    "prisma-migrate/understanding-prisma-migrate/about-prisma-migrate",
+    "/docs/orm/v7/prisma-migrate",
+  ],
+  [
+    "prisma-migrate/understanding-prisma-migrate/what-is-prisma-migrate",
+    "/docs/orm/v7/prisma-migrate",
+  ],
+  ["prisma-schema/data-model/using-prisma-with-atlas", "/docs/orm/v7/prisma-migrate"],
+  ["prisma-migrate/migrate-basics", "/docs/orm/v7/prisma-migrate/getting-started"],
+  ["prisma-migrate/workflows/adding-migrations", "/docs/orm/v7/prisma-migrate/getting-started"],
+  [
+    "prisma-migrate/understanding-prisma-migrate/how-it-works",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
+  ],
+  [
+    "prisma-migrate/workflows/how-migrations-work",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
+  ],
+  [
+    "prisma-migrate/understanding-prisma-migrate",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/mental-model",
+    V7_ONLY,
+  ],
+  [
+    "prisma-migrate/understanding-prisma-migrate/migration-histories&quot",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/migration-histories",
+  ],
+  [
+    "prisma-migrate/workflows/sql-migration-files",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/migration-histories",
+  ],
+  [
+    "prisma-migrate/understand-prisma-migrate/shadow-database",
+    "/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database",
+  ],
+  [
+    "prisma-migrate/workflows/developing-with-prisma-migrate",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+  ],
+  [
+    "prisma-migrate/workflows/production-and-testing-environments",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+  ],
+  [
+    "prisma-migrate/workflows/using-prisma-migrate-in-production",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+  ],
+  [
+    "prisma-migrate/workflows",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+    V7_ONLY,
+  ],
+  [
+    "prisma-migrate/workflows/applying-migrations",
+    "/docs/orm/v7/prisma-migrate/workflows/development-and-production",
+  ],
+  [
+    "prisma-schema/data-model/native-database-types",
+    "/docs/orm/v7/prisma-migrate/workflows/native-database-types",
+  ],
+  [
+    "prisma-schema/data-model/native-types",
+    "/docs/orm/v7/prisma-migrate/workflows/native-database-types",
+  ],
+  ["prisma-migrate/troubleshooting", "/docs/orm/v7/prisma-migrate/workflows/troubleshooting"],
+  [
+    "prisma-migrate/workflows/troubleshooting-development",
+    "/docs/orm/v7/prisma-migrate/workflows/troubleshooting",
+  ],
+  ["prisma-schema/data-model/enums", "/docs/orm/v7/prisma-schema/data-model/models"],
+  ["prisma-schema/data-model/scalars", "/docs/orm/v7/prisma-schema/data-model/models"],
+  ["prisma-schema/data-model", "/docs/orm/v7/prisma-schema/data-model/models"],
+  ["prisma-migrate/workflows/enums", "/docs/orm/v7/prisma-schema/data-model/models#defining-enums"],
+  [
+    "prisma-client/setup-and-configuration/introspection",
+    "/docs/orm/v7/prisma-schema/introspection",
+  ],
+  ["prisma-schema/overview/introspection", "/docs/orm/v7/prisma-schema/introspection"],
+  ["prisma-schema/overview&quot", "/docs/orm/v7/prisma-schema/overview"],
+  ["prisma-schema/overview/getting-started", "/docs/orm/v7/prisma-schema/overview"],
+  [
+    "prisma-schema/overview/location%23multi-file-prisma-schema",
+    "/docs/orm/v7/prisma-schema/overview/location",
+  ],
+  ["prisma-client/error-reference", "/docs/orm/v7/reference/error-reference"],
+  ["reference/prisma-cli-reference&", "/docs/orm/v7/reference/prisma-cli-reference"],
+  ["prisma-client/reference/client-reference", "/docs/orm/v7/reference/prisma-client-reference"],
+  [
+    "prisma-client/reference/prisma-client-reference",
+    "/docs/orm/v7/reference/prisma-client-reference",
+  ],
+  [
+    "reference/prisma-schema-reference%23model-field-scalar-types",
+    "/docs/orm/v7/reference/prisma-schema-reference",
+  ],
+  ["more/ai-tools/agent-enrollment", "/docs/prisma-compute/agent-enrollment"],
+  [
+    "getting-started/prisma-orm/add-to-existing-project/postgresql",
+    "/docs/v7/prisma-orm/add-to-existing-project/postgresql",
+  ],
+  ["getting-started/quickstart/postgresql", "/docs/v7/prisma-orm/quickstart/postgresql"],
+  [
+    "getting-started/setup-prisma/start-from-scratch/relational-databases-typescript-postgresql",
+    "/docs/v7/prisma-orm/quickstart/postgresql",
+  ],
+  ["prisma-orm/quickstart/postgresql", "/docs/v7/prisma-orm/quickstart/postgresql"],
+  ["getting-started/quickstart-prismaPostgres", "/docs/v7/prisma-postgres/quickstart/prisma-orm"],
+  ["getting-started/quickstart/prisma-orm", "/docs/v7/prisma-postgres/quickstart/prisma-orm"],
+];
+
+/** The spellings a crawler may send for one path: `&` and `|` literal or encoded. */
+function spellings(pathname: string): string[] {
+  const variants = new Set([pathname]);
+  if (pathname.includes("&")) variants.add(pathname.replaceAll("&", "%26"));
+  if (pathname.includes("|")) {
+    variants.add(pathname.replaceAll("|", "%7C"));
+    variants.add(pathname.replaceAll("|", "%7c"));
+  }
+  return [...variants];
+}
+
+test("old ORM URLs that land on a missing /v7 page reach a page in one permanent redirect", () => {
+  assert.equal(MISSING_V7_PAGES.length, 102);
+  const failures: string[] = [];
+  for (const [path, target, v7Only] of MISSING_V7_PAGES) {
+    const [page, fragment] = target.split("#");
+    if (!pages.has(page)) failures.push(`${page}: not a docs sitemap page`);
+    const sources = [`/docs/orm/v7/${path}`, ...(v7Only ? [] : [`/docs/orm/${path}`])];
+    for (const source of sources.flatMap(spellings)) {
+      for (const suffix of ["", ".md"]) {
+        const from = source + suffix;
+        const to = page + suffix + (fragment ? `#${fragment}` : "");
+        const first = hop(from);
+        if (!first || first.location !== to || first.status !== 308)
+          failures.push(`${from}: ${first ? `${first.status} ${first.location}` : "no redirect"}`);
+        else if (hop(page + suffix)) failures.push(`${page + suffix}: redirects again`);
+      }
+    }
+  }
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("truncated, made-up and ambiguous /v7 paths with no single matching page are not redirected", () => {
+  const answered = [
+    "prisma-client/setup-and-configurat",
+    "prisma-migrate/wo",
+    "prisma-schema/ove",
+    "prisma-client/queries/filteri...",
+    "prisma-migrate/workflows/gene...",
+    "prisma-schema/data-model/unsupported-dat",
+    "more/authentication",
+    "more/help-and-troubleshooting/help-articles/prisma-nuked-on-ci",
+    "prisma-client/queries/complex-queries",
+    "more/under-the-hood/cli",
+    "prisma-client/telemetry",
+    "prisma-migrate/workflows/breaking-changes",
+    "prisma-client/deployment/monorepo",
+    "prisma-client/setup-and-configuration/prisma-orm-in-monorepos",
+    "more/help-and-troubleshooting/help-articles/cockroachdb",
+    "reference",
+  ]
+    .map((path) => `/docs/orm/v7/${path}`)
+    .filter((url) => redirectFor(url) !== null);
+  assert.deepEqual(answered, []);
+});
+
+test("the old data model URL reaches the Models page, not a referential-actions edge case", () => {
+  for (const from of [
+    "/docs/concepts/components/prisma-schema/data-model",
+    "/docs/orm/prisma-schema/data-model",
+  ]) {
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(from + suffix), {
+        destination: `/docs/orm/v7/prisma-schema/data-model/models${suffix}`,
+        permanent: true,
+      });
+    }
+  }
+});
+
+test("mistyped, retired and hidden docs URLs reach a current page, with their .md copies", () => {
+  const connecting = "/docs/postgres/database/connecting-to-your-database";
+  const cases: Array<[from: string, to: string, permanent: boolean]> = [
+    [`/docs${connecting}`, connecting, true],
+    ["/docs/docs/accelerate", "/docs/accelerate", true],
+    ["/docs/accelerate/troubleshooting", "/docs/accelerate", true],
+    ["/docs/postgres/integrations/northflank", connecting, true],
+    // Temporary while the ParadeDB page is hidden (TODO(paradedb-hidden)).
+    ["/docs/orm/extensions/paradedb", "/docs/orm/extensions", false],
+    ...[
+      "cockroachdb",
+      "mongodb",
+      "mysql",
+      "planetscale",
+      "postgresql",
+      "prisma-postgres",
+      "sql-server",
+      "sqlite",
+    ].map((name): [string, string, boolean] => [
+      `/docs/v7/getting-started/prisma-orm/quickstart/${name}`,
+      `/docs/v7/prisma-orm/quickstart/${name}`,
+      true,
+    ]),
+  ];
+  for (const [from, to, permanent] of cases) {
+    assert.ok(pages.has(to), `${to} is a docs page`);
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(from + suffix), { destination: to + suffix, permanent });
+      assert.equal(redirectFor(to + suffix), null);
+    }
+  }
+  assert.equal(redirectFor("/docs/v7/getting-started/prisma-orm/quickstart/oracle"), null);
+});
+
+test("ORM docs URLs without the /docs prefix reach their page", () => {
+  const cases: Array<[from: string, to: string]> = [
+    ["/orm/prisma-schema/data-model/models", "/docs/orm/v7/prisma-schema/data-model/models"],
+    ["/orm/reference/prisma-cli-reference", "/docs/orm/v7/reference/prisma-cli-reference"],
+    [
+      "/orm/overview/databases/sql-server",
+      "/docs/orm/v7/core-concepts/supported-databases/sql-server",
+    ],
+    ["/orm/reference/migration-api", "/docs/orm/reference/migration-api"],
+    ["/orm/v6/overview/databases/sqlite", "/docs/orm/v6/overview/databases/sqlite"],
+  ];
+  for (const [from, to] of cases) {
+    assert.ok(pages.has(to), `${to} is a docs page`);
+    for (const suffix of ["", ".md"]) {
+      const first = redirectFor(from + suffix);
+      assert.deepEqual(first, { destination: `/docs${from}${suffix}`, permanent: true });
+      // An address from an older docs version takes one more redirect.
+      const second = redirectFor(first!.destination);
+      assert.equal(second?.destination ?? first!.destination, to + suffix);
+      assert.equal(redirectFor(to + suffix), null);
+    }
+  }
+  assert.equal(redirectFor("/orm"), null, "the /orm product page is not redirected");
+  assert.deepEqual(redirectFor("/extensions/paradedb"), {
+    destination: "/extensions",
+    permanent: false,
+  });
 });

@@ -1,10 +1,12 @@
+import { COMPUTE_HOSTING_DETAILS, COMPUTE_HOSTING_SUMMARY } from "../_content";
+
 export const PLANETSCALE_PATH = "/compare/planetscale";
 
 export const PLANETSCALE_TITLE =
   "Prisma Postgres vs PlanetScale: TypeScript app hosting or database-first Postgres?";
 
 export const PLANETSCALE_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for optional Prisma ORM, Prisma Compute, and a $0 free plan. Pick PlanetScale for database-first SKUs, Metal, and Neki. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM), Prisma Compute, and a $0 free plan. Pick PlanetScale for database-first SKUs, Metal, and Neki. Checked November 2026.";
 
 export const CHECKED = "November 2026";
 
@@ -19,7 +21,7 @@ export const PLANETSCALE_PUBLISHED = { iso: "2026-10-19", label: "October 2026" 
 export const PLANETSCALE_UPDATED = { iso: "2026-11-09", label: "November 2026" } as const;
 
 export const CHOOSE_PRISMA = [
-  "You want [Prisma ORM](/docs/orm) available on the same platform as the database. Prisma ORM is optional; any Postgres client works.",
+  "You want managed Postgres that any Postgres client can use (pg, Drizzle, Kysely or [Prisma ORM](/docs/orm)), with a first-party ORM on the same platform if you want one.",
   "You want [Prisma Compute](/docs/compute) to host the TypeScript app as HTTP services next to [Prisma Postgres](/docs/postgres).",
   "You want a [preview branch](/docs/compute/branching) that can own its app services and database.",
   "You want a [$0 free plan](/postgres/free-postgresql-hosting) with no credit card, then operation-based pricing with spend limits on paid plans.",
@@ -65,8 +67,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   {
     feature: "App hosting",
     planetscale: "Application hosting stays with another provider. PlanetScale is the database.",
-    prisma:
-      "[Prisma Compute](/docs/compute) hosts the TypeScript app as HTTP services. It runs next to Prisma Postgres in the same project, on one bill. Compute has no built-in cron scheduler today; native cron is planned for early 2027. WebSocket servers are not supported today; support is planned for early 2027.",
+    prisma: `${COMPUTE_HOSTING_SUMMARY} The app and database share one bill.`,
     sources: {
       planetscale: "https://planetscale.com/pricing",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -98,7 +99,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     planetscale:
       "Resource-based SKUs: cluster size, storage, backups, and network usage. Prices on the pricing page are AWS us-east-1 and vary by region.",
     prisma:
-      "Operations plus storage, with spend limits on paid plans. Starter is $10 a month with 1 million operations and 10 GB included.",
+      "Operations plus storage. You can set spend limits on paid plans. Idle time adds no operation charges, and your first query after idle doesn't wait for the database to wake up ([what idle time costs on serverless Postgres](/postgres/serverless-postgres-scale-to-zero)). Starter is $10 a month with 1 million operations and 10 GB included.",
     sources: {
       planetscale: "https://planetscale.com/pricing",
       prisma: "https://www.prisma.io/pricing",
@@ -125,7 +126,7 @@ export const PLANETSCALE_FITS = [
 
 export const PRISMA_FITS = [
   "The database should be PostgreSQL, with SQL and the Postgres ecosystem.",
-  "Prisma ORM should be available, and optional, on that database.",
+  "Any Postgres client should work with the database, with Prisma ORM available but optional.",
   "The TypeScript app should deploy as HTTP services on Prisma Compute, in the same Prisma project as the database.",
   "The database should have a $0 free plan, then operations and storage with spend limits on paid plans.",
 ];
@@ -133,13 +134,13 @@ export const PRISMA_FITS = [
 export const APART = [
   {
     id: "optional-orm",
-    title: "A first-party ORM, when you want one",
-    body: "Prisma ORM is a type-safe data layer on the same platform as Prisma Postgres. It is optional. You can skip it and use SQL or another Postgres client.",
+    title: "Any Postgres client, plus a first-party ORM",
+    body: "Prisma Postgres is PostgreSQL, so any Postgres client works with it: node-postgres (`pg`), Drizzle, Kysely, `psql`, or Prisma ORM. Prisma ORM is a type-safe data layer on the same platform. It is optional.",
   },
   {
     id: "http-hosting",
     title: "Full TypeScript app hosting",
-    body: "Prisma Compute hosts the TypeScript app as HTTP services next to Prisma Postgres. The current release focuses on HTTP. WebSocket servers are not supported today; support is planned for early 2027. Compute has no built-in cron scheduler today; native cron is planned for early 2027.",
+    body: COMPUTE_HOSTING_DETAILS,
   },
   {
     id: "preview-app-and-db",

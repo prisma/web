@@ -30,9 +30,9 @@ npx prisma db migrate --db "$DATABASE_URL"
 | `--to <contract>` | Applies migrations up to a target contract state. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
 | `--advance-ref <name>` | After a successful run, points the named [ref](/cli/migration-ref) at the contract state the database now matches. Works with `--db` and in CI too. See [The `db` ref](#the-db-ref). |
 | `--no-advance-ref` | Changes no ref. Cannot be combined with `--advance-ref`. |
-| `--show` | Prints the migrations `db migrate` would run, and runs nothing. |
+| `--dry-run` | Prints the migrations `db migrate` would run, and runs nothing. |
 | `--permit-policy-change` | With `--to <ref>`, checks the run against the ref's declared [policies](/orm/migrations/database-policies) and writes them into the database when it succeeds. Without it, a ref whose policies differ from the database's fails with `MIGRATION.POLICY_MISMATCH`. Pass it only when the owner of the database means to apply the ref's policies. |
-| `--from <contract>` | Use it with `--show`, where it sets the starting state for the preview. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
+| `--from <contract>` | Use it with `--dry-run`, where it sets the starting state for the preview. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
 | `--json` | Prints a machine-readable result. |
 
@@ -67,7 +67,7 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 
 ## Recommended flow
 
-In a deployment, check the database before and after you apply:
+When you deploy by hand, check the database before and after you apply:
 
 ```npm
 npx prisma migration status --db "$DATABASE_URL"
@@ -78,15 +78,17 @@ npx prisma db verify --db "$DATABASE_URL"
 
 `migration status` shows which migrations are pending before the run and that none are left after it, and `db verify` checks that the tables match your contract.
 
-Before it applies your migrations, `db migrate` creates or updates the tables Prisma keeps for itself, with migrations of Prisma's own that are not listed with yours. On PostgreSQL these tables are in the schema `prisma`. `db migrate` reads `prisma.signatures` and `prisma.config` and writes Prisma's tables, so run it as the role that owns those tables, which is the role that first created them. A migration whose contract declares a namespace named `prisma` or `prisma_contract` is refused with `MIGRATION.CONTRACT_SPACE_VIOLATION`, because those schemas are reserved for Prisma's own tables. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists Prisma's tables on each database.
+In a pipeline, the deploy job runs `db migrate --to <ref>` alone, and each pull request previews that deploy with `--dry-run` before it merges. [GitHub Actions](/guides/integrations/github-actions) shows both jobs.
+
+Before it applies your migrations, `db migrate` creates or updates the tables Prisma keeps for itself, with migrations of Prisma's own that are not listed with yours. On PostgreSQL these tables are in the schema `prisma`. `db migrate` reads `prisma.signatures` and `prisma.config` and writes Prisma's tables, so run it as the role that owns those tables, which is the role that first created them. `--dry-run` changes nothing, so for that a role with read access to the schema `prisma` is enough. A migration whose contract declares a namespace named `prisma` or `prisma_contract` is refused with `MIGRATION.CONTRACT_SPACE_VIOLATION`, because those schemas are reserved for Prisma's own tables. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists Prisma's tables on each database.
 
 ## Previewing the route
 
-`--show` prints the migrations `db migrate` would run, and changes nothing. It still reads the database's contract signature to find where to start, so it needs a connection, from `prisma.config.ts` or `--db`. It needs none when you pass `--from` and neither `--from` nor `--to` is `@db`, because `@db` is the one reference that is read from the database:
+`--dry-run` prints the migrations `db migrate` would run, and changes nothing. It still reads the database's contract signature to find where to start, so it needs a connection, from `prisma.config.ts` or `--db`. It needs none when you pass `--from` and neither `--from` nor `--to` is `@db`, because `@db` is the one reference that is read from the database:
 
 ```npm
-npx prisma db migrate --show
-npx prisma db migrate --show --from @contract --to prod
+npx prisma db migrate --dry-run
+npx prisma db migrate --dry-run --from @contract --to prod
 ```
 
 A `--from` that is not `@db` sets the starting state of your own migrations only. The preview starts every extension's migrations from an empty database, so it can list extension migrations your database has already run. To see exactly what a run against a database would do, preview without `--from`.
@@ -113,7 +115,7 @@ When no sequence of the migrations on disk leads from the state the database is 
 
 You edited the contract, ran `contract emit`, and then ran `db migrate`. The target is your new contract, and no migration ends at it yet. The error gives the state the database is in as a hash, and it calls a migration an edge. These are its first lines:
 
-```text
+```prisma-output
 ✘ [MIGRATION.PATH_UNREACHABLE] Current contract has no planned migration path
   why: No migration edge connects "<current hash>" to the target "<target hash>" in contract space "app". The on-disk migration graph does not join the two, and migrate replays existing edges — it never invents one.
 → Plan the missing edge: prisma migration plan --from <current hash>
@@ -161,7 +163,7 @@ npx prisma db migrate --db "$DATABASE_URL"
 
 [`db sign`](/cli/db-sign) records in the database which contract it matches. `db migrate` applies only the migrations after the first one to a database signed this way, as [The automatic baseline](/cli/migration-plan#the-automatic-baseline) explains. So here it reports `Already up to date`, while on a new, empty database the same migration creates the tables.
 
-`db sign` only signs a database whose tables match your contract. If they differ, it lists the differences, exits with code `4`, and signs nothing, so change the contract or the database until they match and sign again. To start from the database's side, [`contract infer`](/cli/contract-infer) writes a starter contract from it. [When to use `db sign`](/cli/db-sign#when-to-use-it) says when signing is the right step.
+`db sign` only signs a database whose tables match your contract. If they differ, it lists the differences, exits with code `2`, and signs nothing, so change the contract or the database until they match and sign again. To start from the database's side, [`contract infer`](/cli/contract-infer) writes a starter contract from it. [When to use `db sign`](/cli/db-sign#when-to-use-it) says when signing is the right step.
 
 ### In a script
 
@@ -171,9 +173,9 @@ With `--json`, the `error` object of the result has a `meta` object that holds `
 
 Each operation checks the database before and after it runs, as [How migrations work](/orm/migrations/how-migrations-work#every-operation-checks-itself) explains. When a check fails, `db migrate` stops and its `why` says which check failed and, when the check names one object, what the database already has or lacks:
 
-```text
-✘ [MIGRATION.PRECHECK_FAILED] Operation table.user failed during precheck: ensure table "user" does not exist
-  why: Before operation table.user runs, it checks: ensure table "user" does not exist. That check failed: the database already has table "user". The failed apply changed nothing.
+```prisma-output
+✘ [MIGRATION.PRECHECK_FAILED] Operation renameColumn.User.phone failed during precheck: ensure column "mobile" does not exist
+  why: Before operation renameColumn.User.phone runs, it checks: ensure column "mobile" does not exist. That check failed: the database already has column "mobile" on "User". The failed apply changed nothing.
 ```
 
 Some checks name no object, such as a check about data. For those, `why` says only "That check failed on this database."
@@ -185,10 +187,10 @@ With `--json`, the error's `meta` holds the same facts:
 ```json
 {
   "failedCheck": {
-    "operationId": "table.user",
+    "operationId": "renameColumn.User.phone",
     "phase": "precheck",
-    "description": "ensure table \"user\" does not exist",
-    "expectation": { "expects": "absent", "object": "table \"user\"" }
+    "description": "ensure column \"mobile\" does not exist",
+    "expectation": { "expects": "absent", "object": "column \"mobile\" on \"User\"" }
   },
   "failingSpace": "app",
   "databaseUnchanged": true
@@ -205,8 +207,8 @@ With `--json`, the error's `meta` holds the same facts:
 
 ## Data lines
 
-Without `--json`, standard output gets one line per applied migration, with these fields separated by tabs: `space`, `name`, `from`, `to`, and the number of operations run. With `--show`, it gets one line per migration that will run, with `space`, `name`, `from`, and `to`; there is no operation count before the run. `from` is empty for a migration that starts from the empty database. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
+Without `--json`, standard output gets one line per applied migration, with these fields separated by tabs: `space`, `name`, `from`, `to`, and the number of operations run. With `--dry-run`, it gets one line per migration that will run, with `space`, `name`, `from`, and `to`; there is no operation count before the run. `from` is empty for a migration that starts from the empty database. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
 
 ```bash
-npx prisma db migrate --show | cut -f2
+npx prisma db migrate --dry-run | cut -f2
 ```

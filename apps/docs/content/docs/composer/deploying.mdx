@@ -6,9 +6,11 @@ metaTitle: Deploying | Prisma Composer
 metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deploy, use environments for staging and per-PR previews, wire CI, and tear environments down safely.
 ---
 
-{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.41.2 pins, and they change when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.45.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
 
-`deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `composer` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
+`deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
+
+This page is about apps with a Composer module. A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
 
 | You want to... | Run |
 | --- | --- |
@@ -48,9 +50,9 @@ Deploy state records what is already provisioned, so a re-deploy applies the dif
 
 ## Environments
 
-Deploying with no `--environment` targets **production**, exactly as `--environment production` does. In platform terms, the app is a project (named after your root module), and production is the project's default branch. The name is looked up in your workspace: a project this module deployed before is reused, and redeploying converges it. A project with the same name whose hosted state the CLI cannot identify or verify (one created outside this module's deploys, for example) stops the command with `HostedStateBootstrapError`. Use `--name` to deploy under a different name, or rename the module.
+Deploying with no `--environment` targets **production**, exactly as `--environment production` does. In platform terms, the app is a project (named after your root module), and production is the project's default branch. The name is looked up in your workspace: a project this module deployed before is reused, and redeploying converges it. If a project with this name holds resources from an earlier deploy, but Composer's record of that deploy is missing, the deploy stops with `HostedStateBootstrapError`. To deploy anyway, deploy under another name with `--name`, which creates a new project, or rename the root module. A project whose resources were all made outside a deploy, such as a database created in the Console, does not stop the deploy: the deploy reuses the project and leaves those resources alone.
 
-`--environment <name>` with any other name deploys a complete, isolated copy of the app as a [preview branch](/compute/branching) of that same project: its own services, its own databases, its own configuration. The only thing an environment shares with production is the code. Composer's *environment* and Compute's *preview branch* are the same object seen from two tools, which is why the environment's variables are the branch's [environment variables](/compute/environment-variables):
+`--environment <name>` with any other name deploys a complete, isolated copy of the app as a [preview branch](/compute/branching) of that same project: its own services, its own databases, its own configuration. The only thing an environment shares with production is the code. Composer's *environment* and Compute's *preview branch* are the same object seen from two tools, which is why an environment receives the [variable group](#platform-variables) its branch receives:
 
 ```npm
 npx prisma deploy                        # production
@@ -98,41 +100,57 @@ export default appRoot('shop', ({ provision }) => {
 });
 ```
 
-The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable. You set each one with the `prisma` CLI, at one of three scopes:
+The deploy does not copy a value from your shell or `.env` files to Prisma Compute, because that could push a local value into a remote environment by accident. It creates, changes, and deletes no platform variable.
+
+Prisma Compute keeps a project's variables in [variable groups](/compute/environment-variables). The `production` environment normally receives the `production` group, and every other environment receives the `preview` group, unless a custom group's rule matches its branch name. The exception is a project whose default branch has the preview role: production then receives what a preview branch receives, and the deploy's messages name that group. Set a variable in a group with the `prisma` CLI:
 
 ```npm
 # production
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role production
-# every preview environment
-npx prisma project env add 'EMAIL_API_KEY=<value>' --role preview
-# only the environment named staging, overriding the preview-wide value
-npx prisma project env add 'EMAIL_API_KEY=<value>' --branch staging
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group production
+# every environment that receives the preview group
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group preview
 ```
 
-Every environment other than production is a preview environment, and on Prisma Compute it is a branch with the environment's name, so `--branch staging` is the environment you deploy with `--environment staging`.
+Every environment other than production is a preview environment: on Prisma Compute it is a branch with the environment's name, so `--environment staging` deploys the branch `staging`. A new environment receives its group's variables with no setup.
 
-`project env add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects, and `npx prisma project env list` shows which variables are set, without their values.
+`project variable add` acts on the project the current directory is linked to. Link it once with `npx prisma project link <name>`, where the name is your app's, such as `shop`, or add `--project <id-or-name>` to each command. `npx prisma project list` shows the names and ids of your projects.
 
-Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set with `--role preview` reaches every preview environment the next time it deploys, including a new one such as `pr-42`. That next deploy restarts only the services that read the changed value. [Environment variables](/compute/environment-variables) covers the scopes.
+Prisma Compute copies the variables into a deployment when the deploy creates it. So a value you set or change reaches a service at that environment's next deploy, and an environment you do not deploy again keeps the value it had. A value set in the `preview` group reaches every environment that receives it the next time it deploys, including a new one such as `pr-42`. That next deploy replaces only the services that read the changed value.
+
+### Give an environment its own values
+
+To give `staging` other values than your other preview environments, give it a custom variable group whose rule matches the branch `staging`. For a Composer app, the group must hold every platform variable the app declares, also the ones whose value is the same as in `preview`, because an environment that receives a custom group receives nothing from `preview`. Fill the group before its rule matches the branch: create it with a rule that matches no branch, add the variables, then change the rule to `staging`:
+
+```npm
+npx prisma project variable group create staging --equals staging-not-in-use
+npx prisma project variable add 'EMAIL_API_KEY=<value>' --group staging
+npx prisma project variable group update staging --equals staging
+```
+
+`npx prisma project variable list --group preview` lists the names to copy. The next `npx prisma deploy --environment staging` stops if a variable a service needs is not in the group.
+
+To give one service its own value, for example another `STRIPE_KEY` for `billing`, declare a second variable such as `BILLING_STRIPE_KEY` in the root module and pass it to `billing`, and set it in every group the app's environments receive.
+
+Branch overrides, set with `prisma project env add --branch`, will soon be deprecated. An override you already have still applies, also with a custom group, and wins over the group's value.
 
 ### What the deploy checks
 
-Before it creates any service or database, the deploy's `check environment variables` step looks up every platform variable the app reads. It reads whether a value exists, never the value.
+Before it creates any service or database, the deploy's `check environment variables` step asks Prisma Compute which variables the environment's branch receives, and checks every platform variable the app reads against that list. It reads whether a value exists, never the value. A service variable, a value set on one service only, does not count.
 
-A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the commands that set it:
+A variable that a service's input schema requires, but that has no value, fails the deploy. The message names the variable, the service and field that read it, and the command that sets it, with `npx` left out:
 
-```text no-copy
-Deploy failed. 1 platform variable a service needs has no value:
+```prisma-output no-copy
+✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
   - EMAIL_API_KEY  (read by service "shop.email", field "apiKey")
 
 Set it on the platform, then deploy again:
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --role preview
-  - prisma project env add 'EMAIL_API_KEY=<value>' --project 'proj_…' --branch 'staging'
+  - prisma project variable add 'EMAIL_API_KEY=<value>' --project 'proj_abc123' --group 'preview'
+  docs: https://www.prisma.io/docs/cli/error-reference/DEPLOY.PREFLIGHT_FAILED
 ```
 
-The two commands are alternatives: run one of them, with `npx` in front. For `production` the message prints one command, with `--role production`. For any other environment it prints the preview-wide command first, which sets the value for every preview environment, so that the next one has it too. Run the second command instead only to give this one environment its own value.
+The command sets the variable in the group the environment receives: `production` for production, and for any other environment `preview` or the custom group that matches its branch. If other variables have no value but no service needs them, the message lists them too, so you can set them at the same time.
 
-A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:`, with the command that sets it, and the deploy goes on. The service starts without that field.
+A variable bound to an optional field, or declared but read by no service, is listed under `Platform variables with no value:` after the step, with the command that sets it, and the deploy goes on. The deploy then ends with a `DEPLOY.PLATFORM_VARIABLE_UNSET` warning for each one. The service starts without that field.
 
 A new app's first deploy creates its project, then stops at this step if a service needs a variable, and prints the commands with the new project's id. Set the variables and deploy again.
 
@@ -159,40 +177,51 @@ export default appRoot('shop', ({ environment, provision }) => {
 
 - `id`: the public URL's provision ID, so this one's address is `shop.site`. Changing it destroys the public URL and creates a new one.
 - `target`: the raw HTTP interface the service exposes, here `web.http`, declared as `expose: { http: rawHttpContract }` with `rawHttpContract` from `@prisma/composer/http`. An RPC interface fails the type check.
-- `url`: which hostname serves the service. It is required. `publicUrl.prismaBuild()` serves the service at the `prisma.build` hostname the platform gives every service. `publicUrl.hostname('shop.com')`, or the bare string `'shop.com'`, attaches that hostname to the service as a custom domain. `url` can be a value from `resolve()`, so each environment can get its own hostname.
+- `url`: which hostname serves the service. It is required. `publicUrl.prismaBuild()` serves the service at the `prisma.build` hostname the platform gives every service. `publicUrl.hostname('shop.com')`, or the bare string `'shop.com'`, serves it at that hostname: the deploy creates the platform's record for the hostname, its custom domain, once the service's new deployment is live. `url` can be a value from `resolve()`, so each environment can get its own hostname.
 
-Before the deploy can attach a named hostname, two DNS records must be published: a TXT record at `_prisma-verification.<hostname>` with your workspace's verification value, and a CNAME record that points the hostname at the platform. Without them the deploy fails with the platform's error, such as `domain-ownership-required`.
+### Before a hostname serves
+
+A deploy that names a new hostname succeeds before the hostname's DNS records exist. Until a TXT and a CNAME record are published at your DNS host, the hostname is pending: it has no URL in the deploy's summary, and the deploy prints a warning that lists the records still to publish, with their values, and the page in the [Prisma Console](https://console.prisma.io) where you check them. Publish the records, then check once on that page, as the warning says. The hostname goes live a few minutes later, once its certificate is issued, with no further deploy. [Custom domains](/compute/domains) covers the records, the check, domain ownerships, and the platform's limits.
+
+A deploy reports the hostname as it was when that deploy last changed it, so a later deploy that changes nothing can still say it is pending; the Console page and [`npx prisma deploy list`](/cli/deploy#deploy-list) show its current state. The deploy asks the platform to create a [domain ownership](/compute/domains) for the hostname when none covers it yet. It belongs to the workspace, not the app, so destroying the environment, or removing the public URL, leaves it in place.
+
+To move a hostname to another service, change the public URL's `target` and deploy: the same custom domain moves to the new service. Changing the hostname of a public URL that already serves to one whose records are not published fails the deploy and leaves the public URL unchanged, so the old hostname keeps serving; the error names both hostnames and the records to publish first. Other changes in the same deploy, such as a service's new deployment, may already have been made. Publish the records, then deploy again.
 
 `prisma dev` ignores named hostnames and serves every service on its local URL. Today the platform still gives every service a `prisma.build` hostname, so a service with no public URL is reachable there too; declare a public URL for each service the internet should reach, so your code does not change when that hostname becomes opt-in.
 
 ## What a deploy prints
 
-A deploy ends by printing what it made, in your own terms: the names you authored, what each one became on the platform, and the public URLs:
+A deploy ends by printing what it made. For the `shop` app on this page, with the email service from [Platform variables](#platform-variables) and the public URL from [Make a service public](#make-a-service-public), `npx prisma deploy --environment staging` ends like this:
 
-```text no-copy
-storefront-auth
-├─ auth
-│  └─ api   compute-service cps_abc123
-│           https://xyz.ewr.prisma.build
-├─ db       postgres-database db_def456
-└─ web      compute-service cps_ghi789
-            https://uvw.ewr.prisma.build
+```prisma-output no-copy
+shop.email: https://abc.ewr.prisma.build
+shop.web: https://xyz.ewr.prisma.build
+shop.site: https://xyz.ewr.prisma.build
+✔ Deployed shop to staging in 1m 12s.
+
+Address     Deployed
+shop.email  compute-service cps_abc123
+shop.web    compute-service cps_def456
+shop.site   public-url cps_def456
 ```
 
-The tree is your module structure: `storefront-auth.auth.api` is the `api` service inside the `auth` Module. Under each name is the platform resource it became and its ID, the thing to search for in the Console when you need it.
+The lines above the summary are URLs: every Compute service prints its `prisma.build` URL, because the platform gives every service one, whether or not you declared a public URL for it. Each public URL you declare prints a line of its own: in `staging` this one uses `publicUrl.prismaBuild()`, so it prints the `web` service's URL again, and in `production` it would print `https://shop.com`. A database prints no URL, because it has a connection string, not a public endpoint.
 
-URLs appear for publicly reachable endpoints. That is why a Compute service prints one and a database does not: a database has a connection string, not a public endpoint. Secrets are left out entirely, so a node whose only output is a keypair prints no resource line. A node that deployed but published nothing reportable still appears in the tree, marked `(no entities reported)`.
+The table lists each part of the app by its address. An address starts with the name of the app's root module, `shop`, followed by the ID it was provisioned under, so `shop.site` is the public URL with the ID `site`. A part provisioned inside another module has that module's name in its address too, such as `shop.auth.api` for an `api` service inside an `auth` module. The `Deployed` column shows the platform resource each part became and its ID, the thing to search for in the Console when you need it. With `publicUrl.prismaBuild()`, a public URL shows the ID of the service it points at, which is why `shop.site` and `shop.web` show the same ID; with a hostname, it shows the custom domain's ID. Platform variables get no row, and secret values are never printed. The credentials that the [`storage` module](/composer/building-blocks) mints do get a row, with an address ending in `.credentials`, but its `Deployed` column is empty, because the credentials are not a platform resource with an ID.
 
 ## Removing resources
 
 Your module is the source of truth for what exists. To remove a resource, delete its provision from the code and deploy again: the deploy compares the declaration against the environment's deploy state and deletes whatever is no longer declared, alongside any creates and updates the same deploy needs.
 
-```text no-copy
-Plan: 3 to update, 4 to delete, 1 to noop
-[web2-deploy] deleted
-[COMPOSER_WEB2_PORT-var] deleted
-[COMPOSER_WEB2_ORIGIN-var] deleted
-[web2-svc] deleted
+For the `shop` app from [What a deploy prints](#what-a-deploy-prints), deleting the email service's provision and deploying `staging` again prints these steps among the others:
+
+```prisma-output no-copy
+▸ deleting shop.email.deployment
+✔ deleted shop.email.deployment (1.7s)
+▸ deleting shop.email
+▸ deleting shop.email.service-variable-names
+✔ deleted shop.email.service-variable-names (305ms)
+✔ deleted shop.email (576ms)
 ```
 
 A removed service takes its deployment and its wiring with it, and the resources that remain are untouched: a two-service app whose second service is deleted from the module keeps serving from the first without interruption.
@@ -214,7 +243,7 @@ import prismaConfig from './prisma.config.ts';
 const result = await destroy({
   environment: 'staging', // or 'production'
   config: {
-    value: prismaConfig.composer,
+    value: prismaConfig.deploy,
     file: fileURLToPath(new URL('./prisma.config.ts', import.meta.url)),
   },
 });
@@ -225,13 +254,13 @@ Run it from the directory you deploy from, for example with `node destroy-stagin
 
 If you deployed under a different name with `--name`, pass the same `name` here so the operation finds the right project.
 
-Destroying any environment other than production removes its resources, then deletes its branch along with the environment's deploy state. Destroying production removes the resources and, if the project is empty afterwards, deletes the project too, so empty projects do not pile up in your workspace. A project still holding another environment's resources stays in place. Tearing down an environment that was never deployed fails with "nothing deployed". It does not provision one first.
+Destroying any environment other than production removes its resources, then deletes its branch along with the environment's deploy state. Destroying production removes the resources and, if the project holds no app, database, or bucket afterwards, deletes the project too, so empty projects do not pile up in your workspace. A project that still holds one stays in place, whether it belongs to another environment or was created outside the deploy, such as a database you made in the Console. Tearing down an environment that was never deployed fails with "nothing deployed". It does not provision one first.
 
 If the project has [Delete Protection](/console/delete-protection) on, deletes of protected resources are refused. Turn it off in the project's settings in Console before you destroy a protected environment.
 
 ## CI
 
-On GitHub, connect the repository and add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead of scripting the deploy yourself. The action derives the target from the branch: the default branch deploys production, and every other branch deploys an environment named after it. Connected repositories authenticate through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through the setup.
+On GitHub, connect the repository to the project in the [Prisma Console](https://console.prisma.io) instead of scripting the deploy yourself. Prisma Builds then builds and deploys every push, using your Composer module: the default branch deploys production, and every other branch deploys a preview environment named after it. The repository needs no workflow. If your project needs its own build steps, add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead; it targets environments the same way and authenticates through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through both.
 
 Any other CI runs the same commands as your machine: set the two credential variables as CI secrets, build, and deploy. The per-PR environment pattern:
 
@@ -243,9 +272,9 @@ When the PR closes, tear the environment down with the `destroy` operation from 
 
 CI supplies values differently depending on where the app reads them (see [Service input](/composer/service-input)):
 
-- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once with `--role preview`, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). A variable a service needs that has no value fails the deploy and names it.
+- **Platform variables** live on Prisma Compute, and CI does not supply them. Set each one once in the `preview` group, and every new `pr-42` environment reads it (see [Platform variables](#platform-variables)). If the pull request environments need other values than your other previews, give them a [custom group](#give-an-environment-its-own-values) whose rule matches branch names that start with `pr-`. A variable a service needs that has no value fails the deploy and names it.
 - **Refs** for a `postgres()` database are committed files, so every environment the pipeline deploys needs one before its first deploy, as [A ref for each new environment](#a-ref-for-each-new-environment) explains.
-- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `composer` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
+- **Root input fields** are read by the deploy from the shell, or from the `config` list in `prisma.config.ts`, on every deploy. So CI exports them every time. Alternatively, commit them in a `.env.<environment>` file beside `prisma.config.ts`, such as `.env.production`, and set `config: [dotenv(), environmentVariables()]` in its `deploy` section, which keeps reading CI's exports, as [Values from outside the code](/composer/service-input#values-from-outside-the-code) shows. Keep secrets out of committed files.
 
 ## When a deploy refuses a ref's policies
 
@@ -265,17 +294,9 @@ A deploy does not print the database's URL. Copy the connection string from the 
 
 ## When dev or deploy fails on an effect version conflict
 
-The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. When your installed tree gives it a different `effect`, the commands that run the engine, `prisma dev` and `prisma deploy`, fail when they start it. Under `prisma dev` it looks like this:
+The deploy engine Composer drives needs the exact `effect` version `@prisma/composer` pins. When your installed tree gives it a different `effect`, the commands that run the engine, `prisma dev` and `prisma deploy`, fail. Depending on the versions, `prisma.config.ts` fails to load with `CLI.CONFIG_UNREADABLE`, or the engine fails while it creates the app's services, and the command ends with `DEV.CONVERGE_FAILED` or a failed deploy.
 
-```text no-copy
-Alchemy could not load the required peer dependency "@effect/platform-node".
-Install a compatible version of "@effect/platform-node" in the same project as "alchemy".
-✘ [DEV.CONVERGE_FAILED] The app could not be converged.
-```
-
-The command exits with code 2. Commands that only read `prisma.config.ts`, such as `prisma dev url`, still run. Do not install `@effect/platform-node` as the message suggests: the cause is the second `effect` version, and the fix is below.
-
-This happens when your app, or another dependency of it, pins a different `effect` than `@prisma/composer` does and your package manager hoists that copy where the deploy engine resolves it. A plain Composer app never hits it: `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package the engine would otherwise float, so a fresh install resolves a single `effect`. The fix is to use the same `effect` as Composer: match your own `effect` dependency to `@prisma/composer`'s exact pin (see its `dependencies.effect`), or, when a dependency you cannot change pins another version, force Composer's with your package manager's override setting and reinstall. Each one takes the version in `@prisma/composer`'s `dependencies.effect`.
+This happens when your app, or another dependency of it, pins a different `effect` than `@prisma/composer` does, so your package manager installs more than one copy of `effect`. A plain Composer app never hits it: `@prisma/composer` and `@prisma/composer-prisma-cloud` pin every `effect`-family package the engine would otherwise float, so a fresh install resolves a single `effect`. The fix is to use the same `effect` as Composer: match your own `effect` dependency to `@prisma/composer`'s exact pin (see its `dependencies.effect`), or, when a dependency you cannot change pins another version, force Composer's with your package manager's override setting and reinstall. Each one takes the version in `@prisma/composer`'s `dependencies.effect`.
 
 npm reads `overrides` in `package.json`:
 
@@ -339,9 +360,69 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **A deployed `/rpc/<method>` returns `401` to you.** Calls are [authenticated for you](/composer/services-and-contracts#calls-are-authenticated-for-you), and your `curl` is not one of the services the app connected. Reach it through a consumer instead.
 - **Calls into a sleeping service can get `ECONNRESET`** while it cold-starts. Retry them; the generated RPC client already does.
 - **The `cron` scheduler stays awake on purpose.** It holds Compute's keep-awake guard for its whole lifetime, so it never scales to zero: one warm instance per app is the cost of the clock. Every other service, the runner included, sleeps as usual.
-- **The `COMPOSER_*` variables in your project belong to the deploy.** Ports, connection settings, generated values, and service keys all land there, and every deploy rewrites them. An edit made by hand does not survive the next deploy. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
+- **The `COMPOSER_*` variables on your services belong to the deploy.** Ports, connection settings, generated values, and service keys all land there, each on the service that reads it. A deploy that gives a service a new deployment sets them again and removes the ones the app no longer uses, so an edit made by hand does not survive, and a `COMPOSER_` variable you add is deleted. A service's input is not among them: since Composer 0.40.0, the deploy writes it into the files it uploads for the service.
+- **Changing a serving hostname needs DNS access and a workspace token.** Before it changes the hostname of a public URL that serves, the deploy asks the new hostname's nameservers for its records and reads the workspace's domain ownerships. If the machine that runs the deploy cannot reach the nameservers, the deploy fails and says the records could not be checked. A token limited to one project cannot read the domain ownerships, so a deploy with one cannot make this change; creating a public URL, and every other change, works with such a token.
+- **Hostnames have platform limits.** A service can have at most 3 hostnames, and a workspace can order a limited number of new certificates an hour; [Custom domains](/compute/domains#limits) lists them. A Composer deploy that declares a fourth hostname for a service fails with `RoutingUrlQuotaExceeded`, because the platform's API calls a custom domain a RoutingUrl. Above the certificate limit, a new hostname stays pending until the hour ends. Count CI runs that create preview environments with hostnames.
+- **Do not name production's hostname in another environment.** A preview that names it deploys and reports the hostname in use, and production keeps serving. But if production later changes or removes that hostname, the platform can hand it to the preview, which then serves the preview's code there.
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
+
+## Upgrading to Composer 0.45.0
+
+Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These sections take an app from Composer 0.43.0, which uses Prisma ORM `8.0.0-rc.28` and `prisma` `8.0.0-rc.43`. No `prisma` release used Composer 0.44.0, so its changes are part of this upgrade too. An app on an older Prisma ORM release first follows [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes), which ends on Composer 0.43.0. No environment needs to be destroyed and deployed again.
+
+1. [Upgrading to Prisma ORM 8.0.0-rc.29](#upgrading-to-prisma-orm-800-rc29) installs the new versions and upgrades your contract.
+2. Read [Upgrading to variables stored on each service](#upgrading-to-variables-stored-on-each-service) and [Upgrading to hostnames that deploy before their DNS](#upgrading-to-hostnames-that-deploy-before-their-dns) before you merge: they describe what the upgrade's first deploy to each environment changes. Deploy the upgrade to every environment before other changes to the app.
+3. If a script reads the `--json` output of a `prisma` command, the `--report` file, or calls `@prisma/composer/control`, follow [Upgrading to the new `--json` results and run report](#upgrading-to-the-new---json-results-and-run-report).
+
+## Upgrading to Prisma ORM 8.0.0-rc.29
+
+1. Check whether any file in your project contains `__unbound__`. A PostgreSQL app usually has it only through an extension whose contract declares a database extension, such as pgvector. Prisma ORM `8.0.0-rc.29` renames that namespace to `unbound`, which changes your contract hashes, so every database the app already has must be signed once after the upgrade (step 5). If a file contains it, first deploy with the versions you are on, so every database has every migration you have committed, and make the upgrade a release of its own, with no new migration of yours in it.
+2. Install the new versions together, each at its exact version, with no `^` or `~`. Composer 0.45.0 requires Prisma ORM `8.0.0-rc.29`, and `prisma` `8.0.0-rc.45` requires Composer 0.45.0, so `npm install` of one package at a time stops on the others' old versions (`ERESOLVE`), and a `prisma` that uses another Composer version makes `prisma deploy` stop with `CLI.SECOND_PACKAGE_COPY`. So change the versions in `package.json` first, then install once:
+
+   - In the package that lists `@prisma/composer`, usually the root: `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli` if it is listed, to `0.45.0`; `prisma`, in `devDependencies`, to `8.0.0-rc.45`.
+   - In every package that lists `@prisma/orm-postgres`: `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` to `8.0.0-rc.29`.
+
+   ```npm
+   npm install
+   ```
+
+   Composer 0.45.0 pins `effect` 4.2.0 and `alchemy` 2.0.0-beta.88. If your app lists either in its own `package.json`, change it to that version, as [When dev or deploy fails on an effect version conflict](#when-dev-or-deploy-fails-on-an-effect-version-conflict) explains.
+3. Follow the Prisma ORM upgrade instructions from `rc.28` to `8.0.0-rc.29`, starting from the [upgrade reference of `8.0.0-rc.29`](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `rc.28` to `8.0.0-rc.29`. Step 2 already installed `8.0.0-rc.29`, so the reference's own bump and install steps are already done. The instructions end with `npx prisma contract emit`, which rewrites each `contract.d.ts` with the new types; commit what it changed. Without `__unbound__`, the snapshots under `migrations/snapshots/` need no change. With it, the instructions' `unbound-namespace-id` script rewrites the hashes in your contracts, snapshots (and their folder names), migrations and refs; commit those changes with the emitted files.
+4. Merge the upgrade and let it deploy. Without `__unbound__` (step 1), that is all.
+5. With `__unbound__`, each database's signature still names the old hashes, so each environment's deploy stops at the migration step, and the service already deployed keeps running. Sign each database once that deploy has stopped: run `npx prisma db sign --no-advance-ref --db <url>` from the directory of each `prisma.config.ts`, from a checkout of the deployed commit, once per environment that existed before the upgrade, and once for the local dev database. Copy each connection string, and add `--force` where the database's change policy permits only migrations, as step 7 of [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes) explains. Then run each environment's deploy again. A database created after the upgrade needs no signing.
+
+## Upgrading to variables stored on each service
+
+Composer 0.44.0 and earlier stored the variables it sets, such as a service's port, the address of a service it calls and its service keys, in the project: as branch overrides for a preview environment, and as production variables for production. Every service received all of them. Composer 0.45.0 stores each one as a service variable on the service that reads it, because branch overrides will soon be deprecated.
+
+The first deploy with 0.45.0 gives every service a new deployment that carries its variables. When all of them are live, it deletes the variables the earlier version stored, along with the `COMPOSER__OWNS_…` variables beside them. Your own variables are not touched, and every service keeps its URL and goes on answering. If that deploy stops partway, run it again: it finishes without replacing a service twice. Before you upgrade, know that:
+
+- **An older Composer cannot deploy the environment afterwards.** It stops before it changes any service, with `No provider is registered for resource type 'PrismaCloud.ServiceVariableNames'`. Upgrade Composer to deploy the environment.
+- **The upgrade's first deploy should change nothing else.** The earlier version's variables are still in the project while it runs, so if the same deploy also removes a dependency, the service still receives the old address and key until its next deployment.
+- **A service your app does not deploy no longer receives Composer's variables.** If such a service, on the same branch, reads one of them, set it on the platform yourself.
+- **An environment last deployed with a Composer version before 0.35.0** needs one deploy with a version from 0.35.0 to 0.39.0 first, so that no service receives another service's old variable.
+
+## Upgrading to hostnames that deploy before their DNS
+
+Composer 0.44.0 and earlier set up a named hostname through the platform's older custom domain routes, which refused it until its DNS records were published. Composer 0.45.0 uses the platform's newer custom domains, which a deploy creates before the DNS exists, as [Before a hostname serves](#before-a-hostname-serves) describes.
+
+The first deploy with 0.45.0 takes over the record the platform already keeps for each hostname, and deletes nothing, so the hostname keeps serving. That deploy must not also change a public URL's hostname or the service it targets: if it does, it fails before changing anything and names the public URL and the old and new values. Deploy once with the hostname and target unchanged, then make the change in a later deploy. `prisma dev` needs nothing. Going back to Composer 0.44.0 or earlier after a deploy with 0.45.0 fails safely: the older version refuses the hostname's existing record and deletes nothing.
+
+## Upgrading to the new `--json` results and run report
+
+`prisma deploy`, `prisma deploy list`, `prisma dev`, `prisma dev url`, `prisma dev stop` and `prisma emulator list` print new `--json` results, so that their names match the other `prisma` commands, and the `--report` file changes too. A script that reads them needs these changes:
+
+- `prisma deploy --json`: the result is `{ app: { name }, environment, nodes, durationMs }`, with no `summary`, and is never `null`. Each platform variable with no value is a `DEPLOY.PLATFORM_VARIABLE_UNSET` warning in the envelope's `diagnostics`.
+- A deploy stopped by `Ctrl-C` or SIGTERM ends with `CLI.ABORTED`, with `DEPLOY.INTERRUPTED` in its `diagnostics`. It used to print `DEPLOY.INTERRUPTED` as a message event.
+- A `--report` file that cannot be written after a successful deploy now ends `prisma deploy` with exit status 4, its full result, and `DEPLOY.REPORT_UNWRITABLE` in `diagnostics`. It used to warn and exit 0. After a failed deploy, that code sits beside the deploy's own error.
+- The `--report` file is version 3: `app` is `{ name }`, and `app` and `failure` are left out instead of `null`. `failure` has the shape `prisma` prints a diagnostic in, so `failure.message` is now `failure.summary`, and `failure.reasons` is `failure.meta.reasons`.
+- `prisma deploy list --json`: the result is `{ nodes }`, not an array. Each node's `platformId` and `url` are replaced by `entities: [{ kind, id, url? }]`, named as `prisma deploy` names them. A database's `kind` is `database`, and the root's is `module`. Piped, it writes one line per platform resource, as `prisma deploy` does, instead of one per node.
+- `prisma dev --json`, when stopped, ends with `"ok": true`, an empty result, and exit status 130 (143 for SIGTERM). It used to end with the status of the `dev` process it had restarted, which could report `CLI.CHILD_PROCESS_FAILED`.
+- `prisma dev url --json`: `state` is now `status`. `prisma dev stop --json`: `app` is now `{ name }`.
+- `prisma emulator list --json`: an instance's `state` is now `status`, and an emulator that is not running has no `url`. `error` is gone: an emulator that runs but could not be listed has no `instances`, and is a warning in the envelope's `diagnostics`, with the emulator's kind in `meta.emulator`.
+- A command that does not stream, such as `prisma deploy list`, now prints one bare envelope with `--json`, not a `result` event that wraps it.
+- Code that calls [the control API](/cli/deploy#the-control-api) in `@prisma/composer/control`: `DeploySuccess.summary` is always there. `RunReport` is the version 3 shape above, and `RunReportFailure` is gone: `failure` is a `Diagnostic`, a new export. When `deploy()` cannot write the `reportPath` it was given, a success carries `DEPLOY.REPORT_UNWRITABLE` as `reportFailure`, and a failure carries it as `failure.reportFailure`, on the new `DeployFailure` type. `devUrl()` still returns `state`, and `devStop()` returns `app` as a string.
 
 ## Upgrading to a required `targetRef`
 
@@ -359,15 +440,36 @@ A database whose schema an older Composer version created from the contract at i
 
 ## Upgrading to Prisma ORM's new contract hashes
 
-Composer 0.41.0 moved to the Prisma ORM 8 release candidate `rc.26`, which computes every contract hash in a new way. Composer 0.41.2 uses Prisma ORM `8.0.0-rc.28`. Prisma ORM `rc.27` fixed how `rc.26` signed a database that a deploy creates, and `8.0.0-rc.28` fixes the Prisma ORM upgrade instructions. An app on Composer 0.40.0 has Prisma ORM `rc.25`: upgrade it from `rc.25` to `8.0.0-rc.28` in one go with the steps below. If you already upgraded with Composer 0.41.0 or 0.41.1, follow [Upgrading from Composer 0.41.0](#upgrading-from-composer-0410) or [Upgrading from Composer 0.41.1](#upgrading-from-composer-0411) instead.
+Composer 0.41.0 moved to Prisma ORM `8.0.0-rc.26`, which computes every contract hash in a new way. Composer 0.41.2 to 0.44.0 use Prisma ORM `8.0.0-rc.28`. These steps upgrade to Composer 0.43.0 and `prisma` `8.0.0-rc.43`, which use it; then follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450). Which steps you follow depends on the Composer version you upgrade from:
+
+| You are on | Prisma ORM | Follow |
+| --- | --- | --- |
+| Composer 0.40.0 | `8.0.0-rc.25` | the steps below |
+| Composer 0.41.0 | `8.0.0-rc.26` | [Upgrading from Composer 0.41.0](#upgrading-from-composer-0410) |
+| Composer 0.41.1 | `8.0.0-rc.27` | [Upgrading from Composer 0.41.1](#upgrading-from-composer-0411) |
+| Composer 0.41.2 to 0.43.0 | `8.0.0-rc.28` | none of this section: your app already sets `targetRef` and its databases already use the new hashes. Follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450) |
 
 Your contract, its migrations, their snapshots, your refs, and each database's contract signature all move to the new hashes together, once. Until a database is signed with the new hashes, its deploy fails at the migration step with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`. Whatever that error advises (the Prisma ORM signing step, `prisma db update`, or writing new migrations), sign the database as step 7 says. Step 7 is Composer's form of the Prisma ORM signing step: you sign by hand after the deploy stops, not in the deploy. Do not run `prisma db update`: it changes the schema outside migrations. The service already deployed keeps running meanwhile.
 
 1. Before you upgrade, deploy with the versions you are on, so every database (each environment, and your `prisma dev` database) has every migration you have committed. A deploy migrates only to the environment's `targetRef`, so first move every environment's ref to your newest migration. The upgrade signs each database at your newest contract, which is safe only for a database that is already there. For a database you keep behind on purpose, follow the section "A database that is still behind" of the [Prisma ORM instructions for `rc.26`](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md), which the upgrade reference fetches, in place of step 7.
 2. Make the upgrade a release of its own, with no new migration of yours in it, and commit your work first, so the changes below can be reviewed. There is no going back once a database has seen the new version: the first deploy or `prisma dev` on it, even one that fails, moves the Prisma ORM tables from the schema `prisma_contract` to `prisma`. An earlier Composer that deploys to that database afterwards finds no record of its migrations and applies every one of them again, data migrations included. From the first deploy on, every deploy, `prisma dev` run, and script that changes that database must run the new version.
-3. Upgrade `@prisma/composer` and `@prisma/composer-prisma-cloud` to 0.41.2, and `@prisma/composer-cli` too if your app lists it (`prisma` brings its own). Upgrade `@prisma/orm-postgres` to `8.0.0-rc.28`, and `prisma` to the release whose dependencies are `@prisma/orm-toolchain` `8.0.0-rc.28` and `@prisma/composer-cli` 0.41.2; `npm view prisma@<version> dependencies` shows both. Add `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` at `8.0.0-rc.28` to the dependencies of every `package.json` that lists `@prisma/orm-postgres` (in a monorepo, each package with a database, not only the root), and `temporal-polyfill` at `^1.0.8`. The Prisma ORM packages now name each other as peer dependencies, so the app lists each one, as [`postgres()`](/composer/databases#postgres-a-prisma-orm-typed-database) shows. Composer 0.41.2 also requires `targetRef` on every `postgres({ ... })` resource. If your app does not set it yet, the type check fails with TS2769, "No overload matches this call", on `postgres({ name, contract, config })`, without naming `targetRef`. Follow [Upgrading to a required `targetRef`](#upgrading-to-a-required-targetref) as part of this upgrade, after step 5 and before step 6, so that the refs it commits use the new hashes.
+3. Install Composer 0.43.0 and the versions it uses. In the package that lists `@prisma/composer`, usually the root, upgrade Composer and the `prisma` CLI. Add `@prisma/composer-cli@0.43.0` to the first command if your app lists it (`prisma` brings its own):
+
+   ```npm
+   npm install --save-exact @prisma/composer@0.43.0 @prisma/composer-prisma-cloud@0.43.0
+   npm install --save-dev --save-exact prisma@8.0.0-rc.43
+   ```
+
+   Then, in every package that lists `@prisma/orm-postgres` (in a monorepo, each package with a database, not only the root), install the Prisma ORM packages:
+
+   ```npm
+   npm install --save-exact @prisma/orm-postgres@8.0.0-rc.28 @prisma/orm-framework@8.0.0-rc.28 @prisma/orm-family-sql@8.0.0-rc.28 @prisma/orm-target-postgres@8.0.0-rc.28 @prisma/orm-toolchain@8.0.0-rc.28
+   npm install temporal-polyfill@^1.0.8
+   ```
+
+   The Prisma ORM packages now name each other as peer dependencies, so the app lists each one, as [`postgres()`](/composer/databases#postgres-a-prisma-orm-typed-database) shows. Composer 0.43.0 also requires `targetRef` on every `postgres({ ... })` resource. If your app does not set it yet, the type check fails with TS2769, "No overload matches this call", on `postgres({ name, contract, config })`, without naming `targetRef`. Step 5 tells you when to add it.
 4. Follow the Prisma ORM upgrade instructions from `rc.25` to `8.0.0-rc.28`, with `8.0.0-rc.28` installed. The copy of the instructions installed with `rc.25` reads older guides, so start from the [upgrade reference of `8.0.0-rc.28`](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/references/upgrade-app.md) and follow it from its first step, or ask your coding agent to do so. Tell it the project upgrades from `rc.25` to `8.0.0-rc.28`: step 3 already installed `8.0.0-rc.28`, so the lockfile no longer shows where you started, and the reference's own bump and install steps are already done. Its first step downloads the newest release's guides and scripts and runs them from there; do not run `prisma skills sync` until the upgrade is done. The `contract-hash-inputs` script of the instructions for `rc.26` rewrites the hashes in your committed files, including the copy of the auth module's migrations in `migrations/auth/`. It refuses a contract under `migrations/` that still uses the names from before `rc.13` (`table` and `column`) for a generated column value, and prints the command of the script that renames them. Run that command, then the hash script again. The `orm-demo` example of Composer 0.40.0 had such a snapshot. The capabilities step of the instructions adds `requiredCapabilities` to your contract entry in `prisma.config.ts`; Prisma Postgres runs PostgreSQL 17, so use `[...postgres17, ...postgresDriver]`.
-5. Run `npx prisma contract emit` and commit the result with the script's changes. It also writes your contract's required capabilities into its snapshot under `migrations/snapshots/`, which a deploy to a ref signs a new database with. If it warns with `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, it left that snapshot as it was; do what the warning says before you merge. Otherwise each deploy whose `targetRef` names that contract either stops at the migration step or signs a new database so that `prisma db verify` fails; the warning says which.
+5. Run `npx prisma contract emit` and commit the result with the script's changes. It also writes your contract's required capabilities into its snapshot under `migrations/snapshots/`, which a deploy to a ref signs a new database with. If it warns with `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, it left that snapshot as it was; do what the warning says before you merge. Otherwise each deploy whose `targetRef` names that contract either stops at the migration step or signs a new database so that `prisma db verify` fails; the warning says which. Then, if your app does not set `targetRef` yet, follow [Upgrading to a required `targetRef`](#upgrading-to-a-required-targetref) now, so that the refs it commits use the new hashes.
 6. Before you merge, run the queries in the section "Check each database before the deploy" of the [Prisma ORM instructions for `rc.26`](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.25-to-8.0.0-rc.26/instructions.md) against each database, and wait until every deploy already started has finished. Then merge the upgrade and let it deploy. Merge nothing else until that deploy has run, and never re-run a deploy of an earlier commit. Each environment's deploy stops at the migration step, and the service already deployed keeps running. That step is the first command of the new version to change the database, so it moves the Prisma ORM tables from the schema `prisma_contract` to `prisma` (step 2) and then stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`. From that moment, a deploy of an earlier commit would run the old version against the database and apply every migration again (step 2). That is why you sign only now: signing first would move the tables while a pull request merged before the upgrade could still deploy the old version. Once the upgrade is merged, every later deploy runs the new version.
 7. Sign every database the app already has. The database does not change; only its signature moves to the new hashes. Moving the Prisma ORM tables stops without changing anything when one of the checks in the section "Check each database before the deploy" of the Prisma ORM instructions for `rc.26` fails, for example when the role that runs the command does not own `prisma_contract` and its tables, or lacks `CREATE` on the database. If the deploy in step 6 stopped for that reason, the tables have not moved, and the signing command moves them, with the same checks. On a Prisma Postgres database Composer created, the connection string from the Console belongs to the role that owns them. Run `npx prisma db sign --no-advance-ref --db <url>` from the directory of each `prisma.config.ts`, once per environment, and once for the local dev database. It signs your app's space at your newest contract and each extension's space, such as the auth module's, at that extension's newest contract, and prints a line per space such as `app: signed 0d5d438… (was 175be57…)`. A database whose change policy permits only migrations, usually production, refuses with "This database's change policy permits only migrations". For it, add `--force`, which overrides only that refusal: `db sign` still checks that the database matches each contract, changes no table, and leaves the policies as they were.
    - **Deployed environments.** A deploy never prints a connection string. Copy each database's connection string from the [Prisma Console](https://console.prisma.io): the app's project for production, and the branch named after the environment for any other environment.
@@ -377,21 +479,24 @@ Your contract, its migrations, their snapshots, your refs, and each database's c
 
 After the upgrade, `prisma migration status` no longer shows the migrations applied before it as applied, because the database's history keeps their old hashes. It still reports the database as up to date, and `prisma db migrate` does not run them again.
 
+Then follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450).
+
 ### Upgrading from Composer 0.41.0
 
 Composer 0.41.0 used Prisma ORM `rc.26`, whose `prisma contract emit` left your contract's snapshot under `migrations/snapshots/` with the capabilities it had before the upgrade. A database migrates to its `targetRef` on every deploy and every `prisma dev` run. When the `targetRef` is a ref name, Prisma ORM signs a database it creates with the capabilities in the snapshot of the contract that ref names. So `prisma db verify` fails against such a database created on 0.41.0, with `CONTRACT.SIGNATURE_MISMATCH`, "The database is signed for other capabilities". Its queries still run, and nothing appears in your service's logs, because Composer's clients do not check the signature unless your app turns the check on through `clientWith`. `prisma db verify` is the only way to find an affected database. A database whose `targetRef` is `'@contract'`, such as a Module's own database or a local dev database under the pattern in [Upgrading to a required `targetRef`](#upgrading-to-a-required-targetref), is signed from the emitted contract and is not affected. Neither are the databases you signed by hand during the upgrade.
 
-1. Upgrade `@prisma/composer` and `@prisma/composer-prisma-cloud` to 0.41.2, and `@prisma/composer-cli` too if your app lists it. Upgrade every `@prisma/orm-*` package to `8.0.0-rc.28`, and `prisma` to the release whose dependencies are `@prisma/orm-toolchain` `8.0.0-rc.28` and `@prisma/composer-cli` 0.41.2; `npm view prisma@<version> dependencies` shows both.
+1. Install the new versions with the commands in step 3 above, and move any other `@prisma/orm-*` package your app lists to `8.0.0-rc.28`.
 2. Follow the Prisma ORM upgrade instructions from `rc.26` to `8.0.0-rc.28`, starting from the [upgrade reference of `8.0.0-rc.28`](https://github.com/prisma/orm/blob/v8.0.0-rc.28/skills/prisma-8/references/upgrade-app.md) as step 4 above says, or ask your coding agent to do so, telling it the project upgrades from `rc.26` to `8.0.0-rc.28`. The guide from `rc.27` to `8.0.0-rc.28` has no entries; the one from `rc.26` to `rc.27` does. Besides the snapshot, `rc.27` has changes to the Prisma ORM API that may affect your code. That guide's step for the snapshot is to run `npx prisma contract emit` from the directory of each `prisma.config.ts`, and to commit the files it changed under `migrations/snapshots/` if it reports a snapshot it updated. It updates only the snapshot of the contract you emit, which is the one a ref at your newest contract names. If it warns with `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, do as step 5 of the main upgrade says: the hash script shipped with Composer 0.41.0 could write new hashes over a snapshot with the names from before `rc.13`.
 3. Merge and let it deploy.
 4. From the directory of each `prisma.config.ts`, run `npx prisma db verify --db <url>` against each database created since you upgraded to 0.41.0 whose `targetRef` is a ref name, such as a new environment's or a preview environment's. Copy each connection string as step 7 above says; a local dev database's is `npx prisma dev url <database address>`, which reports only a running database. Where it fails with "The database is signed for other capabilities", run `npx prisma db sign --no-advance-ref --db <url>`, with `--force` where the change policy permits only migrations. `db sign` signs the contract of the checkout you run it from, after checking that the database matches it, so the database must be at that contract:
    - **An environment the step 3 merge deployed, whose ref names your newest contract.** Sign it after that deploy has finished.
    - **An environment the merge did not deploy**, such as an open pull request's preview environment. Its branch may be at another contract than yours. Merge this upgrade into that branch and let it deploy, then sign it from that branch's checkout.
    - **An environment whose ref names an older contract than your newest.** Do not sign it: `db sign` would sign it at your newest contract, which its database is not at. The first deploy after its ref moves to a newer contract applies the migrations and writes the right signature. Until then, a new database created for that ref fails `prisma db verify` the same way. Run `prisma db verify` again after that deploy.
+5. Then follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450).
 
 ### Upgrading from Composer 0.41.1
 
-Composer 0.41.1 used Prisma ORM `rc.27`, and the Prisma ORM guide from `rc.27` to `8.0.0-rc.28` has no entries. Upgrade the packages as step 1 above says, and run `npx prisma contract emit` from the directory of each `prisma.config.ts`. If it warns with `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, do as step 5 of the main upgrade says: the hash script shipped with Composer 0.41.1 could write new hashes over a snapshot with the names from before `rc.13`. Then run your checks and deploy as usual. Nothing needs signing.
+Composer 0.41.1 used Prisma ORM `rc.27`, and the Prisma ORM guide from `rc.27` to `8.0.0-rc.28` has no entries. Upgrade the packages as step 1 above says, and run `npx prisma contract emit` from the directory of each `prisma.config.ts`. If it warns with `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, do as step 5 of the main upgrade says: the hash script shipped with Composer 0.41.1 could write new hashes over a snapshot with the names from before `rc.13`. Then run your checks and deploy as usual. Nothing needs signing. Then follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450).
 
 ## Driving deploys from code
 

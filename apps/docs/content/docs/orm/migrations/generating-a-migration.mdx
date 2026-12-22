@@ -17,6 +17,11 @@ Say your contract has a single model:
 ```prisma title="contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id    Int     @id
   email String
@@ -26,7 +31,7 @@ model User {
 }
 ```
 
-Keep `// use prisma-8` as the first line of `contract.prisma`. If you [split your contract across several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files), every one of them needs that line too. `contract emit` and the Prisma editor extension read only the `.prisma` files that start with it, and skip the others without a warning. If no file starts with it, `contract emit` fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
+Keep `// use prisma-8` as the first line of `contract.prisma`, and the `capabilities` block that `npx prisma orm init` writes after it, which lists the database features the contract requires. If you [split your contract across several files](/orm/contract-authoring/psl-syntax#split-the-contract-across-several-files), every one of them needs the `// use prisma-8` line, but only one of them has the `capabilities` block: a second block fails with `PSL_DUPLICATE_DECLARATION`. `contract emit` and the Prisma editor extension read only the `.prisma` files that start with `// use prisma-8`, and skip the others without a warning. If no file starts with it, `contract emit` fails with an error whose `code` is `CONTRACT.SOURCE_LOAD_FAILED`.
 
 Run both commands, passing `--name init` so that the new migration directory is named `<timestamp>_init`:
 
@@ -35,7 +40,7 @@ npx prisma contract emit
 npx prisma migration plan --name init
 ```
 
-```text
+```prisma-output
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        init
@@ -60,6 +65,9 @@ CREATE TABLE "public"."user" (
   "name" text,
   PRIMARY KEY ("id")
 );
+
+→ Review migrations/app/20260707T1005_init
+→ Apply the migration: prisma db migrate
 ```
 
 Read the rest of that output closely, because it tells you what was planned and where it was written:
@@ -121,7 +129,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_user_phone
 ```
 
-```text
+```prisma-output
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        add_user_phone
@@ -138,6 +146,9 @@ app space:  migrations/app/20260707T1006_add_user_phone
 ℹ DDL preview
 
 ALTER TABLE "public"."user" ADD COLUMN "phone" text;
+
+→ Review migrations/app/20260707T1006_add_user_phone
+→ Apply the migration: prisma db migrate
 ```
 
 To plan from a contract state other than the one the `db` ref names, say which one with `--from`, as in `--from 20260707T1005_init`. When you give `--from` a migration directory name, you are naming the contract state that exists once that migration has run. The [`migration plan` reference](/cli/migration-plan#options) lists every form the flag accepts.
@@ -193,7 +204,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_display_name --backfill User.displayName
 ```
 
-```text
+```prisma-output
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        add_display_name

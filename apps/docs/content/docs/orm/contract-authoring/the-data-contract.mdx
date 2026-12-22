@@ -11,6 +11,11 @@ Every Prisma ORM project has one description of its data: the models, their fiel
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id    Int    @id @default(autoincrement())
   email String @unique
@@ -27,6 +32,8 @@ model Post {
 
 The first line, `// use prisma-8`, marks the file as a Prisma ORM 8 contract rather than a Prisma ORM 7 schema, and `npx prisma orm init` writes it into the `contract.prisma` file it creates. The first non-blank line of every `.prisma` contract file must be `// use prisma-8`, because `contract emit` reads only the files that have it and skips any other file without a warning. When no file has the line, `contract emit` fails with `CONTRACT.SOURCE_LOAD_FAILED`. The editor extension also looks for the line before it checks, completes, or formats the file. A `contract.ts` file needs no header line. See [Editor support](/orm/contract-authoring/editor-support).
 
+The `capabilities` block lists the database and connection features the contract requires: here, those of PostgreSQL 18 and of the PostgreSQL driver. `npx prisma orm init` writes it too. See [how the contract lists the features it requires](/orm/contract-authoring/capabilities).
+
 `npx prisma contract emit` turns this file into two files that the CLI and your application read: `contract.json` and `contract.d.ts`. Your queries are type-checked against the contract, migrations are planned as changes to it, and `npx prisma db verify` checks a live database against it.
 
 :::note[Contract vs. schema]
@@ -39,7 +46,7 @@ In Prisma ORM, the **contract** is what you write in your code. The **schema** i
 
 Your contract compiles to two plain files you can open and read: `contract.json` describes your models, how they are stored, and the [database features they need](/orm/contract-authoring/capabilities), and `contract.d.ts` holds the TypeScript types derived from it. You can read both files in a code review and hand them to tools and coding agents.
 
-`npx prisma db migrate` records in your database which contract it applied, and the first time `db` runs a query it checks that record and logs a warning on a mismatch. To fail instead, run [`npx prisma db verify`](/cli/db-verify) in a deploy check.
+`npx prisma db migrate` records in your database which contract it applied, and the first time `db` runs a query it checks that record and logs a warning on a mismatch. To fail instead, run [`npx prisma db verify`](/cli/db-verify) before you deploy application code. It exits with code `4` when the database does not match the contract.
 
 ## How it works
 
@@ -48,14 +55,11 @@ A Prisma ORM project declares one contract file in `prisma.config.ts`:
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./src/prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./src/prisma/contract.prisma",
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -63,7 +67,7 @@ export default definePrismaConfig({
 });
 ```
 
-`definePrismaConfig` holds the whole config: which contract file to use, the [capabilities](/orm/contract-authoring/capabilities) the contract requires, and how to reach your database. Your connection string is in `prisma.config.ts` now, and the contract has no `datasource` block. `npx prisma orm init` writes `.env.example`, and your `DATABASE_URL` goes in `.env`. `@prisma/orm-postgres/config` exports `defineConfig`, which the example renames to `ormConfig` on import. The packages are `@prisma/orm-postgres` for PostgreSQL, `@prisma/orm-sqlite` for SQLite, and `@prisma/orm-mongo` for MongoDB. The examples here use PostgreSQL.
+`definePrismaConfig` holds the whole config: which contract file to use and how to reach your database. Your connection string is in `prisma.config.ts` now, and the contract has no `datasource` block. `npx prisma orm init` writes `.env.example`, and your `DATABASE_URL` goes in `.env`. `@prisma/orm-postgres/config` exports `defineConfig`, which the example renames to `ormConfig` on import. The packages are `@prisma/orm-postgres` for PostgreSQL, `@prisma/orm-sqlite` for SQLite, and `@prisma/orm-mongo` for MongoDB. The examples here use PostgreSQL.
 
 To start a new project, run `npm create prisma@latest -- my-app`. To add Prisma ORM 8 to a project that has no Prisma ORM at all, run `npx prisma orm init`. If you already have a Prisma ORM 7 `schema.prisma`, follow [Upgrade to Prisma 8](/guides/upgrade-prisma-orm) instead, and [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) lists what changed. Both `npm create prisma@latest` and `npx prisma orm init` write `prisma.config.ts`, the contract file, and `src/prisma/db.ts`, and install the database package.
 

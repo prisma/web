@@ -23,14 +23,31 @@ import {
   assertNotListed,
   assertPublishedOnNpm,
   COMMUNITY_REGISTRY_PATH,
+  DESCRIPTION_MAX,
   fetchCurrentRegistry,
+  findListed,
+  githubOwner,
+  pullRequestBody,
+  repositoryContains,
   formatRegistry,
   isTrustedOrigin,
+  repositoryKey,
   slugFromPackage,
+  SUMMARY_PLACEHOLDER,
   SubmissionError,
   submissionSchema,
   toRegistryEntry,
+  withoutCode,
 } from "@/lib/extensions/submission";
+import { prefillFromManifest } from "@/lib/extensions/npm-manifest";
+import { AGENT_PROMPT, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH } from "@/lib/extensions/agent-prompt";
+import { BADGE_PATH, badgeMarkdown } from "@/lib/extensions/badge";
+import {
+  formatDownloadsCompact,
+  formatDownloadsFull,
+  getMonthlyDownloads,
+  getMonthlyDownloadsFor,
+} from "@/lib/extensions/downloads";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const REGISTRY_DIR = path.join(REPO_ROOT, "packages/ui/src/data/extensions");
@@ -192,6 +209,22 @@ test("assertPublishedOnNpm maps upstream failures to SubmissionError statuses", 
     await assert.rejects(assertPublishedOnNpm("some-package"), rejectsWithStatus(502));
     stub(async () => new Response("{}", { status: 200 }));
     await assertPublishedOnNpm("some-package");
+    // Malformed JSON passes as a manifest with no metadata...
+    stub(async () => new Response("not json", { status: 200 }));
+    await assertPublishedOnNpm("some-package");
+    // ...but a body that fails to arrive is still an upstream failure.
+    stub(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new TypeError("terminated"));
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    await assert.rejects(assertPublishedOnNpm("some-package"), rejectsWithStatus(502));
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -234,8 +267,11 @@ test("slugFromPackage strips scopes and the conventional prefixes", () => {
   assert.equal(slugFromPackage("prisma-orm-extension-typed-json"), "typed-json");
   assert.equal(slugFromPackage("@scope/prisma-orm-extension-foo-bar"), "foo-bar");
   assert.equal(slugFromPackage("orm-extension-x"), "x");
+  assert.equal(slugFromPackage("prisma-extension-autozod"), "autozod");
   assert.equal(slugFromPackage("prisma-foo"), "foo");
   assert.equal(slugFromPackage("my.pkg_name"), "my-pkg-name");
+  // The server trims the package before deriving the slug; the form must agree.
+  assert.equal(slugFromPackage(" prisma-extension-foo "), "foo");
 });
 
 test("isTrustedOrigin accepts same-host, production, and local origins only", () => {
@@ -264,4 +300,369 @@ test("isTrustedOrigin accepts same-host, production, and local origins only", ()
   assert.equal(isTrustedOrigin(headers("https://evil.example", "evil.example")), true);
   assert.equal(isTrustedOrigin(headers(null)), false);
   assert.equal(isTrustedOrigin(headers("not a url")), false);
+});
+
+test("submissionSchema turns away filler in the summary and description", () => {
+  const tldrError = (tldr: string) =>
+    submissionSchema.safeParse({ ...validInput, tldr }).error?.issues[0]?.message;
+  assert.equal(tldrError("Too short."), "Write at least 30 characters.");
+  assert.equal(tldrError("Supercalifragilisticexpialidocious extension"), "Use at least 5 words.");
+  assert.equal(
+    tldrError("Adds aaaaa typed columns to every Postgres table"),
+    "Remove the repeated letters.",
+  );
+  assert.equal(
+    tldrError("ADDS TYPED JSON COLUMNS TO POSTGRES TABLES"),
+    "Write it in sentence case, not capitals.",
+  );
+  assert.equal(
+    tldrError("asdf asdf this is my extension summary here"),
+    "Describe the extension itself.",
+  );
+  assert.equal(
+    tldrError("test testing test testing test test test"),
+    "Describe the extension itself.",
+  );
+  assert.equal(tldrError("tests tests tests tests tests tests"), "Describe the extension itself.");
+  // Prose about testing is not filler.
+  assert.equal(tldrError("Adds test helpers for testing database constraints."), undefined);
+  assert.equal(tldrError(SUMMARY_PLACEHOLDER), "That is the example. Describe your extension.");
+  assert.equal(
+    tldrError("Typed columns, see https://example.com for all the details"),
+    "Leave links out. The repository link is added for you.",
+  );
+  assert.equal(tldrError("Adds `JSONB` columns typed by a zod schema."), undefined);
+  // The description may link to docs; the summary may not.
+  assert.equal(
+    submissionSchema.safeParse({
+      ...validInput,
+      description: `${validInput.description} Docs at https://example.com/docs.`,
+    }).success,
+    true,
+  );
+});
+
+test("repositoryKey reads every repository form npm accepts", () => {
+  const key = "github.com/someone/my-thing";
+  for (const reference of [
+    "https://github.com/someone/my-thing",
+    "https://github.com/Someone/My-Thing.git",
+    "git+https://github.com/someone/my-thing.git",
+    "git://github.com/someone/my-thing.git",
+    "git+ssh://git@github.com/someone/my-thing.git",
+    "git@github.com:someone/my-thing.git",
+    "github:someone/my-thing",
+    "someone/my-thing",
+    "https://www.github.com/someone/my-thing/tree/main/packages/ext",
+  ]) {
+    assert.equal(repositoryKey(reference), key, reference);
+  }
+  assert.equal(repositoryKey("gitlab:someone/my-thing"), "gitlab.com/someone/my-thing");
+  // GitLab keeps its groups and subgroups, and stops at /-/.
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/subgroup/extension.git"),
+    "gitlab.com/group/subgroup/extension",
+  );
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/subgroup/extension/-/tree/main"),
+    "gitlab.com/group/subgroup/extension",
+  );
+  // Hosts that nest projects keep the whole path, so sibling projects differ,
+  // and words like src or tree can be group names there.
+  assert.notEqual(
+    repositoryKey("https://git.example.com/group/sub/proj-a"),
+    repositoryKey("https://git.example.com/group/sub/proj-b"),
+  );
+  assert.equal(
+    repositoryKey("https://git.example.com/group/sub/proj-a/-/tree/main"),
+    "git.example.com/group/sub/proj-a",
+  );
+  assert.notEqual(
+    repositoryKey("https://gitlab.com/acme/tools/src/pkg-a"),
+    repositoryKey("https://gitlab.com/acme/tools/src/pkg-b"),
+  );
+  assert.equal(
+    repositoryKey("https://gitlab.com/group/src/extension"),
+    "gitlab.com/group/src/extension",
+  );
+  assert.equal(
+    repositoryKey("https://bitbucket.org/someone/my-thing/src/main/packages/a"),
+    "bitbucket.org/someone/my-thing",
+  );
+  // A page inside npm's repository matches it; a sibling project doesn't.
+  const listedKey = "git.example.com/group/proj";
+  assert.ok(
+    repositoryContains(
+      listedKey,
+      repositoryKey("https://git.example.com/group/proj/commits/main")!,
+    ),
+  );
+  assert.ok(!repositoryContains(listedKey, "git.example.com/group/proj-b"));
+  // And the other way: npm lists a view URL, the visitor types the project.
+  assert.ok(
+    repositoryContains(
+      repositoryKey("https://gitlab.com/group/proj/tree/main")!,
+      "gitlab.com/group/proj",
+    ),
+  );
+  assert.ok(!repositoryContains("gitlab.com/group/proj-a/tree/main", "gitlab.com/group/proj-b"));
+  assert.equal(repositoryKey("not a repository"), null);
+  assert.equal(repositoryKey("https://github.com/someone"), null);
+});
+
+test("assertPublishedOnNpm rejects a repository npm does not list for the package", async () => {
+  const realFetch = globalThis.fetch;
+  const manifest = (body: unknown) => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(body), { status: 200 })) as typeof fetch;
+  };
+  const repo = "https://github.com/someone/my-thing";
+  try {
+    manifest({ repository: { type: "git", url: "git+https://github.com/someone/my-thing.git" } });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "same" },
+    });
+    // A monorepo package: the repository plus a directory matches a /tree/ URL.
+    manifest({
+      repository: { url: "https://github.com/someone/my-thing.git", directory: "packages/a" },
+    });
+    await assertPublishedOnNpm("my-thing", `${repo}/tree/main/packages/a`);
+    // No repository, or one that cannot be read: pass, the reviewer sees both.
+    manifest({});
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "unchecked" },
+    });
+    // npm lists a view URL on a host that nests projects: accepted, as related.
+    manifest({ repository: "https://gitlab.com/group/proj/tree/main" });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://gitlab.com/group/proj"), {
+      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+    });
+    manifest({ repository: "file:../somewhere" });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
+      repository: { kind: "unchecked" },
+    });
+    // An owner-only URL can't be compared, so no match is claimed either.
+    manifest({ repository: { url: "git+https://github.com/someone/my-thing.git" } });
+    assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://github.com/someone"), {
+      repository: { kind: "unchecked" },
+    });
+
+    manifest({ repository: "github:someone-else/their-thing" });
+    await assert.rejects(
+      assertPublishedOnNpm("my-thing", repo),
+      (error: unknown) =>
+        error instanceof SubmissionError &&
+        error.status === 400 &&
+        error.field === "repo" &&
+        error.message.startsWith("npm lists https://github.com/someone-else/their-thing for "),
+    );
+
+    globalThis.fetch = (async () => new Response("{}", { status: 404 })) as typeof fetch;
+    await assert.rejects(
+      assertPublishedOnNpm("my-thing", repo),
+      (error: unknown) => error instanceof SubmissionError && error.field === "package",
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("prefillFromManifest takes the summary, repository, and author from package.json", () => {
+  assert.deepEqual(
+    prefillFromManifest({
+      version: "1.2.0",
+      description: "Typed JSON columns for Prisma ORM 8.",
+      repository: { url: "git+https://github.com/someone/mono.git", directory: "packages/json" },
+      author: "Jane Doe <jane@example.com> (https://jane.dev)",
+      keywords: ["prisma", "Prisma-ORM-Extension"],
+    }),
+    {
+      version: "1.2.0",
+      summary: "Typed JSON columns for Prisma ORM 8.",
+      repo: "https://github.com/someone/mono/tree/HEAD/packages/json",
+      authorName: "Jane Doe",
+      hasKeyword: true,
+    },
+  );
+  assert.deepEqual(prefillFromManifest({ author: { name: "Acme" }, repository: "acme/thing" }), {
+    version: null,
+    summary: null,
+    repo: "https://github.com/acme/thing",
+    authorName: "Acme",
+    hasKeyword: false,
+  });
+  assert.deepEqual(prefillFromManifest(null), {
+    version: null,
+    summary: null,
+    repo: null,
+    authorName: null,
+    hasKeyword: false,
+  });
+});
+
+test("findListed matches by package or derived slug, hidden entries included", () => {
+  const listed = extensions[0];
+  assert.equal(findListed(listed.package)?.entry.slug, listed.slug);
+  assert.equal(findListed(listed.package.toUpperCase())?.hidden, false);
+  assert.equal(findListed(`prisma-orm-extension-${listed.slug}`)?.entry.slug, listed.slug);
+
+  const hidden = hiddenExtensions[0];
+  if (hidden) assert.equal(findListed(hidden.package)?.hidden, true);
+
+  assert.equal(findListed("prisma-orm-extension-nothing-like-this-exists"), null);
+});
+
+test("the badge exists and its Markdown links to the extension's page", () => {
+  assert.ok(existsSync(path.join(REPO_ROOT, "apps/site/public", BADGE_PATH)));
+  assert.equal(
+    badgeMarkdown("autozod"),
+    "[![Prisma extension](https://www.prisma.io/badges/prisma-extension.svg)](https://www.prisma.io/extensions/autozod)",
+  );
+});
+
+test("the agent prompt names files that exist in this repository", () => {
+  for (const file of [COMMUNITY_REGISTRY_PATH, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH]) {
+    assert.ok(AGENT_PROMPT.includes(file), `the prompt names ${file}`);
+    assert.ok(existsSync(path.join(REPO_ROOT, file)), `${file} exists`);
+  }
+  assert.ok(
+    readFileSync(path.join(REPO_ROOT, ENTRY_TYPE_PATH), "utf8").includes("validateExtensionEntry"),
+  );
+  assert.ok(
+    readFileSync(path.join(REPO_ROOT, USAGE_SNIPPETS_PATH), "utf8").includes("HAND_WRITTEN"),
+  );
+  assert.doesNotMatch(AGENT_PROMPT, /\u2014/, "no em dashes");
+});
+
+test("githubOwner reads the owner of github.com repositories only", () => {
+  assert.equal(githubOwner("https://github.com/abzr0o/prisma-extension-autozod"), "abzr0o");
+  assert.equal(githubOwner("https://github.com/prisma/orm/tree/HEAD/packages/x"), "prisma");
+  assert.equal(githubOwner("https://gitlab.com/someone/thing"), null);
+  assert.equal(githubOwner("not a url"), null);
+});
+
+test("the pull request mentions the repository owner and asks for a usage example", () => {
+  const entry = toRegistryEntry(validInput, "2026-12-19");
+  const body = pullRequestBody(entry);
+  const owner = githubOwner(entry.repo);
+  if (owner) assert.match(body, new RegExp(`@${owner}: this pull request lists your extension`));
+  assert.match(body, new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``));
+  assert.ok(body.includes(`${entry.repo}#readme`));
+  assert.doesNotMatch(body, /\u2014/, "no em dashes");
+  // The repository match is claimed only when the server established it.
+  assert.match(body, /npm lists no repository we could compare/);
+  assert.match(
+    pullRequestBody(entry, { repository: { kind: "same" } }),
+    /npm lists this repository for it/,
+  );
+  assert.match(
+    pullRequestBody(entry, {
+      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+    }),
+    /npm lists https:\/\/gitlab\.com\/group\/proj\/tree\/main, a page in the same repository\./,
+  );
+
+  const elsewhere = pullRequestBody({ ...entry, repo: "https://gitlab.com/someone/thing" });
+  assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
+});
+
+test("the description takes up to 4000 characters, in the form and in the registry check", () => {
+  const sentence = "Adds typed JSON columns to a Prisma 8 project, checked by a zod schema. ";
+  const fits = `${sentence
+    .repeat(80)
+    .slice(0, DESCRIPTION_MAX - 1)
+    .trimEnd()}.`.padEnd(DESCRIPTION_MAX, ".");
+  assert.equal(fits.length, DESCRIPTION_MAX);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: fits }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${fits}x` }).success,
+    false,
+  );
+  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21");
+  assert.deepEqual(validateExtensionEntry({ ...entry, description: fits }), []);
+  assert.notDeepEqual(validateExtensionEntry({ ...entry, description: `${fits}x` }), []);
+});
+
+test("monthly downloads come from npm's last-month count, and a failure gives null", async () => {
+  const realFetch = globalThis.fetch;
+  const asked: string[] = [];
+  try {
+    globalThis.fetch = (async (url: string | URL) => {
+      asked.push(String(url));
+      if (String(url).endsWith("/%40scope%2Fbroken")) return new Response("nope", { status: 404 });
+      if (String(url).endsWith("/offline")) throw new TypeError("fetch failed");
+      return Response.json({ downloads: 34716, package: "x" });
+    }) as typeof fetch;
+    assert.equal(await getMonthlyDownloads("@prisma/orm-postgres"), 34716);
+    assert.equal(
+      asked[0],
+      "https://api.npmjs.org/downloads/point/last-month/%40prisma%2Form-postgres",
+    );
+    // Anything that isn't an npm name is never sent.
+    assert.equal(await getMonthlyDownloads("../../registry/x"), null);
+    assert.equal(await getMonthlyDownloads("pkg?x=1"), null);
+    assert.equal(asked.length, 1);
+    assert.equal(await getMonthlyDownloads("@scope/broken"), null);
+    assert.equal(await getMonthlyDownloads("offline"), null);
+    assert.deepEqual(await getMonthlyDownloadsFor(["a", "@scope/broken", "offline"]), {
+      a: 34716,
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("download counts read as 34.7K on cards and 34,716 in full", () => {
+  assert.equal(formatDownloadsCompact(153), "153");
+  assert.equal(formatDownloadsCompact(34716), "34.7K");
+  assert.equal(formatDownloadsCompact(1808715), "1.8M");
+  assert.equal(formatDownloadsFull(34716), "34,716");
+});
+
+test("a submission's kind files it under the right section", () => {
+  const base = submissionSchema.parse(validInput);
+  assert.deepEqual(toRegistryEntry(base, "2026-12-21").tags, []);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "middleware" }, "2026-12-21").tags, [
+    "middleware",
+  ]);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
+  assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
+});
+
+test("code in a Markdown description doesn't trip the checks on the writing", () => {
+  const description =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write. For example:\n\n```ts\nconst aaaa = asdf();\n```\n\nKeys like `qwerty` work too.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${description} Aaaaaargh.` }).success,
+    false,
+  );
+});
+
+test("indented and unclosed code count as code, and code doesn't make up the word count", () => {
+  const prose =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write.";
+  const indented = `${prose}\n\n    const aaaa = ASDF;\n`;
+  const unclosed = `${prose}\n\n\`\`\`ts\nconst aaaa = qwerty();\n`;
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: indented }).success, true);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: unclosed }).success, true);
+  const mostlyCode =
+    "It adds JSON.\n\n```ts\nconst one = two(three, four, five, six, seven, eight, nine, ten);\n```";
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: mostlyCode }).success,
+    false,
+  );
+});
+
+test("formatting inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("Pro**vides** strong**ly** typ**ed**"), "Provides strongly typed");
+  assert.equal(withoutCode("One.\n\nTwo"), "One.\nTwo");
+  const split =
+    "Pro**vides** strong**ly** typ**ed** Post**greSQL** col**umns** wi**th** vali**dation** today.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: split }).success, false);
+});
+
+test("an image inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("foo![x](https://example.com/a.png)bar"), "foobar");
+  assert.equal(withoutCode("foo![x][logo]bar\n\n[logo]: https://example.com/a.png"), "foobar");
 });

@@ -107,8 +107,7 @@ Update your `src/pages/index.astro` file to import the Clerk authentication comp
 ```html title="src/pages/index.astro"
 ---
 import { // [!code ++]
-SignedIn, // [!code ++]
-SignedOut, // [!code ++]
+Show, // [!code ++]
 UserButton, // [!code ++]
 SignInButton, // [!code ++]
 } from "@clerk/astro/components"; // [!code ++]
@@ -131,8 +130,7 @@ Now add a header with conditional rendering to show sign-in buttons for unauthen
 ```html title="src/pages/index.astro"
 ---
 import {
-SignedIn,
-SignedOut,
+Show,
 UserButton,
 SignInButton,
 } from "@clerk/astro/components";
@@ -148,11 +146,13 @@ SignInButton,
   </head>
   <body>
     <header>
-      // [!code ++]
-      <SignedOut> // [!code ++] <SignInButton mode="modal" /> // [!code ++] </SignedOut> // [!code
-      ++] <SignedIn> // [!code ++] <UserButton /> // [!code ++] </SignedIn> // [!code ++]
+      <Show when="signed-out">
+        <SignInButton mode="modal" />
+      </Show>
+      <Show when="signed-in">
+        <UserButton />
+      </Show>
     </header>
-    // [!code ++]
   </body>
 </html>
 ```

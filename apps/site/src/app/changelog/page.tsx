@@ -1,43 +1,97 @@
+import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/page-metadata";
-import { ChangelogFeed } from "@/components/sections/changelog-feed";
-import { ChangelogHero } from "@/components/sections/changelog-hero";
+import { ChangelogFeedLinks } from "@/components/sections/changelog-feed-links";
+import { ChangelogIndex } from "@/components/sections/changelog-index";
+import { UtilityPageHeader } from "@/components/brand/utility-page-header";
 import { CtaBurst } from "@/components/sections/cta-burst";
-import { extractPreview, getChangelogEntries } from "@/lib/changelog";
-import { categoriesForTags, isHighlight, type ChangelogEntry } from "@/lib/changelog-meta";
+import {
+  extractPreview,
+  formatChangelogDate,
+  formatChangelogMonth,
+  getChangelogEntries,
+} from "@/lib/changelog";
+import { extractHighlights } from "@/lib/changelog-headings";
+import { categoriesForTags, detailedSlugs, type ChangelogEntry } from "@/lib/changelog-meta";
+import { getBaseUrl } from "@/lib/url";
 
-export const metadata = createPageMetadata({
+const pageMetadata = createPageMetadata({
   title: "Changelog",
   description:
-    "New features, improvements, and fixes across Prisma ORM, Prisma Postgres, and the platform.",
+    "New features, improvements, and fixes across Prisma Compute, Prisma Postgres, Prisma ORM, and Prisma Studio.",
   path: "/changelog",
   ogKicker: "Changelog",
 });
 
-// /changelog — the redesign (spectral hero, product-area filter, colour-coded
-// timeline) driven by the live changelog content so it keeps auto-updating.
-// Entries come from the same source as the per-entry pages and the AI/GEO feed;
-// each entry's product areas are derived from its tags (see categoriesForTags), and
-// the feed is a client component, so we build the list here and pass it down.
+export const metadata: Metadata = {
+  ...pageMetadata,
+  alternates: {
+    ...pageMetadata.alternates,
+    types: {
+      ...pageMetadata.alternates?.types,
+      "application/rss+xml": [
+        { url: new URL("/changelog/rss.xml", getBaseUrl()).toString(), title: "Prisma Changelog" },
+      ],
+    },
+  },
+};
+
+// First sentence of a long meta description, for entries without highlights.
+function firstSentence(text: string) {
+  const match = /^(.+?[.!?])(\s|$)/.exec(text);
+  return match ? match[1] : text;
+}
+
+// /changelog: the blog post template's header over a month-by-month list of
+// releases. Entries are built here from the changelog content (the same files
+// the entry pages, /changelog.md and /changelog/rss.xml read) and handed to the
+// index, a client component only because the product filter is.
 export default function ChangelogPage() {
   const entries: ChangelogEntry[] = getChangelogEntries().map((entry) => {
-    const title = entry.frontmatter.headline ?? entry.frontmatter.title;
-    const categories = categoriesForTags(entry.frontmatter.tags);
+    const description = entry.frontmatter.metaDescription ?? extractPreview(entry.content) ?? "";
     return {
+      slug: entry.slug,
       date: entry.frontmatter.date,
-      title,
-      description: entry.frontmatter.metaDescription ?? extractPreview(entry.content) ?? "",
-      category: categories[0],
-      categories,
-      tags: entry.frontmatter.tags?.slice(0, 3) ?? [],
-      highlight: isHighlight(title),
+      dateLabel: formatChangelogDate(entry.frontmatter.date),
+      monthLabel: formatChangelogMonth(entry.frontmatter.date),
+      title: entry.frontmatter.headline ?? entry.frontmatter.title,
+      description: firstSentence(description),
+      categories: categoriesForTags(entry.frontmatter.tags),
+      highlights: extractHighlights(entry.content),
       href: `/changelog/${entry.slug}`,
     };
   });
+  // Only releases that can show in full need their highlights and summary on
+  // the client; the rest are listed compactly, so leave those fields empty
+  // rather than serialising them into the page.
+  const full = detailedSlugs(entries);
+  const indexEntries = entries.map((e) =>
+    full.has(e.slug) ? e : { ...e, description: "", highlights: [] },
+  );
+  const latest = entries[0];
 
   return (
     <>
-      <ChangelogHero />
-      <ChangelogFeed entries={entries} />
+      <UtilityPageHeader
+        title="Changelog"
+        lead={
+          <>
+            New features, improvements, and fixes across Prisma Compute, Prisma Postgres, Prisma
+            ORM, and Prisma Studio. A new release most weeks.
+          </>
+        }
+      >
+        {latest && (
+          <p className="text-muted-foreground">
+            Latest release{" "}
+            <time dateTime={latest.date} className="text-foreground">
+              {latest.dateLabel}
+            </time>
+          </p>
+        )}
+        <span aria-hidden className="h-4 w-px bg-border-strong" />
+        <ChangelogFeedLinks />
+      </UtilityPageHeader>
+      <ChangelogIndex entries={indexEntries} />
       <CtaBurst
         headline="Build on a platform that ships"
         headlineMaxWidth="max-w-[20ch]"

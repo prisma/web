@@ -28,14 +28,11 @@ A project made with `npm create prisma@latest` already has `prisma.config.ts`, s
 ```ts title="prisma.config.ts"
 import { definePrismaConfig } from 'prisma/config';
 import pgvector from '@prisma/orm-extension-pgvector/control';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: './src/prisma/contract.prisma',
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: './src/prisma/contract.prisma',
     extensions: [pgvector],
     db: {
       connection: process.env['DATABASE_URL']!,
@@ -76,10 +73,15 @@ For a column that holds vectors of any length, write `pgvector.Vector` without a
 
 The `pgvector` in `pgvector.Vector(1536)` is the name the extension registers its types under, and its page in the extension directory lists them. PostGIS, for example, gives you `postgis.Geometry(4326)`.
 
-The first line of the file, `// use prisma-8`, is required. `npx prisma contract emit` reads only `.prisma` files whose first line is `// use prisma-8` and skips any other file without a warning, so keep that line at the top when you add the `types` block.
+The first line of the file, `// use prisma-8`, is required. `npx prisma contract emit` reads only `.prisma` files whose first line is `// use prisma-8`, and when no file has it, it fails with `CONTRACT.SOURCE_LOAD_FAILED`, followed by a `CONTRACT.SOURCE_DIAGNOSTIC` line that names `PSL_NO_OPTED_IN_SCHEMA_FILES`, so keep that line at the top when you add the `types` block. Keep the `capabilities` block below it as well: `prisma orm init` writes it, and it lists the database features your contract requires.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 types {
   Embedding1536 = pgvector.Vector(1536)
@@ -178,7 +180,8 @@ Every extension, whether Prisma wrote it or someone in the community did, is lis
 | [PostgreSQL](https://www.prisma.io/extensions/postgresql) | PostgreSQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-postgres` | PostgreSQL | Prisma |
 | [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels)) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
 | [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels)) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
-| [IndexedDB](https://www.prisma.io/extensions/indexeddb) ([Early Access](/versioning-and-support#maturity-levels)) | Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations. | `@prisma-idb/client-idb` | IndexedDB | [Yash Kolekar](https://whyash5114.com) |
+| [citext](https://www.prisma.io/extensions/citext) (experimental) | Case-insensitive text columns backed by PostgreSQL citext, with the CREATE EXTENSION migration included. | `prisma-orm-extension-citext` | PostgreSQL | [Myles Carrick](https://github.com/mylescarrick) |
+| [IndexedDB](https://www.prisma.io/extensions/indexeddb) (experimental) | Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations. | `@prisma-idb/client-idb` | IndexedDB | [Yash Kolekar](https://whyash5114.com) |
 | [typed-json](https://www.prisma.io/extensions/typed-json) | Typed JSON and text columns with no validator dependency. | `prisma-orm-extension-typed-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 | [zod-json](https://www.prisma.io/extensions/zod-json) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 {/* extensions-catalog:end */}
@@ -194,14 +197,11 @@ In step 2, `prisma.config.ts` imports an extension from its `/control` path. Sup
 ```ts title="prisma.config.ts"
 import { definePrismaConfig } from 'prisma/config';
 import supabasePack from '@prisma/orm-extension-supabase/pack';
-import { defineConfig as ormConfig, postgres18, postgresDriver } from '@prisma/orm-postgres/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: './src/prisma/contract.prisma',
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: './src/prisma/contract.prisma',
     extensions: [supabasePack],
     db: {
       connection: process.env['DATABASE_URL']!,

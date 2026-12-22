@@ -10,9 +10,12 @@ export type SitePlatformLink = { label: string; href: string; description: strin
 
 /** The "Platform" menu, in the site header's order. */
 export const SITE_PLATFORM = [
-  { label: "Postgres", href: "/postgres", description: "Managed Postgres, provisioned in seconds" },
   { label: "Compute", href: "/compute", description: "Run and scale your app next to your data" },
+  { label: "Postgres", href: "/postgres", description: "Managed Postgres, provisioned in seconds" },
   { label: "ORM", href: "/orm", description: "The type-safe ORM for TypeScript" },
+  // Copy follows the /studio hero (STUDIO_HERO in
+  // apps/site/src/app/studio/studio-content.ts).
+  { label: "Studio", href: "/studio", description: "See and edit your database" },
 ] as const satisfies readonly SitePlatformLink[];
 
 /** The row under the Platform menu's products. */
@@ -25,25 +28,26 @@ export type SiteResourceLink = { label: string; href: string; external?: boolean
  * The "Resources" menu, as the blog had it (client, 2026-11-25: "you have
  * removed resources, please add it back to the blog and to the home page",
  * then "make the icons the same"). Same entries, order and glyphs in both
- * headers; the menu lays them out two to a row.
+ * headers; the menu lays them out two to a row. Kept in alphabetical order by
+ * label (client, 2026-12-16, adding Changelog): add new entries in place.
  */
 export const SITE_RESOURCES = [
-  { label: "MCP", href: "/mcp" },
-  { label: "Prisma Partners", href: "/programs/partners" },
-  { label: "Tutorials", href: "/docs/guides" },
-  {
-    label: "Examples",
-    href: "https://github.com/prisma/prisma-examples",
-    external: true,
-  },
-  { label: "Stack", href: "/stack" },
-  { label: "Ecosystem", href: "/ecosystem" },
+  { label: "Affiliate Program", href: "/affiliates" },
+  { label: "Changelog", href: "/changelog" },
   { label: "Customer stories", href: "/customers" },
   {
     label: "Data guide",
     href: "https://www.prisma.io/dataguide",
     external: true,
   },
+  { label: "Ecosystem", href: "/ecosystem" },
+  {
+    label: "Examples",
+    href: "https://github.com/prisma/prisma-examples",
+    external: true,
+  },
+  { label: "MCP", href: "/mcp" },
+  { label: "Tutorials", href: "/docs/guides" },
 ] as const satisfies readonly SiteResourceLink[];
 
 export type SiteNavItem =

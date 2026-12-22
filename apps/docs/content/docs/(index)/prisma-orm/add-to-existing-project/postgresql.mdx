@@ -51,7 +51,7 @@ The command installs the Prisma ORM packages and writes its files. You use three
 
 The command also writes `prisma-8.md`, a short reference for writing queries. You do not need it for this page.
 
-From now on, every `prisma` command ends with the line `Prisma agent skills are out of date`. You can ignore it, because it does not change what the command does. Agent skills are instruction files that AI coding tools read, and the line appears because your project has none yet. To add them and stop the line, run [`npx prisma@latest init`](/cli/init). In Prisma ORM 8, `init` adds the skills and a `postinstall` script that keeps them up to date, and it leaves your contract and your `.env` alone. `orm init` is the command that sets up Prisma ORM.
+From now on, every `prisma` command ends with the line `Prisma agent skills are out of date`. It is a notice, not an error: the command has still done its work. Agent skills are instruction files that AI coding tools read, and the notice appears because your project has none yet. To add them, run [`npx prisma@latest init`](/cli/init). It is a different command from the `orm init` you just ran. It adds the skills, and it adds a `postinstall` script to `package.json` that keeps them up to date. It leaves your contract, your `.env` and your `prisma.config.ts` alone. If you don't use a coding agent, run `npx prisma@latest skills sync --disable` instead, which turns the notice off for this project and records that in `.prisma/skills.json`.
 
 ## 3. Set your database connection string
 
@@ -90,10 +90,9 @@ The first line loads `.env`, so every file that imports `db` reads `DATABASE_URL
 npx prisma contract infer --output ./src/prisma/contract.prisma
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Connecting to database...
 ✔ Introspecting database schema...
-Overwriting existing file: src/prisma/contract.prisma
 │  database:  postgresql://****:****@127.0.0.1:55432/legacy
 
 ✔ Contract written to src/prisma/contract.prisma
@@ -157,7 +156,7 @@ Keep the first line, because `contract emit` reads only `.prisma` files that sta
 
 Review the file before you go on. You can rename models, and you can remove the models of tables you do not want to use yet. A model uses the table with exactly the model's name, unless the model has `@@map`. So for the table `user`, `contract infer` wrote the model `User` with `@@map("user")`. Keep the `@@map` lines when you rename a model, so that the model still reads the same table.
 
-A table without a model stays in your database, and later migrations leave it alone. Do not remove the model of a table that has row-level security policies, though. If you do, `db sign` in step 6 fails, because it finds policies that the contract does not declare.
+A table without a model stays in your database, and later migrations leave it alone, together with its row-level security policies.
 
 ### Date and time columns
 
@@ -214,14 +213,17 @@ You can ignore these warnings on a contract that `contract infer` wrote. They ar
 
 ## 6. Sign the database
 
-`db sign` checks that your database has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database.
+`db sign` checks the database that `DATABASE_URL` points at, the development copy you set in step 3, and confirms that it has what the contract describes. Then it records which contract the database matches. `migration plan` in step 9 needs that record to start from the tables you already have, instead of from an empty database. You sign only this database: another database with the same tables, such as production, gets your migrations from `db migrate` without being signed, as step 9 shows.
+
+On its first run, `db sign` also creates the tables Prisma keeps for itself, in a PostgreSQL schema named `prisma`, so the line about those records being brought up to date in the output is expected.
 
 ```npm
 npx prisma db sign
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Connecting to database...
+The records Prisma keeps for itself in this database were brought up to date.
 ✔ Introspecting database schema
 ✔ Signing database
 │  contract:  src/prisma/contract.json
@@ -233,25 +235,25 @@ npx prisma db sign
 ✔ Advanced ref "db" → 493299855b59485e735cf48cb8c8304e16eb083745d2f33ab0297723ce485582
 ```
 
-A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 4. For example, with a `phone` field in the `User` model and no `phone` column in the table:
+A table or a column that the database has and the contract does not declare is not a problem. When something the contract declares is missing from the database, `db sign` writes nothing and exits with code 2. For example, with a `phone` field in the `User` model and no `phone` column in the table:
 
-```text no-copy
-✘ app: not signed, the schema does not satisfy its contract
-└─ ✘ missing: database/public/user/column:phone
-
-✘ Database schema does not satisfy contract for space "app"; signed nothing
+```prisma-output no-copy
+✘ [MIGRATION.SIGN_SPACES_NOT_SIGNED] Database schema does not satisfy contract for space "app"; signed nothing
+  why: db sign signs a space only when its live schema satisfies its contract, its signature records the invariants its head ref requires, and no other process changes its signature while db sign runs. Each space it did not sign has a diagnostic that says why.
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.SIGN_SPACES_NOT_SIGNED
 
 ✘ [CONTRACT.SCHEMA_VERIFICATION_FAILED] Database schema does not satisfy contract (1 failure)
   why: The live schema differs: missing: database/public/user/column:phone.
 → Change the database to match the contract, then sign again: prisma db update
 → Or change the contract source to describe the database as it is, re-run contract emit, then sign again
+  docs: https://www.prisma.io/docs/orm/reference/error-reference#CONTRACT.SCHEMA_VERIFICATION_FAILED
 ```
 
-To fix it, remove from the contract what the database does not have, run `npx prisma contract emit`, and sign again.
+Of the two fixes the output offers, the first, `prisma db update`, changes the database to match the contract, which here adds the `phone` column, but it writes no migration, so no other database gets the change. Follow it only on a development database, for a change you meant to make. While you set up an existing database, the tables are the ones your app already uses, so take the second fix: remove from `src/prisma/contract.prisma` what the database does not have, run `npx prisma contract emit`, and sign again. To add a column on purpose, do it after signing, with a migration, as step 9 shows.
 
 When the check passes, `db sign` stores a record in the database and writes files into your project:
 
-- A record in the database of which contract it matches, called the contract signature, in the table `prisma.signatures`. Prisma keeps its own tables in the schema `prisma`, so your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
+- A record in the database of which contract it matches, called the contract signature. It is a row in the table `prisma.signatures`, in the PostgreSQL schema `prisma`, where Prisma keeps its own tables. Because Prisma uses that schema, your contract cannot declare a namespace named `prisma`. The record holds the hash of the contract, which is the long text after `signed` in the output.
 - A copy of the contract, under `migrations/snapshots/` in your project.
 - The `db` ref, which is the file `migrations/app/refs/db.json`. It holds the same hash. The line `Advanced ref "db"` in the output means that the command wrote this file.
 
@@ -355,7 +357,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_user_phone
 ```
 
-```text no-copy
+```prisma-output no-copy
 │  contract:    src/prisma/contract.json
 │  migrations:  migrations/app
 │  name:        add_user_phone
@@ -392,7 +394,7 @@ Apply the migration:
 npx prisma db migrate
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ Running migration plan across spaces
 │  migrations:  migrations
 │  database:    postgresql://****:****@127.0.0.1:55432/legacy
@@ -423,4 +425,4 @@ Every later change follows the same four steps: edit `src/prisma/contract.prisma
 - [Generating a migration](/orm/migrations/generating-a-migration) for what a migration directory contains and how to edit it.
 - [`db update`](/cli/db-update) to apply a contract change to a development database without writing migration files.
 - [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7) for the Prisma ORM 8 name of each Prisma ORM 7 call.
-- [Prisma Compute](/compute) to host the app. The Prisma CLI deploys apps to Prisma Compute with [Prisma Composer](/composer). Prisma Compute does not currently support WebSocket servers and has no multi-region deployments ([limitations](/compute/limitations)).
+- [Prisma Compute](/compute) to host the app. `npx prisma deploy` deploys a single-service app to Prisma Compute with its own build and start scripts, and an app with several services through [Prisma Composer](/composer). Prisma Compute runs HTTP services, including streaming responses, and [WebSocket servers](/compute/request-timeout#run-a-websocket-server). Each service runs in [one region](/compute/limitations#runtime).

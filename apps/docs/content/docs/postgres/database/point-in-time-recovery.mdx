@@ -1,12 +1,12 @@
 ---
 title: Point-in-time recovery (PITR)
-description: "Point-in-time recovery (PITR) for Prisma Postgres: restore to a timestamp in the last 7 days on Pro or 30 days on Business and Enterprise, into a new database."
-metaTitle: "Point-in-time recovery (PITR) for Prisma Postgres: 7 or 30 days"
-metaDescription: Prisma Postgres point-in-time recovery (PITR) restores a database to any timestamp in the last 7 days (Pro) or 30 days (Business, Enterprise), into a new database. Not on Free or Starter. Console, REST API and MCP.
+description: "Point-in-time recovery (PITR) for Prisma Postgres on every plan: restore to a timestamp in the last 12 hours on Free, 24 hours on Starter, 7 days on Pro or 30 days on Business and Enterprise, into a new database."
+metaTitle: "Point-in-time recovery (PITR) for Prisma Postgres: every plan, 12 hours to 30 days"
+metaDescription: Prisma Postgres point-in-time recovery (PITR) restores a database to any timestamp in the last 12 hours (Free), 24 hours (Starter), 7 days (Pro) or 30 days (Business, Enterprise), into a new database. Console, REST API and MCP.
 url: /postgres/database/point-in-time-recovery
 ---
 
-Prisma Postgres supports point-in-time recovery (PITR) on Pro (7 days) and on Business and Enterprise (30 days). It is not available on Free or Starter.
+Prisma Postgres supports point-in-time recovery (PITR) on every plan: Free (12 hours), Starter (24 hours), Pro (7 days), and Business and Enterprise (30 days).
 
 Point-in-time recovery (PITR) restores a Prisma Postgres database to a timestamp you choose, into a new database. Use it to get back rows that were deleted or changed by mistake. Unlike a [backup](/postgres/database/backups), it is not limited to the times of daily snapshots.
 
@@ -16,21 +16,28 @@ The restore always creates a new database. The original database is not changed,
 
 ## Which plans have PITR, and how far back can you restore
 
-Point-in-time recovery is available on the Pro, Business, and Enterprise plans. On those plans, the restore window is how far back you can go. Free and Starter do not have point-in-time recovery:
+Point-in-time recovery is available on every plan. The restore window is how far back you can go, and it depends on the plan:
 
-| Plan       | Point-in-time recovery | What you can restore                                                                                                                                              |
-| ---------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Free       | No                     | Nothing. The Free plan has no backups.                                                                                                                            |
-| Starter    | No                     | A [daily backup](/postgres/database/backups), kept 7 days and taken on days the database has activity. You restore to a daily snapshot, not to a time you choose. |
-| Pro        | Yes                    | Any time in the last 7 days, from your earliest retained backup                                                                                                   |
-| Business   | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
-| Enterprise | Yes                    | Any time in the last 30 days, from your earliest retained backup                                                                                                  |
+| Plan       | Point-in-time recovery window | Daily backups                                                                                        |
+| ---------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Free       | Last 12 hours                 | None. The Free plan has no [daily backups](/postgres/database/backups).                              |
+| Starter    | Last 24 hours                 | [Daily backups](/postgres/database/backups), kept 7 days and taken on days the database has activity |
+| Pro        | Last 7 days                   | Daily backups, kept 7 days                                                                           |
+| Business   | Last 30 days                  | Daily backups, kept 30 days                                                                          |
+| Enterprise | Last 30 days                  | Daily backups                                                                                        |
 
-On Pro, Business, and Enterprise, the newest time you can choose is 10 minutes ago. The oldest time is your earliest retained backup, so it can be later than the start of the window:
+On every plan, the newest time you can choose is 10 minutes ago. The oldest time is the start of the window, but it can be later:
 
-- A new database can be restored only after its first backup has finished.
+- A new database can be restored 10 minutes after its first backup finishes. Until then, Console shows no times to choose, and the REST API returns a `window` of `null`.
 - After you [restore a backup](/postgres/database/backups#restoring-a-backup) in place, you can only restore to times after the next backup that finishes.
 - Some older databases do not support point-in-time recovery. Console says so on the database's **Point in time** page.
+
+### When you change plans
+
+The window follows the workspace's current plan. When a plan change takes effect, the new window applies to every database in the workspace:
+
+- After an upgrade, you can restore further back, up to the new plan's window and as far back as the database's stored backups reach.
+- After a downgrade, times older than the new plan's window can no longer be chosen. If you might need one of them, restore it before the downgrade takes effect. A downgrade takes effect at the end of the billing period, so until then the longer window still applies.
 
 ## Restore to a point in time in Console
 
@@ -38,7 +45,7 @@ To restore a database, you need the Admin role, or the Developer role with acces
 
 1. Open the database in the [Prisma Console](https://console.prisma.io) and select **Point in time** in the sidebar.
 2. Under **Choose Point in Time**, choose the date and time to restore to. The description under the label shows the oldest and newest times you can choose.
-3. Optional: choose a different time zone in the list next to the date. Times are shown in your local time zone by default. The time zone changes only how the times are shown.
+3. Optional: choose a different time zone in the list next to the date. Times are shown in your local time zone by default. The time zone changes only how the times are shown, including the oldest and newest times in the description.
 4. Under **Choose Database Name**, enter a name for the new database.
 5. Click **Restore to new database**.
 
@@ -61,11 +68,23 @@ When the restore finishes, Prisma sends an email to the Admins and Developers wh
 The new database has its own connection strings. The connection strings of the original database do not reach it.
 
 1. [Generate a connection string](/postgres/database/connecting-to-your-database#get-your-connection-strings) for the new database.
-2. Copy the rows you need back into the original database, or point your app at the new database.
+2. To keep later writes, copy the data you need back into the original database. If you point your app at the restored database instead, it won't see changes made after the restore point.
 
 [Recover deleted records from a hosted Postgres database](https://www.prisma.io/postgres/recover-deleted-records) walks through copying rows back.
 
-When you no longer need the new database, delete it from its **Settings** page. If the database is on a branch that [Delete Protection](/console/delete-protection) covers, turn off **Data** first. In a workspace created through the Vercel integration, the Console can't delete it: use the Prisma CLI or the REST API, as described in [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
+### Recover a dropped table
+
+Point-in-time recovery creates a copy of the whole database. To recover just one table, copy its definition and rows back separately.
+
+1. Stop the process that dropped the table and back up the original database in its current state. Restore to a time just before the drop.
+2. Check the table in the restored database. If the app has already recreated the table in the original database, compare the two versions and plan how to keep any new rows.
+3. Check what depends on the table. For example, [`DROP TABLE orders CASCADE`](https://www.postgresql.org/docs/current/sql-droptable.html) can remove a view that reads from `orders` and a foreign key on `payments` that references `orders`. A [dump of `orders` alone](https://www.postgresql.org/docs/current/app-pgdump.html) won't bring either back. Compare the restored schema with your migrations to identify what to recreate.
+4. Test the repair on a copy of the current database. Verify the rows, constraints, views and permissions. Check that the app can insert a new row without reusing an existing ID.
+5. Apply the tested repair to the original database and verify that later writes are still there.
+
+### Delete the restored database
+
+When you no longer need the new database, delete it from its **Settings** page. If the database is on a branch that [Delete Protection](/console/delete-protection) covers, turn off **Data** first. This works in a workspace created through the Vercel integration too; see [Deleting a restored copy in a Vercel workspace](/postgres/database/backups#deleting-a-restored-copy-in-a-vercel-workspace).
 
 ## Restore with the REST API or MCP tools
 
@@ -87,7 +106,9 @@ The REST API and [MCP tools](/ai/mcp-tools) use the same restore window as Conso
    }
    ```
 
-   `targetTime` is an ISO 8601 date and time inside the window.
+   Choose a `targetTime` inside the window, with a time zone such as `Z` or `+07:00`. The endpoint reference lists the request fields and errors.
+
+3. The new database's `source` shows the type `pitr` and the time it was restored to. Databases restored before 8 December 2026 show the type `database` instead.
 
 **MCP tools**
 

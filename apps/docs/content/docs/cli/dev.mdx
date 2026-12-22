@@ -6,7 +6,7 @@ metaTitle: dev | Prisma CLI
 metaDescription: Complete reference for the prisma dev command and its url and stop subcommands, which run a Prisma Composer application locally against local emulators for Prisma Compute and Prisma Postgres.
 ---
 
-`dev` brings a [Prisma Composer](/composer) application up entirely on this machine. It loads the module whose default export is the application root, named by `entry` in the `composer` section of `prisma.config.ts`, typically `./module.ts`. The command runs credential-free against local emulators, programs on your machine that stand in for Prisma Compute, Prisma Postgres, and buckets. It watches the app and restarts a service when its build changes. See [Local development](/composer/local-development).
+`dev` brings a [Prisma Composer](/composer) application up entirely on this machine. It loads the module whose default export is the application root, named by `entry` in the `deploy` section of `prisma.config.ts`, typically `./module.ts`. The command runs credential-free against local emulators, programs on your machine that stand in for Prisma Compute, Prisma Postgres, and buckets. It watches the app and restarts a service when its build changes. See [Local development](/composer/local-development).
 
 In Prisma ORM 7, `prisma dev` is a different command that starts a local Prisma Postgres server, documented at [dev (Prisma ORM 7)](/cli/v7/dev).
 
@@ -67,7 +67,7 @@ With `--detach`, `dev` prints the same `ready` line and service URLs as a foregr
 npx prisma dev url my-app.gateway
 ```
 
-```text no-copy
+```prisma-output no-copy
 ✔ The service my-app.gateway is running at http://localhost:3001
 ```
 
@@ -83,7 +83,7 @@ That line is for you to read. When standard output is a pipe or a file, or `$(..
 url=$(npx prisma dev url my-app.gateway) && curl "$url"
 ```
 
-Run it from the directory you ran `prisma dev` in, while the app runs. It starts nothing: it reads what the last `prisma dev` in this directory recorded. With `--json`, it prints `{ address, kind, url, state }` instead.
+Run it from the directory you ran `prisma dev` in, while the app runs. It starts nothing: it reads what the last `prisma dev` in this directory recorded. With `--json`, its result is `{ address, kind, url, status, runs }` instead, where `runs` is `dev-server` for a service that runs its dev server, `artifact` for any other service, and absent for a database or bucket.
 
 `dev url` prints a URL only for a node that is running, so something is listening at the URL it prints. Otherwise it fails with one of these codes:
 
@@ -103,7 +103,7 @@ Run it from the directory you ran `prisma dev` in, while the app runs. It starts
 npx prisma dev stop
 ```
 
-Use it to stop an app started with `--detach`, or when `prisma dev` was killed without a chance to stop the app. It lists the services and databases it stopped. When nothing of the app was running, it prints `Nothing of <app> was running.` and still exits with code `0`. Data and ports are kept, so the next `prisma dev` starts with the same ports and data. The emulators themselves keep running, because apps in other directories may use them.
+Use it to stop an app started with `--detach`, or when `prisma dev` was killed without a chance to stop the app. It lists the services and databases it stopped. When nothing of the app was running, it prints `Nothing of <app> was running in the environment <environment>.` and still exits with code `0`. Data and ports are kept, so the next `prisma dev` starts with the same ports and data. The emulators themselves keep running, because apps in other directories may use them.
 
 ## Global flags
 

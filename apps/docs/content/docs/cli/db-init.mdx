@@ -8,7 +8,9 @@ metaDescription: Learn how to create missing database structures from a Prisma O
 
 `db init` bootstraps a database to match the current emitted contract and signs it.
 
-It creates everything the contract declares and the database does not have yet, using additive operations only. Structures already in place and compatible are left alone. A conflict that would need a destructive change stops the run.
+It creates everything the contract declares and the database does not have yet, using additive operations only. Structures already in place and compatible are left alone. This works on a database that already has tables, even one signed with another contract. If the database would need an object changed or removed, `db init` changes nothing and says to use [`db update`](/cli/db-update) or a migration instead. `--dry-run` shows what it would add.
+
+`db init` follows the database's [change policy](/orm/migrations/database-policies), as `db update` does. On a database whose policy permits only migrations, such as production, `db init` and `db init --dry-run` refuse; run [`db migrate`](/cli/db-migrate) there.
 
 ## Usage
 
@@ -37,11 +39,18 @@ Before anything else, `db init` creates or updates the tables Prisma keeps for i
 
 `db init` follows the same rule as [`db migrate`](/cli/db-migrate). Run without `--db`, it takes the connection from `db.connection` in `prisma.config.ts` and advances the [ref](/cli/migration-ref) named `db` to the contract it just applied, unless the CLI detects CI. Pass `--db` and that advancement is suppressed, even when the URL is the same one the config holds.
 
-The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When CI detection is the only reason the `db` ref did not move, the command says so in one line, with the code `MIGRATION.REF_NOT_ADVANCED_IN_CI`:
+The CLI detects CI when the `CI` environment variable is set, or when a variable that CI services set is present, such as `BUILD_NUMBER`, `BUILD_ID` or `GITHUB_ACTIONS`. `CI=false` turns detection off, whatever else is set. When the CLI detects CI and you pass none of `--db`, `--advance-ref` and `--no-advance-ref`, the command leaves the `db` ref where it is. When the run succeeds, it says so in a notice on standard error. In a CI job:
 
-```text no-copy
-Ref db not advanced because CI was detected. Silence this warning with --no-advance-ref.
+```npm
+npx prisma db init
 ```
+
+```prisma-output no-copy
+ℹ [MIGRATION.REF_NOT_ADVANCED_IN_CI] Ref db not advanced because CI was detected. Silence this notice with --no-advance-ref.
+  docs: https://www.prisma.io/docs/orm/reference/error-reference/MIGRATION.REF_NOT_ADVANCED_IN_CI
+```
+
+With `--dry-run`, the notice says the ref `would not be advanced`.
 
 Pass `--advance-ref <name>` to advance that ref in every case, also with `--db` and in CI. A CI job that commits `migrations/app/refs/db.json` passes `--advance-ref db`. Pass `--no-advance-ref` in a pipeline that does not need a ref. A ref is also how `db init` stores a snapshot of the contract it applied, which a later [`db update`](/cli/db-update) with statements such as `--rename` reads, so a pipeline that runs one later passes `--advance-ref <name>` here.
 
@@ -69,7 +78,7 @@ npx prisma db init --db "$DATABASE_URL" --dry-run --json
 
 ## Data lines
 
-`db init` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran. The planner's warnings are in the result's `plannerWarnings`, a list of objects with `kind`, `summary` and `why`. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
+`db init` prints nothing on standard output. Its exit code is the result, and `--json` carries the plan and what ran. The planner's warnings are diagnostics with the code `MIGRATION.PLANNER_WARNING`, in the JSON object's `diagnostics`. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
 
 ## When to use db update instead
 

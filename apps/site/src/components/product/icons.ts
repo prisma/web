@@ -13,6 +13,7 @@ import {
   Settings,
   Shield,
   Swap,
+  Table,
 } from "@/components/icons/forma";
 
 // Icons referenced by name in ProductPageContent so content objects stay
@@ -33,6 +34,7 @@ export const PRODUCT_ICONS = {
   settings: Settings,
   shield: Shield,
   swap: Swap,
+  table: Table,
 };
 
 export type ProductIconName = keyof typeof PRODUCT_ICONS;
@@ -44,6 +46,7 @@ export const PLATFORM_PRODUCT_ICONS: Record<string, ProductIconName> = {
   "/postgres": "database",
   "/compute": "server",
   "/orm": "code",
+  "/studio": "table",
 };
 
 // Canonical tagline dot colour per Platform product. Every surface that shows a

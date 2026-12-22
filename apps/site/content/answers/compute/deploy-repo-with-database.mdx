@@ -1,0 +1,137 @@
+---
+title: "How do I deploy this repo with a database and share a URL?"
+description: "From repo to live URL with a Postgres database, in commands a coding agent can run. Prisma Compute, Railway, Render and Vercel compared."
+summary: "Go from the repo to a live URL in four commands a coding agent can run: create a Postgres database, set it as `DATABASE_URL`, deploy to a host that prints a public HTTPS URL, and request that URL to check it. For the database, `npx create-db@latest --json` creates a [Prisma Postgres](/docs/postgres) database in seconds with no account and no credit card; claim it later to keep it. For the app, `npx prisma deploy` puts the repo on [Prisma Compute](/docs/compute) as one service, with its own install, build and start scripts, and prints its URL; a service token replaces the browser sign-in. Railway, Render and Vercel also deploy a repo and give you a URL; the table below shows what each needs."
+author: "Gregory Boch"
+authorUrl: "https://github.com/gregory-boch-prisma"
+date: "2026-12-09"
+updatedAt: "2026-12-19"
+readingTime: "6 min read"
+tocLabels:
+  what-the-repo-needs-first: "What the repo needs"
+  hosts-compared: "Hosts compared"
+  deploy-with-prisma-compute-and-prisma-postgres: "Deploy on Prisma Compute"
+  keep-your-host-and-add-a-database: "Keep your host"
+  check-the-deploy-before-you-hand-over-the-url: "Check the deploy"
+  when-prisma-compute-is-the-wrong-choice: "When it's the wrong choice"
+  faq: "FAQ"
+faq:
+  - question: "Can Prisma Compute deploy a repo that has no Composer file?"
+    answer: "Yes. In a repo with no Composer config, `npx prisma deploy` deploys the folder as one service with its own install, build and start scripts; the server must listen on the port in `PORT`. An optional `service` section in `prisma.config.ts` overrides those commands. [Prisma Composer](/docs/composer) is optional, for several services or databases declared in code ([deploy docs](/docs/cli/deploy))."
+  - question: "Do I need an account to deploy?"
+    answer: "To create a Prisma Postgres database with `npx create-db@latest`, no. To deploy to Prisma Compute, yes: sign in with `npx prisma auth login`, or set a workspace service token. Vercel's `vercel deploy --temporary` deploys without an account and prints a claim URL; unclaimed deployments expire ([Vercel CLI docs](https://vercel.com/docs/cli/deploy), checked 2026-12-09)."
+  - question: "How does a coding agent read the results?"
+    answer: "`npx create-db@latest --json` prints the connection string and claim URL as JSON. The Prisma CLI takes `--json` too: every command then prints an envelope with an `ok` flag and, on failure, a stable `error.code` and suggested next commands, so an agent branches on the code rather than the message ([Compute getting started](/docs/compute/getting-started#automation-and-ci))."
+  - question: "Does the URL keep working after I close my laptop?"
+    answer: "Yes, a deployed URL is served by the host, not your machine. A tunnel or a `localhost` link stops working when your laptop does; see [sharing a localhost app](/compute/share-localhost-app)."
+related:
+  - title: "Sharing an app with a client over HTTPS"
+    href: "/compute/share-app-with-client"
+  - title: "My localhost link won't open for anyone else"
+    href: "/compute/share-localhost-app"
+  - title: "What a TypeScript app needs before public use"
+    href: "/compute/from-dev-server-to-production"
+  - title: "DATABASE_URL is missing after deploy"
+    href: "/postgres/database-url-missing"
+cta:
+  title: "Get the database first"
+  description: "Run npx create-db for a Prisma Postgres connection string in seconds, with no account and no credit card. Claim it with a free Prisma account to keep it."
+  label: "Deploy on Prisma Compute"
+  href: "/docs/compute/getting-started"
+  command: "npx create-db@latest"
+---
+
+A repo becomes a live URL by one of two paths, and a coding agent can run every step of either one:
+
+- **Keep the host the repo already deploys to:** create a database the deployed server can reach, set its connection string as `DATABASE_URL` on the host, run migrations, deploy, and request the URL to check it. Do the database first: the deploy fails if the app can't find `DATABASE_URL`.
+- **Deploy on Prisma Compute:** create the project and the database, set `DATABASE_URL` on the project, run `npx prisma deploy`, and request the URL. The deploy runs the repo's own install, build and start scripts and prints the service's URL.
+
+:::note
+We make Prisma Compute and Prisma Postgres. Every competitor fact on this page links to the vendor's own page, checked 2026-12-09. Prisma facts come from the [Compute docs](/docs/compute), [Postgres docs](/docs/postgres) and [pricing](/pricing), checked the same day.
+:::
+
+This page gets a repo deployed. If the URL is for a client to review, read [where to publish an app to send a client a secure HTTPS link](/compute/share-app-with-client) next: it covers demo data, access control and testing as the client.
+
+## What the repo needs first
+
+Check three things in the repo before picking a host:
+
+1. **Where it reads the database URL.** Usually `process.env.DATABASE_URL`. If it reads a SQLite file instead, it needs a [move to Postgres](/postgres/sqlite-to-postgres-hosting) first, because hosts without a persistent disk lose the file.
+2. **How it starts.** A build script and a start script whose server listens on the port the host gives it (on Prisma Compute, the `PORT` environment variable).
+3. **What it creates in the database.** Migrations or a schema push to run once against the new database.
+
+## Hosts compared
+
+Rows are in alphabetical order. Checked 2026-12-09.
+
+| Host | Deploy from a repo | Database | Public URL | Needs in the repo |
+| --- | --- | --- | --- | --- |
+| Prisma Compute | `npx prisma deploy`, or connect the GitHub repo in the Prisma Console so every push deploys ([docs](/docs/compute/getting-started)) | Prisma Postgres, set as `DATABASE_URL` (or declared in an optional Composer module) | The deploy prints the service's URL | Install, build and start scripts; the server listens on `PORT` |
+| [Railway](https://docs.railway.com/quick-start) | New Project, then choose the GitHub repo | Add PostgreSQL from the project canvas; it provides a [`DATABASE_URL` variable](https://docs.railway.com/databases/postgresql) other services reference | "Generate Domain" in the service settings | Nothing named on the quick start page |
+| [Render](https://render.com/docs/web-services) | Deploy a web service from a linked Git repo | Render Postgres; a [`render.yaml` Blueprint](https://render.com/docs/infrastructure-as-code) can define the service and the database together | "Every Render web service gets a unique `onrender.com` subdomain" | Optional `render.yaml` |
+| [Vercel](https://vercel.com/docs/cli/deploy) | `vercel deploy`, or `vercel deploy --temporary` with no account | Add one from the Vercel Marketplace; claiming a temporary deployment also transfers Neon, Supabase and Prisma resources ([claim docs](https://vercel.com/docs/deployments/claim-deployments)) | The CLI prints a live URL | Nothing named on the deploy page |
+
+Free plans differ: Railway's Free plan has $5 of usage a month with no credit card ([plans](https://docs.railway.com/pricing/plans)), and free Render Postgres databases have 1 GB and expire 30 days after creation ([free instances](https://render.com/docs/free)). Prisma's Free plan includes Prisma Postgres (200,000 operations, 2 GB, up to 50 databases) and Prisma Compute (1 million requests, 360 GB-hours of memory, 4 active vCPU-hours and 10 GB of outbound bandwidth a month), with no credit card.
+
+## Deploy with Prisma Compute and Prisma Postgres
+
+Prisma Compute runs TypeScript apps built for Node.js, Bun or Next.js (deployed apps run on Bun) next to Prisma Postgres: one platform, same region, in one project.
+
+### 1. Create the project and the database
+
+On your machine, sign in once, create the project, and create the database:
+
+```bash
+npx prisma auth login
+npx prisma project create my-app --region us-east-1
+npx create-db@latest --json
+```
+
+`project create` creates the project and links this folder to it. Give it the name the deploy uses: the `name` in `package.json`, else the folder name. Instead of `create-db`, you can create a Prisma Postgres database in the project from the [Prisma Console](https://console.prisma.io/). Either way, run your migrations against the database's connection string, then set it as `DATABASE_URL` on the project with `npx prisma project env add DATABASE_URL=... --role production` ([environment variables](/docs/compute/environment-variables)). Preview deploys read only preview variables, so to deploy branches as previews, set a `DATABASE_URL` with `--role preview` too, ideally for a separate database, and run your migrations against that database as well. `deploy` runs no migrations against a database set through `DATABASE_URL`, so when you ship a later schema change, run the migrations against each of these databases before you deploy code that needs the new schema. Claim a create-db database before anyone depends on it.
+
+### 2. Deploy
+
+```bash
+npx prisma deploy
+```
+
+`deploy` uploads the repo into the project and runs its own install, build and start scripts, so the server must listen on the port in `PORT`. An optional `service` section in `prisma.config.ts` overrides the commands. It prints the service's URL ([deploy docs](/docs/cli/deploy)).
+
+Where a browser sign-in isn't possible, such as a coding agent's sandbox or CI, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead, and add `--json` so the result can be parsed.
+
+### 3. Deploy on every push (optional)
+
+Connect the GitHub repo to the project in the Prisma Console. Prisma Builds then builds and deploys every push, with no workflow file in the repo ([deploy on push](/docs/compute/deploy-on-push)). A push to the default branch deploys production. Every other pushed branch gets a preview with its own services; the preview reads the `DATABASE_URL` set for previews, so it is only as separate as that value. Production data is not copied.
+
+[Prisma Composer](/docs/composer) is optional: use it to declare several services or databases in code. Then each preview also gets its own new database for each database the module declares, and a `postgres()` database is migrated on every deploy.
+
+For a public repo you want others to deploy, the [Deploy Button](/docs/compute/deploy-button) copies the repository and starts a deployment.
+
+## Keep your host and add a database
+
+If the repo already deploys somewhere, you can keep that host and add only the database:
+
+```bash
+npx create-db@latest --json
+```
+
+The JSON output gives the connection string as `connectionString`. It uses the direct host, `db.prisma.io`: run your migrations against it. Then set your host's `DATABASE_URL` to the pooled string, which is the same string with `pooled.db.prisma.io` as the host, and redeploy ([connecting to your database](/docs/postgres/database/connecting-to-your-database)). To get the string in a local `.env` as well, run `npx create-db@latest --env .env` in place of the command above: it creates the database and writes `DATABASE_URL` and `CLAIM_URL`, and if the file already has either line, the new value replaces the old one. That command doesn't print the connection string, so use the `DATABASE_URL` value from `.env` in place of `connectionString` ([create-db docs](/docs/postgres/npx-create-db)).
+
+No account or credit card is needed to create the database. It is deleted at the time the output shows unless you claim it, so open the claim URL and sign in with a free Prisma account before anyone else depends on the app. Any Postgres client works: `pg`, Drizzle, Kysely or Prisma ORM.
+
+## Check the deploy before you hand over the URL
+
+Check the deployed app before sharing its URL.
+
+1. **The URL answers.** `curl -sS -o /dev/null -w "%{http_code}\n" <url>` prints `200` (or the status your home route returns).
+2. **The app reaches the database.** Request a route that reads from the database, not a static page, and check it returns data instead of a 500.
+3. **The database is claimed.** An unclaimed create-db database is deleted at the time its output showed; a claimed one appears in your workspace in the [Prisma Console](https://console.prisma.io/).
+4. **Backups match what the data is worth.** Free has no daily backups, and its [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours; Starter adds daily backups on days with database activity, kept 7 days, and 24 hours of point-in-time recovery.
+5. **WebSocket clients reconnect.** If the app runs a [WebSocket server](/docs/compute/request-timeout#run-a-websocket-server), verify the upgrade returns `101`, a heartbeat arrives before 60 seconds of inactivity and clients reconnect after a redeploy.
+
+## When Prisma Compute is the wrong choice
+
+- **A request takes longer than 60 seconds to start responding.** A service has 60 seconds to start responding, after which the client gets `504 Gateway Time-out` ([request timeout](/docs/compute/request-timeout)); a response that has started streaming isn't cut off.
+- **The app writes files it needs to keep, or runs cron jobs.** Compute has no persistent filesystem and no built-in cron scheduler today (native cron is planned for early 2027).
+- **The repo isn't TypeScript or JavaScript.** Compute hosts apps built for Node.js, Bun or Next.js.
+- **The repo already deploys somewhere you want to keep.** Keep that host and add the database with `npx create-db@latest`.

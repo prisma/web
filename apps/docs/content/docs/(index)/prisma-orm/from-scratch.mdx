@@ -56,14 +56,11 @@ The command-line tool reads `prisma.config.ts` from the project root to find you
 ```typescript title="prisma.config.ts"
 import "dotenv/config";
 import { definePrismaConfig } from "prisma/config";
-import { defineConfig as ormConfig, postgres18, postgresDriver } from "@prisma/orm-postgres/config";
+import { defineConfig as ormConfig } from "@prisma/orm-postgres/config";
 
 export default definePrismaConfig({
   orm: ormConfig({
-    contract: {
-      path: "./prisma/contract.prisma",
-      requiredCapabilities: [...postgres18, ...postgresDriver],
-    },
+    contract: "./prisma/contract.prisma",
     db: {
       connection: process.env["DATABASE_URL"]!,
     },
@@ -74,7 +71,7 @@ export default definePrismaConfig({
 });
 ```
 
-`contract` holds the path to the model file you write in the next step and the [capabilities](/orm/contract-authoring/capabilities) the contract requires: those of PostgreSQL 18 and of the driver. Use `postgres15`, `postgres16` or `postgres17` in place of `postgres18` if your database runs an older version. `db.connection` is the connection string the database commands use. The `skills` block turns off the notice that every command otherwise prints about installing agent skill files; remove it if you want those files. Every setting is documented on [Configuration](/cli/configuration).
+`contract` holds the path to the model file you write in the next step. `db.connection` is the connection string the database commands use. The `skills` block turns off the notice that every command otherwise prints about installing agent skill files; remove it if you want those files. Every setting is documented on [Configuration](/cli/configuration).
 
 Put the connection string in `.env`, which the first line of the config file loads:
 
@@ -86,10 +83,16 @@ Add `.env` to `.gitignore` so the credentials stay out of version control. If yo
 
 ## 3. Create the contract
 
-The contract is Prisma ORM 8's name for the schema file. It replaces `schema.prisma`, and it has no `datasource` or `generator` blocks because the connection string lives in `prisma.config.ts`. Declare one model:
+The contract is Prisma ORM 8's name for the schema file. It replaces `schema.prisma`, and it has no `datasource` or `generator` blocks because the connection string lives in `prisma.config.ts`. List the [database and connection features the contract requires](/orm/contract-authoring/capabilities), those of PostgreSQL 18 and of the driver, and declare one model:
 
 ```prisma title="prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -107,7 +110,7 @@ model User {
 npx prisma contract emit
 ```
 
-```text
+```prisma-output
 ✔ Resolving contract source...
 ✔ Emitting contract...
 │  contract:  prisma/contract.json
@@ -123,7 +126,7 @@ profileHash:  acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310
 npx prisma db init
 ```
 
-```text
+```prisma-output
 ✔ Introspecting database schema
 ✔ Planning migration
 ✔ Initialising database across spaces
@@ -177,7 +180,7 @@ async function main() {
   // Update: change one row, picked by its primary key.
   const renamed = await db.orm.public.User
     .where({ id: alice.id })
-    .update({ name: "Alice Smith" });
+    .updateFirst({ name: "Alice Smith" });
   console.log("Updated:", renamed);
 
   // Read: fetch every row.
@@ -193,7 +196,7 @@ main().catch((error) => {
 });
 ```
 
-`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.update()` and `.delete()` need a `.where()` first, and `.where({})` matches every row. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
+`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.updateFirst()` and `.deleteFirst()` need a `.where()` first, and `.where({})` matches every row. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
 
 Run it:
 
@@ -215,6 +218,12 @@ Add an optional field to the model:
 
 ```prisma title="prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id    Int     @id @default(autoincrement())
   email String  @unique
@@ -230,7 +239,7 @@ npx prisma contract emit
 npx prisma migration plan --name add_user_phone
 ```
 
-```text
+```prisma-output
 ✔ Planned baseline (3 operation(s)) + 1 operation(s)
 migrations/app/20261120T1014_baseline
 ├─ Create schema "public"
@@ -262,7 +271,7 @@ Apply the migration with `db migrate`, which also records in the `db` ref that y
 npx prisma db migrate
 ```
 
-```text
+```prisma-output
 ✔ Applied 1 migration(s) (1 operation(s)) across 1 contract space(s)
 App space
 ├─ Add column "phone" to "User"
@@ -294,7 +303,7 @@ Check that the migration files on disk and the database agree:
 npx prisma migration status
 ```
 
-```text
+```prisma-output
 ○   58a4c67  @contract @db (db)
 │↑  20261120T1015_add_user_phone  20f81b5 → 58a4c67  1 ops  ✓ applied
 ○   20f81b5
