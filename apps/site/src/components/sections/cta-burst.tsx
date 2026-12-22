@@ -126,7 +126,7 @@ export function CtaBurst({
               <Reveal delay={0.08}>
                 <p
                   className={cn(
-                    "mt-5 text-pretty leading-relaxed text-muted-foreground",
+                    "mt-5 text-pretty leading-relaxed text-muted-foreground dark:text-foreground/80",
                     bodyMaxWidth,
                   )}
                 >
