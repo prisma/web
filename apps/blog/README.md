@@ -21,7 +21,7 @@ The header, footer and logo link to the site: `https://www.prisma.io` in product
 
 ## Pictures in dark mode
 
-Look at every picture you add to a post in both themes. If it has a transparent background and its dark lines or labels disappear in dark mode, add it to `src/lib/pictures-on-light.ts`, and it gets a white tile there. For a single-colour logo, use `className="dark:brightness-0 dark:invert"` on an `<Image>` instead. Screenshots and pictures with their own background need nothing.
+Look at every picture you add to a post in both themes; the theme button is in the post's right column. If it has a transparent background and its dark lines or labels disappear in dark mode, add it to `src/lib/pictures-on-light.ts`, and it gets a white tile there. For `public/my-post/imgs/diagram.png`, the entry is `"/my-post/imgs/diagram.png",`. For a single-colour logo, use `className="dark:brightness-0 dark:invert"` on an `<Image>` instead. Screenshots, even with a transparent shadow, and pictures with their own background need nothing.
 
 ## Structure
 
