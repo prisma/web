@@ -90,6 +90,11 @@ const config = {
         permanent: true,
       },
       {
+        source: "/prisma-next-evolution",
+        destination: "/the-next-evolution-of-prisma-orm",
+        permanent: true,
+      },
+      {
         source: "/series/fullstack-remix-prisma-mongodb-MaTVLuwpaICD",
         destination: "/series/fullstack-remix-prisma-mongodb",
         permanent: true,

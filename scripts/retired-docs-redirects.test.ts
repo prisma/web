@@ -779,3 +779,66 @@ test("the old data model URL reaches the Models page, not a referential-actions 
     }
   }
 });
+
+test("mistyped, retired and hidden docs URLs reach a current page, with their .md copies", () => {
+  const connecting = "/docs/postgres/database/connecting-to-your-database";
+  const cases: Array<[from: string, to: string, permanent: boolean]> = [
+    [`/docs${connecting}`, connecting, true],
+    ["/docs/docs/accelerate", "/docs/accelerate", true],
+    ["/docs/accelerate/troubleshooting", "/docs/accelerate", true],
+    ["/docs/postgres/integrations/northflank", connecting, true],
+    // Temporary while the ParadeDB page is hidden (TODO(paradedb-hidden)).
+    ["/docs/orm/extensions/paradedb", "/docs/orm/extensions", false],
+    ...[
+      "cockroachdb",
+      "mongodb",
+      "mysql",
+      "planetscale",
+      "postgresql",
+      "prisma-postgres",
+      "sql-server",
+      "sqlite",
+    ].map((name): [string, string, boolean] => [
+      `/docs/v7/getting-started/prisma-orm/quickstart/${name}`,
+      `/docs/v7/prisma-orm/quickstart/${name}`,
+      true,
+    ]),
+  ];
+  for (const [from, to, permanent] of cases) {
+    assert.ok(pages.has(to), `${to} is a docs page`);
+    for (const suffix of ["", ".md"]) {
+      assert.deepEqual(redirectFor(from + suffix), { destination: to + suffix, permanent });
+      assert.equal(redirectFor(to + suffix), null);
+    }
+  }
+  assert.equal(redirectFor("/docs/v7/getting-started/prisma-orm/quickstart/oracle"), null);
+});
+
+test("ORM docs URLs without the /docs prefix reach their page", () => {
+  const cases: Array<[from: string, to: string]> = [
+    ["/orm/prisma-schema/data-model/models", "/docs/orm/v7/prisma-schema/data-model/models"],
+    ["/orm/reference/prisma-cli-reference", "/docs/orm/v7/reference/prisma-cli-reference"],
+    [
+      "/orm/overview/databases/sql-server",
+      "/docs/orm/v7/core-concepts/supported-databases/sql-server",
+    ],
+    ["/orm/reference/migration-api", "/docs/orm/reference/migration-api"],
+    ["/orm/v6/overview/databases/sqlite", "/docs/orm/v6/overview/databases/sqlite"],
+  ];
+  for (const [from, to] of cases) {
+    assert.ok(pages.has(to), `${to} is a docs page`);
+    for (const suffix of ["", ".md"]) {
+      const first = redirectFor(from + suffix);
+      assert.deepEqual(first, { destination: `/docs${from}${suffix}`, permanent: true });
+      // An address from an older docs version takes one more redirect.
+      const second = redirectFor(first!.destination);
+      assert.equal(second?.destination ?? first!.destination, to + suffix);
+      assert.equal(redirectFor(to + suffix), null);
+    }
+  }
+  assert.equal(redirectFor("/orm"), null, "the /orm product page is not redirected");
+  assert.deepEqual(redirectFor("/extensions/paradedb"), {
+    destination: "/extensions",
+    permanent: false,
+  });
+});
