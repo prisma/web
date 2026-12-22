@@ -778,12 +778,12 @@ Narrow a model to one of the variants declared with `@@base`.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB.
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
 - Pass the variant's discriminator value, the string in its `@@base` attribute, such as `'bug'` for `@@base(Task, "bug")`, not its model name. A value the model does not declare, or a call on a model with no `@@discriminator`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID).
 - On PostgreSQL, SQLite, MySQL and MariaDB, the collection of the variant's own model is the same: `db.orm.public.Bug` reads and writes what `db.orm.public.Task.variant('bug')` does.
 - On those databases, a new row needs its variant. `create()`, `createAll()`, `createAndCount()` and `upsert()` on the base model do not compile, and throw an error whose `code` is `ORM.VARIANT_REQUIRED`. The row also needs every field the variant requires, unless the field has a default or a generated value. Leave the discriminator field out, because `variant()` sets it.
 - Call `variant()` once, on the base model. A second `variant()` call on a narrowed collection throws: select each variant from the base model instead.
-- On PostgreSQL, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) before you write to such a variant.
+- On PostgreSQL, SQLite, MySQL and MariaDB, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) before you write to such a variant.
 - On MongoDB, every variant is a document in the one collection, told apart by the field named in `@@discriminator`.
 
 #### Options
@@ -1399,7 +1399,7 @@ Insert rows and return how many were inserted, without reading them back.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- On PostgreSQL, `createAndCount()` does not work on a variant that is stored in its own table, meaning its `@@map` names a different table than its base model does. `Bug` in the [example schema](#example-schema) is one: it maps to `bug` while `Task` maps to `task`. Use `createAll()` instead.
+- On PostgreSQL, SQLite, MySQL and MariaDB, `createAndCount()` does not work on a variant that is stored in its own table, meaning its `@@map` names a different table than its base model does. `Bug` in the [example schema](#example-schema) is one: it maps to `bug` while `Task` maps to `task`. Use `createAll()` instead.
 - Calling it on such a variant throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, with the message `createAndCount() is not supported for MTI variant "Bug" on model "Task". Use createAll() instead.` MTI in the message means multi-table inheritance, the variant stored in its own table described above.
 - On MongoDB, a variant is one document in one collection, so `createAndCount()` works on a variant as usual.
 - It returns the number of rows the database inserted. With `{ onConflict: 'skip' }`, the skipped rows are not counted. The option works as on [`createAll()`](#createall).

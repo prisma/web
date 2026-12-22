@@ -128,7 +128,7 @@ capabilities {
 
 In a TypeScript contract, add `requiredCapabilities: [...postgres18, ...postgresDriver]` to `defineContract`, and import `postgres18` and `postgresDriver` from `@prisma/orm-postgres/contract-builder`. For a Prisma ORM 7 schema, give `prisma7Schema(...)` the same list, as shown above.
 
-Earlier release candidates of Prisma ORM 8 used this list when a PostgreSQL contract gave none, and warned. If your project saw that warning, add the list as shown. The contract that `npx prisma contract emit` writes does not change, so no database needs signing again.
+Earlier release candidates of Prisma ORM 8 used this list when a PostgreSQL contract gave none, and warned. If your project saw that warning, add the list as shown. Adding it does not change what the contract requires. But the PostgreSQL lists have three new keys since `8.0.0-rc.29` (`db.fullJoin`, `db.rightJoin` and `db.indexNullsOrder`), so after the upgrade the contract's profile hash changes once, and each existing database has to be signed again with [`npx prisma db sign`](/cli/db-sign).
 
 ### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
 
