@@ -1,7 +1,8 @@
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { PrismRay } from "@/components/brand/prism-ray";
+import { PrismaLockup } from "@/components/brand/prisma-lockup";
 import { Texture } from "@/components/brand/texture";
-import { LOCKUP_ON_DARK, MASTER_ZIP, PRIMARY_LOCKUP } from "@/components/brand-kit/content";
+import { MASTER_ZIP } from "@/components/brand-kit/content";
 
 // Brand-kit hero: the site's wrapped prismatic panel (same shell, spectral
 // bottom, and grain as the homepage and contact heroes), carrying the primary
@@ -61,18 +62,7 @@ export function BrandKitHero() {
                 intensity="hero"
               />
               <div className="relative mx-auto flex aspect-[16/10] max-w-lg items-center justify-center rounded-2xl border border-contrast/[0.06] bg-card shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={PRIMARY_LOCKUP}
-                  alt="Prisma primary logo lockup"
-                  className="w-2/3 dark:hidden"
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={LOCKUP_ON_DARK}
-                  alt="Prisma primary logo lockup"
-                  className="hidden w-2/3 dark:block"
-                />
+                <PrismaLockup className="w-2/3" />
               </div>
             </div>
           </div>

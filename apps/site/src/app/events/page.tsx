@@ -98,7 +98,7 @@ function SponsoredEventCard({ event }: { event: SponsoredEvent }) {
           src={event.image}
           alt=""
           loading="lazy"
-          className="absolute inset-0 size-full object-cover dark:brightness-90 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03] motion-reduce:transition-none"
+          className="absolute inset-0 size-full object-cover dark:brightness-[0.82] transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03] motion-reduce:transition-none"
         />
       </div>
       <p className="flex flex-1 items-center justify-center p-4 text-center text-sm font-semibold text-foreground">
@@ -125,7 +125,7 @@ function PastEventCard({ event }: { event: PastEvent }) {
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-lg leading-snug">{event.name}</h3>
         {event.virtual && (
-          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 dark:bg-prism-red-950 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700 dark:text-prism-red-300">
+          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 dark:bg-prism-red-950/60 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700 dark:text-prism-red-400">
             Virtual
           </span>
         )}

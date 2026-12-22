@@ -55,8 +55,9 @@ function StoryCard({
           draggable={false}
           className={cn(
             "absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03] motion-reduce:transition-none",
-            story.onWhite && "dark:[filter:invert(0.9)_hue-rotate(180deg)_brightness(1.3)]",
-            story.translucent && "dark:bg-white",
+            story.onDark === "invert" &&
+              "dark:[filter:invert(0.9)_hue-rotate(180deg)_brightness(1.3)]",
+            story.onDark === "white-ground" && "dark:bg-white",
           )}
         />
       </div>
