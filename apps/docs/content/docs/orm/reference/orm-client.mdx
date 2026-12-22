@@ -781,7 +781,7 @@ Narrow a model to one of the variants declared with `@@base`.
 - Available for PostgreSQL and MongoDB.
 - Pass the variant's discriminator value, the string in its `@@base` attribute, such as `'bug'` for `@@base(Task, "bug")`, not its model name. A value the model does not declare, or a call on a model with no `@@discriminator`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID).
 - Call `variant()` once, on the base model. A second `variant()` call on a narrowed collection throws: select each variant from the base model instead.
-- On PostgreSQL, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) and [`upsert()`](#upsert) before you write to such a variant.
+- On PostgreSQL, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) before you write to such a variant.
 - On MongoDB, every variant is a document in the one collection, told apart by the field named in `@@discriminator`.
 
 #### Options
@@ -1782,9 +1782,8 @@ Insert a row if none matches, otherwise update the existing row.
 - When a row is inserted on MongoDB, a field that appears in both `create` and `update` takes the `update` value.
 - On MongoDB, a field that has an update default, such as `temporal.UpdatedAt`, keeps the value you give it in `create` when a document is inserted, and still gets the current time when a document is updated. An upsert whose `create` sets such a field cannot also `pull()` by a match document in its update. That throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`.
 - On MongoDB, the `update` side takes an object of field values or a field-operations callback.
-- On PostgreSQL, `upsert()` does not work on a variant stored in its own table, the same restriction as [`createAndCount()`](#createandcount). It throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, with the message `upsert() is not supported for MTI variant "Bug" on model "Task". Use createAll() instead.`
-- There is no upsert for such a variant. Read the row with `first()`, then call `create()` or `updateFirst()`.
-- On PostgreSQL, when `upsert()` on a variant that shares its base model's table finds its `conflictOn` values on a row of another variant, it throws an error whose `code` is `ORM.VARIANT_KEY_CONFLICT` and leaves that row unchanged.
+- On PostgreSQL, `upsert()` on a variant stored in its own table writes the row in both tables, the base model's and the variant's, in one transaction.
+- On PostgreSQL, when `upsert()` on a variant finds its `conflictOn` values on a row of another variant, it throws an error whose `code` is `ORM.VARIANT_KEY_CONFLICT` and leaves that row unchanged.
 - On MongoDB, the `id` on the returned row is a hex string, not the driver's `ObjectId`.
 
 #### Options
