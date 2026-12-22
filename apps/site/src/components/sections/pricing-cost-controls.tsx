@@ -118,7 +118,7 @@ function ControlCard({
           // unnoticeable"): the prism shifts while you read, never spins.
           period={480}
           initialAngle={prism.initialAngle}
-          className="-bottom-8 -right-6 w-[8.5rem] max-sm:w-[6.5rem]"
+          className="-bottom-8 -right-6 w-[8.5rem] dark:opacity-[0.07] max-sm:w-[6.5rem]"
         />
         <Texture
           opacity={0.04}
@@ -172,7 +172,7 @@ function IdleTimeline() {
               "flex h-8 min-w-0 items-center justify-center",
               s.busy
                 ? "rounded-md border border-contrast/[0.1] bg-paper text-foreground/70"
-                : "relative text-muted-foreground/80",
+                : "relative text-muted-foreground/80 dark:text-muted-foreground",
               i > 2 && "max-lg:hidden",
             )}
           >
@@ -185,7 +185,12 @@ function IdleTimeline() {
           </div>
         ))}
       </div>
-      <div className={cn(mono, "mt-3 flex justify-between text-muted-foreground/70")}>
+      <div
+        className={cn(
+          mono,
+          "mt-3 flex justify-between text-muted-foreground/70 dark:text-muted-foreground",
+        )}
+      >
         <span>Requests</span>
         <span>Scaled to zero</span>
       </div>
@@ -219,7 +224,12 @@ function LimitBars() {
         className="absolute inset-x-0 border-t border-dashed border-contrast/20"
         style={{ bottom: `${LIMIT_AT * 0.75}%` }}
       >
-        <span className={cn(mono, "absolute left-0 top-1.5 text-muted-foreground/80")}>
+        <span
+          className={cn(
+            mono,
+            "absolute left-0 top-1.5 text-muted-foreground/80 dark:text-muted-foreground",
+          )}
+        >
           75% · email
         </span>
       </div>

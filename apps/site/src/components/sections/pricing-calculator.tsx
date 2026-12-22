@@ -754,9 +754,9 @@ function Slider({
         // A white puck on a hairline: a soft halo on hover, a slight lift
         // while dragging.
         thumbClassName={cn(
-          "size-4 border-contrast/[0.06] bg-card shadow-[0_0_0_0.5px_rgba(21,21,21,0.06),0_1px_3px_rgba(21,21,21,0.14)] transition-[transform,box-shadow] duration-150 ease-out motion-reduce:transition-none",
+          "size-4 border-contrast/[0.06] bg-card shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--primary)_6%,transparent),0_1px_3px_rgba(21,21,21,0.14)] transition-[transform,box-shadow] duration-150 ease-out motion-reduce:transition-none",
           !disabled &&
-            "group-hover:shadow-[0_0_0_6px_rgba(21,21,21,0.04),0_1px_3px_rgba(21,21,21,0.16)] group-active:scale-105 group-active:shadow-[0_0_0_8px_rgba(21,21,21,0.05),0_3px_8px_rgba(21,21,21,0.18)]",
+            "group-hover:shadow-[0_0_0_6px_color-mix(in_srgb,var(--primary)_4%,transparent),0_1px_3px_rgba(21,21,21,0.16)] group-active:scale-105 group-active:shadow-[0_0_0_8px_color-mix(in_srgb,var(--primary)_5%,transparent),0_3px_8px_rgba(21,21,21,0.18)]",
         )}
         disabled={disabled}
         marks={marks.map((m) => (

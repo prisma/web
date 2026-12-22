@@ -91,7 +91,7 @@ export function FreePostgresTerminal() {
                 onClick={() => select(name)}
                 className={
                   selected
-                    ? "shrink-0 whitespace-nowrap rounded-md bg-card px-2.5 py-1 text-sm font-medium text-foreground shadow-sm"
+                    ? "shrink-0 whitespace-nowrap rounded-md bg-card px-2.5 py-1 text-sm font-medium text-foreground shadow-sm dark:bg-border"
                     : "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-muted-foreground"
                 }
               >

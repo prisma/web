@@ -622,7 +622,7 @@ export function PricingSpecTable() {
                 <tr>
                   <th
                     scope="col"
-                    className="sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background bg-background pb-4 pr-5 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]"
+                    className="sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background bg-background pb-4 pr-5 pt-5 shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_8%,transparent)]"
                   >
                     <span className="sr-only">Feature</span>
                   </th>
@@ -631,7 +631,7 @@ export function PricingSpecTable() {
                       key={name}
                       scope="col"
                       className={cn(
-                        "sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background px-5 pb-4 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]",
+                        "sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background px-5 pb-4 pt-5 shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_8%,transparent)]",
                         // Opaque, so rows scroll under it cleanly when stuck.
                         i === HIGHLIGHT ? STARTER_TINT : "bg-background",
                       )}

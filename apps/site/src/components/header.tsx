@@ -68,7 +68,7 @@ export function Header() {
         className={cn(
           "mx-auto flex items-center justify-between rounded-full border transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [transform:translateZ(0)] will-change-[max-width,height,margin,padding]",
           floating
-            ? "mt-3 h-14 max-w-[calc(100%-1.5rem)] border-contrast/[0.06] bg-background/85 dark:bg-card/85 px-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_24px_-8px_rgba(21,21,21,0.16)] backdrop-blur-md sm:max-w-5xl"
+            ? "mt-3 h-14 max-w-[calc(100%-1.5rem)] border-contrast/[0.06] bg-card/85 px-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_24px_-8px_rgba(21,21,21,0.16)] backdrop-blur-md sm:max-w-5xl"
             : "mt-5 h-16 max-w-[96rem] border-transparent bg-background/0 px-10 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-none sm:mt-7 sm:h-[4.5rem] sm:px-16 lg:px-12 xl:px-16",
         )}
       >
