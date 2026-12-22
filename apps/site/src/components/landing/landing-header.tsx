@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trackCTA } from "@prisma-docs/ui/lib/analytics";
 import { PrismButton } from "@/components/brand/prism-button";
-import { siteConfig } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { CONSOLE_SIGNUP_URL, landingCtaLabel } from "./content";
 

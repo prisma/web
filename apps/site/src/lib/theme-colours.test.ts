@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { findHardCodedColours, findUnreadablePairs, MARKER } from "./theme-colours";
 
