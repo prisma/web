@@ -247,7 +247,7 @@ export function StackHeroVisual() {
         </RailCaption>
 
         {/* 1 · Prisma ORM — the schema change */}
-        {/* theme-literal-begin: the terminal is dark in both themes */}
+        {/* fixed-colour-begin: the terminal is dark in both themes */}
         <Panel on={at >= 1} dark>
           <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
             <span className="size-2 rounded-full bg-white/20" />
@@ -292,7 +292,7 @@ export function StackHeroVisual() {
             <p className="px-5">{"}"}</p>
           </div>
         </Panel>
-        {/* theme-literal-end */}
+        {/* fixed-colour-end */}
 
         <RailCaption on={at >= 2} dot="bg-prism-yellow-400" overRay>
           agent · npx prisma deploy · one step ships app + migration

@@ -91,7 +91,7 @@ export function FreePostgresTerminal() {
                 onClick={() => select(name)}
                 className={
                   selected
-                    ? "shrink-0 whitespace-nowrap rounded-md bg-card dark:bg-border px-2.5 py-1 text-sm font-medium text-foreground shadow-sm"
+                    ? "shrink-0 whitespace-nowrap rounded-md bg-selected px-2.5 py-1 text-sm font-medium text-foreground shadow-sm"
                     : "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-muted-foreground"
                 }
               >
@@ -232,10 +232,10 @@ function ClaudeMascot() {
         <rect x="7" y="6" width="1" height="2" />
         <rect x="9" y="6" width="1" height="2" />
       </g>
-      {/* theme-literal-begin: the creature's eyes */}
+      {/* fixed-colour-begin: the creature's eyes */}
       <rect x="3" y="1" width="1" height="1" fill="#111111" />
       <rect x="8" y="1" width="1" height="1" fill="#111111" />
-      {/* theme-literal-end */}
+      {/* fixed-colour-end */}
     </svg>
   );
 }

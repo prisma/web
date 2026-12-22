@@ -34,9 +34,9 @@ export function ObjectStore() {
         <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-2">
           <SectionLabel>Any S3 client</SectionLabel>
           <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
-            <span className="text-prism-cyan-600 dark:text-prism-cyan-400">endpoint</span>
+            <span className="text-prism-cyan-ink">endpoint</span>
             <Bar className="w-10" />
-            <span className="text-prism-cyan-600 dark:text-prism-cyan-400">secret</span>
+            <span className="text-prism-cyan-ink">secret</span>
             <Bar className="w-8" />
           </div>
           <div className="flex items-center gap-1.5 font-mono">

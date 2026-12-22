@@ -35,7 +35,7 @@ export function VariantConsole() {
             className="absolute -inset-1 rounded-[1.25rem] opacity-50 blur-[24px]"
             style={{ background: HALO }}
           />
-          {/* theme-literal-begin: the terminal is dark in both themes */}
+          {/* fixed-colour-begin: the terminal is dark in both themes */}
           <div className="relative overflow-hidden rounded-2xl border border-white/10 dark:border-transparent bg-terminal text-terminal-foreground shadow-[0_32px_64px_-24px_rgba(21,21,21,0.5)]">
             {/* titlebar */}
             <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3.5">
@@ -146,7 +146,7 @@ export function VariantConsole() {
               </div>
             </div>
           </div>
-          {/* theme-literal-end */}
+          {/* fixed-colour-end */}
         </div>
       </div>
     </section>

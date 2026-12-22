@@ -24,7 +24,7 @@ export function NoLockIn() {
         <div className="flex items-center gap-2 rounded-lg border border-border/80 bg-muted/40 p-2.5 font-mono">
           <span className="text-prism-cyan-500">$</span>
           <span className="text-foreground">pg_dump</span>
-          <ArrowRight className="size-3 shrink-0 text-muted-foreground/70 dark:text-muted-foreground" />
+          <ArrowRight className="size-3 shrink-0 text-faint-foreground" />
           <span className="text-muted-foreground">in or out</span>
           <span className="ml-auto rounded border border-border bg-card px-1.5 py-0.5 text-[0.5625rem] text-muted-foreground">
             pgvector

@@ -138,9 +138,7 @@ export function LandingPlans({
                           <CheckBold
                             className={cn(
                               "mt-1 size-3.5 shrink-0",
-                              lit
-                                ? "text-prism-cyan-600 dark:text-prism-cyan-400"
-                                : "text-foreground/40",
+                              lit ? "text-prism-cyan-ink" : "text-foreground/40",
                             )}
                             aria-hidden
                           />

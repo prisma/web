@@ -106,9 +106,7 @@ const COLS = "grid grid-cols-[3.25rem_1fr_5rem_4.5rem_2rem] items-center gap-2";
 function BodyRow({ row: { id, email, name, createdAt, posts, editing } }: { row: Row }) {
   return (
     <div className={cn(COLS, "border-t border-border/50 px-2.5 py-[0.25rem]")}>
-      <span className="truncate font-mono text-[0.5625rem] text-muted-foreground/70 dark:text-muted-foreground">
-        {id}
-      </span>
+      <span className="truncate font-mono text-[0.5625rem] text-faint-foreground">{id}</span>
       <span className="truncate font-mono text-[0.5625rem] text-foreground">{email}</span>
       {editing ? (
         <span className="-mx-1 flex items-center gap-1 rounded-[0.2rem] border border-prism-cyan-400 bg-card px-1 py-[0.1rem] ring-2 ring-prism-cyan-400/25">
@@ -160,7 +158,7 @@ export function StudioTable() {
                 <Table
                   className={cn(
                     "size-3 shrink-0",
-                    active ? "text-prism-cyan-600 dark:text-prism-cyan-400" : "text-foreground/40",
+                    active ? "text-prism-cyan-ink" : "text-foreground/40",
                   )}
                 />
                 {name}
