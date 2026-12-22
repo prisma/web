@@ -171,7 +171,7 @@ If the app is one service (one server, or one folder of static files), it needs 
 1. Make sure the server listens on the port in the `PORT` environment variable. `npx prisma deploy` runs the repository's own install, build (the `build` script of package.json), and start (the `start` script, a server file the build wrote, or an entry file such as `index.ts`). A Next.js app whose `start` is `next start` is uploaded as its standalone output.
 2. Confirm I am signed in with `npx prisma auth whoami`; if not, stop and ask me to run `npx prisma auth login` (it opens a browser).
 3. Create the project and link this directory with `npx prisma project create <name> --region us-east-1`, where `<name>` is the name the deploy uses: the `name` in package.json, else the folder name.
-4. Set each variable the app reads, such as `DATABASE_URL`, with `npx prisma project env add NAME=value --role production`; ask me for each value.
+4. Set each variable the app reads, such as `DATABASE_URL`, with `npx prisma project variable add NAME=value --group production`; ask me for each value.
 5. Deploy with `npx prisma deploy`. Verify the printed URL with curl.
 
 If the app has several services, or I want its databases declared in code with their own database per preview, port it to Prisma Composer following https://www.prisma.io/docs/composer/porting-an-app.md instead:
@@ -185,7 +185,7 @@ If the app has several services, or I want its databases declared in code with t
    - SvelteKit needs `@sveltejs/adapter-node` and `node({ module: import.meta.url, dir: "./build", entry: "index.js", dependencies: "external" })`, where `node` is the default export of `@prisma/composer/node`. That form ships the whole `build/` directory and the packages it imports. The adapter-node server reads the port from `PORT` itself, so do not add `service.port()` to a SvelteKit app.
 3. Verify locally: run the build, then `npx prisma dev --detach`, curl each service at the URL `npx prisma dev url <app>.<service>` prints, then run `npx prisma dev stop`.
 4. Confirm I am signed in with `npx prisma auth whoami`; if not, stop and ask me to run `npx prisma auth login` (it opens a browser).
-5. Deploy: run the app's build script (for example `npm run build`), then `npx prisma deploy`. The deploy does not copy platform variable values from the shell or `.env` to Prisma Compute. If a service needs a variable that has no value, the first deploy creates the project, stops, and prints `prisma project env add` commands with `--role production` for that variable. Ask me for each value, or have me run those commands with `npx`, then deploy again. Verify the printed public URL with curl.
+5. Deploy: run the app's build script (for example `npm run build`), then `npx prisma deploy`. The deploy does not copy platform variable values from the shell or `.env` to Prisma Compute. If a service needs a variable that has no value, the first deploy creates the project, stops, and prints `prisma project variable add` commands with `--group 'production'` for that variable. Ask me for each value, or have me run those commands with `npx`, then deploy again. Verify the printed public URL with curl.
 
 Current docs: https://www.prisma.io/docs/compute/getting-started.md, https://www.prisma.io/docs/composer/porting-an-app.md and https://www.prisma.io/docs/prisma-compute/deploy.md.
 ```

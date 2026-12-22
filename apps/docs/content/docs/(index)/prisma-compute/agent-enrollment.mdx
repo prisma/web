@@ -107,7 +107,7 @@ Every agent starts with the default policy, which decides what happens to each R
 
 These rules refer to the branches of a Prisma project. The branch a project starts with (usually `main`) is its production branch, and every other branch is a preview branch with its own databases and apps. See [Environments](/compute/branching) for how they relate to your Git branches.
 
-A preview app still connects to whatever database its `DATABASE_URL` points to. If a preview's `DATABASE_URL` points at your production database, changes the policy allows on that preview can reach production data. Give each preview its own preview-scoped `DATABASE_URL`, as described in [Environment variables](/compute/environment-variables).
+A preview app still connects to whatever database its `DATABASE_URL` points to. If a preview's `DATABASE_URL` points at your production database, changes the policy allows on that preview can reach production data. Set a `DATABASE_URL` that points at a non-production database in the `preview` variable group, and in each custom group a preview branch receives, as described in [Environment variables](/compute/environment-variables#connect-a-database).
 
 Deleting anything or creating a connection string asks even on a preview branch, because both are admin actions; a connection string is a lasting credential for the database. Creating a project doesn't ask. Creating a database on a preview branch doesn't ask either, but creating one on the production branch does, and a database created without choosing a branch counts as production.
 
