@@ -30,11 +30,13 @@ export function LanguageSwitch({
   blocks,
   demo = false,
   height,
+  size = "large",
 }: {
   blocks: SwitchBlock[];
   demo?: boolean;
-  /** Fixes the height of the code, so flipping never moves the page. */
+  /** Fixes the height of each block, so flipping never moves the page. */
   height: string;
+  size?: "large" | "hero";
 }) {
   const [language, setLanguage] = useState<Language>("app");
   const root = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export function LanguageSwitch({
       <div
         role="group"
         aria-label="Show the code in"
-        className="relative mb-4 grid w-full max-w-[27rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-sm font-semibold"
+        className="relative mb-4 grid w-full max-w-[17rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-sm font-semibold"
       >
         <span
           aria-hidden
@@ -100,25 +102,33 @@ export function LanguageSwitch({
         ))}
       </div>
       <Panel className="overflow-hidden">
-        <div className={cn("overflow-y-auto", height)}>
+        <div>
           {blocks.map((block, index) => (
             <div
               key={block.label}
-              className={cn("grid", index > 0 && "border-t border-black/[0.06]")}
+              className={cn("relative", index > 0 && "border-t border-black/[0.06]")}
             >
+              <div
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-white to-transparent",
+                  language === "app" && "hidden",
+                )}
+              />
               {LANGUAGES.map((id) => (
                 <div
                   key={id}
                   inert={language !== id}
                   className={cn(
-                    "min-w-0 transition-opacity duration-300 motion-reduce:transition-none",
-                    language === id ? "opacity-100" : "hidden",
+                    "min-w-0 overflow-y-auto [scrollbar-width:none]",
+                    height,
+                    language !== id && "hidden",
                   )}
                 >
                   <Code
                     bare
-                    className="p-5"
-                    size={id === "app" ? "large" : "small"}
+                    className={id === "app" ? "p-4 sm:p-5" : "p-4 pb-14 sm:p-5 sm:pb-14"}
+                    size={id === "app" ? size : "small"}
                     code={block[id]}
                     kind={id === "app" ? block.kind : "sql"}
                     label={`${block.label}, in ${LANGUAGE_SWITCH[id].toLowerCase()}`}
@@ -128,14 +138,6 @@ export function LanguageSwitch({
             </div>
           ))}
         </div>
-        <p
-          className={cn(
-            "border-t border-black/[0.06] px-5 py-3 text-sm text-[#646567]",
-            language === "app" && "invisible",
-          )}
-        >
-          {LANGUAGE_SWITCH.caption}
-        </p>
       </Panel>
     </div>
   );

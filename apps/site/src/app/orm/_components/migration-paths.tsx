@@ -7,11 +7,14 @@ import { cn } from "@/lib/utils";
 import { Panel } from "./code";
 
 type PathId = "production" | "teammate";
-type Node = { x: number; y: number; models: { name: string; tone?: "yellow" | "cyan" }[] };
+type Model = { name: string; tone?: "yellow" | "cyan" };
+type Node = { x: number; y: number; rows: Model[][] };
 
 const PATHS = ormMerging.paths as { id: PathId; database: string; summary: string }[];
 const TURN_MS = 4500;
 
+const USER = { name: "User" };
+const POST = { name: "Post" };
 const LIKE = { name: "Like", tone: "yellow" } as const;
 const MESSAGE = { name: "Message", tone: "cyan" } as const;
 
@@ -28,38 +31,46 @@ const LAYOUTS: {
     vertical: false,
     className: "hidden md:block",
     nodes: {
-      start: { x: 120, y: 220, models: [{ name: "User" }, { name: "Post" }] },
-      likes: { x: 520, y: 90, models: [{ name: "User" }, { name: "Post" }, LIKE] },
-      messages: { x: 520, y: 350, models: [{ name: "User" }, { name: "Post" }, MESSAGE] },
-      merged: { x: 940, y: 220, models: [{ name: "User" }, { name: "Post" }, LIKE, MESSAGE] },
+      start: { x: 120, y: 220, rows: [[USER, POST]] },
+      likes: { x: 520, y: 90, rows: [[USER, POST, LIKE]] },
+      messages: { x: 520, y: 350, rows: [[USER, POST, MESSAGE]] },
+      merged: { x: 940, y: 220, rows: [[USER, POST, LIKE, MESSAGE]] },
     },
   },
   {
     id: "tall",
-    box: "0 0 360 560",
+    box: "0 0 360 620",
     vertical: true,
     className: "md:hidden",
     nodes: {
-      start: { x: 180, y: 60, models: [{ name: "User" }, { name: "Post" }] },
-      likes: { x: 82, y: 280, models: [LIKE] },
-      messages: { x: 274, y: 280, models: [MESSAGE] },
-      merged: { x: 180, y: 500, models: [{ name: "User" }, LIKE, MESSAGE] },
+      start: { x: 180, y: 50, rows: [[USER, POST]] },
+      likes: { x: 88, y: 290, rows: [[USER, POST], [LIKE]] },
+      messages: { x: 272, y: 290, rows: [[USER, POST], [MESSAGE]] },
+      merged: {
+        x: 180,
+        y: 555,
+        rows: [
+          [USER, POST],
+          [LIKE, MESSAGE],
+        ],
+      },
     },
   },
 ];
 
 const width = (name: string) => name.length * 9 + 22;
-const nodeWidth = (node: Node) =>
-  node.models.reduce((sum, { name }) => sum + width(name) + 8, -8) + 28;
-const NODE_HEIGHT = 60;
+const rowWidth = (row: Model[]) => row.reduce((sum, { name }) => sum + width(name) + 8, -8);
+const nodeWidth = (node: Node) => Math.max(...node.rows.map(rowWidth)) + 28;
+const ROW_HEIGHT = 40;
+const nodeHeight = (node: Node) => node.rows.length * ROW_HEIGHT + 20;
 
 const FILL = { yellow: "#fff7e0", cyan: "#e6fbfc", none: "#f4f5f7" };
 const INK = { yellow: "#965100", cyan: "#007f8d", none: "#3a3b3c" };
 
 function edge(a: Node, b: Node, vertical: boolean, belowLabel: boolean) {
   if (vertical) {
-    const from = a.y + NODE_HEIGHT / 2 + (belowLabel ? 42 : 0);
-    const to = b.y - NODE_HEIGHT / 2 - 8;
+    const from = a.y + nodeHeight(a) / 2 + (belowLabel ? 42 : 0);
+    const to = b.y - nodeHeight(b) / 2 - 8;
     const middle = (from + to) / 2;
     return `M${a.x} ${from} C${a.x} ${middle} ${b.x} ${middle} ${b.x} ${to}`;
   }
@@ -71,7 +82,7 @@ function edge(a: Node, b: Node, vertical: boolean, belowLabel: boolean) {
 
 function VersionCard({ node, off, here }: { node: Node; off: boolean; here?: string }) {
   const total = nodeWidth(node);
-  let left = -total / 2 + 14;
+  const height = nodeHeight(node);
   return (
     <g
       transform={`translate(${node.x} ${node.y})`}
@@ -80,42 +91,46 @@ function VersionCard({ node, off, here }: { node: Node; off: boolean; here?: str
     >
       <rect
         x={-total / 2}
-        y={-NODE_HEIGHT / 2}
+        y={-height / 2}
         width={total}
-        height={NODE_HEIGHT}
+        height={height}
         rx={16}
         fill="#fff"
         stroke={here ? "#121212" : "#dcdcdb"}
         strokeWidth={here ? 2 : 1.25}
       />
-      {node.models.map(({ name, tone }) => {
-        const x = left;
-        left += width(name) + 8;
-        return (
-          <g key={name}>
-            <rect
-              x={x}
-              y={-16}
-              width={width(name)}
-              height={32}
-              rx={9}
-              fill={FILL[tone ?? "none"]}
-            />
-            <text
-              x={x + width(name) / 2}
-              y={5}
-              textAnchor="middle"
-              fontSize={15}
-              fontWeight={600}
-              fill={INK[tone ?? "none"]}
-            >
-              {name}
-            </text>
-          </g>
-        );
+      {node.rows.flatMap((row, rowIndex) => {
+        let left = -rowWidth(row) / 2;
+        const middle = (rowIndex - (node.rows.length - 1) / 2) * ROW_HEIGHT;
+        return row.map(({ name, tone }) => {
+          const x = left;
+          left += width(name) + 8;
+          return (
+            <g key={name}>
+              <rect
+                x={x}
+                y={middle - 16}
+                width={width(name)}
+                height={32}
+                rx={9}
+                fill={FILL[tone ?? "none"]}
+              />
+              <text
+                x={x + width(name) / 2}
+                y={middle + 5}
+                textAnchor="middle"
+                fontSize={15}
+                fontWeight={600}
+                fill={INK[tone ?? "none"]}
+              >
+                {name}
+              </text>
+            </g>
+          );
+        });
       })}
       {here ? (
-        <g transform={`translate(0 ${NODE_HEIGHT / 2 + 26})`}>
+        <g transform={`translate(0 ${height / 2 + 26})`}>
           <rect
             x={-(here.length * 7.4 + 28) / 2}
             y={-15}
@@ -212,7 +227,7 @@ export function MigrationPaths() {
                     key={`${likes}-${next}`}
                     d={edge(from, to, vertical, on && next)}
                     fill="none"
-                    markerEnd={`url(#orm-arrow-${id})`}
+                    markerEnd={on || !next ? `url(#orm-arrow-${id})` : undefined}
                     className="transition-[stroke,opacity] duration-500 motion-reduce:transition-none"
                     stroke={on ? (next ? (likes ? "#00a3b4" : "#d79a00") : "#121212") : "#dcdcdb"}
                     strokeWidth={on && next ? 4 : 2}

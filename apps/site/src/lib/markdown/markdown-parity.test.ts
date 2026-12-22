@@ -334,7 +334,6 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormDatabase.code.database,
     content.ormDatabase.plan,
     content.ormDatabase.tables,
-    content.ormMerging.paths,
     content.ormAgents.agents,
     content.ormAgents.destination,
     content.ormAgents.points.safety.link,
@@ -342,7 +341,7 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormModels.lines,
     content.ORM_SUPPORT_LABELS,
   ]);
-  const IDENTIFIERS = new Set(["id", "status", "slugs"]);
+  const IDENTIFIERS = new Set(["id", "status", "slug"]);
 
   const missing: string[] = [];
   let checked = 0;

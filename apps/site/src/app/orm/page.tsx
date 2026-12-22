@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { getLiveProof } from "@/lib/github-stars";
-import { CopyCommand } from "@/components/extensions/copy-command";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
 import { ProductHero } from "@/components/product/product-hero";
 import { ormHero, ormHeroCode, ormStart } from "@/components/product/content/orm";
@@ -26,13 +24,11 @@ import {
 export const metadata = createPageMetadata({
   title: "Prisma ORM | Type-Safe ORM for TypeScript and Node.js",
   description:
-    "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with access your agent can't get wrong.",
+    "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with guardrails for your AI agents.",
   path: "/orm",
   ogKicker: "Prisma ORM",
   ogAccent: "cyan",
 });
-
-const [addToApp, docs, usedBefore] = ormHero.links;
 
 export default async function OrmPage() {
   const proof = await getLiveProof();
@@ -43,15 +39,10 @@ export default async function OrmPage() {
         accent="orm"
         hero={{
           headline: ormHero.headline,
-          subheadline: ormHero.paragraphs.join(" "),
-          primaryCta: { label: ormHero.start.label, href: ormStart.primary.href },
-          secondaryCta: addToApp,
+          subheadline: ormHero.subheadline,
+          primaryCta: ormStart.primary,
+          secondaryCta: ormHero.addToApp,
         }}
-        subheadline={ormHero.paragraphs.map((paragraph) => (
-          <span key={paragraph} className="block not-first:mt-4">
-            {paragraph}
-          </span>
-        ))}
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}
@@ -62,38 +53,18 @@ export default async function OrmPage() {
         primaryStill
         secondaryAsLink
         splitFrom="xl"
-        headlineMeasure="max-w-[20ch]"
+        headlineMeasure="max-w-[12ch]"
         visualAspect={false}
         visual={
           <LanguageSwitch
             demo
-            height="h-[22rem]"
+            size="hero"
+            height="h-[11.5rem]"
             blocks={[
               { label: "The model", kind: "prisma", ...ormHeroCode.model },
               { label: "The query", kind: "ts", ...ormHeroCode.query },
             ]}
           />
-        }
-        belowBenefits={
-          <div className="space-y-5">
-            <div className="max-w-lg">
-              <CopyCommand command={ormHero.start.command} wrap />
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {ormHero.start.needs}{" "}
-                <Link
-                  href={ormHero.start.database.href}
-                  className="text-foreground underline underline-offset-4"
-                >
-                  {ormHero.start.database.label}
-                </Link>
-                .
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm">
-              <TextLink link={docs} />
-              <TextLink link={usedBefore} />
-            </div>
-          </div>
         }
       />
       <section
@@ -115,6 +86,9 @@ export default async function OrmPage() {
                   <span className="font-semibold text-foreground">{stat}</span> {label}
                 </li>
               ))}
+            <li>
+              <TextLink link={ormHero.usedBefore} />
+            </li>
           </ul>
           <p className="mb-7 mt-10 text-center text-sm text-muted-foreground">
             Teams building with Prisma

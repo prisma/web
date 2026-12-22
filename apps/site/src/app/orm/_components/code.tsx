@@ -72,6 +72,12 @@ export function CodeLine({ line, kind }: { line: string; kind: CodeKind }) {
   ));
 }
 
+const SIZE = {
+  small: "text-[0.8125rem]",
+  large: "text-[0.75rem] sm:text-[1rem]",
+  hero: "text-[0.875rem] sm:text-[1.125rem]",
+};
+
 /** Code in a white card. Long lines scroll inside it. */
 export function Code({
   code,
@@ -88,7 +94,7 @@ export function Code({
   className?: string;
   /** No border or background, for code inside another card. */
   bare?: boolean;
-  size?: "small" | "large";
+  size?: "small" | "large" | "hero";
 }) {
   return (
     <pre
@@ -97,7 +103,8 @@ export function Code({
       aria-label={label}
       className={cn(
         "overflow-x-auto leading-[1.75] text-[#3a3b3c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]",
-        size === "large" ? "text-[0.875rem] sm:text-[1rem]" : "text-[0.8125rem]",
+        SIZE[size],
+        kind === "terminal" && "whitespace-pre-wrap",
         !bare && "rounded-xl border border-black/[0.08] bg-white p-5",
         className,
       )}

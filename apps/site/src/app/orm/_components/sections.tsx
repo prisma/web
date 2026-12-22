@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, Check, GitBranch, ThumbsUp } from "lucide-react";
+import { Bot, Check, GitBranch, ThumbsUp } from "lucide-react";
 import { extensions } from "@prisma-docs/ui/data/extensions";
 import { ArrowRight } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
@@ -27,10 +27,13 @@ import {
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
 import { Code, Panel } from "./code";
+import { AgentsMerge } from "./agents-merge";
 import { DatabaseFollows } from "./database-follows";
 import { LanguageSwitch } from "./language-switch";
+import { FrameworkDiagram } from "./framework-diagram";
 import { MigrationPaths } from "./migration-paths";
 import { ModelsTyping } from "./models-typing";
+import { SUPPORT_ICONS } from "./support-icons";
 
 const BODY = "max-w-[66ch] text-pretty text-lg leading-relaxed text-muted-foreground";
 
@@ -133,7 +136,7 @@ export function Queries() {
     <Section id="queries" heading={ormQueries.heading} intro={ormQueries.intro} tinted>
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
         <LanguageSwitch
-          height="h-[18rem]"
+          height="h-[17rem] sm:h-[22rem]"
           blocks={[{ label: "The latest posts", kind: "ts", ...ormQueries.code }]}
         />
         <div className="lg:pt-14">
@@ -218,16 +221,22 @@ export function Agents() {
           {ormAgents.agents.map(({ branch, prompt, code }) => (
             <li key={branch}>
               <Panel className="flex h-full flex-col p-5">
-                <p className="studio-mono flex items-center gap-2 text-xs text-[#646567]">
-                  <GitBranch aria-hidden className="size-3.5" />
-                  {branch}
+                <p className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground">
+                  <span className="flex items-center gap-2">
+                    <Bot aria-hidden className="size-4 text-prism-cyan-700" />
+                    Agent
+                  </span>
+                  <span className="studio-mono flex min-w-0 items-center gap-1.5 text-xs font-normal text-[#646567]">
+                    <GitBranch aria-hidden className="size-3.5 shrink-0" />
+                    {branch}
+                  </span>
                 </p>
                 <p className="mt-4 rounded-2xl rounded-bl-md bg-[#f4f5f7] px-4 py-3 text-base font-medium text-foreground">
                   {prompt}
                 </p>
                 <Code
                   bare
-                  className="mt-4 text-[0.75rem]"
+                  className="mt-4"
                   code={code}
                   kind="prisma"
                   label={`What the agent added on ${branch}`}
@@ -236,13 +245,7 @@ export function Agents() {
             </li>
           ))}
         </ul>
-        <div aria-hidden className="flex justify-center py-4 text-[#646567]">
-          <ArrowDown className="size-6" />
-        </div>
-        <p className="mx-auto flex w-fit items-center gap-2 rounded-full bg-[#121212] px-6 py-3 text-base font-semibold text-white">
-          <Check aria-hidden className="size-4 text-prism-cyan-400" />
-          {ormAgents.destination}
-        </p>
+        <AgentsMerge />
       </div>
       <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
         <Point title={work.title}>
@@ -293,10 +296,10 @@ export function Agents() {
   );
 }
 
-const featuredExtensions = ormExtensions.slugs.map((slug) => {
+const featuredExtensions = ormExtensions.featured.map(({ slug, does }) => {
   const entry = extensions.find((extension) => extension.slug === slug);
   if (!entry) throw new Error(`/orm features an extension that isn't in the directory: ${slug}`);
-  return entry;
+  return { ...entry, tldr: does };
 });
 
 export function Extensions() {
@@ -319,14 +322,17 @@ export function Extensions() {
 export function OpenFramework() {
   return (
     <Section id="open-framework" heading={ormFramework.heading}>
-      <div className="mt-8 grid gap-x-16 gap-y-5 lg:grid-cols-2">
-        {ormFramework.body.map((paragraph) => (
-          <p key={paragraph} className={BODY}>
-            {renderFaqAnswer(paragraph)}
-          </p>
-        ))}
+      <div className="mt-10 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div className="space-y-5">
+          {ormFramework.body.map((paragraph) => (
+            <p key={paragraph} className={BODY}>
+              {renderFaqAnswer(paragraph)}
+            </p>
+          ))}
+          <LinkRow links={ormFramework.links} />
+        </div>
+        <FrameworkDiagram />
       </div>
-      <LinkRow links={ormFramework.links} />
     </Section>
   );
 }
@@ -409,14 +415,31 @@ export function Support() {
             <dt className="text-sm font-semibold text-foreground">{title}</dt>
             <dd className="mt-3">
               <ul className="flex flex-wrap gap-2">
-                {names.map((name) => (
-                  <li
-                    key={name}
-                    className="rounded-full border border-black/[0.08] bg-white px-3 py-1 text-sm text-foreground"
-                  >
-                    {name}
-                  </li>
-                ))}
+                {names.map(({ name, href }) => {
+                  const Icon = SUPPORT_ICONS[name];
+                  const label = (
+                    <>
+                      {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
+                      {name}
+                    </>
+                  );
+                  const pill =
+                    "inline-flex min-h-9 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 text-sm font-medium text-foreground";
+                  return (
+                    <li key={name}>
+                      {href ? (
+                        <Link
+                          href={href}
+                          className={cn(pill, "transition-colors hover:border-black/40")}
+                        >
+                          {label}
+                        </Link>
+                      ) : (
+                        <span className={pill}>{label}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </dd>
           </div>
@@ -436,18 +459,21 @@ export function Support() {
 export function Hosting() {
   const { elsewhere } = ormHosting;
   return (
-    <Section id="hosting" heading={ormHosting.heading} intro={ormHosting.intro}>
+    <Section id="hosting" heading={ormHosting.heading} intro={ormHosting.intro} lit>
       <ul className="mt-12 grid gap-6 md:grid-cols-2">
-        {ormHosting.products.map(({ id, name, href, free }) => (
+        {ormHosting.products.map(({ id, name, href, does, free }) => (
           <li key={id}>
             <Panel className="flex h-full flex-col p-6 sm:p-8">
               <h3 className="text-2xl font-semibold text-foreground">{name}</h3>
-              <p className="mt-5 text-sm font-semibold text-foreground">On the free tier</p>
-              <ul className="mb-6 mt-3 space-y-2">
-                {free.map((item) => (
-                  <li key={item} className="flex gap-2 text-base text-muted-foreground">
-                    <Check aria-hidden className="mt-1 size-4 shrink-0 text-prism-cyan-700" />
-                    {item}
+              <p className="mt-3 text-base text-muted-foreground">{does}</p>
+              <p className="mt-8 text-sm font-semibold text-prism-cyan-700">On the free tier</p>
+              <ul className="mb-8 mt-3 flex flex-wrap gap-x-10 gap-y-4">
+                {free.map(({ amount, what }) => (
+                  <li key={what} className="text-sm text-muted-foreground">
+                    <span className="block font-heading text-3xl font-semibold text-foreground">
+                      {amount}
+                    </span>{" "}
+                    {what}
                   </li>
                 ))}
               </ul>
@@ -487,8 +513,8 @@ export function WhatsNew() {
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f4f5f7] px-3 py-1 text-sm font-semibold text-foreground hover:bg-[#e9eaec]"
                 >
                   <ThumbsUp aria-hidden className="size-3.5" />
-                  {votes}
-                  <span className="sr-only"> votes for {name} on GitHub</span>
+                  {votes} votes
+                  <span className="sr-only"> for {name} on GitHub</span>
                 </a>
               </li>
             ))}
@@ -543,6 +569,15 @@ export function Start() {
         </h2>
         <p className="mt-6 text-lg text-muted-foreground">{ormStart.body}</p>
         <CopyCommand command={ormStart.command} tone="ink" wrap className="mt-8 max-w-xl" />
+        <p className="mt-4 text-sm text-muted-foreground">
+          {ormStart.needs}{" "}
+          <Link
+            href={ormStart.database.href}
+            className="text-foreground underline underline-offset-4"
+          >
+            {ormStart.database.label}
+          </Link>
+        </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-5">
           <PrismButton href={ormStart.primary.href} still>
             {ormStart.primary.label}
