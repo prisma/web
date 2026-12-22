@@ -15,7 +15,7 @@ Prisma Compute gives each service its variables from [variable groups and servic
 
 :::warning[Soon to be deprecated]
 
-`prisma project env`, branch overrides and the `/v1/environment-variables` REST API endpoints will soon be deprecated, and a future release will remove them. They still work today, and existing branch overrides still apply when a branch deploys. From `prisma` 8.0.0-rc.45, every successful `prisma project env` command prints the warning [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. The command still runs and exits with code `0`.
+`prisma project env`, branch overrides and the `/v1/environment-variables` REST API endpoints will soon be deprecated, and a future release will remove them. They still work today, and existing branch overrides still apply when a branch deploys. In the `prisma` CLI since `8.0.0-rc.45`, every successful `prisma project env` command prints the warning [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. The command still runs and exits with code `0`.
 
 :::
 
@@ -29,11 +29,11 @@ Most of your values are already in the new system. Values you set with `--role p
 | Every branch whose name starts with a prefix | Not possible | A custom group with a `startsWith` rule |
 | One service | Not possible | A service variable |
 
-Every command in this guide was run with `prisma` 8.0.0-rc.45, on a project with a preview branch named `qa` that had two overrides.
+Every command in this guide was run on a project with a preview branch named `qa` that had two overrides.
 
 ## Prerequisites
 
-1. `prisma` 8.0.0-rc.45 or later, the first release with the `prisma project variable` commands. Run `npx prisma --version` to check.
+1. A `prisma` release no older than `8.0.0-rc.45`, the first with the `prisma project variable` commands. Run `npx prisma --version` to check.
 2. A directory linked to your project with `npx prisma project link <name>`. Without a link, add `--project <id-or-name>` to each command.
 3. If you deploy with [Prisma Composer](/composer), Composer 0.45.0 or later. Step 1 covers the upgrade.
 
@@ -291,7 +291,7 @@ To delegate this migration to your coding agent, copy the prompt below and hand 
 ```text
 Migrate my Prisma Compute project from prisma project env and branch overrides to variable groups, following https://www.prisma.io/docs/guides/compute/migrate-to-variable-groups.md.
 
-1. Check that `npx prisma --version` is 8.0.0-rc.45 or later, and run `npx prisma auth whoami`. If I am not signed in, stop and ask me to run `npx prisma auth login`.
+1. Check that `npx prisma --version` is not older than `8.0.0-rc.45`, and run `npx prisma auth whoami`. If I am not signed in, stop and ask me to run `npx prisma auth login`.
 2. If the app deploys with Prisma Composer on a version before 0.45.0, stop and tell me: step 1 of the guide upgrades it first.
 3. Run `npx prisma branch list`, then `npx prisma project variable list --branch <git-name>` for each preview branch, and show me which branches have keys with the source `override`.
 4. For each of those branches, show me the group you would create and every key it needs. The CLI never shows values, so ask me for each value or for a dotenv file. Do not create, add or delete anything until I confirm.
