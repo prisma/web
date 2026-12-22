@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { githubAvatarUrl, githubLogin } from "@/lib/github-login";
 import { cn } from "@/lib/utils";
-import { EXTENSION_LOGOS, KindTile } from "./kind-glass";
+import { DARK_MARKS, EXTENSION_LOGOS, KindTile } from "./kind-glass";
 import { getExtensionKind } from "./kinds";
 
 const TILE = "flex size-8.5 shrink-0 items-center justify-center overflow-hidden rounded-lg";
@@ -15,6 +15,10 @@ const TILE = "flex size-8.5 shrink-0 items-center justify-center overflow-hidden
  */
 const GREYSCALE =
   "grayscale transition group-hover/card:grayscale-0 group-focus-within/card:grayscale-0 group-hover/featured:grayscale-0 group-focus-within/featured:grayscale-0";
+
+/** On dark, a dark mark is inverted while it is grey, and only brightened once it colours in. */
+const DARK_MARK =
+  "dark:invert dark:group-hover/card:invert-0 dark:group-focus-within/card:invert-0 dark:group-hover/featured:invert-0 dark:group-focus-within/featured:invert-0 dark:group-hover/card:brightness-150 dark:group-focus-within/card:brightness-150 dark:group-hover/featured:brightness-150 dark:group-focus-within/featured:brightness-150";
 
 /** Prisma's current logomark, from the brand kit, as the apps directory uses it. */
 const PRISMA_MARK = "/brand-kit/logo-mark/logo-mark.svg";
@@ -62,9 +66,8 @@ export function ExtensionTile({ entry, className }: { entry: ExtensionEntry; cla
         onError={() => setFailed(image.src)}
         className={cn(
           GREYSCALE,
-          image.kind === "avatar"
-            ? "size-full object-cover"
-            : "size-6.75 object-contain dark:brightness-150",
+          image.kind === "avatar" ? "size-full object-cover" : "size-6.75 object-contain",
+          DARK_MARKS.has(entry.slug) ? DARK_MARK : image.kind === "logo" && "dark:brightness-150",
         )}
       />
     </span>

@@ -69,3 +69,6 @@ export const EXTENSION_LOGOS: Record<string, string> = {
   "arktype-json": "/logos/extensions/arktype.svg",
   "zod-json": "/logos/extensions/zod.svg",
 };
+
+/** Entries, by slug, whose logo or avatar is a dark mark that would be faint on a dark card. */
+export const DARK_MARKS: ReadonlySet<string> = new Set(["indexeddb", "mongodb", "zod-json"]);
