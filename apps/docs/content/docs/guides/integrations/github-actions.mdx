@@ -192,7 +192,7 @@ Resolving the conflicts is not enough, because your migration still starts from 
 Replace your migration with one that starts from the new state:
 
 1. Merge `main` into your branch. In `contract.prisma`, keep both changes. For `production.json`, take the version from `main`. For `contract.json` and `contract.d.ts`, take either version, because step 3 generates them again.
-2. Delete every migration directory your branch added.
+2. If you wrote code by hand in a `migration.ts` on your branch, such as a backfill, copy it somewhere outside `migrations/`. Then delete every migration directory your branch added.
 3. Generate the contract files again, and plan a migration that starts from the `production` ref:
 
    ```npm
@@ -200,7 +200,7 @@ Replace your migration with one that starts from the new state:
    npx prisma migration plan --name <change> --from production
    ```
 
-4. Copy any code you wrote by hand in the old `migration.ts`, such as a backfill, into the new one. Then run `node migrations/app/<new directory>/migration.ts`, which writes the migration's other files again from your code.
+4. If you saved code in step 2, add it to the new `migration.ts`. Then run `node migrations/app/<new directory>/migration.ts`, which writes the migration's other files again from your code.
 5. Run `npx prisma migration ref set production <new directory>` and commit the result.
 
 ### When production is in an unknown state

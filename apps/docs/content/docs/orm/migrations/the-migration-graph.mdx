@@ -188,7 +188,7 @@ Because the schemas `prisma` and `prisma_contract` are reserved for Prisma's own
 On PostgreSQL, Prisma's tables belong to the role that ran the first of those commands. That role needs no grant. For the other roles:
 
 - A role that only reads, for the application's check on its first use of the database and for `db verify`, needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, as in the SQL below.
-- `db init`, `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
+- `db init`, `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. `db migrate --dry-run` writes nothing, so a role with read access to the schema `prisma` is enough for it. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
 
 ```sql
 GRANT USAGE ON SCHEMA prisma TO app;
