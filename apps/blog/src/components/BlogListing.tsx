@@ -43,8 +43,6 @@ interface BlogListingProps extends Pick<ListingNavProps, "tagCounts" | "totalPos
  * are real URLs: pages are `/blog/page/N`, topics are `/blog/tag/<tag>`, and
  * the prev/next control is left out on the first and last page rather than
  * rendered as a dead link.
- *
- * The listing pages are light only; see LightOnly in BlogListingHero.
  */
 export function BlogListing({
   items,
@@ -65,7 +63,7 @@ export function BlogListing({
   const nav = { tags: uniqueTags, tag, currentPage, tagCounts, totalPosts, series };
 
   return (
-    <ListingNavigation className="eclipse scroll-mt-16 bg-background text-foreground pt-8 lg:pt-12">
+    <ListingNavigation className="eclipse scroll-mt-16 bg-background-default text-foreground pt-8 lg:pt-12">
       <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:px-10">
         <div className="min-w-0 lg:hidden">
           <ListingTopics {...nav} />

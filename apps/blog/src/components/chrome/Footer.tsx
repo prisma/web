@@ -6,7 +6,7 @@
 // uses (@prisma-docs/ui/data/site-footer), so the two can't drift apart.
 //
 // Differences from the site's, kept on purpose:
-// - colours are eclipse tokens, so dark mode works (the site is light-only);
+// - colours are eclipse tokens rather than the site's;
 // - social icons are FontAwesome brands (the site's forma icons live in
 //   apps/site), at the same 16px;
 // - the light/dark/system switch sits under the copyright. It left the
@@ -24,6 +24,7 @@ import {
   SITE_FOOTER_COLUMNS,
   SITE_SOCIALS,
 } from "@prisma-docs/ui/data/site-footer";
+import { toSiteUrl } from "@/lib/site-url";
 import { AnimatedWordmark } from "./AnimatedWordmark";
 import { Logo } from "./logo";
 
@@ -41,11 +42,6 @@ const contactLinkClass =
   "text-foreground-neutral-weak hover:text-foreground-neutral inline-flex items-center gap-2.5 text-sm leading-5 no-underline transition-colors motion-reduce:transition-none";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
-
-// The shared links are root-relative site routes ("/pricing"). The blog can be
-// reached on more than one host, so they are made absolute on www.prisma.io,
-// as the header's are; full URLs pass through unchanged.
-const toSiteUrl = (href: string) => (href.startsWith("/") ? `https://www.prisma.io${href}` : href);
 
 export function Footer() {
   return (
@@ -71,9 +67,9 @@ export function Footer() {
               &copy; {new Date().getFullYear()} Prisma. All rights reserved.
             </p>
             <ThemeToggle
-              mode="light-dark-system"
               aria-label="Colour theme"
               className="border-stroke-neutral mt-6"
+              activeClassName="bg-background-ppg text-foreground-ppg"
             />
           </div>
 

@@ -36,6 +36,7 @@ import { Employee } from "@/components/Employee";
 import { AutoplayYoutubeEmbed } from "@/components/AutoplayYoutubeEmbed";
 import { AgentPrompt } from "@/components/AgentPrompt";
 import { ServerlessPostgresChooser } from "@/components/ServerlessPostgresChooser";
+import { needsLightTile } from "@/lib/pictures-on-light";
 import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 // A button placed in a post (`<Button asChild variant="ink">` around a link)
 // sizes to its label instead of stretching across the column, keeps clear of
@@ -81,7 +82,12 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Steps,
     Step,
     img: (props: any) => (
-      <ImageZoom {...(props as any)} src={withBlogBasePathForImageSrc((props as any).src)} />
+      <ImageZoom
+        {...(props as any)}
+        className={cn(props.className, needsLightTile(props.src) && "picture-on-light")}
+        zoomInProps={{ className: needsLightTile(props.src) ? "picture-on-light" : undefined }}
+        src={withBlogBasePathForImageSrc((props as any).src)}
+      />
     ),
     video: (props: any) => (
       <video {...(props as any)} src={withBlogBasePathForImageSrc((props as any).src)} />

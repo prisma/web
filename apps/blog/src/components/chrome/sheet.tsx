@@ -30,7 +30,7 @@ export function SheetContent({
     <Dialog.Portal>
       <Dialog.Backdrop
         className={cn(
-          "fixed inset-0 z-[60] bg-black/25 transition-opacity duration-300 ease-out",
+          "fixed inset-0 z-[60] bg-black/25 dark:bg-black/60 transition-opacity duration-300 ease-out",
           "supports-backdrop-filter:backdrop-blur-xs",
           "data-starting-style:opacity-0 data-ending-style:opacity-0",
           "motion-reduce:transition-none",
