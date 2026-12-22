@@ -7,11 +7,11 @@ import { Bar, CardChrome, SurfaceCard } from "./parts";
 // provision() calls over service declarations, not a config object.
 
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600">{children}</span>;
+  return <span className="text-prism-cyan-600 dark:text-prism-cyan-400">{children}</span>;
 }
 
 function Keyword({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-yellow-600">{children}</span>;
+  return <span className="text-prism-yellow-600 dark:text-prism-yellow-400">{children}</span>;
 }
 
 export function ConfigBoth() {
@@ -26,7 +26,7 @@ export function ConfigBoth() {
 
         <p className="pl-3">
           <Keyword>const</Keyword> db = <Key>provision</Key>(<Key>postgres</Key>(
-          <Bar className="w-10 align-middle bg-prism-cyan-100" />
+          <Bar className="w-10 align-middle bg-prism-cyan-100 dark:bg-prism-cyan-950" />
           ));
         </p>
         <p className="pl-3">

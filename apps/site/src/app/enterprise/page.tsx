@@ -2,6 +2,7 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { RoleKicker } from "@/components/brand/role-kicker";
 import { Texture } from "@/components/brand/texture";
 import { PrismButton } from "@/components/brand/prism-button";
+import { cn } from "@/lib/utils";
 import { BENEFITS, CONTACT_URL, DATABASES } from "./enterprise-content";
 
 export const metadata = createPageMetadata({
@@ -76,7 +77,7 @@ export default function EnterprisePage() {
             {DATABASES.map((db) => (
               <span key={db.name} className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={db.icon} alt="" loading="lazy" className="size-6" />
+                <img src={db.icon} alt="" loading="lazy" className={cn("size-6", db.dark)} />
                 <span className="text-sm font-medium text-foreground">{db.name}</span>
               </span>
             ))}
@@ -85,7 +86,7 @@ export default function EnterprisePage() {
       </section>
 
       <section className="bg-background px-4 pb-24 sm:px-8 sm:pb-32">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 rounded-2xl border border-contrast/[0.06] p-8 text-center sm:p-12">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 rounded-2xl border border-contrast/[0.06] dark:bg-card p-8 text-center sm:p-12">
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Connect with us</h2>
           <p className="max-w-[52ch] text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">
             Tell us about your team, and we&apos;ll show you how our support options fit your agency

@@ -20,7 +20,7 @@ function PostgresMock({ className }: { className?: string }) {
       <div className="flex items-center gap-1.5 border-b border-border/70 px-3 py-2">
         <Database className="size-3 text-muted-foreground" />
         <span className="font-mono text-[0.625rem] text-muted-foreground">postgres · database</span>
-        <span className="ml-auto flex items-center gap-1 rounded-full bg-prism-yellow-100 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-yellow-800">
+        <span className="ml-auto flex items-center gap-1 rounded-full bg-prism-yellow-100 dark:bg-prism-yellow-950 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-yellow-800 dark:text-prism-yellow-400">
           <span className="size-1 rounded-full bg-prism-yellow-400" />
           Ready
         </span>
@@ -49,7 +49,7 @@ const STEPS = [
     title: "Type your queries",
     Icon: Code,
     body: "Write the data model once. Prisma generates a typed client, so a wrong field name fails in the editor, not in production.",
-    wash: "from-prism-cyan-50 to-prism-cyan-100",
+    wash: "from-prism-cyan-50 dark:from-prism-cyan-900/50 to-prism-cyan-100 dark:to-prism-cyan-950/50",
     dot: "bg-prism-cyan-400",
     Mock: DefineMock,
   },
@@ -58,7 +58,7 @@ const STEPS = [
     title: "Store the data",
     Icon: Database,
     body: "A managed Postgres database in seconds. Standard Postgres underneath, so any client works and you can leave any time.",
-    wash: "from-prism-yellow-50 to-prism-yellow-100",
+    wash: "from-prism-yellow-50 dark:from-prism-yellow-900/50 to-prism-yellow-100 dark:to-prism-yellow-950/50",
     dot: "bg-prism-yellow-400",
     Mock: PostgresMock,
   },
@@ -67,7 +67,7 @@ const STEPS = [
     title: "Run the app next to it",
     Icon: Server,
     body: "One command deploys the app and its database and prints the live URL. Every feature branch can get its own preview.",
-    wash: "from-prism-red-50 to-prism-red-100",
+    wash: "from-prism-red-50 dark:from-prism-red-900/50 to-prism-red-100 dark:to-prism-red-950/50",
     dot: "bg-prism-red-500",
     Mock: DeployMock,
   },

@@ -83,7 +83,7 @@ export function VariantCompare() {
                   isBest
                     ? "spectrum-border spectrum-border-on border-transparent shadow-[0_24px_48px_-24px_rgba(21,21,21,0.25)]"
                     : "border-contrast/[0.06]",
-                  !e.eligible && "opacity-45",
+                  !e.eligible && "opacity-45 dark:opacity-80",
                 )}
               >
                 {isBest && (
@@ -129,7 +129,10 @@ export function VariantCompare() {
         </div>
 
         <p className="mt-6 flex items-center gap-2.5 text-sm text-muted-foreground">
-          <Shield className="size-4 shrink-0 text-prism-red-500" aria-hidden />
+          <Shield
+            className="size-4 shrink-0 text-prism-red-500 dark:text-prism-red-400"
+            aria-hidden
+          />
           Every paid plan includes a hard spend limit you set in the Console.
           {rec.custom && (
             <span className="font-semibold text-foreground">

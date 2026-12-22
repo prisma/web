@@ -106,7 +106,9 @@ const COLS = "grid grid-cols-[3.25rem_1fr_5rem_4.5rem_2rem] items-center gap-2";
 function BodyRow({ row: { id, email, name, createdAt, posts, editing } }: { row: Row }) {
   return (
     <div className={cn(COLS, "border-t border-border/50 px-2.5 py-[0.25rem]")}>
-      <span className="truncate font-mono text-[0.5625rem] text-muted-foreground/70">{id}</span>
+      <span className="truncate font-mono text-[0.5625rem] text-muted-foreground/70 dark:text-muted-foreground">
+        {id}
+      </span>
       <span className="truncate font-mono text-[0.5625rem] text-foreground">{email}</span>
       {editing ? (
         <span className="-mx-1 flex items-center gap-1 rounded-[0.2rem] border border-prism-cyan-400 bg-card px-1 py-[0.1rem] ring-2 ring-prism-cyan-400/25">
@@ -133,7 +135,7 @@ export function StudioTable() {
       <CardChrome
         file="studio"
         right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
             <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
             connected
           </span>
@@ -151,14 +153,14 @@ export function StudioTable() {
                 className={cn(
                   "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[0.625rem] font-semibold",
                   active
-                    ? "border border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-900"
+                    ? "border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-900 dark:text-prism-cyan-400"
                     : "border border-transparent text-muted-foreground",
                 )}
               >
                 <Table
                   className={cn(
                     "size-3 shrink-0",
-                    active ? "text-prism-cyan-600" : "text-foreground/40",
+                    active ? "text-prism-cyan-600 dark:text-prism-cyan-400" : "text-foreground/40",
                   )}
                 />
                 {name}
@@ -174,7 +176,7 @@ export function StudioTable() {
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <div className="flex items-center gap-2">
               <span className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/80 bg-muted/30 px-2 py-1">
-                <Search className="size-2.5 shrink-0 text-muted-foreground/60" />
+                <Search className="size-2.5 shrink-0 text-muted-foreground/60 dark:text-muted-foreground" />
                 <Bar className="h-1 w-14" />
               </span>
               <span className="flex shrink-0 items-center gap-1 rounded-md border border-border/80 bg-card px-2 py-1 text-[0.5625rem] font-semibold text-muted-foreground">
@@ -216,7 +218,7 @@ export function StudioTable() {
         <div className="flex flex-col">
           <StatRow label="User" value="1,284 rows" />
           <div className="flex items-center gap-2 border-t border-border/60 pt-3.5">
-            <span className="font-mono text-[0.625rem] font-semibold text-prism-cyan-700">
+            <span className="font-mono text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
               1 unsaved edit
             </span>
             <span className="ml-auto rounded-full border border-border/80 px-2.5 py-1 text-[0.5625rem] font-semibold text-muted-foreground">

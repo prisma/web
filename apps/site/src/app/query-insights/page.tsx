@@ -75,7 +75,7 @@ export default function QueryInsightsPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[16rem] overflow-hidden"
           >
             <div
-              className="absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2"
+              className="prism-glow absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2 dark:[--color-prism-yellow-100:var(--color-prism-yellow-600)]"
               style={{
                 background: [
                   "radial-gradient(50% 62% at 30% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 18%, transparent), transparent 70%)",
@@ -135,20 +135,34 @@ export default function QueryInsightsPage() {
                   {feature.description}
                 </p>
               </div>
-              <div className="rounded-2xl border border-contrast/[0.06] bg-prism-yellow-50 p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-6">
+              <div className="rounded-2xl border border-contrast/[0.06] bg-prism-yellow-50 dark:bg-card p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-6">
                 <Image
                   src={feature.imageSrc}
                   alt={feature.imageAlt}
                   width={feature.imageWidth}
                   height={feature.imageHeight}
-                  className="hidden h-auto w-full sm:block"
+                  className="hidden h-auto w-full sm:block dark:hidden"
+                />
+                <Image
+                  src={feature.imageSrc.replace("_light", "")}
+                  alt={feature.imageAlt}
+                  width={feature.imageWidth}
+                  height={feature.imageHeight}
+                  className="hidden h-auto w-full dark:sm:block"
                 />
                 <Image
                   src={feature.mobileImageSrc}
                   alt={feature.imageAlt}
                   width={feature.mobileImageWidth}
                   height={feature.mobileImageHeight}
-                  className="h-auto w-full sm:hidden"
+                  className="h-auto w-full sm:hidden dark:hidden"
+                />
+                <Image
+                  src={feature.mobileImageSrc.replace("_light", "")}
+                  alt={feature.imageAlt}
+                  width={feature.mobileImageWidth}
+                  height={feature.mobileImageHeight}
+                  className="hidden h-auto w-full dark:max-sm:block"
                 />
               </div>
             </div>
@@ -158,7 +172,7 @@ export default function QueryInsightsPage() {
 
       {/* Closer */}
       <section className="bg-background px-4 pb-24 sm:px-8 sm:pb-32">
-        <div className="relative mx-auto flex max-w-3xl flex-col items-center gap-5 overflow-hidden rounded-2xl border border-contrast/[0.06] p-8 text-center sm:p-12">
+        <div className="relative mx-auto flex max-w-3xl flex-col items-center gap-5 overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card p-8 text-center sm:p-12">
           <span aria-hidden className="absolute left-0 top-0 h-1 w-full bg-prism-yellow-300" />
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Built in and free</h2>
           <p className="max-w-[52ch] text-pretty text-[0.9375rem] leading-relaxed text-muted-foreground">

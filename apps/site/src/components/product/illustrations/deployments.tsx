@@ -17,7 +17,7 @@ function Pair({ accent }: { accent?: boolean }) {
         className={cn(
           "flex items-center gap-1 rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
           accent
-            ? "border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-800"
+            ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-800 dark:text-prism-cyan-400"
             : "border-border/80 bg-card text-muted-foreground",
         )}
       >
@@ -28,7 +28,7 @@ function Pair({ accent }: { accent?: boolean }) {
         className={cn(
           "flex items-center gap-1 rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
           accent
-            ? "border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-800"
+            ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-800 dark:text-prism-cyan-400"
             : "border-border/80 bg-card text-muted-foreground",
         )}
       >
@@ -45,7 +45,7 @@ export function Deployments() {
       <CardChrome
         file="deployments"
         right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
             <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
             live
           </span>
@@ -71,10 +71,10 @@ export function Deployments() {
         {/* the preview, carrying both halves */}
         <div className="flex flex-col gap-2.5">
           <SectionLabel>Preview</SectionLabel>
-          <div className="flex flex-col gap-2.5 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 p-3">
+          <div className="flex flex-col gap-2.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-3">
             <div className="flex items-center gap-2.5">
               <span className="font-mono text-[0.6875rem] text-foreground">pr-214</span>
-              <span className="flex items-center gap-1 text-[0.625rem] font-semibold text-prism-cyan-800">
+              <span className="flex items-center gap-1 text-[0.625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
                 <GitBranch className="size-2.5" />
                 preview branch
               </span>

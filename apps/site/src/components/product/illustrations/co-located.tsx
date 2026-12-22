@@ -17,7 +17,7 @@ export function CoLocated() {
           <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
             <span className="rounded border border-border bg-card px-1.5 py-0.5">app</span>
             <span aria-hidden className="h-px flex-1 bg-foreground/15" />
-            <XCircle className="size-3 shrink-0 text-prism-red-500" />
+            <XCircle className="size-3 shrink-0 text-prism-red-500 dark:text-prism-red-400" />
             <span aria-hidden className="h-px flex-1 bg-foreground/15" />
             <span className="rounded border border-border bg-card px-1.5 py-0.5">db</span>
           </div>
@@ -27,22 +27,24 @@ export function CoLocated() {
         </div>
 
         {/* one platform: the same project */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 p-2">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-2">
           <SectionLabel>One platform</SectionLabel>
           <div className="flex items-center gap-1.5 font-mono">
-            <span className="flex items-center gap-1 rounded border border-prism-cyan-200 bg-card px-1.5 py-0.5 text-prism-cyan-800">
+            <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-card px-1.5 py-0.5 text-prism-cyan-800 dark:text-prism-cyan-400">
               <AppWindow className="size-2.5" />
               app
             </span>
             <span aria-hidden className="h-px flex-1 bg-prism-cyan-400" />
-            <CheckBold className="size-3 shrink-0 text-prism-cyan-600" />
+            <CheckBold className="size-3 shrink-0 text-prism-cyan-600 dark:text-prism-cyan-400" />
             <span aria-hidden className="h-px flex-1 bg-prism-cyan-400" />
-            <span className="flex items-center gap-1 rounded border border-prism-cyan-200 bg-card px-1.5 py-0.5 text-prism-cyan-800">
+            <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-card px-1.5 py-0.5 text-prism-cyan-800 dark:text-prism-cyan-400">
               <Database className="size-2.5" />
               db
             </span>
           </div>
-          <p className="font-mono text-[0.5625rem] text-prism-cyan-700/80">one project</p>
+          <p className="font-mono text-[0.5625rem] text-prism-cyan-700/80 dark:text-prism-cyan-400/80">
+            one project
+          </p>
         </div>
       </div>
     </SurfaceCard>

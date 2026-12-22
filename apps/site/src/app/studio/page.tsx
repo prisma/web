@@ -295,7 +295,7 @@ export default function StudioPage() {
                       alt=""
                       width={20}
                       height={20}
-                      className={`size-5 object-contain opacity-85 ${
+                      className={`size-5 object-contain opacity-85 dark:invert ${
                         colorSrc
                           ? "transition-opacity duration-0 group-hover:opacity-0 group-hover:delay-200 group-focus-visible:opacity-0 group-focus-visible:delay-200 motion-reduce:delay-0"
                           : ""

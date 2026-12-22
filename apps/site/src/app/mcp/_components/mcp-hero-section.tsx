@@ -57,7 +57,10 @@ export function McpHeroSection({
                   key={feature.text}
                   className="flex items-center gap-2 text-sm text-muted-foreground"
                 >
-                  <CheckBold className="size-3.5 shrink-0 text-prism-cyan-700" aria-hidden />
+                  <CheckBold
+                    className="size-3.5 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400"
+                    aria-hidden
+                  />
                   {feature.text}
                 </li>
               ))}

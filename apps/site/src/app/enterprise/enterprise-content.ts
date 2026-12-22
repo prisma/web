@@ -58,13 +58,26 @@ export const BENEFITS = [
   },
 ];
 
-export const DATABASES = [
+/** `dark` makes a dark mark visible on the dark theme. */
+export const DATABASES: { name: string; icon: string; dark?: string }[] = [
   { name: "PostgreSQL", icon: "/enterprise/databases/postgres.svg" },
-  { name: "MySQL", icon: "/enterprise/databases/mysqlsimple.svg" },
-  { name: "MariaDB", icon: "/enterprise/databases/mariadb.svg" },
+  { name: "MySQL", icon: "/enterprise/databases/mysqlsimple.svg", dark: "dark:brightness-150" },
+  {
+    name: "MariaDB",
+    icon: "/enterprise/databases/mariadb.svg",
+    dark: "dark:brightness-0 dark:invert",
+  },
   { name: "SQLite", icon: "/enterprise/databases/sqlite.svg" },
   { name: "SQL Server", icon: "/enterprise/databases/sqlserver.svg" },
   { name: "CockroachDB", icon: "/enterprise/databases/cockroachdb.svg" },
-  { name: "PlanetScale", icon: "/enterprise/databases/planetscale.svg" },
-  { name: "MongoDB", icon: "/enterprise/databases/mongodbsimple.svg" },
+  {
+    name: "PlanetScale",
+    icon: "/enterprise/databases/planetscale.svg",
+    dark: "dark:brightness-0 dark:invert",
+  },
+  {
+    name: "MongoDB",
+    icon: "/enterprise/databases/mongodbsimple.svg",
+    dark: "dark:brightness-[1.7]",
+  },
 ];

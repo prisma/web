@@ -23,7 +23,7 @@ export function DatabasePanel() {
       <CardChrome
         file="database"
         right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
             <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
             ready
           </span>
@@ -48,12 +48,12 @@ export function DatabasePanel() {
               postgres://
               <span className="text-foreground">…</span>@db.prisma.io:5432
             </span>
-            <Copy className="ml-auto size-3 shrink-0 text-muted-foreground/60" />
+            <Copy className="ml-auto size-3 shrink-0 text-muted-foreground/60 dark:text-muted-foreground" />
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 px-3 py-2">
-            <Swap className="size-3 shrink-0 text-prism-cyan-700" />
-            <span className="text-[0.625rem] font-semibold text-prism-cyan-800">
+          <div className="flex items-center gap-2 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 px-3 py-2">
+            <Swap className="size-3 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400" />
+            <span className="text-[0.625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
               Connection pool included
             </span>
             <Bar className="ml-auto w-12" />
@@ -78,7 +78,7 @@ export function DatabasePanel() {
                   production
                 </span>
               ) : (
-                <span className="rounded border border-prism-cyan-200 bg-prism-cyan-50 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+                <span className="rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
                   own db
                 </span>
               )}

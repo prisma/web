@@ -41,9 +41,9 @@ import { cn } from "@/lib/utils";
 export const PANEL_W = 1002;
 export const PANEL_H = 606;
 
-const INK = "text-[#3a3b3c]";
-const MUTED = "text-[#7a7b7d]";
-const LINE = "border-[#e7e7e8]";
+const INK = "text-foreground";
+const MUTED = "text-[#7a7b7d] dark:text-muted-foreground";
+const LINE = "border-[#e7e7e8] dark:border-border";
 const ICON = { size: 16, strokeWidth: 1.6 } as const;
 const SMALL_ICON = { size: 13, strokeWidth: 1.6 } as const;
 
@@ -96,7 +96,7 @@ export function StudioFrame({
   return (
     <div ref={ref} aria-hidden className={cn("relative overflow-hidden", className)}>
       <div
-        className={cn("absolute left-0 top-0 origin-top-left", canvas && "bg-[#f4f5f7] p-[18px]")}
+        className={cn("absolute left-0 top-0 origin-top-left", canvas && "bg-surface p-[18px]")}
         style={{
           width: design,
           height: fit ? designH : box ? box.h / scale : undefined,
@@ -128,7 +128,7 @@ function Panel({
   return (
     <div
       className={cn(
-        "studio-panel relative flex h-full flex-col overflow-hidden rounded-[10px] border bg-white font-sans",
+        "studio-panel relative flex h-full flex-col overflow-hidden rounded-[10px] border bg-card font-sans",
         LINE,
         INK,
         className,
@@ -195,15 +195,15 @@ type Col = {
 
 const Badge = ({ kind }: { kind: "pk" | "fk" | "null" }) =>
   kind === "pk" ? (
-    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#fdf3d0] text-[#b88a0b]">
+    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#fdf3d0] text-[#b88a0b] dark:bg-prism-yellow-950 dark:text-prism-yellow-400">
       <KeyRound size={11} strokeWidth={1.8} />
     </span>
   ) : kind === "fk" ? (
-    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#d9f6fb] text-[#0e9fb5]">
+    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#d9f6fb] text-[#0e9fb5] dark:bg-prism-cyan-950 dark:text-prism-cyan-400">
       <Key size={11} strokeWidth={1.8} />
     </span>
   ) : (
-    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#eeeff1] text-[11px] text-[#7a7b7d]">
+    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-[#eeeff1] text-[11px] text-[#7a7b7d] dark:bg-border dark:text-muted-foreground">
       ?
     </span>
   );
@@ -244,7 +244,9 @@ function Grid({
               <span className="flex items-center gap-1.5">
                 {c.pk ? <Badge kind="pk" /> : null}
                 {c.fk ? <Badge kind="fk" /> : null}
-                {c.required ? <span className="text-[#e5484d]">*</span> : null}
+                {c.required ? (
+                  <span className="text-[#e5484d] dark:text-prism-red-400">*</span>
+                ) : null}
                 <span className="truncate">
                   <span className="font-semibold">{c.name}</span>{" "}
                   {c.type ? <span className={MUTED}>{c.type}</span> : null}
@@ -268,7 +270,7 @@ function Grid({
               <td key={c} className={cn("relative truncate border-r px-2", LINE)}>
                 {cell}
                 {selected && selected[0] === r && selected[1] === c ? (
-                  <span className="pointer-events-none absolute inset-0 border-2 border-[#7fdcec]" />
+                  <span className="pointer-events-none absolute inset-0 border-2 border-[#7fdcec] dark:border-prism-cyan-500" />
                 ) : null}
               </td>
             ))}
@@ -280,7 +282,7 @@ function Grid({
 }
 
 const RelationButton = () => (
-  <span className="float-right inline-flex h-[25px] w-[33px] items-center justify-center rounded-md border border-[#dcdcde]">
+  <span className="float-right inline-flex h-[25px] w-[33px] items-center justify-center rounded-md border border-[#dcdcde] dark:border-border-strong">
     <ArrowRight size={14} strokeWidth={1.6} />
   </span>
 );
@@ -370,7 +372,7 @@ export function HeroScene() {
       {/* the cell editor over Hazel Hayes's title */}
       <div
         className={cn(
-          "absolute w-[270px] rounded-[10px] border bg-white shadow-[0_8px_24px_-8px_rgba(21,21,21,0.22)]",
+          "absolute w-[270px] rounded-[10px] border bg-popover dark:bg-muted shadow-[0_8px_24px_-8px_rgba(21,21,21,0.22)]",
           LINE,
         )}
         style={{ left: 35 + 600, top: 53 + 40 + 39 * 4 + 2 }}
@@ -385,12 +387,12 @@ export function HeroScene() {
           <Info size={12} strokeWidth={1.6} /> type: text
         </div>
         <div className={cn("border-b px-2 py-2.5 text-[14px]", LINE)}>
-          <span className="bg-[#e4e5e7] px-0.5">Product Manager</span>
+          <span className="bg-[#e4e5e7] dark:bg-border-strong px-0.5">Product Manager</span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 text-[13px]">
           <span
             className={cn(
-              "rounded border bg-[#f4f4f5] px-1.5 studio-mono text-[11px]",
+              "rounded border bg-[#f4f4f5] dark:bg-border px-1.5 studio-mono text-[11px]",
               LINE,
               MUTED,
             )}
@@ -494,7 +496,7 @@ function Filtering() {
       {/* the filter menu, open under the filter button */}
       <div
         className={cn(
-          "absolute w-[318px] rounded-[10px] border bg-white shadow-[0_12px_32px_-12px_rgba(21,21,21,0.25)]",
+          "absolute w-[318px] rounded-[10px] border bg-popover dark:bg-muted shadow-[0_12px_32px_-12px_rgba(21,21,21,0.25)]",
           LINE,
         )}
         style={{ left: 211, top: 47 }}
@@ -546,7 +548,7 @@ function ModelCard({
   return (
     <div
       className={cn(
-        "absolute rounded-[8px] border bg-white shadow-[0_1px_2px_rgba(21,21,21,0.05)]",
+        "absolute rounded-[8px] border bg-card dark:bg-muted shadow-[0_1px_2px_rgba(21,21,21,0.05)]",
         LINE,
         className,
       )}
@@ -579,7 +581,8 @@ function ModelCard({
 }
 
 const DOTS = {
-  backgroundImage: "radial-gradient(rgb(0 0 0 / 0.16) 1px, transparent 1px)",
+  backgroundImage:
+    "radial-gradient(color-mix(in srgb, var(--contrast) 16%, transparent) 1px, transparent 1px)",
   backgroundSize: "14px 14px",
 };
 
@@ -588,25 +591,25 @@ function Visualizer() {
     <Panel>
       <Toolbar title="Visualizer">
         <span className={cn("h-5 border-l", LINE)} />
-        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e]">
+        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e] dark:text-muted-foreground">
           <Badge kind="pk" /> Primary key
         </span>
-        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e]">
+        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e] dark:text-muted-foreground">
           <Badge kind="fk" /> Foreign key
         </span>
-        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e]">
+        <span className="flex items-center gap-2 text-[14px] text-[#5b5c5e] dark:text-muted-foreground">
           <Badge kind="null" /> Nullable
         </span>
       </Toolbar>
       <div className="relative flex-1" style={DOTS}>
         <svg aria-hidden className="absolute inset-0" width="100%" height={560}>
-          <g stroke="rgb(0 0 0 / 0.45)" strokeDasharray="4 3" fill="none" strokeWidth="1">
+          <g className="stroke-contrast/45" strokeDasharray="4 3" fill="none" strokeWidth="1">
             <path d="M 482 0 V 10" />
             <path d="M 482 210 V 259 M 202 205 V 259 M 734 0 V 259 M 202 259 H 734" />
             <path d="M 230 259 V 312 M 482 259 V 312 M 734 259 V 312" />
             <path d="M 566 120 H 1010 M 566 140 H 900 V 330 H 1010" />
           </g>
-          <g className="studio-mono" fontSize="8" fill="#3a3b3c">
+          <g className="studio-mono fill-foreground" fontSize="8">
             <text x="212" y="262">
               1:1
             </text>
@@ -704,7 +707,7 @@ function Visualizer() {
         />
         <div
           className={cn(
-            "absolute bottom-4 left-4 flex items-center gap-4 rounded-[8px] border bg-white px-3 py-2 text-[13px]",
+            "absolute bottom-4 left-4 flex items-center gap-4 rounded-[8px] border bg-card dark:bg-muted px-3 py-2 text-[13px]",
             LINE,
           )}
         >
@@ -725,7 +728,7 @@ function Sql() {
       <Toolbar
         title="SQL"
         right={
-          <span className="flex items-center gap-2 rounded-[7px] bg-[#3a3b3c] px-3.5 py-2 text-[13px] text-white">
+          <span className="flex items-center gap-2 rounded-[7px] bg-foreground px-3.5 py-2 text-[13px] text-background">
             <Play size={14} strokeWidth={1.6} /> Run SQL
           </span>
         }
@@ -733,7 +736,7 @@ function Sql() {
       <div className={cn("h-[156px] shrink-0 border-b pt-3 studio-mono text-[14px]", LINE)}>
         <div className="flex h-[22px] items-center">
           <span className={cn("w-[52px] pl-[22px]", MUTED)}>1</span>
-          <span className="flex-1 bg-[#f5f5f6] py-0.5 pl-2">
+          <span className="flex-1 bg-[#f5f5f6] dark:bg-muted py-0.5 pl-2">
             <b>select</b> <b>name</b>, title, skills, is_oncall, organization_id <b>from</b>{" "}
             team_members <b>limit</b> 12
           </span>
@@ -814,13 +817,13 @@ function Queries() {
                 <Muted>Avg latency</Muted> 6ms
               </span>
             </span>
-            <span className="flex rounded-[7px] bg-[#f4f4f5] p-0.5 text-[12px]">
+            <span className="flex rounded-[7px] bg-[#f4f4f5] dark:bg-muted p-0.5 text-[12px]">
               {["1m", "5m", "15m", "1h"].map((t) => (
                 <span
                   key={t}
                   className={cn(
                     "rounded-[5px] px-2.5 py-1",
-                    t === "5m" ? "bg-white shadow-sm" : MUTED,
+                    t === "5m" ? "bg-card dark:bg-border-strong shadow-sm" : MUTED,
                   )}
                 >
                   {t}
@@ -1045,10 +1048,10 @@ function Migrations() {
   ];
   const tag = (t: string) =>
     t.startsWith("-") && t.includes("model") && !t.startsWith("-1 model")
-      ? "bg-[#fdf3d0] text-[#9a7409]"
+      ? "bg-[#fdf3d0] text-[#9a7409] dark:bg-prism-yellow-950 dark:text-prism-yellow-400"
       : t.startsWith("-")
-        ? "bg-[#fde4e4] text-[#b4232a]"
-        : "bg-[#d9f6fb] text-[#0b7f91]";
+        ? "bg-[#fde4e4] text-[#b4232a] dark:bg-prism-red-950 dark:text-prism-red-400"
+        : "bg-[#d9f6fb] text-[#0b7f91] dark:bg-prism-cyan-950 dark:text-prism-cyan-400";
   return (
     <Panel>
       <Toolbar title="Migrations">
@@ -1061,7 +1064,8 @@ function Migrations() {
               key={m.n}
               className={cn(
                 "rounded-[8px] px-3 py-2",
-                m.active && "border border-[#e2e2e4] bg-[#f4f4f5]",
+                m.active &&
+                  "border border-[#e2e2e4] bg-[#f4f4f5] dark:border-border-strong dark:bg-muted",
               )}
             >
               <div className="flex items-center gap-2.5 text-[15px]">
@@ -1095,12 +1099,12 @@ function Migrations() {
             <span className={cn("flex items-center gap-1.5 studio-mono text-[12px]", MUTED)}>
               d926ffc <ArrowRight size={12} strokeWidth={1.6} /> 3527520
             </span>
-            <span className="rounded-full bg-[#d9f6fb] px-2 studio-mono text-[11px] text-[#0b7f91]">
+            <span className="rounded-full bg-[#d9f6fb] px-2 studio-mono text-[11px] text-[#0b7f91] dark:bg-prism-cyan-950 dark:text-prism-cyan-400">
               +1 model
             </span>
             <span className="ml-auto flex items-center gap-2 text-[13px]">
-              <span className="relative h-[18px] w-[34px] rounded-full bg-[#e5e5e7]">
-                <span className="absolute left-0.5 top-0.5 size-[14px] rounded-full bg-white shadow-sm" />
+              <span className="relative h-[18px] w-[34px] rounded-full bg-[#e5e5e7] dark:bg-border-strong">
+                <span className="absolute left-0.5 top-0.5 size-[14px] rounded-full bg-white shadow-sm dark:bg-muted-foreground" />
               </span>
               <Muted>All models</Muted>
               <span
@@ -1120,7 +1124,7 @@ function Migrations() {
           </div>
           <div className="relative flex-1" style={DOTS}>
             <svg aria-hidden className="absolute inset-0" width={714} height={510}>
-              <g stroke="rgb(0 0 0 / 0.4)" strokeDasharray="4 3" fill="none">
+              <g className="stroke-contrast/40" strokeDasharray="4 3" fill="none">
                 <path d="M 212 70 C 260 90, 250 200, 282 222" />
                 <path d="M 212 230 C 240 230, 250 222, 282 222" />
                 <path d="M 432 222 C 470 226, 470 232, 502 232" />
@@ -1193,7 +1197,7 @@ function Migrations() {
               y={342}
               w={150}
               open={false}
-              className="ring-2 ring-[#7fdcec]"
+              className="ring-2 ring-[#7fdcec] dark:ring-prism-cyan-500"
               fields={[
                 { n: "id", t: "uuid", fk: true },
                 { n: "fileName", t: "text" },
@@ -1205,7 +1209,7 @@ function Migrations() {
             />
             <div
               className={cn(
-                "absolute bottom-4 left-4 flex items-center gap-4 rounded-[8px] border bg-white px-3 py-2 text-[13px]",
+                "absolute bottom-4 left-4 flex items-center gap-4 rounded-[8px] border bg-card dark:bg-muted px-3 py-2 text-[13px]",
                 LINE,
               )}
             >

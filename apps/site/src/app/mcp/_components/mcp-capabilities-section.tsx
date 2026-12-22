@@ -30,7 +30,7 @@ export function McpCapabilitiesSection({
           {PROVIDER_COMPARISON.lead}{" "}
           <a
             href={PROVIDER_COMPARISON.href}
-            className="font-semibold text-foreground underline underline-offset-4 transition-colors hover:text-prism-cyan-700"
+            className="font-semibold text-foreground underline underline-offset-4 transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
           >
             {PROVIDER_COMPARISON.label}
           </a>

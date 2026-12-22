@@ -39,9 +39,9 @@ export function CapabilityCard({
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-prism-cyan-100"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-prism-cyan-100 dark:bg-prism-cyan-950"
         >
-          <Icon className="size-5 text-prism-cyan-700" />
+          <Icon className="size-5 text-prism-cyan-700 dark:text-prism-cyan-400" />
         </span>
         <h3 className="text-lg leading-snug">{title}</h3>
       </div>
