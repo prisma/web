@@ -128,21 +128,22 @@ test("every entry carries a maturity level or null, and no status", () => {
   assert.match(problem(community, { level: undefined }), /^level/);
 });
 
-test("cards show a level below GA, for official and community entries alike", () => {
+test("cards show a level below GA, and say when an author gave none or the level is theirs", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
-  assert.equal(getCardMaturity({ ...official, source: "official", level: "ga" }), null);
-  assert.deepEqual(getCardMaturity({ ...official, source: "official", level: "early-access" }), {
+  assert.equal(getCardMaturity({ ...official, level: "ga" }), null);
+  assert.deepEqual(getCardMaturity({ ...official, level: "early-access" }), {
     label: "Early Access",
-    summary: "For trying out. Any release may break it.",
+    summary: "For trying out, and it may have known bugs. Any release may break it.",
   });
-  assert.equal(getCardMaturity({ ...official, source: "official", level: null }), null);
-  assert.deepEqual(getCardMaturity({ ...community, source: "community", level: "preview" }), {
+  assert.equal(getCardMaturity({ ...official, level: null }), null);
+  assert.deepEqual(getCardMaturity({ ...community, level: "preview" }), {
     label: "Preview",
-    summary: "Works for what it supports. Any release may break it.",
+    summary:
+      "It works for the features it supports. Any release may break it. This level comes from its author.",
   });
-  assert.equal(getCardMaturity({ ...community, source: "community", level: "ga" }), null);
-  assert.equal(getCardMaturity({ ...community, source: "community", level: null }), null);
+  assert.equal(getCardMaturity({ ...community, level: "ga" }), null);
+  assert.equal(getCardMaturity({ ...community, level: null })?.label, "not given by its author");
 });
 
 test("formatRegistry reproduces both registry files byte for byte", () => {

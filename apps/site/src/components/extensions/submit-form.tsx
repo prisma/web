@@ -1051,8 +1051,13 @@ export function SubmitExtensionForm() {
                     Maturity level
                   </legend>
                   <p className="-mt-1 mb-1 text-sm text-muted-foreground">
-                    How far people can rely on it. Its card shows any level below Generally
-                    Available.{" "}
+                    How far people can rely on it. You choose it, and Prisma doesn&apos;t check it.
+                    Your version numbers stay your own. To change the level later, open a pull
+                    request that edits your entry in{" "}
+                    <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
+                      community.json
+                    </a>
+                    . The card shows any level below Generally Available.{" "}
                     <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
                       What each level means
                     </a>

@@ -5,7 +5,6 @@ import {
   MATURITY_LEVELS,
   MATURITY_LEVEL_LABELS,
   validateExtensionEntry,
-  type CommunityExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
@@ -211,9 +210,9 @@ export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
   return kind === "column-types" ? [] : [kind];
 }
 
-export function toRegistryEntry(input: SubmissionInput, addedAt: string): CommunityExtensionEntry {
+export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
   const slug = slugFromPackage(input.package);
-  const entry: CommunityExtensionEntry = {
+  const entry: ExtensionEntry = {
     slug,
     name: slug,
     package: input.package,

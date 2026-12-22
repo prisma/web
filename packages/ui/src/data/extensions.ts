@@ -23,7 +23,8 @@ export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as c
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
 
-type BaseExtensionEntry = {
+export type ExtensionEntry = {
+  source: ExtensionSource;
   /**
    * The package's maturity level, or `null` for none. Prisma sets it for an
    * official entry; the author sets it for a community entry.
@@ -63,16 +64,6 @@ type BaseExtensionEntry = {
   hidden?: boolean;
 };
 
-export type OfficialExtensionEntry = BaseExtensionEntry & {
-  source: "official";
-};
-
-export type CommunityExtensionEntry = BaseExtensionEntry & {
-  source: "community";
-};
-
-export type ExtensionEntry = OfficialExtensionEntry | CommunityExtensionEntry;
-
 export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   official: "By Prisma",
   community: "Community",
@@ -100,34 +91,45 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
   preview: "Preview",
   "early-access": "Early Access",
 };
-/** How far each level can be relied on, in one line, from the versioning policy. */
+/** Shortened from the table in the versioning policy (MATURITY_LEVELS_URL), which has the full meaning. */
 export const MATURITY_LEVEL_SUMMARIES: Record<MaturityLevel, string> = {
-  ga: "Finished and safe to use in production.",
-  "release-candidate": "Finished, but a breaking change is still possible.",
-  preview: "Works for what it supports. Any release may break it.",
-  "early-access": "For trying out. Any release may break it.",
-};
-const NO_MATURITY_LEVEL_LABELS: Record<ExtensionSource, string> = {
-  official: "No maturity level",
-  community: "Not given by its author",
+  ga: "Finished and safe to build production applications on.",
+  "release-candidate": "Finished. No breaking change is expected, but one is still possible.",
+  preview: "It works for the features it supports. Any release may break it.",
+  "early-access": "For trying out, and it may have known bugs. Any release may break it.",
 };
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
+/** The level as the detail page states it. A community entry's level is its author's claim, not Prisma's. */
 export function getMaturityLabel(entry: ExtensionEntry): string {
+  if (entry.source === "official") {
+    return entry.level === null ? "No maturity level" : MATURITY_LEVEL_LABELS[entry.level];
+  }
   return entry.level === null
-    ? NO_MATURITY_LEVEL_LABELS[entry.source]
-    : MATURITY_LEVEL_LABELS[entry.level];
+    ? "Not given by its author"
+    : `${MATURITY_LEVEL_LABELS[entry.level]}, according to its author`;
 }
 
 /**
  * The maturity level a card shows under its summary, or `null` for none.
- * Only a level below GA is shown, for official and community entries alike.
+ * A level below GA is shown, and so is a community entry whose author gave none,
+ * so a card without the line is Generally Available.
  */
 export function getCardMaturity(entry: ExtensionEntry): { label: string; summary: string } | null {
-  if (entry.level === null || entry.level === "ga") return null;
+  const isCommunity = entry.source === "community";
+  if (entry.level === null) {
+    return isCommunity
+      ? {
+          label: "not given by its author",
+          summary: "Its author has not said how far you can rely on it.",
+        }
+      : null;
+  }
+  if (entry.level === "ga") return null;
+  const summary = MATURITY_LEVEL_SUMMARIES[entry.level];
   return {
     label: MATURITY_LEVEL_LABELS[entry.level],
-    summary: MATURITY_LEVEL_SUMMARIES[entry.level],
+    summary: isCommunity ? `${summary} This level comes from its author.` : summary,
   };
 }
 

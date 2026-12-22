@@ -28,8 +28,8 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * `showKind` adds the type label, for the mixed "Recently added" row and the
  * submit form's preview. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
- * corner when known; an extension below GA shows its maturity level
- * under its summary.
+ * corner when known; an extension below GA, or with no level
+ * from its author, says so under its summary.
  */
 export function ExtensionCard({
   entry,
@@ -70,7 +70,7 @@ export function ExtensionCard({
   );
 }
 
-/** A test tube and the maturity level under the summary, for an extension below GA only. */
+/** A test tube and the maturity level under the summary, when getCardMaturity has one to show. */
 export function MaturityLine({ entry, className }: { entry: ExtensionEntry; className?: string }) {
   const maturity = getCardMaturity(entry);
   if (!maturity) return null;
