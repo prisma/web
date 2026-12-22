@@ -72,7 +72,7 @@ npx prisma contract print
 
 Copy the printed `capabilities` block over yours, then delete the line of the key you want to leave out.
 
-On PostgreSQL, a contract with no block still works until Prisma 8.0, as [A contract that does not list them](#default) explains. On MySQL, MariaDB and SQLite, a contract with no block is refused, and the error shows the block to add.
+On PostgreSQL, a contract with no block still works until Prisma ORM 9, with a warning, as [A contract that does not list them](#default) explains. On MySQL, MariaDB and SQLite, a contract with no block is refused, and the error shows the block to add.
 
 Until Prisma 9.0, a `.prisma` contract may give the list in `prisma.config.ts` instead, as projects written before the `capabilities` block did. The `contract` entry is then an object, such as `contract: { path: './src/prisma/contract.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] }`, with the lists imported from `@prisma/orm-postgres/config`. Give the list in one place only, because a contract with a block whose entry also lists `requiredCapabilities` is refused with `CONTRACT.ARGUMENT_INVALID`. To move the list into the block, delete the `requiredCapabilities` line, make the entry a plain path, and add a block that includes the same lists. The emitted contract does not change, so no database needs signing again.
 
@@ -117,7 +117,7 @@ contract: prisma7Schema("prisma/schema.prisma", {
 
 ### A contract that does not list them [#default]
 
-On PostgreSQL only, a contract that gives no list requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to add. For a `.prisma` contract, that is the `capabilities` block. For a TypeScript contract, it is the line `requiredCapabilities: [...postgres18, ...postgresDriver]` for `defineContract`, and the import of `postgres18` and `postgresDriver` from `@prisma/orm-postgres/contract-builder`. For a Prisma 7 schema, it is the `contract` entry for `prisma.config.ts`, with its import from `@prisma/orm-postgres/config`. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
+On PostgreSQL only, a contract that gives no list requires the list for PostgreSQL 18 and the driver's, `[...postgres18, ...postgresDriver]`. That default is the same in every Prisma ORM 8 release, also when Prisma ORM supports a newer PostgreSQL version. The commands that load the contract, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to add. For a `.prisma` contract, that is the `capabilities` block. For a TypeScript contract, it is the line `requiredCapabilities: [...postgres18, ...postgresDriver]` for `defineContract`, and the import of `postgres18` and `postgresDriver` from `@prisma/orm-postgres/contract-builder`. For a Prisma 7 schema, it is the `contract` entry for `prisma.config.ts`, with its import from `@prisma/orm-postgres/config`. The warning does not change the command's exit code. Prisma ORM 9 removes this default and will require the list, so add it when you see the warning.
 
 ### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
 
