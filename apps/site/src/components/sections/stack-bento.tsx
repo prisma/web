@@ -253,17 +253,17 @@ export function StackBento({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[44rem] overflow-hidden"
         >
           <div
-            className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
+            className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
             style={{
               background: [
                 "radial-gradient(72% 58% at 14% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 30%, transparent), transparent 72%)",
-                "radial-gradient(64% 52% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 70%)",
+                "radial-gradient(64% 52% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 70%)",
                 "radial-gradient(68% 54% at 88% 100%, color-mix(in srgb, var(--color-prism-red-400) 26%, transparent), transparent 72%)",
               ].join(","),
             }}
           />
           <div className="absolute bottom-[-24rem] left-[6%] h-[60rem] w-56 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[96px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-64 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-prism-yellow-600/40 blur-[104px]" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-64 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/30 blur-[104px]" />
           <div className="absolute bottom-[-28rem] right-[4%] h-[60rem] w-56 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[96px]" />
           <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>

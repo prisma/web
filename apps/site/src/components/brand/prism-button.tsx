@@ -180,7 +180,7 @@ export function PrismButton({
         className={cn(
           // Depth: a hairline of light along the top inside edge and a soft
           // shadow beneath, so the pill reads as an object, not a flat shape.
-          // theme-literal: light on the pill's edge
+          // fixed-colour: light on the pill's edge
           "relative flex items-center justify-center overflow-hidden rounded-full bg-black dark:bg-primary cursor-pointer dark:focus-visible:outline-2 dark:focus-visible:outline-offset-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.18),0_8px_20px_-10px_rgba(0,0,0,0.45)]",
           SIZES[size],
           fullWidth && "w-full",

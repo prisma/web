@@ -185,12 +185,7 @@ function IdleTimeline() {
           </div>
         ))}
       </div>
-      <div
-        className={cn(
-          mono,
-          "mt-3 flex justify-between text-muted-foreground/70 dark:text-muted-foreground",
-        )}
-      >
+      <div className={cn(mono, "mt-3 flex justify-between text-faint-foreground")}>
         <span>Requests</span>
         <span>Scaled to zero</span>
       </div>

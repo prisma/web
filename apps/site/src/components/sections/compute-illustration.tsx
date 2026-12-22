@@ -18,7 +18,7 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        // theme-literal: light sweeping across
+        // fixed-colour: light sweeping across
         className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>
@@ -36,7 +36,7 @@ function Sparkle({ className, style }: { className?: string; style?: React.CSSPr
 
 // Sparkle field around the chip — varied sizes, hues, and tempos so they
 // twinkle out of sync (each has its own duration, so they never resync).
-// theme-literal-begin: light, not a surface
+// fixed-colour-begin: light, not a surface
 const SPARKLES = [
   { top: "0%", left: "58%", size: 15, color: "#ffffff", duration: 1.6, delay: 0 },
   {
@@ -67,7 +67,7 @@ const SPARKLES = [
   },
   { top: "68%", left: "50%", size: 7, color: "#ffffff", duration: 2.0, delay: 0.2 },
 ];
-// theme-literal-end
+// fixed-colour-end
 
 const IN_VIEW = { margin: "0px 0px -20% 0px" } as const;
 
@@ -90,7 +90,7 @@ export function ComputeIllustration() {
           filter doesn't touch the card content */}
       <div
         aria-hidden
-        className="absolute inset-0 brand-compute bg-cover bg-[position:20%_90%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
+        className="absolute inset-0 brand-photo brand-compute bg-[position:20%_90%]"
       />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">
         {/* brand ray masking in top-to-bottom through the chip */}
@@ -126,7 +126,7 @@ export function ComputeIllustration() {
             v12
             <Bar className="w-24" />
             <span className="size-1.5 rounded-full bg-prism-cyan-400 animate-status-pulse motion-reduce:animate-none" />
-            <span className="text-prism-cyan-600 dark:text-prism-cyan-400">live</span>
+            <span className="text-prism-cyan-ink">live</span>
           </p>
           <p className="flex w-fit items-center gap-1.5 rounded-md border border-border/70 bg-card px-2 py-1 text-[0.625rem] text-muted-foreground shadow-sm">
             <span className="size-1 rounded-full bg-prism-cyan-400" />
@@ -135,23 +135,17 @@ export function ComputeIllustration() {
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v11
             <Bar className="w-28" />
-            <span className="text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
-              2d
-            </span>
+            <span className="text-[0.625rem] text-faint-foreground">2d</span>
           </p>
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v10
             <Bar className="w-16" />
-            <span className="text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
-              1w
-            </span>
+            <span className="text-[0.625rem] text-faint-foreground">1w</span>
           </p>
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v9
             <Bar className="w-20" />
-            <span className="text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
-              3w
-            </span>
+            <span className="text-[0.625rem] text-faint-foreground">3w</span>
           </p>
           <p className="flex items-center gap-3 py-1 text-[0.625rem] text-muted-foreground/80 dark:text-muted-foreground">
             <span>
@@ -164,7 +158,7 @@ export function ComputeIllustration() {
           </p>
         </div>
         <div className="relative flex items-center gap-2 border-t border-border/70 px-3.5 py-2.5 font-mono text-[0.625rem] text-contrast">
-          <span className="text-prism-cyan-600 dark:text-prism-cyan-400">$</span>
+          <span className="text-prism-cyan-ink">$</span>
           git push
           <span
             aria-hidden

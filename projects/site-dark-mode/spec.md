@@ -33,7 +33,7 @@ White and black with an opacity convert exactly, so light cannot change there. H
 
 Rejected: `dark:` beside every hard-coded colour, which doubles about 1,000 class names and is forgotten in the next section somebody writes; and a filter that inverts the page, which ruins artwork and brand colours.
 
-**Effects that need a dark version of their own.** The `.spectrum-ink` hover blends with `lighten` and is marked light-only. The paper texture multiplies, which is invisible on black, and sets that inline. The step-card keyframes, guide code blocks and notes use literal colours in CSS.
+**Effects that need a dark version of their own.** The `.spectrum-ink` hover blends with `lighten` and is marked light-only. The paper texture multiplies, which is invisible on black, and sets that inline. Guide code blocks and notes use literal colours in CSS.
 
 **Swapping artwork.** Two images with `dark:hidden` and `hidden dark:block`, or `dark:invert` for single-colour marks, as the blog does. Not `<picture>` with `prefers-color-scheme`, which ignores the switch, and not choosing a file in JavaScript, which flashes.
 
