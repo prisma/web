@@ -1003,6 +1003,7 @@ On PostgreSQL, SQLite, MySQL, and MariaDB you can subclass `Collection` to add y
 - If the module that defines your classes needs the contract type, import only the type, `import type { Contract } from './contract.d.js'`, so that it does not import the module that creates the client.
 - `Collection<Contract, 'Task'>` takes two type arguments: your contract type, and the name of the model this collection is for.
 - A method that returns `this.variant('bug')` gives back a collection narrowed to the `Bug` model. It is chainable, so you finish it with `all()`, `first()`, or any other method.
+- You cannot register a class for a variant, a model declared with `@@base`. `collections: { Bug: BugCollection }` is a type error, and creating the client throws an error whose `code` is `ORM.ARGUMENT_INVALID`. Register a class for the base model, as in the example below. For a query on the variant's own fields, make a [fragment](#query-fragments): `const critical = db.orm.public.Bug.fragment((bugs) => bugs.where({ severity: 'critical' }))`, then `db.orm.public.Bug.with(critical).all()`.
 - Your methods stay available after `where()`, `orderBy()`, `limit()`, `offset()`, `include()`, `distinct()`, `distinctOn()`, and `cursor()`, because each of them returns the collection's own class. `db.orm.public.Task.where({ title }).bugs()` compiles.
 - To override one of those chaining methods, or a method that returns rows, give the override a type parameter for the receiver and a `this` parameter of that type, and call the base method with `call`: `override limit<Self>(this: Self, n: number): Self { return super.limit.call<Self, [number], Self>(this, Math.min(n, 100)); }`.
 - `with`, `fragment`, and `using` are members of every collection. A member of your own named `with` or `fragment` with another signature does not compile, and neither does a member of your own named `using`. See [Query fragments](#query-fragments) and [Package methods with `using`](#package-methods-with-using).
@@ -1264,6 +1265,7 @@ Insert a single row and return it.
 - On MongoDB, you may leave out `id`, the field stored as `_id`, any field your contract generates a value for on create, such as `temporal.CreatedAt`, and any optional field, which then reads back as `null`. Passing `null` for an optional field, as the example below does, works too. Give every other field a value.
 - On MongoDB, `create()` returns the document as it is stored, with the `id` the server assigned, and converts its values the same way a read does. It does not query the database again to do this. On PostgreSQL the returned row is read from the database already.
 - On MongoDB, `create()` fails with an error whose `code` is `RUNTIME.ENCODE_FAILED`, before anything is written, when a value does not fit its field: a value of the wrong type, a fraction or an out-of-range number for an `Int32` field, a value that is not one of the field's enum values, or `null` for a field that is not optional. The error names the field.
+- On PostgreSQL, SQLite, MySQL and MariaDB, `create()`, `createAll()`, `createAndCount()` and `upsert()` after a `where()` write only rows inside that filter. The filter does not fill in values, so give them yourself: `db.orm.public.Post.where({ userId }).create({ title, userId })`. A row outside the filter throws an error whose `code` is `ORM.ARGUMENT_INVALID`, and nothing is written. These four methods also refuse `limit()`, `offset()`, `cursor()`, `distinct()` and `distinctOn()` with the same code.
 - On PostgreSQL, SQLite, MySQL and MariaDB, `create()` can create or link related rows in the same transaction. Nest `create()` on the side that does not hold the foreign key, and `connect()` on the side that does.
 - A nested `create()` takes `{ onConflict, conflictOn? }` as its second argument, for a related row that may already exist:
   - `onConflict: 'connect'` inserts the related row when it collides with no existing row, and links the existing row when it does. It works on every kind of relation on PostgreSQL and SQLite. MySQL and MariaDB check every unique key of the table at once, so there `'connect'` works only when the key it checks is the related model's only unique key, apart from an auto-increment id the row leaves out. Otherwise it throws an error whose `code` is `ORM.CAPABILITY_MISSING`. On a many-to-many relation it does not work on MySQL or MariaDB yet: it throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED`.
@@ -1356,7 +1358,7 @@ Insert multiple rows and return them.
 | First argument | Array of row objects | Yes | The rows to insert. There is no `data` wrapper. |
 | Second argument | `{ onConflict: 'skip', conflictOn? }` | No | Skip rows that break a unique constraint. Not available on MongoDB. |
 
-`conflictOn` is an array of field names, such as `['label']`. [`upsert()`](#upsert) also takes a `conflictOn`, but there it is an object of field values, such as `{ label: 'typescript' }`.
+`conflictOn` is an array of field names, such as `['label']`. It must name exactly the fields of the primary key, one unique constraint, or one unique index with no `where:` that the contract declares. Anything else throws an error whose `code` is `ORM.ARGUMENT_INVALID`. [`upsert()`](#upsert) takes `conflictOn` in the same form.
 
 #### Return type
 
@@ -1771,15 +1773,16 @@ Insert a row if none matches, otherwise update the existing row.
 #### Remarks
 
 - On MongoDB, call `where()` first. The filter decides which document is updated.
-- On PostgreSQL, call `upsert()` without `where()`. `conflictOn` decides which row counts as already existing.
-- `conflictOn` names the unique field that decides insert or update, such as `conflictOn: { label: 'typescript' }`. Only the field name is used. The value is required by the type and is then ignored, so pass any value of the right type other than `null`, which the type refuses.
-- For a unique constraint on several columns together, name every one of those columns, as in `conflictOn: { orgId: '', email: '' }`. The set you name has to match one `@@unique` constraint.
+- On PostgreSQL, `conflictOn` decides which row counts as already existing. It is a list of field names, such as `conflictOn: ['label']`, and the row is found by the `create` values of those fields, so give each of them in `create`.
+- For a unique constraint on several fields together, name every one of those fields, as in `conflictOn: ['orgId', 'email']`. The fields you name have to match one key, as on [`createAll()`](#createall).
+- On PostgreSQL, a `where()` before `upsert()` does not choose the row. It limits which rows the call may write, as [`create()`](#create) describes. When the existing row is outside the filter, the call throws an error whose `code` is `ORM.ARGUMENT_INVALID` and leaves the row unchanged.
 - When a row is inserted on PostgreSQL, the `create` side is used as you wrote it.
 - When a row is inserted on MongoDB, a field that appears in both `create` and `update` takes the `update` value.
 - On MongoDB, a field that has an update default, such as `temporal.UpdatedAt`, keeps the value you give it in `create` when a document is inserted, and still gets the current time when a document is updated. An upsert whose `create` sets such a field cannot also `pull()` by a match document in its update. That throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`.
 - On MongoDB, the `update` side takes an object of field values or a field-operations callback.
 - On PostgreSQL, `upsert()` does not work on a variant stored in its own table, the same restriction as [`createAndCount()`](#createandcount). It throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, with the message `upsert() is not supported for MTI variant "Bug" on model "Task". Use createAll() instead.`
 - There is no upsert for such a variant. Read the row with `first()`, then call `create()` or `updateFirst()`.
+- On PostgreSQL, when `upsert()` on a variant that shares its base model's table finds its `conflictOn` values on a row of another variant, it throws an error whose `code` is `ORM.VARIANT_KEY_CONFLICT` and leaves that row unchanged.
 - On MongoDB, the `id` on the returned row is a hex string, not the driver's `ObjectId`.
 
 #### Options
@@ -1788,7 +1791,7 @@ Insert a row if none matches, otherwise update the existing row.
 |---|---|---|---|
 | `create` | Object of field values | Yes | The row to insert if none matches. |
 | `update` | Object of field values, or on MongoDB a field-operations callback | Yes | The changes to apply if a row matches. |
-| `conflictOn` | Object naming the unique column or columns, PostgreSQL only | No | What decides insert or update. Omit to use the primary key. |
+| `conflictOn` | Array of field names, PostgreSQL only | No | What decides insert or update. Omit to use the primary key. |
 
 #### Return type
 
@@ -1806,14 +1809,14 @@ Insert a row if none matches, otherwise update the existing row.
 const inserted = await db.orm.public.Tag.upsert({
   create: { label: 'brand-new' },
   update: { label: 'brand-new-updated' },
-  conflictOn: { label: 'brand-new' }, // only the column name `label` is used
+  conflictOn: ['label'],
 });
 
 // Update: a row with label 'typescript' already exists, so the update runs against it.
 const updated = await db.orm.public.Tag.upsert({
   create: { label: 'typescript' },
   update: { label: 'typescript-renamed' },
-  conflictOn: { label: 'typescript' },
+  conflictOn: ['label'],
 });
 ```
 
@@ -1863,7 +1866,7 @@ For Prisma ORM 7 users, `upsert()` replaces the `where` argument with `conflictO
 + const tag = await db.orm.public.Tag.upsert({
 +   update: { label: 'typescript-renamed' },
 +   create: { label: 'typescript' },
-+   conflictOn: { label: 'typescript' },
++   conflictOn: ['label'],
 + });
 ```
 

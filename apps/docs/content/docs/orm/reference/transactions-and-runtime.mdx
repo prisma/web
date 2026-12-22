@@ -129,12 +129,10 @@ Open a connection and return a runtime.
 
 #### Remarks
 
-- Returns a `Promise<Runtime>`. The runtime is the connected object that runs queries. It has these calls:
+- Returns a `Promise<ClientRuntime>`. The runtime is the connected object that runs queries. It belongs to the client, so it has no `close()`: call [`db.close()`](#close) instead. It has these calls:
   - `runtime.query(built)` runs a built query and returns its rows. A built query is the object you get from `.build()` at the end of a builder or raw chain. See [Running a built query](/orm/reference/sql-query-builder#executing-a-plan).
   - `runtime.execute(built)` runs a built query that returns no rows, such as an insert, and returns `{ affectedRows }`. See [Running a built query](/orm/reference/sql-query-builder#executing-a-plan).
   - `runtime.connection()` takes one connection out of the pool so that several queries run on the same connection. It returns a promise, and you put the connection back with `connection.release()`: `const connection = await runtime.connection(); try { await connection.query(built) } finally { await connection.release() }`. See [Manual connection and transaction control](#manual-connection-and-transaction-control).
-  - `runtime.prepare(declaration, callback)` prepares a statement you run many times with different values. The client has a `prepare()` too, and the two do the same thing. See [Prepared statements (PostgreSQL)](#prepared-statements-postgresql).
-  - `runtime.telemetry()` reports how the most recent query went. See [`runtime.telemetry()`](#runtimetelemetry).
 - `connect()` takes the same database options as `postgres(...)`, so a client you created without one can be given its database here: `await db.connect({ url: process.env.DATABASE_URL! })`, or `await db.connect({ binding: { kind: 'url', url } })`.
 - Every error has a `code` property, and the [error reference](/orm/reference/error-reference) lists them all. Catch the error and compare `error.code` with the value shown here, for example `if (error.code === 'DRIVER.NOT_CONNECTED')`.
 - You rarely need `connect()`: running a query connects the client. `connect()` without options is safe to call at any time, also after a query or a second time: it waits for a connection in progress, or resolves with the runtime the client's queries already use. `connect(options)` on a client that is already connected rejects with an error whose `code` is `DRIVER.ALREADY_CONNECTED` and whose message is `Postgres client is already bound`. A `connect()` still waiting when you call `close()` rejects with `DRIVER.NOT_CONNECTED`.
@@ -143,7 +141,7 @@ Open a connection and return a runtime.
 
 | Return type | Example | Description |
 |---|---|---|
-| `Promise<Runtime>` | `const runtime = await db.connect()` | The connected runtime. |
+| `Promise<ClientRuntime>` | `const runtime = await db.connect()` | The connected runtime. |
 
 #### Examples
 
@@ -160,13 +158,13 @@ Get the current runtime synchronously.
 
 #### Remarks
 
-- On PostgreSQL, `runtime()` is **synchronous**: it returns the `Runtime` directly, not a promise. You can call it before connecting, because the client connects on first use.
+- On PostgreSQL, `runtime()` is **synchronous**: it returns the `ClientRuntime` directly, not a promise. You can call it before connecting, because the client connects on first use.
 
 #### Return type
 
 | Return type | Example | Description |
 |---|---|---|
-| `Runtime` | `const runtime = db.runtime()` | The runtime, returned synchronously. |
+| `ClientRuntime` | `const runtime = db.runtime()` | The runtime, returned synchronously. |
 
 ### `db.query(plan)` and `db.execute(plan)` [#run-a-plan]
 
@@ -177,7 +175,7 @@ Run a built query on the client.
 - `db.query(plan)` runs a built query and returns its rows as an [`AsyncIterableResult`](#asynciterableresult). `db.execute(plan)` runs a built query that returns no rows and resolves to `{ affectedRows }`. They do what `db.runtime().query(plan)` and `db.runtime().execute(plan)` do, so you do not need the runtime to run a query.
 - Both take [`RuntimeExecuteOptions`](#runtimeexecuteoptions) as a second argument.
 - A transaction's `tx`, a serverless connection, and SQLite's `sqlite(...)` client have the same two members.
-- Keep `db.runtime()` for `connection()` and `telemetry()`.
+- Keep `db.runtime()` for `connection()`. To see how long each query took and whether it succeeded, write a middleware, as [Authoring custom middleware](/orm/middleware/authoring-custom-middleware) shows.
 
 #### Examples
 
@@ -454,7 +452,7 @@ Get the runtime.
 #### Remarks
 
 - On MongoDB, `runtime()` returns a **`Promise<MongoRuntime>`**: you must `await` it. PostgreSQL's `runtime()` is synchronous, so write `await db.runtime()` on MongoDB and `db.runtime()` on PostgreSQL.
-- `MongoRuntime` has `query`, `execute`, `prepare`, and `close`, and no `connection()` or `telemetry()`. [Prepared statements (MongoDB)](#prepared-statements-mongodb) covers `prepare`, [Transactions (MongoDB)](#transactions-mongodb) says how to group writes, and [Execution options and results](#execution-options-and-results) covers what `query` and `execute` take and return.
+- `MongoRuntime` has `query`, `execute`, `prepare`, and `close`, and no `connection()`. [Prepared statements (MongoDB)](#prepared-statements-mongodb) covers `prepare`, [Transactions (MongoDB)](#transactions-mongodb) says how to group writes, and [Execution options and results](#execution-options-and-results) covers what `query` and `execute` take and return.
 
 #### Return type
 
@@ -541,7 +539,7 @@ Run a callback inside a transaction. The transaction commits when the callback r
 
 #### Remarks
 
-- `transaction()` needs the contract to require `conn.interactiveTransactions`. On PostgreSQL, the `postgresDriver` list includes it, so a contract that spreads `postgresDriver` into its required capabilities has it. Without it, the callback is a type error, and the call throws an error whose `code` is `ORM.CAPABILITY_MISSING`. See [Required capabilities](/orm/contract-authoring/capabilities#interactive-transactions).
+- `transaction()` needs the contract to require `conn.interactiveTransactions`. Every driver's list includes it, such as `postgresDriver` on PostgreSQL and `sqliteDriver` on SQLite, so a contract that lists its driver's capabilities has it. Without it, the callback is a type error, and the call throws an error whose `code` is `ORM.CAPABILITY_MISSING`. See [Required capabilities](/orm/contract-authoring/capabilities#interactive-transactions).
 - Query through `tx`, not `db`. `tx` has the client's query members: `orm`, `sql`, `raw`, `prepare`, `query`, `execute`, and `toSql`. `tx.orm` holds your models, with your [custom collection classes](/orm/reference/orm-client#custom-collection-subclass) if you passed any. Build queries with `tx.sql` or `tx.raw`, then run them with `tx.query(...)` to get rows back, or `tx.execute(...)` when the write returns no rows. `tx.execute(...)` resolves to `{ affectedRows }`, the number of rows the statement changed. Every call on `tx` uses the same transaction connection, and queries on `db` run outside the transaction.
 - `db.transaction(callback, options)` takes an optional second argument, `{ isolationLevel?, timeout? }`, and the client's `transactionOptions` option sets the same two as defaults for every `db.transaction(...)` call. A value passed to the call overrides the default; leaving it out, or passing `undefined`, keeps the default. Neither applies to the transactions the ORM opens for its own writes. There is no `maxWait` option. Nothing retries a failed transaction for you, so write the retry loop yourself, as [Write conflicts](/orm/fundamentals/transactions#write-conflicts) shows.
 - `isolationLevel` is `'ReadUncommitted'`, `'ReadCommitted'`, `'RepeatableRead'` or `'Serializable'`, or the same names on `IsolationLevel`, imported from `@prisma/orm-postgres/runtime`. PostgreSQL runs `ReadUncommitted` as `ReadCommitted`. Without a level, the database's default applies. `null`, a level the database does not support, or an unknown option is rejected before a connection is taken.
@@ -653,7 +651,7 @@ A transaction helper you import directly. Use it when you are writing a function
 
 #### Remarks
 
-- Imported from `@prisma/orm-postgres/family-runtime`, along with the `Runtime` type.
+- Imported from `@prisma/orm-postgres/family-runtime`, along with the `ClientRuntime` type, the type of `db.runtime()`.
 - The callback receives a transaction handle whose only methods are `query` and `execute`. Unlike `db.transaction(...)`'s `tx`, it has no `.orm` or `.sql`. Pass a SQL builder into your function as well, such as the client's `db.sql`, and build your queries with that.
 - Commits on return, rolls back on throw, the same as `db.transaction(...)`.
 
@@ -661,7 +659,7 @@ A transaction helper you import directly. Use it when you are writing a function
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `runtime` | `Runtime` | Yes | The runtime to open the transaction on. |
+| `runtime` | `ClientRuntime` | Yes | The runtime to open the transaction on. |
 | `callback` | `(tx) => Promise<R>` | Yes | The transactional work. `tx` exposes `query` and `execute`. |
 
 #### Return type
@@ -675,9 +673,9 @@ A transaction helper you import directly. Use it when you are writing a function
 ##### Commit two writes with `withTransaction`
 
 ```typescript
-import { withTransaction, type Runtime } from '@prisma/orm-postgres/family-runtime';
+import { withTransaction, type ClientRuntime } from '@prisma/orm-postgres/family-runtime';
 
-async function addTags(runtime: Runtime, sql: typeof db.sql) {
+async function addTags(runtime: ClientRuntime, sql: typeof db.sql) {
   return withTransaction(runtime, async (tx) => {
     await tx.execute(sql.public.tag.insert([{ id: crypto.randomUUID(), label: 'wt-commit-1' }]).build());
     await tx.execute(sql.public.tag.insert([{ id: crypto.randomUUID(), label: 'wt-commit-2' }]).build());
@@ -759,7 +757,7 @@ await connection.destroy();
 ## Transactions (MongoDB)
 
 :::note[MongoDB transactions are not available in Prisma ORM yet]
-There is no `db.transaction(...)` on the MongoDB client, and the MongoDB runtime has no `connection()` or `telemetry()`: it has `query`, `execute`, `prepare`, and `close` and nothing else. Single-document write operations are atomic on their own, while multi-document transactions through Prisma ORM are planned, not shipped. To run one today, create your own `MongoClient`, pass it as the `mongoClient` option when you create the client, and group the writes in `session.withTransaction(...)`, as the [Fundamentals transactions guide](/orm/fundamentals/transactions#transactions-on-mongodb) shows. The reading rules under [`AsyncIterableResult`](#asynciterableresult) apply to MongoDB too.
+There is no `db.transaction(...)` on the MongoDB client, and the MongoDB runtime has no `connection()`: it has `query`, `execute`, `prepare`, and `close` and nothing else. Single-document write operations are atomic on their own, while multi-document transactions through Prisma ORM are planned, not shipped. To run one today, create your own `MongoClient`, pass it as the `mongoClient` option when you create the client, and group the writes in `session.withTransaction(...)`, as the [Fundamentals transactions guide](/orm/fundamentals/transactions#transactions-on-mongodb) shows. The reading rules under [`AsyncIterableResult`](#asynciterableresult) apply to MongoDB too.
 :::
 
 ## Prepared statements (MongoDB)
@@ -805,61 +803,15 @@ const { affectedRows } = await promote.execute(runtime, { from: "new", to: "acti
 
 For a prepared statement, you declare the parameters, build the query once, and run it many times with different values. MongoDB has its own form, in [Prepared statements (MongoDB)](#prepared-statements-mongodb).
 
-### `runtime.prepare(declaration, callback)`
+### `db.prepare(declaration, callback)`
 
-Prepare a statement from a runtime.
+Prepare a statement on the client.
 
 #### Remarks
 
 - The declaration maps each parameter name to a type id, for example `{ label: 'pg/text@1' }`. Use `db.sql.public.<table>.columns.<column>.codecId` to get any column's id. The [table on the raw queries page](/orm/reference/raw-queries#binding-a-bare-value-with-param) lists the common ones.
-- The callback takes one argument, the declared `params`, and returns the built query, which is what `.build()` gives you. `SqlQueryPlan` in the tables below is the type of a built query. Build it with a SQL builder you already hold, such as `db.sql`. In the `where((f, fns) => ...)` calls below, `f` holds the table's columns and `fns` holds the comparison functions.
-- A declared parameter that the callback never uses is rejected at prepare time with an error whose `code` is `RUNTIME.PREPARE_UNUSED_PARAM`, with `details.unused` listing the parameter names you declared but did not use. The rejection happens at `prepare()`, before any execution.
-- The resulting `PreparedStatement` runs via `ps.query(target, params)`; see [`PreparedStatement.query`](#preparedstatementquerytarget-params).
-
-#### Options
-
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `declaration` | Object mapping param name to type id | Yes | The statement's parameters. |
-| `callback` | `(params) => SqlQueryPlan` | Yes | Builds the query from the declared params. |
-
-#### Return type
-
-| Return type | Example | Description |
-|---|---|---|
-| `Promise<PreparedStatement>` | `await runtime.prepare({ label: 'pg/text@1' }, (params) => ...)` | A reusable prepared statement. |
-
-#### Examples
-
-##### Prepare and run a statement
-
-```typescript
-const runtime = db.runtime();
-const ps = await runtime.prepare({ label: 'pg/text@1' }, (params) =>
-  db.sql.public.tag.select('id', 'label').where((f, fns) => fns.eq(f.label, params.label)).limit(1).build(),
-);
-
-const typescript = await ps.query(runtime, { label: 'typescript' });
-const missing = await ps.query(runtime, { label: 'does-not-exist' });
-// typescript has one row; missing has none
-```
-
-##### An unused declared parameter is rejected at prepare time
-
-```typescript
-await runtime.prepare({ label: 'pg/text@1', unused: 'pg/int4@1' }, (params) =>
-  db.sql.public.tag.select('id', 'label').where((f, fns) => fns.eq(f.label, params.label)).limit(1).build(),
-);
-// rejects with RUNTIME.PREPARE_UNUSED_PARAM, details: { unused: ['unused'] }
-```
-
-### `db.prepare(declaration, callback)`
-
-Prepare a statement on the client itself.
-
-#### Remarks
-
-- The callback takes one argument, the declared `params`, as it does on `runtime.prepare(...)`. Build the query with the client's own `db.sql` or `db.orm`.
+- The callback takes one argument, the declared `params`. Build the query with the client's own `db.sql` or `db.orm`. In the `where((f, fns) => ...)` calls below, `f` holds the table's columns and `fns` holds the comparison functions.
+- A declared parameter that the callback never uses is rejected at `prepare()`, before any execution, with an error whose `code` is `RUNTIME.PREPARE_UNUSED_PARAM`. Its `details.unused` lists those parameters.
 - The callback can return a built SQL query, or an ORM query that ends in `.prepared.all()`, `.prepared.first()`, `.prepared.firstOrThrow()`, or `.prepared.aggregate(...)`. `.prepared` always goes right before that last call, so a grouped aggregate is written `db.orm.public.Post.groupBy('userId').prepared.aggregate((agg) => ({ posts: agg.count() }))`.
 - The ORM query is built once. `db.prepare(...)` resolves to a prepared query, here called `ps`, and you run it with `ps.query(db.runtime(), values)`, where `values` holds a value for each declared parameter. A connection or a transaction also works in place of `db.runtime()`. Each run uses the new values and returns what the same call without `.prepared` returns:
   - `all()` returns the rows, as an [`AsyncIterableResult`](#asynciterableresult) that you `await` for an array.
@@ -874,7 +826,7 @@ Prepare a statement on the client itself.
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `declaration` | Object mapping param name to type id | Yes | The statement's parameters. |
-| `callback` | `(params) => SqlQueryPlan` or a prepared ORM query | Yes | Builds the query from the declared params, with `db.sql` or `db.orm`. |
+| `callback` | `(params) => SqlQueryPlan` or a prepared ORM query | Yes | Builds the query from the declared params, with `db.sql` or `db.orm`. `SqlQueryPlan` is the type of a built query, which `.build()` gives you. |
 
 #### Return type
 
@@ -892,6 +844,15 @@ const ps = await db.prepare({ label: 'pg/text@1' }, (params) =>
 );
 
 const rows = await ps.query(db.runtime(), { label: 'typescript' });
+```
+
+##### An unused declared parameter is rejected at prepare time
+
+```typescript
+await db.prepare({ label: 'pg/text@1', unused: 'pg/int4@1' }, (params) =>
+  db.sql.public.tag.select('id', 'label').where((f, fns) => fns.eq(f.label, params.label)).limit(1).build(),
+);
+// rejects with RUNTIME.PREPARE_UNUSED_PARAM, details: { unused: ['unused'] }
 ```
 
 ##### Prepare an ORM read and an aggregate
@@ -920,11 +881,11 @@ Run a prepared statement against a target, with the parameter values.
 - A query that returns rows prepares into a `PreparedStatement`, which you run with `query(...)`. Some queries return a row count instead of rows. End the query with `.affectedCount()`. Preparing one gives you a `PreparedExecution`, which you run with `execute(target, params)`. It resolves to `{ affectedRows }`. See the [raw queries reference](/orm/reference/raw-queries):
 
   ```typescript
-  const archive = await runtime.prepare({ label: 'pg/text@1' }, (params) =>
+  const archive = await db.prepare({ label: 'pg/text@1' }, (params) =>
     db.raw.sql`UPDATE "tag" SET label = 'archived' WHERE label = ${params.label}`.affectedCount().build(),
   );
 
-  const { affectedRows } = await archive.execute(runtime, { label: 'stale' });
+  const { affectedRows } = await archive.execute(db.runtime(), { label: 'stale' });
   ```
 
 - You must pass `target`. It is the runtime, connection, or transaction the statement runs on. One prepared statement runs against any of them.
@@ -934,7 +895,7 @@ Run a prepared statement against a target, with the parameter values.
 
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `target` | `Runtime`, connection, or transaction | Yes | Where to run the statement. |
+| `target` | `ClientRuntime`, connection, or transaction | Yes | Where to run the statement. |
 | `params` | Object of the declared parameter values | Yes | The values for this execution. |
 
 #### Return type
@@ -952,7 +913,8 @@ A prepared ORM query from [`db.prepare(...)`](#dbpreparedeclaration-callback) is
 ```typescript
 import { withTransaction } from '@prisma/orm-postgres/family-runtime';
 
-const ps = await runtime.prepare({ label: 'pg/text@1' }, (params) =>
+const runtime = db.runtime();
+const ps = await db.prepare({ label: 'pg/text@1' }, (params) =>
   db.sql.public.tag.select('id', 'label').where((f, fns) => fns.eq(f.label, params.label)).limit(1).build(),
 );
 
@@ -999,37 +961,6 @@ await runtime.query(db.sql.public.tag.select('id').limit(1).build(), {
   signal: controller.signal,
 });
 // rejects with RUNTIME.ABORTED
-```
-
-### `runtime.telemetry()`
-
-Read telemetry about the most recent query.
-
-#### Remarks
-
-- PostgreSQL only. `telemetry()` does not exist on the MongoDB runtime. Read it after a query to log how long that query took and whether it succeeded.
-- `telemetry()` returns `null` on a freshly-connected runtime, before any query has run. After a query, it returns an object of the shape `{ lane, target: 'postgres', fingerprint, outcome, durationMs? }`. The object reflects only the **most recent** query, not a running history.
-- `lane` says which API built the query, such as `orm-client` for `db.orm` or `raw` for `db.raw.sql`.
-- Every run of the same query text shares one `fingerprint`, whatever values you pass, so you can group runs of one query together.
-- `outcome` is `'success'` or `'runtime-error'`. `durationMs` is how long the query took. It is optional in the type, and it is set for every query the runtime ran.
-
-#### Return type
-
-| Return type | Example | Description |
-|---|---|---|
-| Telemetry object or `null` | `runtime.telemetry()` | The most recent query's telemetry, or `null` before any query. |
-
-#### Examples
-
-##### Read telemetry before and after a query
-
-```typescript
-const before = runtime.telemetry(); // null
-
-await runtime.query(db.sql.public.tag.select('id').limit(1).build());
-
-const after = runtime.telemetry();
-// { lane, target: 'postgres', fingerprint, outcome: 'success', durationMs? }
 ```
 
 ### `AsyncIterableResult`

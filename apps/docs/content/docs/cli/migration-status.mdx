@@ -23,7 +23,6 @@ npx prisma migration status --db "$DATABASE_URL"
 | `--db <url>` | Connects to the database. |
 | `--space <id>` | Narrows output to a single [contract space](#contract-spaces), named by its directory under `migrations/`. |
 | `--to <contract>` | Sets the target contract state. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
-| `--from <contract>` | Sets the origin contract state, and accepts the same forms as `--to`. With `--from`, the command computes the path offline and does not need a database. It needs one when `--from` or `--to` is `@db`, because it then reads the contract signature from the database. |
 | `--legend` | Prints a key to the symbols in the rows (`○`, the arrows, `✓`, `⧗`, `∅`) and to the labels. |
 | `--ascii` | Uses ASCII glyphs (pipe-friendly). |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
@@ -42,7 +41,6 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 ```npm
 npx prisma migration status --db "$DATABASE_URL"
 npx prisma migration status --to production
-npx prisma migration status --from abc123 --to production
 npx prisma migration status --ascii
 ```
 
@@ -69,7 +67,7 @@ Read the drawing from the bottom up, because the earliest state is the bottom ro
 
 The last line suggests the command to run next. It names the pending state by the first 12 characters of its hash, `6d6264ed42fa`, which is the same hash the drawing shortens to 7 characters, `6d6264e`.
 
-With `--db`, status reads the contract signature from the database and compares it with the target. With `--from`, it starts from the state you name instead. It then needs no database, unless `--from` or `--to` is `@db`.
+The status always starts where the database is, so the command needs a connection. To see the migrations on disk without a database, run `npx prisma migration graph`.
 
 ### Warnings
 
@@ -114,7 +112,7 @@ npx prisma migration status --db "$DATABASE_URL" | awk -F'\t' '$6 == "pending" {
 
 With `--json`, the command prints one JSON object (see [JSON output](/cli/configuration#json-output)). In it:
 
-- `result.spaces[]` has one entry per contract space. Its `state` says where the space stands against its target: `up-to-date`, `pending` or `no-path`. Its `origin` says where the status starts, such as `signed` for the database's contract signature or `unsigned` for a database with none.
+- `result.spaces[]` has one entry per contract space. Its `state` says where the space stands against its target: `up-to-date`, `pending` or `no-path`. Its `origin` says where the status starts, such as `signed` for the database's contract signature or `unsigned` for a database with none. With `--to <ref>`, a migration that provides a data change the ref requires is `pending` until the contract signature records that data change.
 - `result.spaces[].migrations[]` lists each migration on disk, with its `dirName`, `migrationHash`, `from` and `to`, and a `status`: `pending` (on the way to the target, not yet applied) or `applied` (on the way to the target, already applied). A migration that is not on the way to the target has no `status`.
 - `diagnostics[]`, beside `result` rather than inside it, lists each problem found. Each entry has a `code`, for example `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, a `summary`, and a `severity`: `info` for `CONTRACT.SIGNATURE_MISSING`, and `warn` for every other entry this command reports.
 

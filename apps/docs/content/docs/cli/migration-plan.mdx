@@ -136,6 +136,8 @@ A [variant](/orm/contract-authoring/psl-syntax#base-models-and-variants) whose d
 - `--rename Bug:Defect` of a variant whose value also changed rewrites the value in the same way.
 - `--delete Bug` deletes the rows that hold the old value, then drops a removed variant's own table or the columns only it used.
 
+On the SQL databases, adding `@@map` to a variant that shares its base model's table, or removing it from one with a table of its own, moves where the variant's values are stored. The plan does not move the values: it warns with `MIGRATION.VARIANT_ROWS_NOT_MOVED` and starts with a check that stops the apply while the base table holds a row of that variant. To keep such rows, add a step to the planned `migration.ts` that copies their values to the new columns, after the steps that create those columns and before the steps that drop the old ones. Then delete the operation with the check.
+
 On MongoDB, changes inside documents are asked about too:
 
 - A field that a value object or an embedded model loses: `--rename Address.street:Address.line1` if you renamed it, or `--delete Address.street` to remove the key from every stored object.

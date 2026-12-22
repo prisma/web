@@ -263,7 +263,7 @@ Use `.upsert(...)` to update a record if it exists and create it otherwise, and 
 await db.orm.public.User.upsert({
   create: { email: "eve@prisma.io", name: "Eve" },
   update: { name: "Eve Exists" },
-  conflictOn: { email: "eve@prisma.io" },
+  conflictOn: ["email"],
 });
 ```
 
@@ -274,7 +274,7 @@ await db.orm.users.where({ email: "eve@prisma.io" }).upsert({
 });
 ```
 
-`conflictOn` repeats the unique field and its value from `create`; Prisma ORM uses it to look for an existing row. For a unique constraint over several columns, pass them all in one object: `conflictOn: { tenantId, email }`. Without `conflictOn` on PostgreSQL, the upsert looks for a row by primary key, which a new record does not have, so the insert runs and fails on the unique constraint. Always pass `conflictOn`.
+`conflictOn` lists the fields of the unique constraint to check, and Prisma ORM looks for a row that has the `create` values of those fields. For a unique constraint over several fields, list them all: `conflictOn: ["tenantId", "email"]`. Without `conflictOn` on PostgreSQL, the upsert looks for a row by primary key, which a new record does not have, so the insert runs and fails on the unique constraint. Always pass `conflictOn`.
 
 On MongoDB, there is no `conflictOn`, so put the match in `.where(...)` before `.upsert(...)`.
 

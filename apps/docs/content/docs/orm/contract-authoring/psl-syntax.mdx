@@ -122,7 +122,7 @@ capabilities {
 }
 ```
 
-Include the list of the oldest database version your contract must run on, such as `+postgres16`, and the driver's list. On MySQL the names are `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_38` and `+sqliteDriver`. A key the block gets twice is an error, so include one version list only. A MongoDB contract has no `capabilities` block. The [editor extension](/orm/contract-authoring/editor-support) completes the block, and [`npx prisma contract print`](/cli/contract-print) prints it with every key written out. The page on [how the contract lists the features it requires](/orm/contract-authoring/capabilities) explains each key, what the list controls, and how to leave a key out.
+Include the list of the oldest database version your contract must run on, such as `+postgres16`, and the driver's list. On MySQL the names are `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_39` and `+sqliteDriver`. A key the block gets twice is an error, so include one version list only. A MongoDB contract has no `capabilities` block. The [editor extension](/orm/contract-authoring/editor-support) completes the block, and [`npx prisma contract print`](/cli/contract-print) prints it with every key written out. The page on [how the contract lists the features it requires](/orm/contract-authoring/capabilities) explains each key, what the list controls, and how to leave a key out.
 
 ## Point the config at the schema
 
@@ -196,9 +196,9 @@ The new setting applies only to connections opened after the change, so restart 
 
 Under any other locale, reading a `Money` field fails with [`RUNTIME.LC_MONETARY_NOT_C`](/orm/reference/error-reference#RUNTIME.LC_MONETARY_NOT_C). So does a write that returns its row, such as `create()`, but only after PostgreSQL has run it, so a write that is a single statement outside a transaction is already stored. A `create()` with nested writes, or of a variant stored in its own table, runs in a transaction that Prisma ORM opens. In that transaction, or in one you open yourself, an error you do not catch rolls back the writes, so nothing is stored. Under a locale with no or three fraction digits, such as `ja_JP`, a write also stores a wrong amount.
 
-The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit` are deprecated. They still work and give the same contract, but `contract emit` and the editor report the warning `PSL_DEPRECATED_SCALAR_NAME` where one is written, and they will be removed. Write the convenience type that gives the same type instead. `VarBit` has no convenience type, so write the explicit type `Varbit`:
+The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit`, which earlier release candidates accepted, are removed on PostgreSQL. `contract emit` refuses a field that uses one with `PSL_UNRESOLVED_REFERENCE`. Write the convenience type that gives the same type instead. `VarBit` has no convenience type, so write the explicit type `Varbit`:
 
-| Deprecated | Write instead |
+| Removed | Write instead |
 | --- | --- |
 | `SmallInt` | `Int(storage: int2)` |
 | `BigIntNumber` | `BigInt(as: number)` |
@@ -208,7 +208,7 @@ The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarCha
 | `VarChar(12)` | `String(storage: varchar, length: 12)` |
 | `VarBit(16)` | `Varbit(16)` |
 
-On every SQL database, write a text column with a length as `sql.Varchar(n)`. `sql.String(n)` also works, but it is deprecated and reports `PSL_DEPRECATED_SCALAR_NAME`, because `String` is the convenience type for text.
+On every SQL database, write a text column with a length as `sql.Varchar(n)`. The earlier name for it, `sql.String(n)`, is removed.
 
 The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, which reads decimal text, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128BigNumber`, which reads a `BigNumber`, and `Decimal(as: string)` is `Decimal128`, which reads decimal text, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB every convenience type works too, and `Decimal` reads a `BigNumber`, imported from `@prisma/orm-mysql/runtime` or `@prisma/orm-mariadb/runtime`, unless it has `as: string`.
 
@@ -362,7 +362,7 @@ model User {
 - `where:` makes a partial index; it is the condition as SQL, without the `WHERE` keyword.
 - `unique:` makes a unique index. `@@unique([...])` is a unique constraint, which is the usual way to say a value must be unique; use `unique:` on `@@index` when you also need `expression:` or `where:`.
 - `type:` picks the index method, such as `"hash"` or `"gin"`.
-- A field in the list can be `sort(field, Desc)`, `sort(field, Asc, nulls: First)` or `sort(field, nulls: Last)`, to set its sort direction and where its nulls go, as in `@@index([authorId, sort(createdAt, Desc)])`. PostgreSQL creates the index that way, and `db verify` reports a difference in either. `sort(...)` works only in `@@index`, so write a unique ordered index as `@@index([...], unique: true)`. MySQL, MariaDB and SQLite refuse to plan an index with a `sort(...)` field.
+- A field in the list can be `sort(field, Desc)`, `sort(field, Asc, nulls: First)` or `sort(field, nulls: Last)`, to set its sort direction and where its nulls go, as in `@@index([authorId, sort(createdAt, Desc)])`. PostgreSQL creates the index that way, and `db verify` reports a difference in either. `sort(...)` works only in `@@index`, so write a unique ordered index as `@@index([...], unique: true)`. On MySQL, MariaDB and SQLite, `sort(...)` takes only a direction: `contract emit` refuses `nulls:` with `PSL_INDEX_NULLS_ORDER_UNSUPPORTED_TARGET`, because those databases cannot store it in an index.
 - `name:` names the index. The name in the database is not exactly what you typed: it gets an eight-character hash on the end, `user_name_active_000a85d8`, and if you change `name:` later, the next `migration plan` renames the index instead of dropping and recreating it. `map:` instead sets the exact name, for an index that already exists in the database, which is what [`contract infer`](/cli/contract-infer) writes for indexes it finds. Give one or the other, not both.
 
 [Advanced PostgreSQL](/orm/contract-authoring/advanced-postgresql) shows when each kind of index is the right one. `expression:` and `where:` take a `sql` tagged literal, as `@default` does; a quoted string there is refused with `PSL_VALUE_TYPE_INCOMPATIBLE`. Inside the literal no quote is escaped, and it may span lines. Prisma ORM stores the SQL with its shared indentation and the blank lines at its start and end removed. The SQL goes into the database as written, so it uses column names, not field names (they differ when a field has `@map`), and you quote the names yourself. Prisma ORM does not check the SQL until the migration runs. On MongoDB, `@@index` takes different arguments; see [MongoDB indexes](#mongodb-indexes).
@@ -806,9 +806,16 @@ A variant can be in a different `namespace` block from its base, on PostgreSQL a
 
 You query a variant through the base model: `db.orm.public.Task.variant('bug')` returns the `Bug` rows only, and `public` here is the PostgreSQL schema. `variant()` takes the discriminator value from `@@base`, not the model name. Writing a row of a variant starts with the same `variant('bug')` call. See [`variant()`](/orm/reference/orm-client#variant).
 
-On a variant, `@@map` does more than rename: on PostgreSQL it chooses between two storage layouts. Give the variant its own `@@map`, as `Bug` has here, and its fields are in a table of their own that shares the base model's primary key. Leave `@@map` out and they are nullable columns in the base table. [Relational data modeling](/orm/data-modeling/relational-databases#polymorphic-relations) covers choosing between the two.
+On a variant, `@@map` does more than rename: on PostgreSQL it chooses between two storage layouts. Give the variant its own `@@map`, as `Bug` has here, and its fields are in a table of their own that shares the base model's primary key. Leave `@@map` out and they are nullable columns in the base table. On PostgreSQL, when Prisma ORM manages that table, a check on it still stops a row of the variant from holding `NULL` in a field the variant requires. [Relational data modeling](/orm/data-modeling/relational-databases#polymorphic-relations) covers choosing between the two.
 
 A variant without its own `@@map` shares the base model's table, so a unique or an index on it would cover the other variants' rows too. `@unique`, `@@unique`, and most `@@index` without `where:` on such a variant are refused with `PSL_UNSCOPED_INDEX_ON_STI_VARIANT`, and the message gives the partial index to write instead, one whose `where:` keeps it to the variant's rows. A relation on such a variant stores its foreign key and backing index in the shared table.
+
+`contract emit` also refuses these variants on the SQL databases:
+
+- A field that repeats a base field with a different type, optionality, list shape, `@map` or default: `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`. Leave the field out, because the variant inherits it.
+- Two variants without `@@map` that store fields of different types in one column: `PSL_VARIANT_COLUMN_TYPE_CONFLICT`. Give one of the fields its own column with `@map`.
+- `@default(autoincrement())` on a field of a variant without `@@map`: `PSL_VARIANT_SHARED_AUTOINCREMENT`. Move the field to the base model, or give the variant its own `@@map`.
+- A variant with its own `@@map` whose base model has no `@id` or `@@id`: `PSL_VARIANT_TABLE_NEEDS_BASE_KEY`.
 
 On MongoDB, a variant adds its fields to documents in the base model's collection, so it declares `@@base` but no `@@map` of its own. Because the variant's fields share documents with the base model's, a variant field stored under a name a base field uses, such as the discriminator's, is refused with `PSL_DUPLICATE_STORED_NAME`. A variant field that restates a base field with a different stored name, type, optionality or list shape is refused with `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`: restate it exactly as the base declares it, or leave it out.
 

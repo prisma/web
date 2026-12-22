@@ -32,7 +32,6 @@ npx prisma db migrate --db "$DATABASE_URL"
 | `--no-advance-ref` | Changes no ref. Cannot be combined with `--advance-ref`. |
 | `--dry-run` | Prints the migrations `db migrate` would run, and runs nothing. |
 | `--permit-policy-change` | With `--to <ref>`, checks the run against the ref's declared [policies](/orm/migrations/database-policies) and writes them into the database when it succeeds. Without it, a ref whose policies differ from the database's fails with `MIGRATION.POLICY_MISMATCH`. Pass it only when the owner of the database means to apply the ref's policies. |
-| `--from <contract>` | Use it with `--dry-run`, where it sets the starting state for the preview. Accepts a [contract reference](/cli/migration-ref#contract-reference-forms): a hash, a hash prefix, a [ref name](#contract-references), a migration directory name, [`<dir>^`](#contract-references), [`@contract`](#contract-references), [`@db`](#contract-references), or [`@empty`](#contract-references). |
 | `--config <path>` | Read this config file instead of `./prisma.config.ts`. |
 | `--json` | Prints a machine-readable result. |
 
@@ -84,14 +83,12 @@ Before it applies your migrations, `db migrate` creates or updates the tables Pr
 
 ## Previewing the route
 
-`--dry-run` prints the migrations `db migrate` would run, and changes nothing. It still reads the database's contract signature to find where to start, so it needs a connection, from `prisma.config.ts` or `--db`. It needs none when you pass `--from` and neither `--from` nor `--to` is `@db`, because `@db` is the one reference that is read from the database:
+`--dry-run` prints the migrations `db migrate` would run, and changes nothing. It starts where the database is, as the real run does, so it needs a connection to the database you want to preview, from `prisma.config.ts` or `--db`. Add `--to` to preview the deploy of a ref:
 
 ```npm
 npx prisma db migrate --dry-run
-npx prisma db migrate --dry-run --from @contract --to prod
+npx prisma db migrate --dry-run --to prod --db "$DATABASE_URL"
 ```
-
-A `--from` that is not `@db` sets the starting state of your own migrations only. The preview starts every extension's migrations from an empty database, so it can list extension migrations your database has already run. To see exactly what a run against a database would do, preview without `--from`.
 
 ## Applying to a target
 

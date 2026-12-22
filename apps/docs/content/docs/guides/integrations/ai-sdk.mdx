@@ -147,7 +147,7 @@ export async function saveChat(id: string, messages: UIMessage[]) {
     await tx.orm.public.Session.upsert({
       create: { id },
       update: {},
-      conflictOn: { id },
+      conflictOn: ["id"],
     });
 
     for (const [position, message] of messages.entries()) {
@@ -162,7 +162,7 @@ export async function saveChat(id: string, messages: UIMessage[]) {
           position,
         },
         update: { parts: message.parts as JsonValue, position },
-        conflictOn: { id: message.id },
+        conflictOn: ["id"],
       });
     }
   });

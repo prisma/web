@@ -293,7 +293,7 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `deleteMany({ where })` | `.where(...).deleteAll()` for the rows, or `.deleteAndCount()` for a count |
 | `deleteMany()` | `.where(all()).deleteAll()`. A write with no filter is refused. See [Optional filters](/orm/fundamentals/optional-filters#change-every-row-with-whereall) |
 | `where: { status }`, where `status` may be `undefined` | `.with((q) => status !== undefined && q.where({ status }))`. An `undefined` filter value is refused, not left out. See [Optional filters](/orm/fundamentals/optional-filters) |
-| `upsert({ where, create, update })` | `.upsert({ create: { email: "a@b.c", name: "A" }, update: { name: "A" }, conflictOn: { email: "a@b.c" } })`. `create` is the row to insert. `conflictOn` takes a unique column with its value; if a row with that value exists, `update` is applied to it instead of inserting. Leave `conflictOn` out to use the primary key |
+| `upsert({ where, create, update })` | `.upsert({ create: { email: "a@b.c", name: "A" }, update: { name: "A" }, conflictOn: ["email"] })`. `create` is the row to insert. `conflictOn` lists the fields of a unique constraint; if a row with the same values in those fields exists, `update` is applied to it instead of inserting. Leave `conflictOn` out to use the primary key |
 | `count({ where })` | `.where(...).aggregate((agg) => ({ total: agg.count() }))`, which returns one object, `{ total: 5 }` |
 | `aggregate({ _sum, _avg })` | `.aggregate((agg) => ({ total: agg.sum("views"), average: agg.avg("views") }))` |
 | `groupBy({ by, _count })` | `.groupBy("userId").aggregate((agg) => ({ count: agg.count() }))` |

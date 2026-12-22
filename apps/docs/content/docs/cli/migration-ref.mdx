@@ -33,9 +33,10 @@ npx prisma migration ref delete production
 
 | Subcommand | What it does |
 | --- | --- |
-| `set <name> <contract>` | Points a ref at a contract, and replaces its target without asking if the ref already exists. The contract is a [contract reference](#contract-reference-forms): a hash or the start of one, another ref name, a migration directory name, or `<dir>^` for the state before that migration. |
+| `set <name> <contract>` | Points a ref at a contract, and replaces its target without asking if the ref already exists. The contract is a [contract reference](#contract-reference-forms): a hash or the start of one, another ref name, a migration directory name, or `<dir>^` for the state before that migration. When it is another ref name, the ref also gains the data changes that ref requires, and keeps its own. |
 | `list` | Lists every ref with the contract hash it points at. |
 | `delete <name>` | Deletes a ref. The contract it pointed at is untouched. |
+| `invariant add <ref> <id>...`, `invariant delete <ref> <id>...` | Adds or removes data changes that a deploy to the ref must run, each named by the `invariantId` of a [`dataTransform`](/orm/reference/migration-api#data) in one of your migrations. Run that migration's `migration.ts` with `node` first, because `add` refuses an id no migration provides. |
 | `policy show <ref>`, `policy set <ref>`, `policy delete <ref> [setting...]` | Shows, declares or removes the [policies](/orm/migrations/database-policies#declare-policies-in-a-ref) in the ref's file. `policy set` is described [below](#policy-set). |
 
 ## Declare policies with `policy set` [#policy-set]
@@ -107,6 +108,7 @@ Without `--json`, the subcommands print these data lines on standard output:
 - `list`: one line per ref, with three fields separated by tabs: `name`, `hash`, and `invariants`. `invariants` lists the ids of the data operations that migrating to the ref must run, separated by commas, and is empty when there are none.
 - `set`: one line, the contract hash the ref now points at.
 - `delete`: nothing. It exits with code `0` when it deleted the ref.
+- `invariant add` and `invariant delete`: the ids the ref requires afterwards, one per line.
 
 ```bash
 npx prisma migration ref list | cut -f1
@@ -124,8 +126,8 @@ Several commands take a contract reference: a hash, a ref name, a migration dire
 | `migration plan --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 | `migration new --from` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, or `@empty` |
 | `migration ref set <name> <contract>` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
-| `migration status --from`, `--to` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
-| `db migrate --to`, and `--from` with `--dry-run` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
+| `migration status --to` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
+| `db migrate --to` | a hash, a hash prefix, a ref name, a migration directory name, `<dir>^`, `@contract`, `@db`, or `@empty` |
 | `db update --to` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 | `db sign [contract]`, `--contract` | a hash, a hash prefix, a ref name, a migration directory name, or `<dir>^` |
 
