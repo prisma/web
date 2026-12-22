@@ -56,7 +56,7 @@ export function FrameworkLogo({
       loading="lazy"
       className={cn(
         "size-4 shrink-0 object-contain",
-        framework.darkMark && "dark:invert",
+        framework.darkMark && "dark:brightness-0 dark:invert",
         className,
       )}
     />
@@ -96,7 +96,10 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
             width={40}
             height={40}
             loading="lazy"
-            className={cn("size-10 object-contain", framework.darkMark && "dark:invert")}
+            className={cn(
+              "size-10 object-contain",
+              framework.darkMark && "dark:brightness-0 dark:invert",
+            )}
           />
         ) : (
           <span className="font-heading text-2xl text-foreground">{framework.label.charAt(0)}</span>

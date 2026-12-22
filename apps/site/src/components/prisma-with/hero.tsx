@@ -11,8 +11,7 @@ type HeroData = {
   icon?: string;
   imageUrl: string;
   imageUrlLight?: string;
-  imageClassName?: string;
-  /** The logo is one dark colour, so it is inverted on dark pages. */
+  /** The logo is a single dark colour, so it turns white on dark pages. */
   darkMark?: boolean;
   title: string;
   description: string;
@@ -24,7 +23,8 @@ type HeroData = {
 };
 
 // Prisma-with hero, restyled to the 2026 brand: wrapped paper panel, kicker
-// dot, Sora headline, tech mark on the right.
+// dot, Sora headline, tech mark on the right. One logo file serves both
+// themes: imageUrlLight when it is set, otherwise imageUrl.
 export function Hero({ data }: { data: HeroData }) {
   const secondaryButton = data.btns[1];
   const image = data.imageUrlLight ?? data.imageUrl;
@@ -57,7 +57,7 @@ export function Hero({ data }: { data: HeroData }) {
                 src={image}
                 alt={data.tech}
                 fill
-                className={cn("object-contain", data.darkMark && "dark:invert")}
+                className={cn("object-contain", data.darkMark && "dark:brightness-0 dark:invert")}
                 sizes="16rem"
               />
             </div>

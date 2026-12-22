@@ -8,11 +8,11 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 | --- | --- | --- | --- |
 | 1 | Colour tokens, the homepage and shared parts in dark | none | Merged |
 | 2 | Product, pricing and campaign pages | 1 | Merged |
-| 3 | Guides, comparisons and directories | 1 | Not started |
-| 4 | Company, community, legal and support pages | 1 | Not started |
-| 5 | The blog, and one theme system | none | Not started |
+| 3 | Guides, comparisons and directories | 1 | Merged |
+| 4 | Company, community, legal and support pages | 1 | Merged |
+| 5 | The blog, and one theme system | none | Merged |
 | 6 | The new `/orm` page | 1, #9217 | Not started |
-| 7 | Unlock the site and add the switch | 1 to 5; 6 or its fallback | Not started |
+| 7 | Unlock the site and add the switch | 1 to 5; 6 or its fallback | Merged |
 
 ## How every slice is checked
 

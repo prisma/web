@@ -62,7 +62,7 @@ export type FrameworkMeta = {
   label: string;
   /** Path under /public. Omitted when the site has no mark for the framework. */
   logo?: string;
-  /** The mark is one dark colour, so it is inverted on dark pages. */
+  /** The logo is a single dark colour, so it turns white on dark pages. */
   darkMark?: true;
   /** Where the framework chip links to: the site's framework page or the Prisma 8 guide. */
   href?: string;
