@@ -28,7 +28,7 @@ export const CHOOSE_KYSELY = [
   "You want the library itself to be the SQL query builder, with no contract file — a contract is the `contract.prisma` file that describes your models.",
   "You want table types as TypeScript interfaces, written by hand or produced by a generator.",
   "You want up and down migrations as TypeScript functions you write. An optional CLI lives in `kysely-ctl`.",
-  "You need a built-in dialect — Kysely's adapter for one database — for MySQL, Microsoft SQL Server, or PGlite, which Prisma ORM 8 does not ship.",
+  "You need a built-in dialect — Kysely's adapter for one database — for Microsoft SQL Server or PGlite, which Prisma ORM 8 does not ship.",
 ];
 
 /** One user and their posts, read from the same PostgreSQL `User` and `Post` tables. */
@@ -140,7 +140,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Queries",
     kysely: "A fluent SQL builder: `selectFrom`, `where`, and the other clauses in the guide.",
     prisma:
-      "An ORM client for model queries, a SQL query builder on PostgreSQL and SQLite, and raw SQL for a statement neither API expresses.",
+      "An ORM client for model queries, a SQL query builder on PostgreSQL, SQLite, MySQL and MariaDB, and raw SQL for a statement neither API expresses.",
     sources: {
       kysely: "https://kysely.dev/docs/getting-started",
       prisma: "https://www.prisma.io/docs/orm/reference/sql-query-builder",
@@ -308,7 +308,7 @@ export const APART = [
   {
     id: "model-api",
     title: "A model API and a SQL query builder",
-    body: "The ORM client answers model queries. The SQL query builder, on PostgreSQL and SQLite, takes joins and aggregates the client does not expose. Raw SQL covers a statement neither API expresses.",
+    body: "The ORM client answers model queries. The SQL query builder, on PostgreSQL, SQLite, MySQL and MariaDB, takes joins and aggregates the client does not expose. Raw SQL covers a statement neither API expresses.",
   },
   {
     id: "offline-migration-plan",
@@ -319,7 +319,7 @@ export const APART = [
 
 export const WRONG_CHOICE = [
   "You want a SQL query builder and no contract file. Kysely takes a TypeScript `Database` interface, a dialect, and that dialect's driver.",
-  "You need MySQL, MariaDB, SQL Server, or CockroachDB from the current Prisma ORM 8 packages. Those databases are not in ORM 8 yet. [Prisma ORM 7](/docs/orm/v7) still supports them, and Kysely has built-in dialects for MySQL, SQL Server, and SQLite. See [supported databases](/docs/orm/supported-databases).",
+  "You need SQL Server or CockroachDB from Prisma ORM 8. It has no library for them yet. [Prisma ORM 7](/docs/orm/v7) still supports both, and Kysely has a built-in dialect for SQL Server. See [supported databases](/docs/orm/supported-databases).",
 ];
 
 export const FAQ: readonly { question: string; answer: string }[] = [

@@ -267,7 +267,7 @@ function buildKyselyPage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           Kysely is a SQL query builder. Prisma ORM is a contract-based ORM that also includes a SQL
-          query builder on PostgreSQL and SQLite. Columns are in alphabetical order.
+          query builder on PostgreSQL, SQLite, MySQL and MariaDB. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"
