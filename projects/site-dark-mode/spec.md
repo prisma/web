@@ -21,13 +21,15 @@ Every page of the site and the blog follows the visitor's theme: their system se
 | Raised panel, tile or mock-up window | `card` |
 | Floating menu or dialog | `popover` |
 | Hairline, tint, underline or faint text over any ground | `contrast` with an opacity, for example `border-contrast/[0.06]` |
-| Surface that is dark in both themes, such as a terminal | `terminal`, with `terminal-foreground` for its text |
+| Black mark that inverts, such as a step number | solid `contrast`, with `background` for its text |
+| Surface that is dark in both themes, such as a terminal | `terminal`, with `terminal-foreground` for its text; in dark it brings its own hairline |
+| Line or ring drawn as a shadow with no blur | mixed from `--primary`, for example `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_8%,transparent)]` |
 | Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |
 | White or black in both themes: text on artwork, scrims, thumbs, logo tiles, brand samples | the literal, marked as deliberate beside the code |
 
-`contrast` and `terminal` are new. `contrast` is black in light and white in dark; no existing token is pure black, so none can replace `black/6%` exactly. `terminal` is `#151515` in light, and one step above the page in dark. Both stay in the site; Eclipse is published and has no other user for them.
+`contrast` and `terminal` are new. `contrast` is black in light and white in dark; no existing token is pure black, so none can replace `black/6%` exactly. `terminal` is `#151515` in light and `#0a0a0a` in dark, below the page, so it stays visible on a card. Both stay in the site; Eclipse is published and has no other user for them.
 
-White and black with an opacity convert exactly, so light cannot change there. Hard-coded greys (`#121212`, `#6B6B6B`, `#E4E4E4` and others) have no token of the same value. They keep the literal and gain a `dark:` value, or get a token of exactly that value where they are common; they are never rounded to a near token. Shadows stay black in both themes.
+White and black with an opacity convert exactly, so light cannot change there. Hard-coded greys (`#121212`, `#6B6B6B`, `#E4E4E4` and others) have no token of the same value. They keep the literal and gain a `dark:` value, or get a token of exactly that value where they are common; they are never rounded to a near token. Shadows stay black in both themes, except a shadow with no blur, which is a line.
 
 Rejected: `dark:` beside every hard-coded colour, which doubles about 1,000 class names and is forgotten in the next section somebody writes; and a filter that inverts the page, which ruins artwork and brand colours.
 
