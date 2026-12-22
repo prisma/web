@@ -217,7 +217,7 @@ export const ormMerging = {
   picture:
     "One branch adds a Like model, and another adds a Message model. Both merge into main, and production runs add_like and add_message to get there.",
   promise:
-    "No more out-of-order SQL migration files. In fact, no more SQL migration files at all: when you review a branch, you read the change to your contract.",
+    "No more out-of-order SQL migration files. In fact, no more SQL migration files at all: you merge your changes, and Prisma figures out what your database needs next.",
 };
 
 export const ormAgents = {
