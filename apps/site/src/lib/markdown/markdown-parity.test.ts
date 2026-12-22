@@ -34,15 +34,7 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
     "src/components/sections/faq.tsx",
     "src/components/sections/cta-burst.tsx",
   ],
-  "/orm": [
-    "src/components/product/product-hero.tsx",
-    "src/app/orm/_components/orm-workflow.tsx",
-    "src/components/product/product-problem.tsx",
-    "src/app/orm/_components/orm-features.tsx",
-    "src/components/product/product-narrative.tsx",
-    "src/components/product/product-detail-blocks.tsx",
-    "src/components/product/product-platform.tsx",
-  ],
+  "/orm": ["src/app/orm/_components/sections.tsx"],
   "/postgres": [
     "src/components/product/product-hero.tsx",
     "src/components/product/product-problem.tsx",
@@ -120,7 +112,9 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
  * per page, so it cannot go quietly hollow when a heading moves into a
  * component that PAGE_SOURCES does not list.
  *
- * The three product pages sit at 1 on purpose: every heading on them except
+ * /orm has none: "/orm inherits its copy" below covers it.
+ *
+ * The other product pages sit at 1 on purpose: every heading on them except
  * the platform section's comes from the page's `ProductPageContent`, so it is
  * an expression in the JSX and the content-object test below is what covers it.
  * /stack is the same: StackBento's own h2 is its only literal heading.
@@ -129,7 +123,7 @@ const PAGE_SOURCES: Record<AgentMarkdownPath, string[]> = {
  */
 const MIN_LITERAL_HEADINGS: Record<AgentMarkdownPath, number> = {
   "/": 6,
-  "/orm": 1,
+  "/orm": 0,
   "/postgres": 1,
   "/compute": 1,
   // 4 since the calculator moved to /pricing/calculator (2026-11-24): its
@@ -280,15 +274,13 @@ for (const page of markdownPageList) {
 }
 
 test("the product pages inherit their copy from the page's own content object", async () => {
-  // Parity for /orm, /postgres and /compute is structural: assert the headline
+  // Parity for /postgres and /compute is structural: assert the headline
   // strings in the content modules reach the markdown, so a copy change to the
   // page is a copy change to the rendition with no second edit.
-  const { ormContent } = await import("@/components/product/content/orm");
   const { postgresContent } = await import("@/components/product/content/postgres");
   const { computeContent } = await import("@/components/product/content/compute");
 
   for (const [path, content] of [
-    ["/orm", ormContent],
     ["/postgres", postgresContent],
     ["/compute", computeContent],
   ] as const) {
@@ -326,6 +318,52 @@ test("the product pages inherit their copy from the page's own content object", 
       );
     }
   }
+});
+
+test("/orm inherits its copy from the page's own content module", async () => {
+  const content = await import("@/components/product/content/orm");
+  const document = renderMarkdownDocument(markdownPages["/orm"], baseUrl);
+
+  // Drawn on the page rather than written: the switch, the SQL behind it, the
+  // graph's captions and the agents illustration.
+  const VISUAL_ONLY = new Set<unknown>([
+    content.LANGUAGE_SWITCH,
+    content.ormHeroCode.model.database,
+    content.ormHeroCode.query.database,
+    content.ormQueries.code.database,
+    content.ormDatabase.code.database,
+    content.ormDatabase.plan,
+    content.ormDatabase.tables,
+    content.ormMerging.paths,
+    content.ormAgents.agents,
+    content.ormAgents.destination,
+    content.ormAgents.points.safety.link,
+    content.ormAgents.points.feedback.wrong,
+    content.ormModels.lines,
+    content.ORM_SUPPORT_LABELS,
+  ]);
+  const IDENTIFIERS = new Set(["id", "status", "slugs"]);
+
+  const missing: string[] = [];
+  let checked = 0;
+  const visit = (value: unknown, path: string) => {
+    if (VISUAL_ONLY.has(value)) return;
+    if (typeof value === "string") {
+      checked++;
+      if (!document.includes(value)) missing.push(`${path}: ${value}`);
+      return;
+    }
+    if (typeof value !== "object" || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+      if (!IDENTIFIERS.has(key)) visit(child, `${path}.${key}`);
+    }
+  };
+  for (const [name, value] of Object.entries(content)) {
+    if (name !== "ORM_PAGE_TITLE" && name !== "ORM_PAGE_DESCRIPTION") visit(value, name);
+  }
+
+  assert.ok(checked > 100, `only ${checked} strings were checked`);
+  assert.deepEqual(missing, [], "/orm.md has fallen behind the page");
 });
 
 test("/studio inherits its copy from the page's own content module", async () => {

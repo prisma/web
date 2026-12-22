@@ -32,10 +32,13 @@ export function CopyCommand({
   command,
   className,
   tone = "paper",
+  wrap = false,
 }: {
   command: string;
   className?: string;
   tone?: "paper" | "ink";
+  /** Show a long command on several lines, instead of cutting it off. */
+  wrap?: boolean;
 }) {
   const [copied, flash] = useCopiedFlag(1800);
 
@@ -71,7 +74,16 @@ export function CopyCommand({
       >
         $
       </span>
-      <span className="min-w-0 flex-1 truncate">{command}</span>
+      <span className={cn("min-w-0 flex-1", !wrap && "truncate")}>
+        {wrap
+          ? command.split(" ").map((word, index) => (
+              <span key={index}>
+                {index > 0 ? " " : null}
+                <span className="whitespace-nowrap">{word}</span>
+              </span>
+            ))
+          : command}
+      </span>
       {copied ? (
         <Check
           className={cn("size-4 shrink-0", ink ? "text-prism-cyan-400" : "text-prism-cyan-700")}

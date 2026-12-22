@@ -2,11 +2,8 @@ import { XCircle } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
 import { CardChrome, HeroPanel, StatRow } from "./parts";
 
-// The /orm tour's second stop, after schema-file: a query typed against that
-// contract, doing the thing it exists to do. Since the 2026-12-20 Prisma ORM 8
-// pass it is the Prisma ORM 8 client from the docs (`db.orm.public.User`,
-// `.where`, `.include`, `.orderBy`, `.all()`), not Prisma ORM 7's
-// `db.user.findMany`. Review feedback was that
+// The /orm tour's second stop, after schema-file: the client Prisma generates
+// from that schema, doing the thing it exists to do. Review feedback was that
 // the page reached for agents before it established the core ORM value, so this
 // panel is deliberately unglamorous — a real editor, a real query, the model's
 // own field names and types in the completion list, and the inferred return
@@ -20,7 +17,7 @@ function Kw({ children }: { children: React.ReactNode }) {
   return <span className="text-prism-cyan-600">{children}</span>;
 }
 
-// The User model's own fields, as the editor offers them from contract.d.ts.
+// The User model's own fields, as the generated client offers them.
 const FIELDS = [
   { name: "email", type: "String", selected: true },
   { name: "emailVerified", type: "Boolean" },
@@ -30,7 +27,7 @@ const FIELDS = [
 
 export function ClientAutocomplete() {
   return (
-    <HeroPanel label="Illustration of a typed Prisma ORM query in an editor: an autocomplete menu listing the User model's own fields and their types inside a where call, a mistyped field underlined as a type error, and the inferred return type shown below">
+    <HeroPanel label="Illustration of the generated Prisma Client in an editor: an autocomplete menu listing the User model's own fields and their types over a findMany query, a mistyped field underlined as a type error, and the inferred return type shown below">
       <CardChrome
         file="app.ts"
         right={
@@ -43,11 +40,11 @@ export function ClientAutocomplete() {
       <div className="flex flex-1 flex-col justify-between gap-3 px-5 py-5 font-mono text-[0.6875rem] leading-none text-foreground">
         <div className="flex flex-col gap-2.5">
           <p>
-            <Kw>const</Kw> users = <Kw>await</Kw> db.orm.public.User
+            <Kw>const</Kw> users = <Kw>await</Kw> db.user.findMany({"{"}
           </p>
 
           <p className="flex items-center pl-4">
-            .where({"{"}&nbsp;
+            where: {"{"}&nbsp;
             <span
               aria-hidden
               className="inline-block h-3 w-px animate-status-pulse bg-prism-cyan-500 motion-reduce:animate-none"
@@ -85,25 +82,28 @@ export function ClientAutocomplete() {
             ))}
           </div>
 
-          <p className="pl-4">{"}"})</p>
-          <p className="pl-4">.include(&quot;posts&quot;)</p>
+          <p className="pl-4">{"}"},</p>
           <p className="pl-4">
-            .orderBy((u) =&gt; u.
+            include: {"{"} posts: <Kw>true</Kw> {"}"},
+          </p>
+          <p className="pl-4">
+            orderBy: {"{"}{" "}
             <span className="underline decoration-prism-red-500 decoration-wavy underline-offset-[3px]">
               createdA
             </span>
-            .desc())
+            : &quot;desc&quot; {"}"},
           </p>
 
           {/* the diagnostic the editor puts under it */}
           <p className="ml-4 flex items-start gap-1.5 rounded-md border border-prism-red-200 bg-prism-red-50/70 px-2 py-1.5 text-[0.625rem] leading-relaxed text-prism-red-700">
             <XCircle className="mt-[0.1rem] size-3 shrink-0" />
             <span>
-              Property &apos;createdA&apos; does not exist. Did you mean &apos;createdAt&apos;?
+              createdA does not exist on UserOrderByInput. Did you mean createdAt?
+              <span className="ml-1.5 text-prism-red-500/80">ts(2561)</span>
             </span>
           </p>
 
-          <p className="pl-4">.all()</p>
+          <p>{"}"})</p>
         </div>
 
         <div className="flex flex-col">

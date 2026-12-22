@@ -6,11 +6,8 @@ import { CardChrome, RayFrame } from "./parts";
 // production". The copy's claim is that migrations are "tracked as a graph, like
 // git", so this is a migration history read the way a git log is: newest at the
 // bottom, a branch peeling off the trunk, and named refs pointing at the two
-// environments they track. Migration names are the Prisma ORM 8 shape
-// (<YYYYMMDD>T<HHMM>_<name>, as in the docs' rollbacks page), and the commands
-// underneath are Prisma ORM 8's `migration plan`, `db migrate` and `db verify`.
-// Until the 2026-12-20 Prisma ORM 8 pass they read `prisma migrate plan /
-// apply / inspect`, which never existed.
+// environments they track. Migration names are real Prisma shape
+// (<timestamp>_<name>) and TypeScript, per the copy.
 
 // Lane centres inside the rail, in px.
 const LANE_X = [10, 30];
@@ -23,14 +20,14 @@ type Row = {
 };
 
 const ROWS: Row[] = [
-  { name: "20260703T0915_init", lane: 0 },
-  { name: "20260709T1422_add_users", lane: 0 },
-  { name: "20260715T1030_add_sessions", lane: 0 },
-  { name: "20260721T1645_add_posts", lane: 0 },
-  { name: "20260726T0932_add_indexes", lane: 0, ref: "production" },
-  { name: "20260729T1110_add_tags", lane: 1 },
-  { name: "20260730T0932_index_tags", lane: 1 },
-  { name: "20260730T1014_add_comments", lane: 1, ref: "preview", verified: true },
+  { name: "20260703091500_init", lane: 0 },
+  { name: "20260709142233_add_users", lane: 0 },
+  { name: "20260715103010_add_sessions", lane: 0 },
+  { name: "20260721164512_add_posts", lane: 0 },
+  { name: "20260726093214_add_indexes", lane: 0, ref: "production" },
+  { name: "20260729111045_add_tags", lane: 1 },
+  { name: "20260730093214_index_tags", lane: 1 },
+  { name: "20260730101422_add_comments", lane: 1, ref: "preview", verified: true },
 ];
 
 function RefPill({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
@@ -54,7 +51,7 @@ export function MigrationGraph() {
     <RayFrame photo="brand-orm bg-[position:0%_65%]">
       <div
         role="img"
-        aria-label="Illustration of a Prisma migration history tracked as a graph: a trunk of migrations with production tagged on its head, a branch peeling off it carrying three more migrations, and preview tagged on the newest, driven by the migration plan, db migrate and db verify commands"
+        aria-label="Illustration of a Prisma migration history tracked as a graph: a trunk of migrations with production tagged on its head, a branch peeling off it carrying three more migrations, and preview tagged on the newest — driven by the plan, apply and inspect commands"
         className="pointer-events-none relative flex min-w-0 flex-1 select-none flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)]"
       >
         <CardChrome file="migrations" />
@@ -130,9 +127,9 @@ export function MigrationGraph() {
         <div className="px-4 pb-5 sm:px-5">
           <div className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2.5 font-mono text-[0.6875rem] text-primary-foreground/90">
             <span className="text-prism-cyan-400">$</span>
-            <span>prisma</span>
+            <span>prisma migrate</span>
             <span className="flex flex-wrap items-center gap-1.5">
-              {["migration plan", "db migrate", "db verify"].map((verb) => (
+              {["plan", "apply", "inspect"].map((verb) => (
                 <span
                   key={verb}
                   className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-primary-foreground"

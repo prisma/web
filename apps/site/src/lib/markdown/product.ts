@@ -1,5 +1,4 @@
 import { splitMicroline } from "@/components/product/microline";
-import type { OrmFeatureTile } from "@/components/product/content/orm";
 import type { ProductPageContent } from "@/components/product/types";
 import { bulletList, ctaList, definitionList, heading, joinBlocks, paragraphs } from "./blocks";
 import { renderCompareLinksMarkdown } from "./compare-links";
@@ -38,107 +37,17 @@ export type ProductExtraSection =
       headline: string;
       bridge: string;
       blocks: { name: string; description: string }[];
-    }
-  | {
-      // /orm's walkthrough (app/orm/_components/orm-workflow.tsx). Its tabs
-      // show one step at a time; Markdown lists every step with its files.
-      kind: "workflow";
-      headline: string;
-      bridge: string;
-      steps: {
-        title: string;
-        description: string;
-        files: { name: string; kind: "prisma" | "ts" | "terminal"; code: string }[];
-      }[];
-    }
-  | {
-      // /orm's features (app/orm/_components/orm-features.tsx): each tile's
-      // visual is written out as text or code.
-      kind: "feature-tiles";
-      headline: string;
-      bridge: string;
-      link: { label: string; href: string };
-      tiles: OrmFeatureTile[];
     };
 
 export type ProductMarkdownOptions = {
   content: ProductPageContent;
-  /** Sections the page composes between the hero and the problem, in render order. */
-  afterHero?: ProductExtraSection[];
   /** Sections the page composes between features and platform, in render order. */
   afterFeatures?: ProductExtraSection[];
-  /** A section the page renders in place of product-features.tsx. */
-  features?: ProductExtraSection;
-  /** Where the page renders product-problem.tsx: after the hero, or just above the closing CTA. */
-  problemAt?: "top" | "end";
   /** Whether the page renders <TestimonialsReveal />. /compute does not. */
   testimonials?: boolean;
 };
 
-function codeFence(language: string, code: string): string {
-  return ["```" + language, code, "```"].join("\n");
-}
-
-function renderFeatureVisual(visual: OrmFeatureTile["visual"]): string {
-  switch (visual.kind) {
-    case "graph":
-      return paragraphs(visual.caption);
-    case "code":
-      return joinBlocks(
-        visual.files.map((file) =>
-          joinBlocks([`\`${file.name}\`:`, codeFence(file.kind, file.code)]),
-        ),
-      );
-    case "packages":
-      return joinBlocks([
-        `${visual.caption}:`,
-        bulletList(visual.packages.map((pkg) => `[\`${pkg.name}\`](${pkg.href})`)),
-      ]);
-    case "bars":
-      return joinBlocks([
-        `${visual.label} (${visual.note.toLowerCase()}):`,
-        bulletList(visual.rows.map((row) => `${row.name}: ${row.value.toLocaleString("en-GB")}`)),
-      ]);
-    case "command":
-      return joinBlocks([codeFence("bash", visual.command), paragraphs(visual.note)]);
-  }
-}
-
 function renderExtraSection(section: ProductExtraSection): string {
-  if (section.kind === "feature-tiles") {
-    return joinBlocks([
-      heading(2, section.headline),
-      paragraphs(section.bridge),
-      ...section.tiles.map((tile) =>
-        joinBlocks([
-          heading(3, tile.title),
-          paragraphs(tile.description),
-          bulletList(tile.points),
-          renderFeatureVisual(tile.visual),
-          tile.link ? `[${tile.link.label}](${tile.link.href})` : undefined,
-        ]),
-      ),
-      `[${section.link.label}](${section.link.href})`,
-    ]);
-  }
-  if (section.kind === "workflow") {
-    return joinBlocks([
-      heading(2, section.headline),
-      paragraphs(section.bridge),
-      ...section.steps.map((step, i) =>
-        joinBlocks([
-          heading(3, `${i + 1}. ${step.title}`),
-          paragraphs(step.description),
-          ...step.files.map((file) =>
-            joinBlocks([
-              `\`${file.name}\`:`,
-              codeFence(file.kind === "terminal" ? "text" : file.kind, file.code),
-            ]),
-          ),
-        ]),
-      ),
-    ]);
-  }
   if (section.kind === "narrative") {
     return joinBlocks([heading(2, section.headline), paragraphs(section.paragraphs)]);
   }
@@ -168,25 +77,14 @@ function productMicrolineMarkdown(microline: string, href?: string, linkText?: s
 
 export function renderProductMarkdown({
   content,
-  afterHero = [],
   afterFeatures = [],
-  features: featuresSection,
-  problemAt = "top",
   testimonials = true,
 }: ProductMarkdownOptions): string {
   const { hero, problem, features, platform, cta } = content;
-  const problemSection = joinBlocks([
-    heading(2, problem.headline),
-    paragraphs(problem.body),
-    bulletList(problem.outcomes.map((outcome) => outcome.label)),
-  ]);
 
   return joinBlocks([
     // Hero. The h1 and subheadline are emitted by the caller, so this picks up
-    // at the announcement, the CTAs, the reassurance microline and the benefits.
-    hero.announcement
-      ? `${hero.announcement.text}. [${hero.announcement.link}](${hero.announcement.href})`
-      : undefined,
+    // at the CTAs, the reassurance microline and the three benefits.
     ctaList([hero.primaryCta, hero.secondaryCta]),
     hero.microline
       ? productMicrolineMarkdown(hero.microline, hero.microlineHref, hero.microlineLink)
@@ -204,19 +102,15 @@ export function renderProductMarkdown({
         ])
       : undefined,
 
-    ...afterHero.map(renderExtraSection),
-
     // product-problem.tsx
-    problemAt === "top" ? problemSection : undefined,
+    heading(2, problem.headline),
+    paragraphs(problem.body),
+    bulletList(problem.outcomes.map((outcome) => outcome.label)),
 
-    // product-features.tsx, or the page's own section in its place
-    featuresSection
-      ? renderExtraSection(featuresSection)
-      : joinBlocks([
-          heading(2, features.headline),
-          paragraphs(features.bridge),
-          definitionList(features.items),
-        ]),
+    // product-features.tsx
+    heading(2, features.headline),
+    paragraphs(features.bridge),
+    definitionList(features.items),
 
     ...afterFeatures.map(renderExtraSection),
 
@@ -240,8 +134,6 @@ export function renderProductMarkdown({
 
     // sections/testimonials-reveal.tsx
     testimonials ? renderTestimonialsMarkdown(PRODUCT_TESTIMONIALS_HEADING) : undefined,
-
-    problemAt === "end" ? problemSection : undefined,
 
     // product-cta.tsx -> sections/cta-burst.tsx
     heading(2, cta.headline),

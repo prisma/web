@@ -66,11 +66,6 @@ export type ProductPageContent = {
     benefits?: [string, string, string] | [string, string, string, string];
     primaryCta: Cta;
     secondaryCta: Cta;
-    /**
-     * A launch announcement above the headline: an Eclipse Badge, the news,
-     * and a link (2026-12-20, for Prisma ORM 8 going GA).
-     */
-    announcement?: { badge: string; text: string; link: string; href: string };
     /** Reassurance directly under the CTA — price, licence or reach. */
     microline?: string;
     /** When set, the microline is a text link with this href. */
