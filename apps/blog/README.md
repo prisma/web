@@ -17,7 +17,11 @@ pnpm dev
 
 Runs on **http://localhost:3002** (site is 3000, docs is 3001, eclipse is 3003).
 
-The header, footer and logo link to the site. In production they go to `https://www.prisma.io`, in `next dev` to `http://localhost:3000`, and behind the Composer gateway they stay on the current address. Set `NEXT_PUBLIC_SITE_ORIGIN` to change that; use an empty value when you open the blog through the site (`NEXT_BLOG_ORIGIN`), so the links stay there.
+The header, footer and logo link to the site: `https://www.prisma.io` in production and `http://localhost:3000` in `next dev`. Set `NEXT_PUBLIC_SITE_ORIGIN` at build time to change that. An empty value keeps the links on the current address: the Composer build sets it, and you need it when you open the blog through the site (`NEXT_BLOG_ORIGIN`).
+
+## Pictures in dark mode
+
+Look at every picture you add to a post in both themes. If it has a transparent background and its dark lines or labels disappear in dark mode, add it to `src/lib/pictures-on-light.ts`, and it gets a white tile there. For a single-colour logo, use `className="dark:brightness-0 dark:invert"` on an `<Image>` instead. Screenshots and pictures with their own background need nothing.
 
 ## Structure
 

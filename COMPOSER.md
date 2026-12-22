@@ -121,6 +121,8 @@ more pages. Their other static routes, including Markdown feeds, remain built.
 Source maps are omitted from Composer artifacts; build-time Sentry uploads can
 still use the original build output. Eclipse changes from static export to a
 standalone server mounted at `/eclipse` only in Composer mode.
+It also sets `NEXT_PUBLIC_SITE_ORIGIN` to an empty value unless you set one, so
+the blog's links to the site stay on the address the reader is on.
 
 Without `COMPOSER_BUILD`, Vercel retains eager MDX collections, article
 prerendering, Eclipse static export, and the site's existing zone rewrites.

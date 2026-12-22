@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { getNavLinks } from "./nav-links";
 import { getSiteOrigin, toSiteUrl } from "./site-url";
 
-const KEYS = ["NEXT_PUBLIC_SITE_ORIGIN", "COMPOSER_BUILD", "NODE_ENV"] as const;
+const KEYS = ["NEXT_PUBLIC_SITE_ORIGIN", "NODE_ENV"] as const;
 const env = process.env as Record<string, string | undefined>;
 const saved = KEYS.map((key) => [key, env[key]] as const);
 
@@ -26,18 +26,11 @@ test("production links go to www.prisma.io, because the blog also answers on blo
   assert.equal(toSiteUrl("/"), "https://www.prisma.io/");
 });
 
-test("behind the Composer gateway links stay on the reader's address", () => {
-  env.NODE_ENV = "production";
-  env.COMPOSER_BUILD = "1";
-  assert.equal(getSiteOrigin(), "");
-  assert.equal(toSiteUrl("/docs"), "/docs");
-});
-
 test("the configured origin wins, including an empty one", () => {
   env.NODE_ENV = "production";
   env.NEXT_PUBLIC_SITE_ORIGIN = "";
+  assert.equal(getSiteOrigin(), "");
   assert.equal(toSiteUrl("/pricing"), "/pricing");
-  env.COMPOSER_BUILD = "1";
   env.NEXT_PUBLIC_SITE_ORIGIN = "https://preview.example/";
   assert.equal(toSiteUrl("/pricing"), "https://preview.example/pricing");
 });

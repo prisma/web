@@ -11,6 +11,7 @@ const PICTURES_ON_LIGHT = new Set([
   "/announcing-prisma-2-zq1s745db8i5/imgs/l1Jg54Y.png",
   "/cockroach-ga-5JrD9XVWQDYL/imgs/cockroach-diagram.png",
   "/connections-edges-nodes-in-relay-758d358aa4c7/imgs/0-sPafc6eXHJvRSJhZ.png",
+  "/enabling-cors-for-express-graphql-apollo-server-1ef999bfb38d/imgs/1-m6QGz5tXtLt7uVapNCpBEw.png",
   "/fullstack-nextjs-graphql-prisma-2-fwpc6ds155/imgs/cursor-pagination.png",
   "/fullstack-nextjs-graphql-prisma-2-fwpc6ds155/imgs/offset-skip-take.png",
   "/fullstack-nextjs-graphql-prisma-oklidw1rhw/imgs/database-url-breakdown.png",

@@ -4,16 +4,13 @@ const PRODUCTION_ORIGIN = "https://www.prisma.io";
  * Where the blog's links to the rest of the website point: an origin, or "" to
  * stay on whatever address the reader is on.
  *
- * It cannot always be "". The blog also answers on blog.prisma.io, where a
- * root-relative `/pricing` would reach the blog itself and 404. Behind the
- * Composer gateway every host serves the whole website, so there it can.
- * Set `NEXT_PUBLIC_SITE_ORIGIN` at build time to choose, for example to an
- * empty string for a preview that is served through the site.
+ * It is "" only where every address serves the whole website. The blog also
+ * answers on blog.prisma.io, where a root-relative `/pricing` would reach the
+ * blog itself and 404. `NEXT_PUBLIC_SITE_ORIGIN` sets it at build time.
  */
 export function getSiteOrigin(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_ORIGIN;
   if (configured !== undefined) return configured.replace(/\/+$/, "");
-  if (process.env.COMPOSER_BUILD === "1") return "";
   return process.env.NODE_ENV === "development" ? "http://localhost:3000" : PRODUCTION_ORIGIN;
 }
 

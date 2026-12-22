@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { Quotes } from "@/components/Quote";
 import { Hex } from "@/components/Hex";
@@ -47,6 +46,26 @@ function ProseButton({ className, ...props }: ComponentProps<typeof Button>) {
   return <Button {...props} data-card="" className={cn("not-prose my-6 w-fit", className)} />;
 }
 
+/**
+ * `<Image>` in a post, for a picture that needs its own size or position. A
+ * plain `<img>`, since images here are not optimized and posts give no width.
+ */
+function PostImage({
+  src,
+  className,
+  ...props
+}: Omit<ComponentProps<"img">, "src"> & { src: string }) {
+  return (
+    <img
+      loading="lazy"
+      decoding="async"
+      {...props}
+      src={withBlogBasePathForImageSrc(src)}
+      className={cn("post-picture", className, needsLightTile(src) && "picture-on-light")}
+    />
+  );
+}
+
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
   const mdxComponents = {
     ...(icons as unknown as MDXComponents),
@@ -54,7 +73,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Accordion,
     Accordions,
     Button: ProseButton,
-    Image,
+    Image: PostImage,
     Link,
     Quotes,
     Hex,
