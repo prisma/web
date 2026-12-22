@@ -89,6 +89,12 @@ REFERENCES "public"."User" ("id");`,
 FROM "public"."User"
 WHERE "User"."name" = $1
 LIMIT 1`,
+  headings: {
+    models: "Models",
+    query: "Queries",
+    migration: "Migrations",
+    statement: "Statements",
+  },
 };
 
 export const ormModels = {

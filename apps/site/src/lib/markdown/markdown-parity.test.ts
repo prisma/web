@@ -330,6 +330,7 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.LANGUAGE_SWITCH,
     content.ormHeroCode.migration,
     content.ormHeroCode.statement,
+    content.ormHeroCode.headings,
     content.ormHero.name,
     content.ormHero.headline,
     content.ormQueries.code.database,

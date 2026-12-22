@@ -145,48 +145,67 @@ function Lines({ code, children }: { code: string; children: (line: string) => R
 
 const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
-/** Both sides share this layout, so the divider stays put when the page turns. */
-function Halves({ tables, query, rule }: { tables: ReactNode; query: ReactNode; rule: string }) {
+type Half = { heading: string; code: ReactNode };
+
+/** Both sides share this layout, so nothing but the code changes when the page turns. */
+function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?: boolean }) {
+  const heading = cn(
+    "mb-2 text-sm font-semibold leading-5",
+    dark ? "text-white" : "text-prism-cyan-700",
+  );
   return (
     <div className="flex h-full flex-col px-6 sm:px-10">
-      <div className="h-[19.25rem] shrink-0 overflow-hidden pt-6 sm:h-[23.75rem] sm:pt-8">
-        {tables}
+      <div className="flex h-[20.5rem] shrink-0 flex-col pt-5 sm:h-[24.75rem] sm:pt-6">
+        <p className={heading}>{top.heading}</p>
+        <div className="min-h-0 flex-1 overflow-hidden">{top.code}</div>
       </div>
-      <div aria-hidden className={cn("h-px shrink-0", rule)} />
-      <div className="min-h-0 flex-1 overflow-hidden pt-4">{query}</div>
+      <div
+        aria-hidden
+        className={cn("h-px shrink-0", dark ? "bg-white/[0.2]" : "bg-black/[0.12]")}
+      />
+      <div className="flex min-h-0 flex-1 flex-col pt-4">
+        <p className={heading}>{bottom.heading}</p>
+        <div className="min-h-0 flex-1 overflow-hidden">{bottom.code}</div>
+      </div>
     </div>
   );
 }
 
 function AppCode() {
+  const { headings } = ormHeroCode;
   const className = cn(
     CODE,
     "text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
   );
   return (
     <Halves
-      rule="bg-black/[0.12]"
-      tables={
-        <pre className={className}>
-          <code className="studio-mono">
-            <Lines code={ormHeroCode.models}>{(line) => <ModelLine line={line} />}</Lines>
-          </code>
-        </pre>
-      }
-      query={
-        <pre className={className}>
-          <code className="studio-mono">
-            <Lines code={ormHeroCode.query}>{(line) => <QueryLine line={line} />}</Lines>
-          </code>
-        </pre>
-      }
+      top={{
+        heading: headings.models,
+        code: (
+          <pre className={className}>
+            <code className="studio-mono">
+              <Lines code={ormHeroCode.models}>{(line) => <ModelLine line={line} />}</Lines>
+            </code>
+          </pre>
+        ),
+      }}
+      bottom={{
+        heading: headings.query,
+        code: (
+          <pre className={className}>
+            <code className="studio-mono">
+              <Lines code={ormHeroCode.query}>{(line) => <QueryLine line={line} />}</Lines>
+            </code>
+          </pre>
+        ),
+      }}
     />
   );
 }
 
 function TickingSql({ code }: { code: string }) {
   return (
-    <div className="h-full translate-x-[var(--shift,56%)] [mask-image:linear-gradient(transparent,#000_1.75rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
+    <div className="h-full translate-x-[var(--shift,56%)] [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
       <pre
         className={cn(CODE, "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]")}
         style={{ animationDuration: `${code.split("\n").length * 1.2}s` }}
@@ -301,14 +320,20 @@ export function PageTurn() {
       />
       <div
         ref={root}
-        className="relative h-[28rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[34rem]"
+        className="relative h-[30rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[36.25rem]"
       >
         <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212]">
           <div ref={sql} inert={!showsSql} className="absolute -inset-px">
             <Halves
-              rule="bg-white/[0.2]"
-              tables={<TickingSql code={ormHeroCode.migration} />}
-              query={<TickingSql code={ormHeroCode.statement} />}
+              dark
+              top={{
+                heading: ormHeroCode.headings.migration,
+                code: <TickingSql code={ormHeroCode.migration} />,
+              }}
+              bottom={{
+                heading: ormHeroCode.headings.statement,
+                code: <TickingSql code={ormHeroCode.statement} />,
+              }}
             />
           </div>
         </div>
@@ -322,7 +347,7 @@ export function PageTurn() {
                   id={`${gradient}-flat`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0" stopColor="#121212" stopOpacity="0.1" />
+                  <stop offset="0" stopColor="#121212" stopOpacity="0.035" />
                   <stop offset="1" stopColor="#121212" stopOpacity="0" />
                 </linearGradient>
                 <rect width="100%" height="100%" fill={`url(#${gradient}-flat)`} />
@@ -331,7 +356,7 @@ export function PageTurn() {
           </div>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 [filter:drop-shadow(-4px_-3px_12px_rgba(18,18,18,0.28))]"
+            className="pointer-events-none absolute inset-0 [filter:drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.1))]"
           >
             <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
               <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">
