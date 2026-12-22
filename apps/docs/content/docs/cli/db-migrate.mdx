@@ -67,7 +67,7 @@ A ref name is a name you gave a contract state with [`migration ref set`](/cli/m
 
 ## Recommended flow
 
-In a deployment, check the database before and after you apply:
+When you deploy by hand, check the database before and after you apply:
 
 ```npm
 npx prisma migration status --db "$DATABASE_URL"
@@ -77,6 +77,8 @@ npx prisma db verify --db "$DATABASE_URL"
 ```
 
 `migration status` shows which migrations are pending before the run and that none are left after it, and `db verify` checks that the tables match your contract.
+
+In a pipeline, the deploy job runs `db migrate --to <ref>` alone, and each pull request previews that deploy with `--dry-run` before it merges. [GitHub Actions](/guides/integrations/github-actions) shows both jobs.
 
 Before it applies your migrations, `db migrate` creates or updates the tables Prisma keeps for itself, with migrations of Prisma's own that are not listed with yours. On PostgreSQL these tables are in the schema `prisma`. `db migrate` reads `prisma.signatures` and `prisma.config` and writes Prisma's tables, so run it as the role that owns those tables, which is the role that first created them. A migration whose contract declares a namespace named `prisma` or `prisma_contract` is refused with `MIGRATION.CONTRACT_SPACE_VIOLATION`, because those schemas are reserved for Prisma's own tables. [Database-specific details](/orm/migrations/the-migration-graph#database-specific-details) lists Prisma's tables on each database.
 

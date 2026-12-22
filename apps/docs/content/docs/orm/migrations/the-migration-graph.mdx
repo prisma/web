@@ -113,7 +113,7 @@ When no chain of migrations leads from the contract signature to the target, the
 | Which contract state does my database match, and what would `db migrate` run next? | `npx prisma migration status` | Yes |
 | What has actually been applied, and when? | `npx prisma migration log` | Yes |
 
-`migration log` reads the **ledger**, so it tells you what actually ran rather than what should have run, and a rollback appears there as one more applied migration instead of erasing anything. Run `migration check` before you commit a migration you edited, and after you move a ref. It catches an `ops.json` or `migration.json` that was changed by hand, and a ref naming a state that does not exist, and it needs no database connection. A deploy pipeline does not need it: `db migrate --to <ref>` refuses a hand-edited migration file on its own. See [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) for its exit codes.
+`migration log` reads the **ledger**, so it tells you what actually ran rather than what should have run, and a rollback appears there as one more applied migration instead of erasing anything. Run `migration check` before you commit a migration you edited, and after you move a ref. It catches an `ops.json` or `migration.json` that was changed by hand, and a ref naming a state that does not exist, and it needs no database connection. Run it on every pull request as well, as [GitHub Actions](/guides/integrations/github-actions) shows. The deploy job does not need to repeat it, because `db migrate --to <ref>` refuses a hand-edited migration file on its own. See [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) for its exit codes.
 
 ## Name important states with refs
 
@@ -125,7 +125,7 @@ npx prisma migration ref list
 npx prisma db migrate --to prod
 ```
 
-A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the contract signature in the database records that. Point it at the new state when a change merges to `main`, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
+A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the contract signature in the database records that. Point it at the new state in the pull request that adds the migration, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
 
 `ref set` points a ref at a contract state, and [the CLI reference](/cli/migration-ref#contract-reference-forms) lists the forms it accepts. One of them is `<dir>^`, a migration directory name followed by `^`. It names the contract state before that migration, while the directory name alone names the state after it. Once the ref exists, `db migrate --to prod` applies migrations until the database matches the state `prod` names, and the database it changes is the one `prisma.config.ts` connects to, unless you pass a connection string with `--db`.
 
