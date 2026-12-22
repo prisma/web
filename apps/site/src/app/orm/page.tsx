@@ -86,8 +86,8 @@ export default function OrmPage() {
       <Merging />
       <Agents />
       <Extensions />
-      <Hosting />
       <WhatsNew />
+      <Hosting />
       <Questions />
       <Support />
       <Start />

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
+import { Undo2 } from "lucide-react";
 import { SwitchControl } from "./language-switch";
 import { PaperCode, TickingSql } from "./paper-code";
 
@@ -235,7 +236,12 @@ export function TurningPage({
             {back}
           </div>
         </div>
-        <div className="absolute inset-0 overflow-hidden rounded-2xl">
+        <div
+          className={cn(
+            "absolute inset-0 overflow-hidden rounded-2xl",
+            showsSql && "pointer-events-none",
+          )}
+        >
           <div className="absolute inset-0 [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.55))]">
             <div ref={flat} inert={showsSql} className="absolute inset-0 bg-white">
               {front}
@@ -278,15 +284,24 @@ export function TurningPage({
         </div>
         <button
           type="button"
-          aria-label={showsSql ? "Turn back to the models" : "Turn the page to the SQL"}
+          aria-label={showsSql ? undefined : "Turn the page to the SQL"}
           onClick={() => choose(!showsSql)}
           onPointerEnter={() => lift(true)}
           onPointerLeave={() => lift(false)}
           className={cn(
-            "absolute bottom-0 right-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-prism-cyan-500",
-            showsSql ? "inset-0" : "h-24 w-32",
+            "absolute cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-prism-cyan-500",
+            showsSql
+              ? "bottom-3 right-3 flex h-9 items-center gap-2 bg-white px-4 text-sm font-semibold text-[#121212] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] hover:bg-[#eceef1]"
+              : "bottom-0 right-0 h-24 w-32",
           )}
-        />
+        >
+          {showsSql ? (
+            <>
+              <Undo2 aria-hidden className="size-4" />
+              Turn back
+            </>
+          ) : null}
+        </button>
       </div>
     </div>
   );

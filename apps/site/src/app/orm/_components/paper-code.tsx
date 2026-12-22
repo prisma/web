@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CodeLine } from "./code";
 import type { LinkId } from "./contract-links";
+import { SelfScroller } from "./self-scroller";
 
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
@@ -25,13 +26,13 @@ export function ModelLine({ line }: { line: string }) {
       </>
     );
   }
-  const field = line.match(/^(\s+\w+\s+)(\w+)(\[\]|\?)?(.*)$/);
+  const field = line.match(/^(\s+\w+\s+)(\w+(?:\.\w+\(\w*\))?)(\[\]|\?)?(.*)$/);
   if (!field) return <span className={QUIET}>{line}</span>;
   const [, name, type, suffix = "", attributes] = field;
   return (
     <>
       {name}
-      <span className={SCALARS.has(type) ? VALUE : RELATION}>
+      <span className={SCALARS.has(type) || type.includes(".") ? VALUE : RELATION}>
         {type}
         {suffix}
       </span>
@@ -79,6 +80,7 @@ export function PaperCode({
   code,
   kind,
   added = false,
+  addedLine,
   dense = false,
   marks = [],
 }: {
@@ -86,6 +88,8 @@ export function PaperCode({
   kind: "prisma" | "ts";
   /** Marks every line as new, as a diff does. */
   added?: boolean;
+  /** Marks one line as new. */
+  addedLine?: number;
   dense?: boolean;
   /** Needs a sheet with 2rem of padding, so that the colour reaches its edges. */
   marks?: LineMark[];
@@ -112,7 +116,11 @@ export function PaperCode({
               key={index}
               data-from={mark?.from}
               data-to={mark?.to}
-              className={cn("block min-h-[1.7em]", id && cn("xl:-mx-8 xl:px-8", MARK[id]))}
+              className={cn(
+                "block min-h-[1.7em]",
+                id && cn("xl:-mx-8 xl:px-8", MARK[id]),
+                index === addedLine && "-mx-6 bg-[#e3f8ea] px-6",
+              )}
             >
               {added ? <span className="select-none text-[#0b6b34]">+ </span> : null}
               <Line line={line} />
@@ -132,7 +140,7 @@ const SQL_MARK: Record<SqlPart["id"], string> = {
   comments: "xl:bg-[#00bbcb]/30",
 };
 
-/** SQL that never stops scrolling. It slides in from the turned corner's side. */
+/** SQL that scrolls by itself until the visitor scrolls it. It slides in from the turned corner's side. */
 export function TickingSql({
   code,
   parts = [],
@@ -152,15 +160,11 @@ export function TickingSql({
   );
   const ends = [0, ...parts.map(({ last }) => last + 1)];
   return (
-    <div className="h-full [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
-      <pre
-        className={cn(
-          CODE,
-          dense && DENSE,
-          "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]",
-        )}
-        style={{ animationDuration: `${lines.length * 1.2}s` }}
-      >
+    <SelfScroller
+      label="The SQL that Prisma runs"
+      className="h-full [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]"
+    >
+      <pre className={cn(CODE, dense && DENSE, "w-max min-w-full text-[#c9cacb]")}>
         {[0, 1].map((copy) => (
           <code key={copy} aria-hidden={copy === 1} className="studio-mono block pb-[1.7em]">
             {parts.map(({ id, first, last }, index) => (
@@ -183,6 +187,6 @@ export function TickingSql({
           </code>
         ))}
       </pre>
-    </div>
+    </SelfScroller>
   );
 }

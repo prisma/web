@@ -216,23 +216,43 @@ export const ormMerging = {
   database: "Production",
   picture:
     "One branch adds a Like model, and another adds a Message model. Both merge into main, and production runs add_like and add_message to get there.",
+  /** The caption of each step of the picture. */
+  steps: [
+    "Production has your User and Post models.",
+    "Two branches change them. One adds Like, and the other adds Message.",
+    "Both merge into main.",
+    "Prisma finds production's way there: add_like, then add_message.",
+  ],
   promise:
     "No more out-of-order SQL migration files. In fact, no more SQL migration files at all: you merge your changes, and Prisma figures out what your database needs next.",
 };
 
 export const ormAgents = {
   heading: "Leave the database to your agents, and build your app",
-  lead: "When your agents make mistakes, Prisma catches them before they reach your database. The agents find out in seconds, and fix them themselves.",
-  body: [
-    "Prisma knows your models, so it can check your agents' work all the way to production. TypeScript catches a query that doesn't fit your contract. The migration system checks that your database matches it, before and after every change. When something's wrong, the agent gets a structured error that says what it is and how to fix it.",
-    "The CLI plans and runs every migration, with output that agents can read and the same result every time. When several agents finish at once, the migration graph brings their work together. That's how they can work in parallel, safely and fast.",
+  lead: "Put as many agents to work as you like. Prisma brings their work together, and catches their mistakes before they reach your database.",
+  points: [
+    {
+      id: "parallel",
+      title: "They work in parallel",
+      body: "The CLI plans and runs every migration, with the same result every time. The migration graph joins up their work, and gives each database what it needs.",
+    },
+    {
+      id: "caught",
+      title: "They find out in seconds",
+      body: "TypeScript catches a query that doesn't fit your contract. The migration system checks that your database matches it, before and after every change.",
+    },
+    {
+      id: "fixed",
+      title: "They fix it themselves",
+      body: "Every error is structured, so that an agent can read it. It says what's wrong, and how to fix it.",
+    },
   ],
   skills:
     "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8), so your agents are Prisma experts from day one.",
   picture:
-    "Many agents work at the same time, each on its own feature. When Prisma catches a mistake, the agent fixes it. Each finished migration joins the migration graph, and production moves along the graph as it's migrated.",
+    "Many agents work at the same time, each on its own task. When Prisma catches a mistake, the agent fixes it. Each finished migration joins the migration graph. Most go to staging first, and urgent fixes go straight to production. When staging falls out of sync, it takes its own path through the graph to catch up.",
   titles: { agents: "Agents", graph: "Migration graph" },
-  database: "Production",
+  databases: { production: "Production", staging: "Staging", late: "Staging: out of sync" },
   statuses: {
     working: "Working",
     mistake: "Prisma caught a mistake",
@@ -240,22 +260,25 @@ export const ormAgents = {
     ready: "Ready to merge",
     merged: "Merged",
   },
-  /** What the agents are asked for, in turn, and the migration that each one makes. */
+  /**
+   * What the agents are asked for, in turn, and the migration that each one makes.
+   * The third and sixth of every eight are urgent, and go straight to production.
+   */
   tasks: [
     { title: "Let readers like a post", migration: "add_like" },
     { title: "Tag posts by topic", migration: "add_tag" },
-    { title: "Save posts for later", migration: "add_bookmark" },
+    { title: "Stop duplicate likes", migration: "unique_like" },
     { title: "Follow an author", migration: "add_follow" },
     { title: "Reply to a comment", migration: "add_reply" },
-    { title: "Schedule a post", migration: "add_schedule" },
+    { title: "Speed up search", migration: "index_title" },
     { title: "Add author bios", migration: "add_bio" },
     { title: "Pin a post", migration: "add_pin" },
     { title: "Report a comment", migration: "add_report" },
-    { title: "Send a message", migration: "add_message" },
-    { title: "Add a cover image", migration: "add_cover" },
+    { title: "Save posts for later", migration: "add_bookmark" },
+    { title: "Fix missing authors", migration: "fix_author" },
     { title: "Count views", migration: "add_views" },
     { title: "Write a draft", migration: "add_draft" },
-    { title: "Group posts in a series", migration: "add_series" },
+    { title: "Speed up the feed", migration: "index_feed" },
     { title: "Invite an editor", migration: "add_editor" },
     { title: "Mention a reader", migration: "add_mention" },
   ],
@@ -276,7 +299,28 @@ export const ormExtensions = {
   heading: "Browse and install extensions to add new functionality",
   body: "When your app needs something that isn't built into Prisma, install an extension. Choose from vector search with pgvector, geospatial queries with PostGIS, caching, and lots more, or [create your own](https://www.prisma.io/docs/orm/extensions#publish-your-own).",
   independence:
-    "Everyone who builds an extension gets the same access as our own products do. That's part of our commitment to keeping Prisma ORM independent. [Read our manifesto](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+    "We build our own extensions with the same tools you get. Prisma ORM is open to everyone, and we've [committed to keeping it independent](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+  /** PostGIS, from a real run: install it, use it in a model, and query it. */
+  example: {
+    command: "npm install @prisma/orm-extension-postgis",
+    model: {
+      file: "contract.prisma",
+      code: `model Post {
+  id       Int    @id @default(autoincrement())
+  title    String
+  location postgis.Geometry(4326)
+}`,
+      added: 3,
+    },
+    query: {
+      file: "nearby.ts",
+      code: `await Post
+  .where((post) =>
+    post.location.distanceSphere(here).lt(5000),
+  )
+  .all();`,
+    },
+  },
   link: { label: "Browse the extensions", href: "/extensions" },
   /** The most impressive first. */
   cards: [
@@ -297,7 +341,6 @@ export const ormExtensions = {
     },
     {
       slug: "pgvector",
-      account: "pgvector",
       name: "pgvector",
       does: "Find content with a similar meaning.",
       by: "Prisma",
@@ -384,6 +427,7 @@ export const ormSupport = {
 export const ormHosting = {
   heading: "When you're ready, deploy to Prisma Compute and Prisma Postgres",
   body: "When your app is ready to deploy, it needs a database and somewhere to run. [Prisma Postgres](/postgres) and [Prisma Compute](/compute) give you both. Start on the [free tier](/pricing), without a credit card.",
+  start: { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   elsewhere: `Already have a host? [Prisma ORM works with it too.](https://www.prisma.io/docs/guides)`,
   products: [
     {
@@ -408,6 +452,7 @@ export const ormHosting = {
 
 export const ormWhatsNew = {
   heading: "New in Prisma ORM 8: the features you've always wanted",
+  intro: "The migration graph and extensions are both new in this version. So are these.",
   wanted: {
     title: "You asked for",
     items: [
@@ -421,12 +466,11 @@ export const ormWhatsNew = {
   added: {
     title: "And some you never thought to ask for",
     items: [
-      "Everything a page needs, loaded in one query",
-      "A migration graph",
-      "Extensions you can install, or create",
-      "A type-safe SQL query builder",
-      "Skills that make your agent a Prisma expert",
-      "A policy that stops migrations from losing production data",
+      { id: "query", name: "Everything a page needs, in one query" },
+      { id: "sql", name: "A type-safe SQL query builder" },
+      { id: "skills", name: "Skills that make your agent an expert" },
+      { id: "policy", name: "Protection for your production data" },
+      { id: "create", name: "Tools to create your own extensions" },
     ],
   },
   links: [

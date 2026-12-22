@@ -1,0 +1,83 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import { observeAnimationActivity } from "@/lib/animation-activity";
+import { cn } from "@/lib/utils";
+
+/**
+ * Scrolls its content by itself, round and round, until the visitor scrolls it.
+ * From then on it's theirs, until the sheet is turned back over. The content
+ * has to be two copies of the same thing, one above the other.
+ */
+export function SelfScroller({
+  label,
+  pixelsPerSecond = 20,
+  className,
+  children,
+}: {
+  label: string;
+  pixelsPerSecond?: number;
+  className?: string;
+  children: ReactNode;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    let frame = 0;
+    let last = 0;
+    let position = element.scrollTop;
+    let taken = false;
+    const move = (now: number) => {
+      const elapsed = last ? Math.min(now - last, 100) / 1000 : 0;
+      last = now;
+      if (element.closest("[inert]")) taken = false;
+      if (taken) {
+        position = element.scrollTop;
+      } else {
+        position = (position + elapsed * pixelsPerSecond) % (element.scrollHeight / 2);
+        element.scrollTop = position;
+      }
+      frame = requestAnimationFrame(move);
+    };
+    const wrap = () => {
+      const half = element.scrollHeight / 2;
+      if (!taken) return;
+      if (element.scrollTop >= half) element.scrollTop -= half;
+      else if (element.scrollTop <= 0) element.scrollTop += half;
+    };
+    const take = () => {
+      taken = true;
+    };
+    const stop = observeAnimationActivity(element, (active) => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (active) frame = requestAnimationFrame(move);
+    });
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const event of events) element.addEventListener(event, take, { passive: true });
+    element.addEventListener("scroll", wrap, { passive: true });
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+      for (const event of events) element.removeEventListener(event, take);
+      element.removeEventListener("scroll", wrap);
+    };
+  }, [pixelsPerSecond]);
+
+  return (
+    <div
+      ref={scroller}
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className={cn(
+        "overflow-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prism-cyan-400",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}

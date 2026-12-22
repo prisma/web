@@ -1,7 +1,8 @@
 "use client";
 
 import { animate } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { ormMerging } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
@@ -383,61 +384,124 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
   );
 }
 
+/** How long each step stays, so that there's time to read its caption. */
+const HOLD_MS = [2200, 3400, 2400];
+const STEPS = ormMerging.steps;
+
 /**
  * The launch film's world, cut down to one story: two branches merge into main,
- * and production takes its own path there.
+ * and production takes its own path there. It plays once, and then the visitor
+ * can step through it or play it again.
  */
 export function MigrationPaths() {
   const root = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const travelling = useRef<ReturnType<typeof animate>>(undefined);
+  const used = useRef(false);
   const [step, setStep] = useState(TRAVELLED);
   const [trip, setTrip] = useState(1);
+
+  const halt = useCallback(() => {
+    clearTimeout(timer.current);
+    travelling.current?.stop();
+  }, []);
+
+  const show = useCallback(
+    (next: number, playOn: boolean) => {
+      halt();
+      setStep(next);
+      if (next < TRAVELLED) {
+        setTrip(0);
+        if (playOn) timer.current = setTimeout(() => show(next + 1, true), HOLD_MS[next]);
+        return;
+      }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setTrip(1);
+        return;
+      }
+      setTrip(0);
+      travelling.current = animate(0, 1, {
+        duration: 3.2,
+        ease: [0.5, 0, 0.2, 1],
+        onUpdate: setTrip,
+      });
+    },
+    [halt],
+  );
 
   useEffect(() => {
     const element = root.current;
     if (!element) return;
     let played = false;
-    let timers: ReturnType<typeof setTimeout>[] = [];
-    let travelling: ReturnType<typeof animate> | undefined;
-    const halt = () => {
-      timers.forEach(clearTimeout);
-      travelling?.stop();
-    };
     const stop = observeAnimationActivity(element, (active) => {
-      halt();
-      if (!active || played) {
+      if (used.current) return;
+      if (active && !played) {
+        played = true;
+        show(0, true);
+      } else if (!active) {
+        halt();
         setStep(TRAVELLED);
         setTrip(1);
-        return;
       }
-      played = true;
-      setStep(0);
-      setTrip(0);
-      timers = [
-        setTimeout(() => setStep(BRANCHED), 900),
-        setTimeout(() => setStep(MERGED), 2300),
-        setTimeout(() => {
-          setStep(TRAVELLED);
-          travelling = animate(0, 1, {
-            duration: 3.2,
-            ease: [0.5, 0, 0.2, 1],
-            onUpdate: setTrip,
-          });
-        }, 3800),
-      ];
     });
     return () => {
       stop();
       halt();
     };
-  }, []);
+  }, [halt, show]);
 
+  const choose = (next: number, playOn = false) => {
+    used.current = true;
+    show(next, playOn);
+  };
+
+  const focus =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#121212]";
   return (
     <div
       ref={root}
-      role="img"
-      aria-label={ormMerging.picture}
-      className="overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)]"
+      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)]"
     >
+      <div className="relative z-10 flex flex-col gap-5 p-5 sm:p-8 lg:absolute lg:inset-x-0 lg:top-0 lg:flex-row lg:items-start lg:justify-between">
+        <p
+          aria-live="polite"
+          className="min-h-[3.9em] max-w-[34ch] text-balance font-heading text-xl font-medium leading-[1.3] text-[#121212] sm:text-[1.625rem] lg:min-h-0"
+        >
+          {STEPS[step]}
+        </p>
+        <div className="flex shrink-0 items-center gap-3 rounded-full bg-white/85 py-1.5 pl-4 pr-1.5 shadow-[0_8px_20px_-10px_rgba(18,18,18,0.4)] max-lg:self-start">
+          <div role="group" aria-label="Steps" className="flex">
+            {STEPS.map((caption, index) => (
+              <button
+                key={caption}
+                type="button"
+                aria-label={`Step ${index + 1}: ${caption}`}
+                aria-current={step === index ? "step" : undefined}
+                onClick={() => choose(index)}
+                className={cn("group flex h-9 w-9 cursor-pointer items-center px-1", focus)}
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-full rounded-full transition-colors",
+                    index <= step ? "bg-[#121212]" : "bg-black/20 group-hover:bg-black/40",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => choose(0, true)}
+            className={cn(
+              "flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c]",
+              focus,
+            )}
+          >
+            <RotateCcw aria-hidden className="size-4" />
+            Replay
+          </button>
+        </div>
+      </div>
       {LAYOUTS.map((layout) => (
         <Graph key={layout.id} layout={layout} step={step} trip={trip} />
       ))}

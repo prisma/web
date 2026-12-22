@@ -40,10 +40,15 @@ export function renderOrmMarkdown(): string {
     paragraphs([...ormMerging.body, ormMerging.promise, ormMerging.picture]),
 
     heading(2, ormAgents.heading),
-    paragraphs([ormAgents.lead, ...ormAgents.body, ormAgents.skills, ormAgents.picture]),
+    paragraphs(ormAgents.lead),
+    bulletList(ormAgents.points.map(({ title, body }) => `**${title}.** ${body}`)),
+    paragraphs([ormAgents.skills, ormAgents.picture]),
 
     heading(2, ormExtensions.heading),
     paragraphs([ormExtensions.body, ormExtensions.independence]),
+    fence("bash", ormExtensions.example.command),
+    fence("prisma", ormExtensions.example.model.code),
+    fence("ts", ormExtensions.example.query.code),
     bulletList(
       ormExtensions.cards.map(
         ({ slug, name, does, by, href }) =>
@@ -52,23 +57,25 @@ export function renderOrmMarkdown(): string {
     ),
     link(ormExtensions.link),
 
+    heading(2, ormWhatsNew.heading),
+    paragraphs(ormWhatsNew.intro),
+    heading(3, ormWhatsNew.wanted.title),
+    bulletList(
+      ormWhatsNew.wanted.items.map(({ name, votes, href }) => `${name}: [${votes} votes](${href})`),
+    ),
+    heading(3, ormWhatsNew.added.title),
+    bulletList(ormWhatsNew.added.items.map(({ name }) => name)),
+    ctaList(ormWhatsNew.links),
+
     heading(2, ormHosting.heading),
     paragraphs([ormHosting.body, ormHosting.elsewhere]),
+    link(ormHosting.start),
     bulletList(
       ormHosting.products.map(
         ({ name, href, does, free }) =>
           `[${name}](${href}). ${does}: ${free.map(({ amount, what }) => `${amount} ${what}`).join("; ")}`,
       ),
     ),
-
-    heading(2, ormWhatsNew.heading),
-    heading(3, ormWhatsNew.wanted.title),
-    bulletList(
-      ormWhatsNew.wanted.items.map(({ name, votes, href }) => `${name}: [${votes} votes](${href})`),
-    ),
-    heading(3, ormWhatsNew.added.title),
-    bulletList(ormWhatsNew.added.items),
-    ctaList(ormWhatsNew.links),
 
     heading(2, ormQuestions.heading),
     ...ormQuestions.items.flatMap(({ question, answer }) => [
