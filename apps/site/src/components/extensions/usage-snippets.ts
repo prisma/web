@@ -8,11 +8,12 @@ const middlewareRegistration = (importLine: string, call: string): UsageSnippet[
     file: "src/prisma/db.ts",
     code: `${importLine}
 import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
   url: process.env['DATABASE_URL']!,
   middleware: [${call}],
 });`,
@@ -40,11 +41,12 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
   url: process.env['DATABASE_URL']!,
 });`,
     },
@@ -69,11 +71,12 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import mongo from '@prisma/orm-mongo/runtime';
+import { contractFromJson } from '@prisma/orm-mongo/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = mongo<Contract>({
-  contractJson,
+export const db = mongo({
+  contract: contractFromJson<Contract>(contractJson),
   url: process.env['MONGODB_URL']!,
   dbName: 'app',
 });`,
@@ -99,11 +102,12 @@ export default definePrismaConfig({
       title: "Create the client",
       file: "src/prisma/db.ts",
       code: `import sqlite from '@prisma/orm-sqlite/runtime';
+import { contractFromJson } from '@prisma/orm-sqlite/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = sqlite<Contract>({
-  contractJson,
+export const db = sqlite({
+  contract: contractFromJson<Contract>(contractJson),
   path: './app.db',
 });`,
     },
@@ -112,7 +116,9 @@ export const db = sqlite<Contract>({
     {
       title: "Declare a vector column",
       file: "src/prisma/contract.prisma",
-      code: `types {
+      code: `extension vector {}
+
+types {
   Embedding1536 = pgvector.Vector(1536)
 }
 
@@ -125,21 +131,23 @@ model Post {
     {
       title: "Query by similarity",
       file: "src/prisma/similarity-search.ts",
-      code: `const plan = db.sql.public.post
+      code: `const plan = db.sql.public.Post
   .select('id', 'title')
   .select('distance', (f, fns) => fns.cosineDistance(f.embedding, queryVector))
   .orderBy((f, fns) => fns.cosineDistance(f.embedding, queryVector), { direction: 'asc' })
   .limit(10)
   .build();
 
-const similar = await db.runtime().query(plan);`,
+const similar = await db.query(plan);`,
     },
   ],
   postgis: [
     {
       title: "Declare a geometry column",
       file: "src/prisma/contract.prisma",
-      code: `types {
+      code: `extension postgis {}
+
+types {
   Point4326 = postgis.Geometry(4326)
 }
 
@@ -172,11 +180,12 @@ export default definePrismaConfig({
       title: "Create the role-bound client",
       file: "src/prisma/db.ts",
       code: `import { supabase } from '@prisma/orm-extension-supabase/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = await supabase<Contract>({
-  contractJson,
+export const db = await supabase({
+  contract: contractFromJson<Contract>(contractJson),
   url: process.env['DATABASE_URL']!,
   // Current projects sign ES256: point at your JWKS endpoint. A legacy
   // HS256 project passes jwtSecret instead, never both.
@@ -188,7 +197,7 @@ export const db = await supabase<Contract>({
   ],
   "middleware-cache": middlewareRegistration(
     "import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';",
-    "createCacheMiddleware({ maxEntries: 1_000 })",
+    "createCacheMiddleware()",
   ),
 };
 
@@ -231,11 +240,12 @@ export default definePrismaConfig({
       file: "src/prisma/db.ts",
       code: `import ${identifier} from '${entry.package}/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const db = postgres<Contract>({
-  contractJson,
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
   url: process.env['DATABASE_URL']!,
   extensions: [${identifier}],
 });`,

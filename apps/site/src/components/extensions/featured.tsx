@@ -21,8 +21,8 @@ import { pickFeatured } from "@/lib/extensions/featured-picks";
  */
 const CODE: Record<string, string> = {
   postgresql: "$ npm install @prisma/orm-postgres",
-  pgvector: "types {\n  Embedding1536 = pgvector.Vector(1536)\n}",
-  postgis: "types {\n  Point4326 = postgis.Geometry(4326)\n}",
+  pgvector: "extension vector {}\n\ntypes {\n  Embedding1536 = pgvector.Vector(1536)\n}",
+  postgis: "extension postgis {}\n\ntypes {\n  Point4326 = postgis.Geometry(4326)\n}",
 };
 
 /**
