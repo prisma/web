@@ -384,10 +384,9 @@ model Post {
 }
 
 // Prisma 8: contract.prisma
-// use prisma-8
 model Post {
   id        Int @id @default(autoincrement())
-  updatedAt temporal.updatedAt()
+  updatedAt temporal.UpdatedAt
 }
 \`\`\``,
   },
@@ -437,10 +436,15 @@ export const SWITCH_KYSELY_TYPES = `interface Database {
 
 /**
  * Representative `contract.prisma` matching those tables, in the shape
- * `contract infer` writes (PSL, `// use prisma-8`, namespace public).
+ * `contract infer` writes (PSL, `// use prisma-8`, the capabilities block, namespace public).
  */
 export const SWITCH_PRISMA_CONTRACT = `// use prisma-8
 // Contract inferred from the live database schema. Edit as needed, then run \`prisma contract emit\`.
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 namespace public {
   model User {

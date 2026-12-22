@@ -114,7 +114,7 @@ export const db = sqlite({
   ],
   pgvector: [
     {
-      title: "Declare a vector column",
+      title: "Add a vector column to your contract",
       file: "src/prisma/contract.prisma",
       code: `extension vector {}
 
@@ -143,7 +143,7 @@ const similar = await db.query(plan);`,
   ],
   postgis: [
     {
-      title: "Declare a geometry column",
+      title: "Add a geometry column to your contract",
       file: "src/prisma/contract.prisma",
       code: `extension postgis {}
 
