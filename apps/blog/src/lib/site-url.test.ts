@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
-import { baseOptions } from "@/app/(blog)/layout";
+import { getNavLinks } from "./nav-links";
 import { getSiteOrigin, toSiteUrl } from "./site-url";
 
 const KEYS = ["NEXT_PUBLIC_SITE_ORIGIN", "COMPOSER_BUILD", "NODE_ENV"] as const;
@@ -54,10 +54,10 @@ test("full URLs pass through unchanged", () => {
 
 test("no header link leaves the reader's address when the origin is empty", () => {
   env.NEXT_PUBLIC_SITE_ORIGIN = "";
-  const urls = baseOptions().links.flatMap((link) => [
-    ...("url" in link ? [link.url] : []),
-    ...("sub" in link ? link.sub.map((item) => item.url) : []),
-    ...("footer" in link && link.footer ? [link.footer.url] : []),
+  const urls = getNavLinks().flatMap((link) => [
+    link.url ?? "",
+    link.footer?.url ?? "",
+    ...(link.sub ?? []).map((item) => item.url),
   ]);
   assert.ok(urls.includes("/pricing"));
   // The data guide is a separate site, linked in full from the shared nav data.
