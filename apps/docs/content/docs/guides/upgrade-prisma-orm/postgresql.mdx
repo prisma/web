@@ -384,8 +384,9 @@ await prisma.$queryRaw`SELECT 1`;
 const STATUSES = Object.values(PostStatus);
 ```
 
-Five differences catch most rewrites:
+Six differences catch most rewrites:
 
+- **A filter value may not be `undefined`, and an update or delete needs a filter.** Prisma ORM 6 and 7 left out a filter field whose value was `undefined`. Now it is an error. [Optional filters](/orm/fundamentals/optional-filters) shows how to write a filter that applies only when there is a value, and `deleteMany()` with no filter becomes `.where(all()).deleteAll()`.
 - **A count lands on the relation's own key.** `include("votes", (votes) => votes.count())` puts the number in `post.votes`, where Prisma ORM 6 and 7 put it in `post._count.votes`. Update the views and response code that read `_count`. `tsc` does not check templates such as EJS views, so they still compile while they read `_count.*`.
 - **`whereUnique` takes only the primary key here.** A schema read through `prisma7Schema(...)` keeps each `@unique` and `@@unique` as the unique index Prisma ORM 6 and 7 created, and `whereUnique` accepts only a primary key or a unique constraint. Look rows up by those fields with `.where({ ... }).first()`, which runs the same query.
 - **The cursor row is left out.** In Prisma ORM 6 and 7, a page that starts at `cursor` includes the cursor row itself unless you add `skip: 1`. `.cursor(...)` starts after the cursor row, so drop `skip: 1`. If a query had no `skip: 1`, its pages now start one row later.

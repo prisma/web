@@ -332,7 +332,8 @@ await prisma.user.delete({ where: { id } });
 |-------|----|-----|
 | `db.orm.User` | `db.orm.users` | address by storage name, not model name |
 | `.where({ email: { equals: 'x' } })` | `.where({ email: 'x' })` | `.where(...)` takes a plain equality object |
-| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every mutation except `create` needs a `.where(...)` first |
+| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every update, delete and upsert needs a `.where(...)` with a condition first |
+| `.where({ role })` when `role` may be `undefined` | `.with((q) => role !== undefined && q.where({ role }))` | a filter value may not be `undefined`; see [Optional filters](/orm/fundamentals/optional-filters#mongodb) |
 | `role: 'Author'` | `role: 'author'` | enums read and write their storage value, not the key name |
 
 ### 2b. Relations
