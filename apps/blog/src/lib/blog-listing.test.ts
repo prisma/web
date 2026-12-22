@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -7,6 +8,7 @@ import {
   getPaginationParams,
   getPaginationSequence,
   getTotalPages,
+  isComparisonPost,
   isRoutableTag,
   PAGE_SIZE,
   parsePageParam,
@@ -17,33 +19,33 @@ function items(n: number): string[] {
   return Array.from({ length: n }, (_, index) => `post-${index}`);
 }
 
-test("page 1 spends its first slot on the featured card", () => {
-  const slice = getPageSlice(items(30), 1, true);
+test("page 1 spends its first slots on the featured cards", () => {
+  const slice = getPageSlice(items(30), 1, 3);
 
-  assert.equal(slice.featured, "post-0");
-  assert.equal(slice.posts.length, PAGE_SIZE - 1);
-  assert.deepEqual(slice.posts[0], "post-1");
+  assert.deepEqual(slice.featured, ["post-0", "post-1", "post-2"]);
+  assert.equal(slice.posts.length, PAGE_SIZE - 3);
+  assert.deepEqual(slice.posts[0], "post-3");
   assert.deepEqual(slice.posts.at(-1), `post-${PAGE_SIZE - 1}`);
 });
 
 test("page 2 picks up exactly where page 1 stopped", () => {
   const all = items(30);
-  const first = getPageSlice(all, 1, true);
-  const second = getPageSlice(all, 2, true);
+  const first = getPageSlice(all, 1, 3);
+  const second = getPageSlice(all, 2, 3);
 
-  assert.equal(second.featured, undefined);
+  assert.deepEqual(second.featured, []);
   assert.equal(second.posts.length, PAGE_SIZE);
   assert.equal(second.posts[0], `post-${PAGE_SIZE}`);
 
   // No post is dropped between the two pages and none is shown twice.
-  const shown = [first.featured, ...first.posts, ...second.posts];
+  const shown = [...first.featured, ...first.posts, ...second.posts];
   assert.deepEqual(shown, all.slice(0, PAGE_SIZE * 2));
 });
 
 test("a listing without a featured card fills the whole page", () => {
   const slice = getPageSlice(items(30), 1);
 
-  assert.equal(slice.featured, undefined);
+  assert.deepEqual(slice.featured, []);
   assert.deepEqual(slice.posts, items(30).slice(0, PAGE_SIZE));
 });
 
@@ -116,4 +118,30 @@ test("only slug-shaped tags become routes", () => {
   for (const tag of ["Prisma ORM", "orm/", "orm-", "-orm", "ORM", "a b", ""]) {
     assert.ok(!isRoutableTag(tag), tag);
   }
+});
+
+test("comparison posts are recognised by slug or title", () => {
+  const compares = (slug: string, title = "") => isComparisonPost({ slug, title });
+
+  assert.ok(compares("railway-alternatives"));
+  assert.ok(compares("prisma-vs-vercel"));
+  assert.ok(compares("x", "App hosting platforms with managed Postgres compared (2026)"));
+  assert.ok(compares("x", "Best hosting and managed Postgres for a startup"));
+  assert.ok(!compares("prisma-compute-generally-available", "Prisma Compute is now GA"));
+  assert.ok(!compares("moving-prismas-control-plane", "How We Moved Prisma's Control Plane"));
+});
+
+test("four posts are featured, in order, and none is a comparison", () => {
+  const dir = new URL("../../content/blog/", import.meta.url);
+  const featured = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) => {
+      const source = readFileSync(new URL(`${name}/index.mdx`, dir), "utf8").split("\n---")[0];
+      const rank = /^featured:\s*(\d)/m.exec(source)?.[1];
+      const title = /^title:\s*(.*)$/m.exec(source)?.[1] ?? "";
+      return rank ? [{ rank: Number(rank), slug: name, title: title.replace(/^["']+/, "") }] : [];
+    });
+
+  assert.deepEqual(featured.map(({ rank }) => rank).sort(), [1, 2, 3, 4]);
+  assert.deepEqual(featured.filter(isComparisonPost), []);
 });
