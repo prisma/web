@@ -80,7 +80,7 @@ export const commonQueries: LLMsLink[] = [
     title: "Use Prisma ORM 7",
     href: "/v7/getting-started",
     description:
-      "Prisma ORM 7 remains fully supported. Its quickstarts, Prisma Client, Migrate, and CLI docs live under /orm/v7.",
+      "Prisma ORM 7 is still supported. Its quickstarts, Prisma Client, Migrate, and CLI docs live under /orm/v7.",
   },
   {
     title: "Connect to Prisma Postgres",
@@ -190,7 +190,7 @@ export const llmsSections: LLMsSection[] = [
     slug: "orm-v7",
     title: "Prisma ORM v7",
     description:
-      "Prisma ORM 7 documentation: the schema.prisma workflow, Prisma Client, Prisma Migrate, the classic Prisma CLI, and the Prisma ORM 7 quickstarts and framework guides. Prisma ORM 7 remains fully supported; install the CLI as prisma@prev and the client as @prisma/client@7.",
+      "Prisma ORM 7 documentation: the schema.prisma workflow, Prisma Client, Prisma Migrate, the classic Prisma CLI, and the Prisma ORM 7 quickstarts and framework guides. Prisma ORM 7 is still supported; install the CLI as prisma@prev and the client as @prisma/client@7.",
     prefixes: ["/orm/v7", "/v7", "/guides/v7", "/cli/v7"],
   },
   {
