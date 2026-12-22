@@ -118,7 +118,7 @@ export function AnswerCta({ title, description, label, href, command }: AnswerCt
             {command ? (
               <CommandPill
                 command={command}
-                className="h-10 border-foreground/30 bg-transparent pr-3.5 pl-4 text-[0.8125rem] hover:border-foreground/60 hover:bg-card/60"
+                className="h-10 border-foreground/30 dark:border-foreground/30 bg-transparent pr-3.5 pl-4 text-[0.8125rem] hover:border-foreground/60 dark:hover:border-foreground/60 hover:bg-card/60"
               />
             ) : null}
           </div>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 /**
  * Small provider icons for guide tables: `| <ProviderLogo id="neon" />Neon |`.
@@ -28,6 +29,14 @@ export const PROVIDER_LOGOS = {
   "planetscale-postgres": "/icons/companies/planetscale.svg",
 } as const;
 
+/** Logos drawn in one dark colour, or in dark ink with a detail that would be lost: light on dark pages. */
+const ON_DARK: Partial<Record<ProviderLogoId, string>> = {
+  "railway-postgres": "dark:invert",
+  "render-postgres": "dark:invert",
+  "planetscale-postgres": "dark:invert",
+  "amazon-rds": "dark:brightness-0 dark:invert",
+};
+
 export type ProviderLogoId = keyof typeof PROVIDER_LOGOS;
 
 export function ProviderLogo({ id }: { id: ProviderLogoId }) {
@@ -40,7 +49,10 @@ export function ProviderLogo({ id }: { id: ProviderLogoId }) {
       width={20}
       height={20}
       unoptimized
-      className="not-prose mr-2 inline-block size-5 rounded-[4px] object-contain align-[-5px]"
+      className={cn(
+        "not-prose mr-2 inline-block size-5 rounded-[4px] object-contain align-[-5px]",
+        ON_DARK[id],
+      )}
     />
   );
 }

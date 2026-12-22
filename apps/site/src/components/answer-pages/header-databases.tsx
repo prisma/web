@@ -6,6 +6,8 @@
 // never sits under the copy. Static and decorative only: aria-hidden, no
 // pointer events, no motion.
 
+import styles from "./diagram.module.css";
+
 type Db = { x: number; y: number; s: number; o: number };
 
 const W = 720;
@@ -15,10 +17,10 @@ const RY = 7; // disk tilt
 const BODY = 30; // cylinder height
 const BANDS = [BODY / 3, (2 * BODY) / 3];
 
-const STROKE = "rgba(21,21,21,0.2)";
-const BACK = "rgba(21,21,21,0.07)";
-const WALL = "rgba(255,255,255,0.32)";
-const FACE = "rgba(255,255,255,0.6)";
+const STROKE = "var(--glass-stroke)";
+const BACK = "var(--glass-back)";
+const WALL = "var(--glass-wall)";
+const FACE = "var(--glass-face)";
 
 // Small deterministic generator, so server and client draw the same field.
 function seeded(seed: number) {
@@ -96,7 +98,7 @@ export function HeaderDatabases() {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="xMaxYMid slice"
-        className="absolute inset-y-0 right-0 h-full w-full sm:w-[70%]"
+        className={`${styles.glass} absolute inset-y-0 right-0 h-full w-full sm:w-[70%]`}
       >
         {FIELD.map((db, i) => (
           <GlassDatabase key={i} {...db} />
