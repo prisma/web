@@ -277,7 +277,7 @@ async function loadSource(target, ref, argv, fetchImpl) {
 
 /** Escapes a placeholder such as `<id>` in prose, which MDX would read as a JSX tag. */
 function escapePlaceholders(markdown) {
-  return replaceInProse(markdown, /<(?=[a-z][\w-]*>)/g, "\\<");
+  return replaceInProse(markdown, /(?<!\\)<(?=[a-z][\w-]*>)/g, "\\<");
 }
 
 function assertMdxSafe(markdown) {
