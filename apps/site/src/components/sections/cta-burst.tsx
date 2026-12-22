@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DeferredVideo } from "@/components/brand/deferred-video";
 import { CheckBold } from "@/components/icons/forma";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
+import { NightSky } from "@/components/brand/night-sky";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { Texture } from "@/components/brand/texture";
 import { Reveal } from "@/components/motion/reveal";
@@ -55,13 +56,10 @@ export function CtaBurst({
     <section className="bg-background px-3 py-24 sm:px-4 sm:py-32">
       <div className="mx-auto max-w-[96rem]">
         <div className="relative overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] brand-agent-loop bg-cover bg-center p-8 dark:bg-none!">
-          <div
-            aria-hidden
-            className="night-sky absolute inset-0 hidden brand-agent-loop bg-cover bg-center dark:block"
-          />
+          <NightSky className="bg-cover bg-center" />
           <DeferredVideo
             src="/brand/cta-clouds-loop.mp4"
-            className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:brightness-[0.3]"
+            className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:brightness-[0.1]"
           />
           {/* translucent over the clouds — the video ghosts through the glass */}
           <div className="relative overflow-hidden rounded-xl border border-border bg-card/70 shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)] backdrop-blur-lg">

@@ -87,7 +87,7 @@ export function ComputeIllustration() {
           filter doesn't touch the card content */}
       <div
         aria-hidden
-        className="absolute inset-0 brand-compute bg-cover bg-[position:20%_90%] [filter:saturate(1.45)_contrast(1.04)] dark:[filter:saturate(1.5)_brightness(0.4)]"
+        className="absolute inset-0 brand-compute bg-cover bg-[position:20%_90%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
       />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">
         {/* brand ray masking in top-to-bottom through the chip */}

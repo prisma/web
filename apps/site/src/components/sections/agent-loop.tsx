@@ -1,6 +1,7 @@
 import robotImage from "@prisma-docs/ui/assets/brand/robot.webp";
 import { Database, Layers, Repeat } from "@/components/icons/forma";
 import { IconTile } from "@/components/brand/icon-tile";
+import { NightSky } from "@/components/brand/night-sky";
 import { Texture } from "@/components/brand/texture";
 import { Reveal } from "@/components/motion/reveal";
 
@@ -203,10 +204,7 @@ export function AgentLoop() {
             delay={0.15}
             className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-contrast/[0.06] brand-agent-loop bg-[length:135%] bg-[position:50%_100%] p-6 dark:bg-none! sm:p-8"
           >
-            <div
-              aria-hidden
-              className="night-sky absolute inset-0 hidden brand-agent-loop bg-[length:135%] bg-[position:50%_100%] dark:block"
-            />
+            <NightSky className="bg-[length:135%] bg-[position:50%_100%]" />
             <Texture opacity={0.06} blend="multiply" />
             <LoopDiagram />
           </Reveal>
