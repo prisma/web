@@ -1217,7 +1217,7 @@ export function SubmitExtensionForm() {
         )}
       </div>
 
-      <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start">
+      <aside className="flex flex-col gap-10 lg:sticky lg:top-28 lg:self-start">
         <div className="hidden lg:block">{preview}</div>
         <Requirements className="hidden lg:block" />
         <NextSteps />
