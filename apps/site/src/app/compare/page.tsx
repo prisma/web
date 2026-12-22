@@ -37,7 +37,7 @@ export default function ComparePage() {
               style={{
                 background: [
                   "radial-gradient(42% 60% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 14%, transparent), transparent 70%)",
-                  "radial-gradient(42% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 12%, transparent), transparent 70%)",
+                  "radial-gradient(42% 60% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 12%, transparent), transparent 70%)",
                   "radial-gradient(42% 60% at 72% 100%, color-mix(in srgb, var(--color-prism-red-400) 14%, transparent), transparent 70%)",
                 ].join(","),
               }}

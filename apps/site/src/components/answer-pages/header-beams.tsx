@@ -10,7 +10,7 @@ import styles from "./diagram.module.css";
 
 const INK = "var(--diagram-ink)";
 const CYAN = "#01D7E4";
-const TINT_COLORS = { cyan: CYAN, yellow: "var(--diagram-thin-yellow)", red: "#F34A60" } as const;
+const TINT_COLORS = { cyan: CYAN, yellow: "var(--glow-yellow)", red: "#F34A60" } as const;
 type Tint = [keyof typeof TINT_COLORS, number];
 
 // viewBox, stretched to the header; strokes stay 1px via non-scaling-stroke.
@@ -132,7 +132,7 @@ function Beams({ v, name, className }: { v: Variant; name: string; className: st
       className={`${styles.palette} absolute inset-0 size-full overflow-visible ${className}`}
     >
       <defs>
-        {/* theme-literal-begin: alpha masks */}
+        {/* fixed-colour-begin: alpha masks */}
         <linearGradient
           id={id("fade")}
           gradientUnits="userSpaceOnUse"
@@ -165,7 +165,7 @@ function Beams({ v, name, className }: { v: Variant; name: string; className: st
           <stop offset="0.45" stopColor="#fff" stopOpacity="0.55" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
-        {/* theme-literal-end */}
+        {/* fixed-colour-end */}
         {legs.map((leg) => {
           const t = leg.travel;
           return (

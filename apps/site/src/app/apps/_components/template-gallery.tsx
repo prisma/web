@@ -180,7 +180,7 @@ function ContributePanel() {
         style={{
           background: [
             "radial-gradient(70% 60% at 12% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 30%, transparent), transparent 70%)",
-            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 68%)",
+            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 68%)",
             "radial-gradient(70% 55% at 88% 100%, color-mix(in srgb, var(--color-prism-red-300) 26%, transparent), transparent 70%)",
           ].join(","),
         }}

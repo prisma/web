@@ -16,7 +16,7 @@ type Palette = Record<
  * refractor; the site already ships shiki, so the same colours are set as
  * shiki themes here.
  */
-// theme-literal-begin: one palette for each theme
+// fixed-colour-begin: one palette for each theme
 const LIGHT: Palette = {
   text: "#3a3b3c",
   muted: "#646567",
@@ -35,7 +35,7 @@ const DARK: Palette = {
   property: "#cca3ff",
   type: "#73e7c2",
 };
-// theme-literal-end
+// fixed-colour-end
 
 function eclipseTheme(type: "light" | "dark", palette: Palette): ThemeRegistration {
   return {

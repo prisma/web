@@ -83,7 +83,7 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
         style={{
           background: [
             "radial-gradient(70% 55% at 15% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 40%, transparent), transparent 70%)",
-            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 34%, transparent), transparent 68%)",
+            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 34%, transparent), transparent 68%)",
             "radial-gradient(70% 52% at 88% 100%, color-mix(in srgb, var(--color-prism-red-300) 36%, transparent), transparent 70%)",
           ].join(","),
         }}

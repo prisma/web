@@ -1,6 +1,6 @@
 import { createHighlighter, type ThemeRegistration } from "shiki";
 
-// theme-literal-begin: this code sits on a terminal, dark in both themes
+// fixed-colour-begin: this code sits on a terminal, dark in both themes
 const prismaTheme: ThemeRegistration = {
   name: "prisma-dark",
   type: "dark",
@@ -221,7 +221,7 @@ const prismaThemeOnDark: ThemeRegistration = {
     },
   ],
 };
-// theme-literal-end
+// fixed-colour-end
 
 let prisma_highlighter: Awaited<ReturnType<typeof createHighlighter>> | null = null;
 
