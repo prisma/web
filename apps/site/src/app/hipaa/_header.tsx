@@ -38,7 +38,7 @@ export function HipaaHeader() {
           className="h-6 w-auto sm:h-7"
         />
 
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           {/* The outline pair hides on phones so the primary ask stays easy
               to tap; "Read the BAA" is also the hero's secondary CTA one
               screen below. */}
@@ -50,7 +50,16 @@ export function HipaaHeader() {
           >
             {hero.secondaryCta.label}
           </PrismButtonOutline>
-          <PrismButton href={hero.primaryCta.href} size="sm" ctaLocation="hipaa_navbar">
+          {/* `wrapLabel` lets the long branded label wrap to a second line on
+              the tightest viewports (320–360px), where the pill otherwise
+              overflows the floating-pill header beside the logo. */}
+          <PrismButton
+            href={hero.primaryCta.href}
+            size="sm"
+            ctaLocation="hipaa_navbar"
+            wrapLabel
+            className="min-w-0"
+          >
             {hero.primaryCta.label}
           </PrismButton>
         </div>

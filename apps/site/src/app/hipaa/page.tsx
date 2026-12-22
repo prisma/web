@@ -60,6 +60,7 @@ export default function HipaaPage() {
         primaryCta={closer.primaryCta}
         secondaryCta={closer.secondaryCta}
         ctaLocation="hipaa_closer"
+        wrapLabels
       />
     </>
   );

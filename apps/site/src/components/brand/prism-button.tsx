@@ -69,7 +69,21 @@ type PrismButtonProps = {
    * the page's action — client review flagged exactly that.
    */
   size?: "default" | "lg" | "sm";
+  /**
+   * Allow the label to wrap onto a second line when it can't fit on one.
+   * The label defaults to one line (`whitespace-nowrap`) — the right shape
+   * for most CTAs. Opt in on an ad page's long branded label (/hipaa's
+   * "Sign Up for Business (HIPAA)") so a 320px viewport can wrap it rather
+   * than clipping it with the pill's rounded corners.
+   */
+  wrapLabel?: boolean;
 };
+
+// The label row inside a pill. `whitespace-nowrap` by default so a label icon
+// stays on the label's line; `wrapLabel` lets a long label break onto two
+// lines and centres both for the wrapping viewport.
+const LABEL_WRAP = "text-center [&]:whitespace-normal";
+const LABEL_NOWRAP = "flex-nowrap whitespace-nowrap";
 
 // `sm` is for dense layouts where the button sits among data, like the
 // pricing table's plan columns: a 36px pill that doesn't outweigh the numbers.
@@ -101,6 +115,7 @@ export function PrismButton({
   size = "default",
   target,
   rel,
+  wrapLabel = false,
   still = false,
 }: PrismButtonProps & {
   /**
@@ -199,7 +214,12 @@ export function PrismButton({
             to an inline-block that cannot grow the pill past its size.
             relative z-10 keeps the label above the absolutely positioned
             burst and glow layers, so hover never tints the text. */}
-        <span className="relative z-10 inline-flex items-center gap-2 flex-nowrap whitespace-nowrap font-semibold leading-[1.5] text-white [&_svg]:inline-block [&_svg]:shrink-0">
+        <span
+          className={cn(
+            "relative z-10 inline-flex items-center gap-2 font-semibold leading-[1.5] text-white [&_svg]:inline-block [&_svg]:shrink-0",
+            wrapLabel ? LABEL_WRAP : LABEL_NOWRAP,
+          )}
+        >
           {children}
         </span>
       </MotionComp>
@@ -219,6 +239,7 @@ export function PrismButtonOutline({
   size = "default",
   target,
   rel,
+  wrapLabel = false,
 }: PrismButtonProps) {
   const Comp = href ? "a" : "button";
   return (
@@ -240,7 +261,12 @@ export function PrismButtonOutline({
       )}
     >
       {/* Same row treatment as the filled pill's label. */}
-      <span className="inline-flex items-center gap-2 flex-nowrap whitespace-nowrap font-semibold leading-[1.5] text-foreground [&_svg]:inline-block [&_svg]:shrink-0">
+      <span
+        className={cn(
+          "inline-flex items-center gap-2 font-semibold leading-[1.5] text-foreground [&_svg]:inline-block [&_svg]:shrink-0",
+          wrapLabel ? LABEL_WRAP : LABEL_NOWRAP,
+        )}
+      >
         {children}
       </span>
     </Comp>

@@ -81,10 +81,18 @@ function HeroHeadline({ className }: { className?: string }) {
 function HeroCtas({ className, size = "lg" }: { className?: string; size?: "default" | "lg" }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-4", className)}>
-      <PrismButton href={hero.primaryCta.href} size={size} ctaLocation="hipaa_hero">
+      {/* `wrapLabel` lets the long branded label ("Sign Up for Business
+          (HIPAA)") break onto two lines on a 320px viewport rather than
+          overflowing the hero gutter and being clipped by the panel. */}
+      <PrismButton href={hero.primaryCta.href} size={size} ctaLocation="hipaa_hero" wrapLabel>
         {hero.primaryCta.label}
       </PrismButton>
-      <PrismButtonOutline href={hero.secondaryCta.href} size={size} ctaLocation="hipaa_hero">
+      <PrismButtonOutline
+        href={hero.secondaryCta.href}
+        size={size}
+        ctaLocation="hipaa_hero"
+        wrapLabel
+      >
         {hero.secondaryCta.label}
       </PrismButtonOutline>
     </div>

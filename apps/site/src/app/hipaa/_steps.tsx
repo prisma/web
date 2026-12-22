@@ -52,9 +52,13 @@ function Intro({ center = false }: { center?: boolean }) {
 // CTA hold on the left while the four steps run down a spectrum rail.
 export function HipaaSteps() {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    // overflow-x-clip: a safety net for the clamp()-sized heading on viewports
+    // narrower than the headings were designed for (<360px); the implicit
+    // auto grid track picks up its children's preferred widths, so without a
+    // clip the heading's measure can spill past the viewport gutter.
+    <section className="overflow-x-clip bg-white px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-20">
-        <div className="lg:sticky lg:top-32 lg:self-start">
+        <div className="min-w-0 lg:sticky lg:top-32 lg:self-start">
           <Intro />
           <Reveal delay={0.1} className="mt-8 flex">
             <PrismButton href={steps.cta.href} ctaLocation="hipaa_steps">
@@ -63,7 +67,7 @@ export function HipaaSteps() {
           </Reveal>
         </div>
 
-        <ol>
+        <ol className="min-w-0">
           {steps.items.map(({ step, name, body }, i) => (
             <li key={step} className="relative pb-12 last:pb-0">
               {/* chip to next chip; the last step has no rail below it */}
@@ -76,7 +80,11 @@ export function HipaaSteps() {
               ) : null}
               <Reveal delay={i * 0.06} className="flex gap-6">
                 <StepChip step={step} index={i} />
-                <div className="flex-1 rounded-2xl border border-black/[0.06] bg-card p-6 sm:p-7">
+                {/* min-w-0: a flex item defaults to its min-content width,
+                    so without it step 3's email CTA (a nowrap pill wider
+                    than the card's content column) pushes the card past
+                    the viewport on phones. */}
+                <div className="min-w-0 flex-1 rounded-2xl border border-black/[0.06] bg-card p-6 sm:p-7">
                   <h3 className="text-xl">{name}</h3>
                   <div className={cn("mt-3", BODY)}>{body}</div>
                 </div>

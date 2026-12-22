@@ -39,6 +39,13 @@ type CtaBurstProps = {
   secondaryCta?: Cta | null;
   /** Where the CTA lives, for cta_click analytics. */
   ctaLocation?: string;
+  /**
+   * Let the CTA labels wrap onto a second line when they can't fit on one.
+   * Default CTAs are short ("Get started free", "See pricing"), so leave this
+   * off unless a page carries a long branded label (/hipaa's "Sign Up for
+   * Business (HIPAA)") that would otherwise overflow on a 320px viewport.
+   */
+  wrapLabels?: boolean;
 };
 
 export function CtaBurst({
@@ -50,6 +57,7 @@ export function CtaBurst({
   primaryCta = { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   secondaryCta = { label: "See pricing", href: "/pricing" },
   ctaLocation,
+  wrapLabels = false,
 }: CtaBurstProps = {}) {
   return (
     <section className="bg-white px-3 py-24 sm:px-4 sm:py-32">
@@ -162,11 +170,19 @@ export function CtaBurst({
                 delay={0.24}
                 className="mt-9 flex flex-wrap items-center justify-start gap-3 sm:justify-center"
               >
-                <PrismButton href={primaryCta.href} ctaLocation={ctaLocation}>
+                <PrismButton
+                  href={primaryCta.href}
+                  ctaLocation={ctaLocation}
+                  wrapLabel={wrapLabels}
+                >
                   {primaryCta.label}
                 </PrismButton>
                 {secondaryCta ? (
-                  <PrismButtonOutline href={secondaryCta.href} ctaLocation={ctaLocation}>
+                  <PrismButtonOutline
+                    href={secondaryCta.href}
+                    ctaLocation={ctaLocation}
+                    wrapLabel={wrapLabels}
+                  >
                     {secondaryCta.label}
                   </PrismButtonOutline>
                 ) : null}

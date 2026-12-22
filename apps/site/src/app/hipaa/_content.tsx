@@ -142,7 +142,11 @@ export const steps = {
             <li>Workspace name</li>
             <li>Signatory&apos;s name and email</li>
           </ul>
-          <PrismButtonOutline href={LINKS.compliance} className="mt-5 inline-flex">
+          <PrismButtonOutline
+            href={LINKS.compliance}
+            className="mt-5 inline-flex max-w-full"
+            wrapLabel
+          >
             Email compliance@prisma.io
           </PrismButtonOutline>
         </>
