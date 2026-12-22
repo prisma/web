@@ -230,24 +230,35 @@ export const ormAgents = {
   skills:
     "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8), so your agents are Prisma experts from day one.",
   picture:
-    "Three agents work at the same time. One renames a post's title to headline. Prisma tells it that an index still uses the old name, the agent fixes the index, and the migration is planned.",
-  /** From a real run, with the paths and hashes left out. */
-  session: {
-    branch: "rename-title",
-    prompt: "Rename a post's title to headline.",
-    error: {
-      code: "CONTRACT.SOURCE_DIAGNOSTIC",
-      where: "contract.prisma:20:12",
-      message: 'Cannot find field "title" on "Post"',
-    },
-    reply: "An index still uses the old name. I've changed it to headline.",
-    result: ["Contract is valid", 'Planned: rename column "title" to "headline"'],
+    "Many agents work at the same time, each on its own feature. When Prisma catches a mistake, the agent fixes it. Each finished migration joins the migration graph, and production moves along the graph as it's migrated.",
+  titles: { agents: "Agents", graph: "Migration graph" },
+  database: "Production",
+  statuses: {
+    working: "Working",
+    mistake: "Prisma caught a mistake",
+    fixing: "Fixing it",
+    ready: "Ready to merge",
+    merged: "Merged",
   },
-  others: [
-    { branch: "add-likes", prompt: "Let readers like a post." },
-    { branch: "add-tags", prompt: "Let authors tag their posts." },
+  /** What the agents are asked for, in turn, and the migration that each one makes. */
+  tasks: [
+    { title: "Let readers like a post", migration: "add_like" },
+    { title: "Tag posts by topic", migration: "add_tag" },
+    { title: "Save posts for later", migration: "add_bookmark" },
+    { title: "Follow an author", migration: "add_follow" },
+    { title: "Reply to a comment", migration: "add_reply" },
+    { title: "Schedule a post", migration: "add_schedule" },
+    { title: "Add author bios", migration: "add_bio" },
+    { title: "Pin a post", migration: "add_pin" },
+    { title: "Report a comment", migration: "add_report" },
+    { title: "Send a message", migration: "add_message" },
+    { title: "Add a cover image", migration: "add_cover" },
+    { title: "Count views", migration: "add_views" },
+    { title: "Write a draft", migration: "add_draft" },
+    { title: "Group posts in a series", migration: "add_series" },
+    { title: "Invite an editor", migration: "add_editor" },
+    { title: "Mention a reader", migration: "add_mention" },
   ],
-  done: "Ready to merge",
 };
 
 export type OrmExtension = {

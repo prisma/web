@@ -339,9 +339,10 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormLanguage.query.sql,
     content.ormLanguage.change.sql,
     content.ormMerging.database,
-    content.ormAgents.session,
-    content.ormAgents.others,
-    content.ormAgents.done,
+    content.ormAgents.titles,
+    content.ormAgents.statuses,
+    content.ormAgents.tasks,
+    content.ormAgents.database,
     content.ORM_SUPPORT_LABELS,
   ]);
   const IDENTIFIERS = new Set(["id", "status", "slug", "icon", "account"]);

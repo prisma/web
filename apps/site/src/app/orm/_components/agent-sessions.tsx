@@ -1,155 +1,369 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Check, GitBranch, X } from "lucide-react";
+import { Check, GitMerge, LoaderCircle, Pause, Play, X } from "lucide-react";
 import { ormAgents } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
-/** The steps of the session in front: the prompt, the error, the fix, the result. */
-const ERROR = 1;
-const FIXED = 2;
-const DONE = 3;
-const AT_MS = [1100, 3200, 4800];
+/**
+ * The whole picture is a function of time. Agents finish in turn, one every
+ * PERIOD seconds. Each finished migration flies to the graph, joins main, and
+ * production moves on to it.
+ */
+const PERIOD = 1.3;
+const FLIGHT = 0.95;
+const PRODUCTION_LAG = 0.5;
+const PRODUCTION_MOVE = 0.8;
+/** A full frame, for the server and for people who've turned off motion. */
+const STILL = 41.1;
 
-const REVEAL = "transition-[opacity,transform] duration-500 motion-reduce:transition-none";
-const shown = (on: boolean) => cn(REVEAL, on ? "opacity-100" : "translate-y-2 opacity-0");
+/** The order in which the agents finish, so that it doesn't run down the list. */
+const TURNS = { wide: [2, 5, 0, 6, 3, 7, 1, 4], narrow: [2, 0, 3, 1] };
+const LANES = { wide: [1, -1, 2, -2], narrow: [1, -1] };
+const COLOURS = ["#f3c306", "#01d7e4", "#ff7682"];
 
-function Header({
-  branch,
-  done,
-  className,
-}: {
-  branch: string;
-  done: boolean;
-  className?: string;
-}) {
+const STEP = 116;
+const DATABASE = 74;
+
+const { tasks, statuses } = ormAgents;
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const ease = (value: number) => {
+  const t = clamp(value);
+  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+};
+const mod = (value: number, by: number) => ((value % by) + by) % by;
+const taskAt = (index: number) => tasks[mod(index, tasks.length)];
+const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
+const mergedAt = (index: number) => index * PERIOD;
+/** Every third task has a mistake in it. */
+const hasMistake = (index: number) => mod(index, 3) === 1;
+
+type Status = keyof typeof statuses;
+
+/** What the agent in one row is doing. */
+function agentAt(time: number, row: number, turns: number[]) {
+  const turn = turns.indexOf(row);
+  const cycle = turns.length * PERIOD;
+  const justMerged = Math.floor((time - 0.7 - mergedAt(turn)) / cycle) + 1;
+  const index = justMerged * turns.length + turn;
+  const start = mergedAt(index) - cycle + 0.7;
+  const progress = (time - start) / (cycle - 0.7);
+  let status: Status = "working";
+  if (time >= mergedAt(index)) status = "merged";
+  else if (progress > 0.76) status = "ready";
+  else if (hasMistake(index) && progress > 0.54) status = "fixing";
+  else if (hasMistake(index) && progress > 0.3) status = "mistake";
+  return { index, status };
+}
+
+const ICON: Record<Status, { icon: typeof Check; className: string; spin?: boolean }> = {
+  working: { icon: LoaderCircle, className: "text-[#8b8d91]", spin: true },
+  mistake: { icon: X, className: "bg-prism-red-600 text-white" },
+  fixing: { icon: LoaderCircle, className: "text-prism-red-600", spin: true },
+  ready: { icon: Check, className: "bg-[#12894a] text-white" },
+  merged: { icon: GitMerge, className: "bg-[#12894a] text-white" },
+};
+
+function Agent({ index, status }: { index: number; status: Status }) {
+  const { icon: Icon, className, spin } = ICON[status];
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 border-b border-black/[0.07] px-5 py-3.5",
-        className,
+        "flex h-full items-center gap-3 rounded-xl px-3 transition-colors duration-300",
+        status === "mistake" && "bg-prism-red-50",
+        (status === "ready" || status === "merged") && "bg-[#e9f8ef]",
       )}
     >
-      <span className="studio-mono flex min-w-0 items-center gap-2 text-sm text-[#3a3b3c]">
-        <GitBranch aria-hidden className="size-4 shrink-0" />
-        <span className="truncate">{branch}</span>
-      </span>
       <span
         className={cn(
-          "flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] sm:px-3 sm:text-sm font-semibold transition-colors duration-500",
-          done ? "bg-[#dcf7e6] text-[#0b6b34]" : "bg-[#f4f5f7] text-[#646567]",
+          "flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+          className,
         )}
       >
-        {done ? <Check aria-hidden className="size-4" /> : null}
-        {done ? ormAgents.done : "Working"}
+        <Icon className={cn(spin ? "size-5 motion-safe:animate-spin" : "size-4")} />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[0.9375rem] font-medium leading-snug text-[#121212]">
+          {taskAt(index).title}
+        </span>
+        <span
+          className={cn(
+            "block text-[0.8125rem] leading-snug",
+            status === "mistake" || status === "fixing" ? "text-prism-red-700" : "text-[#646567]",
+          )}
+        >
+          {statuses[status]}
+        </span>
       </span>
     </div>
   );
 }
 
-function Prompt({ children }: { children: string }) {
+type Box = { x: number; y: number; width: number; height: number };
+type Layout = { graph: Box; rows: { x: number; y: number }[]; width: number; height: number };
+
+const pillWidth = (name: string) => name.length * 8.1 + 38;
+
+function Pill({
+  index,
+  x,
+  y,
+  scale = 1,
+  opacity = 1,
+}: {
+  index: number;
+  x: number;
+  y: number;
+  scale?: number;
+  opacity?: number;
+}) {
+  const { migration } = taskAt(index);
+  const width = pillWidth(migration);
+  const colour = colourOf(index);
   return (
-    <p className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-[#eceef1] px-4 py-2.5 text-base text-[#121212]">
-      {children}
-    </p>
+    <g transform={`translate(${x} ${y}) scale(${scale})`} opacity={opacity}>
+      <rect
+        x={-width / 2}
+        y={-15}
+        width={width}
+        height={30}
+        rx={15}
+        fill="#1f2022"
+        stroke={colour}
+        strokeWidth={2}
+      />
+      <circle cx={-width / 2 + 15} r={4} fill={colour} />
+      <text x={8} y={4.5} textAnchor="middle" fontSize={13} fill="#fff" className="studio-mono">
+        {migration}
+      </text>
+    </g>
   );
 }
 
-const SESSION = "rounded-2xl bg-white shadow-[0_32px_64px_-24px_rgba(18,18,18,0.45)]";
+/** The graph, and the migrations on their way to it. */
+function Graph({ time, layout, turns }: { time: number; layout: Layout; turns: number[] }) {
+  const { graph, rows, width, height } = layout;
+  const middle = graph.y + graph.height / 2;
+  const lanes = turns.length === TURNS.wide.length ? LANES.wide : LANES.narrow;
+  const lane = Math.min(92, graph.height / 2 / (lanes.length === 2 ? 1.4 : 2.55));
+  const step = Math.min(STEP, graph.width / 3.1);
+  const anchor = graph.x + graph.width * 0.79;
+  const camera = (time - 0.9) / PERIOD;
+  const xOf = (index: number) => anchor + (index - camera) * step;
 
-/** Three agents at work. The one in front makes a mistake, and fixes it by itself. */
+  const latest = Math.floor(time / PERIOD);
+  const moves = (time - PRODUCTION_LAG) / PERIOD;
+  const production =
+    Math.floor(moves) - 1 + ease(((moves - Math.floor(moves)) * PERIOD) / PRODUCTION_MOVE);
+  const first = Math.floor(camera - (anchor - graph.x) / step) - 2;
+  const landed = Array.from({ length: latest - first + 1 }, (_, offset) => first + offset);
+  const flying = [latest + 1].filter((index) => time > mergedAt(index) - FLIGHT);
+
+  const pillAt = (index: number) => ({
+    x: xOf(index - 1),
+    y: middle - lanes[mod(index, lanes.length)] * lane,
+  });
+  const head = xOf(latest - 1 + ease((time - mergedAt(latest)) / 0.45));
+
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${width} ${height}`}
+      className="pointer-events-none absolute inset-0 size-full"
+    >
+      <defs>
+        <clipPath id="orm-agents-graph">
+          <rect x={graph.x} y={graph.y} width={graph.width} height={graph.height} />
+        </clipPath>
+        <linearGradient id="orm-agents-fade">
+          <stop offset="0" stopColor="#121212" />
+          <stop offset="1" stopColor="#121212" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g clipPath="url(#orm-agents-graph)">
+        {landed.map((index) => {
+          const from = xOf(index - 2);
+          const to = xOf(index);
+          const { x, y } = pillAt(index);
+          const bend = step * 0.55;
+          const grown = ease((time - mergedAt(index)) / 0.45);
+          return (
+            <path
+              key={index}
+              d={`M${from} ${middle}C${from + bend} ${middle} ${x - bend} ${y} ${x} ${y}S${to - bend} ${middle} ${to} ${middle}`}
+              fill="none"
+              stroke={colourOf(index)}
+              strokeWidth={3}
+              pathLength={1}
+              strokeDasharray={`${grown} 1`}
+              strokeDashoffset={(grown - 1) / 2}
+            />
+          );
+        })}
+        <path d={`M${graph.x} ${middle}H${head}`} stroke="#fff" strokeWidth={4} />
+        {landed.map((index) => (
+          <circle
+            key={index}
+            cx={xOf(index)}
+            cy={middle}
+            r={7 * ease((time - mergedAt(index) - 0.3) / 0.3)}
+            opacity={clamp((time - mergedAt(index) - 0.3) / 0.1)}
+            fill="#121212"
+            stroke="#fff"
+            strokeWidth={3.5}
+          />
+        ))}
+        {landed.map((index) => (
+          <Pill key={index} index={index} {...pillAt(index)} />
+        ))}
+        <rect
+          x={graph.x}
+          y={graph.y}
+          width={Math.min(110, graph.width * 0.25)}
+          height={graph.height}
+          fill="url(#orm-agents-fade)"
+        />
+        <g transform={`translate(${xOf(production)} ${middle})`}>
+          <image
+            href="/illustrations/orm/database.webp"
+            x={-DATABASE / 2}
+            y={-DATABASE / 2}
+            width={DATABASE}
+            height={DATABASE}
+          />
+          <rect x={-46} y={DATABASE / 2 - 3} width={92} height={25} rx={12.5} fill="#fff" />
+          <text
+            y={DATABASE / 2 + 14}
+            textAnchor="middle"
+            fontSize={13.5}
+            fontWeight={600}
+            fill="#121212"
+          >
+            {ormAgents.database}
+          </text>
+        </g>
+      </g>
+      {flying.map((index) => {
+        const row = rows[turns[mod(index, turns.length)]];
+        if (!row) return null;
+        const travelled = clamp((time - mergedAt(index) + FLIGHT) / FLIGHT);
+        const along = ease(travelled);
+        const to = pillAt(index);
+        const half = pillWidth(taskAt(index).migration) / 2;
+        return (
+          <Pill
+            key={index}
+            index={index}
+            x={row.x - half + (to.x - row.x + half) * along}
+            y={row.y + (to.y - row.y) * along - Math.sin(Math.PI * along) * 26}
+            scale={0.8 + 0.2 * clamp(travelled * 4) + 0.12 * Math.sin(Math.PI * along)}
+            opacity={clamp(travelled * 6)}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Many agents at work in parallel, and the migration graph that joins up what they make. */
 export function AgentSessions() {
-  const [step, setStep] = useState(DONE);
   const root = useRef<HTMLDivElement>(null);
-  const { session, others } = ormAgents;
+  const screen = useRef<HTMLDivElement>(null);
+  const clock = useRef(STILL);
+  const [time, setTime] = useState(STILL);
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [layout, setLayout] = useState<Layout | null>(null);
+  const [narrow, setNarrow] = useState(false);
+  const turns = narrow ? TURNS.narrow : TURNS.wide;
+
+  useEffect(() => {
+    const element = screen.current;
+    if (!element) return;
+    const measure = () => {
+      const origin = element.getBoundingClientRect();
+      const graph = element.querySelector("[data-graph]")!.getBoundingClientRect();
+      setNarrow(origin.width < 720);
+      setLayout({
+        width: origin.width,
+        height: origin.height,
+        graph: {
+          x: graph.left - origin.left,
+          y: graph.top - origin.top,
+          width: graph.width,
+          height: graph.height,
+        },
+        rows: [...element.querySelectorAll("[data-agent]")].map((row) => {
+          const rect = row.getBoundingClientRect();
+          return { x: rect.right - origin.left, y: rect.top + rect.height / 2 - origin.top };
+        }),
+      });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [narrow]);
 
   useEffect(() => {
     const element = root.current;
     if (!element) return;
-    let played = false;
-    let timers: ReturnType<typeof setTimeout>[] = [];
-    const stop = observeAnimationActivity(element, (active) => {
-      timers.forEach(clearTimeout);
-      if (!active || played) {
-        setStep(DONE);
-        return;
-      }
-      played = true;
-      setStep(0);
-      timers = AT_MS.map((at, index) => setTimeout(() => setStep(index + 1), at));
-    });
-    return () => {
-      stop();
-      timers.forEach(clearTimeout);
-    };
+    return observeAnimationActivity(element, setVisible);
   }, []);
 
+  useEffect(() => {
+    if (!visible || paused) return;
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      if (last) clock.current += Math.min(now - last, 100) / 1000;
+      last = now;
+      setTime(clock.current);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [visible, paused]);
+
+  const title = "text-sm font-semibold";
   return (
     <div
       ref={root}
-      role="img"
-      aria-label={ormAgents.picture}
-      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_40%] p-4 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] sm:p-10 lg:p-14"
+      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_40%] p-3 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] sm:p-8 lg:p-12"
     >
-      <div className="relative flex flex-col gap-4 lg:block lg:min-h-[31rem]">
-        {others.map(({ branch, prompt }, index) => (
-          <div
-            key={branch}
-            className={cn(
-              SESSION,
-              "max-lg:order-last lg:absolute lg:right-0 lg:w-[46%]",
-              index === 0 ? "lg:top-2" : "lg:bottom-2",
-            )}
-          >
-            <Header
-              branch={branch}
-              done={step >= (index === 0 ? FIXED : DONE)}
-              className="lg:pl-32"
-            />
-            <div className="p-5 lg:pl-32">
-              <Prompt>{prompt}</Prompt>
-              <div aria-hidden className="mt-5 space-y-2.5 max-lg:hidden">
-                <span className="block h-2.5 w-4/5 rounded-full bg-[#eceef1]" />
-                <span className="block h-2.5 w-3/5 rounded-full bg-[#eceef1]" />
-              </div>
-            </div>
-          </div>
-        ))}
-        <div className={cn(SESSION, "relative z-10 lg:w-[62%]")}>
-          <Header branch={session.branch} done={step >= DONE} />
-          <div className="space-y-5 p-5 sm:p-7">
-            <Prompt>{session.prompt}</Prompt>
-            <div className={cn("rounded-xl bg-[#121212] p-4 sm:p-5", shown(step >= ERROR))}>
-              <p className="flex items-start gap-2.5 text-lg font-semibold leading-snug text-white sm:text-xl">
-                <X aria-hidden className="mt-1 size-5 shrink-0 text-prism-red-400" />
-                {session.error.message}
-              </p>
-              <p className="studio-mono mt-3 flex flex-wrap gap-x-4 gap-y-1 pl-[1.875rem] text-[0.8125rem] text-[#c9cacb]">
-                <span>{session.error.where}</span>
-                <span>{session.error.code}</span>
-              </p>
-            </div>
-            <p
-              className={cn(
-                "flex items-start gap-2.5 text-base text-[#121212] sm:text-lg",
-                shown(step >= FIXED),
-              )}
-            >
-              <Bot aria-hidden className="mt-0.5 size-5 shrink-0 text-prism-cyan-700" />
-              {session.reply}
-            </p>
-            <ul className={cn("space-y-2 rounded-xl bg-[#121212] p-4 sm:p-5", shown(step >= DONE))}>
-              {session.result.map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-base text-white">
-                  <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-[#4ade80]" />
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </div>
+      <div
+        ref={screen}
+        role="img"
+        aria-label={ormAgents.picture}
+        className="relative grid overflow-hidden rounded-xl bg-white shadow-[0_32px_64px_-24px_rgba(18,18,18,0.55)] min-[52rem]:grid-cols-[19rem_minmax(0,1fr)]"
+      >
+        <div className="p-3">
+          <p className={cn(title, "px-3 pb-2 pt-1.5 text-[#121212]")}>{ormAgents.titles.agents}</p>
+          <ul>
+            {turns.map((_, row) => (
+              // Rows are places in the list. The agents' tasks change, and the rows don't.
+              // eslint-disable-next-line react/no-array-index-key
+              <li key={row} data-agent className="h-[3.75rem] py-0.5">
+                <Agent {...agentAt(time, row, turns)} />
+              </li>
+            ))}
+          </ul>
         </div>
+        <div className="flex min-h-[21rem] flex-col bg-[#121212]">
+          <p className={cn(title, "px-5 pt-[1.125rem] text-white")}>{ormAgents.titles.graph}</p>
+          <div data-graph className="min-h-0 flex-1" />
+        </div>
+        {layout ? <Graph time={time} layout={layout} turns={turns} /> : null}
       </div>
+      <button
+        type="button"
+        onClick={() => setPaused((value) => !value)}
+        aria-label={paused ? "Play the animation" : "Pause the animation"}
+        className="absolute bottom-5 right-5 flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-400 motion-reduce:hidden sm:bottom-10 sm:right-10 lg:bottom-14 lg:right-14"
+      >
+        {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
+      </button>
     </div>
   );
 }
