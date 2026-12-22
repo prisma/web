@@ -815,6 +815,11 @@ const config = {
         permanent: false,
       },
       {
+        source: "/orm/middleware/:page(built-in-budgets|built-in-lints)",
+        destination: "/orm/middleware/how-middleware-works",
+        permanent: true,
+      },
+      {
         source: "/guides/runtimes/deno",
         destination: "/orm/supported-versions#runtimes",
         permanent: true,

@@ -3,6 +3,7 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BlogListing } from "./BlogListing";
+import { displayTag, PostRow } from "./PostRow";
 import type { BlogCardItem } from "./BlogGrid";
 import { getPageSlice, getTotalPages, PAGE_SIZE } from "@/lib/blog-listing";
 
@@ -28,11 +29,11 @@ function fixture(count = 30): BlogCardItem[] {
 }
 
 function renderPage(items: BlogCardItem[], page: number, tag?: string) {
-  const slice = getPageSlice(items, page, tag === undefined);
+  const slice = getPageSlice(items, page, tag === undefined ? 4 : 0);
   return renderToStaticMarkup(
     <BlogListing
       items={slice.posts}
-      featuredPost={slice.featured}
+      featuredPosts={slice.featured}
       uniqueTags={TAGS}
       currentCategory={tag}
       currentPage={page}
@@ -64,7 +65,7 @@ test("page 1 renders a full page of post links, in feed order", () => {
   const html = renderPage(items, 1);
   const links = postHrefs(html);
 
-  assert.equal(links.length, PAGE_SIZE, "the featured card plus the grid");
+  assert.equal(links.length, PAGE_SIZE, "the featured cards plus the rows");
   // The featured card leads, then the grid continues the feed — the exact
   // order BlogHomeClient produced from `items[0]` and `slice(1, PAGE_SIZE)`.
   assert.deepEqual(
@@ -98,8 +99,9 @@ test("no anchor is rendered disabled", () => {
 
 test("prev/next point at the neighbouring pages and stop at the ends", () => {
   const items = fixture(30); // 3 pages
+  // Only the pager's links: the topic tabs above it also link to /blog.
   const paginationHrefs = (html: string) =>
-    hrefs(html).filter((href) => href === "/blog" || /^\/blog\/page\/\d+$/.test(href));
+    hrefs(/aria-label="Pagination"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "");
 
   const first = renderPage(items, 1);
   assert.ok(!/Previous/.test(first), "page 1 has no Previous control");
@@ -154,11 +156,11 @@ test("a tag listing paginates under its own URL and can be cleared", () => {
   const items = fixture(120).filter((item) => item.tags?.includes("orm")); // 30 posts
   const html = renderPage(items, 1, "orm");
 
-  // The selected chip clears the filter rather than linking to itself.
   const chip = anchors(html).find(([, inner]) => inner === "ORM");
   assert.ok(chip, "no chip for the current tag");
   assert.match(chip[0], /aria-current="page"/);
-  assert.equal(/href="([^"]*)"/.exec(chip[0])?.[1], "/blog");
+  assert.equal(/href="([^"]*)"/.exec(chip[0])?.[1], "/blog/tag/orm");
+  assert.ok(hrefs(html).includes("/blog"), "All posts clears the filter");
 
   assert.ok(hrefs(html).includes("/blog/tag/orm/page/2"), "next page of the tag listing");
   assert.equal(postHrefs(html).length, PAGE_SIZE, "no featured slot on a tag listing");
@@ -167,6 +169,33 @@ test("a tag listing paginates under its own URL and can be cleared", () => {
 test("a single-page listing renders no pagination at all", () => {
   const html = renderPage(fixture(PAGE_SIZE), 1);
 
-  assert.ok(!/aria-label="pagination"/.test(html));
+  assert.ok(!/aria-label="Pagination"/.test(html));
   assert.equal(postHrefs(html).length, PAGE_SIZE);
+});
+
+test("a post shows its subject, whatever order its tags are in", () => {
+  assert.equal(displayTag(["announcement", "prisma-postgres", "ai"]), "prisma-postgres");
+  assert.equal(displayTag(["orm", "announcement"]), "orm");
+  assert.equal(displayTag(["announcement"]), "announcement");
+  assert.equal(displayTag(["education", "announcement"]), "education");
+  assert.equal(displayTag([]), undefined);
+});
+
+test("a post's link is named by its title alone, featured or not", () => {
+  const names = anchors(renderPage(fixture(), 1))
+    .filter(([attrs]) => /href="\/blog\/post-\d+"/.test(attrs))
+    .map(([, inner]) => inner);
+
+  assert.equal(names.length, PAGE_SIZE);
+  for (const name of names) assert.match(name, /^Post \d+$/);
+});
+
+test("bylines use the small portrait, or the full photo without one", () => {
+  const html = (author: string) =>
+    renderToStaticMarkup(
+      <PostRow post={{ ...fixture(1)[0], authors: [author], author } as BlogCardItem} />,
+    );
+
+  assert.match(html("Nikolas Burk"), /src="\/blog\/authors\/small\/nikolas-burk\.webp\?__asset=/);
+  assert.match(html("Nobody Yet"), /src="\/blog\/authors\/nobody-yet\.png"/);
 });

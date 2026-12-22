@@ -157,10 +157,10 @@ await db.transaction(async (tx) => {
 }, { isolationLevel: 'Serializable' });
 ```
 
-`upsert` finds the existing row by the unique fields you name in its `conflictOn` argument, such as `conflictOn: { email }`. On MySQL, the database decides which row to update, and it takes any row that matches the new one on a unique index, the primary key included, not only on the `conflictOn` fields. So the ORM refuses, with `ORM.CAPABILITY_MISSING`, an `upsert` whose new row could also match on another unique index or primary key that the contract declares. The one exception is an auto-increment primary key that your `create` values leave out, because the database gives the new row a new number. An `upsert` therefore works only on a table whose unique indexes are the `conflictOn` fields, plus at most an auto-increment primary key. For example, on a `User` table with `id Int @id @default(autoincrement())`, `email String @unique` and `name String`, this works:
+`upsert` finds the existing row by the unique fields you name in its `conflictOn` argument, such as `conflictOn: ['email']`. On MySQL, the database decides which row to update, and it takes any row that matches the new one on a unique index, the primary key included, not only on the `conflictOn` fields. So the ORM refuses, with `ORM.CAPABILITY_MISSING`, an `upsert` whose new row could also match on another unique index or primary key that the contract declares. The one exception is an auto-increment primary key that your `create` values leave out, because the database gives the new row a new number. An `upsert` therefore works only on a table whose unique indexes are the `conflictOn` fields, plus at most an auto-increment primary key. For example, on a `User` table with `id Int @id @default(autoincrement())`, `email String @unique` and `name String`, this works:
 
 ```typescript
-await db.orm.User.upsert({ create: { email, name }, update: { name }, conflictOn: { email } });
+await db.orm.User.upsert({ create: { email, name }, update: { name }, conflictOn: ['email'] });
 ```
 
 If the table also has `username String @unique`, every `upsert` on it is refused, whichever field `conflictOn` names, because the new row could also match on the other one. A primary key that the ORM fills in, such as `String @id @onCreate(uuid())`, is refused the same way: the ORM generates the key and puts it in the row it inserts, so the key is one more value the new row could collide on.
@@ -233,14 +233,14 @@ The ORM client works the same on both databases. The lower-level query APIs foll
 | [Raw queries](/orm/reference/raw-queries) | Raw SQL | Raw commands |
 | [Transactions](/orm/fundamentals/transactions) | Yes | Not yet |
 | [Migrations](/orm/migrations/how-migrations-work) | Yes | Yes |
-| [Extensions](/orm/extensions) (pgvector, PostGIS, and more) | Yes | The client accepts extension packs, but every pack published today is for PostgreSQL |
+| [Extensions](/orm/extensions) (pgvector, PostGIS, and more) | Yes | The client accepts extension packages, but every one published today is for PostgreSQL |
 | [Middleware](/orm/middleware/how-middleware-works) | Yes | Yes, except `beforeCompile` |
 
 {/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore "(pgvector, PostGIS, ParadeDB, and more)" in the Extensions row above. */}
 
 The MongoDB client has no `db.transaction()`, because Prisma ORM does not support MongoDB transactions yet. For multi-document writes on MongoDB, [use the MongoDB driver's session API](/orm/fundamentals/transactions#transactions-on-mongodb) alongside the client.
 
-Middleware hooks are the same on both databases apart from `beforeCompile`, which rewrites the SQL query before it runs and so exists only on PostgreSQL. The built-in `lints` and `budgets` middleware inspect SQL and run on PostgreSQL. The `cache` middleware registers on both, but caches only on the SQL databases, because a MongoDB read has no way to be opted in yet. See [which databases a middleware runs on](/orm/middleware/how-middleware-works#which-databases-a-middleware-runs-on).
+Middleware hooks are the same on both databases apart from `beforeCompile`, which rewrites the SQL query before it runs and so exists only on PostgreSQL. The [cache middleware](/orm/middleware/built-in-cache) registers on both, but caches only on the SQL databases, because a MongoDB read has no way to be opted in yet. See [which databases a middleware runs on](/orm/middleware/how-middleware-works#which-databases-a-middleware-runs-on).
 
 Every extension in the [directory](https://www.prisma.io/extensions) lists the databases it targets. Today every extension that adds column types, operators, or index types targets PostgreSQL, and the only entry that lists MongoDB is the MongoDB library itself.
 

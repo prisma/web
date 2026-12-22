@@ -5,6 +5,17 @@ export const BLOG_HOME_TITLE = "Prisma Blog | Articles & Updates | Prisma, ORMs,
 export const BLOG_HOME_DESCRIPTION =
   "Stay up to date with the latest from Prisma. Guides, announcements, and articles about Prisma, ORMs, databases, and the data access layer.";
 
+/** The line under the title on /blog. Search results use the description above. */
+export const BLOG_HOME_LEAD =
+  "How we build Prisma, what we ship, and how to get more out of your database.";
+
+/** The line under the title on a tag listing. */
+export function blogTagLead(tag: string, count: number): string {
+  return count === 1
+    ? `One post tagged ${formatTag(tag)}.`
+    : `All ${count} posts tagged ${formatTag(tag)}.`;
+}
+
 /** Suffix for every blog listing title except /blog itself. */
 export const BLOG_TITLE_SUFFIX = " | Prisma Blog";
 

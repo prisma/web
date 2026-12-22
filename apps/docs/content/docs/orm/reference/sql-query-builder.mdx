@@ -30,6 +30,8 @@ capabilities {
   +postgresDriver
 }
 
+extension vector {}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -160,7 +162,7 @@ const users = await db.query(plan);
 
 The example schema's `Embedding1536` column is a pgvector type, so a client for that schema also needs pgvector in `extensions`, as [Built-in functions](#built-in-functions) shows.
 
-SQLite works the same way: create the client with `sqlite(...)` from `@prisma/orm-sqlite/runtime`. SQLite has no schemas, so there is no `public` in the path and the same table is `db.sql.user`. Of the SELECT methods on this page, `lateralJoin()`, `outerLateralJoin()`, and `distinctOn()` are not available on SQLite, but every other one is. MySQL works like SQLite: create the client with `mysql(...)` from `@prisma/orm-mysql/runtime`, and the table is `db.sql.user`. On MySQL, row locks, lateral joins, `distinctOn()`, `.returning(...)`, and `outerFullJoin()` are not available, because MySQL has no `RETURNING`, `DISTINCT ON`, or `FULL JOIN`, and Prisma ORM does not support its row locks or lateral joins yet. TypeScript rejects all of them except `outerFullJoin()`, which type-checks and then throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED` when the query runs. MariaDB works like MySQL and has the same limits: create the client with `mariadb(...)` from `@prisma/orm-mariadb/runtime`. The rest of this page shows PostgreSQL and writes the root as `db.sql.public`.
+SQLite works the same way: create the client with `sqlite(...)` from `@prisma/orm-sqlite/runtime`. SQLite has no schemas, so there is no `public` in the path and the same table is `db.sql.user`. Of the SELECT methods on this page, `lateralJoin()`, `outerLateralJoin()`, and `distinctOn()` are not available on SQLite, but every other one is. `outerRightJoin()` and `outerFullJoin()` need SQLite 3.39 or later, and `+sqlite3_39` in the contract's [`capabilities` block](/orm/contract-authoring/capabilities). MySQL works like SQLite: create the client with `mysql(...)` from `@prisma/orm-mysql/runtime`, and the table is `db.sql.user`. On MySQL, row locks, lateral joins, `distinctOn()`, `.returning(...)`, and `outerFullJoin()` are not available, because MySQL has no `RETURNING`, `DISTINCT ON`, or `FULL JOIN`, and Prisma ORM does not support its row locks or lateral joins yet. TypeScript rejects all of them. MariaDB works like MySQL and has the same limits: create the client with `mariadb(...)` from `@prisma/orm-mariadb/runtime`. The rest of this page shows PostgreSQL and writes the root as `db.sql.public`.
 
 ### Table access
 
@@ -319,7 +321,7 @@ const rows = await db.query(plan);
 
 ### `outerLeftJoin()`, `outerRightJoin()`, `outerFullJoin()`
 
-Keep unmatched rows from one or both sides, filling the missing side's columns with `null`. Each takes the same `(other, on)` arguments and returns a `SelectQuery` as [`innerJoin()`](#innerjoin) does. `outerLeftJoin()` is SQL's `LEFT OUTER JOIN` and keeps every left-table row. `outerRightJoin()` is `RIGHT OUTER JOIN` and keeps every right-table row. `outerFullJoin()` is `FULL OUTER JOIN` and keeps unmatched rows from both sides. MySQL has no `FULL JOIN`, so there `outerFullJoin()` throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED` when the query runs.
+Keep unmatched rows from one or both sides, filling the missing side's columns with `null`. Each takes the same `(other, on)` arguments and returns a `SelectQuery` as [`innerJoin()`](#innerjoin) does. `outerLeftJoin()` is SQL's `LEFT OUTER JOIN` and keeps every left-table row. `outerRightJoin()` is `RIGHT OUTER JOIN` and keeps every right-table row. `outerFullJoin()` is `FULL OUTER JOIN` and keeps unmatched rows from both sides. `outerRightJoin()` needs the contract to require `db.rightJoin`, and `outerFullJoin()` needs `db.fullJoin`. Every PostgreSQL version list has both. Without the key, the call is a type error, and throws an error whose `code` is `ORM.CAPABILITY_MISSING`. MySQL and MariaDB have no `FULL JOIN`, so `outerFullJoin()` is refused there in the same way.
 
 #### Examples
 
@@ -1091,7 +1093,7 @@ const db = postgres({
 });
 ```
 
-`fns` then also has `fns.cosineDistance(a, b)`, which returns the cosine distance between two vectors as a `number`. Each argument is a vector column or an array of numbers, as in `fns.cosineDistance(f.embedding, queryEmbedding)`. See [Extension types](/orm/contract-authoring/psl-syntax#extension-types).
+`fns` then also has `fns.cosineDistance(a, b)`, which returns the cosine distance between two vectors as a `number`, or `null` when one of them is null. Each argument is a vector column or an array of numbers, as in `fns.cosineDistance(f.embedding, queryEmbedding)`. See [Extension types](/orm/contract-authoring/psl-syntax#extension-types).
 
 ### `fns.raw` and `.returns()`
 

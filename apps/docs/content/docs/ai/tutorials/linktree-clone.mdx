@@ -150,10 +150,11 @@ Since we're building a Linktree clone, we need to update the database schema to 
 The starter users from the scaffold have no Clerk ID, so delete them first. Create `scripts/clear-database.ts`:
 
 ```ts title="scripts/clear-database.ts"
+import { all } from "@prisma/orm-postgres/orm-client";
 import { db } from "../src/prisma/db.ts";
 
-await db.orm.public.Post.where({}).deleteAll();
-await db.orm.public.User.where({}).deleteAll();
+await db.orm.public.Post.where(all()).deleteAll();
+await db.orm.public.User.where(all()).deleteAll();
 await db.close();
 console.log("Deleted all posts and users.");
 ```
@@ -176,6 +177,11 @@ Replace the contents of your `src/prisma/contract.prisma` file with the followin
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id        Int                @id @default(autoincrement())

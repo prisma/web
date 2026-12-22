@@ -166,7 +166,7 @@ If `package.json` already has a `postinstall`, add this command to it with `&&` 
 ### 1.2. Install Prisma ORM 8
 
 ```npm
-npm install --save-exact @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+npm install --save-exact @prisma/orm-mongo@8.0.0-rc.30 @prisma/orm-family-mongo@8.0.0-rc.30 @prisma/orm-target-mongo@8.0.0-rc.30 @prisma/orm-framework@8.0.0-rc.30 @prisma/orm-toolchain@8.0.0-rc.30
 npm install mongodb@7 temporal-polyfill dotenv
 npm install --save-dev "prisma@~8.0.1"
 ```
@@ -332,7 +332,8 @@ await prisma.user.delete({ where: { id } });
 |-------|----|-----|
 | `db.orm.User` | `db.orm.users` | address by storage name, not model name |
 | `.where({ email: { equals: 'x' } })` | `.where({ email: 'x' })` | `.where(...)` takes a plain equality object |
-| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every mutation except `create` needs a `.where(...)` first |
+| `.updateFirst({ ... })` with no `.where(...)` | `.where(...).updateFirst({ ... })` | every update, delete and upsert needs a `.where(...)` with a condition first |
+| `.where({ role })` when `role` may be `undefined` | `.with((q) => role !== undefined && q.where({ role }))` | a filter value may not be `undefined`; see [Optional filters](/orm/fundamentals/optional-filters#mongodb) |
 | `role: 'Author'` | `role: 'author'` | enums read and write their storage value, not the key name |
 
 ### 2b. Relations
@@ -665,7 +666,7 @@ npm install
 npx prisma --version
 ```
 
-`npm uninstall` also removes the `prisma` command, because the `prisma6` alias declared a command of the same name. `npm install` links the Prisma ORM 8 command again. **Expected result:** `npx prisma --version` prints `8.0.0-rc.45` or a newer version. Without the second install, `npx prisma` runs a different copy of the CLI or downloads one.
+`npm uninstall` also removes the `prisma` command, because the `prisma6` alias declared a command of the same name. `npm install` links the Prisma ORM 8 command again. **Expected result:** `npx prisma --version` prints `8.0.0-rc.46` or a newer version. Without the second install, `npx prisma` runs a different copy of the CLI or downloads one.
 
 ## 5. Every schema change after that
 

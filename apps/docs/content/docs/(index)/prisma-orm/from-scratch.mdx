@@ -155,6 +155,7 @@ Create `index.ts`, which passes the two files from step 4 to `contractFromJson`.
 ```typescript title="index.ts"
 import "dotenv/config";
 import postgres from "@prisma/orm-postgres/runtime";
+import { all } from "@prisma/orm-postgres/orm-client";
 import { contractFromJson } from "@prisma/orm-postgres/static";
 import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json" with { type: "json" };
@@ -168,7 +169,7 @@ const db = postgres({
 
 async function main() {
   // Start from an empty table so you can run this file more than once.
-  await db.orm.public.User.where({}).deleteAll();
+  await db.orm.public.User.where(all()).deleteAll();
 
   // Write: insert one row.
   const alice = await db.orm.public.User.create({
@@ -196,7 +197,7 @@ main().catch((error) => {
 });
 ```
 
-`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.updateFirst()` and `.deleteFirst()` need a `.where()` first, and `.where({})` matches every row. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
+`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.updateFirst()` and `.deleteFirst()` need a `.where()` with a condition first, and `.where(all())` says that a write is meant for every row. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
 
 Run it:
 

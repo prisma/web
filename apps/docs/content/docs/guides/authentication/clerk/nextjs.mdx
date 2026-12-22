@@ -53,12 +53,17 @@ export DATABASE_URL="<your connection string>"
 
 ### 2.1. Replace the models
 
-The contract holds only models: the database connection lives in `prisma.config.ts`, and there are no `datasource` or `generator` blocks. The template ships demo models with seeded users. Replace the whole file with a `User` model that stores the Clerk user id next to the email, and a `Post` model that belongs to a user. Keep the `// use prisma-8` line: every Prisma ORM 8 contract file starts with it.
+The contract holds only models: the database connection lives in `prisma.config.ts`, and there are no `datasource` or `generator` blocks. The template ships demo models with seeded users. Replace the whole file with a `User` model that stores the Clerk user id next to the email, and a `Post` model that belongs to a user. Keep the `// use prisma-8` line, which every Prisma ORM 8 contract file starts with, and the `capabilities` block, which lists the [database features the contract requires](/orm/contract-authoring/capabilities).
 
 In Prisma ORM 8 on PostgreSQL, `DateTime` reads and writes JavaScript `Date` objects. `TimestamptzString` is a timestamp with time zone column read and written as a plain ISO 8601 string, which is enough for a timestamp you only sort by.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id      Int    @id @default(autoincrement())
@@ -458,7 +463,7 @@ export async function POST(req: NextRequest) {
     await db.orm.public.User.upsert({
       create: { clerkId: id, email, name },
       update: { clerkId: id, name },
-      conflictOn: { email },
+      conflictOn: ["email"],
     });
   }
 

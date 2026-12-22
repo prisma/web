@@ -7,7 +7,7 @@ metaTitle: How to deploy an existing Prisma 8 app on Prisma Compute
 metaDescription: 'Step-by-step guide to deploying an existing Prisma 8 PostgreSQL app on Prisma Compute: connect the repository so every push deploys, set DATABASE_URL per environment, or add Prisma Composer for a database per branch.'
 ---
 
-{/* lint-versions-ignore-file: the versions on this page are the ones Composer 0.45.0 is built on, not necessarily the latest release. Move them when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the versions on this page are the ones Composer 0.46.0 is built on, not necessarily the latest release. Move them when the Composer pages are ported to a new Composer release. */}
 
 {/* cspell:ignore feedbackboard */}
 
@@ -38,8 +38,8 @@ npx skills add prisma/skills --skill prisma-compute
   For the Composer path below, pin these exact versions: `prisma` `8.0.0-rc.45`, the release that ships Composer 0.45.0, and `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` at `8.0.0-rc.29`, the Prisma ORM release Composer 0.45.0 is built on. An app already on an earlier Prisma ORM release, such as a release candidate, also follows the upgrade steps in [Upgrading to Prisma ORM 8.0.1](/composer/deploying#upgrading-to-prisma-orm-801). To install the versions yourself:
 
   ```npm
-  npm install --save-dev --save-exact prisma@8.0.0-rc.45
-  npm install --save-exact @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+  npm install --save-dev --save-exact prisma@8.0.0-rc.46
+  npm install --save-exact @prisma/orm-postgres@8.0.0-rc.30 @prisma/orm-framework@8.0.0-rc.30 @prisma/orm-family-sql@8.0.0-rc.30 @prisma/orm-target-postgres@8.0.0-rc.30 @prisma/orm-toolchain@8.0.0-rc.30
   ```
 
   If `package.json` declares `pg`, its range must allow 8.22 or newer.
@@ -117,14 +117,14 @@ This path adds a [Prisma Composer](/composer) declaration, so that every deploy 
 
 With Composer, the app does not read `DATABASE_URL`. The deploy creates a Prisma Postgres database for each branch, applies `migrations/app/` to it, and hands the app a client connected to it. Composer does not set `DATABASE_URL`, so an app that keeps passing it to `postgres({ contract, url })` does not reach the branch's database.
 
-Two more changes follow from that. A Composer service ships only what your build writes to `dist/`, so the files the server reads at runtime have to be in it. And because the client comes from Composer, `npm start` stops working: locally, the app runs under `prisma dev` instead. This path installs Composer 0.45.0.
+Two more changes follow from that. A Composer service ships only what your build writes to `dist/`, so the files the server reads at runtime have to be in it. And because the client comes from Composer, `npm start` stops working: locally, the app runs under `prisma dev` instead. This path installs Composer 0.46.0.
 
 ### 1. Add the Composer files
 
 Write the Composer files, make the changes in steps 2 to 5, deploy once from your machine in step 6, and then connect the repository. Start with the Composer packages:
 
 ```npm
-npm install --save-exact @prisma/composer@0.45.0 @prisma/composer-prisma-cloud@0.45.0
+npm install --save-exact @prisma/composer@0.46.0 @prisma/composer-prisma-cloud@0.46.0
 ```
 
 These packages need the Prisma ORM packages and `pg` at the versions in the [prerequisites](#prerequisites). Write `src/service.mts` as step 2 shows. Then add a `deploy` section to `prisma.config.ts`, with the region for your app. The first deploy creates a Prisma Compute project in that region, which holds the app's services and databases. Keep the `orm` section you have; the one below is from the upgrade guide. Its `requiredCapabilities` list should match the oldest PostgreSQL version your database runs, and Prisma Postgres runs PostgreSQL 17, so use `postgres17`:

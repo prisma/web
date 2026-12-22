@@ -59,7 +59,7 @@ Write `prisma@latest`, because before this phase `npx prisma` runs version 7. Th
 
 Then continue with step 2.5. `orm init` has already added `"resolveJsonModule": true` to `tsconfig.json`, and it may have set `module` to `preserve`, so check `module` against the cases in step 2.5. In the CommonJS case, the `with { type: "json" }` to remove is in `src/prisma/db.ts`. An `include` that covers `src/**/*.ts` already sees `src/prisma/contract.d.ts`. In phase 3, import the `db` client from `src/prisma/db.ts` instead of adding one to `src/db.ts` in step 3.1.
 
-The command does not work yet if the `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions = [...]`, or a field uses `@db.Citext`. It then stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. By then it has installed `@prisma/orm-postgres` with its platform packages and other peer dependencies, and `dotenv`, and changed nothing else. Keep the packages, and do phase 1 and steps 2.1 to 2.4 by hand.
+The command does not work yet if a field uses `@db.Citext`. It then stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. By then it has installed `@prisma/orm-postgres` with its platform packages and other peer dependencies, and `dotenv`, and changed nothing else. Keep the packages, and do phase 1 and steps 2.1 to 2.4 by hand.
 
 ### 1.1. Confirm the application works
 
@@ -295,21 +295,11 @@ The second argument lists the capabilities your contract requires, the database 
 
 Most fields read the same values in both clients. `DateTime` fields, including `@db.Timestamp` and `@db.Timestamptz`, are JavaScript `Date` objects in Prisma ORM 8 too. The exception is `@db.Date`, `@db.Time` and `@db.Timetz` fields: Prisma ORM 8 reads them as ISO 8601 strings, such as `"2026-09-14"`, `"10:00:00.5"` and `"10:00:00+02:00"`, where Prisma ORM 7 gave you `Date` objects. [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) has the details.
 
-### 2.3. Add the packs for PostgreSQL extensions
+### 2.3. Add the package for `@db.Citext` fields [#23-add-the-packs-for-postgresql-extensions]
 
-Skip this step if the `datasource` block in `schema.prisma` has no `extensions` list and no field uses `@db.Citext`.
+Skip this step if no field in `schema.prisma` uses `@db.Citext`.
 
-Prisma ORM 8 reads the `extensions` list, so it knows which PostgreSQL extensions your database needs. Three of them need an extension pack, an npm package that gives Prisma ORM 8 the extension's column types and creates the extension in a new database:
-
-| In `extensions = [...]` | Pack | Import in `prisma.config.ts` |
-| --- | --- | --- |
-| `citext` (also needed for a `@db.Citext` field) | `@prisma/orm-postgres-contrib` | `import citext from "@prisma/orm-postgres-contrib/citext/control"` |
-| `vector` | `@prisma/orm-extension-pgvector` | `import pgvector from "@prisma/orm-extension-pgvector/control"` |
-| `postgis` | `@prisma/orm-extension-postgis` | `import postgis from "@prisma/orm-extension-postgis/control"` |
-
-{/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore "Four of them" above and this table row: `pg_search`, `@prisma/orm-extension-paradedb`, `import paradedb from "@prisma/orm-extension-paradedb/control"` */}
-
-Install the pack for each of these that your list names, and add it to the config. For `extensions = [citext, pg_trgm]`:
+A `@db.Citext` field needs an extension package, an npm package that gives Prisma ORM 8 the column types of a PostgreSQL extension. Install the one for `citext` and add it to the config:
 
 ```npm
 npm install @prisma/orm-postgres-contrib
@@ -340,7 +330,9 @@ export default definePrismaConfig({
 });
 ```
 
-Without the pack, `contract emit` in the next step stops with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, and the message names the import to add. A `pg_search` entry needs a pack too, and the same message names its import. Other extensions in the list, such as `pg_trgm` here, need nothing from you. For every extension in the list, `db sign` in phase 4 checks that the database has it, and Prisma ORM 8 creates it in a new, empty database. Step 3.1 adds the pack to the Prisma ORM 8 client as well. [Using extensions](/orm/extensions/using-extensions) covers each pack.
+Without the package, `contract emit` in the next step stops with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, and the message names the import to add. Step 3.1 adds the package to the Prisma ORM 8 client as well.
+
+The `extensions` list in the `datasource` block, such as `extensions = [citext, pg_trgm, vector]`, needs nothing from you. Prisma ORM 8 reads the list, and your contract declares each extension in it. `db sign` in phase 4 checks that the database has them, and Prisma ORM 8 creates them in a new, empty database.
 
 ### 2.4. Emit the contract
 
@@ -348,7 +340,7 @@ Without the pack, `contract emit` in the next step stops with `PSL.PRISMA7_EXTEN
 npx prisma contract emit
 ```
 
-**Expected result:** the command prints `Emitted contract.json and contract.d.ts` and writes the two files to `generated/prisma8`. `contract.json` is what the Prisma ORM 8 client reads at runtime, and `contract.d.ts` holds its types. With a pack from step 2.3, it also writes the pack's migrations, which create the extension, to a folder such as `migrations/citext/`. This top-level `migrations/` folder belongs to Prisma ORM 8 and is separate from `prisma/migrations`. Commit it. Nothing runs them until phase 4, and then only a new, empty database needs them, because your database already has the extension.
+**Expected result:** the command prints `Emitted contract.json and contract.d.ts` and writes the two files to `generated/prisma8`. `contract.json` is what the Prisma ORM 8 client reads at runtime, and `contract.d.ts` holds its types.
 
 If `contract emit` fails, its error names the line in `schema.prisma` and the edit to make. [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) lists the parts of a Prisma ORM 7 schema that Prisma ORM 8 cannot read, such as `view` blocks.
 
@@ -415,7 +407,7 @@ export const db = postgres({ url: connectionString, contract }); // [!code ++]
 
 `prisma` is the Prisma ORM 7 client and `db` is the Prisma ORM 8 client, both connected to the same database. `contractFromJson` turns the emitted `contract.json` into a typed contract value, which the Prisma ORM 8 client takes as `contract`.
 
-If step 2.3 added a pack, pass the pack's `runtime` export to the client too. For citext, import it with `import citext from "@prisma/orm-postgres-contrib/citext/runtime"` and create the client with `postgres({ url: connectionString, contract, extensions: [citext] })`. For pgvector the import is `@prisma/orm-extension-pgvector/runtime`, and [Using extensions](/orm/extensions/using-extensions) lists the others. Without it, creating the client throws `Contract requires extension pack(s) 'citext'`.
+If step 2.3 added the citext package, pass its `runtime` export to the client too. Import it with `import citext from "@prisma/orm-postgres-contrib/citext/runtime"` and create the client with `postgres({ url: connectionString, contract, extensions: [citext] })`. Without it, creating the client throws `Contract requires extension pack(s) 'citext'`.
 
 ### 3.2. Rewrite the route
 
@@ -527,7 +519,7 @@ npx prisma migration status
 
 `db sign` verifies that the live schema matches the contract emitted from `schema.prisma`, writes Prisma ORM 8's contract signature at that contract version, stores the contract snapshot under `migrations/snapshots/`, and points a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) named `db` at it. `migration plan` starts from that ref, so each plan builds on the schema Prisma ORM 7 built. `db sign` does not change your tables.
 
-**Expected result:** `db sign` prints `Database signed` and `Advanced ref "db"`, and `migration status` prints `No migrations found`, because the first migration is written in step 4.3. With a pack from step 2.3, `db sign` signs the pack's part of the contract as well and prints a second line such as `Advanced ref "db" of space "citext"`.
+**Expected result:** `db sign` prints `Database signed` and `Advanced ref "db"`, and `migration status` prints `No migrations found`, because the first migration is written in step 4.3.
 
 Run `db sign` once against every other existing database too, such as staging and production, with `DATABASE_URL` pointing at it. A new, empty database does not need it, because `db migrate` creates its tables.
 

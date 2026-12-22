@@ -8,6 +8,11 @@ function inventoryKey(pathname: string): string {
   }
 }
 
+/** Whether public/ holds this image, from the same generated inventory. */
+export function hasPublicImage(src: string): boolean {
+  return inventoryKey(src) in imageVersions;
+}
+
 /** The lookup is generated before Next builds; no runtime filesystem tracing or media copies. */
 export function versionPublicImage(
   src: string,
