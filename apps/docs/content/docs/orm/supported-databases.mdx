@@ -1,9 +1,9 @@
 ---
 title: Supported databases
-description: 'Which databases Prisma ORM 8 supports today, what each one gets, what your package.json lists, which hosted providers work, and which databases are coming.'
+description: 'Which databases Prisma ORM 8 supports today, what each one gets, what your package.json lists, which hosted providers work, and which databases have no library yet.'
 url: /orm/supported-databases
 metaTitle: Databases supported by Prisma ORM 8
-metaDescription: 'In Prisma ORM 8, PostgreSQL is Generally Available, and MongoDB, MySQL, MariaDB and SQLite are Early Access. What to list in package.json and how to install each library by hand. What each database gets (query APIs, transactions, migrations, extensions, middleware), which managed providers work, and which databases are coming.'
+metaDescription: 'In Prisma ORM 8, PostgreSQL is Generally Available, and MongoDB, MySQL, MariaDB and SQLite are Early Access. What to list in package.json and how to install each library by hand. What each database gets (query APIs, transactions, migrations, extensions, middleware), which managed providers work, and which databases have no library yet.'
 ---
 
 Prisma ORM 8 ships one library per database. Your code imports Prisma ORM from that library, and you install it together with the packages listed under [What your package.json lists](#what-your-packagejson-lists). Each library has a [maturity level](/versioning-and-support#maturity-levels): PostgreSQL is Generally Available, and the other four are at Early Access.
@@ -15,8 +15,8 @@ Prisma ORM 8 ships one library per database. Your code imports Prisma ORM from t
 | MySQL | Early Access | `@prisma/orm-mysql` |
 | MariaDB | Early Access | `@prisma/orm-mariadb` |
 | SQLite | Early Access | `@prisma/orm-sqlite` |
-| Microsoft SQL Server | Coming soon | |
-| CockroachDB | Coming soon | |
+| Microsoft SQL Server | None. Use [Prisma ORM 7](/orm/v7/reference/supported-databases) | |
+| CockroachDB | None. Use [Prisma ORM 7](/orm/v7/reference/supported-databases) | |
 
 `npm create prisma@latest -- my-app` asks which database you use and installs the right library for you. See [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql) or [Create a new app with MongoDB](/prisma-orm/quickstart/mongodb). To install the library by hand, read [What your package.json lists](#what-your-packagejson-lists).
 
@@ -219,7 +219,7 @@ Binary logging on MariaDB may be `ROW` or `MIXED`, which is MariaDB 10.11's defa
 
 On MariaDB, an include costs one more query for each relation it loads, run after the parent rows, because MariaDB cannot run the single query the ORM uses for includes on MySQL. For the same reason, a prepared ORM read with an include, one whose query is built once and then run many times with new values, is refused with `ORM.CAPABILITY_MISSING`.
 
-**SQL Server and CockroachDB.** Both are coming soon: there is no Prisma ORM 8 library for them yet. Prisma ORM 7 supports them, and Prisma ORM 7 keeps receiving bug fixes and security updates for 18 months after release 8.0. [How to stay on Prisma ORM 7](/orm/release-status#how-to-stay-on-prisma-orm-7) shows how to lock the version.
+**SQL Server and CockroachDB.** There is no Prisma ORM 8 library for them yet. Use Prisma ORM 7, which supports both and keeps receiving bug fixes and security updates for 18 months after release 8.0. [How to stay on Prisma ORM 7](/orm/release-status#how-to-stay-on-prisma-orm-7) shows how to lock the version.
 
 ## What each database supports
 
@@ -261,9 +261,9 @@ To host the app, you can deploy it on [Prisma Compute](/compute).
 
 A `create-db` database is deleted after 72 hours unless you claim it, which needs a Prisma account. `npx prisma deploy` deploys a single-service app to Prisma Compute with its own build and start scripts, and an app with several services through [Prisma Composer](/composer). Prisma Compute runs HTTP services, including streaming responses, and [WebSocket servers](/compute/request-timeout#run-a-websocket-server). Each service runs in [one region](/compute/limitations#runtime). Prisma Postgres has [point-in-time recovery](/postgres/database/point-in-time-recovery) on every plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business and Enterprise ([backups](/postgres/database/backups)).
 
-## Databases that are coming
+## Databases with no library yet [#databases-that-are-coming]
 
-Microsoft SQL Server and CockroachDB have no Prisma ORM 8 library yet. Until they do, use [Prisma ORM 7](/orm/v7/reference/supported-databases), which supports both.
+Microsoft SQL Server and CockroachDB have no Prisma ORM 8 library yet. Use [Prisma ORM 7](/orm/v7/reference/supported-databases), which supports both.
 
 Add a 👍 to the GitHub issue for the database you need, or open one if there is none, because the number of reactions is one of the inputs to what gets built next. Organizations that need a database sooner can talk to [Prisma enterprise support](https://www.prisma.io/enterprise).
 

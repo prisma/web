@@ -162,7 +162,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     kysely:
       "Built-in dialects for PostgreSQL, MySQL, Microsoft SQL Server, SQLite, and PGlite. See [database support](#databases).",
     prisma:
-      "PostgreSQL is Generally Available in Prisma ORM 8. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB are coming soon, and Prisma ORM 7 supports them today. See [database support](#databases).",
+      "PostgreSQL is Generally Available in Prisma ORM 8. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB have no Prisma ORM 8 library yet, so use Prisma ORM 7 for them. See [database support](#databases).",
     sources: {
       kysely: "https://kysely.dev/docs/dialects",
       prisma: "https://www.prisma.io/docs/orm/supported-databases",
@@ -190,7 +190,7 @@ export type DatabaseStatus =
   | "Community dialect"
   | "Generally Available"
   | "Early Access"
-  | "Coming soon"
+  | "Use ORM 7"
   | "Supported"
   | null;
 
@@ -216,9 +216,9 @@ export const DATABASE_MATRIX: readonly {
   { database: "PostgreSQL", kysely: "Built-in", orm8: "Generally Available", orm7: "Supported" },
   { database: "MySQL", kysely: "Built-in", orm8: "Early Access", orm7: "Supported" },
   { database: "MariaDB", kysely: "Community dialect", orm8: "Early Access", orm7: "Supported" },
-  { database: "Microsoft SQL Server", kysely: "Built-in", orm8: "Coming soon", orm7: "Supported" },
+  { database: "Microsoft SQL Server", kysely: "Built-in", orm8: "Use ORM 7", orm7: "Supported" },
   { database: "SQLite", kysely: "Built-in", orm8: "Early Access", orm7: "Supported" },
-  { database: "CockroachDB", kysely: null, orm8: "Coming soon", orm7: "Supported" },
+  { database: "CockroachDB", kysely: null, orm8: "Use ORM 7", orm7: "Supported" },
   { database: "MongoDB", kysely: null, orm8: "Early Access", orm7: null },
   { database: "PGlite", kysely: "Built-in", orm8: null, orm7: null },
 ];
