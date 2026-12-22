@@ -74,4 +74,4 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 - **Riskiest:** that tokens cover most of the site and the rest is artwork. The first slice tests it on the homepage, which uses every kind of section, texture, illustration and logo.
 - 6% white reads as well on the dark page and card as 6% black does on white. It is tested on the homepage before about 300 borders are replaced; if it is too faint, borders get a token of their own.
-- #9217 can merge before or after the unlock. After it, the site is unlocked with the old `/orm` page, which is readable in dark. Before it, the new page needs its dark version first, or together with the unlock.
+- #9217 can merge before or after the unlock. If it merges after, the site is unlocked with the old `/orm` page, which is readable in dark. If it merges first, the new page needs its dark version before the unlock or together with it.
