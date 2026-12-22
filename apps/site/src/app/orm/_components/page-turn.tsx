@@ -24,9 +24,9 @@ function foldAt(progress: number, w: number, h: number) {
   const angle = mix(1.02, 0.16, Math.min(1, progress * 1.4));
   const normal = { x: Math.cos(angle), y: Math.sin(angle) };
   const across = w * normal.x + h * normal.y;
-  const resting = Math.min(96, w * 0.24);
+  const resting = Math.min(44, w * 0.12);
   const along = across - mix(resting, across + 60, progress);
-  return { normal, along, bow: mix(9, 46, Math.sin(Math.PI * progress)) };
+  return { normal, along, bow: mix(4, 46, Math.sin(Math.PI * progress)) };
 }
 
 /**
@@ -184,8 +184,8 @@ export function PageTurn() {
       shade?.setAttribute("x2", String(from.x + x * reach));
       shade?.setAttribute("y2", String(from.y + y * reach));
     };
-    place(flatShade.current, -70);
-    place(turnedShade.current, mix(110, 260, Math.min(1, value * 2)));
+    place(flatShade.current, -mix(32, 70, Math.min(1, value * 4)));
+    place(turnedShade.current, mix(52, 260, Math.min(1, value * 4)));
     sql.current.style.transform = `translateX(${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px)`;
   }, []);
   useMotionValueEvent(progress, "change", draw);
@@ -247,7 +247,7 @@ export function PageTurn() {
       />
       <div
         ref={root}
-        className="relative h-[29rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[35rem]"
+        className="relative h-[25.5rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[31rem]"
       >
         <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212] px-6 sm:px-10">
           <div ref={sql} inert={!showsSql} style={{ transform: "translateX(56%)" }}>
@@ -309,7 +309,7 @@ export function PageTurn() {
           onPointerLeave={() => lift(false)}
           className={cn(
             "absolute bottom-0 right-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-prism-cyan-500",
-            showsSql ? "inset-0" : "h-40 w-56",
+            showsSql ? "inset-0" : "h-24 w-32",
           )}
         />
       </div>
