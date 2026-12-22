@@ -337,7 +337,6 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormDatabase.code.database,
     content.ormDatabase.plan,
     content.ormDatabase.tables,
-    content.ormMerging.branches,
     content.ormMerging.database,
     content.ormAgents.agents,
     content.ormAgents.destination,

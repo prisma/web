@@ -218,10 +218,9 @@ export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   intro:
     "If you've ever merged two branches that both changed the database, you've seen the errors from out-of-order migration files. That's no longer an issue in Prisma ORM 8. It uses the [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph) to run the sequence of migrations each database needs.",
-  branches: ["add-likes", "add-messages", "add-tags"],
   database: "Production",
   picture:
-    "Three topic branches, add-likes, add-messages and add-tags, are merged. Production takes one path through all three to the new version.",
+    "One branch adds a Like model, and another adds a Message model. Both merge into main, and production runs add_like and add_message to get there.",
   conflict:
     "And if one branch renames a field that another still uses, Prisma tells you before anything runs.",
 };
