@@ -858,18 +858,18 @@ A PostgreSQL contract declares each extension it needs, such as `pg_trgm`, or `v
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
-extension pg_trgm {}
+extension vector {}
 
 namespace extensions {
   extension postgis {}
 }
 
 namespace unbound {
-  extension vector {}
+  extension pg_trgm {}
 }
 ```
 
-[Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) helps you choose between the three. These rules apply to each of them:
+[Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) helps you choose between the three: use the top level, unless an existing database has the extension in another schema. These rules apply to each of them:
 
 - **Creating.** `migration plan` and `db update` create a declared extension that the database lacks, with `CREATE EXTENSION IF NOT EXISTS`, before the tables that use its types.
 - **Removing.** Removing a declaration plans a `DROP EXTENSION`, which is destructive, so both commands ask first.

@@ -184,15 +184,17 @@ In a TypeScript contract, the call goes in the `entities` list you return from `
 
 To choose between them:
 
-- **Start with `extension vector {}`.** `public` is on PostgreSQL's default search path, so your columns and queries find the type.
-- **On Supabase, write `namespace extensions`.** Supabase keeps extensions in the schema `extensions`, which is on the search path of its `postgres` role. Name a schema only when it is already on the search path of the connections that run your migrations and queries. Otherwise the first migration fails with `type "vector" does not exist`.
-- **Write `namespace unbound` when your databases keep the extension in different schemas**, such as `public` on your machine and `extensions` on Supabase. `db sign` and `db verify` then accept it in any schema on the search path. In a new database, PostgreSQL creates it in the first schema on that path. If your database role is named `prisma`, that is the schema `prisma`, which is reserved for Prisma's own tables, so the command fails and rolls back. Name a schema instead.
+- **Write `extension vector {}`, unless an existing database has the extension in another schema.** It works on every new database, whatever its role is called.
+- **If an existing database has the extension in another schema, name that schema.** Supabase, for example, keeps extensions in the schema `extensions`, so write `namespace extensions` there. The schema has to be on the search path of the connections that run your migrations and queries, as `extensions` is for Supabase's `postgres` role. Otherwise the first migration fails with `type "vector" does not exist`.
+- **If your existing databases have it in different schemas, write `namespace unbound`.** `db sign` and `db verify` then accept the extension in any schema on the search path, such as `public` in one database and `extensions` in another. `namespace unbound` fails on a new database whose role is named `prisma`: PostgreSQL then puts the extension in the schema `prisma`, which is reserved for Prisma's own tables, and Prisma ORM refuses it.
 
-To see where an existing database has its extensions, run this query:
+To see which schema an existing database has its extensions in, run this query:
 
 ```sql
 SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;
 ```
+
+If the schema is `prisma`, the extension has to move to `public` first, as [Upgrade a project from a release candidate](#upgrade-from-a-release-candidate) describes.
 
 [PostgreSQL extensions](/orm/contract-authoring/psl-syntax#postgresql-extensions) says what the migration commands do when you change or remove a declaration.
 
@@ -202,29 +204,34 @@ Up to `8.0.0-rc.29`, the pgvector, PostGIS and citext packages created their Pos
 
 If you come from a release before `8.0.0-rc.29`, first deploy [the `8.0.0-rc.29` upgrade](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md) to every database: `npx prisma db sign --no-advance-ref`, and then `npx prisma db migrate`, as its instructions describe. Without it, Prisma ORM cannot recognize what the old package recorded in the database, and `db init` and `db update` refuse to run.
 
-1. Add the declaration to your contract. This one keeps what the package did, because it accepts the extension wherever your databases have it. Write `postgis` or `citext` in place of `vector` for the other two packages. If you want the extension in a schema you name, `public` included, read [Use a named schema](#upgrade-to-a-named-schema) first, and if you use PostGIS, read [Upgrade PostGIS](#upgrade-postgis) first:
+1. Find out which schema the extension is in, by running this query on each existing database:
 
-   ```prisma title="src/prisma/contract.prisma (excerpt)"
-   namespace unbound {
-     extension vector {}
-   }
+   ```sql
+   SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;
    ```
 
+   Then add the declaration that follows from the answer to your contract. Write `postgis` or `citext` in place of `vector` for the other two packages:
+
+   | The extension is in | Declare |
+   | --- | --- |
+   | `public` | `extension vector {}` |
+   | Another schema, such as `extensions` on Supabase | `extension vector {}` inside `namespace extensions { }`. Read [Use another schema](#upgrade-to-a-named-schema) before step 3. |
+   | Different schemas in different databases | `extension vector {}` inside `namespace unbound { }`. In step 3, leave `schema` out of the call. |
+   | `prisma`, as for a database role named `prisma` | `extension vector {}`. Step 4 moves the extension to `public`. PostGIS cannot be moved, so read [Upgrade PostGIS](#upgrade-postgis) first. |
+
 2. Run `npx prisma contract emit`. It removes `migrations/pgvector/`. Commit the deletion, and keep `migrations/snapshots/`, which Prisma ORM still needs to recognize what the old package recorded in your databases.
-3. In a project with migrations, add the extension to the first migration that creates a column of its type, so that a new database has the extension before the column. In that migration's `migration.ts`, put `this.createExtension({ extension: 'vector' })` before the operation that uses the type, then run `node <migration directory>/migration.ts` and commit the `ops.json` and `migration.json` it writes. Without this, a new database, such as a preview or test database, stops with `type "vector" does not exist`.
-4. Run `npx prisma migration plan --name declare-vector`, and then `npx prisma db migrate` on each database. In a project without migrations, run `npx prisma db update` instead. If your deploys migrate to a ref such as `production`, add `--from production` to the plan, and point the ref at the new migration with [`migration ref set`](/cli/migration-ref) before you deploy.
+3. In a project with migrations, add the extension to the first migration that creates a column of its type, so that a new database has the extension before the column. In that migration's `migration.ts`, put `this.createExtension({ schema: 'public', extension: 'vector' })` before the operation that uses the type, then run `node <migration directory>/migration.ts` and commit the `ops.json` and `migration.json` it writes. Without this, a new database, such as a preview or test database, stops with `type "vector" does not exist`.
+4. Run `npx prisma migration plan --name declare-vector`, and then `npx prisma db migrate` on each database. If a database has `vector` or `citext` in the schema `prisma`, first add `this.setExtensionSchema({ extension: 'vector', schema: 'public' })` to the end of the planned `operations`, and run `node` on that `migration.ts`. In a project without migrations, run `npx prisma db update` instead, which plans the move itself. If your deploys migrate to a ref such as `production`, add `--from production` to the plan, and point the ref at the new migration with [`migration ref set`](/cli/migration-ref) before you deploy.
 
 If another tool changes your databases and you only sign them with Prisma ORM, run [`npx prisma db sign`](/cli/db-sign) on each one in place of steps 3 and 4. That includes a database that Prisma ORM 7 still migrates: never run `db update` on it. If your contract is a Prisma ORM 7 schema that you read with `prisma7Schema(...)`, and its `extensions` list names the extension, skip step 1 too, because the list already declares it.
 
-A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there. If the old package created it in the schema `prisma`, as it did for a database role named `prisma`, `db migrate` fails without changing anything. For `vector` and `citext`, the error gives the steps that move it. For PostGIS, follow [Upgrade PostGIS](#upgrade-postgis) instead.
+A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there.
 
 This section covers only one of the changes in an upgrade, and the `prisma-8` [agent skill](/cli/skills) has the instructions for all of them: after you upgrade the packages, run `npx prisma skills sync` and ask your coding agent to upgrade the project.
 
-### Use a named schema [#upgrade-to-a-named-schema]
+### Use another schema [#upgrade-to-a-named-schema]
 
-If your contract declares the extension in `public`, with `extension vector {}`, name that schema in step 3 as well: `this.createExtension({ schema: 'public', extension: 'vector' })`. Without `schema`, a new database whose role is named `prisma` gets the extension in the schema `prisma`, and `db migrate` fails.
-
-If your contract declares it in another schema, such as `namespace extensions`, the first migration that uses its type has to create that schema too. In step 3, put both calls before the operation that uses the type. Leave out `createSchema` if the migration already creates the schema:
+If your contract declares the extension in a schema other than `public`, such as `namespace extensions`, the first migration that uses its type has to create that schema too. In step 3, put both calls before the operation that uses the type. Leave out `createSchema` if the migration already creates the schema:
 
 ```ts title="migration.ts (excerpt)"
 this.createSchema({ schema: 'extensions' }),
@@ -241,7 +248,7 @@ Without it, `db migrate`, `db verify` and `db sign` succeed, and the application
 
 ### Upgrade PostGIS [#upgrade-postgis]
 
-PostgreSQL cannot move PostGIS to another schema. Declare it in `namespace unbound`, or in the schema where it already is, unless that schema is `prisma`. The query under [Declare the PostgreSQL extension](#declare-the-postgresql-extension) shows where it is.
+PostgreSQL cannot move PostGIS to another schema. Declare it in the schema where it already is, or in `namespace unbound`, unless that schema is `prisma`. The query in step 1 shows where it is.
 
 The old package put PostGIS in the schema `prisma` when the database role was named `prisma`. You cannot upgrade such a database until you have created PostGIS again in `public`. The error from `db migrate` first suggests two ways to move the extension, and neither works for PostGIS, so follow these steps instead.
 
@@ -257,7 +264,7 @@ Take a full backup of the database first. The application must not write to the 
 4. Drop the tables you dumped.
 5. Create the extension in `public`, with `CREATE EXTENSION postgis WITH SCHEMA public`.
 6. In the dump, change the schema in the name of the type. The dump names the type by its old schema, such as `prisma.geometry(Geometry,4326)`, so change that to `public.geometry(Geometry,4326)`.
-7. Restore the dump, and continue with step 2 of the upgrade. In step 3, write `this.createExtension({ schema: 'public', extension: 'postgis' })`.
+7. Restore the dump, and continue with step 2 of the upgrade.
 
 ## How the pieces fit
 
