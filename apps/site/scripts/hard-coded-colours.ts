@@ -1,9 +1,9 @@
 export type Finding = { line: number; literal: string; use: string };
 
 const PREFIX =
-  "bg|text|border(?:-[trblxyse])?|from|via|to|ring|divide|decoration|fill|stroke|outline|placeholder|caret|accent";
+  "bg|text|border(?:-[trblxyse])?|from|via|to|(?:inset-)?ring(?:-offset)?|divide|decoration|fill|stroke|outline|placeholder|caret|accent";
 const CLASS = new RegExp(
-  `(?<![\\w-])(${PREFIX})-(?:(white|black)|(?:neutral|gray|zinc|slate|stone)-\\d+)(?:/(?:\\[[\\d.]+\\]|\\d+))?(?![\\w-])`,
+  `(?<![\\w-])(${PREFIX})-(?:(white|black)|(?:neutral|gray|zinc|slate|stone)-\\d+|[[(](?:var\\()?(?:--color-)?(?:white|black)\\)*\\]?)(?:/(?:\\[[\\d.]+\\]|\\d+))?(?![\\w-])`,
   "g",
 );
 const VALUE =
@@ -24,7 +24,11 @@ const WORDS = [
 const CSS_WORD = new RegExp(`:[^;{}]*?${WORD}(?=[^{]*$|[^{]*[;}])`, "gi");
 const SHADOW = /(?:drop-)?shadow-\[(?:[^[\]]|\[[^\]]*\])*\]|drop-shadow\([^)]*\)+/g;
 const INVERTS = /(?<![\w:-])bg-(?:foreground|primary|contrast)(?![\w-])(?!\/)/;
-export const MARKER = "theme-literal";
+/** A CSS shadow layer whose third length, the blur, is zero. */
+const CSS_LINE = /(?:^|[:,\s])-?[\d.]+\w*\s+-?[\d.]+\w*\s+0(?:px)?(?![\d.])/;
+/** What follows the property in a class that sets no colour: `text-sm`, `border-2`. */
+const NO_COLOUR = /^(?:\[?[\d.]|(?:xs|sm|base|lg|none|cover|center)$|blend-)/;
+export const MARKER = "fixed-colour";
 
 function isGrey(value: string) {
   let channels: number[];
@@ -73,17 +77,45 @@ function useForClass(property: string, literal: string) {
   }
   if (property === "bg") {
     return literal.includes("black")
-      ? "bg-primary with text-primary-foreground for a button, bg-terminal for a terminal"
+      ? "bg-primary with text-primary-foreground for a button, bg-terminal for a terminal, bg-contrast with text-background for a mark that stays pure black in light"
       : "bg-background for a section or page, bg-surface for a band, bg-card for a raised panel, bg-popover for a menu";
   }
   return `${property}-border, or ${property}-contrast with an opacity`;
 }
 
-const USE_FOR_VALUE =
-  "a token (foreground, muted-foreground, border, muted, surface, card), or keep the value and add a dark: one";
+const TOKENS = "a token (foreground, muted-foreground, border, muted, surface, card)";
+const USE_FOR_VALUE = `${TOKENS}, or keep the value and add a dark: one`;
+const USE_FOR_CSS = `var() with ${TOKENS}, or a custom property that a .dark rule in the same file sets again`;
 
-const USE_FOR_LINE =
-  "color-mix(in_srgb,var(--primary)_8%,transparent) with the same opacity, because a shadow with no blur is a line";
+/** A shadow with no blur is a line, so its colour has to follow the theme. */
+function useForLine(literal: string) {
+  const token = /black|\(\s*0\D+0\D+0\D|#000/.test(literal) ? "--contrast" : "--primary";
+  return `color-mix(in_srgb,var(${token})_N%,transparent), where N is the opacity you have now`;
+}
+
+/** The class around a colour, as `hover:` and `bg`; null when it is not in a class. */
+function classOf(text: string, index: number, literal: string) {
+  const token = (/[^\s"'`]*$/.exec(text.slice(0, index))?.[0] ?? "") + literal;
+  const [, variants = "", property] =
+    /^((?:[^[\]]|\[[^\]]*\])*:)?([a-z-]+?)(?:-[trblxyse])?-(?:[[(]|white|black|\w+-\d)/.exec(
+      token,
+    ) ?? [];
+  return property ? { variants, property } : null;
+}
+
+/** Whether the colour is itself for dark, or its string sets the same property and state for dark. */
+function hasDarkPartner(text: string, index: number, literal: string) {
+  const found = classOf(text, index, literal);
+  if (!found) return false;
+  if (found.variants.includes("dark:")) return true;
+  const string = `${/[^"'`]*$/.exec(text.slice(0, index))?.[0]}${/^[^"'`]*/.exec(text.slice(index))?.[0]}`;
+  const start = `${found.variants}${found.property}-`;
+  return string
+    .split(/\s+/)
+    .filter((token) => token.includes("dark:"))
+    .map((token) => token.replace("dark:", ""))
+    .some((token) => token.startsWith(start) && !NO_COLOUR.test(token.slice(start.length)));
+}
 
 /** Comments become spaces, so what is left keeps its line numbers. */
 function withoutComments(source: string) {
@@ -93,29 +125,49 @@ function withoutComments(source: string) {
 }
 
 /**
- * Lines a `theme-literal` comment covers: its own and the first line of code
- * after it, or everything between `theme-literal-begin` and `theme-literal-end`.
+ * Lines a `fixed-colour: reason` comment covers: its own and the first line of
+ * code after it, or everything between `fixed-colour-begin: reason` and
+ * `fixed-colour-end`. A marker without a reason or an end is a finding.
  */
 function markedLines(source: string, code: string[]) {
-  const marked = new Set<number>();
-  let block = false;
+  const lines = new Set<number>();
+  const problems: Finding[] = [];
+  let open = -1;
   source.split("\n").forEach((text, index) => {
-    if (text.includes(`${MARKER}-begin`)) block = true;
-    if (block) marked.add(index);
-    if (text.includes(`${MARKER}-end`)) block = false;
-    if (block || !text.includes(MARKER)) return;
-    marked.add(index);
-    if (code[index].replace(/[{}\s]/g, "")) return;
+    const marker = new RegExp(`${MARKER}(-begin|-end)?(:\\s*\\w)?`).exec(text);
+    if (marker?.[1] === "-begin") open = index;
+    if (marker || open >= 0) lines.add(index);
+    if (!marker) return;
+    if (marker[1] === "-end") {
+      open = -1;
+      return;
+    }
+    if (!marker[2]) {
+      problems.push({ line: index + 1, literal: marker[0], use: `${marker[0]}: and the reason` });
+    }
+    if (marker[1] || code[index].replace(/[{}\s]/g, "")) return;
     let next = index + 1;
     while (next < code.length && !code[next].replace(/[{}\s]/g, "")) next++;
-    marked.add(next);
+    lines.add(next);
   });
-  return marked;
+  if (open >= 0) {
+    problems.push({
+      line: open + 1,
+      literal: `${MARKER}-begin`,
+      use: `a ${MARKER}-end comment after the block`,
+    });
+  }
+  return { lines, problems };
 }
 
-/** CSS lines that set colours for one theme on purpose: `.dark` rules, custom properties, shadows and masks. */
+/**
+ * CSS lines that need no token: `.dark` rules, custom properties that a `.dark`
+ * rule sets again, soft shadows and masks.
+ */
 function exemptCssLines(code: string) {
   const exempt = new Set<number>();
+  const custom: { name: string; first: number; last: number }[] = [];
+  const setInDark = new Set<string>();
   let line = 0;
   let dark = 0;
   let depth = 0;
@@ -129,7 +181,11 @@ function exemptCssLines(code: string) {
       if (!dark && /\.dark\b/.test(statement)) dark = depth;
       statement = "";
     } else if (char === "}" || char === ";") {
-      if (dark || /^\s*(?:--|box-shadow|(?:-webkit-)?mask|filter|scrollbar)/.test(statement)) {
+      const name = /^\s*(--[\w-]+)/.exec(statement)?.[1];
+      if (name && dark) setInDark.add(name);
+      if (name && !dark) custom.push({ name, first, last: line });
+      const soft = /^\s*box-shadow/.test(statement) && !CSS_LINE.test(statement);
+      if (dark || soft || /^\s*(?:(?:-webkit-)?mask|filter|scrollbar)/.test(statement)) {
         for (let l = first; l <= line; l++) exempt.add(l);
       }
       statement = "";
@@ -141,6 +197,9 @@ function exemptCssLines(code: string) {
       statement += char;
     }
   }
+  for (const { name, first, last } of custom) {
+    if (setInDark.has(name)) for (let l = first; l <= last; l++) exempt.add(l);
+  }
   return exempt;
 }
 
@@ -149,49 +208,44 @@ export function findHardCodedColours(path: string, source: string): Finding[] {
   const clean = withoutComments(source);
   const code = clean.split("\n");
   const marked = markedLines(source, code);
-  const exempt = path.endsWith(".css") ? exemptCssLines(clean) : new Set<number>();
-  const findings: Finding[] = [];
+  const css = path.endsWith(".css");
+  const exempt = css ? exemptCssLines(clean) : new Set<number>();
+  const useForValue = css ? USE_FOR_CSS : USE_FOR_VALUE;
+  const findings: Finding[] = [...marked.problems];
 
   code.forEach((raw, index) => {
-    if (marked.has(index) || exempt.has(index)) return;
+    if (marked.lines.has(index) || exempt.has(index)) return;
     const text = raw.replace(SHADOW, "");
-    const hasDark = (property: string) =>
-      new RegExp(`dark:(?:[\\w-]+:)*${property.replace(/-[trblxyse]$/, "")}-`).test(text);
 
     for (const match of text.matchAll(CLASS)) {
       const [literal, property] = match;
-      const inDark = /dark:(?:[\w-]+:)*$/.test(text.slice(0, match.index));
-      if (inDark || hasDark(property)) continue;
+      if (hasDarkPartner(text, match.index, literal)) continue;
       findings.push({ line: index + 1, literal, use: useForClass(property, literal) });
     }
     if (!/dark:(?:[\w-]+:)*shadow-/.test(raw)) {
       for (const literal of lineShadows(raw)) {
-        findings.push({ line: index + 1, literal, use: USE_FOR_LINE });
+        findings.push({ line: index + 1, literal, use: useForLine(literal) });
       }
     }
     if (!/mask/i.test(text)) {
-      const patterns = path.endsWith(".css") ? [CSS_WORD] : WORDS;
+      const patterns = css ? [CSS_WORD] : WORDS;
       const starts = new Set<number>();
       const named = text.replace(/url\([^)]*\)/g, "");
       for (const match of patterns.flatMap((pattern) => [...named.matchAll(pattern)])) {
         const at = match.index + match[0].length - match[1].length;
         if (starts.has(at)) continue;
         starts.add(at);
-        findings.push({ line: index + 1, literal: match[1], use: USE_FOR_VALUE });
+        findings.push({ line: index + 1, literal: match[1], use: useForValue });
       }
     }
     for (const match of text.matchAll(VALUE)) {
       const [literal] = match;
-      const before = text.slice(0, match.index);
       if (!isGrey(literal) || /mask/i.test(text)) continue;
       if (/[,/][\s_]*0[\s_]*\)$/.test(literal)) continue;
       // `#000` against `transparent` is an alpha mask, not a colour.
       if (/^#000(?:000)?$/.test(literal) && /gradient\([^"`]*transparent/.test(text)) continue;
-      const property = /([a-z]+)-\[[^\]]*$/.exec(before)?.[1];
-      if (property && (hasDark(property) || /dark:(?:[\w-]+:)*[a-z]+-\[[^\]]*$/.test(before))) {
-        continue;
-      }
-      findings.push({ line: index + 1, literal, use: USE_FOR_VALUE });
+      if (hasDarkPartner(text, match.index, literal)) continue;
+      findings.push({ line: index + 1, literal, use: useForValue });
     }
   });
   return findings;
@@ -199,20 +253,20 @@ export function findHardCodedColours(path: string, source: string): Finding[] {
 
 /** `text-white` in the same class string as a background that turns light in dark. */
 export function findUnreadablePairs(source: string): Finding[] {
-  return withoutComments(source)
-    .split("\n")
-    .flatMap((text, index) =>
-      (text.match(/"[^"]*"|`[^`]*`|'[^']*'/g) ?? [])
-        .filter(
-          (string) =>
-            INVERTS.test(string) &&
-            /(?<![\w:-])text-white(?![\w-])/.test(string) &&
-            !string.includes("dark:text-"),
-        )
-        .map(() => ({
-          line: index + 1,
-          literal: "text-white",
-          use: "text-background on bg-foreground or bg-contrast, text-primary-foreground on bg-primary",
-        })),
-    );
+  const code = withoutComments(source).split("\n");
+  const marked = markedLines(source, code).lines;
+  return code.flatMap((text, index) =>
+    (marked.has(index) ? [] : (text.match(/"[^"]*"|`[^`]*`|'[^']*'/g) ?? []))
+      .filter(
+        (string) =>
+          INVERTS.test(string) &&
+          /(?<![\w:-])text-white(?![\w-])/.test(string) &&
+          !/dark:(?:text|bg)-/.test(string),
+      )
+      .map(() => ({
+        line: index + 1,
+        literal: "text-white",
+        use: "text-background on bg-foreground or bg-contrast, text-primary-foreground on bg-primary",
+      })),
+  );
 }
