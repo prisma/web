@@ -244,6 +244,8 @@ Before you move an extension to a schema other than `public`, put that schema on
 ALTER DATABASE <db> SET search_path = public, extensions;
 ```
 
+It applies to new connections only, so restart your application afterwards. A `search_path` set on the database role overrides it.
+
 Without it, `db migrate`, `db verify` and `db sign` succeed, and the application's queries then fail with `type "vector" does not exist`.
 
 ### Upgrade PostGIS [#upgrade-postgis]
@@ -260,7 +262,7 @@ Take a full backup of the database first. The application must not write to the 
 
 1. In your contract, declare the extension in `public`, with `extension postgis {}`.
 2. Dump the tables that have PostGIS columns, for example with `pg_dump`.
-3. Drop the extension with `DROP EXTENSION postgis CASCADE`. This also drops every PostGIS column, with its data.
+3. Drop the extension with `DROP EXTENSION postgis CASCADE`. This also drops every PostGIS column, with its data, and every view and function that uses PostGIS. A dump of the tables does not contain those views and functions, so save their definitions first and create them again after you restore the tables.
 4. Drop the tables you dumped.
 5. Create the extension in `public`, with `CREATE EXTENSION postgis WITH SCHEMA public`.
 6. In the dump, change the schema in the name of the type. The dump names the type by its old schema, such as `prisma.geometry(Geometry,4326)`, so change that to `public.geometry(Geometry,4326)`.
