@@ -24,10 +24,12 @@ import {
   WorkflowStage,
 } from "@/components/getting-started";
 import { BucketIcon } from "@/components/icons/bucket";
+import { Heading } from "@/components/heading";
 import { Steps } from "@/components/steps";
 import { withDocsBasePath } from "@/lib/urls";
 import { cn } from "@prisma-docs/ui/lib/cn";
 
+import type { ComponentProps, ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import * as icons from "lucide-react";
@@ -172,8 +174,17 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
       );
     },
     input: (props: any) => <Input {...props} />,
-    pre: ({ ref: _ref, ...props }) => (
-      <CodeBlock {...props}>
+    h1: (props) => <Heading as="h1" {...props} />,
+    h2: (props) => <Heading as="h2" {...props} />,
+    h3: (props) => <Heading as="h3" {...props} />,
+    h4: (props) => <Heading as="h4" {...props} />,
+    h5: (props) => <Heading as="h5" {...props} />,
+    h6: (props) => <Heading as="h6" {...props} />,
+    // The highlighter gives every block its language icon as an SVG string, and
+    // CodeBlock shows it only next to a title. CodeBlock is a client component,
+    // so an icon nobody sees would still be sent with the page, once per block.
+    pre: ({ ref: _ref, icon, ...props }: ComponentProps<"pre"> & { icon?: ReactNode }) => (
+      <CodeBlock {...(props as ComponentProps<"figure">)} icon={props.title ? icon : undefined}>
         <Pre>{props.children}</Pre>
       </CodeBlock>
     ),
