@@ -55,7 +55,7 @@ test("no header link leaves the reader's address when the origin is empty", () =
   assert.ok(urls.includes("/pricing"));
   // The data guide is a separate site, linked in full from the shared nav data.
   assert.deepEqual(
-    urls.filter((url) => url.startsWith("https://www.prisma.io")),
+    urls.filter((url) => URL.canParse(url) && new URL(url).hostname === "www.prisma.io"),
     ["https://www.prisma.io/dataguide"],
   );
 });
