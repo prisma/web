@@ -5,7 +5,7 @@ import { Bar, CardChrome, SurfaceCard } from "./parts";
 // keys, and cron syntax. Abstracted: the handler paths.
 
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600 dark:text-prism-cyan-400">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 export function ConfigJobs() {

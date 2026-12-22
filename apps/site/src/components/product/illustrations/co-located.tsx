@@ -35,7 +35,7 @@ export function CoLocated() {
               app
             </span>
             <span aria-hidden className="h-px flex-1 bg-prism-cyan-400" />
-            <CheckBold className="size-3 shrink-0 text-prism-cyan-600 dark:text-prism-cyan-400" />
+            <CheckBold className="size-3 shrink-0 text-prism-cyan-ink" />
             <span aria-hidden className="h-px flex-1 bg-prism-cyan-400" />
             <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-card px-1.5 py-0.5 text-prism-cyan-800 dark:text-prism-cyan-400">
               <Database className="size-2.5" />

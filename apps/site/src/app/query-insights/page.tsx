@@ -75,10 +75,10 @@ export default function QueryInsightsPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[16rem] overflow-hidden"
           >
             <div
-              className="prism-glow absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2 dark:[--color-prism-yellow-100:var(--color-prism-yellow-600)]"
+              className="absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2 dark:[--color-prism-yellow-100:var(--color-prism-yellow-600)]"
               style={{
                 background: [
-                  "radial-gradient(50% 62% at 30% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 18%, transparent), transparent 70%)",
+                  "radial-gradient(50% 62% at 30% 100%, color-mix(in srgb, var(--glow-yellow) 18%, transparent), transparent 70%)",
                   "radial-gradient(44% 54% at 56% 100%, color-mix(in srgb, var(--color-prism-yellow-100) 30%, transparent), transparent 68%)",
                   "radial-gradient(40% 48% at 78% 100%, color-mix(in srgb, var(--color-prism-yellow-400) 14%, transparent), transparent 70%)",
                 ].join(","),

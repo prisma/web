@@ -55,9 +55,7 @@ export function DeployLog() {
             <p key={label} className="flex items-center gap-2">
               <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
               <span className="truncate text-foreground">{label}</span>
-              <span className="truncate text-muted-foreground/70 dark:text-muted-foreground">
-                {detail}
-              </span>
+              <span className="truncate text-faint-foreground">{detail}</span>
               <span className="ml-auto shrink-0 text-muted-foreground">{time}</span>
             </p>
           ))}
@@ -79,7 +77,7 @@ export function DeployLog() {
         {/* the outcome: app and database went out as one thing */}
         <div className="flex flex-col gap-3 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-3.5">
           <div className="flex items-center gap-2">
-            <CheckBold className="size-3.5 shrink-0 text-prism-cyan-600 dark:text-prism-cyan-400" />
+            <CheckBold className="size-3.5 shrink-0 text-prism-cyan-ink" />
             <span className="text-[0.8125rem] font-semibold text-foreground">Deployed</span>
             <span className="ml-auto flex items-center gap-1.5">
               <Chip icon={AppWindow} label="app" />

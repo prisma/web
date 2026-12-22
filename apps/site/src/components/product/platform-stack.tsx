@@ -374,7 +374,7 @@ export function PlatformStack() {
           const nextLit = li < LAYERS.length - 1 && lit && picked[li + 1] === 0;
           return [
             <div key={layer.key} className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70 dark:text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-faint-foreground">
                 <Icon
                   className={cn(
                     "size-3 transition-colors duration-500",
@@ -560,7 +560,7 @@ export function PlatformStack() {
           option to pick here, every agent is equally supported, and a highlight
           that cycles on its own says that faster than four more controls. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-contrast/[0.06] px-6 py-4 sm:px-8">
-        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70 dark:text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-faint-foreground">
           <Bot className="size-3" aria-hidden />
           Driven by
         </span>

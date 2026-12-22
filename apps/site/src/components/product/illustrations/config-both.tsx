@@ -7,7 +7,7 @@ import { Bar, CardChrome, SurfaceCard } from "./parts";
 // provision() calls over service declarations, not a config object.
 
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600 dark:text-prism-cyan-400">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 function Keyword({ children }: { children: React.ReactNode }) {

@@ -6,10 +6,6 @@ import { cn } from "@/lib/utils";
 // so each card reads as a representation of the product rather than a
 // screenshot.
 
-/** A ray photo behind a drawing: saturated in light, tinted to night in dark. */
-export const PHOTO_LAYER =
-  "absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]";
-
 /** Skeleton line standing in for code or copy that isn't the point. */
 export function Bar({ className }: { className?: string }) {
   return <span className={cn("inline-block h-1.5 rounded-full bg-foreground/10", className)} />;
@@ -29,7 +25,7 @@ export function CardChrome({ file, right }: { file: string; right?: React.ReactN
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70 dark:text-muted-foreground">
+    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-faint-foreground">
       {children}
     </span>
   );
@@ -65,7 +61,7 @@ export function RayFrame({
         className,
       )}
     >
-      <div aria-hidden className={cn(PHOTO_LAYER, photo)} />
+      <div aria-hidden className={cn("brand-photo absolute inset-0", photo)} />
       <div className="relative flex min-w-0 flex-1">{children}</div>
     </div>
   );
