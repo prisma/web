@@ -12,7 +12,7 @@ metaDescription: 'Run Prisma ORM 8 migrations in GitHub Actions: check the contr
 This guide sets up two GitHub Actions workflows for a project that uses Prisma ORM 8:
 
 - **On every push to `main`**, a job applies your new migrations to production.
-- **On every pull request**, a job checks the contract and migration files, then lists the migrations that merging would run on production. It fails if production could not be migrated.
+- **On every pull request**, a job checks the contract and migration files, then lists the migrations that merging would run on production. It fails if your migrations do not lead from production's current state to the new one.
 
 The guide uses these terms:
 
@@ -138,6 +138,7 @@ jobs:
 
       - name: Check the committed contract matches contract.prisma
         run: |
+          git ls-files --error-unmatch src/prisma/contract.json src/prisma/contract.d.ts
           npx prisma contract emit
           git diff --exit-code -- src/prisma/contract.json src/prisma/contract.d.ts
 
@@ -164,10 +165,10 @@ jobs:
 
 Only the last step connects to a database, so the others need no `DATABASE_URL`. The job makes four checks:
 
-1. **The generated contract files are up to date.** The job generates `contract.json` and `contract.d.ts` again, and `git diff --exit-code` fails if the result differs from what was committed.
+1. **The generated contract files are up to date.** `git ls-files` fails if `contract.json` or `contract.d.ts` is not committed. The job then generates both again, and `git diff --exit-code` fails if the result differs from what was committed.
 2. **The migration files are intact.** [`migration check`](/orm/migrations/generating-a-migration#reviewing-what-you-planned) fails if a generated migration file was edited by hand, or if a ref names a contract state that no migration reaches.
 3. **The `production` ref names this contract.** Without this check, someone could change the contract and forget to update the ref. The pull request would pass, and the deploy would not run its migration. If you merge changes that production should not get yet, leave this step out.
-4. **Production can be migrated.** `db migrate --dry-run --to production` lists the migrations the deploy would run, without running them.
+4. **Your migrations lead from production's current state to this contract.** `db migrate --dry-run --to production` lists the migrations the deploy would run, without running them. It does not look at your application's tables, so it cannot tell you that a migration will fail on the data in them, such as a unique constraint on a column with duplicates. Try a migration like that on a staging database that has similar data.
 
 When the pull request adds a migration, the last step lists it:
 
@@ -191,7 +192,7 @@ Resolving the conflicts is not enough, because your migration still starts from 
 
 Replace your migration with one that starts from the new state:
 
-1. Merge `main` into your branch. In `contract.prisma`, keep both changes. For `production.json`, take the version from `main`. For `contract.json` and `contract.d.ts`, take either version, because step 3 generates them again.
+1. Merge `main` into your branch. In `contract.prisma`, keep both changes. For `production.json`, take the version from `main`. For `contract.json` and `contract.d.ts`, take either version, because step 3 generates them again. For `db.json`, which names the state your development database is at, take either version too, because step 5 updates it.
 2. If you wrote code by hand in a `migration.ts` on your branch, such as a backfill, copy it somewhere outside `migrations/`. Then delete every migration directory your branch added.
 3. Generate the contract files again, and plan a migration that starts from the `production` ref:
 
@@ -201,7 +202,16 @@ Replace your migration with one that starts from the new state:
    ```
 
 4. If you saved code in step 2, add it to the new `migration.ts`. Then run `node migrations/app/<new directory>/migration.ts`, which writes the migration's other files again from your code.
-5. Run `npx prisma migration ref set production <new directory>` and commit the result.
+5. Point `production` at the new migration, and bring your development database to the merged contract:
+
+   ```npm
+   npx prisma migration ref set production <new directory>
+   npx prisma db update
+   ```
+
+   `db update` changes the development database directly and points the `db` ref at the new state. Without it, `db.json` can still name the state your deleted migration ended at, and `migration check` fails.
+
+6. Commit the result, including `production.json` and `db.json`.
 
 ### When production is in an unknown state
 
@@ -230,7 +240,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Set up GitHub Actions for this project's Prisma ORM 8 migrations, following https://www.prisma.io/docs/guides/integrations/github-actions.md.
 
 1. If migrations/app/refs/production.json does not exist, run `npx prisma migration ref set production <newest directory in migrations/app>` and tell me which directory you used.
-2. Write .github/workflows/check-migrations.yml for pull requests: run `npx prisma contract emit` and `git diff --exit-code` on the emitted contract.json and contract.d.ts, run `npx prisma migration check`, fail unless the `hash` in refs/production.json equals `storage.storageHash` in contract.json, and, except for pull requests from forks or Dependabot, run `npx prisma db migrate --dry-run --to production --db "$PRODUCTION_PREVIEW_URL"`.
+2. Write .github/workflows/check-migrations.yml for pull requests: fail if contract.json or contract.d.ts is not tracked by Git, run `npx prisma contract emit` and `git diff --exit-code` on both, run `npx prisma migration check`, fail unless the `hash` in refs/production.json equals `storage.storageHash` in contract.json, and, except for pull requests from forks or Dependabot, run `npx prisma db migrate --dry-run --to production --db "$PRODUCTION_PREVIEW_URL"`.
 3. Write .github/workflows/migrate-production.yml for pushes to main: run `npx prisma db migrate --to production --db "$DATABASE_URL"` with DATABASE_URL from the PRODUCTION_DATABASE_URL secret, in a concurrency group that never cancels a running deploy.
 4. Give me the SQL to create a `prisma_preview` role that can only read the `prisma` schema, and tell me to add the PRODUCTION_DATABASE_URL and PRODUCTION_PREVIEW_URL secrets. Do not connect to production yourself. Tell me that merging migrate-production.yml starts the first deploy, and that the role can be created only after a deploy has created the `prisma` schema.
 ```
