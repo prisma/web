@@ -16,7 +16,7 @@ export type SwitchBlock = {
   database: string;
 };
 
-/** Switches between the language of your app and the language of your database. */
+/** Switches between models and SQL. */
 export function SwitchControl({
   language,
   onChange,
@@ -28,7 +28,7 @@ export function SwitchControl({
     <div
       role="group"
       aria-label="Show the code in"
-      className="relative mb-4 grid w-full max-w-[27rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-[0.8125rem] font-semibold sm:text-sm"
+      className="relative mb-4 grid w-full max-w-[15rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-[0.8125rem] font-semibold sm:text-sm"
     >
       <span
         aria-hidden
@@ -99,7 +99,7 @@ export function LanguageSwitch({
                     size={id === "app" ? "large" : "small"}
                     code={block[id]}
                     kind={id === "app" ? block.kind : "sql"}
-                    label={`${block.label}, in ${LANGUAGE_SWITCH[id].toLowerCase()}`}
+                    label={`${block.label}, in ${id === "app" ? "TypeScript" : "SQL"}`}
                   />
                 </div>
               ))}

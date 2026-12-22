@@ -28,6 +28,7 @@ export function renderOrmMarkdown(): string {
   return joinBlocks([
     ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
     fence("prisma", ormHeroCode.models),
+    fence("ts", ormHeroCode.query),
     bulletList(ormHero.facts),
 
     heading(2, ormModels.heading),

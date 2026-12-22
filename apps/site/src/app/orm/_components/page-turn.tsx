@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
@@ -83,8 +83,9 @@ function outline(
   return `${path}${first.onFold && last.onFold ? bendTo(last, first) : ""}Z`;
 }
 
-const MODELS = ormHeroCode.models.split("\n");
-const MODEL_NAMES = new Set(MODELS.flatMap((line) => line.match(/^model (\w+)/)?.[1] ?? []));
+const MODEL_NAMES = new Set(
+  ormHeroCode.models.split("\n").flatMap((line) => line.match(/^model (\w+)/)?.[1] ?? []),
+);
 
 function ModelLine({ line }: { line: string }) {
   const model = line.match(/^model (\w+)(.*)$/);
@@ -116,42 +117,95 @@ function ModelLine({ line }: { line: string }) {
   );
 }
 
-function Models() {
+const QUERY_TOKENS = /(\bawait\b|\bUser\b|'posts'|'Alice')/;
+const QUERY_TONES: Record<string, string> = {
+  await: "text-[#6b6c6e]",
+  User: "font-bold text-[#121212]",
+  "'posts'": "font-bold text-prism-red-600",
+  "'Alice'": "font-medium text-prism-cyan-700",
+};
+
+function QueryLine({ line }: { line: string }) {
+  return line.split(QUERY_TOKENS).map((part, index) => (
+    // eslint-disable-next-line react/no-array-index-key
+    <span key={index} className={QUERY_TONES[part]}>
+      {part}
+    </span>
+  ));
+}
+
+function Lines({ code, children }: { code: string; children: (line: string) => ReactNode }) {
+  return code.split("\n").map((line, index) => (
+    // eslint-disable-next-line react/no-array-index-key
+    <span key={index} className="block min-h-[1.7em]">
+      {children(line)}
+    </span>
+  ));
+}
+
+const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
+
+/** Both sides share this layout, so the divider stays put when the page turns. */
+function Halves({ tables, query, rule }: { tables: ReactNode; query: ReactNode; rule: string }) {
   return (
-    <pre className="h-full overflow-hidden px-6 pt-8 text-[0.75rem] leading-[1.7] text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_82%,transparent)] sm:px-10 sm:pt-8 sm:text-[0.9375rem]">
-      <code className="studio-mono">
-        {MODELS.map((line, index) => (
-          // eslint-disable-next-line react/no-array-index-key
-          <span key={index} className="block min-h-[1.7em]">
-            <ModelLine line={line} />
-          </span>
-        ))}
-      </code>
-    </pre>
+    <div className="flex h-full flex-col px-6 sm:px-10">
+      <div className="h-[19.25rem] shrink-0 overflow-hidden pt-6 sm:h-[23.75rem] sm:pt-8">
+        {tables}
+      </div>
+      <div aria-hidden className={cn("h-px shrink-0", rule)} />
+      <div className="min-h-0 flex-1 overflow-hidden pt-4">{query}</div>
+    </div>
   );
 }
 
-function TickingSql() {
-  const lines = ormHeroCode.sql.split("\n");
+function AppCode() {
+  const className = cn(
+    CODE,
+    "text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
+  );
   return (
-    <pre className="text-[0.75rem] leading-[1.8] text-[#c9cacb] motion-safe:animate-[orm-tick_40s_linear_infinite] sm:text-[0.9375rem]">
-      {[0, 1].map((copy) => (
-        <code key={copy} aria-hidden={copy === 1} className="studio-mono block pt-8">
-          {lines.map((line, index) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <span key={index} className="block min-h-[1.8em]">
-              <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />
-            </span>
-          ))}
-        </code>
-      ))}
-    </pre>
+    <Halves
+      rule="bg-black/[0.12]"
+      tables={
+        <pre className={className}>
+          <code className="studio-mono">
+            <Lines code={ormHeroCode.models}>{(line) => <ModelLine line={line} />}</Lines>
+          </code>
+        </pre>
+      }
+      query={
+        <pre className={className}>
+          <code className="studio-mono">
+            <Lines code={ormHeroCode.query}>{(line) => <QueryLine line={line} />}</Lines>
+          </code>
+        </pre>
+      }
+    />
+  );
+}
+
+function TickingSql({ code }: { code: string }) {
+  return (
+    <div className="h-full translate-x-[var(--shift,56%)] [mask-image:linear-gradient(transparent,#000_1.75rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
+      <pre
+        className={cn(CODE, "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]")}
+        style={{ animationDuration: `${code.split("\n").length * 1.2}s` }}
+      >
+        {[0, 1].map((copy) => (
+          <code key={copy} aria-hidden={copy === 1} className="studio-mono block pb-[1.7em]">
+            <Lines code={code}>
+              {(line) => <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />}
+            </Lines>
+          </code>
+        ))}
+      </pre>
+    </div>
   );
 }
 
 /**
- * The models you write, on a sheet of paper. One corner is turned up, and the
- * SQL you'd have to write yourself ticks past underneath. Once, on screen, the
+ * Your models and a query, on a sheet of paper. One corner is turned up, and the
+ * migration and the SQL you'd have to write yourself tick past underneath. Once, on screen, the
  * page turns and comes back, unless the visitor has used it already.
  */
 export function PageTurn() {
@@ -186,7 +240,7 @@ export function PageTurn() {
     };
     place(flatShade.current, -mix(32, 70, Math.min(1, value * 4)));
     place(turnedShade.current, mix(52, 260, Math.min(1, value * 4)));
-    sql.current.style.transform = `translateX(${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px)`;
+    sql.current.style.setProperty("--shift", `${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px`);
   }, []);
   useMotionValueEvent(progress, "change", draw);
 
@@ -247,17 +301,21 @@ export function PageTurn() {
       />
       <div
         ref={root}
-        className="relative h-[25.5rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[31rem]"
+        className="relative h-[28rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[34rem]"
       >
-        <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212] px-6 sm:px-10">
-          <div ref={sql} inert={!showsSql} style={{ transform: "translateX(56%)" }}>
-            <TickingSql />
+        <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212]">
+          <div ref={sql} inert={!showsSql} className="absolute -inset-px">
+            <Halves
+              rule="bg-white/[0.2]"
+              tables={<TickingSql code={ormHeroCode.migration} />}
+              query={<TickingSql code={ormHeroCode.statement} />}
+            />
           </div>
         </div>
         <div className="absolute inset-0 overflow-hidden rounded-2xl">
           <div className="absolute inset-0 [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.55))]">
             <div ref={flat} inert={showsSql} className="absolute inset-0 bg-white">
-              <Models />
+              <AppCode />
               <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
                 <linearGradient
                   ref={flatShade}
@@ -277,7 +335,7 @@ export function PageTurn() {
           >
             <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
               <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">
-                <Models />
+                <AppCode />
               </div>
               <svg className="absolute inset-0 size-full">
                 <linearGradient
@@ -299,11 +357,7 @@ export function PageTurn() {
         </div>
         <button
           type="button"
-          aria-label={
-            showsSql
-              ? "Turn back to your app's language"
-              : "Turn the page to your database's language"
-          }
+          aria-label={showsSql ? "Turn back to the models" : "Turn the page to the SQL"}
           onClick={() => choose(!showsSql)}
           onPointerEnter={() => lift(true)}
           onPointerLeave={() => lift(false)}

@@ -27,10 +27,11 @@ export const ormHero = {
 };
 
 export const LANGUAGE_SWITCH = {
-  app: "Your app's language",
-  database: "Your database's language",
+  app: "Models",
+  database: "SQL",
 };
 
+/** Models and a query, then the migration and the statement they stand for in SQL. */
 export const ormHeroCode = {
   models: `model User {
   id    Int    @id @default(autoincrement())
@@ -40,18 +41,17 @@ export const ormHeroCode = {
 }
 
 model Post {
-  id        Int      @id @default(autoincrement())
-  title     String
-  subtitle  String?
-  createdAt DateTime @default(now())
-  authorId  Int
-  author    User     @relation(fields: [authorId], references: [id])
+  id       Int    @id @default(autoincrement())
+  title    String
+  authorId Int
+  author   User   @relation(fields: [authorId], references: [id])
 }`,
-  sql: `CREATE TABLE "public"."Post" (
+  query: `await User.where({ name: 'Alice' })
+  .include('posts')
+  .first();`,
+  migration: `CREATE TABLE "public"."Post" (
   "authorId" int4 NOT NULL,
-  "createdAt" timestamptz(3) DEFAULT (now()) NOT NULL,
   "id" SERIAL NOT NULL,
-  "subtitle" text,
   "title" text NOT NULL,
   PRIMARY KEY ("id")
 );
@@ -70,6 +70,25 @@ ALTER TABLE "public"."Post"
 ADD CONSTRAINT "Post_authorId_fkey"
 FOREIGN KEY ("authorId")
 REFERENCES "public"."User" ("id");`,
+  statement: `SELECT
+  "User"."email" AS "email",
+  "User"."id" AS "id",
+  "User"."name" AS "name",
+  (SELECT coalesce(json_agg(json_build_object(
+    'authorId', "posts__rows"."authorId",
+    'id', "posts__rows"."id",
+    'title', "posts__rows"."title"
+  )), json_build_array()) AS "posts"
+  FROM (SELECT
+    "Post"."authorId" AS "authorId",
+    "Post"."id" AS "id",
+    "Post"."title" AS "title"
+    FROM "public"."Post"
+    WHERE "Post"."authorId" = "User"."id"
+  ) AS "posts__rows") AS "posts"
+FROM "public"."User"
+WHERE "User"."name" = $1
+LIMIT 1`,
 };
 
 export const ormModels = {
