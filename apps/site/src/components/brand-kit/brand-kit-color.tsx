@@ -7,10 +7,10 @@ function SwatchCard({ s, i }: { s: Swatch; i: number }) {
   return (
     <Reveal
       delay={(i % 3) * 0.08}
-      className="overflow-hidden rounded-2xl border border-black/[0.06]"
+      className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
     >
       <div className={`aspect-video ${s.className}`} />
-      <div className="border-t border-black/[0.06] p-4">
+      <div className="border-t border-contrast/[0.06] p-4">
         <p className="font-semibold">{s.name}</p>
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="font-mono text-sm text-muted-foreground">{s.hex}</span>
@@ -27,7 +27,7 @@ function SwatchCard({ s, i }: { s: Swatch; i: number }) {
 
 export function BrandKitColor() {
   return (
-    <section id="colour" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="colour" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="Colour"

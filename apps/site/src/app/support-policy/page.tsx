@@ -21,7 +21,7 @@ export const metadata = createPageMetadata({
 
 function Check({ enabled }: { enabled: boolean }) {
   return enabled ? (
-    <span aria-label="Included" className="font-semibold text-prism-cyan-700">
+    <span aria-label="Included" className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
       Yes
     </span>
   ) : (
@@ -56,7 +56,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-b border-contrast/[0.05] py-8 last:border-b-0">
       <h2 className="text-xl leading-snug sm:text-2xl">{title}</h2>
-      <div className="mt-4 flex flex-col gap-4 text-[0.9375rem] leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700">
+      <div className="mt-4 flex flex-col gap-4 text-[0.9375rem] leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700 dark:[&_a]:text-prism-cyan-400">
         {children}
       </div>
     </section>

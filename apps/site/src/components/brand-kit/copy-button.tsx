@@ -38,8 +38,9 @@ export function CopyButton({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
         onDark
-          ? "text-white/80 hover:bg-white/10 hover:text-white"
-          : "text-muted-foreground hover:bg-black/[0.04] hover:text-foreground",
+          ? // theme-literal: for a dark surface
+            "text-white/80 hover:bg-white/10 hover:text-white"
+          : "text-muted-foreground hover:bg-contrast/[0.04] hover:text-foreground",
         className,
       )}
     >

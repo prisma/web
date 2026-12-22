@@ -26,7 +26,7 @@ const FONTS = [
 
 export function BrandKitType() {
   return (
-    <section id="typography" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="typography" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="Typography"
@@ -40,7 +40,7 @@ export function BrandKitType() {
             <Reveal
               key={f.name}
               delay={i * 0.08}
-              className="rounded-2xl border border-black/[0.06] p-8"
+              className="rounded-2xl border border-contrast/[0.06] bg-card p-8"
             >
               <div className="flex items-baseline justify-between gap-4">
                 <p className="text-sm font-semibold text-foreground/70">{f.role}</p>
@@ -59,7 +59,7 @@ export function BrandKitType() {
                 <br />
                 abcdefghijklmnopqrstuvwxyz 0123456789
               </p>
-              <div className="mt-6 border-t border-black/[0.06] pt-4">
+              <div className="mt-6 border-t border-contrast/[0.06] pt-4">
                 <p className="text-lg font-semibold">{f.name}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{f.detail}</p>
               </div>

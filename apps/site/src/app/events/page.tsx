@@ -125,7 +125,7 @@ function PastEventCard({ event }: { event: PastEvent }) {
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-lg leading-snug">{event.name}</h3>
         {event.virtual && (
-          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700">
+          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 dark:bg-prism-red-950 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700 dark:text-prism-red-300">
             Virtual
           </span>
         )}
@@ -227,7 +227,7 @@ export default function EventsPage() {
             </div>
             <a
               href="mailto:events@prisma.io"
-              className="group flex shrink-0 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-red-700"
+              className="group flex shrink-0 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-red-700 dark:hover:text-prism-red-400"
             >
               Contact us
               <ArrowRight

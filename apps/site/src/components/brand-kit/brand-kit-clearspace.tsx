@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/reveal";
+import { ON_WHITE } from "@/components/brand-kit/content";
 import { SectionHeader } from "@/components/brand-kit/section-header";
 
 // Symbol minimum (16px) is André's call; the lockup/print figures are still
@@ -10,7 +11,7 @@ const MIN_SIZES = [
 
 export function BrandKitClearspace() {
   return (
-    <section id="clear-space" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="clear-space" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="Clear space & sizing"
@@ -21,8 +22,8 @@ export function BrandKitClearspace() {
 
         <div className="mx-auto mt-16 grid max-w-4xl items-stretch gap-6 lg:grid-cols-2">
           {/* Clear-space diagram: the lockup boxed, with a 1× padded guide. */}
-          <Reveal className="overflow-hidden rounded-2xl border border-black/[0.06]">
-            <div className="flex h-full items-center justify-center bg-white p-10">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+            <div className={`flex h-full items-center justify-center p-10 ${ON_WHITE}`}>
               {/* The keep-out zone IS one prism symbol wide. `p-12` (48px) equals
                   the symbol size, and a ghosted symbol fills each strip, so the
                   breathing room is literally measured by the icon. */}
@@ -53,7 +54,7 @@ export function BrandKitClearspace() {
           </Reveal>
 
           {/* Minimum sizes. */}
-          <Reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-black/[0.06] p-8">
+          <Reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-contrast/[0.06] bg-card p-8">
             <div>
               <p className="text-sm font-semibold">Minimum size</p>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -62,7 +63,7 @@ export function BrandKitClearspace() {
                 <span className="font-semibold text-foreground">16px</span>.
               </p>
             </div>
-            <ul className="divide-y divide-black/[0.06]">
+            <ul className="divide-y divide-contrast/[0.06]">
               {MIN_SIZES.map((m) => (
                 <li key={m.label} className="flex items-baseline justify-between gap-4 py-3">
                   <span className="text-sm font-medium">{m.label}</span>
