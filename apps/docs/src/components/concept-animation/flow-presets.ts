@@ -791,7 +791,7 @@ const middlewarePipeline: FlowScene = {
     {
       id: "mw",
       label: "Middleware",
-      sub: "cache · lints · budgets",
+      sub: "cache · your own",
       variant: "source",
       x: 240,
       y: 78,
@@ -843,7 +843,7 @@ const middlewarePipeline: FlowScene = {
     {
       title: "2. Block",
       caption:
-        "Middleware can stop a query before it reaches the database. This is how lints blocks a DELETE without WHERE.",
+        "Middleware can stop a query before it reaches the database. For example, yours can block a DELETE without WHERE.",
       nodes: ["app", "mw", "db"],
       edges: ["fwd1"],
       emphasize: ["mw"],
@@ -867,9 +867,9 @@ const middlewarePipeline: FlowScene = {
   ],
 };
 
-// Five hooks in execution order; the driver runs between intercept and onRow.
+// A statement's hooks in execution order; the driver runs between intercept and onRow.
 const middlewareLifecycle: FlowScene = {
-  label: "The five hooks, in the order they run",
+  label: "The hooks that can change or watch a statement, in the order they run",
   width: 700,
   height: 150,
   nodes: [
@@ -885,7 +885,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       id: "be",
-      label: "beforeExecute",
+      label: "beforeEncode",
       sub: "guard",
       variant: "scope",
       x: 156,
@@ -906,7 +906,7 @@ const middlewareLifecycle: FlowScene = {
     { id: "or", label: "onRow", sub: "each row", variant: "vars", x: 470, y: 40, w: 100, h: 64 },
     {
       id: "ae",
-      label: "afterExecute",
+      label: "activityEnded",
       sub: "observe",
       variant: "branch",
       x: 582,
@@ -931,7 +931,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       title: "2. Guard",
-      caption: "beforeExecute sees the final SQL. Throw here to block the query.",
+      caption: "beforeEncode sees the final SQL. Throw here to block the query.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["be"],
@@ -946,7 +946,7 @@ const middlewareLifecycle: FlowScene = {
     {
       title: "4. Watch and close",
       caption:
-        "The driver runs, onRow fires per streamed row, and afterExecute closes with row count and latency.",
+        "The driver runs, onRow fires per streamed row, and activityEnded closes with row count and latency.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["or", "ae"],
