@@ -268,7 +268,7 @@ function ScenarioCarousel() {
               i > 0 && "border-l",
               i === active
                 ? "border-b-transparent"
-                : "bg-[color-mix(in_srgb,var(--color-foreground)_5%,var(--color-card))] hover:bg-[color-mix(in_srgb,var(--color-foreground)_3%,var(--color-card))]",
+                : "bg-[color-mix(in_srgb,var(--color-foreground)_5%,var(--color-card))] hover:bg-[color-mix(in_srgb,var(--color-foreground)_3%,var(--color-card))] dark:bg-background dark:hover:bg-surface",
             )}
           >
             <span
