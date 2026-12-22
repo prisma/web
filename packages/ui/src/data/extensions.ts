@@ -78,16 +78,6 @@ export const EXTENSION_SOURCE_LABELS: Record<ExtensionSource, string> = {
   community: "Community",
 };
 
-export const EXTENSION_MAINTAINERS: Record<ExtensionSource, string> = {
-  official: "Prisma",
-  community: "Its author, not Prisma",
-};
-
-export const EXTENSION_SOURCE_DESCRIPTIONS: Record<ExtensionSource, string> = {
-  official: "Maintained by Prisma.",
-  community: "Maintained by its author, not by Prisma. Its author sets its maturity level.",
-};
-
 const DATABASE_LABELS: Record<string, string> = {
   postgresql: "PostgreSQL",
   mongodb: "MongoDB",
@@ -110,6 +100,13 @@ export const MATURITY_LEVEL_LABELS: Record<MaturityLevel, string> = {
   preview: "Preview",
   "early-access": "Early Access",
 };
+/** How far each level can be relied on, in one line, from the versioning policy. */
+export const MATURITY_LEVEL_SUMMARIES: Record<MaturityLevel, string> = {
+  ga: "Finished and safe to use in production.",
+  "release-candidate": "Finished, but a breaking change is still possible.",
+  preview: "Works for what it supports. Any release may break it.",
+  "early-access": "For trying out. Any release may break it.",
+};
 const NO_MATURITY_LEVEL_LABELS: Record<ExtensionSource, string> = {
   official: "No maturity level",
   community: "Not given by its author",
@@ -123,20 +120,14 @@ export function getMaturityLabel(entry: ExtensionEntry): string {
 }
 
 /**
- * The badge a card or detail page shows next to the name, or `null` for none.
- * Only a level below GA has one, for official and community entries alike.
+ * The maturity level a card shows under its summary, or `null` for none.
+ * Only a level below GA is shown, for official and community entries alike.
  */
-export function getMaturityBadge(
-  entry: ExtensionEntry,
-): { label: string; title: string; href: string } | null {
+export function getCardMaturity(entry: ExtensionEntry): { label: string; summary: string } | null {
   if (entry.level === null || entry.level === "ga") return null;
   return {
     label: MATURITY_LEVEL_LABELS[entry.level],
-    title:
-      entry.source === "official"
-        ? "Maturity level under Prisma's versioning policy"
-        : "Maturity level set by its author",
-    href: MATURITY_LEVELS_URL,
+    summary: MATURITY_LEVEL_SUMMARIES[entry.level],
   };
 }
 

@@ -14,7 +14,7 @@ import {
   communityExtensions,
   extensions,
   getExtensionBySlug,
-  getMaturityBadge,
+  getCardMaturity,
   hiddenExtensions,
   officialExtensions,
   validateExtensionEntry,
@@ -60,7 +60,7 @@ const validInput = {
   databases: ["postgresql"],
   authorName: "Someone",
   website: "",
-  level: "early-access",
+  level: "early-access" as const,
 };
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
@@ -128,23 +128,21 @@ test("every entry carries a maturity level or null, and no status", () => {
   assert.match(problem(community, { level: undefined }), /^level/);
 });
 
-test("badges show a level below GA, for official and community entries alike", () => {
+test("cards show a level below GA, for official and community entries alike", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
-  assert.equal(getMaturityBadge({ ...official, source: "official", level: "ga" }), null);
-  assert.deepEqual(getMaturityBadge({ ...official, source: "official", level: "early-access" }), {
+  assert.equal(getCardMaturity({ ...official, source: "official", level: "ga" }), null);
+  assert.deepEqual(getCardMaturity({ ...official, source: "official", level: "early-access" }), {
     label: "Early Access",
-    title: "Maturity level under Prisma's versioning policy",
-    href: "/docs/versioning-and-support#maturity-levels",
+    summary: "For trying out. Any release may break it.",
   });
-  assert.equal(getMaturityBadge({ ...official, source: "official", level: null }), null);
-  assert.deepEqual(getMaturityBadge({ ...community, source: "community", level: "preview" }), {
+  assert.equal(getCardMaturity({ ...official, source: "official", level: null }), null);
+  assert.deepEqual(getCardMaturity({ ...community, source: "community", level: "preview" }), {
     label: "Preview",
-    title: "Maturity level set by its author",
-    href: "/docs/versioning-and-support#maturity-levels",
+    summary: "Works for what it supports. Any release may break it.",
   });
-  assert.equal(getMaturityBadge({ ...community, source: "community", level: "ga" }), null);
-  assert.equal(getMaturityBadge({ ...community, source: "community", level: null }), null);
+  assert.equal(getCardMaturity({ ...community, source: "community", level: "ga" }), null);
+  assert.equal(getCardMaturity({ ...community, source: "community", level: null }), null);
 });
 
 test("formatRegistry reproduces both registry files byte for byte", () => {
@@ -548,6 +546,7 @@ test("the pull request mentions the repository owner and asks for a usage exampl
   if (owner) assert.match(body, new RegExp(`@${owner}: this pull request lists your extension`));
   assert.match(body, new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``));
   assert.ok(body.includes(`${entry.repo}#readme`));
+  assert.match(body, /^- Maturity level: Early Access$/m);
   assert.doesNotMatch(body, /\u2014/, "no em dashes");
   // The repository match is claimed only when the server established it.
   assert.match(body, /npm lists no repository we could compare/);

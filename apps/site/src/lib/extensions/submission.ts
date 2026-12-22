@@ -2,7 +2,10 @@ import { z } from "zod";
 import {
   extensions,
   hiddenExtensions,
+  MATURITY_LEVELS,
+  MATURITY_LEVEL_LABELS,
   validateExtensionEntry,
+  type CommunityExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
@@ -167,7 +170,7 @@ export const submissionSchema = z.object({
     .max(80, "Keep it to 80 characters."),
   /** What it adds, which files it under Databases, Column types, or Middleware. */
   kind: z.enum(EXTENSION_KINDS).optional(),
-  experimental: z.boolean().optional(),
+  level: z.enum(MATURITY_LEVELS, { message: "Pick the level that fits your package." }),
   /** Honeypot. Real users never fill it; the route drops anything that does. */
   website: z.string().optional(),
 });
@@ -208,14 +211,14 @@ export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
   return kind === "column-types" ? [] : [kind];
 }
 
-export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
+export function toRegistryEntry(input: SubmissionInput, addedAt: string): CommunityExtensionEntry {
   const slug = slugFromPackage(input.package);
-  const entry: ExtensionEntry = {
+  const entry: CommunityExtensionEntry = {
     slug,
     name: slug,
     package: input.package,
     source: "community",
-    status: input.experimental ? "experimental" : "release-candidate",
+    level: input.level,
     tldr: input.tldr,
     description: input.description,
     // The form can name a database twice (checkbox plus the free-form field).
@@ -596,6 +599,7 @@ export function pullRequestBody(
     "",
     `> ${entry.tldr}`,
     "",
+    `- Maturity level: ${entry.level === null ? "none" : MATURITY_LEVEL_LABELS[entry.level]}`,
     `- Databases: ${entry.databases.join(", ")}`,
     `- Source: ${entry.repo}`,
     `- Author: [${entry.author.name}](${entry.author.url})`,
