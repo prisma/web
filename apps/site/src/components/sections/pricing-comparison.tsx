@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/reveal";
 import { CostBar } from "./pricing-cost-bar";
 
@@ -346,7 +347,15 @@ export function PricingComparison() {
                     {/* Decorative beside the name, so alt is empty. */}
                     {(LOGOS[col.id] ?? []).map((src) => (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={src} src={src} alt="" className="size-[18px]" />
+                      <img
+                        key={src}
+                        src={src}
+                        alt=""
+                        className={cn(
+                          "size-[18px]",
+                          col.id === "railway" && "dark:brightness-0 dark:invert",
+                        )}
+                      />
                     ))}
                   </span>
                   {col.name}

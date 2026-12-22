@@ -23,7 +23,7 @@ const STEPS = [
 
 function Chip({ icon: Icon, label }: { icon: typeof AppWindow; label: string }) {
   return (
-    <span className="flex items-center gap-1 rounded border border-prism-cyan-200 bg-prism-cyan-50 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+    <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
       <Icon className="size-2.5" />
       {label}
     </span>
@@ -36,7 +36,7 @@ export function DeployLog() {
       <CardChrome
         file="deploy"
         right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
             <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
             deploying
           </span>
@@ -55,7 +55,9 @@ export function DeployLog() {
             <p key={label} className="flex items-center gap-2">
               <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
               <span className="truncate text-foreground">{label}</span>
-              <span className="truncate text-muted-foreground/70">{detail}</span>
+              <span className="truncate text-muted-foreground/70 dark:text-muted-foreground">
+                {detail}
+              </span>
               <span className="ml-auto shrink-0 text-muted-foreground">{time}</span>
             </p>
           ))}
@@ -75,9 +77,9 @@ export function DeployLog() {
         </div>
 
         {/* the outcome: app and database went out as one thing */}
-        <div className="flex flex-col gap-3 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 p-3.5">
+        <div className="flex flex-col gap-3 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-3.5">
           <div className="flex items-center gap-2">
-            <CheckBold className="size-3.5 shrink-0 text-prism-cyan-600" />
+            <CheckBold className="size-3.5 shrink-0 text-prism-cyan-600 dark:text-prism-cyan-400" />
             <span className="text-[0.8125rem] font-semibold text-foreground">Deployed</span>
             <span className="ml-auto flex items-center gap-1.5">
               <Chip icon={AppWindow} label="app" />
@@ -88,7 +90,7 @@ export function DeployLog() {
             <span className="truncate font-mono text-[0.6875rem] text-foreground">
               acme-dashboard.prisma.app
             </span>
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
               <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
               live
             </span>

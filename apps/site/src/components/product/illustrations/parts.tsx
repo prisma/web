@@ -25,7 +25,7 @@ export function CardChrome({ file, right }: { file: string; right?: React.ReactN
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
+    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70 dark:text-muted-foreground">
       {children}
     </span>
   );
@@ -63,7 +63,10 @@ export function RayFrame({
     >
       <div
         aria-hidden
-        className={cn("absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)]", photo)}
+        className={cn(
+          "absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]",
+          photo,
+        )}
       />
       <div className="relative flex min-w-0 flex-1">{children}</div>
     </div>
@@ -119,7 +122,10 @@ export function StatRow({
     <div className="flex items-center gap-2 border-t border-border/60 py-2 font-mono text-[0.625rem] first:border-t-0">
       <span className="text-muted-foreground">{label}</span>
       <span
-        className={cn("ml-auto font-semibold", accent ? "text-prism-cyan-700" : "text-foreground")}
+        className={cn(
+          "ml-auto font-semibold",
+          accent ? "text-prism-cyan-700 dark:text-prism-cyan-400" : "text-foreground",
+        )}
       >
         {value}
       </span>

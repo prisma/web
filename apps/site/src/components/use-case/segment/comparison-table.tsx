@@ -84,7 +84,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
                       {row.assembled}
                     </p>
                   </div>
-                  <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-contrast/[0.08]">
+                  <div className="relative overflow-hidden rounded-lg bg-paper dark:bg-muted p-3 ring-1 ring-contrast/[0.08]">
                     <span
                       aria-hidden
                       className="absolute inset-x-0 top-0 h-[3px]"
@@ -105,7 +105,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
               <colgroup>
                 <col className="w-[22%]" />
                 <col />
-                <col className="bg-paper" />
+                <col className="bg-paper dark:bg-muted" />
               </colgroup>
               <thead>
                 <tr>

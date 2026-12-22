@@ -7,9 +7,18 @@ const HEADING = "text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1
 // One hue per audience, in the brand's order, then ink. Tints the image frame
 // (so a transparent Prismo cut-out sits on colour) and the dot beside the name.
 const HUES = [
-  { dot: "bg-prism-cyan-400", wash: "from-prism-cyan-50 to-prism-cyan-100/70" },
-  { dot: "bg-prism-yellow-400", wash: "from-prism-yellow-50 to-prism-yellow-100/70" },
-  { dot: "bg-prism-red-500", wash: "from-prism-red-50 to-prism-red-100/70" },
+  {
+    dot: "bg-prism-cyan-400",
+    wash: "from-prism-cyan-50 dark:from-prism-cyan-900/50 to-prism-cyan-100/70 dark:to-prism-cyan-950/50",
+  },
+  {
+    dot: "bg-prism-yellow-400",
+    wash: "from-prism-yellow-50 dark:from-prism-yellow-900/50 to-prism-yellow-100/70 dark:to-prism-yellow-950/50",
+  },
+  {
+    dot: "bg-prism-red-500",
+    wash: "from-prism-red-50 dark:from-prism-red-900/50 to-prism-red-100/70 dark:to-prism-red-950/50",
+  },
   { dot: "bg-foreground/70", wash: "from-muted/60 to-muted" },
 ];
 

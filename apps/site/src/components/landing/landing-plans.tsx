@@ -99,7 +99,7 @@ export function LandingPlans({
                 className={cn(
                   "relative flex flex-col overflow-hidden rounded-2xl border bg-card p-6",
                   lit
-                    ? "border-prism-cyan-300 shadow-[0_0_0_4px_rgba(1,215,228,0.08),0_24px_64px_-32px_rgba(21,21,21,0.2)]"
+                    ? "border-prism-cyan-300 dark:border-prism-cyan-700 shadow-[0_0_0_4px_rgba(1,215,228,0.08),0_24px_64px_-32px_rgba(21,21,21,0.2)]"
                     : "border-contrast/[0.08]",
                 )}
               >
@@ -138,7 +138,9 @@ export function LandingPlans({
                           <CheckBold
                             className={cn(
                               "mt-1 size-3.5 shrink-0",
-                              lit ? "text-prism-cyan-600" : "text-foreground/40",
+                              lit
+                                ? "text-prism-cyan-600 dark:text-prism-cyan-400"
+                                : "text-foreground/40",
                             )}
                             aria-hidden
                           />
