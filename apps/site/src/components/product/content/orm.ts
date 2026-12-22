@@ -15,9 +15,8 @@ export const ORM_PAGE_DESCRIPTION =
 export const ORM_START_COMMAND = "npm create prisma@latest -- --no-deploy";
 
 export const ormHero = {
-  headline: "Write models, not SQL",
-  subheadline:
-    "Prisma ORM turns your models into type-safe queries and migrations, for you and your agents.",
+  headline: "Prisma ORM: Write models, not SQL",
+  subheadline: "Turn your models into type-safe queries and migrations, for you and your agents.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
