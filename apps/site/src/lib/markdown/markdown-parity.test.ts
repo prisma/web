@@ -333,19 +333,17 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormHeroCode.headings,
     content.ormHero.name,
     content.ormHero.headline,
-    content.ormQueries.code.database,
-    content.ormDatabase.code.database,
-    content.ormDatabase.plan,
-    content.ormDatabase.tables,
+    content.ormLanguage.contract.file,
+    content.ormLanguage.query.autocomplete,
+    content.ormLanguage.query.sql,
+    content.ormLanguage.change.sql,
     content.ormMerging.database,
-    content.ormAgents.agents,
-    content.ormAgents.destination,
-    content.ormAgents.points.safety.link,
-    content.ormAgents.points.feedback.wrong,
-    content.ormModels.lines,
+    content.ormAgents.session,
+    content.ormAgents.others,
+    content.ormAgents.done,
     content.ORM_SUPPORT_LABELS,
   ]);
-  const IDENTIFIERS = new Set(["id", "status", "slug"]);
+  const IDENTIFIERS = new Set(["id", "status", "slug", "icon"]);
 
   const missing: string[] = [];
   let checked = 0;

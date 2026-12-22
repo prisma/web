@@ -1,6 +1,5 @@
-import { Check } from "lucide-react";
+import Link from "next/link";
 import { createPageMetadata } from "@/lib/page-metadata";
-import { getLiveProof } from "@/lib/github-stars";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
 import { ProductHero } from "@/components/product/product-hero";
 import { ormHero, ormStart } from "@/components/product/content/orm";
@@ -9,16 +8,13 @@ import {
   Agents,
   Extensions,
   Hosting,
+  Language,
   Merging,
-  Models,
-  OpenFramework,
-  Queries,
   Questions,
   Start,
   Support,
   TextLink,
   WhatsNew,
-  YourDatabase,
 } from "./_components/sections";
 
 export const metadata = createPageMetadata({
@@ -30,8 +26,7 @@ export const metadata = createPageMetadata({
   ogAccent: "cyan",
 });
 
-export default async function OrmPage() {
-  const proof = await getLiveProof();
+export default function OrmPage() {
   return (
     <>
       <ProductHero
@@ -40,10 +35,25 @@ export default async function OrmPage() {
         accent="orm"
         hero={{
           headline: ormHero.headline,
-          subheadline: ormHero.subheadline,
+          subheadline: ormHero.paragraphs.join(" "),
           primaryCta: ormStart.primary,
           secondaryCta: ormHero.addToApp,
         }}
+        subheadline={
+          <>
+            {ormHero.paragraphs[0]}
+            <span className="mt-4 block font-medium text-foreground">{ormHero.paragraphs[1]}</span>
+          </>
+        }
+        belowBenefits={
+          <p className="text-sm text-muted-foreground">
+            {ormHero.proof.text}{" "}
+            <Link href={ormHero.proof.href} className="underline underline-offset-4">
+              {ormHero.proof.label}
+            </Link>
+            .
+          </p>
+        }
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}
@@ -63,41 +73,23 @@ export default async function OrmPage() {
         className="border-y border-black/[0.08] bg-white px-4 py-10 sm:px-8"
       >
         <div className="mx-auto max-w-site">
-          <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground">
-            {ormHero.facts.map((fact) => (
-              <li key={fact} className="flex items-center gap-2 font-semibold text-foreground">
-                <Check aria-hidden className="size-4 shrink-0 text-prism-cyan-700" />
-                {fact}
-              </li>
-            ))}
-            {proof
-              .filter(({ id }) => id === "github-stars")
-              .map(({ id, stat, label }) => (
-                <li key={id}>
-                  <span className="font-semibold text-foreground">{stat}</span> {label}
-                </li>
-              ))}
-            <li>
-              <TextLink link={ormHero.usedBefore} />
-            </li>
-          </ul>
-          <p className="mb-7 mt-10 text-center text-sm text-muted-foreground">
+          <p className="mb-7 text-center text-sm text-muted-foreground">
             Teams building with Prisma
           </p>
           <LogoList logos={ormCompanies} lineFrom="xl" label="Teams building with Prisma" />
+          <p className="mt-10 text-center">
+            <TextLink link={ormHero.usedBefore} />
+          </p>
         </div>
       </section>
-      <Models />
-      <Queries />
-      <YourDatabase />
+      <Language />
       <Merging />
       <Agents />
       <Extensions />
-      <OpenFramework />
-      <Support />
       <Hosting />
       <WhatsNew />
       <Questions />
+      <Support />
       <Start />
     </>
   );

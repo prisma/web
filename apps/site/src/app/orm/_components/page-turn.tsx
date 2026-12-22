@@ -5,8 +5,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
-import { CodeLine } from "./code";
 import { SwitchControl } from "./language-switch";
+import { PaperCode, TickingSql } from "./paper-code";
 
 type Point = { x: number; y: number };
 
@@ -83,68 +83,6 @@ function outline(
   return `${path}${first.onFold && last.onFold ? bendTo(last, first) : ""}Z`;
 }
 
-const MODEL_NAMES = new Set(
-  ormHeroCode.models.split("\n").flatMap((line) => line.match(/^model (\w+)/)?.[1] ?? []),
-);
-
-function ModelLine({ line }: { line: string }) {
-  const model = line.match(/^model (\w+)(.*)$/);
-  if (model) {
-    return (
-      <>
-        <span className="text-[#6b6c6e]">model</span>{" "}
-        <span className="font-bold text-[#121212]">{model[1]}</span>
-        <span className="text-[#6b6c6e]">{model[2]}</span>
-      </>
-    );
-  }
-  const field = line.match(/^(\s+\w+\s+)(\w+)(\[\]|\?)?(.*)$/);
-  if (!field) return <span className="text-[#6b6c6e]">{line}</span>;
-  const [, name, type, suffix = "", attributes] = field;
-  return (
-    <>
-      {name}
-      <span
-        className={
-          MODEL_NAMES.has(type) ? "font-bold text-prism-red-600" : "font-medium text-prism-cyan-700"
-        }
-      >
-        {type}
-        {suffix}
-      </span>
-      <span className="text-[#6b6c6e]">{attributes}</span>
-    </>
-  );
-}
-
-const QUERY_TOKENS = /(\bawait\b|\bUser\b|'posts'|'Alice')/;
-const QUERY_TONES: Record<string, string> = {
-  await: "text-[#6b6c6e]",
-  User: "font-bold text-[#121212]",
-  "'posts'": "font-bold text-prism-red-600",
-  "'Alice'": "font-medium text-prism-cyan-700",
-};
-
-function QueryLine({ line }: { line: string }) {
-  return line.split(QUERY_TOKENS).map((part, index) => (
-    // eslint-disable-next-line react/no-array-index-key
-    <span key={index} className={QUERY_TONES[part]}>
-      {part}
-    </span>
-  ));
-}
-
-function Lines({ code, children }: { code: string; children: (line: string) => ReactNode }) {
-  return code.split("\n").map((line, index) => (
-    // eslint-disable-next-line react/no-array-index-key
-    <span key={index} className="block min-h-[1.7em]">
-      {children(line)}
-    </span>
-  ));
-}
-
-const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
-
 type Half = { heading: string; code: ReactNode };
 
 /** Both sides share this layout, so nothing but the code changes when the page turns. */
@@ -155,7 +93,7 @@ function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?:
   );
   return (
     <div className="flex h-full flex-col px-6 sm:px-10">
-      <div className="flex h-[20.5rem] shrink-0 flex-col pt-5 sm:h-[24.75rem] sm:pt-6">
+      <div className="flex h-[21.8rem] shrink-0 flex-col pt-5 sm:h-[26.35rem] sm:pt-6">
         <p className={heading}>{top.heading}</p>
         <div className="min-h-0 flex-1 overflow-hidden">{top.code}</div>
       </div>
@@ -171,63 +109,25 @@ function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?:
   );
 }
 
-function AppCode() {
-  const { headings } = ormHeroCode;
-  const className = cn(
-    CODE,
-    "text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
-  );
-  return (
-    <Halves
-      top={{
-        heading: headings.models,
-        code: (
-          <pre className={className}>
-            <code className="studio-mono">
-              <Lines code={ormHeroCode.models}>{(line) => <ModelLine line={line} />}</Lines>
-            </code>
-          </pre>
-        ),
-      }}
-      bottom={{
-        heading: headings.query,
-        code: (
-          <pre className={className}>
-            <code className="studio-mono">
-              <Lines code={ormHeroCode.query}>{(line) => <QueryLine line={line} />}</Lines>
-            </code>
-          </pre>
-        ),
-      }}
-    />
-  );
-}
-
-function TickingSql({ code }: { code: string }) {
-  return (
-    <div className="h-full translate-x-[var(--shift,56%)] [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
-      <pre
-        className={cn(CODE, "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]")}
-        style={{ animationDuration: `${code.split("\n").length * 1.2}s` }}
-      >
-        {[0, 1].map((copy) => (
-          <code key={copy} aria-hidden={copy === 1} className="studio-mono block pb-[1.7em]">
-            <Lines code={code}>
-              {(line) => <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />}
-            </Lines>
-          </code>
-        ))}
-      </pre>
-    </div>
-  );
-}
-
 /**
- * Your models and a query, on a sheet of paper. One corner is turned up, and the
- * migration and the SQL you'd have to write yourself tick past underneath. Once, on screen, the
- * page turns and comes back, unless the visitor has used it already.
+ * A sheet of paper with one corner turned up, over a black sheet of SQL. Click
+ * the corner, and the page turns. With `demo`, it turns and comes back once, the
+ * first time it's on screen, unless the visitor has used it already.
  */
-export function PageTurn() {
+export function TurningPage({
+  front,
+  back,
+  className,
+  demo = false,
+  withSwitch = false,
+}: {
+  front: ReactNode;
+  back: ReactNode;
+  /** Sets the height. */
+  className: string;
+  demo?: boolean;
+  withSwitch?: boolean;
+}) {
   const still = useReducedMotion();
   const gradient = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -281,7 +181,7 @@ export function PageTurn() {
 
   useEffect(() => {
     const box = root.current;
-    if (!box) return;
+    if (!box || !demo) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
     let played = false;
     const stop = observeAnimationActivity(box, (active) => {
@@ -301,7 +201,7 @@ export function PageTurn() {
       stop();
       timers.forEach(clearTimeout);
     };
-  }, [turn]);
+  }, [turn, demo]);
 
   const choose = (toSql: boolean) => {
     used.current = true;
@@ -314,33 +214,28 @@ export function PageTurn() {
 
   return (
     <div>
-      <SwitchControl
-        language={showsSql ? "database" : "app"}
-        onChange={(language) => choose(language === "database")}
-      />
+      {withSwitch ? (
+        <SwitchControl
+          language={showsSql ? "database" : "app"}
+          onChange={(language) => choose(language === "database")}
+        />
+      ) : null}
       <div
         ref={root}
-        className="relative h-[30rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[36.25rem]"
+        className={cn(
+          "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)]",
+          className,
+        )}
       >
         <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212]">
           <div ref={sql} inert={!showsSql} className="absolute -inset-px">
-            <Halves
-              dark
-              top={{
-                heading: ormHeroCode.headings.migration,
-                code: <TickingSql code={ormHeroCode.migration} />,
-              }}
-              bottom={{
-                heading: ormHeroCode.headings.statement,
-                code: <TickingSql code={ormHeroCode.statement} />,
-              }}
-            />
+            {back}
           </div>
         </div>
         <div className="absolute inset-0 overflow-hidden rounded-2xl">
           <div className="absolute inset-0 [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.55))]">
             <div ref={flat} inert={showsSql} className="absolute inset-0 bg-white">
-              <AppCode />
+              {front}
               <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
                 <linearGradient
                   ref={flatShade}
@@ -359,9 +254,7 @@ export function PageTurn() {
             className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_0.5px_rgba(18,18,18,0.45))_drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.13))]"
           >
             <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
-              <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">
-                <AppCode />
-              </div>
+              <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">{front}</div>
               <svg className="absolute inset-0 size-full">
                 <linearGradient
                   ref={turnedShade}
@@ -393,5 +286,30 @@ export function PageTurn() {
         />
       </div>
     </div>
+  );
+}
+
+/** The hero: your models and a query, over the migration and the SQL you'd have to write. */
+export function PageTurn() {
+  const { headings, models, query, migration, statement } = ormHeroCode;
+  return (
+    <TurningPage
+      demo
+      withSwitch
+      className="h-[31.5rem] sm:h-[37.75rem]"
+      front={
+        <Halves
+          top={{ heading: headings.models, code: <PaperCode code={models} kind="prisma" /> }}
+          bottom={{ heading: headings.query, code: <PaperCode code={query} kind="ts" /> }}
+        />
+      }
+      back={
+        <Halves
+          dark
+          top={{ heading: headings.migration, code: <TickingSql code={migration} /> }}
+          bottom={{ heading: headings.statement, code: <TickingSql code={statement} /> }}
+        />
+      }
+    />
   );
 }

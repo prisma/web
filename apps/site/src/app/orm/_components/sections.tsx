@@ -1,41 +1,34 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Bot, Check, GitBranch, ThumbsUp } from "lucide-react";
-import { extensions } from "@prisma-docs/ui/data/extensions";
+import { Check, ThumbsUp } from "lucide-react";
 import { ArrowRight } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
 import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
 import { CopyCommand } from "@/components/extensions/copy-command";
-import { ExtensionCard } from "@/components/extensions/extension-card";
 import {
   ORM_SUPPORT_LABELS,
   ormAgents,
-  ormDatabase,
   ormExtensions,
-  ormFramework,
+  ormHero,
   ormHosting,
+  ormLanguage,
   ormMerging,
-  ormModels,
-  ormQueries,
   ormQuestions,
   ormStart,
   ormSupport,
   ormWhatsNew,
   type OrmLink,
-  type OrmSupportStatus,
 } from "@/components/product/content/orm";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
-import { Code, Panel } from "./code";
-import { AgentsMerge } from "./agents-merge";
-import { DatabaseFollows } from "./database-follows";
-import { LanguageSwitch } from "./language-switch";
-import { FrameworkDiagram } from "./framework-diagram";
+import { AgentSessions } from "./agent-sessions";
+import { ExtensionCarousel } from "./extension-carousel";
+import { LanguageOfYourApp } from "./language";
 import { MigrationPaths } from "./migration-paths";
-import { ModelsTyping } from "./models-typing";
-import { SUPPORT_ICONS } from "./support-icons";
 
 const BODY = "max-w-[66ch] text-pretty text-lg leading-relaxed text-muted-foreground";
+const LEAD =
+  "max-w-[46ch] text-pretty text-xl font-medium leading-snug text-foreground sm:text-2xl";
 
 export function TextLink({ link, className }: { link: OrmLink; className?: string }) {
   return (
@@ -55,30 +48,19 @@ export function TextLink({ link, className }: { link: OrmLink; className?: strin
   );
 }
 
-function LinkRow({ links }: { links: OrmLink[] }) {
-  return (
-    <div className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
-      {links.map((link) => (
-        <TextLink key={link.href} link={link} />
-      ))}
-    </div>
-  );
-}
-
 function Section({
   id,
   heading,
-  intro,
-  tinted = false,
   lit = false,
+  small = false,
   children,
 }: {
   id: string;
   heading: string;
-  intro?: ReactNode;
-  tinted?: boolean;
-  /** The hero's soft light behind the section, in place of a flat colour. */
+  /** The hero's soft light behind the section. */
   lit?: boolean;
+  /** For reference sections, which people look up rather than read. */
+  small?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -86,369 +68,148 @@ function Section({
       id={id}
       aria-labelledby={`${id}-heading`}
       className={cn(
-        "relative scroll-mt-20 px-4 py-20 sm:px-8 sm:py-28",
-        lit && "overflow-hidden",
-        tinted ? "bg-surface" : "bg-white",
+        "relative overflow-x-clip bg-white px-4 sm:px-8",
+        small ? "py-14 sm:py-16" : "py-20 sm:py-28",
+        "scroll-mt-20",
       )}
     >
       {lit ? <SpectralHeaderBackdrop /> : null}
       <div className="relative mx-auto max-w-site">
         <h2
           id={`${id}-heading`}
-          className="max-w-[24ch] text-balance text-[clamp(2rem,3.4vw,3rem)] leading-[1.08]"
+          className={cn(
+            "text-balance",
+            small
+              ? "text-[clamp(1.5rem,2.2vw,2rem)] leading-[1.15]"
+              : "max-w-[24ch] text-[clamp(2rem,3.4vw,3rem)] leading-[1.08]",
+          )}
         >
           {heading}
         </h2>
-        {intro ? <p className={cn("mt-6", BODY)}>{intro}</p> : null}
         {children}
       </div>
     </section>
   );
 }
 
-export function Models() {
+export function Language() {
   return (
-    <Section id="models" heading={ormModels.heading}>
-      <div className="mt-12">
-        <ModelsTyping />
-      </div>
-      <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
-        <div>
-          <p className={BODY}>{ormModels.body}</p>
-          <p className={cn("mt-5", BODY)}>{ormModels.contract}</p>
-          <LinkRow links={[ormModels.link]} />
-        </div>
-        <p className="self-start border-l-2 border-prism-cyan-500 pl-6 text-2xl font-semibold leading-snug text-foreground">
-          <Link
-            href={ormModels.proof.href}
-            className="decoration-black/20 underline-offset-4 hover:underline"
-          >
-            {ormModels.proof.label}
-          </Link>
-        </p>
-      </div>
-    </Section>
-  );
-}
-
-export function Queries() {
-  return (
-    <Section id="queries" heading={ormQueries.heading} intro={ormQueries.intro} tinted>
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
-        <LanguageSwitch
-          height="h-[17rem] sm:h-[22rem]"
-          blocks={[{ label: "The latest posts", kind: "ts", ...ormQueries.code }]}
-        />
-        <div className="lg:pt-14">
-          <p className={BODY}>{ormQueries.body}</p>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground">
-            {renderFaqAnswer(ormQueries.escape.text)}
-          </p>
-          <LinkRow links={[ormQueries.link]} />
-        </div>
-      </div>
-    </Section>
-  );
-}
-
-export function YourDatabase() {
-  return (
-    <Section id="database" heading={ormDatabase.heading} intro={ormDatabase.intro}>
-      <div className="mt-10">
-        <DatabaseFollows />
-      </div>
-      <div className="mt-10 grid gap-x-16 gap-y-5 lg:grid-cols-2">
-        <p className={BODY}>{ormDatabase.body}</p>
-        <p className={BODY}>{ormDatabase.safety}</p>
-      </div>
-      <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-5">
-        <PrismButton href={ormStart.primary.href} still>
-          {ormStart.primary.label}
-        </PrismButton>
-        <TextLink link={ormDatabase.link} />
-      </div>
+    <Section id="language" heading={ormLanguage.heading}>
+      <LanguageOfYourApp />
     </Section>
   );
 }
 
 export function Merging() {
   return (
-    <Section id="merging" heading={ormMerging.heading} intro={renderFaqAnswer(ormMerging.intro)}>
+    <Section id="merging" heading={ormMerging.heading}>
+      {ormMerging.body.map((paragraph) => (
+        <p key={paragraph} className={cn("mt-6", BODY)}>
+          {renderFaqAnswer(paragraph)}
+        </p>
+      ))}
       <div className="mt-12">
         <MigrationPaths />
       </div>
-      <p className={cn("mt-8", BODY)}>{ormMerging.conflict}</p>
+      <p className={cn("mt-10", LEAD)}>{ormMerging.promise}</p>
     </Section>
-  );
-}
-
-function Point({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <h3 className="text-xl font-semibold leading-snug text-foreground">{title}</h3>
-      {children}
-    </div>
   );
 }
 
 export function Agents() {
-  const { work, safety, feedback, skills } = ormAgents.points;
-  const [before, after] = feedback.code.split(feedback.wrong);
-  const prose = "mt-3 text-base leading-relaxed text-muted-foreground";
   return (
-    <Section id="agents" heading={ormAgents.heading} intro={ormAgents.intro}>
+    <Section id="agents" heading={ormAgents.heading}>
+      <p className={cn("mt-6", LEAD)}>{ormAgents.lead}</p>
       <div className="mt-12">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {ormAgents.agents.map(({ branch, prompt, code }) => (
-            <li key={branch}>
-              <Panel className="flex h-full flex-col p-5">
-                <p className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground">
-                  <span className="flex items-center gap-2">
-                    <Bot aria-hidden className="size-4 text-prism-cyan-700" />
-                    Agent
-                  </span>
-                  <span className="studio-mono flex min-w-0 items-center gap-1.5 text-xs font-normal text-[#646567]">
-                    <GitBranch aria-hidden className="size-3.5 shrink-0" />
-                    {branch}
-                  </span>
-                </p>
-                <p className="mt-4 rounded-2xl rounded-bl-md bg-[#f4f5f7] px-4 py-3 text-base font-medium text-foreground">
-                  {prompt}
-                </p>
-                <Code
-                  bare
-                  className="mt-4"
-                  code={code}
-                  kind="prisma"
-                  label={`What the agent added on ${branch}`}
-                />
-              </Panel>
-            </li>
-          ))}
-        </ul>
-        <AgentsMerge />
+        <AgentSessions />
       </div>
-      <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
-        <Point title={work.title}>
-          <p className={prose}>{work.body}</p>
-        </Point>
-        <Point title={skills.title}>
-          <p className={prose}>{renderFaqAnswer(skills.body)}</p>
-        </Point>
-        <Point title={safety.title}>
-          <p className={prose}>{renderFaqAnswer(safety.body)}</p>
-          <Code
-            className="mt-5"
-            code={safety.terminal}
-            kind="terminal"
-            label="Prisma refusing a migration in production"
-          />
-          <TextLink link={safety.link} className="mt-5 self-start" />
-        </Point>
-        <Point title={feedback.title}>
-          <p className={prose}>{feedback.body}</p>
-          <div className="mt-5 overflow-hidden rounded-xl border border-black/[0.08] bg-white">
-            <pre
-              tabIndex={0}
-              role="group"
-              aria-label="A query with a mistake"
-              className="overflow-x-auto p-5 text-[0.8125rem] leading-[1.75] text-[#3a3b3c] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#007f8d]"
-            >
-              <code className="studio-mono">
-                {before}
-                <span className="underline decoration-[#d6123f] decoration-wavy decoration-from-font underline-offset-4">
-                  {feedback.wrong}
-                </span>
-                {after}
-              </code>
-            </pre>
-            <p className="studio-mono border-t border-black/[0.06] bg-[#fff4f6] px-5 py-3 text-[0.8125rem] text-[#af0a33]">
-              {feedback.error}
-            </p>
-          </div>
-        </Point>
+      <div className="mt-12 grid gap-x-16 gap-y-6 lg:grid-cols-2">
+        {ormAgents.body.map((paragraph) => (
+          <p key={paragraph} className={BODY}>
+            {paragraph}
+          </p>
+        ))}
       </div>
-      <div className="mt-14">
+      <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-6">
         <PrismButton href={ormStart.primary.href} still>
           {ormStart.primary.label}
         </PrismButton>
+        <p className={BODY}>{renderFaqAnswer(ormAgents.skills)}</p>
       </div>
     </Section>
   );
 }
-
-const featuredExtensions = ormExtensions.featured.map(({ slug, does }) => {
-  const entry = extensions.find((extension) => extension.slug === slug);
-  if (!entry) throw new Error(`/orm features an extension that isn't in the directory: ${slug}`);
-  return { ...entry, tldr: does };
-});
 
 export function Extensions() {
   return (
-    <Section id="extensions" heading={ormExtensions.heading} intro={ormExtensions.intro} tinted>
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {featuredExtensions.map((entry) => (
-          <ExtensionCard key={entry.slug} entry={entry} />
-        ))}
-      </ul>
-      <div className="mt-12 grid items-center gap-6 lg:grid-cols-2 lg:gap-16">
-        <p className={BODY}>{renderFaqAnswer(ormExtensions.example.text)}</p>
-        <Code code={ormExtensions.example.code} kind="ts" label="Posts within 5 km" />
+    <Section id="extensions" heading={ormExtensions.heading} lit>
+      <p className={cn("mt-6", BODY)}>{renderFaqAnswer(ormExtensions.body)}</p>
+      <div className="mt-6 -mx-4 sm:mx-[calc(50%-50vw)]">
+        <ExtensionCarousel />
       </div>
-      <LinkRow links={[ormExtensions.link]} />
-    </Section>
-  );
-}
-
-export function OpenFramework() {
-  return (
-    <Section id="open-framework" heading={ormFramework.heading}>
-      <div className="mt-10 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-        <div className="space-y-5">
-          {ormFramework.body.map((paragraph) => (
-            <p key={paragraph} className={BODY}>
-              {renderFaqAnswer(paragraph)}
-            </p>
-          ))}
-          <LinkRow links={ormFramework.links} />
-        </div>
-        <FrameworkDiagram />
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-x-16 gap-y-6">
+        <p className={BODY}>{renderFaqAnswer(ormExtensions.independence)}</p>
+        <TextLink link={ormExtensions.link} />
       </div>
     </Section>
   );
 }
 
-const STATUS_STYLE: Record<OrmSupportStatus, string> = {
-  ready: "font-semibold text-prism-cyan-700",
-  "early-access": "text-foreground",
-  "best-effort": "text-foreground",
-  soon: "text-muted-foreground",
-};
-
-function SupportTable({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: { name: string; note?: string; status: OrmSupportStatus }[];
-}) {
+/** The app that Prisma Compute runs, drawn beside the database it uses. */
+function AppWindow() {
   return (
-    <Panel className="self-start overflow-hidden">
-      <table className="w-full text-left text-base">
-        <thead>
-          <tr className="border-b border-black/[0.08] text-sm text-muted-foreground">
-            <th scope="col" className="px-5 py-3 font-medium">
-              {title}
-            </th>
-            <th scope="col" className="px-5 py-3 font-medium">
-              Status
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ name, note, status }) => (
-            <tr
-              key={name}
-              className={cn(
-                "border-b border-black/[0.06] last:border-0",
-                status === "ready" && "bg-[#eeffff]",
-              )}
-            >
-              <th scope="row" className="px-5 py-3.5 font-semibold text-foreground">
-                {name}
-                {note ? (
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">{note}</span>
-                ) : null}
-              </th>
-              <td className={cn("px-5 py-3.5", STATUS_STYLE[status])}>
-                <span className="inline-flex items-center gap-2">
-                  {status === "ready" ? <Check aria-hidden className="size-4 shrink-0" /> : null}
-                  {ORM_SUPPORT_LABELS[status]}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
-  );
-}
-
-export function Support() {
-  const { existing } = ormSupport;
-  return (
-    <Section id="support" heading={ormSupport.heading} intro={ormSupport.intro} tinted>
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
-        <SupportTable title="Database" rows={ormSupport.databases} />
-        <div className="space-y-6">
-          <SupportTable title="Runtime" rows={ormSupport.runtimes} />
-          <Panel className="p-6">
-            <h3 className="text-xl font-semibold text-foreground">{existing.title}</h3>
-            <p className="mt-3 text-base leading-relaxed text-muted-foreground">{existing.body}</p>
-            <TextLink link={existing.link} className="mt-5" />
-          </Panel>
-        </div>
+    <div
+      aria-hidden
+      className="mx-auto w-[4.25rem] overflow-hidden rounded-lg bg-white shadow-[0_14px_28px_-12px_rgba(18,18,18,0.45)] ring-1 ring-black/[0.08] sm:w-[5rem]"
+    >
+      <div className="flex gap-1 bg-[#121212] px-2 py-1.5">
+        <span className="size-1.5 rounded-full bg-prism-red-400" />
+        <span className="size-1.5 rounded-full bg-prism-yellow-300" />
+        <span className="size-1.5 rounded-full bg-prism-cyan-400" />
       </div>
-      <LinkRow links={[ormSupport.statusLink]} />
-      <dl className="mt-14 grid gap-8 md:grid-cols-3">
-        {ormSupport.guides.map(({ title, names }) => (
-          <div key={title}>
-            <dt className="text-sm font-semibold text-foreground">{title}</dt>
-            <dd className="mt-3">
-              <ul className="flex flex-wrap gap-2">
-                {names.map(({ name, href }) => {
-                  const Icon = SUPPORT_ICONS[name];
-                  const label = (
-                    <>
-                      {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
-                      {name}
-                    </>
-                  );
-                  const pill =
-                    "inline-flex min-h-9 items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 text-sm font-medium text-foreground";
-                  return (
-                    <li key={name}>
-                      {href ? (
-                        <Link
-                          href={href}
-                          className={cn(pill, "transition-colors hover:border-black/40")}
-                        >
-                          {label}
-                        </Link>
-                      ) : (
-                        <span className={pill}>{label}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <LinkRow links={[ormSupport.guidesLink]} />
-      <p className="mt-10 text-sm text-muted-foreground">
-        {ormSupport.size}{" "}
-        <Link href={ormSupport.sizeLink.href} className="underline underline-offset-4">
-          {ormSupport.sizeLink.label}
-        </Link>
-      </p>
-    </Section>
+      <div className="space-y-1.5 p-2">
+        <span className="block h-4 rounded bg-prism-cyan-200" />
+        <span className="block h-1.5 w-4/5 rounded-full bg-[#dfe1e5]" />
+        <span className="block h-1.5 w-3/5 rounded-full bg-[#dfe1e5]" />
+      </div>
+    </div>
   );
 }
 
 export function Hosting() {
-  const { elsewhere } = ormHosting;
   return (
-    <Section id="hosting" heading={ormHosting.heading} intro={ormHosting.intro} lit>
-      <ul className="mt-12 grid gap-6 md:grid-cols-2">
-        {ormHosting.products.map(({ id, name, href, does, free }) => (
-          <li key={id}>
-            <Panel className="flex h-full flex-col p-6 sm:p-8">
-              <h3 className="text-2xl font-semibold text-foreground">{name}</h3>
-              <p className="mt-3 text-base text-muted-foreground">{does}</p>
-              <p className="mt-8 text-sm font-semibold text-prism-cyan-700">On the free tier</p>
-              <ul className="mb-8 mt-3 flex flex-wrap gap-x-10 gap-y-4">
+    <Section id="hosting" heading={ormHosting.heading}>
+      <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
+        <div className="space-y-5">
+          <p className={BODY}>{renderFaqAnswer(ormHosting.body)}</p>
+          <p className={BODY}>{renderFaqAnswer(ormHosting.elsewhere)}</p>
+        </div>
+        <ul className="divide-y divide-black/[0.1] border-y border-black/[0.1]">
+          {ormHosting.products.map(({ id, name, href, does, free }) => (
+            <li
+              key={id}
+              className="grid grid-cols-[4.5rem_1fr] items-center gap-x-6 gap-y-5 py-7 sm:grid-cols-[5.5rem_12rem_1fr]"
+            >
+              {id === "postgres" ? (
+                <img
+                  src="/illustrations/orm/database.webp"
+                  alt=""
+                  width={88}
+                  height={88}
+                  className="w-full"
+                />
+              ) : (
+                <AppWindow />
+              )}
+              <div>
+                <h3 className="text-xl font-semibold text-foreground">
+                  <Link href={href} className="underline-offset-4 hover:underline">
+                    {name}
+                  </Link>
+                </h3>
+                <p className="mt-1 text-base text-muted-foreground">{does}</p>
+              </div>
+              <ul className="flex flex-wrap gap-x-10 gap-y-4 max-sm:col-span-2">
                 {free.map(({ amount, what }) => (
                   <li key={what} className="text-sm text-muted-foreground">
                     <span className="block font-heading text-3xl font-semibold text-foreground">
@@ -458,61 +219,57 @@ export function Hosting() {
                   </li>
                 ))}
               </ul>
-              <TextLink link={{ label: `About ${name}`, href }} className="mt-auto self-start" />
-            </Panel>
-          </li>
-        ))}
-      </ul>
-      <LinkRow links={[ormHosting.link]} />
-      <p className="mt-6 text-base text-muted-foreground">
-        {elsewhere.text}{" "}
-        <Link
-          href={elsewhere.href}
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          {elsewhere.label}
-        </Link>
-        .
-      </p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }
 
 export function WhatsNew() {
-  const { wanted, added } = ormWhatsNew;
+  const { wanted, added, links } = ormWhatsNew;
+  const [upgrade, ...more] = links;
   return (
-    <Section id="whats-new" heading={ormWhatsNew.heading} tinted>
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
-        <Panel className="p-6 sm:p-8">
+    <Section id="whats-new" heading={ormWhatsNew.heading} lit>
+      <div className="mt-12 grid gap-x-16 gap-y-14 lg:grid-cols-2">
+        <div>
           <h3 className="text-xl font-semibold text-foreground">{wanted.title}</h3>
-          <ul className="mt-4 divide-y divide-black/[0.06]">
+          <ul className="mt-5 divide-y divide-black/[0.1] border-t border-black/[0.1]">
             {wanted.items.map(({ name, votes, href }) => (
-              <li key={name} className="flex items-center justify-between gap-4 py-3.5">
-                <span className="text-lg font-medium text-foreground">{name}</span>
+              <li key={name} className="flex items-center justify-between gap-4 py-4">
+                <span className="text-xl font-medium text-foreground sm:text-2xl">{name}</span>
                 <a
                   href={href}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f4f5f7] px-3 py-1 text-sm font-semibold text-foreground hover:bg-[#e9eaec]"
+                  className="inline-flex shrink-0 items-center gap-2 text-base font-semibold text-prism-cyan-700 underline-offset-4 hover:underline"
                 >
-                  <ThumbsUp aria-hidden className="size-3.5" />
+                  <ThumbsUp aria-hidden className="size-4" />
                   {votes} votes
                   <span className="sr-only"> for {name} on GitHub</span>
                 </a>
               </li>
             ))}
           </ul>
-        </Panel>
-        <Panel className="p-6 sm:p-8">
+        </div>
+        <div>
           <h3 className="text-xl font-semibold text-foreground">{added.title}</h3>
-          <ul className="mt-4 divide-y divide-black/[0.06]">
+          <ul className="mt-5 divide-y divide-black/[0.1] border-t border-black/[0.1]">
             {added.items.map((item) => (
-              <li key={item} className="py-3.5 text-lg font-medium text-foreground">
+              <li key={item} className="py-4 text-xl font-medium text-foreground">
                 {item}
               </li>
             ))}
           </ul>
-        </Panel>
+        </div>
       </div>
-      <LinkRow links={ormWhatsNew.links} />
+      <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-5">
+        <PrismButton href={upgrade.href} still>
+          {upgrade.label}
+        </PrismButton>
+        {more.map((link) => (
+          <TextLink key={link.href} link={link} />
+        ))}
+      </div>
     </Section>
   );
 }
@@ -521,8 +278,8 @@ export function Questions() {
   return (
     <Section id="questions" heading={ormQuestions.heading}>
       <dl className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
-        {ormQuestions.items.map(({ id, question, answer }) => (
-          <div key={question} id={id} className="scroll-mt-28">
+        {ormQuestions.items.map(({ question, answer }) => (
+          <div key={question}>
             <dt className="text-xl font-semibold leading-snug text-foreground">{question}</dt>
             <dd className="mt-3 text-base leading-relaxed text-muted-foreground">
               {renderFaqAnswer(answer)}
@@ -530,6 +287,47 @@ export function Questions() {
           </div>
         ))}
       </dl>
+    </Section>
+  );
+}
+
+export function Support() {
+  const [ready, ...others] = ormSupport.databases;
+  const icon = (name: string) => `/icons/technologies/${name}.svg`;
+  return (
+    <Section id="support" heading={ormSupport.heading} small>
+      <p className={cn("mt-4", BODY)}>{renderFaqAnswer(ormSupport.text)}</p>
+      <div className="mt-8 flex flex-wrap items-center gap-x-12 gap-y-8 border-y border-black/[0.1] py-8">
+        <div className="flex items-center gap-4">
+          <img src={icon(ready.icon)} alt="" width={56} height={56} className="size-14" />
+          <div>
+            <p className="text-2xl font-semibold text-foreground">{ready.name}</p>
+            <p className="flex items-center gap-1.5 text-base font-semibold text-prism-cyan-700">
+              <Check aria-hidden className="size-4" />
+              {ORM_SUPPORT_LABELS[ready.status]}
+            </p>
+          </div>
+        </div>
+        <ul className="flex flex-wrap gap-x-10 gap-y-6">
+          {others.map(({ name, icon: file, status }) => (
+            <li key={name} className="flex items-center gap-3">
+              <img
+                src={icon(file)}
+                alt=""
+                width={28}
+                height={28}
+                className="size-7 object-contain opacity-70 grayscale"
+              />
+              <span>
+                <span className="block text-base font-medium text-foreground">{name}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {ORM_SUPPORT_LABELS[status]}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }
@@ -550,23 +348,7 @@ export function Start() {
         </h2>
         <p className="mt-6 text-lg text-muted-foreground">{ormStart.body}</p>
         <CopyCommand command={ormStart.command} tone="ink" wrap className="mt-8 max-w-xl" />
-        <p className="mt-4 text-sm text-muted-foreground">
-          {ormStart.needs}{" "}
-          <Link
-            href={ormStart.database.href}
-            className="text-foreground underline underline-offset-4"
-          >
-            {ormStart.database.label}
-          </Link>
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-5">
-          <PrismButton href={ormStart.primary.href} still>
-            {ormStart.primary.label}
-          </PrismButton>
-          {ormStart.links.map((link) => (
-            <TextLink key={link.href} link={link} />
-          ))}
-        </div>
+        <TextLink link={ormHero.addToApp} className="mt-8" />
       </div>
     </section>
   );

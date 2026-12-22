@@ -1,20 +1,9 @@
-"use client";
-
-import { useState } from "react";
 import { LANGUAGE_SWITCH } from "@/components/product/content/orm";
 import { cn } from "@/lib/utils";
-import { Code, Panel, type CodeKind } from "./code";
 
 type Language = "app" | "database";
 
 const LANGUAGES: Language[] = ["app", "database"];
-
-export type SwitchBlock = {
-  label: string;
-  kind: CodeKind;
-  app: string;
-  database: string;
-};
 
 /** Switches between models and SQL. */
 export function SwitchControl({
@@ -51,62 +40,6 @@ export function SwitchControl({
           {LANGUAGE_SWITCH[id]}
         </button>
       ))}
-    </div>
-  );
-}
-
-/** Shows code in your app's language, and switches it to the SQL it stands for. */
-export function LanguageSwitch({
-  blocks,
-  height,
-}: {
-  blocks: SwitchBlock[];
-  /** Fixes the height of each block, so flipping never moves the page. */
-  height: string;
-}) {
-  const [language, setLanguage] = useState<Language>("app");
-
-  return (
-    <div className="min-w-0">
-      <SwitchControl language={language} onChange={setLanguage} />
-      <Panel className="overflow-hidden">
-        <div>
-          {blocks.map((block, index) => (
-            <div
-              key={block.label}
-              className={cn("relative", index > 0 && "border-t border-black/[0.06]")}
-            >
-              <div
-                aria-hidden
-                className={cn(
-                  "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-white to-transparent",
-                  language === "app" && "hidden",
-                )}
-              />
-              {LANGUAGES.map((id) => (
-                <div
-                  key={id}
-                  inert={language !== id}
-                  className={cn(
-                    "min-w-0 overflow-y-auto [scrollbar-width:none]",
-                    height,
-                    language !== id && "hidden",
-                  )}
-                >
-                  <Code
-                    bare
-                    className={id === "app" ? "p-4 sm:p-5" : "p-4 pb-14 sm:p-5 sm:pb-14"}
-                    size={id === "app" ? "large" : "small"}
-                    code={block[id]}
-                    kind={id === "app" ? block.kind : "sql"}
-                    label={`${block.label}, in ${id === "app" ? "TypeScript" : "SQL"}`}
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </Panel>
     </div>
   );
 }
