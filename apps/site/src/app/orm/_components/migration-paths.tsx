@@ -397,8 +397,8 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
 }
 
 /** How long each step stays, so that there's time to read its caption. */
-const HOLD_MS = [2400, 3600, 4000];
-const LAST_HOLD_MS = 1600;
+const HOLD_MS = [5000, 6500, 7500];
+const LAST_HOLD_MS = 3500;
 /** How far production has got at each step, in legs of its trip. */
 const TRIP_AT = [0, 0, 1, 2];
 /** It waits until this much of it is on screen, or until it fills this much of the screen. */
@@ -437,8 +437,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
       }
       setTrip(TRIP_AT[next - 1]);
       travelling.current = animate(TRIP_AT[next - 1], TRIP_AT[next], {
-        delay: 0.8,
-        duration: 1.8,
+        delay: 1.6,
+        duration: 2.2,
         ease: [0.5, 0, 0.2, 1],
         onUpdate: setTrip,
         onComplete: () => {

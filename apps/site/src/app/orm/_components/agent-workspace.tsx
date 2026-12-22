@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 /** How long a migration flies, and how long its lines take to grow. */
 const FLIGHT = 1;
 const GROW = 0.45;
+/** How long a database takes to reach its next contract, and the picture to catch up. */
+const GLIDE = 1.8;
+const FOLLOW = 7;
 /** A full frame, for the server and for people who've turned off motion. */
 const STILL = 60;
 const TASKS_DONE = 500;
@@ -51,11 +54,16 @@ function randomFrom(seed: number) {
 
 /** How many contracts each path has, from the top one down, before they join again. */
 const SHAPES = [
-  [1, 1],
-  [2, 1],
-  [1, 2],
+  [2, 2, 2],
+  [2, 1, 2, 2],
+  [2, 2, 1, 2],
+  [2, 2, 2, 2],
+  [2, 2, 2, 2],
+];
+const NARROW_SHAPES = [
   [1, 1, 1],
-  [2, 2],
+  [1, 1],
+  [1, 1, 1],
 ];
 
 /**
@@ -63,7 +71,7 @@ const SHAPES = [
  * Prisma joins them up in a later one. The databases always take different
  * paths, contract by contract, and meet where the paths join.
  */
-function plan(rows: number, pace: number, seed: number): Schedule {
+function plan(rows: number, seed: number): Schedule {
   const random = randomFrom(seed);
   const pick = <T,>(from: T[]) => from[Math.floor(random(0, from.length))];
   const done: Task[] = [];
@@ -86,23 +94,29 @@ function plan(rows: number, pace: number, seed: number): Schedule {
 
   while (done.length < TASKS_DONE) {
     const start = contracts[joined];
-    const shape = pick(rows > 4 ? SHAPES : SHAPES.slice(0, 3));
+    const shape = pick(rows > 4 ? SHAPES : NARROW_SHAPES);
     const planned = shape
       .flatMap((length, path) => {
         const height = shape.length === 1 ? 0 : (path / (shape.length - 1)) * 2 - 1;
         let x = start.x + random(1.9, 2.4);
         return Array.from({ length }, (_, place) => {
           if (place > 0) x += random(2, 2.3);
-          const y = height === 0 ? random(-0.2, 0.2) : height * random(0.68, 1);
+          const y = height + random(-0.12, 0.12);
           return { path, place, x, y };
         });
       })
       .sort((a, b) => a.x - b.x);
     const paths: number[][] = shape.map(() => []);
-    for (const { path, x, y } of planned) {
+    const waits = planned.map(() => {
       const kind = random(0, 1);
-      time +=
-        pace * (kind < 0.35 ? random(0.3, 0.5) : kind < 0.85 ? random(0.6, 1.2) : random(1.5, 2));
+      return kind < 0.4 ? random(0.3, 0.5) : kind < 0.85 ? random(0.7, 1.2) : random(1.5, 1.9);
+    });
+    // Agents merge at uneven moments, spread over the time that the databases need.
+    const hops = Math.max(...shape) + 1;
+    const until = free + hops * (GLIDE + 0.55) + 1 - (rows > 4 ? 2.8 : 1.6);
+    const stretch = (until - time) / waits.reduce((sum, wait) => sum + wait, 0);
+    for (const [order, { path, x, y }] of planned.entries()) {
+      time += waits[order] * stretch;
       const from = paths[path][paths[path].length - 1] ?? joined;
       paths[path].push(contracts.length);
       done.push({
@@ -126,30 +140,33 @@ function plan(rows: number, pace: number, seed: number): Schedule {
     const stagingPath = pick(paths);
     const routes = {
       staging: stagingPath,
-      production: pick(paths.filter((path) => path !== stagingPath)),
+      production: pick(
+        paths.filter(
+          (path, place) =>
+            Math.abs(place - paths.indexOf(stagingPath)) >= (paths.length > 3 ? 2 : 1),
+        ),
+      ),
     };
     const arrivals = (["staging", "production"] as const).map((track) => {
       let at = joined;
       let ready = free + random(0, 0.3);
       for (const to of [...routes[track], join]) {
         const begins = Math.max(ready, contracts[to].at + GROW + random(0, 0.3));
-        const ends = begins + 0.55;
+        const ends = begins + GLIDE;
         moves[track].push({ start: begins, end: ends, from: at, to });
         at = to;
-        ready = ends + random(0.15, 0.4);
+        ready = ends + random(0.35, 0.7);
       }
       return moves[track][moves[track].length - 1].end;
     });
-    free = Math.max(...arrivals) + random(0.6, 0.9);
-    // The agents never get so far ahead that the databases leave the picture.
-    time = Math.max(time, free - (rows > 4 ? 2.6 : 0.2));
+    free = Math.max(...arrivals) + random(1.1, 1.4);
     joined = join;
   }
   return { rows, tasks: done, contracts, ...moves };
 }
 
-const WIDE = plan(8, 1.12, 78);
-const NARROW = plan(4, 2.1, 80);
+const WIDE = plan(8, 49);
+const NARROW = plan(4, 49);
 const END = WIDE.tasks[TASKS_DONE - 40].at;
 
 const { tasks, statuses, databases } = ormAgents;
@@ -162,6 +179,17 @@ const ease = (value: number) => {
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 const taskAt = (index: number) => tasks[mod(index, tasks.length)];
 const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
+
+/** How far along the picture is. It drifts after the newest contract, without jumping. */
+function cameraAt(time: number, { contracts }: Schedule) {
+  const first = contracts.findIndex(({ at }) => at > time - FOLLOW);
+  let x = contracts[first - 1].x;
+  for (let index = first; contracts[index].at <= time; index++) {
+    const t = (time - contracts[index].at) / FOLLOW;
+    x += (contracts[index].x - contracts[index - 1].x) * t * t * (3 - 2 * t);
+  }
+  return x;
+}
 
 type Status = keyof typeof statuses;
 
@@ -363,18 +391,10 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
   const unit = narrow ? 80 : 98;
   const middle = graph.y + graph.height * 0.56;
   const reach = Math.min(170, graph.height * 0.31);
-  const anchor = graph.x + graph.width * (narrow ? 0.8 : 0.78);
+  const anchor = graph.x + graph.width * (narrow ? 0.57 : 0.6);
 
   const latest = contracts.findLastIndex(({ at }) => at <= time);
-  const recent = Array.from({ length: 6 }, (_, back) => latest - back).filter((index) => index > 0);
-  const camera =
-    contracts[Math.max(0, latest - recent.length)].x +
-    recent.reduce(
-      (sum, index) =>
-        sum +
-        (contracts[index].x - contracts[index - 1].x) * ease((time - contracts[index].at) / 1.3),
-      0,
-    );
+  const camera = cameraAt(time, schedule);
   const pointOf = (index: number): Point => ({
     x: anchor + (contracts[index].x - camera) * unit,
     y: middle + contracts[index].y * reach,
@@ -397,7 +417,7 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
   const whereIs = (track: Track) => {
     const moves = schedule[track];
     const move = moves.findLast(({ start }) => start <= time) ?? moves[0];
-    const hop = ease((time - move.start) / (move.end - move.start));
+    const hop = (1 - Math.cos(Math.PI * clamp((time - move.start) / (move.end - move.start)))) / 2;
     return {
       ...alongEdge(pointOf(move.from), pointOf(move.to), hop),
       contract: hop >= 1 ? move.to : hop <= 0 ? move.from : null,
