@@ -16,9 +16,10 @@ function Cursor({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="none">
       <path
         d="M5 3 L5 19 L9 15 L11.5 20.5 L14 19.3 L11.5 14 L17.5 14 Z"
+        // theme-literal-begin: a mouse pointer
         fill="white"
-        // theme-literal: a mouse pointer
         stroke="#151515"
+        // theme-literal-end
         strokeWidth="1.3"
         strokeLinejoin="round"
       />

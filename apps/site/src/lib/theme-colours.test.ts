@@ -34,7 +34,11 @@ test("no new hard-coded white, black or grey", () => {
     const count = Math.min(found.length, allowed);
     if (count) lowered[path] = count;
     if (found.length > allowed) {
-      over.push(`src/${path} has ${found.length}, allowed ${allowed}:\n${list(path, found)}`);
+      const added = found.length - allowed;
+      const head = allowed
+        ? `src/${path}: ${found.length} found, ${allowed} were already there; you added ${added}. Fix the new ${added === 1 ? "one" : "ones"}; the older ones can stay.`
+        : `src/${path}: ${found.length} found.`;
+      over.push(`${head}\n${list(path, found)}`);
     } else if (found.length < allowed) {
       under.push(`  src/${path}: ${allowed} -> ${found.length}`);
     }
@@ -49,12 +53,12 @@ test("no new hard-coded white, black or grey", () => {
   assert.equal(
     over.length,
     0,
-    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. If a colour must be the same in both themes, put a comment with "${MARKER}: <reason>" on the line above it (or around a block, ${MARKER}-begin and ${MARKER}-end).\n\n${over.join("\n\n")}`,
+    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. If a colour must be the same in both themes, put a comment with "${MARKER}: <reason>" on the line above it (or around a block, ${MARKER}-begin and ${MARKER}-end). If you moved or renamed a file, move its line in src/lib/theme-colours-baseline.json too.\n\n${over.join("\n\n")}`,
   );
   assert.equal(
     under.length,
     0,
-    `Fewer hard-coded colours than before. Record it, from apps/site, with:\n  ${COMMAND}\n${under.join("\n")}`,
+    `Fewer hard-coded colours than before. Record it, from apps/site, with the command below, and commit the changed JSON file:\n  ${COMMAND}\n${under.join("\n")}`,
   );
 });
 
@@ -101,6 +105,36 @@ test("what counts as a hard-coded colour", () => {
   assert.deepEqual(literals(".a { color: #111; }\n.dark .a { color: #eee; }", "a.css"), ["#111"]);
   assert.deepEqual(
     literals(".a {\n  --line: #ddd;\n  box-shadow:\n    0 0 1px #000;\n}", "a.css"),
+    [],
+  );
+  for (const [source, found] of [
+    ['<path fill="white" />', "white"],
+    ['<path stroke={"black"} />', "black"],
+    ['<div style={{ background: "white" }} />', "white"],
+    ['const s = { backgroundImage: "linear-gradient(red, white)" };', "white"],
+    ['const s = "color-mix(in srgb, var(--card) 70%, white)";', "white"],
+    ['const s = "oklch(0.97 0 0)";', "oklch(0.97 0 0)"],
+    ['<p className="bg-[oklch(1_0_0)]" />', "oklch(1_0_0)"],
+    ['const s = "hsl(0 0% 100%)";', "hsl(0 0% 100%)"],
+  ]) {
+    assert.deepEqual(literals(source), [found], source);
+  }
+  assert.deepEqual(literals(".a { color: white; }", "a.css"), ["white"]);
+  assert.deepEqual(literals(".a { border: 1px solid black; }", "a.css"), ["black"]);
+  assert.deepEqual(literals(".a { white-space: nowrap; }", "a.css"), []);
+  assert.deepEqual(literals('<GlassPrism tint="white" />'), []);
+  assert.deepEqual(literals('style={{ maskImage: "linear-gradient(black, transparent)" }}'), []);
+  assert.deepEqual(literals('const s = "oklch(0.7 0.1 200)";'), []);
+  assert.deepEqual(literals('<p className="shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]" />'), [
+    "inset_0_-1px_0_rgba(21,21,21,0.08)",
+  ]);
+  assert.deepEqual(literals('<p className="shadow-[inset_0_1px_0_white]" />'), [
+    "inset_0_1px_0_white",
+  ]);
+  assert.deepEqual(
+    literals(
+      '<p className="shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_8%,transparent)]" />',
+    ),
     [],
   );
   assert.equal(findUnreadablePairs('"bg-foreground text-white"').length, 1);
