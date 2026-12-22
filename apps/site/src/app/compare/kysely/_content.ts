@@ -162,7 +162,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     kysely:
       "Built-in dialects for PostgreSQL, MySQL, Microsoft SQL Server, SQLite, and PGlite. See [database support](#databases).",
     prisma:
-      "PostgreSQL, MongoDB, and SQLite in Prisma ORM 8. The rest stay on Prisma ORM 7. See [database support](#databases).",
+      "PostgreSQL is Generally Available in Prisma ORM 8. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB stay on Prisma ORM 7. See [database support](#databases).",
     sources: {
       kysely: "https://kysely.dev/docs/dialects",
       prisma: "https://www.prisma.io/docs/orm/supported-databases",
@@ -219,7 +219,7 @@ export const DATABASE_MATRIX: readonly {
   { database: "Microsoft SQL Server", kysely: "Built-in", orm8: "ORM 7 only", orm7: "Supported" },
   { database: "SQLite", kysely: "Built-in", orm8: "Early Access", orm7: "Supported" },
   { database: "CockroachDB", kysely: null, orm8: "ORM 7 only", orm7: "Supported" },
-  { database: "MongoDB", kysely: null, orm8: "Early Access", orm7: "Supported" },
+  { database: "MongoDB", kysely: null, orm8: "Early Access", orm7: null },
   { database: "PGlite", kysely: "Built-in", orm8: null, orm7: null },
 ];
 
@@ -408,7 +408,7 @@ await db.orm.public.User.create({ email, name });
   },
   {
     question: "Should I start with Prisma 7 or Prisma 8?",
-    answer: `Prisma 8 is the current version. On Prisma 8, PostgreSQL is Generally Available, and MongoDB, MySQL, MariaDB and SQLite are Early Access. Prisma 7 is still supported, with bug fixes and security updates for 18 months after the release of Prisma 8.0. Use it if your database is not Generally Available on Prisma 8 yet: it supports PostgreSQL, MySQL, SQLite, SQL Server, CockroachDB and MongoDB. Note that a plain \`npm install prisma\` installs the Prisma 8 CLI, so pin \`prisma@7\` if you want version 7.
+    answer: `Prisma 8 is the current version. On Prisma 8, PostgreSQL is Generally Available, and MongoDB, MySQL, MariaDB and SQLite are Early Access. Prisma 7 is still supported, with bug fixes and security updates for 18 months after the release of Prisma 8.0. Use it for SQL Server and CockroachDB, which Prisma 8 does not support yet, or for MySQL, MariaDB and SQLite if Early Access is not enough for your app. On MongoDB, use Prisma 8, because Prisma 7 has no MongoDB support. Note that a plain \`npm install prisma\` installs the Prisma 8 CLI, so pin \`prisma@7\` if you want version 7.
 
 \`\`\`bash
 # Prisma 7

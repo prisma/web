@@ -214,7 +214,6 @@ export type DatabaseStatus =
   | "Generally Available"
   | "Early Access"
   | "ORM 7 only"
-  | "Use 6.19"
   | null;
 
 export const FULL_SUPPORT: readonly DatabaseStatus[] = ["Supported", "Generally Available"];
@@ -223,7 +222,7 @@ export const DATABASE_SOURCES = {
   mongoose: "https://github.com/Automattic/mongoose/blob/master/README.md",
   orm8: "https://www.prisma.io/docs/orm/supported-databases",
   orm7: "https://www.prisma.io/docs/orm/v7/reference/supported-databases",
-  orm7Mongo: "https://www.prisma.io/docs/guides/v7/switch-to-prisma-orm/from-mongoose",
+  orm7Mongo: "https://www.prisma.io/docs/orm/release-status",
 } as const;
 
 export const DATABASE_MATRIX: readonly {
@@ -232,7 +231,7 @@ export const DATABASE_MATRIX: readonly {
   orm8: DatabaseStatus;
   orm7: DatabaseStatus;
 }[] = [
-  { database: "MongoDB", mongoose: "Supported", orm8: "Early Access", orm7: "Use 6.19" },
+  { database: "MongoDB", mongoose: "Supported", orm8: "Early Access", orm7: null },
   { database: "PostgreSQL", mongoose: null, orm8: "Generally Available", orm7: "Supported" },
   { database: "MySQL", mongoose: null, orm8: "Early Access", orm7: "Supported" },
   { database: "MariaDB", mongoose: null, orm8: "Early Access", orm7: "Supported" },
@@ -355,7 +354,7 @@ export const APART = [
 export const WRONG_CHOICE = [
   "You want document and query middleware, and `populate()` on arrays of stored ids, from a MongoDB library that is already a stable release. Prisma ORM 8's MongoDB library is early access. An array of ids has no `include()` equivalent yet. See [migrate from Mongoose](/docs/guides/switch-to-prisma-orm/from-mongoose).",
   "You want multi-document transactions on MongoDB. `db.transaction()` is absent on the MongoDB client. Multi-document writes go through the MongoDB driver. See [supported databases](/docs/orm/supported-databases).",
-  "You need MySQL, MariaDB, SQL Server, or CockroachDB from the current Prisma ORM 8 packages. Those databases are absent from ORM 8. [Prisma ORM 7](/docs/orm/v7) still supports them. Mongoose speaks MongoDB. See [supported databases](/docs/orm/supported-databases).",
+  "You need SQL Server or CockroachDB from Prisma ORM 8. It has no library for them yet, and [Prisma ORM 7](/docs/orm/v7) still supports them. Mongoose speaks MongoDB. See [supported databases](/docs/orm/supported-databases).",
 ];
 
 export const FAQ: readonly { question: string; answer: string }[] = [

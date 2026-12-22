@@ -123,7 +123,7 @@ const faqs: FaqItem[] = [
   {
     question: "What about Prisma 7 / Prisma ORM users today?",
     answer:
-      "Prisma 7 isn't going anywhere and is still supported. Prisma 8, now the current version, is a separate, opinionated product built for agentic workflows, not a forced upgrade. When you are ready to move, the Prisma 8 docs include an upgrade guide from Prisma 7.",
+      "Prisma 7 gets bug fixes and security updates for 18 months after the release of Prisma 8.0. Prisma 8, now the current version, is a separate, opinionated product built for agentic workflows, not a forced upgrade. When you are ready to move, the Prisma 8 docs include an upgrade guide from Prisma 7.",
   },
 ];
 

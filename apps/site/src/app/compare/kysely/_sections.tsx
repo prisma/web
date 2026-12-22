@@ -287,7 +287,7 @@ function buildKyselyPage(minutes: number) {
         </AnchorHeading>
         <p>
           Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is still supported,
-          and it supports every database here except PGlite. No means no support.
+          and it works with every database here except MongoDB and PGlite. No means no support.
         </p>
         <CompareTable
           labelledBy="databases"
