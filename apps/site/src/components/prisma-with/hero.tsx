@@ -12,7 +12,8 @@ type HeroData = {
   imageUrl: string;
   imageUrlLight?: string;
   imageClassName?: string;
-  imageClassNameLight?: string;
+  /** The logo is one dark colour, so it is inverted on dark pages. */
+  darkMark?: boolean;
   title: string;
   description: string;
   btns: Array<{
@@ -56,10 +57,7 @@ export function Hero({ data }: { data: HeroData }) {
                 src={image}
                 alt={data.tech}
                 fill
-                className={cn(
-                  "object-contain",
-                  data.imageClassNameLight === "invert" && "dark:invert",
-                )}
+                className={cn("object-contain", data.darkMark && "dark:invert")}
                 sizes="16rem"
               />
             </div>

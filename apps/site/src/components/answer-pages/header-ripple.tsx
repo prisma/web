@@ -11,7 +11,7 @@ const ACCENT = "#01D7E4";
 const TINTS: Record<number, [string, number]> = {
   0: [ACCENT, 0.55],
   1: [ACCENT, 0.3],
-  4: ["var(--diagram-thin-yellow)", 0.35],
+  4: ["var(--glow-yellow)", 0.35],
   6: ["#F34A60", 0.22],
 };
 
