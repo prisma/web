@@ -457,6 +457,8 @@ Prisma ORM now has an [extension system](https://www.prisma.io/docs/orm/extensio
 The [PostGIS extension](https://www.prisma.io/docs/orm/extensions/postgis), for example, adds geospatial data types, and the operations to query them. The types carry through from your contract to your queries and application logic:
 
 ```prisma
+extension postgis {}
+
 model Post {
   // …
   location postgis.Geometry(4326)
@@ -465,11 +467,11 @@ model Post {
 
 ```typescript
 // posts within 5 km
-const nearby = await Post.where((p) => p.location.distanceSphere(here).lt(5000)).all();
+const nearby = await Post.where((p) => p.location.stDwithinMeters(here, 5000)).all();
 nearby[0].location; // Geometry
 ```
 
-Browse the [extensions directory](https://www.prisma.io/extensions) to see what else you can install. Or [write your own and publish it](https://www.prisma.io/docs/orm/extensions#publish-your-own). We can't wait to see what you build!
+Browse the [extensions directory](https://www.prisma.io/extensions) to see what else you can install. Or [write your own and publish it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension). We can't wait to see what you build!
 
 </Section>
 
