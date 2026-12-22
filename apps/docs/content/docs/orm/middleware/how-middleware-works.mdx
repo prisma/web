@@ -3,7 +3,7 @@ title: How middleware works
 description: 'Middleware runs your code before and after every query, so one policy can cover your whole app.'
 url: /orm/middleware/how-middleware-works
 metaTitle: How middleware works in Prisma ORM
-metaDescription: 'What Prisma ORM middleware is, the hooks it gives you, how to register it on your client, and which middleware ships built in.'
+metaDescription: 'What Prisma ORM middleware is, the hooks it gives you, how to register it on your client, and which middleware you can install.'
 ---
 
 Middleware lets you run your own code around every query your app sends through Prisma ORM.
@@ -109,6 +109,8 @@ export function noDeleteAll(): SqlMiddleware {
   };
 }
 ```
+
+On `db.orm`, a delete whose filter is missing or empty is [refused without any middleware](/orm/fundamentals/optional-filters#change-every-row-with-whereall). `noDeleteAll` adds the same protection to the SQL query builder. It also blocks a delete of every row that you mean, such as `where(all()).deleteAll()`, because that sends a `DELETE` with no `WHERE` too.
 
 <ConceptAnimation name="middleware-lifecycle" />
 
@@ -271,7 +273,7 @@ Timing, logging, and time limits all belong in this hook. The SQL text is not on
 
 Inside a transaction, the hooks run while the transaction's connection is still checked out, so keep them short. Do not send a query on that connection, and do not wait on another query through the same client: if every connection of the pool is busy, it never finishes. Prisma ORM passes an error thrown from `activityFinalized` to the client's log and does not pass it to your code. Give the client a `log` option, such as `log: console`, to see it.
 
-## What ships built in
+## Middleware you can install
 
 Prisma ships one middleware, the [cache](/orm/middleware/built-in-cache). Middleware that ships as its own package, as the cache does, is an extension like any other, and the [extension directory](https://www.prisma.io/extensions) lists those, including middleware written by the community:
 
@@ -296,7 +298,11 @@ export async function getUserCached(id: number) {
 
 [Opt a query in](/orm/middleware/built-in-cache#opt-a-query-in) shows the same annotation on a query you built with the SQL query builder.
 
-To block risky statements, limit how many rows a query reads, or do anything else the directory has no middleware for, write your own. The [authoring guide](/orm/middleware/authoring-custom-middleware) builds a working query logger step by step. Once your own middleware is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit) so other Prisma ORM users can find it.
+The release candidates of Prisma ORM 8 also had two built-in middleware, `lints()` and `budgets()`. Both are removed, and nothing replaces them. `db.orm` itself now [refuses an update or delete with no filter](/orm/fundamentals/optional-filters#change-every-row-with-whereall).
+
+{/* LAUNCH_GAP: say in which release `lints()` and `budgets()` were removed. 8.0.0-rc.29 still had them. */}
+
+To block other statements, limit how many rows a query reads, or do anything else the directory has no middleware for, write your own. The [authoring guide](/orm/middleware/authoring-custom-middleware) builds a working query logger step by step. Once your own middleware is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit) so other Prisma ORM users can find it.
 
 ## Which databases a middleware runs on
 
@@ -319,7 +325,7 @@ When the database driver is the thing that fails, Prisma ORM still calls `activi
 
 Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. Prompts that work for middleware:
 
-- "Write a middleware that blocks every `DELETE` and `UPDATE` with no `WHERE`, and register it on our Prisma ORM client."
+- "Write a middleware that blocks every `DELETE` and `UPDATE` with no `WHERE`, also from the SQL query builder, and register it on our Prisma ORM client."
 - "Add the cache middleware and opt the dashboard queries in with a 60 second time to live."
 - "Write a middleware that logs every query slower than 250ms."
 
@@ -327,5 +333,5 @@ Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai
 
 - [Authoring custom middleware](/orm/middleware/authoring-custom-middleware): build and test a query logger step by step
 - [Writing data](/orm/fundamentals/writing-data): the writes that a middleware such as `noDeleteAll` checks
-- [Built-in: cache](/orm/middleware/built-in-cache): serve repeated reads without a query
+- [Cache middleware](/orm/middleware/built-in-cache): serve repeated reads without a query
 - [Using extensions](/orm/extensions/using-extensions) for adding database features rather than wrapping queries

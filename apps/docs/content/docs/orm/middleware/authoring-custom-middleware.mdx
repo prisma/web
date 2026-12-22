@@ -59,7 +59,7 @@ export function queryLogger(): SqlMiddleware {
 }
 ```
 
-The built-in middleware and the `SqlMiddleware` type are imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. Typing the object you return as `SqlMiddleware` is what gives `plan` and `result` their types in your editor.
+The `SqlMiddleware` type is imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. Typing the object you return as `SqlMiddleware` is what gives `plan` and `result` their types in your editor.
 
 The `name` is the label Prisma ORM uses when it talks about your middleware, so it turns up in messages such as `RUNTIME.MIDDLEWARE_FAMILY_MISMATCH` ("Middleware 'query-logger' requires family 'sql' ..."). Nothing checks that names are unique, so pick a name that will mean something to you when you read it in a message.
 
@@ -203,7 +203,7 @@ Leave `familyId` out when your middleware stays away from everything specific to
 - Use any hook except `beforeCompile`, which only SQL databases have.
 - Read what your hook is handed on `activity` and `result` rather than `plan.sql` or `plan.ast`, which a SQL query has and a MongoDB query does not. `result` gives you `outcome`, `latencyMs`, `rowCount` or `stats.affectedRows`, and `source`, which is `'driver'` when the database answered the statement and `'middleware'` when a middleware answered it instead.
 
-A middleware written that way runs on PostgreSQL and on MongoDB, which is how the built-in [cache](/orm/middleware/built-in-cache) works.
+A middleware written that way runs on PostgreSQL and on MongoDB, which is how the [cache](/orm/middleware/built-in-cache) works.
 
 If the middleware only ever goes into a `postgres(...)` client, keep `SqlMiddleware`. If you want one object you can put in both a `postgres(...)` client and a `mongo(...)` client, type it as `CrossFamilyMiddleware` instead:
 
@@ -512,4 +512,4 @@ Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai
 ## Next steps
 
 - [How middleware works](/orm/middleware/how-middleware-works): the order Prisma ORM runs your hooks in
-- [Built-in: cache](/orm/middleware/built-in-cache): the middleware Prisma ships, as a production example of these hooks
+- [Cache middleware](/orm/middleware/built-in-cache): the middleware Prisma ships, as a production example of these hooks

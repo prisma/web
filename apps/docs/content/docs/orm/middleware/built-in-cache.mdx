@@ -1,8 +1,8 @@
 ---
-title: 'Built-in: cache'
+title: Cache middleware
 description: 'The cache middleware serves repeated reads from an in-memory store, opted in per query with a cache annotation.'
 url: /orm/middleware/built-in-cache
-metaTitle: 'Prisma ORM built-in middleware: cache'
+metaTitle: Prisma ORM cache middleware
 metaDescription: 'Wire the Prisma ORM cache middleware, opt queries in with cacheAnnotation, invalidate entries after a write, and understand cache keys, stores, and hits.'
 ---
 
@@ -166,7 +166,7 @@ export function cacheWatch(): SqlMiddleware {
 }
 ```
 
-The other built-in middleware and the `SqlMiddleware` type are imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. On MongoDB the same middleware is typed `MongoMiddleware`, from `@prisma/orm-mongo/family-runtime`, and works unchanged, because it reads only `result`.
+The `SqlMiddleware` type is imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. On MongoDB the same middleware is typed `MongoMiddleware`, from `@prisma/orm-mongo/family-runtime`, and works unchanged, because it reads only `result`.
 
 Register `cacheWatch()` after the cache, by replacing the `middleware` line in `src/prisma/db.ts` and adding the import above it. Order matters for a middleware that returns rows itself instead of letting the query reach the database, because the first one to do that wins and the ones after it are never asked. `cacheWatch()` only logs. A middleware of your own that can return rows goes after the cache as well: the first middleware that returns rows answers the read, and you want the cache to answer the reads it holds.
 
