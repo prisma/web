@@ -7,9 +7,11 @@
 // labels above and below; on phones each part is a row. Inline SVG so it uses
 // the page's Sora and Inter faces; monospace only for the URL itself.
 
-const INK = "#121212";
-const MUTED = "#5F6063";
-const PUNCT = "#9A9B9E";
+import styles from "./diagram.module.css";
+
+const INK = "var(--diagram-ink)";
+const MUTED = "var(--diagram-note)";
+const PUNCT = "var(--diagram-faint)";
 const HEADING = "var(--font-sora), Sora, system-ui, sans-serif";
 const BODY = "var(--font-inter), Inter, system-ui, sans-serif";
 const MONO = 'var(--font-code), ui-monospace, "SF Mono", Menlo, Consolas, monospace';
@@ -25,10 +27,10 @@ type Tone = { fill: string; edge: string };
 
 const TONES = {
   // Brand-kit colours: Ink, Paper and the three prism colours.
-  neutral: { fill: "#FFFFFF", edge: "#121212" },
-  cyan: { fill: "#E6FBFC", edge: "#01D7E4" },
-  yellow: { fill: "#FEF6D6", edge: "#F3C306" },
-  red: { fill: "#FEEBEE", edge: "#F34A60" },
+  neutral: { fill: "var(--card)", edge: "var(--diagram-ink)" },
+  cyan: { fill: "var(--diagram-cyan)", edge: "#01D7E4" },
+  yellow: { fill: "var(--diagram-yellow)", edge: "#F3C306" },
+  red: { fill: "var(--diagram-red)", edge: "#F34A60" },
 } satisfies Record<string, Tone>;
 
 type Part = {
@@ -214,7 +216,7 @@ function NarrowDiagram() {
         const cy = y + rowH / 2;
         return (
           <g key={part.name}>
-            {i > 0 ? <line x1={16} x2={W - 16} y1={y} y2={y} stroke="#F0F1F2" /> : null}
+            {i > 0 ? <line x1={16} x2={W - 16} y1={y} y2={y} stroke="var(--diagram-rule)" /> : null}
             <rect
               x={16}
               y={cy - chipH / 2}
@@ -251,12 +253,14 @@ function NarrowDiagram() {
 /** The parts of a Prisma Postgres connection string, labelled. */
 export function ConnectionStringDiagram() {
   return (
-    <figure className="not-prose my-10 overflow-hidden rounded-xl border border-[#E5E5E4] bg-white">
+    <figure
+      className={`${styles.palette} not-prose my-10 overflow-hidden rounded-xl border border-[#E5E5E4] bg-card dark:border-border`}
+    >
       <div className="px-3 pt-5 pb-3 sm:px-6 sm:pt-6">
         <WideDiagram />
         <NarrowDiagram />
       </div>
-      <figcaption className="border-t border-[#E5E5E4] px-5 py-3.5 text-sm leading-relaxed text-muted-foreground">
+      <figcaption className="border-t border-[#E5E5E4] dark:border-border px-5 py-3.5 text-sm leading-relaxed text-muted-foreground">
         A pooled Prisma Postgres connection string. The direct string is the same with the host{" "}
         <code className="font-mono text-[0.9em] text-foreground">db.prisma.io</code>.
       </figcaption>

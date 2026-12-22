@@ -167,9 +167,9 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
   const count = value.length;
   const tone =
     count >= max
-      ? "bg-prism-red-50 text-prism-red-700"
+      ? "bg-prism-red-50 text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-300"
       : count >= 0.8 * max
-        ? "bg-prism-yellow-50 text-prism-yellow-700"
+        ? "bg-prism-yellow-50 text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-300"
         : "bg-secondary text-muted-foreground";
   return (
     <span id={id} className={cn("rounded-md px-1.5 py-0.5 text-xs tabular-nums", tone)}>
@@ -802,7 +802,10 @@ export function SubmitExtensionForm() {
       <div className="min-w-0">
         {result.kind === "success" ? (
           <div className="flex flex-col items-start rounded-xl border border-border bg-card p-6 sm:p-8">
-            <CircleCheck aria-hidden className="size-6 text-prism-cyan-700" />
+            <CircleCheck
+              aria-hidden
+              className="size-6 text-prism-cyan-700 dark:text-prism-cyan-400"
+            />
             <h2
               ref={successHeading}
               tabIndex={-1}

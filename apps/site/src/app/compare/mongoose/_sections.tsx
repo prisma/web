@@ -263,14 +263,14 @@ function buildMongoosePage(minutes: number) {
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6 text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="size-2.5 rounded-sm bg-prism-cyan-100 ring-1 ring-prism-cyan-400"
+                className="size-2.5 rounded-sm bg-prism-cyan-100 dark:bg-prism-cyan-950 ring-1 ring-prism-cyan-400"
                 aria-hidden
               />
               author include
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="size-2.5 rounded-sm bg-prism-yellow-100 ring-1 ring-prism-yellow-400"
+                className="size-2.5 rounded-sm bg-prism-yellow-100 dark:bg-prism-yellow-950 ring-1 ring-prism-yellow-400"
                 aria-hidden
               />
               published filter

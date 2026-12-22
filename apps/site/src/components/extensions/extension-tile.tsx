@@ -62,7 +62,9 @@ export function ExtensionTile({ entry, className }: { entry: ExtensionEntry; cla
         onError={() => setFailed(image.src)}
         className={cn(
           GREYSCALE,
-          image.kind === "avatar" ? "size-full object-cover" : "size-6.75 object-contain",
+          image.kind === "avatar"
+            ? "size-full object-cover"
+            : "size-6.75 object-contain dark:brightness-150",
         )}
       />
     </span>

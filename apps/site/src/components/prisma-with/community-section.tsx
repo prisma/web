@@ -45,7 +45,7 @@ export function CommunitySection({ data }: { data: CommunitySectionData }) {
                   )}
                   <h3 className="text-lg leading-snug">{parse(card.title)}</h3>
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700">
+                <p className="text-sm leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700 dark:[&_a]:text-prism-cyan-400">
                   {parse(card.description)}
                 </p>
                 {buttons.length > 0 && (
@@ -54,7 +54,7 @@ export function CommunitySection({ data }: { data: CommunitySectionData }) {
                       <a
                         key={btn.url}
                         href={btn.url}
-                        className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                        className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
                       >
                         {btn.label}
                         <ArrowRight

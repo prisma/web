@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { PITR_RESTORE_DIAGRAM_TEXT } from "@/lib/pitr-restore-diagram-text";
 import { Logo, POSTGRES_LOGO, PRISMA_LOGO } from "./connection-pooling-diagram";
+import styles from "./diagram.module.css";
 
 // How a point-in-time restore works, drawn as a branch that follows time from
 // left to right, in the same language as the connection pooling diagram: one
@@ -17,11 +18,11 @@ import { Logo, POSTGRES_LOGO, PRISMA_LOGO } from "./connection-pooling-diagram";
 // docs/postgres/database/point-in-time-recovery.mdx.
 
 const CYAN = "#01D7E4";
-const LINE = "#CFCFCF";
-const LABEL = "text-[10.5px] font-semibold tracking-[0.1em] text-[#121212] uppercase";
-const NOTE = "text-[11px] leading-4 text-[#6B6B6B]";
+const LINE = "var(--diagram-line)";
+const LABEL = "text-[10.5px] font-semibold tracking-[0.1em] text-(--diagram-ink) uppercase";
+const NOTE = "text-[11px] leading-4 text-(--diagram-muted)";
 const PILL =
-  "rounded-full border bg-white px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap";
+  "rounded-full border bg-card px-2.5 py-0.5 text-[10.5px] font-medium whitespace-nowrap";
 
 /** Where the time you choose falls on the history, and where the last 10 minutes start. */
 const FORK = "46%";
@@ -53,15 +54,15 @@ function Chevron({ color, style }: { color: string; style: CSSProperties }) {
 function DatabaseCard({ title, note, accent }: { title: string; note: string; accent?: boolean }) {
   return (
     <div
-      className="flex h-(--row) items-center gap-3 rounded-xl border bg-white px-3.5 @min-[560px]:px-4"
-      style={{ borderColor: accent ? CYAN : "#E4E4E4" }}
+      className="flex h-(--row) items-center gap-3 rounded-xl border bg-card px-3.5 @min-[560px]:px-4"
+      style={{ borderColor: accent ? CYAN : "var(--diagram-edge)" }}
     >
       <Logo logo={POSTGRES_LOGO} className="hidden h-6 w-[23px] @min-[560px]:block" />
       <div className="min-w-0 leading-tight">
-        <div className="text-[12.5px] font-semibold tracking-[-0.01em] text-[#121212] @min-[560px]:text-[13px]">
+        <div className="text-[12.5px] font-semibold tracking-[-0.01em] text-(--diagram-ink) @min-[560px]:text-[13px]">
           {title}
         </div>
-        <div className="mt-1 text-[11px] leading-[14px] text-[#6B6B6B]">{note}</div>
+        <div className="mt-1 text-[11px] leading-[14px] text-(--diagram-muted)">{note}</div>
       </div>
     </div>
   );
@@ -98,11 +99,11 @@ function History() {
       <Chevron color={CYAN} style={{ right: 2, top: "calc(50% + var(--row) + var(--gap))" }} />
 
       <span
-        className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white"
+        className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-card"
         style={{ left: FORK, borderColor: CYAN }}
       />
       <span
-        className={`absolute bottom-[calc(50%+12px)] inline-flex -translate-x-1/2 items-center gap-1.5 text-[#121212] ${PILL}`}
+        className={`absolute bottom-[calc(50%+12px)] inline-flex -translate-x-1/2 items-center gap-1.5 text-(--diagram-ink) ${PILL}`}
         style={{ left: FORK, borderColor: CYAN }}
       >
         <span className="size-1.5 rounded-full" style={{ background: CYAN }} />
@@ -117,7 +118,7 @@ function Branch() {
   return (
     <div className="relative h-(--row)">
       <span
-        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#E4E4E4] bg-white px-2.5 py-1 font-[family-name:var(--font-code)] text-[10.5px] leading-none whitespace-nowrap text-[#121212]"
+        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--diagram-edge) bg-card px-2.5 py-1 font-[family-name:var(--font-code)] text-[10.5px] leading-none whitespace-nowrap text-(--diagram-ink)"
         style={{ left: `calc((${FORK} + 100%) / 2)` }}
       >
         <span className="hidden @min-[560px]:inline">Restore to new database</span>
@@ -134,9 +135,9 @@ function Axis() {
       <div className="relative h-2.5">
         <div
           className="absolute top-1/2 right-[9px] left-0 h-px -translate-y-1/2"
-          style={{ background: "#E4E4E4" }}
+          style={{ background: "var(--diagram-edge)" }}
         />
-        <Chevron color="#BDBDBD" style={{ right: 2, top: "50%" }} />
+        <Chevron color="var(--diagram-axis)" style={{ right: 2, top: "50%" }} />
       </div>
       <div className={`mt-2 flex justify-between gap-3 ${NOTE}`}>
         <span>
@@ -152,18 +153,18 @@ function Axis() {
 /** The restore into a new database, for the point-in-time recovery page. */
 export function PitrRestoreDiagram() {
   return (
-    <figure className="not-prose @container my-12">
+    <figure className={`${styles.palette} not-prose @container my-12`}>
       <div
         role="img"
         aria-label={PITR_RESTORE_DIAGRAM_TEXT}
-        className="rounded-2xl border border-[#EDEDED] bg-[#FAFAFA] p-4 @min-[560px]:p-6"
+        className="rounded-2xl border border-(--diagram-zone-edge) bg-(--diagram-zone) p-4 @min-[560px]:p-6"
       >
         <div className="flex h-5 items-center justify-between gap-3" aria-hidden>
           <span className={`inline-flex items-center gap-2 whitespace-nowrap ${LABEL}`}>
             <Logo logo={PRISMA_LOGO} className="size-3.5" />
             Prisma Postgres
           </span>
-          <span className={`border-[#E4E4E4] text-[#6B6B6B] ${PILL}`}>
+          <span className={`border-(--diagram-edge) text-(--diagram-muted) ${PILL}`}>
             <span className="hidden @min-[440px]:inline">Same project, branch and region</span>
             <span className="@min-[440px]:hidden">Same region</span>
           </span>
@@ -180,7 +181,7 @@ export function PitrRestoreDiagram() {
           <Axis />
         </div>
       </div>
-      <figcaption className="mt-6 border-t border-[#EDEDED] pt-5 text-[12.5px] leading-5 text-[#6B6B6B]">
+      <figcaption className="mt-6 border-t border-(--diagram-zone-edge) pt-5 text-[12.5px] leading-5 text-(--diagram-muted)">
         <b className="font-semibold text-foreground">The original keeps running.</b> A point-in-time
         restore copies the database as it was at the time you choose into a new database, with its
         own connection strings. The most recent 10 minutes can't be chosen. Not to scale: the window

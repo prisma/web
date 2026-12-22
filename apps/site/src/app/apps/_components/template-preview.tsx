@@ -29,7 +29,7 @@ export function TemplatePreview({
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover object-top grayscale transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
+          className="object-cover object-top grayscale dark:brightness-[0.82] transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
         />
       ) : (
         <PreviewFallback framework={template.framework} />
@@ -54,7 +54,11 @@ export function FrameworkLogo({
       width={16}
       height={16}
       loading="lazy"
-      className={cn("size-4 shrink-0 object-contain", className)}
+      className={cn(
+        "size-4 shrink-0 object-contain",
+        framework.darkMark && "dark:invert",
+        className,
+      )}
     />
   );
 }
@@ -92,7 +96,7 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
             width={40}
             height={40}
             loading="lazy"
-            className="size-10 object-contain"
+            className={cn("size-10 object-contain", framework.darkMark && "dark:invert")}
           />
         ) : (
           <span className="font-heading text-2xl text-foreground">{framework.label.charAt(0)}</span>

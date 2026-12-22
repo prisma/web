@@ -66,7 +66,10 @@ export function CopyCommand({
       )}
     >
       <span
-        className={cn("select-none", ink ? "text-prism-cyan-400" : "text-muted-foreground")}
+        className={cn(
+          "select-none",
+          ink ? "text-prism-cyan-400 dark:text-prism-cyan-700" : "text-muted-foreground",
+        )}
         aria-hidden
       >
         $
@@ -74,7 +77,12 @@ export function CopyCommand({
       <span className="min-w-0 flex-1 truncate">{command}</span>
       {copied ? (
         <Check
-          className={cn("size-4 shrink-0", ink ? "text-prism-cyan-400" : "text-prism-cyan-700")}
+          className={cn(
+            "size-4 shrink-0",
+            ink
+              ? "text-prism-cyan-400 dark:text-prism-cyan-700"
+              : "text-prism-cyan-700 dark:text-prism-cyan-400",
+          )}
           aria-hidden
         />
       ) : (

@@ -10,6 +10,10 @@ import { XPostBoundary, XPostFallbackLink } from "./x-post-boundary";
 
 const isPostId = (id: string) => /^\d+$/.test(id);
 
+// react-tweet's dark colours are X's blue-grey; these match the page's cards.
+const DARK_CARD =
+  "dark:[&_.react-tweet-theme]:[--tweet-bg-color:var(--card)]! dark:[&_.react-tweet-theme]:[--tweet-bg-color-hover:var(--muted)]! dark:[&_.react-tweet-theme]:[--tweet-border:1px_solid_var(--border)]! dark:[&_.react-tweet-theme]:[--tweet-font-color:var(--foreground)]! dark:[&_.react-tweet-theme]:[--tweet-font-color-secondary:var(--muted-foreground)]!";
+
 // Compact cards: the type sizes and spacing are set on `.react-tweet-theme`
 // itself in globals.css (`.x-post-compact`), because the theme class resets
 // these variables on that element and would override a value set here.
@@ -33,7 +37,9 @@ async function XPostCard({ id }: { id: string }) {
 export async function XPost({ id }: { id: string }) {
   if (!isPostId(id)) return null;
   return (
-    <div className="x-post-compact not-prose my-8 mx-auto max-w-sm [&_.react-tweet-theme]:!my-0">
+    <div
+      className={`x-post-compact not-prose my-8 mx-auto max-w-sm [&_.react-tweet-theme]:!my-0 ${DARK_CARD}`}
+    >
       <XPostCard id={id} />
     </div>
   );
@@ -47,7 +53,9 @@ export async function XPosts({ ids }: { ids: string[] }) {
   const valid = ids.filter(isPostId);
   if (valid.length === 0) return null;
   return (
-    <div className="x-post-compact not-prose my-8 grid items-start gap-4 sm:grid-cols-2 [&_.react-tweet-theme]:!my-0">
+    <div
+      className={`x-post-compact not-prose my-8 grid items-start gap-4 sm:grid-cols-2 [&_.react-tweet-theme]:!my-0 ${DARK_CARD}`}
+    >
       {valid.map((id) => (
         <XPostCard key={id} id={id} />
       ))}

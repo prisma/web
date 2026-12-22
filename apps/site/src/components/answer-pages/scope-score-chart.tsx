@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { SCOPE_AVERAGE, SCOPE_SCORES } from "@/lib/scope-scores";
+import styles from "./diagram.module.css";
 import { ProviderLogo } from "./provider-logo";
 
 /**
@@ -17,13 +18,15 @@ import { ProviderLogo } from "./provider-logo";
 // One brand colour for the leader: the cyan of the Prisma mark. Not red (it
 // reads as a warning in a chart) and never the dark teal, cyan-700.
 const LEAD = "var(--color-prism-cyan-400)";
-const LINE = "#c9cacd";
+const LINE = "var(--diagram-chart-line)";
 
 export function ScopeScoreChart() {
   const [first] = SCOPE_SCORES;
 
   return (
-    <figure className="not-prose my-10 rounded-2xl border border-border px-5 py-6 sm:px-8 sm:py-8">
+    <figure
+      className={`${styles.palette} not-prose my-10 rounded-2xl border border-border px-5 py-6 sm:px-8 sm:py-8`}
+    >
       <div>
         <p className="m-0 font-heading text-5xl leading-none font-medium tracking-[-0.02em] text-foreground tabular-nums">
           {first.value.toFixed(1)}%
@@ -120,7 +123,7 @@ export function ScopeScoreChart() {
             width={13}
             height={13}
             unoptimized
-            className="inline-block size-[13px]"
+            className="inline-block size-[13px] dark:invert"
           />
           Scope
         </a>
