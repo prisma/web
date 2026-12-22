@@ -8,15 +8,20 @@ const CLASS = new RegExp(
 );
 const VALUE =
   /#[0-9a-f]{3,8}\b|rgba?\([\s_]*\d+[\s,_]+\d+[\s,_]+\d+[^)]*\)|oklch\([\s_]*[\d.]+%?[\s_]+0(?:\.0+)?%?[\s_]+[^)]*\)|hsla?\([^,\s_)]+[\s,_]+0(?:\.0+)?%[^)]*\)/gi;
-const WORD = "(?<![\\w-])(white|black)(?![\\w-])";
+const WORD = "(?<![\\w.#-])(white|black)(?![\\w-])";
 const COLOUR_PROPERTY =
   "(?:color|fill|stroke|background|border|outline|caret|accent|stop|flood)[\\w-]*";
+// The start of a choice: `dark ? "red" : `, `props.color ?? `
+const CHOICE = "(?:[^,;{}]*? \\?{1,2} [^,;{}]*?)?";
 const WORDS = [
   // <path fill="white">, style={{ color: "black" }}, background: `linear-gradient(white, ...)`
-  new RegExp(`(?<![\\w-])${COLOUR_PROPERTY}\\s*[=:]\\s*\\{?\\s*["'\`][^"'\`]*?${WORD}`, "gi"),
+  new RegExp(
+    `(?<![\\w-])${COLOUR_PROPERTY}\\s*[=:]\\s*\\{?${CHOICE}\\s*["'\`][^"'\`]*?${WORD}`,
+    "gi",
+  ),
   new RegExp(`color-mix\\([^"'\`]*?${WORD}`, "gi"),
 ];
-const CSS_WORD = new RegExp(`:[^;{}]*?${WORD}`, "gi");
+const CSS_WORD = new RegExp(`:[^;{}]*?${WORD}(?=[^{]*$|[^{]*[;}])`, "gi");
 const SHADOW = /(?:drop-)?shadow-\[(?:[^[\]]|\[[^\]]*\])*\]|drop-shadow\([^)]*\)+/g;
 const INVERTS = /(?<![\w:-])bg-(?:foreground|primary|contrast)(?![\w-])(?!\/)/;
 export const MARKER = "theme-literal";
@@ -159,13 +164,16 @@ export function findHardCodedColours(path: string, source: string): Finding[] {
       if (inDark || hasDark(property)) continue;
       findings.push({ line: index + 1, literal, use: useForClass(property, literal) });
     }
-    for (const literal of lineShadows(raw)) {
-      findings.push({ line: index + 1, literal, use: USE_FOR_LINE });
+    if (!/dark:(?:[\w-]+:)*shadow-/.test(raw)) {
+      for (const literal of lineShadows(raw)) {
+        findings.push({ line: index + 1, literal, use: USE_FOR_LINE });
+      }
     }
     if (!/mask/i.test(text)) {
       const patterns = path.endsWith(".css") ? [CSS_WORD] : WORDS;
       const starts = new Set<number>();
-      for (const match of patterns.flatMap((pattern) => [...text.matchAll(pattern)])) {
+      const named = text.replace(/url\([^)]*\)/g, "");
+      for (const match of patterns.flatMap((pattern) => [...named.matchAll(pattern)])) {
         const at = match.index + match[0].length - match[1].length;
         if (starts.has(at)) continue;
         starts.add(at);
