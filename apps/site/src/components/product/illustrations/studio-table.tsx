@@ -1,6 +1,6 @@
 import { Plus, Search, Table } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { Bar, CardChrome, HeroPanel, SectionLabel, StatRow } from "./parts";
+import { Bar, CardChrome, HeroPanel, LiveStatus, SectionLabel, StatRow } from "./parts";
 
 // A /postgres hero stop: Prisma Studio, browsing and editing the data itself in
 // the browser. Real: the model names, the `User` column names, cuid-shaped ids
@@ -130,15 +130,7 @@ function BodyRow({ row: { id, email, name, createdAt, posts, editing } }: { row:
 export function StudioTable() {
   return (
     <HeroPanel label="Illustration of Prisma Studio: the User model open as a data grid of real rows in the browser, with one cell mid-edit and the change ready to save">
-      <CardChrome
-        file="studio"
-        right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
-            <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            connected
-          </span>
-        }
-      />
+      <CardChrome file="studio" right={<LiveStatus>connected</LiveStatus>} />
 
       <div className="flex flex-1 flex-col justify-between gap-5 px-5 py-5">
         <div className="flex gap-4">

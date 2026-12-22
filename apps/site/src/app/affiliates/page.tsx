@@ -233,7 +233,7 @@ export default function AffiliateProgramPage() {
                 </p>
                 <a
                   href={step.link.href}
-                  className="group mt-auto flex w-fit items-center gap-1.5 pt-6 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                  className="group mt-auto flex w-fit items-center gap-1.5 pt-6 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
                 >
                   {step.link.label}
                   <ArrowRight
@@ -349,7 +349,7 @@ export default function AffiliateProgramPage() {
             {REQUIREMENTS.map((req) => (
               <li key={req.title} className="flex items-start gap-4">
                 <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-prism-cyan-400/15">
-                  <CheckBold className="size-3.5 text-prism-cyan-600" aria-hidden />
+                  <CheckBold className="size-3.5 text-prism-cyan-ink" aria-hidden />
                 </span>
                 <div>
                   <h3 className="text-balance text-lg font-medium leading-snug">{req.title}</h3>

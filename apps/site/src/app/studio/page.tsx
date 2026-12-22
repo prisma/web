@@ -295,7 +295,7 @@ export default function StudioPage() {
                       alt=""
                       width={20}
                       height={20}
-                      className={`size-5 object-contain opacity-85 ${STUDIO_COMPARISON.columnLogosInvert[i] ? "dark:invert" : ""} ${
+                      className={`size-5 object-contain opacity-85 ${STUDIO_COMPARISON.columnLogosDarkMark[i] ? "dark:invert" : ""} ${
                         colorSrc
                           ? "transition-opacity duration-0 group-hover:opacity-0 group-hover:delay-200 group-focus-visible:opacity-0 group-focus-visible:delay-200 motion-reduce:delay-0"
                           : ""
@@ -308,7 +308,7 @@ export default function StudioPage() {
                         width={20}
                         height={20}
                         loading="eager"
-                        className="absolute inset-0 size-5 object-contain opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                        className="absolute inset-0 size-5 object-contain opacity-0 dark:rounded-[3px] dark:bg-white dark:p-0.5 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
                       />
                     ) : null}
                   </span>

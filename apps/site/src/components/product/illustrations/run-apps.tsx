@@ -8,7 +8,8 @@ import {
   Rocket,
   Server,
 } from "@/components/icons/forma";
-import { CardChrome, HeroPanel, SectionLabel } from "./parts";
+import { cn } from "@/lib/utils";
+import { ACCENT_CHIP, ACCENT_PANEL, CardChrome, HeroPanel, SectionLabel } from "./parts";
 
 // Stop four of the /compute hero tour — "Apps". Answers the two questions the
 // abstraction otherwise leaves open: what you start from, and what actually
@@ -48,11 +49,16 @@ export function RunApps() {
           <SectionLabel>Start from an app</SectionLabel>
 
           {/* the pick most people want, already one click from being deployed */}
-          <div className="flex items-center gap-2.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-3">
+          <div className={cn(ACCENT_PANEL, "flex items-center gap-2.5 rounded-lg border p-3")}>
             <AppWindow className="size-3.5 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400" />
             <span className="text-[0.8125rem] font-semibold text-foreground">Next.js</span>
             <span className="font-mono text-[0.625rem] text-muted-foreground">fullstack</span>
-            <span className="rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.08em] text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span
+              className={cn(
+                ACCENT_CHIP,
+                "rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-[0.08em]",
+              )}
+            >
               popular
             </span>
             {/* ink rather than the console's teal, for the same reason as

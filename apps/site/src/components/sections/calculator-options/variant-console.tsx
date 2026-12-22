@@ -5,7 +5,7 @@ import { RangeInput, useEstimator } from "./controls";
 
 // Spectrum swept around the card's perimeter, like the hero console's halo.
 const HALO =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 // Option C — "The Console". The estimate rendered as a terminal run: flags
 // in, answer out. Speaks to the agent-native story and echoes the homepage

@@ -823,7 +823,7 @@ function Queries() {
                   key={t}
                   className={cn(
                     "rounded-[5px] px-2.5 py-1",
-                    t === "5m" ? "bg-card dark:bg-border-strong shadow-sm" : MUTED,
+                    t === "5m" ? "bg-selected shadow-sm" : MUTED,
                   )}
                 >
                   {t}
@@ -1104,7 +1104,7 @@ function Migrations() {
             </span>
             <span className="ml-auto flex items-center gap-2 text-[13px]">
               <span className="relative h-[18px] w-[34px] rounded-full bg-[#e5e5e7] dark:bg-border-strong">
-                <span className="absolute left-0.5 top-0.5 size-[14px] rounded-full bg-white shadow-sm dark:bg-muted-foreground" />
+                <span className="absolute left-0.5 top-0.5 size-[14px] rounded-full bg-white shadow-sm dark:bg-primary" />
               </span>
               <Muted>All models</Muted>
               <span

@@ -104,13 +104,13 @@ function RailCaption({
 // colour ghosts the contents instead, so the hero's ray never shows through a half-lit card.
 function Panel({
   on = true,
-  dark = false,
+  terminal = false,
   className,
   children,
 }: {
   on?: boolean;
-  /** The terminal: ink surface, veiled in ink rather than white. */
-  dark?: boolean;
+  /** The panel is a terminal, which is dark in both themes. */
+  terminal?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -118,7 +118,7 @@ function Panel({
     <div
       className={cn(
         "relative overflow-hidden rounded-xl border",
-        dark
+        terminal
           ? "border-(--terminal) bg-terminal shadow-[0_2px_4px_rgba(21,21,21,0.12),0_24px_48px_-16px_rgba(21,21,21,0.45)]"
           : "border-border/80 bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.12)]",
         className,
@@ -129,7 +129,7 @@ function Panel({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
-          dark ? "bg-terminal" : "bg-card",
+          terminal ? "bg-terminal" : "bg-card",
           on ? "opacity-0" : "opacity-65",
         )}
       />
@@ -248,7 +248,7 @@ export function StackHeroVisual() {
 
         {/* 1 · Prisma ORM — the schema change */}
         {/* fixed-colour-begin: the terminal is dark in both themes */}
-        <Panel on={at >= 1} dark>
+        <Panel on={at >= 1} terminal>
           <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
             <span className="size-2 rounded-full bg-white/20" />
             <span className="size-2 rounded-full bg-white/20" />

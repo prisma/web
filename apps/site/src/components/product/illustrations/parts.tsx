@@ -11,6 +11,39 @@ export function Bar({ className }: { className?: string }) {
   return <span className={cn("inline-block h-1.5 rounded-full bg-foreground/10", className)} />;
 }
 
+/** Border, ground and text of the accent chip. Size and radius stay with each drawing. */
+export const ACCENT_CHIP =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-800 dark:text-prism-cyan-400";
+
+/** The same chip where it sits on an accent panel. */
+export const ACCENT_CHIP_ON_PANEL =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-card text-prism-cyan-800 dark:text-prism-cyan-400";
+
+/** Border and ground of the panel a drawing highlights. */
+export const ACCENT_PANEL =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40";
+
+/** "live", "ready": a pulsing dot and its word. */
+export function LiveStatus({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400",
+        className,
+      )}
+    >
+      <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
+      {children}
+    </span>
+  );
+}
+
 /** Window chrome with a real filename. */
 export function CardChrome({ file, right }: { file: string; right?: React.ReactNode }) {
   return (

@@ -1,5 +1,6 @@
 import { Shield } from "@/components/icons/forma";
-import { Bar, CardChrome, SectionLabel, SurfaceCard } from "./parts";
+import { cn } from "@/lib/utils";
+import { ACCENT_CHIP, Bar, CardChrome, SectionLabel, SurfaceCard } from "./parts";
 
 // "Predictable pricing" — operations metered against a limit you set, and a free
 // tier with a hard cap. Deliberately unnumbered: the claim is the shape of the
@@ -36,7 +37,12 @@ export function SpendLimits() {
 
         <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/30 p-2.5">
           <div className="flex items-center gap-2">
-            <span className="rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span
+              className={cn(
+                ACCENT_CHIP,
+                "rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
+              )}
+            >
               Free tier
             </span>
             <span className="font-mono text-[0.5625rem] text-muted-foreground">hard cap</span>

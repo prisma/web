@@ -913,7 +913,7 @@ export function HipaaStartups() {
                         scope="col"
                         className={cn(
                           "relative px-4 py-7 text-center align-bottom sm:px-6",
-                          v.accent && "bg-prism-cyan-50/50 dark:bg-prism-cyan-950/50",
+                          v.accent && "bg-prism-cyan-50/50 dark:bg-prism-cyan-950/40",
                         )}
                       >
                         {v.accent ? (
@@ -984,7 +984,7 @@ export function HipaaStartups() {
                           className={cn(
                             "px-4 py-5 text-center text-[0.9375rem] sm:px-6",
                             accent
-                              ? "bg-prism-cyan-50/50 dark:bg-prism-cyan-950/50 font-semibold text-foreground"
+                              ? "bg-prism-cyan-50/50 dark:bg-prism-cyan-950/40 font-semibold text-foreground"
                               : "text-muted-foreground",
                           )}
                         >
