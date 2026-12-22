@@ -356,7 +356,7 @@ export function PageTurn() {
           </div>
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 [filter:drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.1))]"
+            className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_0.5px_rgba(18,18,18,0.45))_drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.13))]"
           >
             <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
               <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">
@@ -372,8 +372,8 @@ export function PageTurn() {
                   <stop offset="0.1" stopColor="#2b3340" stopOpacity="0.16" />
                   <stop offset="0.26" stopColor="#2b3340" stopOpacity="0.02" />
                   <stop offset="0.36" stopColor="#2b3340" stopOpacity="0" />
-                  <stop offset="0.7" stopColor="#2b3340" stopOpacity="0.09" />
-                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.05" />
+                  <stop offset="0.7" stopColor="#2b3340" stopOpacity="0.1" />
+                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.13" />
                 </linearGradient>
                 <rect width="100%" height="100%" fill={`url(#${gradient}-turned)`} />
               </svg>
