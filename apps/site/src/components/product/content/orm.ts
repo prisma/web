@@ -308,7 +308,7 @@ export type OrmExtension = {
 
 export const ormExtensions = {
   heading: "Browse and install extensions to add new functionality",
-  body: "When your app needs something that isn't built into Prisma, install an extension. Choose from vector search with pgvector, geospatial queries with PostGIS, caching, and lots more, or [create your own](https://www.prisma.io/docs/orm/extensions#publish-your-own).",
+  body: "When your app needs something that isn't built into Prisma, install an extension. Choose from vector search with pgvector, geospatial queries with PostGIS, caching, and lots more, or [create your own](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
   independence:
     "We build our own extensions with the same tools you get. Prisma ORM is open to everyone, and we've [committed to keeping it independent](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
