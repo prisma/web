@@ -18,7 +18,7 @@ export const composerNextConfig = composerBuild
         COMPOSER_BUILD: "1",
         // Every address behind the gateway serves the whole website, so links
         // between the apps can stay on the reader's address.
-        NEXT_PUBLIC_SITE_ORIGIN: process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "",
+        NEXT_PUBLIC_SITE_LINK_ORIGIN: process.env.NEXT_PUBLIC_SITE_LINK_ORIGIN ?? "",
       },
       outputFileTracingRoot: fileURLToPath(new URL("../", import.meta.url)),
       experimental: { cpus: 1 },

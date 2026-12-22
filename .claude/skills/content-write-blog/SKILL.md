@@ -91,6 +91,8 @@ Write the post file at the location decided in Step 6, inside the operator's che
 
 If you also scaffolded an author profile in Step 5, write that file too.
 
+If the post has pictures, follow "Pictures in dark mode" in `apps/blog/README.md`. A transparent diagram with dark lines or labels loses them on the dark page unless it is listed there, and nothing else warns you.
+
 After writing, apply the repository's formatting / lint step (discovered in Step 4, if any) to the new files and fix violations, so the operator inherits clean files.
 
 ## Step 8: Add contextual links

@@ -80,8 +80,8 @@ async function copyLogo({ svg, png }: CopyTile) {
  *
  * `section` is the zone rendering the menu, sent with its click events like
  * the other navbar CTAs. `siteUrl` is where the site zone lives: "" on the site
- * itself, so its links stay relative, and the prisma.io origin (the default)
- * from docs and blog.
+ * itself, so its links stay relative. Docs uses the default, the prisma.io
+ * origin; the blog passes its configured one (apps/blog/src/lib/site-url.ts).
  */
 export function PrismaLogoMenu({
   children,

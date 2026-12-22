@@ -17,7 +17,7 @@ pnpm dev
 
 Runs on **http://localhost:3002** (site is 3000, docs is 3001, eclipse is 3003).
 
-The header, footer and logo link to the site: `https://www.prisma.io` in production and `http://localhost:3000` in `next dev`. Set `NEXT_PUBLIC_SITE_ORIGIN` at build time to change that. An empty value keeps the links on the current address: the Composer build sets it, and you need it when you open the blog through the site (`NEXT_BLOG_ORIGIN`).
+The header, footer and logo link to the site: `https://www.prisma.io` in production and `http://localhost:3000` in `next dev`. Set `NEXT_PUBLIC_SITE_LINK_ORIGIN` at build time to change that. An empty value keeps the links on the current address: the Composer build sets it, and you need it when you open the blog through the site (`NEXT_BLOG_ORIGIN`).
 
 ## Pictures in dark mode
 

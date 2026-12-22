@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { getNavLinks } from "./nav-links";
 import { getSiteOrigin, toSiteUrl } from "./site-url";
 
-const KEYS = ["NEXT_PUBLIC_SITE_ORIGIN", "NODE_ENV"] as const;
+const KEYS = ["NEXT_PUBLIC_SITE_LINK_ORIGIN", "NODE_ENV"] as const;
 const env = process.env as Record<string, string | undefined>;
 const saved = KEYS.map((key) => [key, env[key]] as const);
 
@@ -28,10 +28,10 @@ test("production links go to www.prisma.io, because the blog also answers on blo
 
 test("the configured origin wins, including an empty one", () => {
   env.NODE_ENV = "production";
-  env.NEXT_PUBLIC_SITE_ORIGIN = "";
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "";
   assert.equal(getSiteOrigin(), "");
   assert.equal(toSiteUrl("/pricing"), "/pricing");
-  env.NEXT_PUBLIC_SITE_ORIGIN = "https://preview.example/";
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "https://preview.example/";
   assert.equal(toSiteUrl("/pricing"), "https://preview.example/pricing");
 });
 
@@ -46,7 +46,7 @@ test("full URLs pass through unchanged", () => {
 });
 
 test("no header link leaves the reader's address when the origin is empty", () => {
-  env.NEXT_PUBLIC_SITE_ORIGIN = "";
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "";
   const urls = getNavLinks().flatMap((link) => [
     link.url ?? "",
     link.footer?.url ?? "",

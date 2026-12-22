@@ -16,7 +16,7 @@ function config(composer: boolean) {
     for (const name of ['site', 'docs', 'blog', 'handbook', 'eclipse']) {
       const { default: exported } = await import('./apps/' + name + '/next.config.mjs');
       const config = typeof exported === 'function' ? await exported('phase-production-server') : exported;
-      result[name] = { output: config.output, basePath: config.basePath, assetPrefix: config.assetPrefix, siteOrigin: config.env?.NEXT_PUBLIC_SITE_ORIGIN };
+      result[name] = { output: config.output, basePath: config.basePath, assetPrefix: config.assetPrefix, siteOrigin: config.env?.NEXT_PUBLIC_SITE_LINK_ORIGIN };
       result[name].imageCache = { handler: !!config.cacheHandler, custom: config.images?.customCacheHandler === true };
       result[name].routing = { redirects: await config.redirects?.() ?? [], rewrites: await config.rewrites?.() ?? [], headers: await config.headers?.() ?? [] };
       if (name === 'site') result.site.forwards = (await config.rewrites()).beforeFiles.filter(r => /^\\/(docs|blog)(?:[/:.-]|$)/.test(r.source)).length;
@@ -30,7 +30,7 @@ function config(composer: boolean) {
           ...process.env,
           NODE_ENV: "production",
           COMPOSER_BUILD: composer ? "1" : "",
-          NEXT_PUBLIC_SITE_ORIGIN: undefined,
+          NEXT_PUBLIC_SITE_LINK_ORIGIN: undefined,
           NEXT_DOCS_ORIGIN: "https://docs.example",
           NEXT_BLOG_ORIGIN: "https://blog.example",
         },
