@@ -3,18 +3,18 @@
 import { useState } from "react";
 import { DatabaseObject, Scene, type Database } from "./Scene";
 
-type CardId = "base" | "order" | "message" | "merged";
-type EdgeId = "add_order" | "add_message" | "add_message_after_order" | "add_order_after_message";
+type CardId = "base" | "like" | "message" | "merged";
+type EdgeId = "add_like" | "add_message" | "add_message_after_like" | "add_like_after_message";
 type Accent = "yellow" | "cyan";
 type Point = { x: number; y: number };
 type Model = { name: string; accent?: Accent };
 type Tone = "applied" | "run" | "off";
 
 const EDGES: Record<EdgeId, { from: CardId; to: CardId; side: -1 | 1; accent: Accent }> = {
-  add_order: { from: "base", to: "order", side: -1, accent: "yellow" },
+  add_like: { from: "base", to: "like", side: -1, accent: "yellow" },
   add_message: { from: "base", to: "message", side: 1, accent: "cyan" },
-  add_message_after_order: { from: "order", to: "merged", side: -1, accent: "cyan" },
-  add_order_after_message: { from: "message", to: "merged", side: 1, accent: "yellow" },
+  add_message_after_like: { from: "like", to: "merged", side: -1, accent: "cyan" },
+  add_like_after_message: { from: "message", to: "merged", side: 1, accent: "yellow" },
 };
 const EDGE_IDS = Object.keys(EDGES) as EdgeId[];
 
@@ -30,8 +30,8 @@ type Layout = {
 };
 
 const USER = { name: "User" };
-const LISTING = { name: "Listing" };
-const ORDER: Model = { name: "Order", accent: "yellow" };
+const POST = { name: "Post" };
+const LIKE: Model = { name: "Like", accent: "yellow" };
 const MESSAGE: Model = { name: "Message", accent: "cyan" };
 
 const LAYOUTS: Layout[] = [
@@ -42,16 +42,16 @@ const LAYOUTS: Layout[] = [
     font: 15,
     mono: 15,
     cards: {
-      base: { x: 380, y: 508, rows: [[USER, LISTING]], tag: "Contract" },
-      order: { x: 190, y: 292, rows: [[USER, LISTING, ORDER]] },
-      message: { x: 570, y: 292, rows: [[USER, LISTING, MESSAGE]] },
-      merged: { x: 380, y: 84, rows: [[USER, LISTING, ORDER, MESSAGE]], tag: "main" },
+      base: { x: 380, y: 508, rows: [[USER, POST]], tag: "Contract" },
+      like: { x: 190, y: 292, rows: [[USER, POST, LIKE]] },
+      message: { x: 570, y: 292, rows: [[USER, POST, MESSAGE]] },
+      merged: { x: 380, y: 84, rows: [[USER, POST, LIKE, MESSAGE]], tag: "main" },
     },
     labels: {
-      add_order: { x: 272, y: 396 },
+      add_like: { x: 272, y: 396 },
       add_message: { x: 488, y: 396 },
-      add_message_after_order: { x: 232, y: 184 },
-      add_order_after_message: { x: 528, y: 184 },
+      add_message_after_like: { x: 232, y: 184 },
+      add_like_after_message: { x: 528, y: 184 },
     },
     databases: {
       production: { x: 98, y: 384, size: 106, name: "Production" },
@@ -65,24 +65,24 @@ const LAYOUTS: Layout[] = [
     font: 15,
     mono: 13.5,
     cards: {
-      base: { x: 200, y: 626, rows: [[USER, LISTING]], tag: "Contract" },
-      order: { x: 82, y: 360, rows: [[{ ...ORDER, name: "+ Order" }]] },
+      base: { x: 200, y: 626, rows: [[USER, POST]], tag: "Contract" },
+      like: { x: 82, y: 360, rows: [[{ ...LIKE, name: "+ Like" }]] },
       message: { x: 318, y: 360, rows: [[{ ...MESSAGE, name: "+ Message" }]] },
       merged: {
         x: 200,
         y: 92,
         rows: [
-          [USER, LISTING],
-          [ORDER, MESSAGE],
+          [USER, POST],
+          [LIKE, MESSAGE],
         ],
         tag: "main",
       },
     },
     labels: {
-      add_order: { x: 118, y: 528 },
+      add_like: { x: 118, y: 528 },
       add_message: { x: 284, y: 528 },
-      add_message_after_order: { x: 142, y: 272 },
-      add_order_after_message: { x: 284, y: 190 },
+      add_message_after_like: { x: 142, y: 272 },
+      add_like_after_message: { x: 284, y: 190 },
     },
     databases: {
       production: { x: 180, y: 400, size: 84, name: "Production" },
@@ -93,10 +93,10 @@ const LAYOUTS: Layout[] = [
 
 const CHIP_WIDTHS: Record<string, number> = {
   User: 57,
-  Listing: 72,
-  Order: 66,
+  Post: 55,
+  Like: 53,
   Message: 90,
-  "+ Order": 78,
+  "+ Like": 65,
   "+ Message": 103,
 };
 
@@ -250,19 +250,19 @@ const PATHS: Record<
 > = {
   production: {
     label: "Production",
-    applied: "add_order",
-    run: "add_message_after_order",
+    applied: "add_like",
+    run: "add_message_after_like",
     off: "message",
     summary:
-      "Production has already run add_order. It will run add_message_after_order to reach the contract on main, and it doesn’t need add_message or add_order_after_message.",
+      "Production has already run add_like. It will run add_message_after_like to reach the contract on main, and it doesn’t need add_message or add_like_after_message.",
   },
   bob: {
     label: "Bob’s database",
     applied: "add_message",
-    run: "add_order_after_message",
-    off: "order",
+    run: "add_like_after_message",
+    off: "like",
     summary:
-      "Bob’s database has already run add_message. It will run add_order_after_message to reach the contract on main, and it doesn’t need add_order or add_message_after_order.",
+      "Bob’s database has already run add_message. It will run add_like_after_message to reach the contract on main, and it doesn’t need add_like or add_message_after_like.",
   },
 };
 

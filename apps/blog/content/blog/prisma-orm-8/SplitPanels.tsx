@@ -7,7 +7,7 @@ export type Language = "prisma" | "typescript" | "json" | "shell";
 const TOKENS: Record<Language, RegExp> = {
   shell: /(?<comment>…|[├└]─)|(?<type>^\$ .*)|(?<keyword>✔)|(?<string>"[^"]*")/g,
   prisma:
-    /(?<comment>\/\/.*|…)|(?<string>"[^"]*")|(?<keyword>\bmodel\b)|(?<attribute>@@?\w+|\bonDelete\b)|(?<type>\b(?:Int|String|Boolean|DateTime|User|Listing|Order|Favorite)\b\??)/g,
+    /(?<comment>\/\/.*|…)|(?<string>"[^"]*")|(?<keyword>\bmodel\b)|(?<attribute>@@?\w+|\bonDelete\b)|(?<type>\b(?:Int|String|Boolean|DateTime|User|Post|Listing|Favorite)\b\??)/g,
   typescript:
     /(?<comment>\/\/.*|…)|(?<string>'[^']*'|`[^`]*`)|(?<keyword>\b(?:this|true|false|export|class|extends|return|await)\b)|(?<attribute>\b\w+(?=[(`]))|(?<type>\b\w+(?=:))/g,
   json: /(?<comment>…)|(?<type>"(?:\\.|[^"\\])*"(?=:))|(?<string>"(?:\\.|[^"\\])*"|"(?:\\.|[^"\\])*$|^\s+(?:\\"|PRIMARY|\)").*$)|(?<keyword>\b(?:true|false|null)\b)/g,

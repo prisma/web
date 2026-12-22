@@ -8,7 +8,7 @@ import { progress, useTimeline } from "./useTimeline";
 const CACHE_DURATION = 20;
 const CACHE_STILL = 18;
 
-const ROWS = ["Mountain bike", "Desk lamp", "Walnut desk"];
+const ROWS = ["Hello, world", "Sourdough tips", "My desk setup"];
 const QUERY_WIDTH = 164;
 
 type Point = { x: number; y: number };
@@ -140,7 +140,7 @@ function Drawing({ layout, t }: { layout: Layout; t: number }) {
 
       <g className="o8-query" opacity={queryOpacity} transform={`translate(${query.x} ${query.y})`}>
         <rect x={-QUERY_WIDTH / 2} y={-16} width={QUERY_WIDTH} height={32} rx={8} />
-        <text y={5}>Listing.limit(3)</text>
+        <text y={5}>Post.limit(3)</text>
       </g>
     </svg>
   );
