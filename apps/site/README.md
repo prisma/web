@@ -25,6 +25,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Page or full-width section | `background` |
 | Band that differs slightly from the page | `surface`; `paper` for the warm one in light |
 | Tinted band, call-out panel or picture placeholder | `card-wash`: darker than a card in dark |
+| Panel, strip or picture placeholder with a stronger green tint | `tint`: the same as `muted` in dark |
 | Raised panel, tile or mock-up window | `card` |
 | Floating menu or dialog | `popover` |
 | Strip, chip or hover ground | `muted` |
@@ -33,6 +34,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Text | `foreground`, `muted-foreground`, and `faint-foreground` for small labels |
 | Cyan text on a card or the page | `prism-cyan-ink` |
 | Solid border | `border`; `border-strong` to close a section |
+| Edge of an outline button | `control-edge` |
 | Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |
 | Black mark that inverts, such as a step number | solid `bg-contrast` with `text-background` |
 | Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |

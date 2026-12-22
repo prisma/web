@@ -39,7 +39,7 @@ export function CommunitySection({ data }: { data: CommunitySectionData }) {
               >
                 <div className="flex items-center gap-3">
                   {card.image && (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eef4f3] dark:bg-muted">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tint">
                       <Image src={card.image} alt="" width={22} height={22} />
                     </span>
                   )}

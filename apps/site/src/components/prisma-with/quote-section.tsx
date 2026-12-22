@@ -12,7 +12,7 @@ type QuoteSectionData = {
 export function QuoteSection({ data }: { data: QuoteSectionData }) {
   return (
     <section className="bg-background px-4 py-16 sm:px-8">
-      <figure className="mx-auto flex max-w-3xl flex-col gap-5 rounded-2xl bg-[#eef4f3] dark:bg-muted p-8 sm:p-10">
+      <figure className="mx-auto flex max-w-3xl flex-col gap-5 rounded-2xl bg-tint p-8 sm:p-10">
         <blockquote className="text-pretty text-lg font-medium leading-relaxed text-foreground sm:text-xl">
           &ldquo;{data.text}&rdquo;
         </blockquote>

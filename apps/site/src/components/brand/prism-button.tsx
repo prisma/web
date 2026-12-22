@@ -235,7 +235,7 @@ export function PrismButtonOutline({
       className={cn(
         // Effects arrive fast and leave a little slower (150ms in, 250ms
         // out), and the pill presses in on click.
-        "spectrum-border flex items-center justify-center rounded-full border border-[#646567] dark:border-[#7c7d80] cursor-pointer transition-[border-color,transform] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-transparent hover:duration-150 active:scale-[0.98] active:duration-75 motion-reduce:active:scale-100",
+        "spectrum-border flex items-center justify-center rounded-full border border-control-edge cursor-pointer transition-[border-color,transform] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-transparent hover:duration-150 active:scale-[0.98] active:duration-75 motion-reduce:active:scale-100",
         OUTLINE_SIZES[size],
         className,
       )}
