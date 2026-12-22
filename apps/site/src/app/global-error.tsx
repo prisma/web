@@ -1,18 +1,11 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { ThemeBeforePaint, ThemeProvider } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import "./globals.css";
 
-// next/font fails to compile in this file (Next 16.3: "Font loader calls must
-// be assigned to a const"), so the fonts the root layout loads are named here.
-const fonts = {
-  "--font-sora": '"Sora", "Sora Fallback", ui-sans-serif, system-ui, sans-serif',
-  "--font-inter": '"Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif',
-} as CSSProperties;
-
-// Replaces the root layout, so it brings its own styles and theme.
+// Replaces the root layout, so it brings its own styles and theme. The brand
+// fonts come with that layout; without them the text is in the system font.
 export default function GlobalError({
   reset,
 }: {
@@ -20,7 +13,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning style={fonts}>
+    <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
         <ThemeProvider>
           <ThemeBeforePaint />
