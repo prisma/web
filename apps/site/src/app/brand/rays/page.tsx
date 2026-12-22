@@ -239,7 +239,7 @@ export default function RayLabPage() {
                 className="flex size-5 items-center justify-center rounded-[6px]"
                 style={{ background: prismBands() }}
               >
-                {/* theme-literal: on the bands */}
+                {/* fixed-colour: on the bands */}
                 <Check className="size-3 text-white" strokeWidth={3.5} />
               </span>
               Type-safe mode

@@ -110,10 +110,7 @@ export default function StartupsProgramPage() {
                   key={benefit.title}
                   className="flex items-start gap-3 rounded-2xl border border-contrast/[0.06] bg-card p-5 shadow-[0_1px_2px_rgba(21,21,21,0.04)]"
                 >
-                  <CheckBold
-                    className="mt-0.5 size-4 shrink-0 text-prism-cyan-600 dark:text-prism-cyan-400"
-                    aria-hidden
-                  />
+                  <CheckBold className="mt-0.5 size-4 shrink-0 text-prism-cyan-ink" aria-hidden />
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     <strong className="font-semibold text-foreground">{benefit.title}</strong>{" "}
                     {benefit.description}

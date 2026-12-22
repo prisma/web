@@ -32,10 +32,10 @@ const RAINBOW =
   "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 
 const HERO_GLOW =
-  "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%),radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%),radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)";
+  "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%),radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%),radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)";
 
 const PANEL_GLOW =
-  "radial-gradient(52% 44% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 32%, transparent), transparent 70%),radial-gradient(44% 38% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 66%),radial-gradient(48% 40% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 70%)";
+  "radial-gradient(52% 44% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 32%, transparent), transparent 70%),radial-gradient(44% 38% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 66%),radial-gradient(48% 40% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 70%)";
 
 const ICON_GLOW =
   "radial-gradient(80% 55% at 20% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 45%, transparent), transparent 70%),radial-gradient(70% 50% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 40%, transparent), transparent 68%),radial-gradient(75% 52% at 84% 100%, color-mix(in srgb, var(--color-prism-red-300) 42%, transparent), transparent 70%)";
@@ -144,11 +144,11 @@ export default function SupportPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem] overflow-hidden"
           >
             <div
-              className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
+              className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
               style={{ background: HERO_GLOW }}
             />
             <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
-            <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-prism-yellow-600/20 blur-[72px]" />
+            <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
             <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
             <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
           </div>
@@ -228,11 +228,11 @@ export default function SupportPage() {
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[26rem] overflow-hidden"
               >
                 <div
-                  className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
+                  className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
                   style={{ background: PANEL_GLOW }}
                 />
                 <div className="absolute bottom-[-22rem] left-[14%] h-[52rem] w-40 origin-bottom rotate-[-26deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[80px]" />
-                <div className="absolute bottom-[-24rem] left-1/2 h-[54rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/55 dark:bg-prism-yellow-600/20 blur-[80px]" />
+                <div className="absolute bottom-[-24rem] left-1/2 h-[54rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/55 dark:bg-glow-yellow/15 blur-[80px]" />
                 <div className="absolute bottom-[-26rem] right-[12%] h-[52rem] w-40 origin-bottom rotate-[26deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[80px]" />
                 <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/50 to-card" />
               </div>

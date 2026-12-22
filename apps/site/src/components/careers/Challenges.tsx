@@ -18,7 +18,7 @@ export const Challenges = () => (
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* theme-literal-begin: an illustration's own colours */}
+        {/* fixed-colour-begin: an illustration's own colours */}
         <path
           opacity="0.5"
           d="M551.543 47.5623L15.849 29.4579C11.4332 29.3086 7.73254 32.7673 7.5833 37.1831L0.733217 239.871C0.583982 244.287 4.04268 247.988 8.45844 248.137L544.153 266.241C548.568 266.391 552.269 262.932 552.418 258.516L559.268 55.8279C559.418 51.4122 555.959 47.7115 551.543 47.5623Z"
@@ -448,7 +448,7 @@ export const Challenges = () => (
             ></rect>
           </clipPath>
         </defs>
-        {/* theme-literal-end */}
+        {/* fixed-colour-end */}
       </svg>
     )}
   </InView>

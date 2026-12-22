@@ -127,7 +127,7 @@ function AfterCell({
     <div
       className={cn(
         "flex items-start gap-3 px-8 py-5 text-pretty text-[15px] font-semibold leading-relaxed",
-        /* theme-literal: on near-black */ dark ? "text-white" : "text-foreground",
+        /* fixed-colour: on near-black */ dark ? "text-white" : "text-foreground",
         className,
       )}
     >

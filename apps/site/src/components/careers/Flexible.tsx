@@ -17,7 +17,7 @@ export const Flexible = () => (
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* theme-literal-begin: an illustration's own colours */}
+        {/* fixed-colour-begin: an illustration's own colours */}
         <path
           d="M24.2891 326.529C24.2891 324.408 26.009 322.688 28.1307 322.688H31.7274C33.8491 322.688 35.5691 324.408 35.5691 326.529C35.5691 328.651 33.8491 330.371 31.7274 330.371H28.1307C26.009 330.371 24.2891 328.651 24.2891 326.529Z"
           fill="url(#paint0_linear_10601_70600)"
@@ -441,7 +441,7 @@ export const Flexible = () => (
             <stop offset="1" stopColor="white" stopOpacity="0"></stop>
           </linearGradient>
         </defs>
-        {/* theme-literal-end */}
+        {/* fixed-colour-end */}
       </svg>
     )}
   </InView>

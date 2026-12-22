@@ -33,11 +33,11 @@ export function BrandKitMascot() {
                 grain reads as film rather than dirt. */}
             <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3">
               <div
-                className="prism-glow absolute inset-0"
+                className="absolute inset-0"
                 style={{
                   background: [
                     "radial-gradient(58% 78% at 22% 108%, color-mix(in srgb, var(--color-prism-cyan-400) 52%, transparent), transparent 70%)",
-                    "radial-gradient(52% 70% at 54% 116%, color-mix(in srgb, var(--color-prism-yellow-300) 44%, transparent), transparent 68%)",
+                    "radial-gradient(52% 70% at 54% 116%, color-mix(in srgb, var(--glow-yellow) 44%, transparent), transparent 68%)",
                     "radial-gradient(52% 72% at 86% 108%, color-mix(in srgb, var(--color-prism-red-400) 46%, transparent), transparent 70%)",
                   ].join(","),
                 }}
