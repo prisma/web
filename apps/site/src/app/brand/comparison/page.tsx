@@ -319,8 +319,8 @@ function DivideChips() {
               <Fragment key={after}>
                 <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper">{before}</BeforeCell>
                 <span aria-hidden className="relative self-center max-lg:hidden">
-                  <span className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.06),0_4px_12px_-4px_rgba(21,21,21,0.10)]">
-                    <ArrowRight className="size-3 text-foreground/50" />
+                  <span className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-contrast/[0.06] bg-card dark:border-contrast/[0.12] dark:bg-muted shadow-[0_1px_2px_rgba(21,21,21,0.06),0_4px_12px_-4px_rgba(21,21,21,0.10)]">
+                    <ArrowRight className="size-3 text-foreground/50 dark:text-foreground/80" />
                   </span>
                 </span>
                 <AfterCell tone={tone}>{after}</AfterCell>

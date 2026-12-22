@@ -84,7 +84,7 @@ export default function RayLabPage() {
             </div>
             <div className="relative flex flex-wrap items-center justify-between gap-6">
               {FAKE_LOGOS.map((name) => (
-                <span key={name} className="font-heading text-xl text-muted-foreground/50 dark:text-muted-foreground/80">
+                <span key={name} className="font-heading text-xl text-muted-foreground/50 dark:text-foreground/80">
                   {name}
                 </span>
               ))}

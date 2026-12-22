@@ -168,14 +168,14 @@ function MonumentMotif() {
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* the prism concentrates the light — local spectrum bloom behind the glass */}
       <div
-        className="absolute bottom-[-8rem] right-[-10rem] h-[42rem] w-[52rem] rounded-full opacity-35 blur-[90px]"
+        className="absolute bottom-[-8rem] right-[-10rem] h-[42rem] w-[52rem] rounded-full opacity-35 blur-[90px] dark:opacity-25"
         style={{ backgroundImage: SPECTRUM }}
       />
       <GlassPrism
         shape="pentagon"
         tint="white"
         backFace={false}
-        className="bottom-[-18rem] right-[-12rem] w-[46rem] max-md:bottom-[-8rem] max-md:right-[-8rem] max-md:w-[24rem]"
+        className="bottom-[-18rem] right-[-12rem] w-[46rem] dark:opacity-30 max-md:bottom-[-8rem] max-md:right-[-8rem] max-md:w-[24rem]"
       />
     </div>
   );
