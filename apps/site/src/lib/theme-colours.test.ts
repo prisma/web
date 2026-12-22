@@ -113,6 +113,9 @@ test("what counts as a hard-coded colour", () => {
     ['<div style={{ background: "white" }} />', "white"],
     ['const s = { backgroundImage: "linear-gradient(red, white)" };', "white"],
     ['const s = "color-mix(in srgb, var(--card) 70%, white)";', "white"],
+    ['<path fill={dark ? "white" : "red"} />', "white"],
+    ['<path fill={theme === "dark" ? "red" : "black"} />', "black"],
+    ['const s = { color: props.color ?? "white" };', "white"],
     ['const s = "oklch(0.97 0 0)";', "oklch(0.97 0 0)"],
     ['<p className="bg-[oklch(1_0_0)]" />', "oklch(1_0_0)"],
     ['const s = "hsl(0 0% 100%)";', "hsl(0 0% 100%)"],
@@ -121,13 +124,32 @@ test("what counts as a hard-coded colour", () => {
   }
   assert.deepEqual(literals(".a { color: white; }", "a.css"), ["white"]);
   assert.deepEqual(literals(".a { border: 1px solid black; }", "a.css"), ["black"]);
-  assert.deepEqual(literals(".a { white-space: nowrap; }", "a.css"), []);
+  assert.deepEqual(literals(".a:hover .black { color: white; }", "a.css"), ["white"]);
+  for (const source of [
+    ".a { white-space: nowrap; }",
+    '.a { background: url("/img/white.svg"); }',
+    ".white:hover .black {",
+    ".a:hover .black,",
+    '.a:hover [data-tone="white"] {',
+  ]) {
+    assert.deepEqual(literals(source, "a.css"), [], source);
+  }
+  assert.deepEqual(literals(`<p style={{ background: 'url("/img/white.svg")' }} />`), []);
+  assert.deepEqual(literals('<Icon color={tone === "white" ? "red" : "blue"} />'), []);
+  assert.deepEqual(literals('<path fill="none" aria-label="white" />'), []);
   assert.deepEqual(literals('<GlassPrism tint="white" />'), []);
   assert.deepEqual(literals('style={{ maskImage: "linear-gradient(black, transparent)" }}'), []);
   assert.deepEqual(literals('const s = "oklch(0.7 0.1 200)";'), []);
   assert.deepEqual(literals('<p className="shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]" />'), [
     "inset_0_-1px_0_rgba(21,21,21,0.08)",
   ]);
+  for (const partner of ["dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1)]", "dark:shadow-none"]) {
+    assert.deepEqual(
+      literals(`<p className="shadow-[0_0_0_1px_rgba(0,0,0,0.1)] ${partner}" />`),
+      [],
+      partner,
+    );
+  }
   assert.deepEqual(literals('<p className="shadow-[inset_0_1px_0_white]" />'), [
     "inset_0_1px_0_white",
   ]);
