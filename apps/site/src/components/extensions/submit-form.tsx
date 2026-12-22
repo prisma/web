@@ -23,18 +23,23 @@ import {
 import { BADGE_PATH, badgeMarkdown } from "@/lib/extensions/badge";
 import { EXTENSION_KEYWORD, type NpmPrefill } from "@/lib/extensions/npm-manifest";
 import {
+  DESCRIPTION_MAX,
   DESCRIPTION_PLACEHOLDER,
   SUMMARY_PLACEHOLDER,
   authorUrlFromRepo,
   findListed,
   slugFromPackage,
   submissionSchema,
+  tagsForKind,
 } from "@/lib/extensions/submission";
 import { cn } from "@/lib/utils";
 import { AgentPromptBlock } from "./agent-prompt-block";
 import { CopyBlock } from "./copy-block";
 import { eclipseButton } from "./eclipse-button";
 import { ExtensionCard, LABEL, LINK_UNDERLINE } from "./extension-card";
+import { ExtensionMarkdown } from "./extension-markdown";
+import { MarkdownToolbar, markdownKeyDown } from "./markdown-toolbar";
+import type { ExtensionKind } from "./kinds";
 import { MONO } from "./mono";
 
 type FormState = {
@@ -46,6 +51,8 @@ type FormState = {
   /** Databases outside KNOWN_DATABASES, comma separated, for an extension that adds one. */
   otherDatabases: string;
   authorName: string;
+  /** What it adds: where the directory files it, and the label on its card. */
+  kind: ExtensionKind;
   experimental: boolean;
   website: string;
 };
@@ -58,6 +65,7 @@ const initialState: FormState = {
   databases: ["postgresql"],
   otherDatabases: "",
   authorName: "",
+  kind: "column-types",
   experimental: false,
   website: "",
 };
@@ -94,7 +102,13 @@ type Result =
 /** The npm lookup run when focus leaves the package field. */
 type Lookup =
   | { name: string; state: "loading" }
-  | { name: string; state: "found"; version: string | null; hasKeyword: boolean }
+  | {
+      name: string;
+      state: "found";
+      version: string | null;
+      hasKeyword: boolean;
+      downloads: number | null;
+    }
   | { name: string; state: "missing" }
   | { name: string; state: "unavailable" };
 
@@ -138,6 +152,9 @@ const TEXT_LINK = `font-medium text-foreground underline ${LINK_UNDERLINE}`;
 const CONTROL =
   "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
 
+/** Code inside running text: a light chip, as on the extension pages, so it reads apart from the words. */
+const CODE_CHIP = cn("rounded bg-black/[0.06] px-1 py-px text-[0.8125rem] text-foreground", MONO);
+
 /** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
 const CHECKBOX =
   "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
@@ -157,6 +174,17 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
     </span>
   );
 }
+
+/**
+ * Fields whose Field shows a hint under them even without an error, so their
+ * control points at it. Keep in step with the `hint` props below.
+ */
+const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set([
+  "package",
+  "tldr",
+  "description",
+  "authorName",
+]);
 
 /**
  * Eclipse's vertical field: a strong label, the control, then one line under
@@ -261,46 +289,75 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
     description: form.description,
     databases,
-    tags: [],
+    tags: tagsForKind(form.kind),
     repo,
     author: { name: form.authorName.trim() || "Your name", url: authorUrl },
     addedAt: today(),
   };
 }
 
-function Preview({ entry, slug }: { entry: ExtensionEntry; slug: string }) {
+/**
+ * The listing as it will appear: its card in the directory, with the
+ * description added below it as the "What it does" section of its own page.
+ * The card is inert, since its links point at a listing that does not exist
+ * yet. The description has no controls, so it stays readable to screen
+ * readers.
+ */
+function Preview({
+  entry,
+  slug,
+  downloads,
+}: {
+  entry: ExtensionEntry;
+  slug: string;
+  downloads: number | null;
+}) {
+  const description = entry.description.trim();
   return (
     <div>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className={LABEL}>Preview</h2>
-        <span className={cn("truncate text-xs text-muted-foreground", MONO)}>
-          /extensions/{slug || "example"}
-        </span>
+      <h2 className={cn(LABEL, "mb-3")}>Preview</h2>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {/* The card's own frame gives way to the one around both parts. */}
+        <ul inert className="grid [&>li]:rounded-none [&>li]:border-0">
+          <ExtensionCard entry={entry} downloads={downloads} showKind downloadsPlaceholder />
+        </ul>
+        <div className="flex flex-col gap-3 border-t border-border px-4 py-4">
+          <p className="text-xs text-muted-foreground">
+            On its own page, under &quot;What it does&quot;
+          </p>
+          {description ? (
+            <ExtensionMarkdown text={description} className="break-words text-sm" />
+          ) : (
+            <p className="text-sm text-muted-foreground">Your description goes here.</p>
+          )}
+          <p className="rounded-md border border-dashed border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            Then the setup example, taken from your README.
+          </p>
+        </div>
       </div>
-      {/* The real directory card, inert: its links and copy button point at a
-          listing that does not exist yet. */}
-      <ul inert className="grid">
-        <ExtensionCard entry={entry} />
-      </ul>
+      <p className={cn("mt-2 truncate text-xs text-muted-foreground", MONO)}>
+        prisma.io/extensions/{slug || "example"}
+      </p>
     </div>
   );
 }
 
 const REQUIREMENTS: React.ReactNode[] = [
-  "Published on npm",
+  "Publish it to npm.",
   <>
-    <code className={cn("text-[0.8125rem] text-foreground", MONO)}>prisma-orm-extension</code> in
-    its <code className={cn("text-[0.8125rem] text-foreground", MONO)}>package.json</code> keywords
+    Add the keyword <code className={CODE_CHIP}>prisma-orm-extension</code> to its package.json, so
+    people can also find it by searching npm.
   </>,
-  "Built for Prisma ORM 8",
-  "A registration example in its README, which we copy onto its page",
+  "Build it for Prisma ORM 8. The directory lists Prisma ORM 8 extensions only.",
+  "Show in its README the code a project adds to use it. That setup example goes on its page.",
 ];
 
 function Requirements({ className }: { className?: string }) {
   return (
     <div className={className}>
       <h2 className={LABEL}>Before you submit</h2>
-      <ul className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">Your package needs to be ready:</p>
+      <ul className="mt-2.5 flex flex-col gap-2 text-sm text-muted-foreground">
         {REQUIREMENTS.map((item, index) => (
           <li key={index} className="flex gap-2.5">
             <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground" />
@@ -312,10 +369,29 @@ function Requirements({ className }: { className?: string }) {
   );
 }
 
+const KIND_CHOICES: { value: ExtensionKind; label: string; hint: string }[] = [
+  { value: "database", label: "Database support", hint: "Lets Prisma ORM use a database" },
+  {
+    value: "column-types",
+    label: "Column types",
+    hint: "New column types, with their indexes and queries",
+  },
+  { value: "middleware", label: "Middleware", hint: "Runs around your queries, like a cache" },
+];
+
 const NEXT_STEPS = [
-  "We check the package on npm and open a pull request against prisma/web.",
-  "A maintainer reviews the entry and its README.",
-  "The listing goes live on the next deploy after the merge.",
+  {
+    title: "Pull request",
+    body: "Your agent or this form opens a pull request on GitHub that adds your extension to the directory.",
+  },
+  {
+    title: "Review",
+    body: "A Prisma maintainer checks the listing, usually within 10 working days, and adds the setup example from your README if the pull request doesn't have one yet.",
+  },
+  {
+    title: "Listed",
+    body: "Once it's merged, your extension appears at prisma.io/extensions with the next site update.",
+  },
 ];
 
 function NextSteps() {
@@ -324,7 +400,7 @@ function NextSteps() {
       <h2 className={LABEL}>What happens next</h2>
       <ol className="mt-3 flex flex-col gap-2.5 text-sm text-muted-foreground">
         {NEXT_STEPS.map((step, index) => (
-          <li key={step} className="flex gap-2.5">
+          <li key={step.title} className="flex gap-2.5">
             <span
               aria-hidden
               className={cn(
@@ -334,19 +410,21 @@ function NextSteps() {
             >
               {index + 1}
             </span>
-            <span>{step}</span>
+            <span>
+              <span className="font-medium text-foreground">{step.title}:</span> {step.body}
+            </span>
           </li>
         ))}
       </ol>
       <p className="mt-5 text-sm text-muted-foreground">
-        Prefer git? Add your entry to{" "}
+        Rather edit the file yourself? Add an entry to{" "}
         {/* The GitHub mark says where the link goes; the underline stays on the name. */}
         <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
           <Github aria-hidden className="mr-1 inline-block size-4 align-[-0.1875em]" />
           community.json
           <span className="sr-only"> on GitHub</span>
         </a>{" "}
-        and open the pull request yourself.
+        modelled on the ones already there, and open the pull request yourself.
       </p>
     </div>
   );
@@ -376,11 +454,12 @@ function AgentRoute({ className }: { className?: string }) {
       <div className="flex items-center justify-between gap-6 sm:gap-10">
         <div>
           <h2 id="agent-route" className="font-heading text-base font-semibold text-foreground">
-            With your coding agent
+            Submit with your coding agent
           </h2>
           <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
-            Paste the prompt into your agent in your extension&apos;s repository. It reads the code,
-            writes the listing and a usage example, and opens the pull request.
+            Open Claude Code, Codex, or another coding agent in your extension&apos;s repository and
+            paste this prompt. It reads your code, writes your extension&apos;s entry and a setup
+            example, and opens a pull request that adds it to the directory.
           </p>
         </div>
         {/* Decorative: three rows of marks, about the height of the heading and
@@ -405,6 +484,7 @@ export function SubmitExtensionForm() {
   const [issues, setIssues] = useState<Record<string, string>>({});
   const [showOther, setShowOther] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   /** The registry entry the package would collide with, found when focus leaves the field. */
   const [listed, setListed] = useState<ReturnType<typeof findListed>>(null);
   /** Fields filled from npm and not edited since, and those still in their wash. */
@@ -485,7 +565,7 @@ export function SubmitExtensionForm() {
       setLookup(next);
     };
 
-    let body: { found?: boolean; prefill?: NpmPrefill };
+    let body: { found?: boolean; prefill?: NpmPrefill; downloads?: number | null };
     try {
       const response = await fetch(`/api/extensions/npm?package=${encodeURIComponent(name)}`, {
         signal: AbortSignal.timeout(12_000),
@@ -531,6 +611,7 @@ export function SubmitExtensionForm() {
       state: "found",
       version: prefill.version,
       hasKeyword: prefill.hasKeyword,
+      downloads: typeof body.downloads === "number" ? body.downloads : null,
     });
   };
 
@@ -610,19 +691,22 @@ export function SubmitExtensionForm() {
     description: form.description,
     databases,
     authorName: form.authorName,
+    kind: form.kind,
     experimental: form.experimental,
     website: form.website,
   });
 
   /**
    * aria props for a control: invalid state, and the note line under it when
-   * there is one (an error, or the package field's npm status).
+   * there is one (an error, or a hint that is always shown: see
+   * FIELDS_WITH_HINTS, which covers the package field's npm status).
    */
   const describe = (key: FieldKey, extra?: string) => ({
     "aria-invalid": Boolean(issues[key] || (key === "package" && listed)) || undefined,
     "aria-describedby":
-      [extra, issues[key] || key === "package" ? `${key}-note` : null].filter(Boolean).join(" ") ||
-      undefined,
+      [extra, issues[key] || FIELDS_WITH_HINTS.has(key) ? `${key}-note` : null]
+        .filter(Boolean)
+        .join(" ") || undefined,
   });
 
   const fail = (message: string, collected: Record<string, string>) => {
@@ -706,6 +790,9 @@ export function SubmitExtensionForm() {
   };
 
   const entry = previewEntry(form, databases);
+  const previewDownloads =
+    lookup?.state === "found" && lookup.name === form.package.trim() ? lookup.downloads : null;
+  const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,22rem)] lg:justify-between xl:grid-cols-[minmax(0,44rem)_minmax(0,24rem)]">
@@ -771,13 +858,16 @@ export function SubmitExtensionForm() {
           <>
             <Requirements className="mb-8 rounded-xl border border-border bg-surface p-5 lg:hidden" />
             <AgentRoute />
-            <div aria-hidden className="my-8 flex items-center gap-4 text-sm text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              or fill in the form
-              <span className="h-px flex-1 bg-border" />
+            <div className="my-8 flex items-center gap-4 text-sm text-muted-foreground">
+              <span aria-hidden className="h-px flex-1 bg-border" />
+              <h2>Or fill in the form</h2>
+              <span aria-hidden className="h-px flex-1 bg-border" />
             </div>
             <form onSubmit={onSubmit} noValidate className="relative flex flex-col gap-8">
-              <Group legend="Package" description="What people install, and where the code lives.">
+              <Group
+                legend="Your npm package"
+                description="Type its name as npm lists it. When you move on to the next field, we look it up and fill in the summary, repository, and author we find there. You can change any of them."
+              >
                 <div className="grid gap-7 md:grid-cols-2 md:gap-5">
                   <Field
                     label="npm package"
@@ -836,12 +926,15 @@ export function SubmitExtensionForm() {
               </Group>
 
               <Group
-                legend="Listing"
-                description="The summary goes on the card; the description goes on its own page."
+                legend="Summary and description"
+                description={
+                  'The summary is the line on its card in the directory. The description is the "What it does" section on its own page. The preview shows both.'
+                }
               >
                 <Field
                   label="One-line summary"
                   htmlFor="tldr"
+                  hint="One sentence, at least 30 characters."
                   filled={filledKeys.includes("tldr")}
                   error={issues.tldr}
                   aside={<CharCount id="tldr-count" value={form.tldr} max={140} />}
@@ -861,31 +954,94 @@ export function SubmitExtensionForm() {
                 <Field
                   label="Description"
                   htmlFor="description"
+                  hint={
+                    <>
+                      Markdown, like a short README, at least 80 characters. Type it, or use the
+                      buttons to add paragraphs, lists, links, and code such as{" "}
+                      <code className={CODE_CHIP}>`citext`</code>. Leave out setup steps: we take
+                      the setup example from your README and show it under your description.
+                    </>
+                  }
                   error={issues.description}
-                  aside={<CharCount id="description-count" value={form.description} max={600} />}
+                  aside={
+                    <CharCount
+                      id="description-count"
+                      value={form.description}
+                      max={DESCRIPTION_MAX}
+                    />
+                  }
                 >
-                  <Textarea
-                    id="description"
-                    className="min-h-28 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm"
-                    value={form.description}
-                    maxLength={600}
-                    placeholder={DESCRIPTION_PLACEHOLDER}
-                    onChange={(event) => update("description", event.target.value)}
-                    onBlur={() => check("description")}
-                    required
-                    {...describe("description", "description-count")}
-                  />
+                  <div>
+                    <MarkdownToolbar
+                      field={descriptionRef}
+                      controls="description"
+                      maxLength={DESCRIPTION_MAX}
+                      onChange={(text) => update("description", text)}
+                    />
+                    <Textarea
+                      ref={descriptionRef}
+                      id="description"
+                      className="min-h-40 rounded-t-none border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm"
+                      value={form.description}
+                      maxLength={DESCRIPTION_MAX}
+                      placeholder={DESCRIPTION_PLACEHOLDER}
+                      onChange={(event) => update("description", event.target.value)}
+                      onKeyDown={(event) =>
+                        markdownKeyDown(event, DESCRIPTION_MAX, (text) =>
+                          update("description", text),
+                        )
+                      }
+                      onBlur={() => check("description")}
+                      required
+                      {...describe("description", "description-count")}
+                    />
+                  </div>
                 </Field>
               </Group>
 
-              <Group legend="Details" description="Shown under the summary on the card.">
+              <Group
+                legend="Category, databases and author"
+                description="Shown on its card in the directory."
+              >
+                <fieldset className="flex min-w-0 flex-col gap-2">
+                  <legend className="mb-2 text-sm font-semibold text-foreground">Category</legend>
+                  <p className="-mt-1 mb-1 text-sm text-muted-foreground">
+                    Pick the one that fits best. It decides which section of the directory lists it,
+                    and the label on its card.
+                  </p>
+                  {/* Eclipse's choice card, as for the databases, with one choice. */}
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {KIND_CHOICES.map((choice) => (
+                      <label
+                        key={choice.value}
+                        className="flex cursor-pointer items-start gap-2.5 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:border-foreground/40 has-[:checked]:border-foreground has-[:checked]:bg-secondary/60"
+                      >
+                        <input
+                          type="radio"
+                          name="kind"
+                          value={choice.value}
+                          checked={form.kind === choice.value}
+                          onChange={() => update("kind", choice.value)}
+                          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">{choice.label}</span>
+                          <span className="text-xs text-muted-foreground">{choice.hint}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <fieldset
                   className="flex min-w-0 flex-col gap-2"
                   aria-describedby={issues.databases ? "databases-note" : undefined}
                 >
                   <legend className="mb-2 text-sm font-semibold text-foreground">
-                    Databases it works with or adds
+                    Databases it supports
                   </legend>
+                  <p className="-mt-1 mb-1 text-sm text-muted-foreground">
+                    Tick each one it works with. For one not listed, add it under Another database.
+                  </p>
                   {/* Eclipse's choice card: the label is the card, outlined when checked. */}
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {KNOWN_DATABASES.map((database) => (
@@ -941,6 +1097,7 @@ export function SubmitExtensionForm() {
                 <Field
                   label="Author or organization"
                   htmlFor="authorName"
+                  hint="Your name or your company's, as it should appear on the card."
                   filled={filledKeys.includes("authorName")}
                   error={issues.authorName}
                 >
@@ -978,7 +1135,8 @@ export function SubmitExtensionForm() {
                       Experimental
                     </Label>
                     <p id="experimental-note" className="text-sm text-muted-foreground">
-                      The API may still change.
+                      Tick this if its API may still change. Its card then says Status:
+                      Experimental.
                     </p>
                   </div>
                 </div>
@@ -1002,9 +1160,7 @@ export function SubmitExtensionForm() {
                 </label>
               </div>
 
-              <div className="lg:hidden">
-                <Preview entry={entry} slug={slug} />
-              </div>
+              <div className="lg:hidden">{preview}</div>
 
               <div className="flex flex-col gap-4 border-t border-border pt-8">
                 {result.kind === "error" &&
@@ -1044,15 +1200,15 @@ export function SubmitExtensionForm() {
                     {result.kind === "submitting" ? "Opening pull request…" : "Open pull request"}
                   </button>
                   <p className="text-sm text-muted-foreground">
-                    On{" "}
+                    We open it on{" "}
                     <a
                       href="https://github.com/prisma/web"
                       className={TEXT_LINK}
                       rel="noopener noreferrer"
                     >
                       prisma/web
-                    </a>
-                    , reviewed by a maintainer before it goes live.
+                    </a>{" "}
+                    for you and show you the link, so you don&apos;t need a GitHub account.
                   </p>
                 </div>
               </div>
@@ -1062,9 +1218,7 @@ export function SubmitExtensionForm() {
       </div>
 
       <aside className="flex flex-col gap-10 lg:sticky lg:top-24 lg:self-start">
-        <div className="hidden lg:block">
-          <Preview entry={entry} slug={slug} />
-        </div>
+        <div className="hidden lg:block">{preview}</div>
         <Requirements className="hidden lg:block" />
         <NextSteps />
       </aside>
