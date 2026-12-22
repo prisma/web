@@ -27,7 +27,9 @@ export const blogPosts = defineCollections({
     metaImagePath: z.string().optional(),
     series: z.string().optional(),
     seriesIndex: z.number().int().positive().optional(),
-    pinned: z.boolean().optional(),
+    // The post's place among the featured posts at the top of /blog: 1 to 4, from
+    // left to right. Comparison posts are never featured.
+    featured: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
     /**
      * A post that is not published yet. Its page and `.md` URL still render,
      * marked `noindex`, but the listings, tag and author pages, series, related

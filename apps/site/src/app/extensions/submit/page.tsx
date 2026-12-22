@@ -10,7 +10,7 @@ import { SubmitExtensionForm } from "@/components/extensions/submit-form";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createBreadcrumbStructuredData } from "@/lib/structured-data";
 
-const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 
 export const metadata = createPageMetadata({
   title: "Submit a Prisma 8 extension",

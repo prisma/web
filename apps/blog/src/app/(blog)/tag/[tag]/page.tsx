@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import { blog, getPageImage } from "@/lib/source";
 import { BlogListing } from "@/components/BlogListing";
 import { BlogListingHero } from "@/components/BlogListingHero";
-import { blogTagDescription, blogTagTitle } from "@/lib/blog-metadata";
-import { getListingItems, getListingTags, getTagListing } from "@/lib/blog-listing-data";
+import { blogTagDescription, blogTagTitle, blogTagLead } from "@/lib/blog-metadata";
+import {
+  getListingItems,
+  getListingTags,
+  getTagListing,
+  getLatestDate,
+  getListingNav,
+} from "@/lib/blog-listing-data";
 import { buildListingHref, getPageSlice, getTotalPages } from "@/lib/blog-listing";
 import { formatTag } from "@/lib/format";
 import { withBlogBasePath } from "@/lib/url";
@@ -27,15 +33,15 @@ export default async function BlogTagPage(props: { params: Promise<TagPageParams
   const { posts } = getPageSlice(tagged, 1);
 
   return (
-    <main className="z-1 mx-auto w-full max-w-[87.5rem] flex-1 px-4 sm:px-6 lg:px-8">
+    <main className="z-1 w-full flex-1">
       <BlogListingHero
         title={`${formatTag(tag)} posts`}
-        description={blogTagDescription(tag)}
-        eyebrow={`${tagged.length} ${tagged.length === 1 ? "post" : "posts"}`}
+        description={blogTagLead(tag, tagged.length)}
+        latest={getLatestDate(tagged)}
       />
       <BlogListing
         items={posts}
-        uniqueTags={getListingTags(items)}
+        {...getListingNav(items)}
         currentCategory={tag}
         currentPage={1}
         totalPages={getTotalPages(tagged.length)}

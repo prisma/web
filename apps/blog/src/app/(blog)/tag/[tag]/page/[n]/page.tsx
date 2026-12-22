@@ -4,12 +4,14 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { blog, getPageImage } from "@/lib/source";
 import { BlogListing } from "@/components/BlogListing";
 import { BlogListingHero } from "@/components/BlogListingHero";
-import { blogTagDescription, blogTagTitle } from "@/lib/blog-metadata";
+import { blogTagDescription, blogTagTitle, blogTagLead } from "@/lib/blog-metadata";
 import {
   getItemsForTag,
   getListingItems,
   getListingTags,
   getTagListing,
+  getLatestDate,
+  getListingNav,
 } from "@/lib/blog-listing-data";
 import {
   buildListingHref,
@@ -52,15 +54,16 @@ export default async function BlogTagArchivePage(props: { params: Promise<TagPag
   const { posts } = getPageSlice(tagged, page);
 
   return (
-    <main className="z-1 mx-auto w-full max-w-[87.5rem] flex-1 px-4 sm:px-6 lg:px-8">
+    <main className="z-1 w-full flex-1">
       <BlogListingHero
         title={`${formatTag(tag)} posts`}
-        description={blogTagDescription(tag)}
+        description={blogTagLead(tag, tagged.length)}
         eyebrow={`Page ${page} of ${totalPages}`}
+        latest={getLatestDate(tagged)}
       />
       <BlogListing
         items={posts}
-        uniqueTags={getListingTags(items)}
+        {...getListingNav(items)}
         currentCategory={tag}
         currentPage={page}
         totalPages={totalPages}
