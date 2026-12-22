@@ -132,28 +132,31 @@ export function CtaBurst({
                 </p>
               </Reveal>
 
-              <Reveal delay={0.16}>
-                <ul className="mt-7 flex flex-wrap items-center justify-start gap-x-7 gap-y-3 sm:justify-center">
-                  {checks.map(({ label, color, href }, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2 text-left text-[15px] font-semibold text-foreground"
-                    >
-                      <CheckBold className={cn("mt-0.5 size-4 shrink-0", color)} aria-hidden />
-                      {href ? (
-                        <Link
-                          href={href}
-                          className="underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
-                        >
-                          {label}
-                        </Link>
-                      ) : (
-                        label
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
+              {/* skipped when a page's copy has no checks (/hipaa) */}
+              {checks.length ? (
+                <Reveal delay={0.16}>
+                  <ul className="mt-7 flex flex-wrap items-center justify-start gap-x-7 gap-y-3 sm:justify-center">
+                    {checks.map(({ label, color, href }, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2 text-left text-[15px] font-semibold text-foreground"
+                      >
+                        <CheckBold className={cn("mt-0.5 size-4 shrink-0", color)} aria-hidden />
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+                          >
+                            {label}
+                          </Link>
+                        ) : (
+                          label
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Reveal>
+              ) : null}
 
               <Reveal
                 delay={0.24}

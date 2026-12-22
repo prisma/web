@@ -32,8 +32,9 @@ export function SegmentIntro({
 }
 
 // An icon-card grid — the /postgres outcomes tile. Used by "when to use" (four-
-// up) and "why choose" (two-up), so the two grids read at different rhythms.
-function IconCards({
+// up), "why choose" (two-up) and /hipaa's security section (three-up), so the
+// grids read at different rhythms.
+export function IconCards({
   headline,
   intro,
   items,
@@ -42,7 +43,7 @@ function IconCards({
   headline: string;
   intro: string[];
   items: SegmentUseCaseContent["when"]["items"];
-  columns: "four" | "two";
+  columns: "four" | "three" | "two";
 }) {
   return (
     <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
@@ -68,7 +69,11 @@ function IconCards({
         <div
           className={cn(
             "mt-12 grid grid-cols-1 gap-5",
-            columns === "four" ? "sm:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-2",
+            columns === "four"
+              ? "sm:grid-cols-2 lg:grid-cols-4"
+              : columns === "three"
+                ? "sm:grid-cols-2 lg:grid-cols-3"
+                : "md:grid-cols-2",
           )}
         >
           {items.map(({ icon, title, body }, i) => {

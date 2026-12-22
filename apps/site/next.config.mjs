@@ -232,8 +232,10 @@ const config = {
         permanent: true,
       },
       { source: "/lp/start", destination: "/postgres", permanent: false },
-      // Short URL for the HIPAA page.
-      { source: "/hipaa", destination: "/postgres/hipaa", permanent: true },
+      // `/hipaa` used to redirect to `/postgres/hipaa` as a short URL for the
+      // organic page. It's now its own standalone paid-traffic ad landing
+      // page (apps/site/src/app/hipaa), noindex, with the organic
+      // `/postgres/hipaa` keeping the canonical SEO ranking.
       // Search Console 404s: published docs URLs missing the /docs base path.
       { source: "/ai/mcp-tools", destination: "/docs/ai/mcp-tools", permanent: true },
       { source: "/composer", destination: "/docs/composer", permanent: true },
