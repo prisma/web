@@ -165,27 +165,25 @@ export function TickingSql({
       className="h-full [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]"
     >
       <pre className={cn(CODE, dense && DENSE, "w-max min-w-full text-[#c9cacb]")}>
-        {[0, 1].map((copy) => (
-          <code key={copy} aria-hidden={copy === 1} className="studio-mono block pb-[1.7em]">
-            {parts.map(({ id, first, last }, index) => (
-              <span key={id} className="block">
-                {first > ends[index] ? (
-                  <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
-                    {draw(ends[index], first)}
-                  </span>
-                ) : null}
-                <span data-sql={id} className={cn("block", SQL_MARK[id])}>
-                  <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
-                    {draw(first, last + 1)}
-                  </span>
+        <code className="studio-mono block pb-9 pt-3">
+          {parts.map(({ id, first, last }, index) => (
+            <span key={id} className="block">
+              {first > ends[index] ? (
+                <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+                  {draw(ends[index], first)}
+                </span>
+              ) : null}
+              <span data-sql={id} className={cn("block", SQL_MARK[id])}>
+                <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+                  {draw(first, last + 1)}
                 </span>
               </span>
-            ))}
-            <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
-              {draw(ends[ends.length - 1], lines.length)}
             </span>
-          </code>
-        ))}
+          ))}
+          <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+            {draw(ends[ends.length - 1], lines.length)}
+          </span>
+        </code>
       </pre>
     </SelfScroller>
   );

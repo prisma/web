@@ -238,21 +238,21 @@ export const ormAgents = {
     },
     {
       id: "caught",
-      title: "They find out in seconds",
-      body: "TypeScript catches a query that doesn't fit your contract. The migration system checks that your database matches it, before and after every change.",
+      title: "Every action is verified",
+      body: "TypeScript checks each query against your contract. The migration system checks your database before and after every change.",
     },
     {
       id: "fixed",
-      title: "They fix it themselves",
-      body: "Every error is structured, so that an agent can read it. It says what's wrong, and how to fix it.",
+      title: "They fix their own mistakes",
+      body: "When a check fails, the agent knows within seconds. A structured error tells it what's wrong, and how to fix it.",
     },
   ],
   skills:
     "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8), so your agents are Prisma experts from day one.",
   picture:
-    "Many agents work at the same time, each on its own task. When Prisma catches a mistake, the agent fixes it. Each finished migration joins the migration graph. Most go to staging first, and urgent fixes go straight to production. When staging falls out of sync, it takes its own path through the graph to catch up.",
+    "Many agents work at the same time, each on its own task, and merge whenever they finish. When Prisma catches a mistake, the agent fixes it. Every migration joins one graph. Staging and production each find their own way through it, and they're in sync when they reach the same contract.",
   titles: { agents: "Agents", graph: "Migration graph" },
-  databases: { production: "Production", staging: "Staging", late: "Staging: out of sync" },
+  databases: { production: "Production", staging: "Staging", synced: "In sync" },
   statuses: {
     working: "Working",
     mistake: "Prisma caught a mistake",
@@ -260,10 +260,7 @@ export const ormAgents = {
     ready: "Ready to merge",
     merged: "Merged",
   },
-  /**
-   * What the agents are asked for, in turn, and the migration that each one makes.
-   * The third and sixth of every eight are urgent, and go straight to production.
-   */
+  /** What the agents are asked for, in turn, and the migration that each one makes. */
   tasks: [
     { title: "Let readers like a post", migration: "add_like" },
     { title: "Tag posts by topic", migration: "add_tag" },
@@ -319,6 +316,7 @@ export const ormExtensions = {
     post.location.distanceSphere(here).lt(5000),
   )
   .all();`,
+      added: 2,
     },
   },
   link: { label: "Browse the extensions", href: "/extensions" },
@@ -413,7 +411,7 @@ export const ORM_SUPPORT_LABELS: Record<OrmSupportStatus, string> = {
 
 export const ormSupport = {
   heading: "Database support, today and coming soon",
-  text: `PostgreSQL is ready for production. MySQL, MariaDB, SQLite and MongoDB are in [Early Access](https://www.prisma.io/docs/orm/supported-databases), and SQL Server is coming soon.`,
+  link: { label: "What Early Access means", href: `${DOCS}/orm/supported-databases` },
   databases: [
     { name: "PostgreSQL", icon: "postgresql", status: "ready" },
     { name: "MySQL", icon: "mysqlsimple", status: "early-access" },
@@ -459,8 +457,10 @@ export const ormWhatsNew = {
       { name: "Typed JSON fields", votes: 799, href: `${ISSUES}/3219` },
       { name: "PostGIS", votes: 669, href: `${ISSUES}/2789` },
       { name: "Polymorphic models", votes: 462, href: `${ISSUES}/2505` },
+      { name: "Distinct counts", votes: 313, href: `${ISSUES}/4228` },
       { name: "pgvector", votes: 242, href: `${ISSUES}/18442` },
       { name: "Migrations in TypeScript", votes: 214, href: `${ISSUES}/4688` },
+      { name: "Several totals at once", votes: 205, href: `${ISSUES}/15423` },
     ],
   },
   added: {
@@ -471,16 +471,16 @@ export const ormWhatsNew = {
       { id: "skills", name: "Skills that make your agent an expert" },
       { id: "policy", name: "Protection for your production data" },
       { id: "create", name: "Tools to create your own extensions" },
+      { id: "middleware", name: "Middleware that changes how queries run" },
+      { id: "errors", name: "Errors your agent can act on" },
     ],
   },
-  links: [
-    { label: "Find your upgrade guide", href: `${DOCS}/guides/upgrade-prisma-orm` },
-    { label: "Read what's new", href: "/blog/prisma-orm-8" },
-    {
-      label: "See all 330 issues we resolved",
-      href: "/blog/prisma-orm-8-closes-330-most-requested-issues",
-    },
-  ],
+  upgrade: { label: "Upgrade to Prisma ORM 8", href: `${DOCS}/guides/upgrade-prisma-orm` },
+  allWanted: {
+    label: "See all 330 issues we resolved",
+    href: "/blog/prisma-orm-8-closes-330-most-requested-issues",
+  },
+  allNew: { label: "Read about everything new", href: "/blog/prisma-orm-8" },
 };
 
 /** Answers use the inline markup in lib/faq-answer.tsx: links and code only. */

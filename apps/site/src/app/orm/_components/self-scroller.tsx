@@ -4,19 +4,21 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
+const REST_MS = 1800;
+const DOWN = 20;
+const UP = -220;
+
 /**
- * Scrolls its content by itself, round and round, until the visitor scrolls it.
- * From then on it's theirs, until the sheet is turned back over. The content
- * has to be two copies of the same thing, one above the other.
+ * Scrolls its content to the end by itself, rests, and goes back to the top,
+ * until the visitor scrolls it. From then on it's theirs, until the sheet is
+ * turned back over.
  */
 export function SelfScroller({
   label,
-  pixelsPerSecond = 20,
   className,
   children,
 }: {
   label: string;
-  pixelsPerSecond?: number;
   className?: string;
   children: ReactNode;
 }) {
@@ -28,6 +30,8 @@ export function SelfScroller({
     let frame = 0;
     let last = 0;
     let position = element.scrollTop;
+    let speed = DOWN;
+    let restUntil = 0;
     let taken = false;
     const move = (now: number) => {
       const elapsed = last ? Math.min(now - last, 100) / 1000 : 0;
@@ -35,17 +39,16 @@ export function SelfScroller({
       if (element.closest("[inert]")) taken = false;
       if (taken) {
         position = element.scrollTop;
-      } else {
-        position = (position + elapsed * pixelsPerSecond) % (element.scrollHeight / 2);
+      } else if (now > restUntil) {
+        const end = element.scrollHeight - element.clientHeight;
+        position = Math.min(end, Math.max(0, position + elapsed * speed));
         element.scrollTop = position;
+        if ((speed > 0 && position >= end) || (speed < 0 && position <= 0)) {
+          speed = speed > 0 ? UP : DOWN;
+          restUntil = now + REST_MS;
+        }
       }
       frame = requestAnimationFrame(move);
-    };
-    const wrap = () => {
-      const half = element.scrollHeight / 2;
-      if (!taken) return;
-      if (element.scrollTop >= half) element.scrollTop -= half;
-      else if (element.scrollTop <= 0) element.scrollTop += half;
     };
     const take = () => {
       taken = true;
@@ -57,14 +60,12 @@ export function SelfScroller({
     });
     const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const event of events) element.addEventListener(event, take, { passive: true });
-    element.addEventListener("scroll", wrap, { passive: true });
     return () => {
       stop();
       cancelAnimationFrame(frame);
       for (const event of events) element.removeEventListener(event, take);
-      element.removeEventListener("scroll", wrap);
     };
-  }, [pixelsPerSecond]);
+  }, []);
 
   return (
     <div

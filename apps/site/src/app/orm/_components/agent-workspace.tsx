@@ -6,63 +6,126 @@ import { ormAgents } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
-/**
- * The whole picture is a function of time. Agents finish in turn, one every
- * PERIOD seconds, and each finished migration flies to the graph. One step
- * across the graph is one PERIOD, so a thing at x = 3.5 happens at 3.5 periods.
- */
-const PERIOD = 1.35;
+/** How long a migration flies, and how long its lines take to grow. */
 const FLIGHT = 1;
-const GROW = 0.5;
-/** How long a database waits before it follows, and how long it takes. */
-const LAG = 0.3;
-const MOVE = 0.55;
+const GROW = 0.45;
 /** A full frame, for the server and for people who've turned off motion. */
-const STILL = 43.6;
+const STILL = 60;
+const MERGES = 500;
 
-/** The order in which the agents finish, so that it doesn't run down the list. */
-const TURNS = { wide: [2, 5, 0, 6, 3, 7, 1, 4], narrow: [2, 0, 3, 1] };
+const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];
+const SYNCED = "#4ade80";
+
+type Merge = {
+  at: number;
+  row: number;
+  /** Starts this many contracts back, and rejoins main as a new one. */
+  span: number;
+  /** Above main or below it, and how far out. */
+  side: 1 | -1;
+  depth: 1 | 2;
+  mistake: boolean;
+};
+/** One edge of the graph: along main, or along a branch to where it merges. */
+type Edge = { from: number; to: number; branch: boolean };
+type Move = { start: number; end: number; from: number; to: number; route: Edge[] };
+type Schedule = { merges: Merge[]; rows: number; production: Move[]; staging: Move[] };
+
+/** The same numbers every time, so that the server and the browser agree. */
+function randomFrom(seed: number) {
+  let state = seed;
+  return (from: number, to: number) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return from + (((t ^ (t >>> 14)) >>> 0) / 4294967296) * (to - from);
+  };
+}
+
+const edgeTime = ({ from, to, branch }: Edge) => (branch ? 0.2 + (to - from) * 0.16 : 0.3);
+
+/** The shortest way from one contract to a later one: branches skip ahead where they can. */
+function routeBetween(merges: Merge[], from: number, to: number) {
+  const route: Edge[] = [];
+  let at = from;
+  while (at < to) {
+    let next: Edge = { from: at, to: at + 1, branch: false };
+    for (let index = at + 2; index <= Math.min(to, at + 3); index++) {
+      if (index - merges[index].span === at) next = { from: at, to: index, branch: true };
+    }
+    route.push(next);
+    at = next.to;
+  }
+  return route;
+}
+
+/**
+ * Agents merge at irregular moments. Staging follows main as soon as it can.
+ * Production follows staging, to the very same contract.
+ */
+function plan(rows: number, pace: number, seed: number): Schedule {
+  const random = randomFrom(seed);
+  const merges: Merge[] = [];
+  const lastOf = Array.from({ length: rows }, (_, row) => row - rows);
+  let time = 1;
+  for (let index = 0; index < MERGES; index++) {
+    // A burst is three quick merges at most, so that the databases can keep up.
+    const burst = index > 3 && time - merges[index - 3].at < 1.6 * pace;
+    const kind = burst ? random(0.75, 1) : random(0, 1);
+    time +=
+      pace * (kind < 0.3 ? random(0.25, 0.5) : kind < 0.85 ? random(0.6, 1.2) : random(1.6, 2.2));
+    const waiting = lastOf.map((last, row) => ({ row, idle: index - last }));
+    const overdue = waiting.find(({ idle }) => idle > rows * 1.7);
+    const free = waiting.filter(({ idle }) => idle >= Math.ceil(rows * 0.6));
+    const { row } = overdue ?? free[Math.floor(random(0, free.length))];
+    lastOf[row] = index;
+    const lanes = (rows > 4 ? [1, -1, 2, -2] : [1, -1]).filter(
+      (lane) => !merges.slice(rows > 4 ? -2 : -1).some(({ side, depth }) => side * depth === lane),
+    );
+    const lane = lanes[Math.floor(random(0, lanes.length))];
+    const depth = Math.abs(lane) as 1 | 2;
+    merges.push({
+      at: time,
+      row,
+      side: lane > 0 ? 1 : -1,
+      depth,
+      span: depth + 1,
+      mistake: random(0, 1) < 0.28,
+    });
+  }
+
+  const tipAt = (moment: number) => merges.findLastIndex(({ at }) => at + GROW <= moment);
+  const moves = { production: [] as Move[], staging: [] as Move[] };
+  const position = { production: 3, staging: 3 };
+  const go = (database: Track, start: number, to: number) => {
+    const from = position[database];
+    const route = routeBetween(merges, from, to);
+    const end = start + route.reduce((sum, edge) => sum + edgeTime(edge), 0);
+    moves[database].push({ start, end, from, to, route });
+    position[database] = to;
+    return end;
+  };
+  let now = merges[4].at;
+  let left = 1;
+  while (now < merges[MERGES - 20].at) {
+    now += random(0.05, 0.35);
+    if (tipAt(now) <= position.staging) {
+      now = merges[position.staging + 1].at + GROW + random(0.02, 0.2);
+    }
+    now = go("staging", now, tipAt(now));
+    left -= 1;
+    if (left > 0 && position.staging - position.production < 2) continue;
+    now = go("production", now + random(0.05, 0.25), position.staging) + random(0.55, 0.95);
+    left = rows > 4 && random(0, 1) < 0.35 ? 2 : 1;
+  }
+  return { merges, rows, ...moves };
+}
 
 type Track = "production" | "staging";
-type Slot = { track: Track; from: number; pill: number; depth: 1 | 2 };
 
-/**
- * Eight migrations, over and over. Most go to staging. Two are urgent, and go
- * straight to production, so staging falls out of sync until it takes them in.
- * Positions are measured from the start of the eight.
- */
-const SLOTS: Slot[] = [
-  { track: "staging", from: -2, pill: -0.95, depth: 1 },
-  { track: "staging", from: -2, pill: -0.45, depth: 2 },
-  { track: "production", from: -0.5, pill: 0.8, depth: 1 },
-  { track: "staging", from: 1, pill: 2, depth: 1 },
-  { track: "staging", from: 1, pill: 2.55, depth: 2 },
-  { track: "production", from: 2, pill: 3.5, depth: 1 },
-  { track: "staging", from: 4, pill: 5, depth: 1 },
-  { track: "staging", from: 4, pill: 5.55, depth: 2 },
-];
-const ROUND = SLOTS.length;
-/** Where one track is brought up to date from the other. */
-const LINKS: { from: Track; at: number; to: number }[] = [
-  { from: "staging", at: 1, to: 1.5 },
-  { from: "production", at: 2, to: 3.5 },
-  { from: "staging", at: 4, to: 4.5 },
-  { from: "production", at: 5, to: 6.5 },
-  { from: "staging", at: 7, to: 7.5 },
-];
-const STOPS: Record<Track, number[]> = {
-  production: [1.5, 2, 4.5, 5, 7.5],
-  staging: [0, 1, 3, 3.5, 4, 6, 6.5, 7],
-};
-/** From an urgent change on production, until staging has it too. */
-const OUT_OF_SYNC = [
-  [2, 3.5],
-  [5, 6.5],
-];
-
-const TRACK_COLOUR: Record<Track, string> = { production: "#ffffff", staging: "#9ba3ad" };
-const URGENT = "#ff7682";
-const FEATURES = ["#01d7e4", "#f3c306"];
+const WIDE = plan(8, 1.12, 4);
+const NARROW = plan(4, 2.1, 3);
+const END = WIDE.merges[MERGES - 40].at;
 
 const { tasks, statuses, databases } = ormAgents;
 
@@ -73,27 +136,24 @@ const ease = (value: number) => {
 };
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 const taskAt = (index: number) => tasks[mod(index, tasks.length)];
-const colourOf = (index: number) =>
-  SLOTS[mod(index, ROUND)].track === "production" ? URGENT : FEATURES[mod(index, 2)];
-/** Every third task has a mistake in it. */
-const hasMistake = (index: number) => mod(index, 3) === 1;
+const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
 
 type Status = keyof typeof statuses;
 
 /** What the agent in one row is doing. */
-function agentAt(time: number, row: number, turns: number[]) {
-  const turn = turns.indexOf(row);
-  const cycle = turns.length * PERIOD;
-  const finished = Math.floor((time - 0.8 - turn * PERIOD) / cycle) + 1;
-  const index = finished * turns.length + turn;
-  const elapsed = time - (index * PERIOD - cycle + 0.8);
-  const progress = elapsed / (cycle - 0.8);
+function agentAt(time: number, row: number, { merges }: Schedule) {
+  const index = merges.findIndex((merge) => merge.row === row && merge.at > time - 0.8);
+  const before = merges.slice(0, index).findLast((merge) => merge.row === row);
+  const start = before ? before.at + 0.8 : 0;
+  const { at, mistake } = merges[index];
+  const progress = (time - start) / (at - start);
+  const wrong = mistake && at - start > 3.5;
   let status: Status = "working";
-  if (time >= index * PERIOD) status = "merged";
-  else if (progress > 0.76) status = "ready";
-  else if (hasMistake(index) && progress > 0.54) status = "fixing";
-  else if (hasMistake(index) && progress > 0.28) status = "mistake";
-  return { index, status, progress: clamp(progress / 0.76), arrived: clamp(elapsed / 0.35) };
+  if (time >= at) status = "merged";
+  else if (progress > 0.8) status = "ready";
+  else if (wrong && progress > 0.56) status = "fixing";
+  else if (wrong && progress > 0.3) status = "mistake";
+  return { index, status, progress: clamp(progress / 0.8), arrived: clamp((time - start) / 0.35) };
 }
 
 const RING = 2 * Math.PI * 9;
@@ -232,23 +292,36 @@ function Line({
   );
 }
 
-/** Where a database is: it moves from stop to stop, a moment after each one appears. */
-function positionOn(track: Track, time: number) {
-  const round = Math.floor(time / PERIOD / ROUND);
-  const stops = [round - 1, round].flatMap((r) => STOPS[track].map((stop) => r * ROUND + stop));
-  const reached = stops.findLastIndex((stop) => time >= stop * PERIOD + LAG);
-  const from = stops[Math.max(0, reached - 1)];
-  const to = stops[Math.max(0, reached)];
-  return from + (to - from) * ease((time - to * PERIOD - LAG) / MOVE);
+type Point = { x: number; y: number };
+
+const between = (from: number, to: number, t: number) => from + (to - from) * t;
+
+/** A branch: out from an earlier contract to its migration, and back into main. */
+function branchPath(from: Point, pill: Point, to: Point) {
+  const out = (pill.x - from.x) * 0.55;
+  const back = (to.x - pill.x) * 0.55;
+  return {
+    d: `M${from.x} ${from.y}C${from.x + out} ${from.y} ${pill.x - out} ${pill.y} ${pill.x} ${pill.y}C${pill.x + back} ${pill.y} ${to.x - back} ${to.y} ${to.x} ${to.y}`,
+    at: (t: number): Point => {
+      const [a, b, bend, u] = t < 0.5 ? [from, pill, out, t * 2] : [pill, to, back, t * 2 - 1];
+      const v = 1 - u;
+      return {
+        x:
+          v ** 3 * a.x + 3 * v * v * u * (a.x + bend) + 3 * v * u * u * (b.x - bend) + u ** 3 * b.x,
+        y: between(a.y, b.y, u * u * (3 - 2 * u)),
+      };
+    },
+  };
 }
 
-function Database({ track, x, y, late }: { track: Track; x: number; y: number; late: boolean }) {
-  const size = 64;
-  const label = late ? databases.late : databases[track];
-  const width = label.length * 7.3 + (late ? 40 : 26);
+function Database({ track, x, y }: Point & { track: Track }) {
+  const size = 54;
+  const up = track === "production" ? -1 : 1;
+  const label = databases[track];
+  const width = label.length * 7.3 + 24;
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle r={44} fill="url(#orm-agents-halo)" />
+    <g transform={`translate(${x} ${y + up * 36})`}>
+      <circle r={42} fill="url(#orm-agents-halo)" />
       <image
         href={`/illustrations/orm/${track === "production" ? "database" : "database-staging"}.webp`}
         x={-size / 2}
@@ -256,17 +329,9 @@ function Database({ track, x, y, late }: { track: Track; x: number; y: number; l
         width={size}
         height={size}
       />
-      <g transform={`translate(0 ${size / 2 - 2})`}>
-        <rect x={-width / 2} width={width} height={25} rx={12.5} fill={late ? "#fcedc2" : "#fff"} />
-        {late ? <circle cx={-width / 2 + 14} cy={12.5} r={4} fill="#d48700" /> : null}
-        <text
-          x={late ? 7 : 0}
-          y={17}
-          textAnchor="middle"
-          fontSize={13.5}
-          fontWeight={600}
-          fill={late ? "#7a4200" : "#121212"}
-        >
+      <g transform={`translate(0 ${up * 36})`}>
+        <rect x={-width / 2} y={-11.5} width={width} height={23} rx={11.5} fill="#fff" />
+        <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
           {label}
         </text>
       </g>
@@ -274,59 +339,62 @@ function Database({ track, x, y, late }: { track: Track; x: number; y: number; l
   );
 }
 
-/** The graph, and the migrations on their way to it. */
-function Graph({ time, layout, turns }: { time: number; layout: Layout; turns: number[] }) {
+/** One graph of contracts. Both databases find their way through it. */
+function Graph({ time, layout, schedule }: { time: number; layout: Layout; schedule: Schedule }) {
   const { graph, rows, width, height } = layout;
-  const narrow = graph.width < 600;
-  const fit = graph.height / 500;
-  const y: Record<Track, number> = {
-    production: graph.y + graph.height * 0.34,
-    staging: graph.y + graph.height * 0.6,
-  };
-  const depth = { production: [0, 98 * fit], staging: [0, 88 * fit, 156 * fit] };
-  const step = narrow ? 92 : 118;
-  const anchor = graph.x + graph.width * (narrow ? 0.62 : 0.8);
-  const now = time / PERIOD;
-  const camera = now - 0.55;
-  const xOf = (position: number) => anchor + (position - camera) * step;
-  const since = (position: number) => time - position * PERIOD;
+  const { merges } = schedule;
+  const narrow = schedule.rows <= 4;
+  const main = graph.y + graph.height * 0.47;
+  const fit = Math.min(1, graph.height / 480);
+  const reach = { 1: 116 * fit, 2: 190 * fit };
+  const step = narrow ? 78 : 106;
+  const anchor = graph.x + graph.width * (narrow ? 0.7 : 0.8);
 
-  const firstRound = Math.floor((camera - (anchor - graph.x) / step - 3) / ROUND);
-  const lastRound = Math.floor((now + 1) / ROUND);
-  const rounds = Array.from({ length: lastRound - firstRound + 1 }, (_, i) => firstRound + i);
-  const migrations = rounds.flatMap((round) =>
-    SLOTS.map((slot, place) => {
-      const index = round * ROUND + place;
-      const { track } = slot;
-      const up = track === "production" ? -1 : 1;
-      return {
-        index,
-        track,
-        from: xOf(round * ROUND + slot.from),
-        to: xOf(index),
-        pill: {
-          x: xOf(round * ROUND + slot.pill),
-          y: y[track] + up * depth[track][slot.depth],
-        },
-        colour: colourOf(index),
-      };
-    }),
-  );
-  const landed = migrations.filter(({ index }) => since(index) >= 0);
-  const flying = migrations.filter(({ index }) => since(index) < 0 && since(index) > -FLIGHT);
-  const links = rounds
-    .flatMap((round) =>
-      LINKS.map(({ from, at, to }) => ({ from, at: round * ROUND + at, to: round * ROUND + to })),
-    )
-    .filter(({ to }) => since(to) >= 0);
-  const stops = (track: Track) =>
-    rounds
-      .flatMap((round) => STOPS[track].map((stop) => round * ROUND + stop))
-      .filter((stop) => since(stop) >= 0);
-  const late = OUT_OF_SYNC.some(([from, to]) => {
-    const round = Math.floor(now / ROUND) * ROUND;
-    return since(round + from) > LAG && since(round + to) < LAG + MOVE;
-  });
+  const latest = merges.findLastIndex(({ at }) => at <= time);
+  const recent = [0, 1, 2, 3, 4].map((back) => latest - back).filter((index) => index >= 0);
+  const camera =
+    latest -
+    recent.length +
+    recent.reduce((sum, index) => sum + ease((time - merges[index].at) / 1.1), 0);
+  const nodeAt = (index: number): Point => ({ x: anchor + (index - camera) * step, y: main });
+  const pillAt = (index: number): Point => {
+    const { span, side, depth } = merges[index];
+    return { x: nodeAt(index - span / 2).x, y: main - side * reach[depth] };
+  };
+  const branchAt = (index: number) =>
+    branchPath(nodeAt(index - merges[index].span), pillAt(index), nodeAt(index));
+
+  const first = Math.max(0, Math.floor(camera - (anchor - graph.x) / step) - 1);
+  const landed = Array.from({ length: latest - first + 1 }, (_, offset) => first + offset);
+  const flying = [1, 2, 3, 4]
+    .map((ahead) => latest + ahead)
+    .filter((index) => merges[index] && time > merges[index].at - FLIGHT);
+  const grown = (index: number) => ease((time - merges[index].at) / GROW);
+  const head = nodeAt(latest - 1 + grown(latest)).x;
+
+  const whereIs = (track: Track) => {
+    const moves = schedule[track];
+    const move = moves.findLast(({ start }) => start <= time) ?? moves[0];
+    if (time <= move.start) return { ...nodeAt(move.from), node: move.from, since: 0 };
+    if (time >= move.end) return { ...nodeAt(move.to), node: move.to, since: move.end };
+    const total = move.end - move.start;
+    let travelled = ease((time - move.start) / total) * total;
+    let edge = move.route[0];
+    for (const next of move.route) {
+      edge = next;
+      if (travelled <= edgeTime(next)) break;
+      if (next !== move.route[move.route.length - 1]) travelled -= edgeTime(next);
+    }
+    const along = clamp(travelled / edgeTime(edge));
+    const point = edge.branch
+      ? branchAt(edge.to).at(along)
+      : nodeAt(between(edge.from, edge.to, along));
+    return { ...point, node: null, since: 0 };
+  };
+  const production = whereIs("production");
+  const staging = whereIs("staging");
+  const synced = production.node !== null && production.node === staging.node;
+  const sync = synced ? clamp((time - Math.max(production.since, staging.since)) / 0.3) : 0;
 
   return (
     <svg
@@ -370,89 +438,69 @@ function Graph({ time, layout, turns }: { time: number; layout: Layout; turns: n
       </defs>
       <g clipPath="url(#orm-agents-graph)">
         <g mask="url(#orm-agents-mask)">
-          {links.map(({ from, at, to }) => {
-            const [x1, x2] = [xOf(at), xOf(to)];
-            const bend = (x2 - x1) * 0.55;
-            const [y1, y2] =
-              from === "staging" ? [y.staging, y.production] : [y.production, y.staging];
+          {landed.map((index) => (
+            <Line
+              key={index}
+              d={branchAt(index).d}
+              colour={colourOf(index)}
+              grown={grown(index)}
+              centred
+            />
+          ))}
+          <Line d={`M${graph.x - 20} ${main}L${head} ${main}`} colour="#fff" width={4} />
+          {landed.map((index) => {
+            const age = time - merges[index].at - GROW * 0.7;
+            if (age < 0) return null;
             return (
-              <Line
-                key={to}
-                d={`M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`}
-                colour={from === "staging" ? "#d5d8dc" : URGENT}
-                grown={ease(since(to) / GROW)}
-                width={2.5}
-              />
-            );
-          })}
-          {landed.map(({ index, track, from, to, pill, colour }) => {
-            const [before, after] = [(pill.x - from) * 0.55, (to - pill.x) * 0.55];
-            return (
-              <Line
-                key={index}
-                d={`M${from} ${y[track]}C${from + before} ${y[track]} ${pill.x - before} ${pill.y} ${pill.x} ${pill.y}C${pill.x + after} ${pill.y} ${to - after} ${y[track]} ${to} ${y[track]}`}
-                colour={colour}
-                grown={ease(since(index) / GROW)}
-                centred
-              />
-            );
-          })}
-          {(["staging", "production"] as const).map((track) => {
-            const reached = stops(track);
-            const [last, latest] = reached.slice(-2);
-            const head = last + (latest - last) * ease(since(latest) / GROW);
-            return (
-              <g key={track}>
-                <Line
-                  d={`M${graph.x - 20} ${y[track]}L${xOf(head)} ${y[track]}`}
-                  colour={TRACK_COLOUR[track]}
-                  width={4}
+              <g key={index} transform={`translate(${nodeAt(index).x} ${main})`}>
+                <circle
+                  r={7 + 22 * clamp(age / 0.7)}
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth={2}
+                  opacity={0.5 * (1 - clamp(age / 0.7))}
                 />
-                {reached.map((stop) => {
-                  const age = since(stop) - GROW * 0.7;
-                  return age < 0 ? null : (
-                    <g key={stop} transform={`translate(${xOf(stop)} ${y[track]})`}>
-                      <circle
-                        r={7 + 22 * clamp(age / 0.7)}
-                        fill="none"
-                        stroke={TRACK_COLOUR[track]}
-                        strokeWidth={2}
-                        opacity={0.5 * (1 - clamp(age / 0.7))}
-                      />
-                      <circle
-                        r={6.5 * ease(age / 0.25)}
-                        fill="#121212"
-                        stroke={TRACK_COLOUR[track]}
-                        strokeWidth={3.5}
-                      />
-                    </g>
-                  );
-                })}
+                <circle r={7 * ease(age / 0.25)} fill="#121212" stroke="#fff" strokeWidth={3.5} />
               </g>
             );
           })}
-          {landed.map(({ index, pill }) => (
-            <Pill key={index} index={index} {...pill} />
+          {landed.map((index) => (
+            <Pill key={index} index={index} {...pillAt(index)} />
           ))}
         </g>
-        <Database track="staging" x={xOf(positionOn("staging", time))} y={y.staging} late={late} />
-        <Database
-          track="production"
-          x={xOf(positionOn("production", time))}
-          y={y.production}
-          late={false}
-        />
+        <Database track="staging" x={staging.x} y={staging.y} />
+        <Database track="production" x={production.x} y={production.y} />
+        {synced ? (
+          <g transform={`translate(${production.x} ${main})`} opacity={sync}>
+            <circle r={11 + 14 * (1 - sync)} fill="none" stroke={SYNCED} strokeWidth={3} />
+            <circle r={5} fill={SYNCED} />
+            <g transform="translate(20 -12)">
+              <rect width={74} height={24} rx={12} fill={SYNCED} />
+              <text
+                x={37}
+                y={16.5}
+                textAnchor="middle"
+                fontSize={13}
+                fontWeight={700}
+                fill="#06351a"
+              >
+                {databases.synced}
+              </text>
+            </g>
+          </g>
+        ) : null}
       </g>
-      {flying.map(({ index, pill, colour }) => {
-        const row = rows[turns[mod(index, turns.length)]];
+      {flying.map((index) => {
+        const row = rows[merges[index].row];
         if (!row) return null;
-        const travelled = 1 + since(index) / FLIGHT;
+        const travelled = 1 + (time - merges[index].at) / FLIGHT;
+        const pill = pillAt(index);
         const start = { x: row.x - pillWidth(taskAt(index).migration) / 2, y: row.y };
         const at = (amount: number) => {
           const along = ease(amount);
           return {
-            x: start.x + (pill.x - start.x) * along,
-            y: start.y + (pill.y - start.y) * along - Math.sin(Math.PI * along) * 30,
+            x: between(start.x, pill.x, along),
+            y: between(start.y, pill.y, along) - Math.sin(Math.PI * along) * 30,
           };
         };
         const trail = [0.2, 0.15, 0.1, 0.05, 0].map((back) => at(clamp(travelled - back)));
@@ -463,7 +511,7 @@ function Graph({ time, layout, turns }: { time: number; layout: Layout; turns: n
                 // eslint-disable-next-line react/no-array-index-key
                 key={place}
                 d={`M${trail[place].x} ${trail[place].y}L${point.x} ${point.y}`}
-                stroke={colour}
+                stroke={colourOf(index)}
                 strokeWidth={4 + place * 3}
                 strokeLinecap="round"
                 opacity={0.08 + place * 0.07}
@@ -494,7 +542,7 @@ export function AgentWorkspace() {
   const [paused, setPaused] = useState(false);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [narrow, setNarrow] = useState(false);
-  const turns = narrow ? TURNS.narrow : TURNS.wide;
+  const schedule = narrow ? NARROW : WIDE;
 
   useEffect(() => {
     const element = screen.current;
@@ -536,6 +584,7 @@ export function AgentWorkspace() {
     const tick = (now: number) => {
       if (last) clock.current += Math.min(now - last, 100) / 1000;
       last = now;
+      if (clock.current > END) clock.current = STILL;
       setTime(clock.current);
       frame = requestAnimationFrame(tick);
     };
@@ -560,11 +609,11 @@ export function AgentWorkspace() {
             {ormAgents.titles.agents}
           </p>
           <ul>
-            {turns.map((_, row) => (
+            {Array.from({ length: schedule.rows }, (_, row) => (
               // Rows are places in the list. The agents' tasks change, and the rows don't.
               // eslint-disable-next-line react/no-array-index-key
               <li key={row} data-agent className="h-[4.1rem] py-[0.2rem]">
-                <Agent {...agentAt(time, row, turns)} />
+                <Agent {...agentAt(time, row, schedule)} />
               </li>
             ))}
           </ul>
@@ -573,7 +622,7 @@ export function AgentWorkspace() {
           <p className={cn(title, "px-5 pt-[1.125rem] text-white")}>{ormAgents.titles.graph}</p>
           <div data-graph className="min-h-0 flex-1" />
         </div>
-        {layout ? <Graph time={time} layout={layout} turns={turns} /> : null}
+        {layout ? <Graph time={time} layout={layout} schedule={schedule} /> : null}
       </div>
       <button
         type="button"

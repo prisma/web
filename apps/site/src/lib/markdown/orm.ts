@@ -65,7 +65,7 @@ export function renderOrmMarkdown(): string {
     ),
     heading(3, ormWhatsNew.added.title),
     bulletList(ormWhatsNew.added.items.map(({ name }) => name)),
-    ctaList(ormWhatsNew.links),
+    ctaList([ormWhatsNew.upgrade, ormWhatsNew.allNew, ormWhatsNew.allWanted]),
 
     heading(2, ormHosting.heading),
     paragraphs([ormHosting.body, ormHosting.elsewhere]),
@@ -84,11 +84,12 @@ export function renderOrmMarkdown(): string {
     ]),
 
     heading(2, ormSupport.heading),
-    paragraphs(ormSupport.text),
     table(
       ["Database", "Status"],
       ormSupport.databases.map(({ name, status }) => [name, ORM_SUPPORT_LABELS[status]]),
     ),
+
+    link(ormSupport.link),
 
     heading(2, ormStart.heading),
     paragraphs(ormStart.body),

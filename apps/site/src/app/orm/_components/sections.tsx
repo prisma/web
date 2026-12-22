@@ -5,12 +5,13 @@ import {
   Code,
   GraduationCap,
   Layers,
+  MessageSquareWarning,
   PackagePlus,
   Rocket,
   ShieldCheck,
+  SlidersHorizontal,
   ThumbsUp,
   Wrench,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { ArrowRight } from "@/components/icons/forma";
@@ -133,7 +134,7 @@ export function Merging() {
 
 const POINT_ICONS: Record<string, LucideIcon> = {
   parallel: Layers,
-  caught: Zap,
+  caught: ShieldCheck,
   fixed: Wrench,
 };
 
@@ -186,7 +187,7 @@ function ExtensionExample() {
       </div>
       <div className="border-t border-black/[0.08] px-6 py-5">
         <p className={file}>{query.file}</p>
-        <PaperCode code={query.code} kind="ts" />
+        <PaperCode code={query.code} kind="ts" addedLine={query.added} />
       </div>
     </div>
   );
@@ -304,14 +305,35 @@ const NEW_ICONS: Record<string, LucideIcon> = {
   skills: GraduationCap,
   policy: ShieldCheck,
   create: PackagePlus,
+  middleware: SlidersHorizontal,
+  errors: MessageSquareWarning,
 };
-const BARS = ["#7be7f0", "#f8da85", "#ffb3b8", "#b3f4f9", "#fcedc2"];
+const BARS = ["#7be7f0", "#f8da85", "#ffb3b8"];
+
+/** The end of a list that goes on: it fades out, under a link to the rest. */
+function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute inset-x-0 bottom-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-35% to-transparent pb-7",
+        dark ? "from-[#121212]" : "from-white",
+      )}
+    >
+      <TextLink
+        link={link}
+        className={cn(
+          "pointer-events-auto",
+          dark && "text-white decoration-white/40 hover:decoration-white",
+        )}
+      />
+    </div>
+  );
+}
 
 export function WhatsNew() {
-  const { intro, wanted, added, links } = ormWhatsNew;
-  const [upgrade, ...more] = links;
+  const { intro, wanted, added, upgrade, allWanted, allNew } = ormWhatsNew;
   const most = Math.max(...wanted.items.map(({ votes }) => votes));
-  const panel = "rounded-2xl p-6 sm:p-8";
+  const panel = "relative overflow-hidden rounded-2xl p-6 sm:p-8";
   const title = "text-xl font-semibold";
   const row = "flex h-14 items-center text-[1.0625rem] font-medium";
   return (
@@ -336,7 +358,10 @@ export function WhatsNew() {
                   <span aria-hidden className="max-sm:order-last max-sm:col-span-2">
                     <span
                       className="block h-3 rounded-md sm:h-9"
-                      style={{ width: `${(votes / most) * 100}%`, background: BARS[index] }}
+                      style={{
+                        width: `${(votes / most) * 100}%`,
+                        background: BARS[index % BARS.length],
+                      }}
                     />
                   </span>
                   <span className="flex items-center justify-end gap-2 whitespace-nowrap group-hover:underline">
@@ -348,6 +373,7 @@ export function WhatsNew() {
               </li>
             ))}
           </ul>
+          <AndMore link={allWanted} />
         </div>
         <div className={cn(panel, "bg-[#121212]")}>
           <h3 className={cn(title, "text-white")}>{added.title}</h3>
@@ -364,15 +390,13 @@ export function WhatsNew() {
               );
             })}
           </ul>
+          <AndMore link={allNew} dark />
         </div>
       </div>
       <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-5">
         <PrismButton href={upgrade.href} still>
           {upgrade.label}
         </PrismButton>
-        {more.map((link) => (
-          <TextLink key={link.href} link={link} />
-        ))}
       </div>
     </Section>
   );
@@ -395,43 +419,63 @@ export function Questions() {
   );
 }
 
+const LEVELS = ["ready", "early-access", "soon"] as const;
+
 export function Support() {
-  const [ready, ...others] = ormSupport.databases;
-  const icon = (name: string) => `/icons/technologies/${name}.svg`;
+  const cell = "border-t border-black/[0.08] px-3 py-3.5 sm:px-6";
   return (
     <Section id="support" heading={ormSupport.heading} small>
-      <p className={cn("mt-4", BODY)}>{renderFaqAnswer(ormSupport.text)}</p>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-12 gap-y-8 border-y border-black/[0.1] py-8">
-        <div className="flex items-center gap-4">
-          <img src={icon(ready.icon)} alt="" width={56} height={56} className="size-14" />
-          <div>
-            <p className="text-2xl font-semibold text-foreground">{ready.name}</p>
-            <p className="flex items-center gap-1.5 text-base font-semibold text-prism-cyan-700">
-              <Check aria-hidden className="size-4" />
-              {ORM_SUPPORT_LABELS[ready.status]}
-            </p>
-          </div>
-        </div>
-        <ul className="flex flex-wrap gap-x-10 gap-y-6">
-          {others.map(({ name, icon: file, status }) => (
-            <li key={name} className="flex items-center gap-3">
-              <img
-                src={icon(file)}
-                alt=""
-                width={36}
-                height={36}
-                className="size-9 object-contain"
-              />
-              <span>
-                <span className="block text-base font-medium text-foreground">{name}</span>
-                <span className="block text-sm text-muted-foreground">
-                  {ORM_SUPPORT_LABELS[status]}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      <div className="mt-8 overflow-x-auto rounded-2xl bg-white shadow-[0_24px_56px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.08]">
+        <table className="w-full text-left text-base text-foreground max-sm:text-sm">
+          <thead className="bg-[#f6f7f8] text-sm max-sm:text-xs">
+            <tr>
+              <th scope="col" className="px-3 py-4 font-semibold sm:w-1/3 sm:px-6">
+                Database
+              </th>
+              {LEVELS.map((level) => (
+                <th key={level} scope="col" className="px-3 py-4 text-center font-semibold sm:px-6">
+                  {ORM_SUPPORT_LABELS[level]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ormSupport.databases.map(({ name, icon, status }) => (
+              <tr key={name}>
+                <th scope="row" className={cn(cell, "font-medium")}>
+                  <span className="flex items-center gap-3">
+                    <img
+                      src={`/icons/technologies/${icon}.svg`}
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="size-7 shrink-0 object-contain max-sm:hidden"
+                    />
+                    {name}
+                  </span>
+                </th>
+                {LEVELS.map((level) => (
+                  <td key={level} className={cn(cell, "text-center")}>
+                    {status === level ? (
+                      <span
+                        className={cn(
+                          "inline-flex size-7 items-center justify-center rounded-full",
+                          level === "ready"
+                            ? "bg-[#12894a] text-white"
+                            : "bg-[#eceef1] text-[#3a3b3c]",
+                        )}
+                      >
+                        <Check aria-label="Yes" className="size-4" />
+                      </span>
+                    ) : null}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      <TextLink link={ormSupport.link} className="mt-6" />
     </Section>
   );
 }

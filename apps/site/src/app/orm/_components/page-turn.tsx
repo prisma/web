@@ -5,7 +5,6 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
-import { Undo2 } from "lucide-react";
 import { SwitchControl } from "./language-switch";
 import { PaperCode, TickingSql } from "./paper-code";
 
@@ -14,6 +13,9 @@ type Point = { x: number; y: number };
 const RADIUS = 16;
 const RESTING = 0;
 const LIFTED = 0.045;
+/** Once turned, this much of the page stays in sight at the left. */
+const FURLED = 20;
+const LIFTED_BACK = 0.965;
 const TURNED = 1;
 const TURN = { duration: 1.5, ease: [0.45, 0.05, 0.15, 1] } as const;
 const LIFT = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const;
@@ -22,11 +24,11 @@ const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** The fold is a line. `normal` points at the part of the page that's turned over. */
 function foldAt(progress: number, w: number, h: number) {
-  const angle = mix(1.02, 0.16, Math.min(1, progress * 1.4));
+  const angle = mix(1.02, 0.03, Math.min(1, progress * 1.4));
   const normal = { x: Math.cos(angle), y: Math.sin(angle) };
   const across = w * normal.x + h * normal.y;
   const resting = Math.min(44, w * 0.12);
-  const along = across - mix(resting, across + 60, progress);
+  const along = across - mix(resting, across - FURLED - (h * normal.y) / 2, progress);
   return { normal, along, bow: mix(4, 46, Math.sin(Math.PI * progress)) };
 }
 
@@ -161,7 +163,10 @@ export function TurningPage({
       shade?.setAttribute("y2", String(from.y + y * reach));
     };
     place(flatShade.current, -mix(32, 70, Math.min(1, value * 4)));
-    place(turnedShade.current, mix(52, 260, Math.min(1, value * 4)));
+    place(
+      turnedShade.current,
+      value > 0.8 ? mix(260, 44, (value - 0.8) / 0.2) : mix(52, 260, Math.min(1, value * 4)),
+    );
     sql.current.style.setProperty("--shift", `${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px`);
   }, []);
   useMotionValueEvent(progress, "change", draw);
@@ -212,7 +217,13 @@ export function TurningPage({
     onTurn?.(toSql);
   };
   const lift = (up: boolean) => {
-    if (showsSql || still || progress.get() > LIFTED + 0.01) return;
+    if (still) return;
+    const now = progress.get();
+    if (showsSql) {
+      if (now >= LIFTED_BACK - 0.01) animate(progress, up ? LIFTED_BACK : TURNED, LIFT);
+      return;
+    }
+    if (now > LIFTED + 0.01) return;
     animate(progress, up ? LIFTED : RESTING, LIFT);
   };
 
@@ -284,24 +295,15 @@ export function TurningPage({
         </div>
         <button
           type="button"
-          aria-label={showsSql ? undefined : "Turn the page to the SQL"}
+          aria-label={showsSql ? "Turn the page back" : "Turn the page to the SQL"}
           onClick={() => choose(!showsSql)}
           onPointerEnter={() => lift(true)}
           onPointerLeave={() => lift(false)}
           className={cn(
             "absolute cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-prism-cyan-500",
-            showsSql
-              ? "bottom-3 right-3 flex h-9 items-center gap-2 bg-white px-4 text-sm font-semibold text-[#121212] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] hover:bg-[#eceef1]"
-              : "bottom-0 right-0 h-24 w-32",
+            showsSql ? "inset-y-0 left-0 w-12" : "bottom-0 right-0 h-24 w-32",
           )}
-        >
-          {showsSql ? (
-            <>
-              <Undo2 aria-hidden className="size-4" />
-              Turn back
-            </>
-          ) : null}
-        </button>
+        />
       </div>
     </div>
   );
