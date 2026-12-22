@@ -153,7 +153,7 @@ export function ComputeIllustration() {
               3w
             </span>
           </p>
-          <p className="flex items-center gap-3 py-1 text-[0.625rem] text-muted-foreground/80">
+          <p className="flex items-center gap-3 py-1 text-[0.625rem] text-muted-foreground/80 dark:text-muted-foreground">
             <span>
               boot <span className="text-foreground/70">7ms</span>
             </span>

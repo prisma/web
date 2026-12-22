@@ -168,19 +168,25 @@ function ComputeAbstraction() {
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v11
               <Bar className="w-24" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">2d</span>
+              <span className="ml-auto text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
+                2d
+              </span>
             </p>
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v10
               <Bar className="w-14" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">1w</span>
+              <span className="ml-auto text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
+                1w
+              </span>
             </p>
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v9
               <Bar className="w-16" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">3w</span>
+              <span className="ml-auto text-[0.625rem] text-muted-foreground/70 dark:text-muted-foreground">
+                3w
+              </span>
             </p>
-            <p className="flex items-center gap-3 text-[0.625rem] text-muted-foreground/80">
+            <p className="flex items-center gap-3 text-[0.625rem] text-muted-foreground/80 dark:text-muted-foreground">
               <span>
                 boot <span className="text-foreground/70">7ms</span>
               </span>
