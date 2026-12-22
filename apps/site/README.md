@@ -35,13 +35,13 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Solid border | `border`; `border-strong` to close a section |
 | Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |
 | Black mark that inverts, such as a step number | solid `bg-contrast` with `text-background` |
-| Button or pill that inverts | `primary` with `primary-foreground` |
+| Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |
 | Yellow light in a wash or beam | `glow-yellow`: amber in dark. In a wash, `var(--glow-yellow) 26%`; on a beam, `dark:bg-glow-yellow/15` |
 | Product photo behind a mock-up | the class `brand-photo` |
 
 - A fade ends in the colour it sits on: `card` inside a card, not `background`.
 - `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
-- A shadow with no blur is a line. Give it a colour that follows the theme: `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--contrast)_8%,transparent)]`. Soft shadows stay black.
+- A shadow with no blur is a line. Mix its colour from `--contrast` where the light value is black, and from `--primary` where it is `#151515`, and keep the opacity: `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--contrast)_8%,transparent)]`. Soft shadows stay black.
 - A grey with no token keeps its value and gets a `dark:` one. In CSS, put it in a custom property and set that property again in a `.dark` rule in the same file.
 - A colour that must be the same in both themes, such as text on a photo, needs a comment on the line above it: `fixed-colour: on a photo`. For a block, use `fixed-colour-begin: <reason>` and `fixed-colour-end`.
 

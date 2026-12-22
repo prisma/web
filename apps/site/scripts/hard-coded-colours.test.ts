@@ -113,12 +113,16 @@ test("what counts as a hard-coded colour", () => {
   assert.deepEqual(literals(".a { --line: #ddd; }\n.dark .a { --line: #333; }", "a.css"), []);
   assert.deepEqual(literals(".a {\n  box-shadow:\n    0 0 1px #000;\n}", "a.css"), []);
   assert.deepEqual(literals(".a { box-shadow: 0 1px 0 #e5e5e5; }", "a.css"), ["#e5e5e5"]);
+  assert.deepEqual(literals(".a { box-shadow: 0 1px #000; }", "a.css"), ["#000"]);
+  assert.deepEqual(literals(".a { box-shadow: 0 0 1px #000, inset 0 1px 2px #000; }", "a.css"), []);
   assert.match(findHardCodedColours("a.css", ".a { color: #111; }")[0].use, /custom property/);
 
   for (const source of [
     '"bg-card hover:bg-white dark:bg-card"',
     '"bg-white dark:hover:bg-muted"',
     '"text-neutral-500 dark:text-sm"',
+    '"border-black/10 dark:border-dashed"',
+    '"border-black/10 dark:border-t-0"',
     '<a className="bg-white" /><b className="dark:bg-card" />',
   ]) {
     assert.equal(literals(source).length, 1, source);

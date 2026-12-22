@@ -24,10 +24,12 @@ const WORDS = [
 const CSS_WORD = new RegExp(`:[^;{}]*?${WORD}(?=[^{]*$|[^{]*[;}])`, "gi");
 const SHADOW = /(?:drop-)?shadow-\[(?:[^[\]]|\[[^\]]*\])*\]|drop-shadow\([^)]*\)+/g;
 const INVERTS = /(?<![\w:-])bg-(?:foreground|primary|contrast)(?![\w-])(?!\/)/;
-/** A CSS shadow layer whose third length, the blur, is zero. */
-const CSS_LINE = /(?:^|[:,\s])-?[\d.]+\w*\s+-?[\d.]+\w*\s+0(?:px)?(?![\d.])/;
+/** A CSS shadow layer with no blur: its third length is zero, or it has only two. */
+const CSS_LINE =
+  /(?:^|[:,\s])-?[\d.]+\w*\s+-?[\d.]+\w*\s+0(?:px)?(?![\d.])|[:,)]\s*(?:inset\s+)?-?[\d.]+\w*\s+-?[\d.]+\w*\s+[a-z#]/i;
 /** What follows the property in a class that sets no colour: `text-sm`, `border-2`. */
-const NO_COLOUR = /^(?:\[?[\d.]|(?:xs|sm|base|lg|none|cover|center)$|blend-)/;
+const NO_COLOUR =
+  /^(?:\[?[\d.]|[trblxyse](?:-\d|$)|(?:xs|sm|base|lg|none|cover|center|solid|dashed|dotted|double)$|blend-)/;
 export const MARKER = "fixed-colour";
 
 function isGrey(value: string) {
