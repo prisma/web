@@ -153,7 +153,9 @@ function ComparisonSlide({
             active={active}
             className="mt-3 block font-heading text-3xl leading-none text-muted-foreground sm:text-4xl"
           />
-          <p className="mt-2 text-xs text-muted-foreground/80">per month</p>
+          <p className="mt-2 text-xs text-muted-foreground/80 dark:text-muted-foreground">
+            per month
+          </p>
           <ul className="mt-6 flex flex-col gap-3">
             {scenario.typical.map((item) => (
               <li
@@ -238,7 +240,7 @@ function ScenarioCarousel() {
       <div
         role="tablist"
         aria-label="Pricing scenarios"
-        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-contrast/[0.06] bg-card"
+        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-contrast/[0.06] dark:bg-card"
       >
         {/* one grain plane behind the whole row, sharing the panel's x-origin
             — whichever tab is active exposes the same continuous texture
