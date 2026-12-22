@@ -7,7 +7,7 @@ import { siteConfig } from "@/lib/config";
 import { GooglePreferredSourceButton } from "@prisma-docs/ui/components/google-preferred-source";
 import { ThemeToggle } from "@prisma-docs/ui/components/theme-toggle";
 
-// Light reference-style footer (Fincrest): brand block on the left (logo,
+// Reference-style footer (Fincrest): brand block on the left (logo,
 // email, Google link, copyright), link columns on the right, and the giant
 // ghost wordmark rising out of the page's bottom edge.
 // The brand stack uses the same 12px step between the logo, email, Google
@@ -54,6 +54,8 @@ export function Footer() {
             <p className="mt-3 text-sm leading-5 text-muted-foreground">
               &copy; {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
             </p>
+            {/* The selected button's colours are those of the blog's footer, not the
+                usual cyan accent, so the switch looks the same on both. */}
             <ThemeToggle
               aria-label="Colour theme"
               className="mt-6 border-border"

@@ -1,6 +1,6 @@
 import { CheckBold, ChevronsUpDown, Code, Database } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { CardChrome, HeroPanel, SectionLabel, StatRow } from "./parts";
+import { ACCENT_CHIP, CardChrome, HeroPanel, SectionLabel, StatRow } from "./parts";
 
 // The /orm tour's breadth stop. Review feedback was that the current page makes
 // it obvious Prisma works across many databases and the redesign should keep
@@ -47,7 +47,12 @@ export function AnyDatabase() {
           </p>
           <p className="flex items-center gap-2 pl-4">
             provider =
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950 px-1.5 py-1 font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-semibold",
+                ACCENT_CHIP,
+              )}
+            >
               &quot;postgresql&quot;
               <ChevronsUpDown className="size-2.5" />
             </span>
@@ -82,7 +87,7 @@ export function AnyDatabase() {
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-2 py-1.5",
                   active
-                    ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950"
+                    ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60"
                     : "border-border/70 bg-card",
                 )}
               >

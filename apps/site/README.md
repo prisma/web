@@ -18,14 +18,14 @@ Runs on `http://localhost:3000`.
 
 ## Colours and dark mode
 
-Pages follow the theme through tokens in `src/app/globals.css`. Several of them are the same colour in light, so choose by what the colour is for and look at the result in dark.
+How the theme is chosen, stored and switched is in `packages/ui/THEME.md`. Pages follow the theme through tokens in `src/app/globals.css`. Several of them are the same colour in light, so choose by what the colour is for and look at the result in dark.
 
 | What it is | Token |
 | --- | --- |
 | Page or full-width section | `background` |
 | Band that differs slightly from the page | `surface`; `paper` for the warm one in light |
 | Tinted band, call-out panel or picture placeholder | `card-wash`: darker than a card in dark |
-| Panel, strip or picture placeholder with a stronger green tint | `tint`: the same as `muted` in dark |
+| Not for new work: the older green colour of six panels, kept so light does not change | `legacy-panel`; use `card-wash` or `muted` instead |
 | Raised panel, tile or mock-up window | `card` |
 | Floating menu or dialog | `popover` |
 | Strip, chip or hover ground | `muted` |

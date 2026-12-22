@@ -29,7 +29,7 @@ export function AgentErrors() {
           <p>{"{"}</p>
           <p className="flex items-center gap-1.5 pl-3">
             <Key>code</Key>:
-            <span className="rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950 px-1.5 py-0.5 font-semibold text-prism-red-700 dark:text-prism-red-400">
+            <span className="rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950/60 px-1.5 py-0.5 font-semibold text-prism-red-700 dark:text-prism-red-400">
               P2002
             </span>
           </p>

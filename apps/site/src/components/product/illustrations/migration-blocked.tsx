@@ -27,7 +27,7 @@ export function MigrationBlocked() {
       <CardChrome
         file="prisma migrate dev"
         right={
-          <span className="flex items-center gap-1.5 rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950 px-1.5 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
+          <span className="flex items-center gap-1.5 rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950/60 px-1.5 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
             <XCircle className="size-2.5" />
             refused
           </span>

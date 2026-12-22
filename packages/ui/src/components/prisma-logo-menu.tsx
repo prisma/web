@@ -17,7 +17,7 @@ import symbolSvg from "../assets/brand/logo-mark.svg";
 // Colours are literal rather than theme tokens: the site, docs, and blog map
 // the same token names to different values, and this menu has to look the
 // same in all three. Light values are the site's; dark values are the site's
-// dark palette, for the docs and blog. The tile previews stay light in dark
+// dark palette. The tile previews stay light in dark
 // mode because they show what gets copied: the full-colour logo on white.
 
 const COPY_TILES = [

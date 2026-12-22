@@ -11,7 +11,7 @@ import {
 } from "@/components/icons/forma";
 import { AgentRobot } from "@/components/brand/agent-robot";
 import { cn } from "@/lib/utils";
-import { Bar, SectionLabel } from "./parts";
+import { ACCENT_CHIP, Bar, SectionLabel } from "./parts";
 
 // The centrepiece for "Fast feedback makes your agent faster, and more
 // reliable": the loop itself. The agent plans a migration, the guardrail
@@ -122,7 +122,12 @@ export function FeedbackLoop() {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-border/70 px-4 py-2.5">
             <span className="text-[0.6875rem] font-semibold text-foreground">agent run</span>
-            <span className="ml-auto flex items-center gap-1.5 rounded-md border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span
+              className={cn(
+                "ml-auto flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold",
+                ACCENT_CHIP,
+              )}
+            >
               <CheckBold className="size-2.5" />
               verified
             </span>

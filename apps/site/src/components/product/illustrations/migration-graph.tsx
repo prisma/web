@@ -1,6 +1,6 @@
 import { CheckBold, GitBranch } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { CardChrome, RayFrame } from "./parts";
+import { ACCENT_CHIP, CardChrome, RayFrame } from "./parts";
 
 // The [graphic/image] for "Migrations your agent can run without breaking
 // production". The copy's claim is that migrations are "tracked as a graph, like
@@ -35,9 +35,7 @@ function RefPill({ children, accent }: { children: React.ReactNode; accent?: boo
     <span
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold",
-        accent
-          ? "border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-800 dark:border-prism-cyan-900 dark:bg-prism-cyan-950 dark:text-prism-cyan-400"
-          : "border-border/80 bg-card text-muted-foreground",
+        accent ? ACCENT_CHIP : "border-border/80 bg-card text-muted-foreground",
       )}
     >
       <GitBranch className="size-2.5" />
