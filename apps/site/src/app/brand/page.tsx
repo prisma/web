@@ -166,7 +166,7 @@ export default function BrandPage() {
                 <CardTitle className="text-sm text-muted-foreground">Dark Background</CardTitle>
               </CardHeader>
               {/* theme-literal: the logo on a dark ground */}
-              <CardContent className="flex items-center justify-center h-32 bg-zinc-900 rounded-lg">
+              <CardContent className="flex items-center justify-center h-32 bg-zinc-900 rounded-lg dark:ring-1 dark:ring-contrast/[0.08]">
                 <Image src="/logo/full-color-white.svg" alt="Prisma logo" width={158} height={40} />
               </CardContent>
             </Card>
@@ -251,7 +251,10 @@ export default function BrandPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="relative h-40 rounded-lg overflow-hidden border">
-                  <Texture opacity={1} className="mix-blend-normal" />
+                  <Texture
+                    opacity={1}
+                    className="mix-blend-normal dark:mix-blend-normal! dark:filter-none!"
+                  />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Shown raw above. In practice it overlays color-washed section panels at 0.06

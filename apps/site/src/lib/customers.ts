@@ -10,6 +10,8 @@ export type CustomerStory = {
   image: string;
   /** The picture is drawn on white; the dark theme inverts it, hues kept. */
   onWhite?: boolean;
+  /** The picture lets its card through, and its colours are right on white only. */
+  translucent?: boolean;
 };
 
 export const CUSTOMER_STORIES: CustomerStory[] = [
@@ -69,6 +71,7 @@ export const CUSTOMER_STORIES: CustomerStory[] = [
       "Panther leverages Prisma and a cutting-edge tech stack to power a domain-driven architecture, automating global payroll and compliance for remote teams in one click.",
     href: "/blog/panther-customer-story-pdmdrrhtupsl",
     image: "/customers/stories/panther.png",
+    translucent: true,
   },
   {
     company: "Rapha",
@@ -85,6 +88,7 @@ export const CUSTOMER_STORIES: CustomerStory[] = [
       "Grover offers monthly tech product subscriptions across many teams. Several found huge productivity gains by adopting Prisma.",
     href: "/blog/grover-customer-success-story-nxkWGcGNuvFd",
     image: "/customers/stories/grover.png",
+    translucent: true,
   },
   {
     company: "Invisible",
@@ -117,5 +121,6 @@ export const CUSTOMER_STORIES: CustomerStory[] = [
       "iopool's architecture was slowing them down, so they switched to Lambda functions and PostgreSQL powered by Prisma, moving fast with confidence and a greatly simplified process.",
     href: "/blog/iopool-customer-success-story-uLsCWvaqzXoa",
     image: "/customers/stories/iopool.png",
+    translucent: true,
   },
 ];

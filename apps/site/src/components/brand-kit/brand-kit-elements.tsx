@@ -50,7 +50,10 @@ export function BrandKitElements() {
 
           <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <div className="relative aspect-video overflow-hidden bg-background">
-              <Texture opacity={1} className="mix-blend-normal" />
+              <Texture
+                opacity={1}
+                className="mix-blend-normal dark:mix-blend-normal! dark:filter-none!"
+              />
             </div>
             <div className="border-t border-contrast/[0.06] p-5">
               <p className="font-semibold">Grain</p>
