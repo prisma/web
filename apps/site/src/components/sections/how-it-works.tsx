@@ -46,7 +46,7 @@ export function HowItWorks() {
                 />
                 <div className="mt-4 md:mt-0 lg:mt-6">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-md bg-card-wash text-[0.8125rem] font-semibold text-foreground">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-md bg-card-wash dark:bg-muted text-[0.8125rem] font-semibold text-foreground">
                       {step.number}
                     </span>
                     <h3 className="text-xl">{step.title}</h3>
