@@ -88,7 +88,7 @@ function TocLinks({
       <div className="mt-5 border-t border-contrast/[0.07] pt-5">
         <a
           href={`#${closingId}`}
-          className="bg-clip-text text-transparent"
+          className="bg-clip-text text-transparent dark:[--color-prism-cyan-700:var(--color-prism-cyan-400)] dark:[--color-prism-red-700:var(--color-prism-red-400)] dark:[--color-prism-yellow-700:var(--color-prism-yellow-400)]"
           style={{
             backgroundImage:
               "linear-gradient(90deg, var(--color-prism-cyan-700) 0%, var(--color-prism-red-700) 50%, var(--color-prism-yellow-700) 100%)",
