@@ -23,8 +23,7 @@ type HeroData = {
 };
 
 // Prisma-with hero, restyled to the 2026 brand: wrapped paper panel, kicker
-// dot, Sora headline, tech mark on the right. Prefers the light logo variant
-// since the site is light-first.
+// dot, Sora headline, tech mark on the right.
 export function Hero({ data }: { data: HeroData }) {
   const secondaryButton = data.btns[1];
   const image = data.imageUrlLight ?? data.imageUrl;
