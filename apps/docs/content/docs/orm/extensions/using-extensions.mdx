@@ -256,17 +256,28 @@ The old package put PostGIS in the schema `prisma` when the database role was na
 
 :::warning[These steps drop tables and their data]
 
-Take a full backup of the database first. The application must not write to the tables with PostGIS columns until you have finished. Tables with foreign keys, to or from other tables, need more care: dropping a table also affects the foreign keys that point to it, and you have to restore those as well.
+Take a full backup of the database first. The application must not write to the tables with PostGIS columns until you have finished. Try the steps on a copy of the database first.
 
 :::
 
 1. In your contract, declare the extension in `public`, with `extension postgis {}`.
 2. Dump the tables that have PostGIS columns, for example with `pg_dump`.
-3. Drop the extension with `DROP EXTENSION postgis CASCADE`. This also drops every PostGIS column, with its data, and every view and function that uses PostGIS. A dump of the tables does not contain those views and functions, so save their definitions first, and run them again with `CREATE OR REPLACE` after you restore the tables.
-4. Drop the tables you dumped.
-5. Create the extension in `public`, with `CREATE EXTENSION postgis WITH SCHEMA public`.
-6. In the dump, change the schema in the name of the type. The dump names the type by its old schema, such as `prisma.geometry(Geometry,4326)`, so change that to `public.geometry(Geometry,4326)`.
-7. Restore the dump, and continue with step 2 of the upgrade.
+3. Save the foreign keys that other tables have to those tables, because the dump does not contain them. This query writes the statement that creates each one again. Replace `site` with your tables, in both lists:
+
+   ```sql
+   SELECT format('ALTER TABLE %s ADD CONSTRAINT %I %s;', conrelid::regclass, conname, pg_get_constraintdef(oid))
+   FROM pg_constraint
+   WHERE contype = 'f'
+     AND confrelid IN ('site'::regclass)
+     AND conrelid NOT IN ('site'::regclass);
+   ```
+
+   Keep its output, and drop each of these foreign keys with `ALTER TABLE <table> DROP CONSTRAINT <name>`.
+4. Drop the extension with `DROP EXTENSION postgis CASCADE`. This also drops every PostGIS column, with its data, and every view and function that uses PostGIS. A dump of the tables does not contain those views and functions, so save their definitions first, and run them again with `CREATE OR REPLACE` after you restore the tables.
+5. Drop the tables you dumped.
+6. Create the extension in `public`, with `CREATE EXTENSION postgis WITH SCHEMA public`.
+7. In the dump, change the schema in the name of the type. The dump names the type by its old schema, such as `prisma.geometry(Geometry,4326)`, so change that to `public.geometry(Geometry,4326)`.
+8. Restore the dump, and run the statements you saved in step 3. Then continue with step 2 of the upgrade.
 
 ## How the pieces fit
 
