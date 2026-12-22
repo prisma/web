@@ -43,8 +43,6 @@ interface BlogListingProps extends Pick<ListingNavProps, "tagCounts" | "totalPos
  * are real URLs: pages are `/blog/page/N`, topics are `/blog/tag/<tag>`, and
  * the prev/next control is left out on the first and last page rather than
  * rendered as a dead link.
- *
- * The listing pages are light only; see LightOnly in BlogListingHero.
  */
 export function BlogListing({
   items,

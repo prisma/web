@@ -1,7 +1,7 @@
 /**
  * The prisma.io header's links, shared by the marketing site
  * (apps/site/src/components/header.tsx, via siteConfig) and the blog
- * (apps/blog/src/app/(blog)/layout.tsx), so the two navbars show the same
+ * (apps/blog/src/lib/nav-links.ts), so the two navbars show the same
  * items in the same order and can't drift apart. Hrefs are root-relative on
  * prisma.io; both apps are zones of the same domain.
  */

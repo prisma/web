@@ -21,6 +21,7 @@ import { useScrollThreshold } from "@prisma-docs/ui/hooks/use-scroll-threshold";
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { ArrowRight, Menu, Search } from "lucide-react";
 import { preloadSearch } from "@/components/search";
+import { getSiteOrigin } from "@/lib/site-url";
 import { useState } from "react";
 import {
   PLATFORM_GLYPHS,
@@ -149,7 +150,7 @@ export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) 
         >
           {/* Right-clicking the logo opens the shared brand menu (the same one
               the site and docs headers use). */}
-          <PrismaLogoMenu section="blog">
+          <PrismaLogoMenu section="blog" siteUrl={getSiteOrigin()}>
             <Logo href={logoHref} />
           </PrismaLogoMenu>
 
@@ -258,7 +259,7 @@ export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) 
                   {links.map((link) =>
                     link.sub?.length ? (
                       <div key={link.text} className="flex flex-col gap-3">
-                        <p className="text-foreground-neutral-weaker text-xs font-semibold tracking-wide uppercase">
+                        <p className="text-foreground-neutral-weaker dark:text-foreground-neutral-weak text-xs font-semibold tracking-wide uppercase">
                           {link.text}
                         </p>
                         {link.sub.map((item) => (
