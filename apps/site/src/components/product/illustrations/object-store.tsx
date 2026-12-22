@@ -1,5 +1,13 @@
 import { Database, Upload } from "@/components/icons/forma";
-import { Bar, CardChrome, SectionLabel, SurfaceCard } from "./parts";
+import { cn } from "@/lib/utils";
+import {
+  ACCENT_CHIP_ON_PANEL,
+  ACCENT_PANEL,
+  Bar,
+  CardChrome,
+  SectionLabel,
+  SurfaceCard,
+} from "./parts";
 
 // "S3-compatible file storage built in" — a bucket is a resource inside the
 // project, next to the database. Real: the create endpoint, the ready status,
@@ -19,7 +27,12 @@ export function ObjectStore() {
               <Database className="size-2.5" />
               db
             </span>
-            <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-card px-1.5 py-0.5 text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span
+              className={cn(
+                ACCENT_CHIP_ON_PANEL,
+                "flex items-center gap-1 rounded border px-1.5 py-0.5",
+              )}
+            >
               <Upload className="size-2.5" />
               uploads
             </span>
@@ -31,7 +44,7 @@ export function ObjectStore() {
         </div>
 
         {/* the credential handoff: a few fields into any S3 client */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-2">
+        <div className={cn(ACCENT_PANEL, "flex flex-col gap-1.5 rounded-lg border p-2")}>
           <SectionLabel>Any S3 client</SectionLabel>
           <div className="flex items-center gap-1.5 font-mono text-muted-foreground">
             <span className="text-prism-cyan-ink">endpoint</span>
@@ -43,7 +56,7 @@ export function ObjectStore() {
             <span className="rounded border border-border bg-card px-1 py-0.5 text-muted-foreground">
               read
             </span>
-            <span className="rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-card px-1 py-0.5 text-prism-cyan-800 dark:text-prism-cyan-400">
+            <span className={cn(ACCENT_CHIP_ON_PANEL, "rounded border px-1 py-0.5")}>
               read_write
             </span>
             <span className="ml-auto text-[0.5625rem] text-prism-cyan-700/80 dark:text-prism-cyan-400/80">

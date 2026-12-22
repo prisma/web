@@ -1,5 +1,6 @@
 import { AppWindow, CheckBold, Database } from "@/components/icons/forma";
-import { CardChrome, HeroPanel, StatRow } from "./parts";
+import { cn } from "@/lib/utils";
+import { ACCENT_CHIP, ACCENT_PANEL, CardChrome, HeroPanel, LiveStatus, StatRow } from "./parts";
 
 // Stop two of the /compute hero tour, "Deploy". The deploy itself, running:
 // the services module.ts declares, uploaded from your build output, the
@@ -23,7 +24,12 @@ const STEPS = [
 
 function Chip({ icon: Icon, label }: { icon: typeof AppWindow; label: string }) {
   return (
-    <span className="flex items-center gap-1 rounded border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
+    <span
+      className={cn(
+        ACCENT_CHIP,
+        "flex items-center gap-1 rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
+      )}
+    >
       <Icon className="size-2.5" />
       {label}
     </span>
@@ -33,15 +39,7 @@ function Chip({ icon: Icon, label }: { icon: typeof AppWindow; label: string }) 
 export function DeployLog() {
   return (
     <HeroPanel label="Illustration of a Prisma Compute deploy running: the three services declared in module.ts uploaded from your build, a database provisioned and migrated alongside the app, and the app live on its own URL">
-      <CardChrome
-        file="deploy"
-        right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
-            <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            deploying
-          </span>
-        }
-      />
+      <CardChrome file="deploy" right={<LiveStatus>deploying</LiveStatus>} />
 
       <div className="flex flex-1 flex-col justify-between gap-4 px-5 py-5">
         {/* the log */}
@@ -75,7 +73,7 @@ export function DeployLog() {
         </div>
 
         {/* the outcome: app and database went out as one thing */}
-        <div className="flex flex-col gap-3 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 p-3.5">
+        <div className={cn(ACCENT_PANEL, "flex flex-col gap-3 rounded-lg border p-3.5")}>
           <div className="flex items-center gap-2">
             <CheckBold className="size-3.5 shrink-0 text-prism-cyan-ink" />
             <span className="text-[0.8125rem] font-semibold text-foreground">Deployed</span>
@@ -88,10 +86,7 @@ export function DeployLog() {
             <span className="truncate font-mono text-[0.6875rem] text-foreground">
               acme-dashboard.prisma.app
             </span>
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
-              <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-              live
-            </span>
+            <LiveStatus className="ml-auto shrink-0">live</LiveStatus>
           </div>
         </div>
 

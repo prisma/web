@@ -61,19 +61,10 @@ export const BENEFITS = [
 export const DATABASES = [
   { name: "PostgreSQL", icon: "/enterprise/databases/postgres.svg" },
   { name: "MySQL", icon: "/enterprise/databases/mysqlsimple.svg" },
-  {
-    name: "MariaDB",
-    icon: "/enterprise/databases/mariadb.svg",
-  },
+  { name: "MariaDB", icon: "/enterprise/databases/mariadb.svg" },
   { name: "SQLite", icon: "/enterprise/databases/sqlite.svg" },
   { name: "SQL Server", icon: "/enterprise/databases/sqlserver.svg" },
   { name: "CockroachDB", icon: "/enterprise/databases/cockroachdb.svg" },
-  {
-    name: "PlanetScale",
-    icon: "/enterprise/databases/planetscale.svg",
-  },
-  {
-    name: "MongoDB",
-    icon: "/enterprise/databases/mongodbsimple.svg",
-  },
+  { name: "PlanetScale", icon: "/enterprise/databases/planetscale.svg" },
+  { name: "MongoDB", icon: "/enterprise/databases/mongodbsimple.svg" },
 ];

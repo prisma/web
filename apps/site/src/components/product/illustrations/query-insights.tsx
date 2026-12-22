@@ -1,6 +1,6 @@
 import { Repeat, Search } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { CardChrome, HeroPanel, SectionLabel, StatRow } from "./parts";
+import { CardChrome, HeroPanel, LiveStatus, SectionLabel, StatRow } from "./parts";
 
 // A /postgres hero stop: Query Insights — which of your queries are slow, and
 // why. Real: the Prisma call shapes, the p95/call-count/total-time shape of an
@@ -97,15 +97,7 @@ const ROW = "grid grid-cols-[7rem_4.5rem_1fr_3rem_3.5rem] items-center gap-2 whi
 export function QueryInsights() {
   return (
     <HeroPanel label="Illustration of Prisma Query Insights: the slowest queries ranked by total database time, each with a p95 duration and call count, with the outlier flagged as missing an index">
-      <CardChrome
-        file="insights"
-        right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
-            <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            live
-          </span>
-        }
-      />
+      <CardChrome file="insights" right={<LiveStatus>live</LiveStatus>} />
 
       <div className="flex flex-1 flex-col justify-between gap-3 px-5 py-5">
         {/* the shape of the day, with the slow window standing out */}

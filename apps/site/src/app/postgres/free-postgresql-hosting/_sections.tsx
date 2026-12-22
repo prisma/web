@@ -236,7 +236,8 @@ function FreeLimitCases() {
                   className="h-full w-auto object-contain dark:hidden"
                 />
                 <img
-                  src={item.image.replace(".svg", "-dark.svg")}
+                  src={item.imageOnDark}
+                  loading="lazy"
                   alt={item.imageAlt}
                   className="hidden h-full w-auto object-contain dark:block"
                 />

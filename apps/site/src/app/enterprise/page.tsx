@@ -80,7 +80,7 @@ export default function EnterprisePage() {
                   src={db.icon}
                   alt=""
                   loading="lazy"
-                  className="size-6 dark:size-8 dark:rounded-md dark:bg-foreground dark:p-1"
+                  className="size-6 dark:size-8 dark:rounded-md dark:bg-white dark:p-1"
                 />
                 <span className="text-sm font-medium text-foreground">{db.name}</span>
               </span>

@@ -11,7 +11,7 @@ const GROUPS = [
     Icon: Database,
     tone: {
       text: "text-prism-yellow-800 dark:text-prism-yellow-400",
-      bg: "bg-prism-yellow-50 dark:bg-prism-yellow-950/40",
+      bg: "bg-prism-yellow-50 dark:bg-prism-yellow-950/60",
       border: "border-prism-yellow-200 dark:border-prism-yellow-800",
       dot: "bg-prism-yellow-400",
     },
@@ -22,7 +22,7 @@ const GROUPS = [
     Icon: Server,
     tone: {
       text: "text-prism-red-800 dark:text-prism-red-400",
-      bg: "bg-prism-red-50 dark:bg-prism-red-950/40",
+      bg: "bg-prism-red-50 dark:bg-prism-red-950/60",
       border: "border-prism-red-200 dark:border-prism-red-800",
       dot: "bg-prism-red-500",
     },
@@ -37,7 +37,7 @@ const GROUPS = [
     Icon: Code,
     tone: {
       text: "text-prism-cyan-800 dark:text-prism-cyan-400",
-      bg: "bg-prism-cyan-50 dark:bg-prism-cyan-950/40",
+      bg: "bg-prism-cyan-50 dark:bg-prism-cyan-950/60",
       border: "border-prism-cyan-200 dark:border-prism-cyan-800",
       dot: "bg-prism-cyan-400",
     },
