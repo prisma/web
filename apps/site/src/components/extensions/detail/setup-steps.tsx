@@ -2,6 +2,7 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { getInstallCommand } from "@prisma-docs/ui/data/extensions";
 import { ArrowUpRight, FileCode2, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CodeTokenText } from "../code-token";
 import { CopyButton } from "../copy-command";
 import { LINK_UNDERLINE } from "../extension-card";
 import { highlightLines, languageFor } from "../highlight";
@@ -43,13 +44,7 @@ export function CodePanel({ file, code }: { file: string; code: string }) {
             >
               {lines.map((line, index) => {
                 const tokens = line.map((token, tokenIndex) => (
-                  <span
-                    key={tokenIndex}
-                    className={token.italic ? "italic" : undefined}
-                    style={token.color ? { color: token.color } : undefined}
-                  >
-                    {token.content}
-                  </span>
+                  <CodeTokenText key={tokenIndex} token={token} />
                 ));
                 return multiline ? (
                   <span key={index} className="relative block min-h-lh pl-9 @md/code:pl-13">

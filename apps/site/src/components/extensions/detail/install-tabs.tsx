@@ -3,6 +3,7 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CodeTokenText } from "../code-token";
 import { CopyButton } from "../copy-command";
 import type { CodeToken } from "../highlight";
 import { MONO } from "../mono";
@@ -32,7 +33,7 @@ export function InstallTabs({ commands }: { commands: InstallCommand[] }) {
             <TabsPrimitive.Tab
               key={manager}
               value={manager}
-              className="inline-flex h-7 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-active:bg-muted data-active:text-foreground data-active:[&_svg]:text-[#5140b8] @sm/tabs:px-2.5 @max-xs/tabs:[&_svg]:hidden"
+              className="inline-flex h-7 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-active:bg-muted data-active:text-foreground data-active:[&_svg]:text-[#5140b8] dark:data-active:[&_svg]:text-[#c2adff] @sm/tabs:px-2.5 @max-xs/tabs:[&_svg]:hidden"
             >
               <Terminal aria-hidden className="size-3.5 shrink-0" />
               <span className="truncate">{manager}</span>
@@ -60,9 +61,7 @@ export function InstallTabs({ commands }: { commands: InstallCommand[] }) {
                 )}
               >
                 {tokens.map((token, index) => (
-                  <span key={index} style={token.color ? { color: token.color } : undefined}>
-                    {token.content}
-                  </span>
+                  <CodeTokenText key={index} token={token} />
                 ))}
               </code>
             </pre>

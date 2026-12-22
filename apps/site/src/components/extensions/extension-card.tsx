@@ -82,7 +82,7 @@ export function StatusLine({ entry, className }: { entry: ExtensionEntry; classN
             {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
             <TestTubeDiagonal
               aria-hidden
-              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700"
+              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
             />
             <span>
               Status:{" "}
