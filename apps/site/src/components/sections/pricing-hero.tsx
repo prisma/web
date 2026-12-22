@@ -43,11 +43,11 @@ export function PricingHero({ children }: { children?: React.ReactNode }) {
         className="pointer-events-none absolute inset-x-0 bottom-32 h-[30rem] overflow-hidden"
       >
         <div
-          className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[150%] -translate-x-1/2"
+          className="absolute -bottom-1/3 left-1/2 h-[120%] w-[150%] -translate-x-1/2"
           style={{
             background: [
               "radial-gradient(50% 38% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 30%, transparent), transparent 70%)",
-              "radial-gradient(44% 34% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 68%)",
+              "radial-gradient(44% 34% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 68%)",
               "radial-gradient(46% 32% at 76% 100%, color-mix(in srgb, var(--color-prism-red-400) 26%, transparent), transparent 70%)",
             ].join(","),
           }}

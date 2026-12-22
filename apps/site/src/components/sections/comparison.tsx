@@ -25,11 +25,7 @@ function Line({ line, lit, spaced }: { line: TerminalLine; lit: boolean; spaced:
       <span className="block whitespace-pre">
         <span
           aria-hidden
-          className={
-            lit
-              ? "text-prism-cyan-600 dark:text-prism-cyan-400"
-              : "text-foreground/40 dark:text-foreground/60"
-          }
+          className={lit ? "text-prism-cyan-ink" : "text-foreground/40 dark:text-foreground/60"}
         >
           ${" "}
         </span>

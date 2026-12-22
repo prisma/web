@@ -40,7 +40,7 @@ export function AnswerCta({ title, description, label, href, command }: AnswerCt
       <NightSky className="bg-cover bg-center" />
       <DeferredVideo
         src="/brand/cta-clouds-loop.mp4"
-        className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:brightness-[0.1]"
+        className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:opacity-10"
       />
       {/* translucent over the clouds: the video ghosts through the glass */}
       <div className="relative isolate overflow-hidden rounded-xl border border-border bg-card/70 shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)] backdrop-blur-lg">

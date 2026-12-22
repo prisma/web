@@ -16,10 +16,10 @@ function Cursor({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="none">
       <path
         d="M5 3 L5 19 L9 15 L11.5 20.5 L14 19.3 L11.5 14 L17.5 14 Z"
-        // theme-literal-begin: a mouse pointer
+        // fixed-colour-begin: a mouse pointer
         fill="white"
         stroke="#151515"
-        // theme-literal-end
+        // fixed-colour-end
         strokeWidth="1.3"
         strokeLinejoin="round"
       />
@@ -50,10 +50,7 @@ export function OrmIllustration() {
     >
       {/* ray backdrop — saturation boosted (bold pass) on its own layer so the
           filter doesn't touch the card content */}
-      <div
-        aria-hidden
-        className="absolute inset-0 brand-orm bg-cover bg-[position:0%_65%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
-      />
+      <div aria-hidden className="absolute inset-0 brand-photo brand-orm bg-[position:0%_65%]" />
       <div aria-hidden className="night-sky-light absolute inset-0 hidden dark:block" />
       <div className="relative flex h-full w-full flex-col rounded-xl border border-border bg-card shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)]">
         <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3">
@@ -64,14 +61,13 @@ export function OrmIllustration() {
         <div className="flex flex-1 flex-col justify-between px-4 py-4 font-mono text-xs leading-none text-contrast">
           <div>
             <p className="flex items-center gap-2">
-              <span className="text-prism-cyan-600 dark:text-prism-cyan-400">import</span>{" "}
-              <Bar className="w-16" />{" "}
-              <span className="text-prism-cyan-600 dark:text-prism-cyan-400">from</span>{" "}
+              <span className="text-prism-cyan-ink">import</span> <Bar className="w-16" />{" "}
+              <span className="text-prism-cyan-ink">from</span>{" "}
               <Bar className="w-24 bg-prism-cyan-100 dark:bg-prism-cyan-950" />
             </p>
             <p className="mt-4 flex items-center gap-2">
-              <span className="text-prism-cyan-600 dark:text-prism-cyan-400">const</span> users ={" "}
-              <span className="text-prism-cyan-600 dark:text-prism-cyan-400">await</span>
+              <span className="text-prism-cyan-ink">const</span> users ={" "}
+              <span className="text-prism-cyan-ink">await</span>
             </p>
             <p className="mt-3">db.user.findMany(</p>
 
@@ -140,9 +136,8 @@ export function OrmIllustration() {
             <p className="mt-3">)</p>
             <div className="mt-4 flex flex-col gap-2.5">
               <p className="flex items-center gap-2">
-                <span className="text-prism-cyan-600 dark:text-prism-cyan-400">for</span>{" "}
-                <Bar className="w-8" />{" "}
-                <span className="text-prism-cyan-600 dark:text-prism-cyan-400">of</span> users {"{"}
+                <span className="text-prism-cyan-ink">for</span> <Bar className="w-8" />{" "}
+                <span className="text-prism-cyan-ink">of</span> users {"{"}
               </p>
               <p className="flex items-center gap-2 pl-4">
                 <Bar className="w-20" />{" "}

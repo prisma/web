@@ -59,7 +59,7 @@ export function CtaBurst({
           <NightSky className="bg-cover bg-center" />
           <DeferredVideo
             src="/brand/cta-clouds-loop.mp4"
-            className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:brightness-[0.1]"
+            className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:opacity-10"
           />
           {/* translucent over the clouds — the video ghosts through the glass */}
           <div className="relative overflow-hidden rounded-xl border border-border bg-card/70 shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)] backdrop-blur-lg">
@@ -70,17 +70,17 @@ export function CtaBurst({
                   three hues blend across the whole bottom instead of the
                   yellow holding the middle */}
               <div
-                className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
+                className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
                 style={{
                   background: [
                     "radial-gradient(64% 52% at 26% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 72%)",
-                    "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 22%, transparent), transparent 66%)",
+                    "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 22%, transparent), transparent 66%)",
                     "radial-gradient(60% 48% at 76% 100%, color-mix(in srgb, var(--color-prism-red-400) 30%, transparent), transparent 72%)",
                   ].join(","),
                 }}
               />
               <div className="absolute bottom-[-24rem] left-[16%] h-[60rem] w-52 origin-bottom rotate-[-24deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[96px]" />
-              <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-40 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/50 dark:bg-prism-yellow-600/20 blur-[72px]" />
+              <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-40 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/50 dark:bg-glow-yellow/15 blur-[72px]" />
               <div className="absolute bottom-[-28rem] right-[14%] h-[60rem] w-52 origin-bottom rotate-[24deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[96px]" />
               <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/30 to-card/50" />
 
@@ -126,7 +126,7 @@ export function CtaBurst({
               <Reveal delay={0.08}>
                 <p
                   className={cn(
-                    "mt-5 text-pretty leading-relaxed text-muted-foreground",
+                    "mt-5 text-pretty leading-relaxed text-muted-foreground dark:text-foreground/80",
                     bodyMaxWidth,
                   )}
                 >
