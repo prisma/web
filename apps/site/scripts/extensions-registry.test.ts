@@ -16,6 +16,7 @@ import {
   getExtensionBySlug,
   getCardMaturity,
   hiddenExtensions,
+  loadRegistry,
   officialExtensions,
   validateExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
@@ -126,6 +127,14 @@ test("every entry carries a maturity level or null, and no status", () => {
   assert.deepEqual(validateExtensionEntry({ ...community, level: null }), []);
   assert.match(problem(community, { level: "experimental" }), /^level/);
   assert.match(problem(community, { level: undefined }), /^level/);
+});
+
+test("loadRegistry refuses an entry whose source does not match its file", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  assert.deepEqual(loadRegistry([official], "official"), [official]);
+  assert.throws(() => loadRegistry([community], "official"), /in official\.json must have source/);
+  assert.throws(() => loadRegistry([official], "community"), /in community\.json must have source/);
 });
 
 test("cards show a level below GA, and say when an author gave none or the level is theirs", () => {

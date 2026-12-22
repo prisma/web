@@ -236,7 +236,8 @@ export function validateExtensionEntry(input: unknown): string[] {
   return problems;
 }
 
-function loadRegistry(entries: unknown[], source: ExtensionSource): ExtensionEntry[] {
+/** Validates one registry file. Exported for its tests. */
+export function loadRegistry(entries: unknown[], source: ExtensionSource): ExtensionEntry[] {
   const file = `${source}.json`;
   const seen = new Set<string>();
   return entries.map((entry, index) => {
