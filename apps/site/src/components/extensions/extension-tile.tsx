@@ -16,7 +16,10 @@ const TILE = "flex size-8.5 shrink-0 items-center justify-center overflow-hidden
 const GREYSCALE =
   "grayscale transition group-hover/card:grayscale-0 group-focus-within/card:grayscale-0 group-hover/featured:grayscale-0 group-focus-within/featured:grayscale-0";
 
-/** On dark, a dark mark is inverted while it is grey, and only brightened once it colours in. */
+/**
+ * On dark, a dark mark is inverted while it is grey, and only brightened once
+ * it colours in. Not made plain white, because these have shades inside.
+ */
 const DARK_MARK =
   "dark:invert dark:group-hover/card:invert-0 dark:group-focus-within/card:invert-0 dark:group-hover/featured:invert-0 dark:group-focus-within/featured:invert-0 dark:group-hover/card:brightness-150 dark:group-focus-within/card:brightness-150 dark:group-hover/featured:brightness-150 dark:group-focus-within/featured:brightness-150";
 

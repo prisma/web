@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { PITR_RESTORE_DIAGRAM_TEXT } from "@/lib/pitr-restore-diagram-text";
-import { Logo, POSTGRES_LOGO, PRISMA_LOGO } from "./connection-pooling-diagram";
+import { Logo, POSTGRES_LOGO, PRISMA_LOGO } from "./diagram-logos";
 import styles from "./diagram.module.css";
 
 // How a point-in-time restore works, drawn as a branch that follows time from
@@ -137,7 +137,7 @@ function Axis() {
           className="absolute top-1/2 right-[9px] left-0 h-px -translate-y-1/2"
           style={{ background: "var(--diagram-edge)" }}
         />
-        <Chevron color="var(--diagram-axis)" style={{ right: 2, top: "50%" }} />
+        <Chevron color="var(--diagram-edge-strong)" style={{ right: 2, top: "50%" }} />
       </div>
       <div className={`mt-2 flex justify-between gap-3 ${NOTE}`}>
         <span>

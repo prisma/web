@@ -167,9 +167,9 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
   const count = value.length;
   const tone =
     count >= max
-      ? "bg-prism-red-50 text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-300"
+      ? "bg-prism-red-50 text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-400"
       : count >= 0.8 * max
-        ? "bg-prism-yellow-50 text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-300"
+        ? "bg-prism-yellow-50 text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-400"
         : "bg-secondary text-muted-foreground";
   return (
     <span id={id} className={cn("rounded-md px-1.5 py-0.5 text-xs tabular-nums", tone)}>
@@ -1173,7 +1173,7 @@ export function SubmitExtensionForm() {
                 (!result.aboutFields || Object.keys(issues).length > 0) ? (
                   <div
                     role="alert"
-                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-300"
+                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700 dark:bg-prism-red-950/40 dark:text-prism-red-400"
                   >
                     {result.message}
                   </div>
@@ -1181,7 +1181,7 @@ export function SubmitExtensionForm() {
                 {result.kind === "fallback" ? (
                   <div
                     role="alert"
-                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-300"
+                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/40 dark:text-prism-yellow-400"
                   >
                     <p>{result.message}</p>
                     <a

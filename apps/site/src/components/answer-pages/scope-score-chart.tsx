@@ -123,7 +123,7 @@ export function ScopeScoreChart() {
             width={13}
             height={13}
             unoptimized
-            className="inline-block size-[13px] dark:invert"
+            className="inline-block size-[13px] dark:brightness-0 dark:invert"
           />
           Scope
         </a>

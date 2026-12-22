@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import styles from "./command-pill.module.css";
 
 /** A one-line shell command in a pill that copies itself to the clipboard. */
 export function CommandPill({ command, className }: { command: string; className?: string }) {
@@ -30,7 +31,8 @@ export function CommandPill({ command, className }: { command: string; className
       onClick={copy}
       aria-label={`Copy command: ${command}`}
       className={cn(
-        "group inline-flex h-12 items-center gap-3 rounded-full border border-[#E4E4E4] dark:border-border bg-card pr-4 pl-5 font-[family-name:var(--font-code)] text-[0.875rem] text-foreground transition-colors hover:border-[#BDBDBD] dark:hover:border-border-strong focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        styles.pill,
+        "group inline-flex h-12 items-center gap-3 rounded-full border border-(--pill-edge) bg-card pr-4 pl-5 font-[family-name:var(--font-code)] text-[0.875rem] text-foreground transition-colors hover:border-(--pill-edge-hover) focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className,
       )}
     >
