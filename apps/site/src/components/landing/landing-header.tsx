@@ -37,7 +37,7 @@ export function LandingHeader() {
             : "mt-5 h-16 max-w-[96rem] border-transparent bg-background/0 px-6 shadow-[0_1px_2px_rgba(21,21,21,0),0_8px_24px_-8px_rgba(21,21,21,0)] backdrop-blur-0 sm:mt-7 sm:h-[4.5rem] sm:px-16",
         )}
       >
-        <PrismaLockup className="h-6 w-auto sm:h-7" />
+        <PrismaLockup priority className="h-6 w-auto sm:h-7" />
         <div className="flex items-center gap-2 sm:gap-4">
           <a
             href={LOGIN_URL}

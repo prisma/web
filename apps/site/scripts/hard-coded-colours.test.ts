@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { findHardCodedColours, findUnreadablePairs, MARKER } from "./theme-colours";
+import { findHardCodedColours, findUnreadablePairs, MARKER } from "./hard-coded-colours";
 
-const src = new URL("..", import.meta.url).pathname;
-const baselinePath = new URL("./theme-colours-baseline.json", import.meta.url).pathname;
-const COMMAND = "LOWER_THEME_BASELINE=1 pnpm exec tsx --test src/lib/theme-colours.test.ts";
+const src = new URL("../src", import.meta.url).pathname;
+const baselinePath = new URL("./hard-coded-colours-baseline.json", import.meta.url).pathname;
+const COMMAND = "LOWER_THEME_BASELINE=1 pnpm exec tsx --test scripts/hard-coded-colours.test.ts";
 // Output that has no theme: social images and Markdown.
-const NO_THEME = /^(?:app\/og\/|lib\/(?:markdown|og)|lib\/theme-colours)/;
+const NO_THEME = /^(?:app\/og\/|lib\/(?:markdown|og))/;
 
 const files = readdirSync(src, { recursive: true, encoding: "utf8" })
   .filter((path) => /\.(?:tsx?|css)$/.test(path) && !/\.test\.tsx?$/.test(path))
@@ -17,6 +17,8 @@ const files = readdirSync(src, { recursive: true, encoding: "utf8" })
 const read = (path: string) => readFileSync(join(src, path), "utf8");
 const list = (path: string, found: { line: number; literal: string; use: string }[]) =>
   found.map((f) => `  src/${path}:${f.line}  ${f.literal}  ->  ${f.use}`).join("\n");
+
+const HOW_TO_KEEP = `If a colour must be the same in both themes, put a comment with "${MARKER}: <reason>" on the line above it (or around a block, ${MARKER}-begin: <reason> and ${MARKER}-end). The tokens are explained in apps/site/README.md, under "Colours and dark mode".`;
 
 /**
  * Colours that were hard-coded before the site had a dark theme, counted per
@@ -53,7 +55,7 @@ test("no new hard-coded white, black or grey", () => {
   assert.equal(
     over.length,
     0,
-    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. If a colour must be the same in both themes, put a comment with "${MARKER}: <reason>" on the line above it (or around a block, ${MARKER}-begin and ${MARKER}-end). If you moved or renamed a file, move its line in src/lib/theme-colours-baseline.json too.\n\n${over.join("\n\n")}`,
+    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. ${HOW_TO_KEEP} If you moved or renamed a file, move its line in scripts/hard-coded-colours-baseline.json too.\n\n${over.join("\n\n")}`,
   );
   assert.equal(
     under.length,
@@ -67,7 +69,11 @@ test("no white text on a surface that turns light in the dark theme", () => {
     const pairs = findUnreadablePairs(read(path));
     return pairs.length ? [list(path, pairs)] : [];
   });
-  assert.equal(found.length, 0, `White on white in the dark theme:\n${found.join("\n")}`);
+  assert.equal(
+    found.length,
+    0,
+    `This white text sits on a surface that turns light in the dark theme. Use the token named beside each one. ${HOW_TO_KEEP}\n\n${found.join("\n")}`,
+  );
 });
 
 test("what counts as a hard-coded colour", () => {
@@ -90,29 +96,63 @@ test("what counts as a hard-coded colour", () => {
   assert.deepEqual(literals('<p className="shadow-[0_1px_2px_rgba(21,21,21,0.04)]" />'), []);
   assert.deepEqual(literals('<p style={{ color: "#f34a60" }} />'), []);
   assert.deepEqual(literals("// bg-white\n/* text-black */"), []);
-  assert.deepEqual(literals('// theme-literal: over a photo\nclassName="text-white"'), []);
+  assert.deepEqual(literals('// fixed-colour: over a photo\nclassName="text-white"'), []);
   assert.deepEqual(
-    literals('// theme-literal: over a photo\nconst a = 1;\nclassName="text-white"'),
+    literals('// fixed-colour: over a photo\nconst a = 1;\nclassName="text-white"'),
     ["text-white"],
   );
   assert.deepEqual(
     literals(
-      "/* theme-literal-begin: banner */\n.a { color: #fff; }\n/* theme-literal-end */",
+      "/* fixed-colour-begin: banner */\n.a { color: #fff; }\n/* fixed-colour-end */",
       "a.css",
     ),
     [],
   );
   assert.deepEqual(literals(".a { color: #111; }\n.dark .a { color: #eee; }", "a.css"), ["#111"]);
-  assert.deepEqual(
-    literals(".a {\n  --line: #ddd;\n  box-shadow:\n    0 0 1px #000;\n}", "a.css"),
-    [],
-  );
+  assert.deepEqual(literals(".a {\n  --line: #ddd;\n}", "a.css"), ["#ddd"]);
+  assert.deepEqual(literals(".a { --line: #ddd; }\n.dark .a { --line: #333; }", "a.css"), []);
+  assert.deepEqual(literals(".a {\n  box-shadow:\n    0 0 1px #000;\n}", "a.css"), []);
+  assert.deepEqual(literals(".a { box-shadow: 0 1px 0 #e5e5e5; }", "a.css"), ["#e5e5e5"]);
+  assert.match(findHardCodedColours("a.css", ".a { color: #111; }")[0].use, /custom property/);
+
+  for (const source of [
+    '"bg-card hover:bg-white dark:bg-card"',
+    '"bg-white dark:hover:bg-muted"',
+    '"text-neutral-500 dark:text-sm"',
+    '<a className="bg-white" /><b className="dark:bg-card" />',
+  ]) {
+    assert.equal(literals(source).length, 1, source);
+  }
+  assert.deepEqual(literals('"hover:bg-white dark:hover:bg-muted"'), []);
+  assert.deepEqual(literals('"border-b-black/10 dark:border-contrast/10"'), []);
+  for (const literal of [
+    "bg-[white]",
+    "text-(--color-black)",
+    "bg-[var(--color-white)]",
+    "ring-offset-white",
+    "inset-ring-black/10",
+  ]) {
+    assert.deepEqual(literals(`"${literal}"`), [literal]);
+  }
+
+  assert.deepEqual(literals('// fixed-colour\nclassName="text-white"'), ["fixed-colour"]);
+  assert.deepEqual(literals('// fixed-colour-begin: a photo\nclassName="text-white"'), [
+    "fixed-colour-begin",
+  ]);
+  const line = (colour: string) =>
+    findHardCodedColours("a.tsx", `"shadow-[0_1px_0_${colour}]"`)[0].use;
+  assert.match(line("rgba(0,0,0,0.1)"), /--contrast/);
+  assert.match(line("black"), /--contrast/);
+  assert.match(line("rgba(21,21,21,0.1)"), /--primary/);
   for (const [source, found] of [
     ['<path fill="white" />', "white"],
     ['<path stroke={"black"} />', "black"],
     ['<div style={{ background: "white" }} />', "white"],
     ['const s = { backgroundImage: "linear-gradient(red, white)" };', "white"],
     ['const s = "color-mix(in srgb, var(--card) 70%, white)";', "white"],
+    ['<path fill={dark ? "white" : "red"} />', "white"],
+    ['<path fill={theme === "dark" ? "red" : "black"} />', "black"],
+    ['const s = { color: props.color ?? "white" };', "white"],
     ['const s = "oklch(0.97 0 0)";', "oklch(0.97 0 0)"],
     ['<p className="bg-[oklch(1_0_0)]" />', "oklch(1_0_0)"],
     ['const s = "hsl(0 0% 100%)";', "hsl(0 0% 100%)"],
@@ -121,13 +161,32 @@ test("what counts as a hard-coded colour", () => {
   }
   assert.deepEqual(literals(".a { color: white; }", "a.css"), ["white"]);
   assert.deepEqual(literals(".a { border: 1px solid black; }", "a.css"), ["black"]);
-  assert.deepEqual(literals(".a { white-space: nowrap; }", "a.css"), []);
+  assert.deepEqual(literals(".a:hover .black { color: white; }", "a.css"), ["white"]);
+  for (const source of [
+    ".a { white-space: nowrap; }",
+    '.a { background: url("/img/white.svg"); }',
+    ".white:hover .black {",
+    ".a:hover .black,",
+    '.a:hover [data-tone="white"] {',
+  ]) {
+    assert.deepEqual(literals(source, "a.css"), [], source);
+  }
+  assert.deepEqual(literals(`<p style={{ background: 'url("/img/white.svg")' }} />`), []);
+  assert.deepEqual(literals('<Icon color={tone === "white" ? "red" : "blue"} />'), []);
+  assert.deepEqual(literals('<path fill="none" aria-label="white" />'), []);
   assert.deepEqual(literals('<GlassPrism tint="white" />'), []);
   assert.deepEqual(literals('style={{ maskImage: "linear-gradient(black, transparent)" }}'), []);
   assert.deepEqual(literals('const s = "oklch(0.7 0.1 200)";'), []);
   assert.deepEqual(literals('<p className="shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]" />'), [
     "inset_0_-1px_0_rgba(21,21,21,0.08)",
   ]);
+  for (const partner of ["dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1)]", "dark:shadow-none"]) {
+    assert.deepEqual(
+      literals(`<p className="shadow-[0_0_0_1px_rgba(0,0,0,0.1)] ${partner}" />`),
+      [],
+      partner,
+    );
+  }
   assert.deepEqual(literals('<p className="shadow-[inset_0_1px_0_white]" />'), [
     "inset_0_1px_0_white",
   ]);
@@ -139,4 +198,9 @@ test("what counts as a hard-coded colour", () => {
   );
   assert.equal(findUnreadablePairs('"bg-foreground text-white"').length, 1);
   assert.equal(findUnreadablePairs('"bg-foreground text-background"').length, 0);
+  assert.equal(findUnreadablePairs('"bg-primary text-white dark:bg-card"').length, 0);
+  assert.equal(
+    findUnreadablePairs('// fixed-colour: on a photo\n"bg-foreground text-white"').length,
+    0,
+  );
 });

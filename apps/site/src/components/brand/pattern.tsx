@@ -187,7 +187,7 @@ export function Pattern({ className = "", scale }: { className?: string; scale?:
         aria-hidden
         className="pointer-events-none absolute h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 transition-opacity duration-300"
         style={{
-          // theme-literal: light, not a surface
+          // fixed-colour: light, not a surface
           background: "radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 65%)",
           mixBlendMode: "overlay",
         }}

@@ -26,7 +26,7 @@ export function DefineMock({ className }: { className?: string }) {
       </div>
       <div className="flex flex-col gap-2.5 px-3 py-3 font-mono text-[0.625rem] leading-none text-foreground/80">
         <p className="flex items-center gap-1.5">
-          <span className="text-prism-cyan-600 dark:text-prism-cyan-400">model</span> User {"{"}
+          <span className="text-prism-cyan-ink">model</span> User {"{"}
         </p>
         <p className="flex items-center gap-1.5 pl-3">
           <Bar className="w-12" />
@@ -81,8 +81,7 @@ export function IterateMock({ className }: { className?: string }) {
       )}
     >
       <p className="flex items-center gap-1.5">
-        <span className="text-prism-cyan-600 dark:text-prism-cyan-400">$</span> npx prisma service
-        logs web
+        <span className="text-prism-cyan-ink">$</span> npx prisma service logs web
       </p>
       <p className="flex items-center gap-1.5 pl-3">
         <Bar className="w-24 bg-prism-red-200 dark:bg-prism-red-800" />
@@ -92,7 +91,7 @@ export function IterateMock({ className }: { className?: string }) {
         <Bar className="w-20" />
       </p>
       <p className="flex items-center gap-1.5">
-        <span className="text-prism-cyan-600 dark:text-prism-cyan-400">$</span> npx prisma deploy
+        <span className="text-prism-cyan-ink">$</span> npx prisma deploy
       </p>
       <p className="flex items-center gap-1.5 pl-3">
         <Check className="size-3 shrink-0 text-prism-cyan-500" strokeWidth={3} />

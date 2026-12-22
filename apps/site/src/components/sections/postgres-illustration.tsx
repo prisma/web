@@ -14,7 +14,7 @@ const BRANCHES = [
   {
     name: "main",
     status: "primary",
-    color: "text-prism-cyan-600 dark:text-prism-cyan-400",
+    color: "text-prism-cyan-ink",
     glow: "bg-prism-cyan-100 dark:bg-prism-cyan-950",
   },
   {
@@ -53,7 +53,7 @@ export function PostgresIllustration() {
           filter doesn't touch the card content */}
       <div
         aria-hidden
-        className="absolute inset-0 brand-postgres bg-cover bg-[position:50%_55%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
+        className="absolute inset-0 brand-photo brand-postgres bg-[position:50%_55%]"
       />
       <div aria-hidden className="night-sky-light absolute inset-0 hidden dark:block" />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">

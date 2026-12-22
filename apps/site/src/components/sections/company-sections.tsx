@@ -23,11 +23,11 @@ export function CompanyHero() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[14rem] overflow-hidden"
         >
           <div
-            className="prism-glow absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2"
+            className="absolute -bottom-1/2 left-1/2 h-full w-[140%] -translate-x-1/2"
             style={{
               background: [
                 "radial-gradient(46% 60% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 18%, transparent), transparent 70%)",
-                "radial-gradient(40% 52% at 56% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 14%, transparent), transparent 68%)",
+                "radial-gradient(40% 52% at 56% 100%, color-mix(in srgb, var(--glow-yellow) 14%, transparent), transparent 68%)",
                 "radial-gradient(38% 46% at 78% 100%, color-mix(in srgb, var(--color-prism-red-400) 15%, transparent), transparent 70%)",
               ].join(","),
             }}

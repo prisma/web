@@ -46,7 +46,7 @@ const MISUSES: Misuse[] = [
   {
     title: "Don't use low contrast",
     detail: "Pick a treatment with enough contrast for the background.",
-    // theme-literal: the mistake it shows
+    // fixed-colour: the mistake it shows
     tileClass: "bg-neutral-200",
     imgStyle: { opacity: 0.5 },
   },
@@ -79,7 +79,7 @@ export function BrandKitMisuse() {
                   <XCircle className="size-5" aria-hidden />
                 </span>
                 {m.crowd ? (
-                  // theme-literal: on a white sample
+                  // fixed-colour: on a white sample
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#3a3b3c]/70">
                     <span>Build</span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}

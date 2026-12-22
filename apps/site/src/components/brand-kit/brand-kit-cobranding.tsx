@@ -24,19 +24,19 @@ export function BrandKitCobranding() {
               <div className="flex items-center gap-6">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={LOCKUP} alt="Prisma" className="h-8 w-auto" />
-                {/* theme-literal-begin: on a white sample */}
+                {/* fixed-colour-begin: on a white sample */}
                 <span aria-hidden className="h-10 w-px bg-black/15" />
                 <span className="flex h-10 w-28 items-center justify-center rounded-md border border-dashed border-black/20 text-xs font-medium text-[#646567]">
                   Your logo
                 </span>
-                {/* theme-literal-end */}
+                {/* fixed-colour-end */}
               </div>
             </div>
             {/* "Works with Prisma" badge */}
             <div
               className={`flex flex-1 items-center justify-center rounded-2xl border border-contrast/[0.06] p-8 ${ON_INK}`}
             >
-              {/* theme-literal: on an ink sample */}
+              {/* fixed-colour: on an ink sample */}
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={MARK} alt="" aria-hidden className="size-4" />

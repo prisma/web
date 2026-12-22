@@ -26,7 +26,7 @@ export function GlassGlide({ children, className }: GlassGlideProps) {
         className="pointer-events-none absolute inset-y-[-0.35em] left-[-20%] -z-10 w-[42%] animate-glass-glide max-md:hidden motion-reduce:hidden"
       >
         {/* soft shadow beneath — gives the light physical presence */}
-        {/* theme-literal: a shadow */}
+        {/* fixed-colour: a shadow */}
         <span className="absolute inset-x-[6%] inset-y-[18%] rounded-full bg-black/[0.07] blur-2xl" />
         {/* the glass luminance */}
         <span className="absolute inset-0 rounded-full bg-white/80 dark:bg-white/10 blur-xl" />
