@@ -237,8 +237,8 @@ export function WhatsNew() {
           <h3 className="text-xl font-semibold text-foreground">{wanted.title}</h3>
           <ul className="mt-5 divide-y divide-black/[0.1] border-t border-black/[0.1]">
             {wanted.items.map(({ name, votes, href }) => (
-              <li key={name} className="flex items-center justify-between gap-4 py-4">
-                <span className="text-xl font-medium text-foreground sm:text-2xl">{name}</span>
+              <li key={name} className="flex min-h-16 items-center justify-between gap-4 py-3">
+                <span className="text-xl font-medium text-foreground">{name}</span>
                 <a
                   href={href}
                   className="inline-flex shrink-0 items-center gap-2 text-base font-semibold text-prism-cyan-700 underline-offset-4 hover:underline"
@@ -255,7 +255,10 @@ export function WhatsNew() {
           <h3 className="text-xl font-semibold text-foreground">{added.title}</h3>
           <ul className="mt-5 divide-y divide-black/[0.1] border-t border-black/[0.1]">
             {added.items.map((item) => (
-              <li key={item} className="py-4 text-xl font-medium text-foreground">
+              <li
+                key={item}
+                className="flex min-h-16 items-center py-3 text-xl font-medium text-foreground"
+              >
                 {item}
               </li>
             ))}
@@ -297,7 +300,7 @@ export function Support() {
   return (
     <Section id="support" heading={ormSupport.heading} small>
       <p className={cn("mt-4", BODY)}>{renderFaqAnswer(ormSupport.text)}</p>
-      <div className="mt-8 flex flex-wrap items-center gap-x-12 gap-y-8 border-y border-black/[0.1] py-8">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-12 gap-y-8 border-y border-black/[0.1] py-8">
         <div className="flex items-center gap-4">
           <img src={icon(ready.icon)} alt="" width={56} height={56} className="size-14" />
           <div>
@@ -314,9 +317,9 @@ export function Support() {
               <img
                 src={icon(file)}
                 alt=""
-                width={28}
-                height={28}
-                className="size-7 object-contain opacity-70 grayscale"
+                width={36}
+                height={36}
+                className="size-9 object-contain"
               />
               <span>
                 <span className="block text-base font-medium text-foreground">{name}</span>

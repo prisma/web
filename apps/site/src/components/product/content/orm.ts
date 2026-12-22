@@ -140,6 +140,7 @@ model Comment {
 }`,
   },
   query: {
+    file: "posts.ts",
     text: "Then you query those same models in TypeScript, with full autocomplete and type checking, instead of writing SQL. Of course, if you need it, you can still reach for SQL directly, with the type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder).",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
@@ -179,6 +180,7 @@ ORDER BY "Post"."createdAt" DESC
 LIMIT 10`,
   },
   change: {
+    file: "contract.prisma",
     text: "Keeping your database up to date is as easy as changing your contract. Rename a field, add a model or change a relationship, and Prisma migrates your database to match. If it can't tell whether you renamed a field or removed it, it asks.",
     code: `model Like {
   postId Int
@@ -251,6 +253,8 @@ export const ormAgents = {
 export type OrmExtension = {
   /** In the directory at /extensions, or, with an href, somewhere else. */
   slug: string;
+  /** The GitHub account whose picture stands for it, in place of its maker's. */
+  account?: string;
   name: string;
   does: string;
   by: string;
@@ -274,6 +278,7 @@ export const ormExtensions = {
     },
     {
       slug: "paradedb",
+      account: "paradedb",
       name: "ParadeDB",
       does: "Full-text search, with the most relevant results first.",
       by: "Prisma",
@@ -281,6 +286,7 @@ export const ormExtensions = {
     },
     {
       slug: "pgvector",
+      account: "pgvector",
       name: "pgvector",
       does: "Find content with a similar meaning.",
       by: "Prisma",
@@ -299,6 +305,7 @@ export const ormExtensions = {
     },
     {
       slug: "supabase",
+      account: "supabase",
       name: "Supabase",
       does: "Query Supabase's auth and storage tables, with row-level security.",
       by: "Prisma",

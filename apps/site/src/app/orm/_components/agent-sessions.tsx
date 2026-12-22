@@ -90,7 +90,7 @@ export function AgentSessions() {
       ref={root}
       role="img"
       aria-label={ormAgents.picture}
-      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.webp)] bg-cover bg-[position:50%_40%] p-4 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] sm:p-10 lg:p-14"
+      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_40%] p-4 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] sm:p-10 lg:p-14"
     >
       <div className="relative flex flex-col gap-4 lg:block lg:min-h-[31rem]">
         {others.map(({ branch, prompt }, index) => (

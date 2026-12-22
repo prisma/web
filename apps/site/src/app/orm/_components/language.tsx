@@ -4,7 +4,8 @@ import { TurningPage } from "./page-turn";
 import { PaperCode, TickingSql } from "./paper-code";
 
 const TEXT = "text-pretty text-lg leading-relaxed text-muted-foreground";
-const PAGE = "h-full px-6 pt-6 sm:px-8 sm:pt-7";
+const PAGE = "h-full px-6 pt-5 sm:px-8";
+const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700";
 
 function Sql({ code }: { code: string }) {
   return (
@@ -17,7 +18,7 @@ function Sql({ code }: { code: string }) {
 /** What the editor offers next, straight from the contract. */
 function Autocomplete() {
   return (
-    <ul className="absolute right-6 top-[6.4rem] w-52 overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 text-[0.8125rem] shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)] max-sm:hidden">
+    <ul className="absolute left-[calc(2rem+23.5rem)] top-[7.2rem] w-48 overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 text-[0.8125rem] shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)] max-sm:hidden">
       {ormLanguage.query.autocomplete.map(({ name, type }, index) => (
         <li
           key={name}
@@ -39,7 +40,7 @@ export function LanguageOfYourApp() {
       <div className="lg:sticky lg:top-24 lg:self-start">
         <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
         <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
-          <p className="mb-3 text-sm font-semibold text-prism-cyan-700">{contract.file}</p>
+          <p className={FILE}>{contract.file}</p>
           <PaperCode code={contract.code} kind="prisma" />
         </div>
       </div>
@@ -48,9 +49,10 @@ export function LanguageOfYourApp() {
           <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
           <div className="mt-8">
             <TurningPage
-              className="h-[13.5rem] sm:h-[17rem]"
+              className="h-[15.25rem] sm:h-[18.5rem]"
               front={
                 <div className={PAGE}>
+                  <p className={FILE}>{query.file}</p>
                   <PaperCode code={query.code} kind="ts" />
                   <Autocomplete />
                 </div>
@@ -63,10 +65,11 @@ export function LanguageOfYourApp() {
           <p className={TEXT}>{change.text}</p>
           <div className="mt-8">
             <TurningPage
-              className="h-[14rem] sm:h-[17.5rem]"
+              className="h-[16.5rem] sm:h-[20rem]"
               front={
                 <div className={PAGE}>
-                  <PaperCode code={change.code} kind="prisma" />
+                  <p className={FILE}>{change.file}</p>
+                  <PaperCode code={change.code} kind="prisma" added />
                 </div>
               }
               back={<Sql code={change.sql} />}

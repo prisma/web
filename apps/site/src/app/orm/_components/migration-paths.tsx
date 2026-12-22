@@ -198,7 +198,7 @@ function ContractCard({ layout, id, opacity }: { layout: Layout; id: CardId; opa
         });
       })}
       {main ? (
-        <g transform={`translate(0 ${height / 2 + 4})`}>
+        <g transform={`translate(${width / 2 - 62} ${height / 2 + 4})`}>
           <rect
             x={-42}
             y={-15}
@@ -436,7 +436,7 @@ export function MigrationPaths() {
       ref={root}
       role="img"
       aria-label={ormMerging.picture}
-      className="overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.webp)] bg-cover bg-[position:50%_62%] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)]"
+      className="overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)]"
     >
       {LAYOUTS.map((layout) => (
         <Graph key={layout.id} layout={layout} step={step} trip={trip} />

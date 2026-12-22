@@ -64,17 +64,35 @@ export function Lines({ code, children }: { code: string; children: (line: strin
   ));
 }
 
-export function PaperCode({ code, kind }: { code: string; kind: "prisma" | "ts" }) {
+export function PaperCode({
+  code,
+  kind,
+  added = false,
+}: {
+  code: string;
+  kind: "prisma" | "ts";
+  /** Marks every line as new, as a diff does. */
+  added?: boolean;
+}) {
   const Line = kind === "prisma" ? ModelLine : QueryLine;
   return (
     <pre
       className={cn(
         CODE,
-        "text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
+        "text-[#121212]",
+        added && "-mx-3 rounded-lg bg-[#e6f9ed] px-3 py-1.5",
+        "max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
       )}
     >
       <code className="studio-mono">
-        <Lines code={code}>{(line) => <Line line={line} />}</Lines>
+        <Lines code={code}>
+          {(line) => (
+            <>
+              {added ? <span className="select-none text-[#0b6b34]">+ </span> : null}
+              <Line line={line} />
+            </>
+          )}
+        </Lines>
       </code>
     </pre>
   );

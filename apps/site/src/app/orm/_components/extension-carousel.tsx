@@ -12,10 +12,10 @@ const PIXELS_PER_SECOND = 32;
 const directory = [...extensions, ...hiddenExtensions];
 
 /** The directory's entry, or enough of one to draw the maker's picture. */
-function entryFor({ slug, name }: OrmExtension): ExtensionEntry {
+function entryFor({ slug, name, account }: OrmExtension): ExtensionEntry {
   const entry = directory.find((extension) => extension.slug === slug);
-  if (entry) return entry;
-  const url = `https://github.com/${slug}`;
+  if (entry && !account) return entry;
+  const url = `https://github.com/${account ?? slug}`;
   return { slug, name, repo: url, author: { name, url }, tags: [], databases: [] } as never;
 }
 
