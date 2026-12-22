@@ -117,7 +117,7 @@ function Toc(props: TocProps) {
 // and no client JS. Only one of the two "Contents" navs is ever displayed.
 function MobileToc(props: TocProps) {
   return (
-    <details className="group mt-8 rounded-2xl border border-contrast/[0.08] md:hidden">
+    <details className="group mt-8 rounded-2xl border border-contrast/[0.08] bg-card md:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-foreground [&::-webkit-details-marker]:hidden">
         Contents
         <ChevronRight
@@ -137,7 +137,7 @@ function KeyTerms({ items }: { items: AgreementKeyTerm[] }) {
     <section
       id="key-terms"
       aria-labelledby="key-terms-heading"
-      className="scroll-mt-28 rounded-2xl border border-contrast/[0.08] p-6 sm:p-7"
+      className="scroll-mt-28 rounded-2xl border border-contrast/[0.08] bg-card p-6 sm:p-7"
     >
       <div className="flex items-center gap-3">
         <Shield className="size-5 text-foreground/80" aria-hidden />
@@ -169,7 +169,7 @@ function PlainEnglish({ note }: { note?: ReactNode }) {
   return (
     <aside
       aria-label="Plain English summary"
-      className="mt-5 rounded-xl border border-contrast/[0.08] p-5"
+      className="mt-5 rounded-xl border border-contrast/[0.08] bg-card p-5"
     >
       <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         In plain English
