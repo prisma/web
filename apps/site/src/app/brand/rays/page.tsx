@@ -84,7 +84,10 @@ export default function RayLabPage() {
             </div>
             <div className="relative flex flex-wrap items-center justify-between gap-6">
               {FAKE_LOGOS.map((name) => (
-                <span key={name} className="font-heading text-xl text-muted-foreground/50 dark:text-foreground/80">
+                <span
+                  key={name}
+                  className="font-heading text-xl text-muted-foreground/50 dark:text-foreground/80"
+                >
                   {name}
                 </span>
               ))}
@@ -340,7 +343,10 @@ export default function RayLabPage() {
           <div className="max-w-sm overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_12px_32px_-12px_rgba(21,21,21,0.16)]">
             <div className="flex items-start gap-3 p-4">
               <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950">
-                <Check className="size-3 text-prism-cyan-800 dark:text-prism-cyan-400" strokeWidth={3} />
+                <Check
+                  className="size-3 text-prism-cyan-800 dark:text-prism-cyan-400"
+                  strokeWidth={3}
+                />
               </span>
               <div className="text-sm">
                 <p className="font-semibold">Deployed to production</p>

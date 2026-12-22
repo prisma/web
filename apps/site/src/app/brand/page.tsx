@@ -41,7 +41,11 @@ const colors = [
   { name: "Secondary", variable: "--secondary", class: "bg-secondary text-secondary-foreground" },
   { name: "Accent", variable: "--accent", class: "bg-accent text-accent-foreground" },
   { name: "Muted", variable: "--muted", class: "bg-muted text-muted-foreground" },
-  { name: "Destructive", variable: "--destructive", class: "bg-destructive text-white dark:text-primary-foreground" },
+  {
+    name: "Destructive",
+    variable: "--destructive",
+    class: "bg-destructive text-white dark:text-primary-foreground",
+  },
   { name: "Background", variable: "--background", class: "bg-background text-foreground border" },
   { name: "Card", variable: "--card", class: "bg-card text-card-foreground border" },
   { name: "Popover", variable: "--popover", class: "bg-popover text-popover-foreground border" },
@@ -542,7 +546,9 @@ export default function BrandPage() {
                     <div key={s.step}>
                       <div
                         className={`h-14 rounded-lg ${s.class} ${
-                          s.step === scale.anchor ? "ring-2 ring-offset-2 ring-offset-background ring-foreground" : ""
+                          s.step === scale.anchor
+                            ? "ring-2 ring-offset-2 ring-offset-background ring-foreground"
+                            : ""
                         }`}
                       />
                       <p className="text-xs mt-1.5 font-medium">{s.step}</p>

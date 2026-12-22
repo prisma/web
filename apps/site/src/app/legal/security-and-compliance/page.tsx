@@ -99,7 +99,10 @@ export default function SecurityCompliancePage() {
           </div>
           <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
             Plan-by-plan compliance coverage is listed in the{" "}
-            <Link href="/pricing" className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
+            <Link
+              href="/pricing"
+              className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400"
+            >
               pricing spec table
             </Link>
             .

@@ -227,7 +227,9 @@ export default function PrismLabPage() {
         {OPTIONS.map(({ n, title, blurb, motif }) => (
           <section key={n} className="mt-20">
             <div className="flex items-baseline gap-3">
-              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">{n}</span>
+              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">
+                {n}
+              </span>
               <h2 className="text-2xl">{title}</h2>
             </div>
             <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">

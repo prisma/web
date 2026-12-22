@@ -121,10 +121,12 @@ export const BRAND_COLORS: Swatch[] = [
   { name: "Prism Red", hex: "#F34A60", rgb: "243, 74, 96", className: "bg-prism-red-500" },
 ];
 
+// theme-literal-begin: the values the swatches name
 export const NEUTRAL_COLORS: Swatch[] = [
   { name: "Ink", hex: "#121212", rgb: "18, 18, 18", className: ON_INK },
   { name: "Paper", hex: "#FFFFFF", rgb: "255, 255, 255", className: ON_WHITE },
 ];
+// theme-literal-end
 
 // Misuse copy is not here: each don't ships with a visual of the exact
 // mistake, so the strings live next to the CSS that produces them in

@@ -118,7 +118,7 @@ function ControlCard({
           // unnoticeable"): the prism shifts while you read, never spins.
           period={480}
           initialAngle={prism.initialAngle}
-          className="-bottom-8 -right-6 w-[8.5rem] max-sm:w-[6.5rem]"
+          className="-bottom-8 -right-6 w-[8.5rem] dark:opacity-[0.07] max-sm:w-[6.5rem]"
         />
         <Texture
           opacity={0.04}

@@ -235,7 +235,7 @@ function Pipe({
       />
       {live && !reduce && (
         <motion.span
-          className="absolute top-0 size-1 rounded-full bg-card shadow-[0_0_0_1px_rgba(21,21,21,0.15)]"
+          className="absolute top-0 size-1 rounded-full bg-card shadow-[0_0_0_1px_color-mix(in_srgb,var(--primary)_15%,transparent)]"
           initial={{ left: "-12%" }}
           animate={{ left: "112%" }}
           transition={{ duration: 1.4, repeat: Infinity, ease: "linear" }}

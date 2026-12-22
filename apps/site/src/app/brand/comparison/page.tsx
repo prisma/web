@@ -235,7 +235,9 @@ function DivideAngled() {
             <p className="px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">After</p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper lg:pr-16">{before}</BeforeCell>
+                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper lg:pr-16">
+                  {before}
+                </BeforeCell>
                 <AfterCell tone={tone} className="lg:pl-16">
                   {after}
                 </AfterCell>
@@ -305,7 +307,10 @@ function DivideChips() {
       <div className="mx-auto max-w-6xl">
         <Heading />
         <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card">
-          <div aria-hidden className="absolute inset-y-0 left-0 w-1/2 bg-muted/60 dark:bg-paper max-lg:hidden" />
+          <div
+            aria-hidden
+            className="absolute inset-y-0 left-0 w-1/2 bg-muted/60 dark:bg-paper max-lg:hidden"
+          />
           <div
             aria-hidden
             className="absolute inset-y-0 left-1/2 hidden w-[3px] -translate-x-1/2 lg:block"
@@ -317,7 +322,9 @@ function DivideChips() {
             <p className="px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">After</p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper">{before}</BeforeCell>
+                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper">
+                  {before}
+                </BeforeCell>
                 <span aria-hidden className="relative self-center max-lg:hidden">
                   <span className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-contrast/[0.06] bg-card dark:border-contrast/[0.12] dark:bg-muted shadow-[0_1px_2px_rgba(21,21,21,0.06),0_4px_12px_-4px_rgba(21,21,21,0.10)]">
                     <ArrowRight className="size-3 text-foreground/50 dark:text-foreground/80" />
@@ -438,7 +445,9 @@ export default function ComparisonLabPage() {
         {OPTIONS.map(({ n, title, blurb, variant }) => (
           <section key={n} className="mt-20">
             <div className="flex items-baseline gap-3">
-              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">{n}</span>
+              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">
+                {n}
+              </span>
               <h2 className="text-2xl">{title}</h2>
             </div>
             <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">

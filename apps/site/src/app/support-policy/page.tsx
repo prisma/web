@@ -21,7 +21,10 @@ export const metadata = createPageMetadata({
 
 function Check({ enabled }: { enabled: boolean }) {
   return enabled ? (
-    <span aria-label="Included" className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
+    <span
+      aria-label="Included"
+      className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400"
+    >
       Yes
     </span>
   ) : (

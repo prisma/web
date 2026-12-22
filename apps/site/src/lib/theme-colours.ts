@@ -6,8 +6,18 @@ const CLASS = new RegExp(
   `(?<![\\w-])(${PREFIX})-(?:(white|black)|(?:neutral|gray|zinc|slate|stone)-\\d+)(?:/(?:\\[[\\d.]+\\]|\\d+))?(?![\\w-])`,
   "g",
 );
-const VALUE = /#[0-9a-f]{3,8}\b|rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)[^)]*\)/gi;
-const SHADOW = /(?:drop-)?shadow-\[[^\]]*\]|drop-shadow\([^)]*\)+/g;
+const VALUE =
+  /#[0-9a-f]{3,8}\b|rgba?\([\s_]*\d+[\s,_]+\d+[\s,_]+\d+[^)]*\)|oklch\([\s_]*[\d.]+%?[\s_]+0(?:\.0+)?%?[\s_]+[^)]*\)|hsla?\([^,\s_)]+[\s,_]+0(?:\.0+)?%[^)]*\)/gi;
+const WORD = "(?<![\\w-])(white|black)(?![\\w-])";
+const COLOUR_PROPERTY =
+  "(?:color|fill|stroke|background|border|outline|caret|accent|stop|flood)[\\w-]*";
+const WORDS = [
+  // <path fill="white">, style={{ color: "black" }}, background: `linear-gradient(white, ...)`
+  new RegExp(`(?<![\\w-])${COLOUR_PROPERTY}\\s*[=:]\\s*\\{?\\s*["'\`][^"'\`]*?${WORD}`, "gi"),
+  new RegExp(`color-mix\\([^"'\`]*?${WORD}`, "gi"),
+];
+const CSS_WORD = new RegExp(`:[^;{}]*?${WORD}`, "gi");
+const SHADOW = /(?:drop-)?shadow-\[(?:[^[\]]|\[[^\]]*\])*\]|drop-shadow\([^)]*\)+/g;
 const INVERTS = /(?<![\w:-])bg-(?:foreground|primary|contrast)(?![\w-])(?!\/)/;
 export const MARKER = "theme-literal";
 
@@ -17,14 +27,37 @@ function isGrey(value: string) {
     const hex = value.slice(1);
     const digits = hex.length < 6 ? [...hex].map((c) => c + c) : (hex.match(/../g) ?? []);
     channels = digits.slice(0, 3).map((pair) => Number.parseInt(pair, 16));
+  } else if (!/^rgb/i.test(value)) {
+    return true; // The pattern only matches oklch and hsl without any colour.
   } else {
     channels = (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
   }
   return Math.max(...channels) - Math.min(...channels) <= 6;
 }
 
+/** A shadow with no blur is a line. Black, it disappears on a dark page. */
+function lineShadows(text: string) {
+  return (text.match(SHADOW) ?? [])
+    .filter((shadow) => shadow.startsWith("shadow-["))
+    .flatMap((shadow) => shadow.slice("shadow-[".length, -1).split(/,(?![^(]*\))/))
+    .filter((layer) => {
+      const [, , blur = "0"] = layer
+        .replace(/[a-z-]+\(.*\)/i, "")
+        .split("_")
+        .filter((part) => /^-?[\d.]+[a-z]*$/.test(part));
+      const colour = layer.match(VALUE)?.[0];
+      const grey = colour ? isGrey(colour) : /_(?:white|black)$/.test(layer);
+      return Number.parseFloat(blur) === 0 && grey;
+    });
+}
+
 function useForClass(property: string, literal: string) {
-  if (literal.includes("black/")) return `${property}-contrast with the same opacity`;
+  if (literal.includes("black/")) {
+    const token = `${property}-contrast with the same opacity`;
+    return property === "bg"
+      ? `${token} for a tint; keep black for a scrim or a shadow, and mark it`
+      : token;
+  }
   if (property === "text") {
     return literal.includes("white")
       ? "text-background or text-primary-foreground on a surface that inverts, text-terminal-foreground on bg-terminal"
@@ -43,6 +76,9 @@ function useForClass(property: string, literal: string) {
 
 const USE_FOR_VALUE =
   "a token (foreground, muted-foreground, border, muted, surface, card), or keep the value and add a dark: one";
+
+const USE_FOR_LINE =
+  "color-mix(in_srgb,var(--primary)_8%,transparent) with the same opacity, because a shadow with no blur is a line";
 
 /** Comments become spaces, so what is left keeps its line numbers. */
 function withoutComments(source: string) {
@@ -123,11 +159,24 @@ export function findHardCodedColours(path: string, source: string): Finding[] {
       if (inDark || hasDark(property)) continue;
       findings.push({ line: index + 1, literal, use: useForClass(property, literal) });
     }
+    for (const literal of lineShadows(raw)) {
+      findings.push({ line: index + 1, literal, use: USE_FOR_LINE });
+    }
+    if (!/mask/i.test(text)) {
+      const patterns = path.endsWith(".css") ? [CSS_WORD] : WORDS;
+      const starts = new Set<number>();
+      for (const match of patterns.flatMap((pattern) => [...text.matchAll(pattern)])) {
+        const at = match.index + match[0].length - match[1].length;
+        if (starts.has(at)) continue;
+        starts.add(at);
+        findings.push({ line: index + 1, literal: match[1], use: USE_FOR_VALUE });
+      }
+    }
     for (const match of text.matchAll(VALUE)) {
       const [literal] = match;
       const before = text.slice(0, match.index);
       if (!isGrey(literal) || /mask/i.test(text)) continue;
-      if (/[,/]\s*0\s*\)$/.test(literal)) continue;
+      if (/[,/][\s_]*0[\s_]*\)$/.test(literal)) continue;
       // `#000` against `transparent` is an alpha mask, not a colour.
       if (/^#000(?:000)?$/.test(literal) && /gradient\([^"`]*transparent/.test(text)) continue;
       const property = /([a-z]+)-\[[^\]]*$/.exec(before)?.[1];
