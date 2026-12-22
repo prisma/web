@@ -21,7 +21,7 @@ const PAGE_TITLE = "Prisma 8 Extensions | Databases, column types, indexes, and 
 const PAGE_DESCRIPTION =
   "Every package that plugs into Prisma ORM 8: PostgreSQL, MongoDB, and SQLite support, pgvector, PostGIS, typed JSON, multi-tenancy, and caching, by Prisma and the community.";
 const DOCS_EXTENSIONS = "https://www.prisma.io/docs/orm/extensions/using-extensions";
-const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";
 
 export const metadata = createPageMetadata({
