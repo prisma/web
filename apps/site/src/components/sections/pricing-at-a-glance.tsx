@@ -60,7 +60,7 @@ export function PricingAtAGlance() {
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <h2
           id="plans-at-a-glance-heading"
-          className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"
+          className="scroll-mt-28 text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"
         >
           {PLANS_AT_A_GLANCE_HEADING}
         </h2>
