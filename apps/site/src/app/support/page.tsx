@@ -234,7 +234,7 @@ export default function SupportPage() {
                 <div className="absolute bottom-[-22rem] left-[14%] h-[52rem] w-40 origin-bottom rotate-[-26deg] bg-prism-cyan-300/50 blur-[80px]" />
                 <div className="absolute bottom-[-24rem] left-1/2 h-[54rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/55 blur-[80px]" />
                 <div className="absolute bottom-[-26rem] right-[12%] h-[52rem] w-40 origin-bottom rotate-[26deg] bg-prism-red-300/50 blur-[80px]" />
-                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-background/50 to-background" />
+                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/50 to-card" />
               </div>
               <Texture opacity={0.06} blend="multiply" />
               <div className="relative flex flex-col items-center gap-6 px-6 py-16 text-center sm:px-12 sm:py-20">
