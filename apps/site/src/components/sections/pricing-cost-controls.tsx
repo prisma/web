@@ -78,7 +78,7 @@ export function PricingCostControls() {
           </Reveal>
           {/* id="free" keeps old links to /pricing#free landing here. */}
           <Reveal delay={0.16} className="h-full md:col-span-2 xl:col-span-1">
-            <div id="free" className="h-full scroll-mt-24">
+            <div id="free" className="h-full scroll-mt-28">
               <ControlCard
                 {...never}
                 illustration={<FreeTiles />}

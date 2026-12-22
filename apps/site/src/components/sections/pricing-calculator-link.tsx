@@ -20,5 +20,5 @@ export function PricingCalculatorLink() {
     }
   }, []);
 
-  return <span id="estimate" aria-hidden className="block scroll-mt-24" />;
+  return <span id="estimate" aria-hidden className="block scroll-mt-28" />;
 }

@@ -315,7 +315,7 @@ export function PricingComparison() {
     { ...PRISMA, id: "prisma", pending: false, compareHref: null },
   ];
   return (
-    <section id="compare" className="scroll-mt-24 bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section id="compare" className="scroll-mt-28 bg-white px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <Reveal>
           <h2 className="max-w-[24ch] text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">

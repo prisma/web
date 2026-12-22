@@ -196,7 +196,7 @@ export function PricingCalculator() {
   }, []);
 
   return (
-    <section id="estimate" className="scroll-mt-24 bg-white px-4 sm:px-8">
+    <section id="estimate" className="scroll-mt-28 bg-white px-4 sm:px-8">
       <div className="mx-auto max-w-site pb-16 pt-32 sm:pb-24 sm:pt-40">
         <Reveal>
           <Link
