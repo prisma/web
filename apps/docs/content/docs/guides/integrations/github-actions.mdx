@@ -150,7 +150,8 @@ jobs:
           contract="$(jq -r .storage.storageHash src/prisma/contract.json)"
           if [ "$ref" != "$contract" ]; then
             echo "refs/production.json names $ref, but contract.json is $contract."
-            echo "Run npx prisma migration ref set production <your newest migration> and commit it."
+            echo "Plan a migration that ends at this contract, then run:"
+            echo "npx prisma migration ref set production <its directory>"
             exit 1
           fi
 
@@ -178,19 +179,21 @@ When the pull request adds a migration, the last step lists it:
 
 The preview is skipped for pull requests from forks and from Dependabot, because GitHub does not give them the secret. The deploy job is then the only check against production. A refused deploy leaves production as it was.
 
-### When the preview fails
+### When another pull request merged first
 
-If your migrations do not lead from production's current state to the pull request's contract, the step exits with code 2:
+When two people change the contract at the same time, the pull request that merges second usually gets merge conflicts in `contract.prisma`, `contract.json` and `production.json`. GitHub does not run the job while a pull request has a conflict.
+
+Resolving the conflicts is not enough, because your migration still starts from the state before the other change. Production has already moved on, so the job fails at the third check, or at the preview with exit code 2:
 
 ```prisma-output no-copy
 ✘ [MIGRATION.PATH_UNREACHABLE] Current contract has no planned migration path
 ```
 
-This happens when two people change the contract at the same time. The other pull request merged and was deployed first, but your migration still starts from the state before it. Often the first sign is a merge conflict in `production.json`. GitHub does not run the job while a pull request has a conflict, and the preview then fails if you resolve the conflict without planning your migration again. The fix is the same in both cases:
+Replace your migration with one that starts from the new state:
 
-1. Merge `main` into your branch. If `contract.prisma` conflicts, keep both changes. For `production.json`, take the version from `main`. For `contract.json` and `contract.d.ts`, take either version, because step 3 generates them again.
-2. Delete the migration directory your branch added.
-3. Generate the contract files again, and plan a new migration that starts from the `production` ref:
+1. Merge `main` into your branch. In `contract.prisma`, keep both changes. For `production.json`, take the version from `main`. For `contract.json` and `contract.d.ts`, take either version, because step 3 generates them again.
+2. Delete every migration directory your branch added.
+3. Generate the contract files again, and plan a migration that starts from the `production` ref:
 
    ```npm
    npx prisma contract emit
@@ -200,7 +203,9 @@ This happens when two people change the contract at the same time. The other pul
 4. Copy any code you wrote by hand in the old `migration.ts`, such as a backfill, into the new one. Then run `node migrations/app/<new directory>/migration.ts`, which writes the migration's other files again from your code.
 5. Run `npx prisma migration ref set production <new directory>` and commit the result.
 
-If the step fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` instead, production is at a state that none of your migrations contain, for example because someone changed it with `db update`, which does not use migrations. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do.
+### When production is in an unknown state
+
+If the preview fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH`, production is at a state that none of your migrations contain, for example because someone changed it with `db update`, which does not use migrations. [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do.
 
 ### Require the check before merging
 

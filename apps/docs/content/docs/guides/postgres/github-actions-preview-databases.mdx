@@ -184,9 +184,12 @@ The connection string of a Prisma Postgres database is shown once, when it is cr
 
 Without `--to`, `db migrate` brings the database up to the data model in the branch's `contract.prisma`.
 
-To run your tests against the database, add a step after **Apply migrations**. Later steps in this job can read the connection string from `DATABASE_URL`:
+To seed the database or run your tests against it, add steps after **Apply migrations**. Later steps in this job can read the connection string from `DATABASE_URL`. For example, if your `package.json` has a `seed` and a `test` script:
 
 ```yaml title=".github/workflows/prisma-postgres-preview.yml"
+      - name: Seed database
+        run: npm run seed
+
       - name: Run tests
         run: npm test
 ```
