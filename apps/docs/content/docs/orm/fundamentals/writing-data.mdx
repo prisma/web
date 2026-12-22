@@ -410,12 +410,12 @@ You called `.updateFirst(...)` or `.deleteFirst()` straight on the model:
 await db.orm.public.User.deleteFirst();
 ```
 
-Every update and delete needs a `.where(...)` with a condition first, `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` included, and the call does not type-check without one. A filter applied on only some code paths does not count either:
+Every update and delete on a model needs a `.where(...)` with a condition first, `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` included. On PostgreSQL the call does not type-check without one. On MongoDB it throws an error whose `code` is `ORM.WHERE_MISSING` when it runs. A filter applied on only some code paths does not count either:
 
 ```typescript
 const posts = search ? db.orm.public.Post.where({ title: search }) : db.orm.public.Post;
 
-await posts.deleteAll(); // does not type-check: posts may have no filter
+await posts.deleteAll(); // refused: posts may have no filter
 ```
 
 Make the write inside the branch that filters:

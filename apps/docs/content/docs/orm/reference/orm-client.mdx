@@ -288,7 +288,7 @@ Restrict a query to rows matching a filter.
 - On MongoDB, `where()` takes either an object of field-and-value pairs that must match exactly or a `MongoFieldFilter`. The object form can only test for equality. For anything else, such as greater-than, use `MongoFieldFilter` (see [MongoFieldFilter](#mongofieldfilter)).
 - Calling `where()` more than once on the same query requires a row to match all of the filters.
 - A filter value may not be `undefined`. Where the type shows it, the call does not compile, and otherwise it throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is sent. Check a required value before the query, pass `null` to match rows that have no value, and write a filter that applies only when there is a value inside [`with()`](#with), as [Optional filters](/orm/fundamentals/optional-filters) shows.
-- [`where(all())`](#all-condition) lets an update or a delete run with no other filter, so it changes every row.
+- [`where(all())`](#all-condition) lets an update or a delete run with no other filter.
 - A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>`, and for `Numeric<10, 2>`, which a `Decimal(as: string, precision: 10, scale: 2)` field reads. A bare `Decimal` field reads and takes a `BigNumber`, imported from `@prisma/orm-postgres/runtime`.
 - `.eq()` is one operator of many. [Filter conditions and operators](#filter-conditions-and-operators), further down this page, lists them all for both databases.
 
@@ -352,7 +352,7 @@ Restrict a query to the one row a primary key or a unique constraint names.
 
 - Available on PostgreSQL, SQLite, MySQL, and MariaDB. Not available on MongoDB yet.
 - The criterion is an object with a value for every field of the primary key or of one `@@unique` constraint, such as `{ id }`, `{ email }` or `{ tenantId, userId }`. A field that is not part of such a key, or a key with a field missing, is a type error. When the call runs, a criterion without a value for every field of one key throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
-- It filters exactly as `where()` with the same object does. A value cannot be `null`, because a unique constraint allows any number of rows whose column is `NULL`; to read those, use `where({ field: null })`.
+- It filters exactly as `where()` with the same object does. A value cannot be `undefined`: check it before the call. A value cannot be `null` either, because a unique constraint allows any number of rows whose column is `NULL`; to read those, use `where({ field: null })`.
 - After it, the calls that address many rows are compile errors: `orderBy()`, `limit()`, `offset()`, `cursor()`, `distinct()`, `distinctOn()`, `all()`, `aggregate()`, `groupBy()`, `updateAll()`, `updateAndCount()`, `deleteAll()`, `deleteAndCount()`, and `prepared.all()` and `prepared.aggregate()`. `first()`, `firstOrThrow()`, `updateFirst()`, `deleteFirst()`, `select()`, `include()` and a further `where()` still compile.
 - Inside an `include()` refinement it throws an error whose `code` is `ORM.INCLUDE_INVALID`.
 
@@ -1140,8 +1140,8 @@ Add to a query only when you want to. Your function gets the query so far and re
 
 - Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
 - When the function returns an object, usually the collection with a filter added, `with()` returns that object.
-- A function that may return `0` or `true`, or that returns nothing because the `return` is missing, does not compile. For a number or an optional boolean, check `value !== undefined`. When the call runs, such a result throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
-- A filter inside `with()` that may be skipped does not count as a filter for a write. On PostgreSQL, SQLite, MySQL and MariaDB an update or delete after it does not compile. On MongoDB it compiles, and throws an error whose `code` is `ORM.WHERE_MISSING` when the filter was skipped. Call `where()` with a condition before `with()`, or write `where(all())` to change every row the optional filters match.
+- A function that may return `0` or `true`, or that returns nothing because the `return` is missing, does not compile. For a number or an optional boolean, check `value !== undefined`. When the call runs, a number or `true` throws an error whose `code` is `ORM.ARGUMENT_INVALID`. A missing `return` does not throw: the filter is skipped with no error.
+- A filter inside `with()` that may be skipped does not count as a filter for a write. On PostgreSQL, SQLite, MySQL and MariaDB an update or delete after it does not compile. On MongoDB it compiles, and throws an error whose `code` is `ORM.WHERE_MISSING` when the filter was skipped. Call `where()` with a condition before `with()`, or write `where(all())` if changing every row is right when the filters are skipped.
 
 #### Options
 
@@ -1210,7 +1210,7 @@ A condition every row meets. In `where(all())` it tells an update or a delete th
 
 - This is not the [`.all()`](#all) you call at the end of a chain to run the query.
 - Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB. Import it from your database package's `orm-client` entry point, or from `@prisma/orm-mongo/orm` on MongoDB.
-- `where(all())` narrows nothing. It lets `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` compile and run on a collection with no other filter. Other filters on the same query still apply. For every row of one variant, write `variant(...).where(all())`.
+- `where(all())` narrows nothing. It lets `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` compile and run on a collection with no other filter. `updateFirst()` and `deleteFirst()` still change one row, the first by the `orderBy()`. Other filters on the same query still apply. For every row of one variant, write `variant(...).where(all())`.
 - On MongoDB, `where(all())` counts only for `updateAll()`, `updateAndCount()`, `deleteAll()` and `deleteAndCount()`. `updateFirst()`, `deleteFirst()` and `upsert()` need a filter that picks out the document, such as `where({ id })`.
 - In a write to [related rows](#update-related-rows) on a to-many relation, `updateFirst()` and `deleteFirst()` need a real condition, and `where(all())` is not accepted.
 - An empty `and()` and `where({})` do not mean every row: a write after them throws an error whose `code` is `ORM.WHERE_MISSING`. Do not write `where(filter ?? all())`: when the fallback is taken, the write changes every row.
@@ -1248,7 +1248,7 @@ Call `where()` with a condition before an update or a delete:
 - On every database, these six methods, and `upsert()` on MongoDB, throw an error whose `code` is `ORM.WHERE_MISSING` before anything is sent when the filter turns out empty, as after `where({})`. A `variant(...)` alone does not count as a filter.
 - To change every row on purpose, write [`where(all())`](#all-condition). To write a filter that applies only when there is a value, see [Optional filters](/orm/fundamentals/optional-filters).
 
-In a write to [related rows](#update-related-rows), `updateAll()` and `deleteAll()` need no `where()`, and without one they change every related row.
+In a write to [related rows](#update-related-rows), `updateAll()` and `deleteAll()` need no `where()`, and without one they change every related row. An empty one, such as `where({})`, throws an error whose `code` is `ORM.WHERE_MISSING`.
 :::
 
 The examples below use `aliceId`, `bobId`, `carolId`, `postId`, `tagId`, `tutorialId`, and `userId` for the ids of rows that already exist. Substitute your own.

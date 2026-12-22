@@ -101,7 +101,7 @@ const unassigned = await db.orm.public.Article.where({ authorId: null }).all();
 If the filter is optional, put it in `.with(...)`, described next.
 
 :::warning
-Only `db.orm` checks for `undefined`. The [SQL query builder](/orm/reference/sql-query-builder) (`db.sql`) and the MongoDB pipeline builder (`db.query`) do not check the values you compare with, so check those yourself.
+Only `db.orm` checks for `undefined`. The [SQL query builder](/orm/reference/sql-query-builder), `db.sql`, does not check the values you compare with, and it runs an [update or delete with no `where()`](/orm/reference/sql-query-builder#mutations). On MongoDB, the [pipeline builder](/orm/reference/pipeline-builder), `db.query`, does not check the values either. Check them yourself there.
 :::
 
 ## Write an optional filter with `with()`
@@ -208,17 +208,17 @@ Use `!== undefined` in these checks too. The compiler does not warn about `stock
 
 ## Comparisons, cursors and prepared statements
 
-The rest of `db.orm` refuses `undefined` too:
+Other places in a query refuse `undefined` too, with a compile error where the type shows it and a thrown error otherwise. The data you write is different: there, a field that is `undefined` is left out.
 
 - **Comparisons:** `a.status.eq(undefined)`, or an `undefined` item in `.in([...])`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID). Pass `null` to `eq` or `neq` for "has no value".
-- **Callbacks:** a `where` callback must return a condition, so `(a) => status && a.status.eq(status)` is refused. Put the check in `.with(...)`.
-- **Related rows:** `some(undefined)`, `none(undefined)` and `count(undefined)` are refused. Leave the argument out to mean any related row.
+- **Callbacks:** a `where` callback must return a condition, so `(a) => status && a.status.eq(status)` does not compile, and throws `ORM.ARGUMENT_INVALID` when it runs. Put the check in `.with(...)`.
+- **Related rows:** `some(undefined)`, `none(undefined)` and `count(undefined)` throw `ORM.ARGUMENT_INVALID`, and so does `disconnect(undefined)` in a write. Leave the argument out to mean any related row, or every related row for `disconnect()`. On a many-to-many relation, `disconnect()` needs a list of the rows to unlink.
 - **Cursors:** `cursor()` given a value that is `undefined` throws [`ORM.CURSOR_VALUE_MISSING`](/orm/reference/error-reference#ORM.CURSOR_VALUE_MISSING). For a first page with no cursor, write `.orderBy((a) => a.id.asc()).with((q) => lastId !== undefined && q.cursor({ id: lastId }))`.
-- **[Prepared statements](/orm/reference/transactions-and-runtime#dbpreparedeclaration-callback):** running one with a parameter set to `undefined` throws [`RUNTIME.PREPARE_MISSING_PARAM`](/orm/reference/error-reference#RUNTIME.PREPARE_MISSING_PARAM). For a value to write, pass `null`. For an optional filter, prepare a second statement without that parameter.
+- **[Prepared statements](/orm/reference/transactions-and-runtime#dbpreparedeclaration-callback):** running one with a parameter set to `undefined` throws, whichever API built it. The error is [`RUNTIME.PREPARE_MISSING_PARAM`](/orm/reference/error-reference#RUNTIME.PREPARE_MISSING_PARAM). For a value to write, pass `null`. For an optional filter, prepare a second statement without that parameter.
 
 ## Change every row with `where(all())`
 
-`updateFirst`, `updateAll`, `updateAndCount`, `deleteFirst`, `deleteAll` and `deleteAndCount` need a filter. The write does not compile when the query may have no filter, for example when its only filter is in a `.with(...)` that can be skipped. The compiler's message then names what to do:
+`updateFirst`, `updateAll`, `updateAndCount`, `deleteFirst`, `deleteAll` and `deleteAndCount` need a filter. The write does not compile when the query may have no filter, for example when its only filter is in a `.with(...)` that can be skipped. The compiler's message then ends with a type name, which means: call `where()` first, or pass `all()` to `where()` for every row.
 
 ```text no-copy
 ... is not assignable to type 'CallWhereFirstOrPassAllToWhereForEveryRow'
@@ -226,7 +226,7 @@ The rest of `db.orm` refuses `undefined` too:
 
 A filter that turns out empty when the code runs, such as `.where({})`, throws [`ORM.WHERE_MISSING`](/orm/reference/error-reference#ORM.WHERE_MISSING) before anything is sent.
 
-To change every row on purpose, say so with `.where(all())`. Filters after it still apply, so use it when a bulk write's only filter is optional:
+To change every row on purpose, say so with `.where(all())`. With `updateFirst` and `deleteFirst` it still changes one row, the first by your `orderBy`. Filters after it still apply, so use it when a bulk write's only filter is optional:
 
 ```typescript
 import { all, optionalFilters } from "@prisma/orm-postgres/orm-client";
@@ -242,7 +242,9 @@ Add `.where(all())` only where the code is meant to change every row, not to get
 
 ### Writes to related rows
 
-Inside a write to [related rows](/orm/reference/orm-client#update-related-rows), the rules are looser. `updateAll` and `deleteAll` with no `where` compile, and they change every row related to the one you are updating. There is no `.with(...)` there either, so choose in JavaScript, and return `[]` to write nothing:
+Inside a write to [related rows](/orm/reference/orm-client#update-related-rows), the rules are different. `updateAll` and `deleteAll` with no `where` compile, and they change every row related to the one you are updating. `updateFirst` and `deleteFirst` on a list of related rows need a `where` with a condition, and `where(all())` is not enough.
+
+`.with(...)` does not exist there, so choose in JavaScript, and return `[]` to write nothing:
 
 ```typescript
 await db.orm.public.User.where({ id: userId }).updateFirst({
@@ -296,7 +298,7 @@ The MongoDB ORM refuses `undefined` in a filter too, and you write optional filt
 - You can write `input.status` without copying it into a variable first.
 - A write with no filter compiles. It throws [`ORM.WHERE_MISSING`](/orm/reference/error-reference#ORM.WHERE_MISSING) when it runs, before anything is sent.
 - `.where(all())`, with `all` from `@prisma/orm-mongo/orm`, works for `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` only. `updateFirst`, `deleteFirst` and `upsert` need a filter that picks out the document, such as `.where({ id })`, because with `all()` they could change any document.
-- A filter on one field of an embedded document uses a dot path. Prisma ORM 7's `address: { is: { city } }` with an optional `city` becomes `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq("address.city", city)))`. Prisma ORM 7 also left out documents with no address, even when `city` was missing. To keep that, add `.where(MongoFieldFilter.neq("address", null))`.
+- A filter on one field of an embedded document uses a dot path. Prisma ORM 6's `address: { is: { city } }` with an optional `city` becomes `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq("address.city", city)))`.
 
 ## Use with your agent
 
