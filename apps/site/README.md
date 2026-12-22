@@ -40,6 +40,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Yellow light in a wash or beam | `glow-yellow`: amber in dark. In a wash, `var(--glow-yellow) 26%`; on a beam, `dark:bg-glow-yellow/15` |
 | Product photo behind a mock-up | the class `brand-photo` |
 
+- A bordered box that has no ground in light gets `dark:bg-card`, not `bg-card`: white under a translucent border changes its corners in light.
 - A fade ends in the colour it sits on: `card` inside a card, not `background`.
 - `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
 - A shadow with no blur is a line. Mix its colour from `--contrast` where the light value is black, and from `--primary` where it is `#151515`, and keep the opacity: `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--contrast)_8%,transparent)]`. Soft shadows stay black.
