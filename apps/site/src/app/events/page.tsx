@@ -125,7 +125,7 @@ function PastEventCard({ event }: { event: PastEvent }) {
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-lg leading-snug">{event.name}</h3>
         {event.virtual && (
-          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 dark:bg-prism-red-950/60 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700 dark:text-prism-red-400">
+          <span className="mt-0.5 shrink-0 rounded-full bg-prism-red-100 dark:bg-prism-red-950 px-2.5 py-0.5 text-xs font-semibold text-prism-red-700 dark:text-prism-red-400">
             Virtual
           </span>
         )}
