@@ -157,7 +157,7 @@ When your code creates or updates a row, Prisma ORM fills each `@updatedAt` fiel
 
 A list such as `String[]` reads as a list whose elements may be `null`, because the database that Prisma ORM 7 built does not stop a list from holding `null` elements.
 
-A `@db.Citext` field reads as `citext.Citext`, from the citext pack in `@prisma/orm-postgres-contrib`. Add the pack to the config with `import citext from "@prisma/orm-postgres-contrib/citext/control"` and `extensions: [citext]`; without it, `contract emit` refuses the field with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, which names the import to add. The datasource's `extensions` list, such as `extensions = [vector, pg_trgm]`, is read too: an extension a configured pack provides, such as pgvector's `vector`, comes from the pack, and any other is declared in the contract, so `db sign` checks that the database has it.
+A `@db.Citext` field reads as `citext.Citext`, from the citext pack in `@prisma/orm-postgres-contrib`. Add the pack to the config with `import citext from "@prisma/orm-postgres-contrib/citext/control"` and `extensions: [citext]`; without it, `contract emit` refuses the field with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, which names the import to add. The datasource's `extensions` list, such as `extensions = [vector, pg_trgm]`, is read too. The contract declares each extension in it, so `db sign` checks that the database has it, and none of them needs a pack. An entry with no `schema:` is accepted in any schema on the connection's search path. In a new database, PostgreSQL creates it in the first schema on that path, so if your database role is named `prisma`, give the entry a schema, as in `pg_trgm(schema: "public")`.
 
 Once the config is in place, run `npx prisma contract emit` and then [`npx prisma db sign`](/cli/db-sign). `db sign` checks that the database matches the contract and then records that in the database, without changing your tables. Run both commands again after each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, so that the record names the new contract.
 
@@ -244,6 +244,8 @@ export default definePrismaConfig({
   }),
 });
 ```
+
+When a pack's types come from a PostgreSQL extension, as pgvector's do, [declare that extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) in your contract as well.
 
 Re-run `contract emit` after changing extension packs, then update the matching runtime client.
 

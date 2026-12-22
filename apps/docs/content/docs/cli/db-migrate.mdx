@@ -10,7 +10,7 @@ metaDescription: Learn how to apply pending Prisma ORM on-disk migrations with t
 
 A database can record [policies](/orm/migrations/database-policies) that limit how it changes, and `db migrate` obeys them. When the database's change policy does not include `migrate`, the command refuses to run. When its data protection policy forbids an operation in one of the pending migrations, the command refuses the whole run before it applies anything.
 
-Prisma ORM keeps one migration history for your own models, called the `app` space, in `migrations/app/`, and one for each [extension package](/orm/extensions/using-extensions) that ships its own migrations, such as pgvector. Each of these histories is a [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page).
+Prisma ORM keeps one migration history for your own models, called the `app` space, in `migrations/app/`, and one for each [extension package](/orm/extensions/using-extensions) that has a contract of its own, such as Supabase. Each of these histories is a [contract space](/orm/migrations/the-migration-graph#terms-used-on-this-page).
 
 In development, when you run `npx prisma db migrate`, the command applies your migrations and then points the `db` [ref](/cli/migration-ref) at the contract your database is now at, so your next `migration plan` starts from what you just applied. [The `db` ref](#the-db-ref) lists when it does this.
 
@@ -83,7 +83,7 @@ Before it applies your migrations, `db migrate` creates or updates the tables Pr
 
 ## Previewing the route
 
-`--dry-run` prints the migrations `db migrate` would run, and changes nothing. It starts where the database is, as the real run does, so it needs a connection to the database you want to preview, from `prisma.config.ts` or `--db`. Add `--to` to preview the deploy of a ref:
+`--dry-run` prints the migrations `db migrate` would run, and changes nothing. It reads the database's contract signature to find where to start, as the real run does, so it needs a connection to the database you want to preview, from `prisma.config.ts` or `--db`. Add `--to` to preview the deploy of a ref:
 
 ```npm
 npx prisma db migrate --dry-run

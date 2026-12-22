@@ -60,6 +60,8 @@ export const db = postgres({
 
 ## Declare a geometry column
 
+Your contract declares the PostgreSQL extension `postgis`, with `extension postgis {}`, and your first migration then creates it. That puts it in the schema `public`. On Supabase, or for another schema, see [Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension).
+
 A geometry column stores shapes in one coordinate system, named by a number called the SRID. SRID 4326 is longitude and latitude in degrees, the system GPS and most maps use. `postgis.Geometry(4326)` is a column in that system; name it once in a `types` block and use the name on each field:
 
 ```prisma title="src/prisma/contract.prisma"
@@ -69,6 +71,8 @@ capabilities {
   +postgres18
   +postgresDriver
 }
+
+extension postgis {}
 
 types {
   Location = postgis.Geometry(4326)
@@ -83,7 +87,7 @@ model Place {
 }
 ```
 
-The column can hold any shape: a point, a line, or a polygon. The `gist` index is the kind PostGIS searches shapes with; without one, PostgreSQL checks every row. In a TypeScript contract, the column is `field.column(type.postgis.Geometry(4326))`, and the contract also passes the extension's `/pack` to `defineContract` as `{ extensions: { postgis } }`, as [TypeScript schema builder](/orm/contract-authoring/typescript-schema-builder) shows for pgvector.
+The column can hold any shape: a point, a line, or a polygon. The `gist` index is the kind PostGIS searches shapes with; without one, PostgreSQL checks every row. In a TypeScript contract, the column is `field.column(type.postgis.Geometry(4326))`, and the contract also passes the package's `/pack` to `defineContract` as `{ extensions: { postgis } }` and lists `extension('postgis')` in `entities`, as [TypeScript schema builder](/orm/contract-authoring/typescript-schema-builder#extension-types) shows for pgvector.
 
 Then update the generated files, write the migration, and apply it to your development database:
 
@@ -98,7 +102,7 @@ In a project that `npm create prisma` generated, two things differ:
 - Plan from the `production` ref, which the scaffold creates and points at its first migration: run `npx prisma migration plan --name add-places --from production`. Then point the ref at the new migration with `npx prisma migration ref set production <directory>`, using the name of the directory `migration plan` wrote, such as `20261120T1124_add_places`, so that the next deploy migrates production to it.
 - `db migrate` applies the migrations to the database in `DATABASE_URL`, so set it to the server with PostGIS first.
 
-`migration plan` writes your migration under `migrations/app/`, and `contract emit` has already written the extension's files under `migrations/postgis/`, whose migration installs PostGIS in the database. Commit both. PostGIS may already be installed in another schema on the connection's search path, such as the `extensions` schema on Supabase, and `db sign` and `db verify` accept it there. Do not declare `extension postgis {}` in your own contract, because the extension declares it. [Generating a migration](/orm/migrations/generating-a-migration) explains the `db` ref that `db migrate` updates.
+`migration plan` writes your migration under `migrations/app/`. It creates the `postgis` extension first, and then the table and its index. If your project already used PostGIS with `8.0.0-rc.29` or an earlier release candidate, follow [Upgrade a project from a release candidate](/orm/extensions/using-extensions#upgrade-from-a-release-candidate) instead of planning from this page. [Generating a migration](/orm/migrations/generating-a-migration) explains the `db` ref that `db migrate` updates.
 
 ## Write and read shapes
 

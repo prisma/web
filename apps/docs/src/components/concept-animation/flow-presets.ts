@@ -972,7 +972,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       id: "cfg",
-      label: "prisma-next.config.ts",
+      label: "prisma.config.ts",
       sub: "migrations",
       variant: "source",
       x: 260,
@@ -1009,7 +1009,7 @@ const extensionPlanes: FlowScene = {
   steps: [
     {
       title: "1. Install",
-      caption: "One package brings everything the extension needs.",
+      caption: "One package brings the column types and the query operations.",
       nodes: ["pkg"],
       edges: [],
       emphasize: ["pkg"],
@@ -1017,7 +1017,7 @@ const extensionPlanes: FlowScene = {
     {
       title: "2. Config side",
       caption:
-        "Registered in the config, the extension adds its schema types and its migration (CREATE EXTENSION).",
+        "Registered in the config, the package adds its column types. Your contract uses them, and declares the PostgreSQL extension they need.",
       nodes: ["pkg", "cfg"],
       edges: ["p-cfg"],
       emphasize: ["cfg"],
@@ -1031,7 +1031,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       title: "4. The database",
-      caption: "db init installs the feature; your queries then use it.",
+      caption: "db init creates the PostgreSQL extension your contract declares; your queries then use it.",
       nodes: ["pkg", "cfg", "rt", "pg"],
       edges: ["p-cfg", "p-rt", "cfg-pg", "rt-pg"],
       emphasize: ["pg"],

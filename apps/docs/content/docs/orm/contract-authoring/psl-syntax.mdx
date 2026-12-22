@@ -821,7 +821,7 @@ On MongoDB, a variant adds its fields to documents in the base model's collectio
 
 ## Extension types
 
-An extension pack is an npm package that adds field types Prisma ORM does not ship, such as vectors. Install the pack, add the import and the `extensions` line to the config shown above, then call its types in the `types` block:
+An extension pack is an npm package that adds field types Prisma ORM does not ship, such as vectors. Install the pack, add the import and the `extensions` line to the config shown above, then call its types in the `types` block. When a pack's types come from a PostgreSQL extension, as pgvector's come from `vector`, [declare that extension](#postgresql-extensions) as well:
 
 ```bash
 npm install @prisma/orm-extension-pgvector
@@ -837,6 +837,8 @@ import pgvector from "@prisma/orm-extension-pgvector/control";
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+extension vector {}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -851,7 +853,7 @@ A field can also use the pack's type directly, with the argument named: `embeddi
 
 ## PostgreSQL extensions
 
-A PostgreSQL contract can declare an extension it needs, such as `pg_trgm`, at the top level, which installs it in the `public` schema, or inside a `namespace` block, which installs it in that schema:
+A PostgreSQL contract declares each extension it needs, such as `pg_trgm`, or `vector` for pgvector's types, at the top level, which installs it in the `public` schema, or inside a `namespace` block, which installs it in that schema:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
@@ -863,7 +865,7 @@ namespace extensions {
 }
 ```
 
-`migration plan` and `db update` create a declared extension that the database lacks, with `CREATE EXTENSION IF NOT EXISTS`, before the tables that use its types. Removing a declaration plans a `DROP EXTENSION`, which is destructive, so both commands ask first. `db verify` reports a declared extension that is not installed, and `db sign` accepts a database only when it has every declared extension. The contract records no extension version, because hosts offer different ones. `contract infer` writes an `extension` block for every installed extension except `plpgsql` and those a configured pack declares. An extension's name is unique across the database, so declaring one name in two namespaces is refused. An extension pack such as pgvector, PostGIS or citext declares its own extension, so a project that composes the pack does not declare it: `contract emit` refuses such a declaration with `PSL_ENTITY_DECLARED_BY_PACK`, and `migration plan` and `db update` refuse it as a conflict. A pack declares its extension outside any schema, so `db sign` and `db verify` accept the extension in any schema on the connection's search path, such as the `extensions` schema Supabase uses. A TypeScript contract declares an extension with `extension('pg_trgm')` in its `entities` list, as [the TypeScript builder](/orm/contract-authoring/typescript-schema-builder) shows.
+`migration plan` and `db update` create a declared extension that the database lacks, with `CREATE EXTENSION IF NOT EXISTS`, before the tables that use its types. Removing a declaration plans a `DROP EXTENSION`, which is destructive, so both commands ask first. `db verify` reports a declared extension that is not installed, and `db sign` accepts a database only when it has every declared extension. The contract records no extension version, because hosts offer different ones. `contract infer` writes an `extension` block for every installed extension except `plpgsql`. An extension's name is unique across the database, so declaring one name in two namespaces is refused. An extension pack such as pgvector, PostGIS or citext brings column types, but does not declare or create its PostgreSQL extension. In `namespace unbound`, a declaration names no schema, so `db sign` and `db verify` accept the extension in any schema on the connection's search path except Prisma's own, `prisma`. [Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) helps you choose between the three. A TypeScript contract declares an extension with `extension('pg_trgm')` in its `entities` list, as [the TypeScript builder](/orm/contract-authoring/typescript-schema-builder) shows.
 
 {/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore "pgvector, PostGIS, ParadeDB or citext" in the paragraph above. */}
 
