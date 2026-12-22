@@ -123,7 +123,7 @@ policy_select published_or_own {
   roles  = [app_user]
   using  = sql`
     state = 'published'
-    OR "authorId" = current_setting('app.user_id')::int
+    OR "authorId" = nullif(current_setting('app.user_id', true), '')::int
   `
 }
 ```
@@ -513,7 +513,7 @@ If you need something we haven't built, you can [write your own middleware](http
   <AgentSession />
 </Scrub>
 
-_One prompt: "Let buyers add listings to their favorites, and show each buyer their favorites, newest first."_
+_One prompt, in a marketplace app: "Let buyers add listings to their favorites, and show each buyer their favorites, newest first."_
 
 Prisma ORM 8 comes with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that cover everything in this article, so your agent is an expert from day one. Describe the feature you want, and it changes the contract, plans the migration and writes the queries. Every new project includes the skills, and one command adds them to an existing one:
 
