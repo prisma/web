@@ -5,6 +5,7 @@ import { PrismaLockup } from "@/components/brand/prisma-lockup";
 import { SiteLink } from "@/components/site-link";
 import { siteConfig } from "@/lib/config";
 import { GooglePreferredSourceButton } from "@prisma-docs/ui/components/google-preferred-source";
+import { ThemeToggle } from "@prisma-docs/ui/components/theme-toggle";
 
 // Light reference-style footer (Fincrest): brand block on the left (logo,
 // email, Google link, copyright), link columns on the right, and the giant
@@ -53,6 +54,11 @@ export function Footer() {
             <p className="mt-3 text-sm leading-5 text-muted-foreground">
               &copy; {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
             </p>
+            <ThemeToggle
+              aria-label="Colour theme"
+              className="mt-6 border-border"
+              activeClassName="bg-prism-cyan-50 text-prism-cyan-600 dark:bg-prism-cyan-950 dark:text-prism-cyan-500"
+            />
           </div>
 
           <div className="grid grid-cols-2 items-start gap-x-8 gap-y-8 sm:grid-cols-4 xl:grid-cols-5">
