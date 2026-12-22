@@ -48,7 +48,7 @@ const DATABASE_LABELS = {
 };
 const databaseLabel = (slug) =>
   DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
-// GA is left out: it gets no label.
+// GA is left out: a row without a note is Generally Available.
 const LEVEL_LABELS = {
   "release-candidate": "Release Candidate",
   preview: "Preview",
@@ -56,7 +56,10 @@ const LEVEL_LABELS = {
 };
 
 function maturityNote(entry) {
-  if (entry.level === null || entry.level === "ga") return "";
+  if (entry.level === "ga") return "";
+  if (entry.level === null) {
+    return entry.source === "community" ? " (maturity level not given)" : "";
+  }
   const label = LEVEL_LABELS[entry.level];
   if (label === undefined)
     throw new Error(`No label for maturity level "${entry.level}" of ${entry.slug}`);
