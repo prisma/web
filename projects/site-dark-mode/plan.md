@@ -11,12 +11,12 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 | 3 | Guides, comparisons and directories | 1 | Merged |
 | 4 | Company, community, legal and support pages | 1 | Merged |
 | 5 | The blog, and one theme system | none | Merged |
-| 6 | The new `/orm` page | 1, #9217 | Not started |
-| 7 | Unlock the site and add the switch | 1 to 5; 6 or its fallback | Merged |
+| 6 | The new `/orm` page | 1, #9217; before or with 7 if #9217 merges first | Not started |
+| 7 | Unlock the site and add the switch | 1 to 5; 6 if #9217 merges first | Merged |
 
 ## How every slice is checked
 
-- **Seeing dark while the site is locked:** an uncommitted edit replaces `forcedTheme="light"` in `theme-provider.tsx` with `defaultTheme="system" enableSystem disableTransitionOnChange`, and the browser reports a dark system. The script fails if the page did not really turn dark.
+- **Seeing dark:** set the browser to a dark system. Slices built before the unlock did it with an uncommitted edit that replaces `forcedTheme="light"` in `theme-provider.tsx` with `defaultTheme="system" enableSystem disableTransitionOnChange`. The script fails if the page did not really turn dark.
 - **Light unchanged:** screenshots of the slice's pages from the branch and from the commit it started from, both with reduced motion, third parties blocked, videos hidden and each page scrolled through first. No tolerance beyond rounding. The starting commit is first compared with itself, which finds the parts that move or show live data; those are listed and looked at by eye. A planted change from 6% to 7% on one border shows the script catches it.
 - **Dark:** 1440, 820 and 390 wide, looked at by eye. The automated contrast check has no failures. Text it cannot judge, over gradients and pictures, is measured in the screenshot. The states in the spec's criterion 5 are captured where the slice has them. One pass is made with motion on.
 - Then the touched test files, typecheck and lint. CI runs the whole suites.
@@ -59,7 +59,18 @@ Starts when #9217 has merged. Its pictures are white sheets of paper over black 
 
 ## 7. Unlock the site and add the switch
 
-**Outcome:** the lock is removed, in a commit of its own so that reverting it is the way back; the switch is in the footer. The temporary parts are cleaned up: the colour test's per-file counts and their code are deleted, so every colour is either a token or marked with a reason; the `prism-glow` class goes; the `#eef4f3` panel (six places) and the outline button's `#646567`/`#7c7d80` edge (three files) each get one definition; `recharts`, no longer used by the site, is removed. **Criteria:** 1, 2, 3 across site, docs and blog behind one address, and a final pass of 4 to 6 over every page.
+**Outcome:** the lock is removed; the switch is in the footer. The temporary parts are cleaned up: the colour test's per-file counts and their code are deleted, so every colour is either a token or marked with a reason; the `prism-glow` class goes; the `#eef4f3` panel (six places) and the outline button's `#646567`/`#7c7d80` edge (three files) each get one definition; `recharts`, no longer used by the site, is removed. **Criteria:** 1, 2, 3 across site, docs and blog behind one address, and a final pass of 4 to 6 over every page.
+
+**The way back:** put `forcedTheme="light"` back in `apps/site/src/components/theme-provider.tsx` and take `ThemeToggle` out of `apps/site/src/components/footer.tsx`. Two tests fail then and change with it: `src/components/theme-provider.test.tsx` and `src/app/layout.test.tsx`. Don't revert the squashed pull request, because that also removes colours other code uses by then. Only the site turns light; the docs and blog keep following the theme, and stored choices stay.
+
+## Landing
+
+1. **Order:** #9232 and #9233, then #9234, #9235 and #9236 retargeted to `main`, then slice 7. Before the first one merges, merge the final tip of every slice and `main` into slice 7's branch, and note that commit as `TIP`. #9235 and #9236 conflict with the one before them in the colour test's counts file and in this plan; slice 7 deletes that file.
+2. **Taking `main` in afterwards:** the squash merges hide from git that slice 7's branch already contains the slices, so a normal merge gives 15 conflicts. When only the five squashed slices are new on `main`, use `git merge -s ours origin/main`, which keeps the branch's files as they are. If `git log TIP..origin/main` lists anything else, cherry-pick that commit after the merge.
+3. **Proof that nothing was lost:** `git diff TIP HEAD` shows only the cherry-picked changes. `git diff --stat origin/main HEAD` lists only files slice 7 changes itself; any other file is a change on `main` that the merge dropped.
+4. **Then** run `apps/site/scripts/hard-coded-colours.test.ts` on the result, and the script that replaces white and black, which changes nothing when all is well. The script is not in the repository; it is in the slice 1 workspace, `wip/codemod.py`.
+5. **#9217, the new `/orm` page:** if it merges first, slice 6 lands before slice 7 or with it, and slice 7 takes its ten deletions. Don't mark its colours `fixed-colour` to make the test pass. If it merges second, it takes the deletions, and gets its dark version before it merges.
+6. **Open pull requests that change the site:** #9230 (a new `/hipaa` page), #9227 and #9215 were written without the colour test. Once slice 7 has merged, bring each up to date with `main` before it merges, and look at it in dark.
 
 ## Changes to this plan
 
