@@ -6,7 +6,7 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 
 | # | Slice | Depends on | State |
 | --- | --- | --- | --- |
-| 1 | Colour tokens, the homepage and shared parts in dark | none; #9217 before it is marked ready | First stage built; second stage not started |
+| 1 | Colour tokens, the homepage and shared parts in dark | none; #9217 before it is marked ready | Built, in review |
 | 2 | Product, pricing and campaign pages | 1 | Not started |
 | 3 | Guides, comparisons and directories | 1 | Not started |
 | 4 | Company, community, legal and support pages | 1 | Not started |

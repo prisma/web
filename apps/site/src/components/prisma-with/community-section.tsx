@@ -24,7 +24,7 @@ type CommunitySectionData = {
 // names are unused; image marks (tech logos) keep rendering.
 export function CommunitySection({ data }: { data: CommunitySectionData }) {
   return (
-    <section className="bg-white px-4 py-20 pb-24 sm:px-8 sm:pb-32">
+    <section className="bg-background px-4 py-20 pb-24 sm:px-8 sm:pb-32">
       <div className="mx-auto max-w-site">
         <h2 className="mx-auto max-w-[26ch] text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
           {data.title}
@@ -35,11 +35,11 @@ export function CommunitySection({ data }: { data: CommunitySectionData }) {
             return (
               <div
                 key={idx}
-                className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-7"
+                className="flex flex-col gap-3 rounded-2xl border border-contrast/[0.06] bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-7"
               >
                 <div className="flex items-center gap-3">
                   {card.image && (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eef4f3]">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eef4f3] dark:bg-muted">
                       <Image src={card.image} alt="" width={22} height={22} />
                     </span>
                   )}

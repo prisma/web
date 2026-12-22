@@ -153,11 +153,14 @@ const CONTROL =
   "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
 
 /** Code inside running text: a light chip, as on the extension pages, so it reads apart from the words. */
-const CODE_CHIP = cn("rounded bg-black/[0.06] px-1 py-px text-[0.8125rem] text-foreground", MONO);
+const CODE_CHIP = cn(
+  "rounded bg-contrast/[0.06] px-1 py-px text-[0.8125rem] text-foreground",
+  MONO,
+);
 
 /** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
 const CHECKBOX =
-  "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
+  "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background dark:data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
 
 /** Eclipse's character count badge: neutral, warning from 80%, error at the limit. */
 function CharCount({ value, max, id }: { value: string; max: number; id: string }) {
@@ -1167,7 +1170,7 @@ export function SubmitExtensionForm() {
                 (!result.aboutFields || Object.keys(issues).length > 0) ? (
                   <div
                     role="alert"
-                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700"
+                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-300"
                   >
                     {result.message}
                   </div>
@@ -1175,7 +1178,7 @@ export function SubmitExtensionForm() {
                 {result.kind === "fallback" ? (
                   <div
                     role="alert"
-                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700"
+                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-300"
                   >
                     <p>{result.message}</p>
                     <a

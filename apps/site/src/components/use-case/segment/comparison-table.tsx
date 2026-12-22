@@ -43,7 +43,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
     rows,
   } = comparison;
   return (
-    <section className="overflow-x-clip bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="overflow-x-clip bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <Reveal>
           <h2 className={cn("max-w-[26ch]", HEADING)}>{headline}</h2>
@@ -71,9 +71,9 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
 
           {/* mobile / tablet: pivot each row to a label with the two values
               stacked, the Prisma value lifted */}
-          <div className="relative overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:hidden">
+          <div className="relative overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card lg:hidden">
             {rows.map((row, i) => (
-              <div key={i} className="border-t border-black/[0.06] p-5 first:border-t-0">
+              <div key={i} className="border-t border-contrast/[0.06] p-5 first:border-t-0">
                 <p className="text-sm font-semibold text-foreground">{row.point}</p>
                 <div className="mt-3 grid gap-2">
                   <div className="rounded-lg bg-foreground/[0.03] p-3">
@@ -84,7 +84,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
                       {row.assembled}
                     </p>
                   </div>
-                  <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-black/[0.08]">
+                  <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-contrast/[0.08]">
                     <span
                       aria-hidden
                       className="absolute inset-x-0 top-0 h-[3px]"
@@ -99,7 +99,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
           </div>
 
           {/* desktop */}
-          <div className="relative hidden overflow-hidden rounded-2xl border border-black/[0.06] bg-white lg:block">
+          <div className="relative hidden overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card lg:block">
             <table className="w-full border-collapse text-left">
               <caption className="sr-only">{headline}</caption>
               <colgroup>
@@ -134,7 +134,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
               </thead>
               <tbody>
                 {rows.map((row, i) => (
-                  <tr key={i} className="border-t border-black/[0.06]">
+                  <tr key={i} className="border-t border-contrast/[0.06]">
                     <th
                       scope="row"
                       className="px-6 py-4 align-top text-sm font-semibold text-foreground"

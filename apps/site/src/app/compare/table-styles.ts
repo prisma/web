@@ -21,6 +21,7 @@ export const TABLE_ROW = "border-t border-border";
  */
 export const SCROLL_HINT = {
   background:
+    // theme-literal: a shadow
     "linear-gradient(to right, transparent, var(--background) 70%) 100% 0 / 2.5rem 100% no-repeat local, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.12), transparent) 100% 0 / 0.875rem 100% no-repeat scroll, var(--background)",
 };
 

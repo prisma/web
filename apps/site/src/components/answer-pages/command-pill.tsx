@@ -30,7 +30,7 @@ export function CommandPill({ command, className }: { command: string; className
       onClick={copy}
       aria-label={`Copy command: ${command}`}
       className={cn(
-        "group inline-flex h-12 items-center gap-3 rounded-full border border-[#E4E4E4] bg-white pr-4 pl-5 font-[family-name:var(--font-code)] text-[0.875rem] text-foreground transition-colors hover:border-[#BDBDBD] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+        "group inline-flex h-12 items-center gap-3 rounded-full border border-[#E4E4E4] bg-card pr-4 pl-5 font-[family-name:var(--font-code)] text-[0.875rem] text-foreground transition-colors hover:border-[#BDBDBD] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         className,
       )}
     >

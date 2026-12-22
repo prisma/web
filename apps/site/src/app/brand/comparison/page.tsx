@@ -186,7 +186,7 @@ function DivideDark() {
             <p className="bg-muted/60 px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
               Before
             </p>
-            <p className="bg-foreground px-8 pt-8 text-sm font-semibold text-white max-lg:hidden">
+            <p className="bg-foreground px-8 pt-8 text-sm font-semibold text-background max-lg:hidden">
               After
             </p>
             {PAIRS.map(({ before, after, tone }) => (

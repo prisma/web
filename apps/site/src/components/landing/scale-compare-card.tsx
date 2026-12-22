@@ -22,7 +22,7 @@ export function ScaleCompareCard() {
         {ALTERNATIVES.map((alt) => (
           <div
             key={alt.id}
-            className="flex flex-col rounded-2xl border border-black/[0.06] bg-white/70 p-5 backdrop-blur-[2px]"
+            className="flex flex-col rounded-2xl border border-contrast/[0.06] bg-card/70 p-5 backdrop-blur-[2px]"
           >
             <p className="text-sm font-semibold text-foreground/70">{alt.name}</p>
             <p className="mt-3 font-heading text-[2rem] leading-none text-muted-foreground">
@@ -30,7 +30,7 @@ export function ScaleCompareCard() {
               <span className="ml-1.5 text-sm font-normal">/month</span>
             </p>
             <p className="mt-1.5 text-xs text-muted-foreground">at ~50K MAU</p>
-            <ul className="mt-4 flex flex-col gap-2 border-t border-black/[0.06] pt-4">
+            <ul className="mt-4 flex flex-col gap-2 border-t border-contrast/[0.06] pt-4">
               {alt.rows.map((row) => (
                 <li
                   key={row.label}
@@ -54,7 +54,7 @@ export function ScaleCompareCard() {
 
       <div
         className={cn(
-          "spectrum-border spectrum-border-on relative flex flex-col rounded-2xl border border-transparent bg-white p-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_48px_-24px_rgba(21,21,21,0.25)] sm:p-6",
+          "spectrum-border spectrum-border-on relative flex flex-col rounded-2xl border border-transparent bg-card p-5 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_48px_-24px_rgba(21,21,21,0.25)] sm:p-6",
         )}
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -70,7 +70,7 @@ export function ScaleCompareCard() {
           <span className="ml-1.5 text-sm font-normal text-muted-foreground">/month</span>
         </p>
         <p className="mt-1.5 text-xs text-muted-foreground">at ~50K MAU</p>
-        <ul className="mt-4 grid gap-2 border-t border-black/[0.06] pt-4 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-2 border-t border-contrast/[0.06] pt-4 sm:grid-cols-3">
           {PRISMA.rows.map((row) => (
             <li
               key={row.label}

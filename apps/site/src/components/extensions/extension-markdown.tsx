@@ -110,7 +110,9 @@ function renderNode(node: MarkdownNode, tight: boolean, defs: Definitions): Reac
       );
     case "inlineCode":
       return (
-        <code className={cn("rounded bg-black/[0.06] px-1 text-[0.9em]", MONO)}>{node.value}</code>
+        <code className={cn("rounded bg-contrast/[0.06] px-1 text-[0.9em]", MONO)}>
+          {node.value}
+        </code>
       );
     case "emphasis":
       return <em>{children()}</em>;

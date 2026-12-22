@@ -17,6 +17,7 @@ const TILT_Z = 0.12;
 // light, white on dark. On dark, white glass over a glow turns to fog, so the
 // whole solid is fainter.
 const TINTS = {
+  // theme-literal: glass over a colour wash
   white: { color: "text-white dark:opacity-30", stroke: 0.6, base: 0.14, range: 0.3 },
   ink: { color: "text-[#3a3b3c] dark:text-white", stroke: 0.055, base: 0.005, range: 0.015 },
 } as const;

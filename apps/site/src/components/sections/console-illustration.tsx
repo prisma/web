@@ -30,6 +30,7 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
+        // theme-literal: light sweeping across
         className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>

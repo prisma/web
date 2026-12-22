@@ -25,7 +25,7 @@ export function ProductPlatform({
   points?: readonly { title: string; body: string }[];
 }) {
   return (
-    <section className="relative overflow-hidden bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="relative overflow-hidden bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
           <Reveal>

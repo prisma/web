@@ -34,8 +34,8 @@ export function CopyCommand({
       className={cn(
         "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-yellow-400",
         tone === "light"
-          ? "text-muted-foreground hover:bg-black/[0.05] hover:text-foreground"
-          : "text-[#f9faf5]/60 hover:bg-white/10 hover:text-[#f9faf5]",
+          ? "text-muted-foreground hover:bg-contrast/[0.05] hover:text-foreground"
+          : "text-terminal-foreground/60 hover:bg-terminal-foreground/10 hover:text-terminal-foreground",
         className,
       )}
     >

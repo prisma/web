@@ -28,11 +28,13 @@ export function Marquee({
 }: MarqueeProps) {
   const [isMounted, setIsMounted] = useState(false);
   const animationName = direction === "left" ? "marquee-left" : "marquee-up";
+  // theme-literal-begin: a mask
   const fadeMask = fade
     ? `linear-gradient(${
         direction === "left" ? "to right" : "to bottom"
       }, transparent 0%, rgba(0, 0, 0, 1.0) 10%, rgba(0, 0, 0, 1.0) 90%, transparent 100%)`
     : undefined;
+  // theme-literal-end
 
   useEffect(() => {
     setIsMounted(true);

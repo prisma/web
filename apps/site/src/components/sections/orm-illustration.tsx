@@ -17,6 +17,7 @@ function Cursor({ className }: { className?: string }) {
       <path
         d="M5 3 L5 19 L9 15 L11.5 20.5 L14 19.3 L11.5 14 L17.5 14 Z"
         fill="white"
+        // theme-literal: a mouse pointer
         stroke="#151515"
         strokeWidth="1.3"
         strokeLinejoin="round"

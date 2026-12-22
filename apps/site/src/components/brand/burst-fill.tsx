@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import PrismaticBurst from "@/components/brand/prismatic-burst";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 
+// theme-literal: light, not a surface
 const PRISM_COLORS = ["#01d7e4", "#f3c306", "#f37a03", "#f43531", "#f00e5c", "#ffffff"];
 
 // The brand's signature hover fill: a prismatic burst erupting from the

@@ -16,6 +16,7 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:scale-[1.04] motion-reduce:hover:scale-100",
         destructive:
+          // theme-literal: on red
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
           "spectrum-border border border-[#646567] bg-background duration-150 ease-out hover:border-transparent dark:border-[#7c7d80]",

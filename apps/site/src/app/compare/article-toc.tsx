@@ -98,7 +98,7 @@ function TocList({
   onChoose: (id: string) => void;
 }) {
   return (
-    <ul className="border-l-2 border-black/[0.08] text-[0.8125rem] leading-5 text-muted-foreground">
+    <ul className="border-l-2 border-contrast/[0.08] text-[0.8125rem] leading-5 text-muted-foreground">
       {items.map((item) => (
         <li key={item.id}>
           <a
@@ -154,7 +154,7 @@ export function ArticleTocDisclosure({
   const [active, choose] = useActiveItem(items);
   const details = useRef<HTMLDetailsElement>(null);
   return (
-    <details ref={details} className="group rounded-xl border border-black/[0.08]">
+    <details ref={details} className="group rounded-xl border border-contrast/[0.08]">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
         On this page
         <ChevronDown

@@ -125,7 +125,12 @@ export function CompanyInvestors() {
               className="opacity-60 transition-opacity hover:opacity-100"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={firm.logo} alt={firm.name} loading="lazy" className="h-7 w-auto invert" />
+              <img
+                src={firm.logo}
+                alt={firm.name}
+                loading="lazy"
+                className="h-7 w-auto invert dark:invert-0"
+              />
             </a>
           ))}
         </div>

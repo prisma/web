@@ -29,8 +29,8 @@ export function Hero({ data }: { data: HeroData }) {
   const image = data.imageUrlLight ?? data.imageUrl;
 
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         <Texture opacity={0.06} blend="multiply" />
         <div className="relative px-4 sm:px-8">
           <div className="mx-auto grid max-w-site items-center gap-12 pb-16 pt-32 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:pb-20 md:pt-44">

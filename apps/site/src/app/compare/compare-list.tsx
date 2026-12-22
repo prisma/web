@@ -65,7 +65,7 @@ function CompareSearch() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search comparisons"
         autoComplete="off"
-        className="h-9 rounded-lg border-black/[0.09] bg-white pl-9 pr-9 text-sm shadow-none md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-9 rounded-lg border-contrast/[0.09] bg-card pl-9 pr-9 text-sm shadow-none md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
       />
       {query ? (
         <button
@@ -92,7 +92,7 @@ function CompareSort({ value, onChange }: { value: SortKey; onChange: (sort: Sor
             const next = event.target.value;
             if (next === "name-asc" || next === "name-desc") onChange(next);
           }}
-          className="cursor-pointer appearance-none rounded-full border border-black/[0.09] bg-white py-1.5 pl-3.5 pr-9 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-400"
+          className="cursor-pointer appearance-none rounded-full border border-contrast/[0.09] bg-card py-1.5 pl-3.5 pr-9 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-400"
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -174,7 +174,7 @@ function CategoryPill({
         "inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
         active
           ? "border-transparent bg-foreground text-primary-foreground"
-          : "border-black/[0.09] bg-white text-foreground hover:border-foreground/30",
+          : "border-contrast/[0.09] bg-card text-foreground hover:border-foreground/30",
       )}
     >
       {dot ? <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot)} /> : null}
@@ -273,7 +273,7 @@ export function CompareRows() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-black/[0.08] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-contrast/[0.08] pb-5">
           <p className="text-sm text-muted-foreground" aria-live="polite">
             <span className="font-semibold tabular-nums text-foreground">{visible.length}</span>{" "}
             {countLabel}
@@ -291,12 +291,12 @@ export function CompareRows() {
         ) : null}
 
         {visible.length > 0 ? (
-          <ol className="border-t border-black/[0.08]">
+          <ol className="border-t border-contrast/[0.08]">
             {visible.map((entry) => (
-              <li key={entry.slug} className="border-b border-black/[0.08]">
+              <li key={entry.slug} className="border-b border-contrast/[0.08]">
                 <Link
                   href={`/compare/${entry.slug}`}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-4 outline-none transition-colors hover:bg-black/[0.02] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:grid-cols-[12.5rem_minmax(0,1fr)_auto] md:gap-x-12 md:py-5"
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-4 outline-none transition-colors hover:bg-contrast/[0.02] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset md:grid-cols-[12.5rem_minmax(0,1fr)_auto] md:gap-x-12 md:py-5"
                 >
                   <h2 className="col-start-1 row-start-1 text-xl leading-snug">
                     {entry.competitor}

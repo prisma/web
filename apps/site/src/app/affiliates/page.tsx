@@ -75,7 +75,7 @@ const STEPS = [
 ];
 
 // The light full-width band behind the payment section.
-const BAND = "color-mix(in srgb, var(--color-card-wash) 70%, white)";
+const BAND = "color-mix(in srgb, var(--color-card-wash) 70%, var(--color-background))";
 
 // Who gets approved: affiliates with an existing audience (decided 2026-12-08).
 // "Audience" is people who act on your recommendations, so it includes
@@ -92,7 +92,7 @@ const AUDIENCES = [
 ];
 
 const TERMS_LINK =
-  "font-medium text-foreground underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline decoration-contrast/20 underline-offset-4 transition-colors hover:decoration-contrast/60";
 
 // Program rules; the binding version is section 23 of the Terms of Service
 // (src/lib/legal/terms-affiliate.tsx).
@@ -206,7 +206,10 @@ export default function AffiliateProgramPage() {
         hero={HERO}
       />
 
-      <section aria-labelledby="affiliate-steps" className="bg-white px-4 py-20 sm:px-8 sm:py-24">
+      <section
+        aria-labelledby="affiliate-steps"
+        className="bg-background px-4 py-20 sm:px-8 sm:py-24"
+      >
         <div className="mx-auto max-w-site">
           <h2 id="affiliate-steps" className="sr-only">
             How the program works
@@ -215,7 +218,7 @@ export default function AffiliateProgramPage() {
               hairline (coloured rules clashed with the hero's ray). */}
           <ol className="grid gap-x-12 gap-y-12 lg:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="flex flex-col border-t border-black/[0.08] pt-7">
+              <li key={step.title} className="flex flex-col border-t border-contrast/[0.08] pt-7">
                 <h3 className="flex items-baseline gap-3 text-[clamp(1.25rem,1.6vw,1.5rem)] leading-[1.2]">
                   {/* the visible number is decoration (muted, but at 5.8:1); screen
                       readers get "Step 1: Apply" instead of "1Apply" */}
@@ -276,7 +279,7 @@ export default function AffiliateProgramPage() {
             </p>
           </div>
 
-          <dl className="mt-14 grid gap-x-12 gap-y-10 border-t border-black/[0.08] pt-12 sm:grid-cols-2">
+          <dl className="mt-14 grid gap-x-12 gap-y-10 border-t border-contrast/[0.08] pt-12 sm:grid-cols-2">
             {FAQS.map((faq) => (
               <div key={faq.question}>
                 <dt className="text-base font-semibold leading-snug">{faq.question}</dt>
@@ -293,7 +296,7 @@ export default function AffiliateProgramPage() {
           the right, each with its icon and a hairline underneath. */}
       <section
         aria-labelledby="affiliate-audience"
-        className="bg-white px-4 pb-20 sm:px-8 sm:pb-24"
+        className="bg-background px-4 pb-20 sm:px-8 sm:pb-24"
       >
         <div className="mx-auto grid max-w-site gap-12 pt-20 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20">
           <div>
@@ -315,7 +318,7 @@ export default function AffiliateProgramPage() {
               return (
                 <li
                   key={audience.label}
-                  className="flex items-center gap-4 border-b border-black/[0.08] py-5 first:pt-0 sm:[&:nth-child(2)]:pt-0"
+                  className="flex items-center gap-4 border-b border-contrast/[0.08] py-5 first:pt-0 sm:[&:nth-child(2)]:pt-0"
                 >
                   <Icon className="size-7 shrink-0 text-foreground" aria-hidden />
                   <span className="text-lg font-medium leading-snug">{audience.label}</span>
@@ -333,9 +336,9 @@ export default function AffiliateProgramPage() {
           so a second full-width rule read as a stray line. */}
       <section
         aria-labelledby="affiliate-requirements"
-        className="bg-white px-4 pb-20 sm:px-8 sm:pb-24"
+        className="bg-background px-4 pb-20 sm:px-8 sm:pb-24"
       >
-        <div className="mx-auto grid max-w-site gap-12 border-black/[0.08] pt-20 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20 lg:border-t">
+        <div className="mx-auto grid max-w-site gap-12 border-contrast/[0.08] pt-20 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-20 lg:border-t">
           <h2
             id="affiliate-requirements"
             className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"

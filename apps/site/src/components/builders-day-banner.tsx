@@ -46,6 +46,7 @@ export function BuildersDayBanner() {
 
   if (!open) return null;
 
+  // theme-literal-begin: the banner is dark in both themes
   return (
     <div className="builders-day-banner-wrap relative">
       <style>{`.${DISMISS_CLASS} .builders-day-banner-wrap { display: none; }`}</style>
@@ -118,4 +119,5 @@ export function BuildersDayBanner() {
       </button>
     </div>
   );
+  // theme-literal-end
 }

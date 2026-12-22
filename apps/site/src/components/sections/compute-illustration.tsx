@@ -18,6 +18,7 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
+        // theme-literal: light sweeping across
         className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>
@@ -35,6 +36,7 @@ function Sparkle({ className, style }: { className?: string; style?: React.CSSPr
 
 // Sparkle field around the chip — varied sizes, hues, and tempos so they
 // twinkle out of sync (each has its own duration, so they never resync).
+// theme-literal-begin: light, not a surface
 const SPARKLES = [
   { top: "0%", left: "58%", size: 15, color: "#ffffff", duration: 1.6, delay: 0 },
   {
@@ -65,6 +67,7 @@ const SPARKLES = [
   },
   { top: "68%", left: "50%", size: 7, color: "#ffffff", duration: 2.0, delay: 0.2 },
 ];
+// theme-literal-end
 
 const IN_VIEW = { margin: "0px 0px -20% 0px" } as const;
 
