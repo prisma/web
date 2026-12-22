@@ -149,6 +149,7 @@ export function TurningPage({
   const turned = useRef<HTMLDivElement>(null);
   const turnedShade = useRef<SVGLinearGradientElement>(null);
   const sql = useRef<HTMLDivElement>(null);
+  const corner = useRef<HTMLButtonElement>(null);
   const progress = useMotionValue<number>(RESTING);
   const used = useRef(false);
   const [showsSql, setShowsSql] = useState(false);
@@ -162,6 +163,7 @@ export function TurningPage({
     flat.current.style.clipPath = `path("${outline(w, h, fold, "flat")}")`;
     turned.current.style.clipPath = `path("${outline(w, h, fold, "turned")}")`;
     const { x, y } = normal;
+    turned.current.style.visibility = "visible";
     turned.current.style.transform = `matrix(${1 - 2 * x * x}, ${-2 * x * y}, ${-2 * x * y}, ${1 - 2 * y * y}, ${2 * along * x}, ${2 * along * y})`;
     const from = { x: x * along, y: y * along };
     const place = (shade: SVGLinearGradientElement | null, reach: number) => {
@@ -223,6 +225,9 @@ export function TurningPage({
   useEffect(() => {
     if (wanted === undefined || wanted === asked.current) return;
     asked.current = wanted;
+    if (flat.current?.contains(document.activeElement)) {
+      corner.current?.focus({ preventScroll: true });
+    }
     turn(wanted);
   }, [turn, wanted]);
 
@@ -231,6 +236,10 @@ export function TurningPage({
     used.current = true;
     turn(toSql);
     onTurn?.(toSql);
+  };
+  /** Once the visitor reads the SQL, the demonstration doesn't turn the page back. */
+  const keep = () => {
+    used.current = true;
   };
   const lift = (up: boolean) => {
     if (still) return;
@@ -259,7 +268,14 @@ export function TurningPage({
         )}
       >
         <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212]">
-          <div ref={sql} inert={!showsSql} className="absolute -inset-px">
+          <div
+            ref={sql}
+            inert={!showsSql}
+            onWheel={keep}
+            onPointerDown={keep}
+            onKeyDown={keep}
+            className="absolute -inset-px"
+          >
             {back}
           </div>
         </div>
@@ -289,7 +305,8 @@ export function TurningPage({
             aria-hidden
             className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_0.5px_rgba(18,18,18,0.45))_drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.13))]"
           >
-            <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
+            {/* Hidden until it's folded, so that the page can be read before any script runs. */}
+            <div ref={turned} className="invisible absolute inset-0 origin-top-left bg-white">
               <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">{through}</div>
               <svg className="absolute inset-0 size-full">
                 <linearGradient
@@ -310,6 +327,7 @@ export function TurningPage({
           </div>
         </div>
         <button
+          ref={corner}
           type="button"
           aria-label={showsSql ? "Turn the page back" : turnLabel}
           onClick={() => choose(!showsSql)}
@@ -325,6 +343,9 @@ export function TurningPage({
   );
 }
 
+/** Small enough for the longest line, on laptops where the sheet is narrow. */
+const FIT = "xl:text-[0.8125rem] min-[89rem]:text-[0.9375rem]";
+
 /** The hero: your models and a query, over the migration and the SQL you'd have to write. */
 export function PageTurn() {
   const { headings, models, query, migration, statement } = ormHeroCode;
@@ -335,8 +356,14 @@ export function PageTurn() {
       className="h-[31.5rem] sm:h-[37.75rem]"
       front={
         <Halves
-          top={{ heading: headings.models, code: <PaperCode code={models} kind="prisma" /> }}
-          bottom={{ heading: headings.query, code: <PaperCode code={query} kind="ts" /> }}
+          top={{
+            heading: headings.models,
+            code: <PaperCode code={models} kind="prisma" className={FIT} />,
+          }}
+          bottom={{
+            heading: headings.query,
+            code: <PaperCode code={query} kind="ts" className={FIT} />,
+          }}
         />
       }
       back={

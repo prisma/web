@@ -278,24 +278,27 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
         <filter id={`orm-lift-${id}`} x="-20%" y="-40%" width="140%" height="200%">
           <feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#151515" floodOpacity="0.16" />
         </filter>
-        <marker
-          id={`orm-head-${id}`}
-          viewBox="0 0 12 12"
-          refX={7}
-          refY={6}
-          markerWidth={3.6}
-          markerHeight={3.6}
-          orient="auto"
-        >
-          <path
-            d="M2 1.5 L7.5 6 L2 10.5"
-            fill="none"
-            stroke="context-stroke"
-            strokeWidth={2.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </marker>
+        {(["yellow", "cyan"] as const).map((accent) => (
+          <marker
+            key={accent}
+            id={`orm-head-${id}-${accent}`}
+            viewBox="0 0 12 12"
+            refX={7}
+            refY={6}
+            markerWidth={3.6}
+            markerHeight={3.6}
+            orient="auto"
+          >
+            <path
+              d="M2 1.5 L7.5 6 L2 10.5"
+              fill="none"
+              stroke={COLOUR[accent].line}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </marker>
+        ))}
       </defs>
       <path ref={firstLeg} d={legPath(layout, "start", "like")} fill="none" />
       <path ref={secondLeg} d={legPath(layout, "like", "main")} fill="none" />
@@ -316,7 +319,7 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
             d={edgePath(layout, from, to)}
             stroke={COLOUR[accent].line}
             strokeWidth={5}
-            markerEnd={`url(#orm-head-${id})`}
+            markerEnd={`url(#orm-head-${id}-${accent})`}
           />
         </g>
       ))}

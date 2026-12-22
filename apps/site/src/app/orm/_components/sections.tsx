@@ -128,6 +128,10 @@ export function Merging() {
       <div className="mt-12">
         <MigrationPaths />
       </div>
+      {/* It's on the back of the page, which only turns by itself for people who allow motion. */}
+      <p className={cn("sr-only motion-reduce:not-sr-only motion-reduce:!mt-10", LEAD)}>
+        {ormMerging.promise.first} {ormMerging.promise.second}
+      </p>
     </Section>
   );
 }

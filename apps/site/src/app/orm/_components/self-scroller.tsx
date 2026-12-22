@@ -9,9 +9,9 @@ const DOWN = 20;
 const UP = -220;
 
 /**
- * Scrolls its content to the end by itself, rests, and goes back to the top,
- * until the visitor scrolls it. From then on it's theirs, until the sheet is
- * turned back over.
+ * Each time its sheet is turned up, it scrolls its content to the end, rests,
+ * and goes back to the top, once. It stops when the visitor scrolls it or
+ * reaches it with the keyboard.
  */
 export function SelfScroller({
   label,
@@ -32,33 +32,38 @@ export function SelfScroller({
     let position = element.scrollTop;
     let speed = DOWN;
     let restUntil = 0;
-    let taken = false;
+    let done = false;
     const move = (now: number) => {
       const elapsed = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
-      if (element.closest("[inert]")) taken = false;
-      if (taken) {
-        position = element.scrollTop;
-      } else if (now > restUntil) {
+      if (element.closest("[inert]")) {
+        done = false;
+        speed = DOWN;
+        if (element.scrollTop > 0) element.scrollTop = 0;
+        position = 0;
+      } else if (!done && now > restUntil) {
         const end = element.scrollHeight - element.clientHeight;
         position = Math.min(end, Math.max(0, position + elapsed * speed));
         element.scrollTop = position;
-        if ((speed > 0 && position >= end) || (speed < 0 && position <= 0)) {
-          speed = speed > 0 ? UP : DOWN;
+        if (speed > 0 && position >= end) {
+          speed = UP;
           restUntil = now + REST_MS;
+        } else if (speed < 0 && position <= 0) {
+          done = true;
         }
       }
       frame = requestAnimationFrame(move);
     };
     const take = () => {
-      taken = true;
+      done = true;
+      position = element.scrollTop;
     };
     const stop = observeAnimationActivity(element, (active) => {
       cancelAnimationFrame(frame);
       last = 0;
       if (active) frame = requestAnimationFrame(move);
     });
-    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const events = ["wheel", "touchstart", "pointerdown", "keydown", "focus"] as const;
     for (const event of events) element.addEventListener(event, take, { passive: true });
     return () => {
       stop();

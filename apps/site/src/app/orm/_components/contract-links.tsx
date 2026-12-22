@@ -88,10 +88,11 @@ export function ContractLinks({
 
   useEffect(() => {
     const element = container.current;
+    const ribbons = window.matchMedia("(min-width: 80rem)");
     if (!element || !following) return;
     let frame = 0;
     const follow = () => {
-      setDrawn(measure(element));
+      if (ribbons.matches) setDrawn(measure(element));
       frame = requestAnimationFrame(follow);
     };
     const observer = new IntersectionObserver(([entry]) => {

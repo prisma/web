@@ -83,6 +83,7 @@ export function PaperCode({
   addedLines = [],
   dense = false,
   marks = [],
+  className,
 }: {
   code: string;
   kind: "prisma" | "ts";
@@ -93,6 +94,7 @@ export function PaperCode({
   dense?: boolean;
   /** Needs a sheet with 2rem of padding, so that the colour reaches its edges. */
   marks?: LineMark[];
+  className?: string;
 }) {
   const Line = kind === "prisma" ? ModelLine : QueryLine;
   return (
@@ -103,7 +105,8 @@ export function PaperCode({
         dense && DENSE,
         "text-[#121212]",
         added && "-mx-6 bg-[#e3f8ea] px-6 py-2 sm:-mx-8 sm:px-8",
-        "max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
+        "max-md:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
+        className,
       )}
     >
       <code className="studio-mono">
