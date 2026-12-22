@@ -1141,7 +1141,7 @@ Apply a function to the collection and return its result, or the collection unch
 - Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
 - `collection.with((q) => ...)` calls the function with the collection. When the function returns `undefined`, `null`, `false` or `''`, `with()` returns the collection unchanged. Otherwise the result must be an object, such as a collection or a promise.
 - The compiler refuses a function that may return `0` or `true`, and one that returns nothing, such as one with a forgotten `return`. When the call runs, a number, `true`, or any other value that is not an object and not one of the four throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
-- A filter inside `with()` that may be skipped is not recorded in the collection's type, so an update or delete after it does not compile. Filter the collection with `where()` first, or write `where(all())` to change every row the optional filters match.
+- A filter inside `with()` that may be skipped does not count as a filter for a write. On PostgreSQL, SQLite, MySQL and MariaDB an update or delete after it does not compile. On MongoDB it compiles, and throws an error whose `code` is `ORM.WHERE_MISSING` when the filter was skipped. Filter the collection with `where()` first, or write `where(all())` to change every row the optional filters match.
 
 #### Options
 
@@ -1202,12 +1202,13 @@ const articles = await db.orm.public.Article
   .all();
 ```
 
-### `all()`
+### `all()` condition [#all-condition]
 
 A condition that says a write is meant for every row the other filters match.
 
 #### Remarks
 
+- This is not the [`.all()`](#all) you call at the end of a chain to run the query.
 - Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB. Import it from your database package's `orm-client` entry point, or from `@prisma/orm-mongo/orm` on MongoDB.
 - `where(all())` adds no condition. It lets `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` compile and run on a collection with no other filter. A later `where()` or `with()` narrows it.
 - On MongoDB, `where(all())` counts only for `updateAll()`, `updateAndCount()`, `deleteAll()` and `deleteAndCount()`. `updateFirst()`, `deleteFirst()` and `upsert()` need a condition that names the document.

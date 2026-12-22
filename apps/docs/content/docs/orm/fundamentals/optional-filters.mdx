@@ -20,7 +20,7 @@ Prisma 8 refuses a filter value that is `undefined`. Where the type shows the va
 this value may be undefined; if it is required, check it before the query; if the filter is optional, use with(), which then matches more rows; to match rows that have no value, pass null
 ```
 
-Where the type does not show it, for example a value typed `any` or plain JavaScript, the call throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) before anything is sent to the database. Fix it by deciding what the value means.
+Where the compiler cannot tell, for example an object with an optional property such as `{ status?: string }` passed whole, a value typed `any`, or plain JavaScript, the call throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) before anything is sent to the database. Fix it by deciding what the value means.
 
 If the value is required, check it before the query and stop when it is missing:
 
@@ -126,7 +126,7 @@ With neither value, this returns every row. To return none, stop before the quer
 
 The rest of the query API refuses `undefined` in the same way:
 
-- A comparison such as `a.status.eq(undefined)`, or an `undefined` item in `.in([...])`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) when the query runs. Pass `null` to `eq` or `neq` for "has no value".
+- A comparison such as `a.status.eq(undefined)`, or an `undefined` item in `.in([...])`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID) when you call `where()`. Pass `null` to `eq` or `neq` for "has no value".
 - A `where` callback that returns no condition, such as `(a) => status && a.status.eq(status)`, throws `ORM.ARGUMENT_INVALID` too. Put the test in `.with(...)` and return a condition.
 - `cursor()` given a value that is `undefined` throws [`ORM.CURSOR_VALUE_MISSING`](/orm/reference/error-reference#ORM.CURSOR_VALUE_MISSING) when you call it. For a first page with no cursor, write `.orderBy((a) => a.id.asc()).with((q) => lastId !== undefined && q.cursor({ id: lastId }))`: `cursor()` needs an `orderBy()` before it.
 - A prepared statement run with a parameter set to `undefined` throws [`RUNTIME.PREPARE_MISSING_PARAM`](/orm/reference/error-reference#RUNTIME.PREPARE_MISSING_PARAM). For a value to write, pass `null`.
@@ -192,6 +192,7 @@ The MongoDB ORM refuses `undefined` in a filter too, and you write optional filt
 - `undefined` is also refused as a key of an embedded document, an item of a list, and the value of a filter expression such as `MongoFieldFilter.eq("status", status)`. The MongoDB driver would send `undefined` as `null`, which also matches documents that do not have the field.
 - `null` matches a field that is `null` or missing.
 - You can write `input.status` without destructuring, because MongoDB filters are objects, not callbacks, so TypeScript keeps the check.
+- A write with no filter compiles. It throws [`ORM.WHERE_MISSING`](/orm/reference/error-reference#ORM.WHERE_MISSING) when it runs, before anything is sent.
 - `.where(all())`, with `all` from `@prisma/orm-mongo/orm`, works for `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` only. `updateFirst`, `deleteFirst` and `upsert` need a condition that names the document, because the MongoDB ORM takes no `orderBy` before them and would change any document.
 - A filter on one field of an embedded document uses a dot path. Prisma 7's `address: { is: { city } }` with an optional `city` becomes `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq("address.city", city)))`. Prisma 7 then also required an address, which `.where(MongoFieldFilter.neq("address", null))` keeps.
 - In a prepared statement, `null` is a value, not "no filter". For an optional filter, prepare a second statement without that parameter.
