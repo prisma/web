@@ -6,7 +6,7 @@ import { Scene } from "./Scene";
 import { progress, useTimeline } from "./useTimeline";
 
 const PROMPT =
-  "Let buyers add listings to their favorites, and show each buyer their favorites, newest first.";
+  "Let readers save posts for later, and show each reader the posts they saved, latest save first.";
 
 type Step = {
   start: number;
@@ -35,15 +35,15 @@ description:
     file: "src/prisma/contract.prisma",
     language: "prisma",
     added: true,
-    code: `model Favorite {
-  buyerId   Int
-  buyer     User     @relation(fields: [buyerId], …)
-  listingId Int
-  listing   Listing  @relation(fields: [listingId], …)
-  createdAt DateTime @default(now())
+    code: `model SavedPost {
+  readerId Int
+  reader   User     @relation(fields: [readerId], …)
+  postId   Int
+  post     Post     @relation(fields: [postId], …)
+  savedAt  DateTime @default(now())
 
-  @@id([buyerId, listingId])
-  @@index([buyerId, sort(createdAt, Desc)])
+  @@id([readerId, postId])
+  @@index([readerId, sort(savedAt, Desc)])
 }`,
   },
   {
@@ -54,14 +54,14 @@ description:
     code: `$ npx prisma contract emit
 …
 
-$ npx prisma migration plan --name add_favorites
+$ npx prisma migration plan --name add_saved_posts
 …
 ✔ Planned 5 operation(s)
-├─ Create table "Favorite"
-├─ Create index "Favorite_buyerId_createdAt_idx_28a728f3" …
-├─ Create index "Favorite_listingId_idx_953decda" …
-├─ Add foreign key "Favorite_listingId_fkey" …
-└─ Add foreign key "Favorite_buyerId_fkey" …
+├─ Create table "SavedPost"
+├─ Create index "SavedPost_postId_idx_a7a72715" …
+├─ Create index "SavedPost_readerId_savedAt_idx_34d3b1b7" …
+├─ Add foreign key "SavedPost_postId_fkey" …
+└─ Add foreign key "SavedPost_readerId_fkey" …
 …
 
 $ npx prisma db migrate
@@ -71,33 +71,31 @@ $ npx prisma db migrate
   {
     start: 20.2,
     label: "Writes the queries",
-    file: "src/prisma/favorites.ts",
+    file: "src/prisma/saved-posts.ts",
     language: "typescript",
     added: true,
     code: `…
-export class FavoriteCollection extends Collection<…> {
+export class SavedPostCollection extends Collection<…> {
   …
-  add(buyerId: number, listingId: number) {
-    return this.upsert({ create: { buyerId, listingId }, … });
+  save(readerId: number, postId: number) {
+    return this.upsert({ create: { readerId, postId }, … });
   }
 
   …
-  forBuyer(buyerId: number) {
-    return this.where({ buyerId })
-      .where((f) =>
-        f.listing.some((l) => l.deletedAt.isNull()))
-      .orderBy([(f) => f.createdAt.desc(), …])
-      .include('listing');
+  forReader(readerId: number) {
+    return this.where({ readerId })
+      .orderBy([(saved) => saved.savedAt.desc(), …])
+      .include('post');
   }
 }`,
   },
 ];
 
 const RESULT_START = 28.5;
-const FAVORITES = [
-  { title: "Mountain bike", added: "19 Dec" },
-  { title: "Vintage road bike", added: "17 Dec" },
-  { title: "Walnut desk", added: "14 Dec" },
+const SAVED = [
+  { title: "Sourdough tips", saved: "19 Dec" },
+  { title: "Hello, world", saved: "17 Dec" },
+  { title: "My desk setup", saved: "14 Dec" },
 ];
 
 const SESSION_DURATION = 34;
@@ -184,19 +182,19 @@ export function AgentSession() {
           {finished ? (
             <div className="o8-stage" style={{ opacity: progress(t, RESULT_START, 0.3) }}>
               <div className="o8-pane-title">
-                <span>Favorite.forBuyer(ben.id).all()</span>
+                <span>SavedPost.forReader(ben.id).all()</span>
               </div>
-              <ul className="o8-favorites">
-                {FAVORITES.map(({ title, added }, index) => (
+              <ul className="o8-saved">
+                {SAVED.map(({ title, saved }, index) => (
                   <li
                     key={title}
                     style={{ opacity: progress(t, RESULT_START + 0.5 + index * 0.4, 0.3) }}
                   >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M8 14S1.5 10.2 1.5 5.8A3.3 3.3 0 0 1 8 4.4a3.3 3.3 0 0 1 6.5 1.4C14.5 10.2 8 14 8 14Z" />
+                      <path d="M4 2h8a1 1 0 0 1 1 1v11l-5-3.2L3 14V3a1 1 0 0 1 1-1Z" />
                     </svg>
                     {title}
-                    <span className="o8-added-on">Added {added}</span>
+                    <span className="o8-saved-on">Saved {saved}</span>
                   </li>
                 ))}
               </ul>
