@@ -63,5 +63,6 @@ Starts when #9217 has merged. Its pictures are white sheets of paper over black 
 
 ## Changes to this plan
 
+- While unlocking: the old `/orm` page is not kept light until #9217 merges. Its one unreadable section needed four colours changed, which is less than keeping one page light. #9217 deletes both files, so whichever merges second takes the deletion.
 - After slice 1's final reviews: the clean-up of temporary parts is written into slice 7. Slice 1 no longer waits for #9217, because the overlap is three files.
 - After its first review: checking dark uses the real theme system instead of a class added from outside; shared components moved into slice 1; #9217's files are named; the blog slice takes over the theme system; an unlocked preview is available from the start.
