@@ -41,7 +41,7 @@ Yarn installs no peer dependencies for you, so an app that lists only `@prisma/o
 
 Every `@prisma/orm-*` package in your app must be on the same release, because the library accepts only the platform packages of its own release. [Version ranges in package.json](/versioning-and-support#version-ranges-in-packagejson) gives the range to write on each line: on a Generally Available database, a caret on every Prisma ORM line and on `prisma`, such as `^8.0.1`; on an Early Access database, a tilde on all of them. An app that uses [Prisma Composer](/composer) lists exact versions instead. With carets, `npm update` moves every line to the newest release. With tildes or exact versions, change every line to the later release and run `npm install`.
 
-Run the three commands for your database. The first installs the library and its platform packages from release 8.0: `8.0.1` for a Generally Available package, and `8.0.1-ea.0` for an Early Access one. The second installs `temporal-polyfill`, `dotenv`, which loads `.env` in `prisma.config.ts`, and on PostgreSQL and MongoDB the database driver. The third installs the `prisma` command-line tool as a dev dependency.
+Run the three commands for your database. The first installs the library and its platform packages from release 8.0, and the version ranges in it are the ones your `package.json` should have. The second installs `temporal-polyfill`, `dotenv`, which loads `.env` in `prisma.config.ts`, and on PostgreSQL and MongoDB the database driver. The third installs the `prisma` command-line tool as a dev dependency.
 
 After an install, read the peer dependency warnings it prints. When the versions do not fit together, npm refuses the install, but pnpm, Yarn and Bun install them and only print a warning; correct the line the warning names to the version the library asks for.
 
@@ -50,9 +50,9 @@ After an install, read the peer dependency warnings it prints. When the versions
 `@types/pg` gives TypeScript the types of `pg`. This command puts it in `dependencies`, as `orm init` does.
 
 ```npm
-npm install @prisma/orm-postgres@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-family-sql@8.0.1 @prisma/orm-target-postgres@8.0.1 @prisma/orm-toolchain@8.0.1
+npm install "@prisma/orm-postgres@^8.0.1" "@prisma/orm-framework@^8.0.1" "@prisma/orm-family-sql@^8.0.1" "@prisma/orm-target-postgres@^8.0.1" "@prisma/orm-toolchain@^8.0.1"
 npm install pg @types/pg temporal-polyfill dotenv
-npm install --save-dev prisma
+npm install --save-dev "prisma@^8.0.1"
 ```
 
 Your `package.json` then lists:
@@ -76,22 +76,22 @@ Your `package.json` then lists:
 
 #### Early Access databases
 
-MongoDB, MySQL, MariaDB and SQLite are at Early Access. After the install, edit every Prisma ORM line in `package.json` to a tilde range, such as `"~8.0.1-ea.0"` on an Early Access package and `"~8.0.1"` on a Generally Available platform package and on `prisma`, because npm and Yarn write a caret, and pnpm writes an exact version for an Early Access package. [Version ranges in package.json](/versioning-and-support#version-ranges-in-packagejson) shows the result for SQLite.
+MongoDB, MySQL, MariaDB and SQLite are at Early Access, so the commands below ask for a tilde on every Prisma ORM package and on `prisma`: `~8.0.1-ea.0` for an Early Access package, and `~8.0.1` for a Generally Available one. npm, Yarn and Bun write these ranges in `package.json` as they are. pnpm writes an exact version for each Early Access package instead, so under pnpm, change those lines to the ranges in the command. [Version ranges in package.json](/versioning-and-support#version-ranges-in-packagejson) shows the result for SQLite and explains why every line has a tilde.
 
 #### MongoDB
 
 ```npm
-npm install @prisma/orm-mongo@8.0.1-ea.0 @prisma/orm-family-mongo@8.0.1-ea.0 @prisma/orm-target-mongo@8.0.1-ea.0 @prisma/orm-framework@8.0.1 @prisma/orm-toolchain@8.0.1
+npm install "@prisma/orm-mongo@~8.0.1-ea.0" "@prisma/orm-family-mongo@~8.0.1-ea.0" "@prisma/orm-target-mongo@~8.0.1-ea.0" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1"
 npm install mongodb@7 temporal-polyfill dotenv
-npm install --save-dev prisma
+npm install --save-dev "prisma@~8.0.1"
 ```
 
 #### MySQL
 
 ```npm
-npm install @prisma/orm-mysql@8.0.1-ea.0 @prisma/orm-target-mysql@8.0.1-ea.0 @prisma/orm-family-sql@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-toolchain@8.0.1
+npm install "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1"
 npm install temporal-polyfill dotenv
-npm install --save-dev prisma
+npm install --save-dev "prisma@~8.0.1"
 ```
 
 #### MariaDB
@@ -99,17 +99,17 @@ npm install --save-dev prisma
 List the MySQL library and its target package too, because the MariaDB library is built on them:
 
 ```npm
-npm install @prisma/orm-mariadb@8.0.1-ea.0 @prisma/orm-target-mariadb@8.0.1-ea.0 @prisma/orm-mysql@8.0.1-ea.0 @prisma/orm-target-mysql@8.0.1-ea.0 @prisma/orm-family-sql@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-toolchain@8.0.1
+npm install "@prisma/orm-mariadb@~8.0.1-ea.0" "@prisma/orm-target-mariadb@~8.0.1-ea.0" "@prisma/orm-mysql@~8.0.1-ea.0" "@prisma/orm-target-mysql@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1"
 npm install temporal-polyfill dotenv
-npm install --save-dev prisma
+npm install --save-dev "prisma@~8.0.1"
 ```
 
 #### SQLite
 
 ```npm
-npm install @prisma/orm-sqlite@8.0.1-ea.0 @prisma/orm-target-sqlite@8.0.1-ea.0 @prisma/orm-family-sql@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-toolchain@8.0.1
+npm install "@prisma/orm-sqlite@~8.0.1-ea.0" "@prisma/orm-target-sqlite@~8.0.1-ea.0" "@prisma/orm-family-sql@~8.0.1" "@prisma/orm-framework@~8.0.1" "@prisma/orm-toolchain@~8.0.1"
 npm install temporal-polyfill dotenv
-npm install --save-dev prisma
+npm install --save-dev "prisma@~8.0.1"
 ```
 
 ### Extensions
