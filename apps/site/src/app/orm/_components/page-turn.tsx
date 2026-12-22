@@ -120,6 +120,7 @@ export function TurningPage({
   className,
   demo = false,
   withSwitch = false,
+  onTurn,
 }: {
   front: ReactNode;
   back: ReactNode;
@@ -127,6 +128,7 @@ export function TurningPage({
   className: string;
   demo?: boolean;
   withSwitch?: boolean;
+  onTurn?: (showsSql: boolean) => void;
 }) {
   const still = useReducedMotion();
   const gradient = useId();
@@ -206,6 +208,7 @@ export function TurningPage({
   const choose = (toSql: boolean) => {
     used.current = true;
     turn(toSql);
+    onTurn?.(toSql);
   };
   const lift = (up: boolean) => {
     if (showsSql || still || progress.get() > LIFTED + 0.01) return;

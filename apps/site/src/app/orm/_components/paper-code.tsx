@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { CodeLine } from "./code";
+import type { LinkId } from "./contract-links";
 
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
@@ -64,35 +65,59 @@ export function Lines({ code, children }: { code: string; children: (line: strin
   ));
 }
 
+/** A line that a ribbon starts from or arrives at. Its colour runs to the sheet's edge. */
+export type LineMark = { line: number; from?: LinkId; to?: LinkId };
+
+const MARK: Record<LinkId, string> = {
+  author: "xl:bg-[#fcedc2]",
+  comments: "xl:bg-[#b3f4f9]",
+  added: "xl:bg-[#d3f4de]",
+};
+
 export function PaperCode({
   code,
   kind,
   added = false,
+  dense = false,
+  marks = [],
 }: {
   code: string;
   kind: "prisma" | "ts";
   /** Marks every line as new, as a diff does. */
   added?: boolean;
+  dense?: boolean;
+  /** Needs a sheet with 2rem of padding, so that the colour reaches its edges. */
+  marks?: LineMark[];
 }) {
   const Line = kind === "prisma" ? ModelLine : QueryLine;
   return (
     <pre
+      data-to={added ? "added" : undefined}
       className={cn(
         CODE,
+        dense && "xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]",
         "text-[#121212]",
-        added && "-mx-3 rounded-lg bg-[#e6f9ed] px-3 py-1.5",
+        added && "-mx-6 bg-[#e3f8ea] px-6 py-2 sm:-mx-8 sm:px-8",
         "max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
       )}
     >
       <code className="studio-mono">
-        <Lines code={code}>
-          {(line) => (
-            <>
+        {code.split("\n").map((line, index) => {
+          const mark = marks.find((candidate) => candidate.line === index);
+          const id = mark?.from ?? mark?.to;
+          return (
+            <span
+              // eslint-disable-next-line react/no-array-index-key
+              key={index}
+              data-from={mark?.from}
+              data-to={mark?.to}
+              className={cn("block min-h-[1.7em]", id && cn("xl:-mx-8 xl:px-8", MARK[id]))}
+            >
               {added ? <span className="select-none text-[#0b6b34]">+ </span> : null}
               <Line line={line} />
-            </>
-          )}
-        </Lines>
+            </span>
+          );
+        })}
       </code>
     </pre>
   );
