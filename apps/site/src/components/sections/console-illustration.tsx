@@ -196,7 +196,7 @@ export function ConsoleIllustration() {
                   <Bar className="h-1 w-full" />
                   <Bar className="h-1 w-2/3" />
                 </div>
-                <span className="mt-3 flex items-center gap-2 rounded-md bg-terminal px-3 py-2 text-[0.6875rem] text-terminal-foreground/90 dark:bg-background dark:ring-1 dark:ring-inset dark:ring-contrast/10">
+                <span className="mt-3 flex items-center gap-2 rounded-md bg-terminal px-3 py-2 text-[0.6875rem] text-terminal-foreground/90">
                   <span className="text-prism-cyan-400">$</span>
                   <span className="flex min-w-0 items-center">
                     npx prisma deploy

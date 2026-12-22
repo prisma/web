@@ -238,7 +238,7 @@ function ScenarioCarousel() {
       <div
         role="tablist"
         aria-label="Pricing scenarios"
-        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-contrast/[0.06]"
+        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-contrast/[0.06] bg-card"
       >
         {/* one grain plane behind the whole row, sharing the panel's x-origin
             — whichever tab is active exposes the same continuous texture
@@ -246,7 +246,7 @@ function ScenarioCarousel() {
             inactive tabs paint opaque above it. */}
         <div
           aria-hidden
-          className="brand-grain grain-multiply pointer-events-none absolute inset-0 bg-card"
+          className="brand-grain grain-multiply pointer-events-none absolute inset-0"
           style={GRAIN}
         />
         {SCENARIOS.map(({ tab, mau }, i) => (
