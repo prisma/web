@@ -30,4 +30,4 @@ export const STICKY =
 
 export const QUIET_NOTE = "max-w-[32rem] !text-sm !leading-6 !text-muted-foreground";
 export const QUIET_LINK =
-  "underline underline-offset-4 decoration-black/35 transition-colors hover:text-foreground hover:decoration-black/50";
+  "underline underline-offset-4 decoration-contrast/35 transition-colors hover:text-foreground hover:decoration-contrast/50";

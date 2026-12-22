@@ -34,7 +34,7 @@ export function LegalSectionLink({ slug, title }: { slug: string; title: string 
       aria-label={`Copy link to ${title}`}
       title={copied ? "Link copied" : "Copy link to section"}
       className={cn(
-        "ml-2 inline-flex size-7 items-center justify-center rounded-md align-middle text-muted-foreground transition-opacity hover:bg-black/[0.04] hover:text-foreground focus-visible:opacity-100",
+        "ml-2 inline-flex size-7 items-center justify-center rounded-md align-middle text-muted-foreground transition-opacity hover:bg-contrast/[0.04] hover:text-foreground focus-visible:opacity-100",
         copied ? "opacity-100" : "md:opacity-0 md:group-hover:opacity-100",
       )}
     >

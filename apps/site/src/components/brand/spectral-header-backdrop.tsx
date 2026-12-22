@@ -44,19 +44,19 @@ export function SpectralHeaderBackdrop({ bloom = "centre" }: { bloom?: SpectralB
         style={{ opacity: 0.5 }}
       >
         <div
-          className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
+          className="prism-glow absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
           style={{ background: b.wash.join(",") }}
         />
         <div
-          className={`absolute bottom-[-24rem] h-[60rem] w-36 origin-bottom bg-prism-cyan-300/50 blur-[64px] ${b.cyan}`}
+          className={`absolute bottom-[-24rem] h-[60rem] w-36 origin-bottom bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px] ${b.cyan}`}
         />
         <div
-          className={`absolute bottom-[-26rem] h-[62rem] w-44 origin-bottom bg-prism-yellow-200/60 blur-[72px] ${b.yellow}`}
+          className={`absolute bottom-[-26rem] h-[62rem] w-44 origin-bottom bg-prism-yellow-200/60 dark:bg-prism-yellow-600/20 blur-[72px] ${b.yellow}`}
         />
         <div
-          className={`absolute bottom-[-28rem] h-[60rem] w-36 origin-bottom bg-prism-red-300/50 blur-[64px] ${b.red}`}
+          className={`absolute bottom-[-28rem] h-[60rem] w-36 origin-bottom bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px] ${b.red}`}
         />
-        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
       </div>
       <Texture opacity={0.03} blend="multiply" />
     </>

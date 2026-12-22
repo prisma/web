@@ -27,7 +27,7 @@ export function UtilityPageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="relative min-h-[27.5rem] overflow-hidden bg-white pb-12 pt-32 md:min-h-[27rem] md:pb-14 md:pt-40">
+    <header className="relative min-h-[27.5rem] overflow-hidden bg-background pb-12 pt-32 md:min-h-[27rem] md:pb-14 md:pt-40">
       <SpectralHeaderBackdrop bloom={bloom} />
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
         {eyebrow ? <div className="mb-5 text-sm">{eyebrow}</div> : null}

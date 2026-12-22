@@ -179,7 +179,7 @@
   margin-block: 1.5rem;
   border: 1px solid #e5e5e4;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   font-family:
     var(--font-code), ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
   font-size: 13px;
@@ -188,7 +188,7 @@
 .answer-prose figure.shiki > div:first-child {
   height: 2.375rem;
   border-color: #e5e5e4;
-  color: #646567;
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 .answer-prose figure.shiki :is(pre, code) {
@@ -207,7 +207,12 @@
   line-height: 1.5rem;
 }
 .answer-prose figure.shiki button {
-  color: #646567;
+  color: var(--muted-foreground);
+}
+
+.dark .answer-prose figure.shiki,
+.dark .answer-prose figure.shiki > div:first-child {
+  border-color: var(--border);
 }
 
 /*
@@ -246,12 +251,16 @@
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   line-height: 1.6;
-  color: #646567;
+  color: var(--muted-foreground);
 }
 .answer-prose [role="alert"] > i {
   flex: none;
   font-size: 0.8125rem;
   color: #9a9b9e;
+}
+.dark .answer-prose [role="alert"] {
+  border-color: var(--border);
+  background: var(--surface);
 }
 .answer-prose [role="alert"] p {
   margin: 0;
@@ -319,6 +328,9 @@
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-border-strong: var(--border-strong);
+  --color-contrast: var(--contrast);
+  --color-terminal: var(--terminal);
+  --color-terminal-foreground: var(--terminal-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -365,7 +377,7 @@
 
   /* Brand card surface — the light blue-grey wash for content cards that sit
      on white panels (e.g. the homepage before/after "After" card). */
-  --color-card-wash: color-mix(in srgb, var(--color-prism-cyan-50) 18%, var(--color-muted));
+  --color-card-wash: var(--card-wash);
 
   /* Ray sweep — one ray crossing a full card row in a single continuous
      movement (see how-it-works: each card clips the same full-row track).
@@ -389,7 +401,7 @@
   --animate-step-border-3: step-border-3 7s linear infinite;
   @keyframes step-border-1 {
     0% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
     8%,
     30% {
@@ -397,13 +409,13 @@
     }
     42%,
     100% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
   }
   @keyframes step-border-2 {
     0%,
     25% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
     36%,
     56% {
@@ -411,13 +423,13 @@
     }
     68%,
     100% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
   }
   @keyframes step-border-3 {
     0%,
     51% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
     62%,
     82% {
@@ -425,7 +437,7 @@
     }
     94%,
     100% {
-      border-color: rgb(0 0 0 / 0.06);
+      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
   }
 
@@ -756,6 +768,13 @@
   --border-strong: oklch(0.88 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.45 0 0);
+  /* Hairlines, tints and faint text over any ground, with an opacity:
+     border-contrast/[0.06]. Black on light, white on dark. */
+  --contrast: #000000;
+  /* A surface that is dark in both themes, such as a terminal. */
+  --terminal: #151515;
+  --terminal-foreground: #f9faf5;
+  --card-wash: color-mix(in srgb, var(--color-prism-cyan-50) 18%, var(--muted));
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -771,41 +790,46 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* The same scale as the docs and the blog: page, band, card, raised, edge. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --paper: oklch(0.205 0 0);
-  --surface: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --border-strong: oklch(1 0 0 / 18%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0f0f0f;
+  --foreground: #f5f5f4;
+  --card: #1a1a1a;
+  --paper: #141414;
+  --surface: #141414;
+  --card-foreground: #f5f5f4;
+  --popover: #1a1a1a;
+  --popover-foreground: #f5f5f4;
+  --primary: #f5f5f4;
+  --primary-foreground: #0f0f0f;
+  --secondary: #232323;
+  --secondary-foreground: #f5f5f4;
+  --muted: #232323;
+  --muted-foreground: #a5a5a6;
+  --accent: #232323;
+  --accent-foreground: #f5f5f4;
+  --destructive: #ff7682; /* prism-red-400 */
+  --border: #303030;
+  --border-strong: #3d3d3d;
+  --input: #3d3d3d;
+  --ring: #d4d4d3;
+  --contrast: #ffffff;
+  --terminal: #1a1a1a;
+  --terminal-foreground: #f9faf5;
+  --card-wash: color-mix(in srgb, var(--color-prism-cyan-950) 25%, #232323);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #141414;
+  --sidebar-foreground: #f5f5f4;
+  --sidebar-primary: #f5f5f4;
+  --sidebar-primary-foreground: #0f0f0f;
+  --sidebar-accent: #232323;
+  --sidebar-accent-foreground: #f5f5f4;
+  --sidebar-border: #303030;
+  --sidebar-ring: #d4d4d3;
 }
 
 @layer base {
@@ -879,19 +903,19 @@ html {
    full-width hero. Scoped to the page through its data-page marker. */
 :root:has([data-page="studio"]) {
   scrollbar-width: thin;
-  scrollbar-color: rgb(0 0 0 / 0.25) transparent;
+  scrollbar-color: color-mix(in srgb, var(--contrast) 25%, transparent) transparent;
 }
 
 /* Themed thin scrollbar on comparison table regions. */
 .compare-table-frame {
   scrollbar-width: thin;
-  scrollbar-color: rgb(0 0 0 / 0.28) transparent;
+  scrollbar-color: color-mix(in srgb, var(--contrast) 28%, transparent) transparent;
 }
 .compare-table-frame::-webkit-scrollbar {
   height: 8px;
 }
 .compare-table-frame::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 0.28);
+  background: color-mix(in srgb, var(--contrast) 28%, transparent);
   border-radius: 99px;
 }
 
@@ -1046,7 +1070,8 @@ h6 {
 /* Animated spectrum ink — the brand gradient sliding through an element's
    dark pixels (text, icons, underlines) on hover. A gradient overlay with
    lighten blending is invisible over light backgrounds and colors every
-   ink-dark pixel underneath it. Light-theme only by design. */
+   ink-dark pixel underneath it. The dark theme has light ink on a dark
+   ground, so it uses darken for the same effect. */
 .spectrum-ink {
   position: relative;
 }
@@ -1062,6 +1087,12 @@ h6 {
   opacity: 0;
   transition: opacity 0.5s ease;
   pointer-events: none;
+}
+
+.dark .spectrum-ink::after {
+  /* No channel is darker than the raised grey, so the ground never changes. */
+  background-image: linear-gradient(85deg, #23d7e4, #f3c323, #f37a23, #f43531, #f0235c, #23d7e4);
+  mix-blend-mode: darken;
 }
 
 .spectrum-ink:hover::after,
@@ -1090,6 +1121,15 @@ h6 {
   -webkit-background-clip: text;
   background-clip: text;
   transition: color 0.4s ease;
+}
+
+/* Light ink lets the gradient show at the edges of the letters, so on dark it
+   is only there during the hover and the fade out of it. */
+.dark .spectrum-ink-text:not(:hover, :focus-visible) {
+  background-image: none;
+  transition:
+    color 0.4s ease,
+    background-image 0s 0.4s allow-discrete;
 }
 
 .spectrum-ink-text::after {
@@ -1326,6 +1366,47 @@ h6 {
   }
 }
 
+/* Goes on the wrapper of a spectral wash. A thin yellow over black reads as
+   olive, so there the wash uses amber. */
+.dark .prism-glow {
+  --color-prism-yellow-300: var(--color-prism-yellow-500);
+}
+
+/* The daylight sky picture as a night sky. The first two filters
+   spread the clouds' narrow range of near-whites before it is darkened. */
+.dark .night-sky {
+  filter: brightness(0.56) contrast(2.6) brightness(0.34) saturate(1.5);
+}
+
+/* The typography plugin's own greys are for light pages. */
+.dark .prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--primary);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--foreground);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--border-strong);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-th-borders: var(--border-strong);
+  --tw-prose-td-borders: var(--border);
+}
+
+/* The brand grain. Multiply darkens a light surface; on a dark one it does
+   nothing, so there the picture is inverted and screened, which leaves light
+   specks. */
+.grain-multiply {
+  mix-blend-mode: multiply;
+}
+.dark .grain-multiply {
+  mix-blend-mode: screen;
+  filter: invert(1) brightness(0.6);
+}
+
 /* Shiki code blocks (changelog MDX via fumadocs' rehype-code). Tokens carry
    github-light / github-dark colors as `--shiki-light` / `--shiki-dark` CSS
    variables; pick the one for the active theme. Typography's default pre
@@ -1333,7 +1414,7 @@ h6 {
 .prose pre.shiki {
   background-color: var(--shiki-light-bg);
   color: var(--shiki-light);
-  border: 1px solid rgb(0 0 0 / 0.08);
+  border: 1px solid color-mix(in srgb, var(--contrast) 8%, transparent);
 }
 .prose pre.shiki code span {
   color: var(--shiki-light);
@@ -1369,7 +1450,7 @@ h6 {
   font-size: 0.875em;
   font-weight: 500;
   color: var(--foreground);
-  background-color: rgb(0 0 0 / 0.045);
+  background-color: color-mix(in srgb, var(--contrast) 4.5%, transparent);
   border: 0;
   box-shadow: none;
   border-radius: 0.3rem;
@@ -1380,6 +1461,12 @@ h6 {
 }
 .changelog-prose a :where(code):not(:where(pre *)) {
   color: var(--color-prism-cyan-800);
+}
+.dark .changelog-prose :where(code):not(:where(pre *)) {
+  background-color: color-mix(in srgb, var(--contrast) 9%, transparent);
+}
+.dark .changelog-prose a :where(code):not(:where(pre *)) {
+  color: var(--color-prism-cyan-400);
 }
 .changelog-prose pre.shiki {
   border-radius: 0.75rem;

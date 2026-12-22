@@ -196,7 +196,7 @@ export function PricingCalculator() {
   }, []);
 
   return (
-    <section id="estimate" className="scroll-mt-24 bg-white px-4 sm:px-8">
+    <section id="estimate" className="scroll-mt-24 bg-background px-4 sm:px-8">
       <div className="mx-auto max-w-site pb-16 pt-32 sm:pb-24 sm:pt-40">
         <Reveal>
           <Link
@@ -424,7 +424,7 @@ export function PricingCalculator() {
                 Need more than Business covers?{" "}
                 <Link
                   href="/contact"
-                  className="whitespace-nowrap rounded-sm text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="whitespace-nowrap rounded-sm text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   Contact us
                 </Link>
@@ -548,7 +548,7 @@ function SegmentButton({
         // vertically, so a taller neighbour knocked the names out of line.
         // pr-5 spaces the options (the grid has no column gap, so the rules
         // join); the underline stops short of it, under the text.
-        "relative flex flex-col justify-start border-b border-black/[0.08] pb-3 pr-5 text-left text-[15px] font-medium leading-snug outline-none transition-colors duration-150 ease-out active:opacity-70 active:duration-75 focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11",
+        "relative flex flex-col justify-start border-b border-contrast/[0.08] pb-3 pr-5 text-left text-[15px] font-medium leading-snug outline-none transition-colors duration-150 ease-out active:opacity-70 active:duration-75 focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:min-h-11",
         // Same weight either way: bold is wider, and on phones it pushed
         // "Agent or long tasks" onto two lines and moved everything below.
         active ? "text-foreground" : "text-foreground/50 hover:text-foreground/80",
@@ -602,7 +602,7 @@ function StickyTotal({
         aria-label={`Estimated bill: ${planName} plan, ${total}${
           total.startsWith("$") ? " a month" : ""
         }. Go to the bill.`}
-        className="pointer-events-auto flex min-h-12 w-full items-center gap-3 rounded-xl border border-black/[0.08] bg-card/95 px-4 py-2.5 text-left text-sm shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_32px_-12px_rgba(21,21,21,0.25)] outline-none backdrop-blur focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="pointer-events-auto flex min-h-12 w-full items-center gap-3 rounded-xl border border-contrast/[0.08] bg-card/95 px-4 py-2.5 text-left text-sm shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_32px_-12px_rgba(21,21,21,0.25)] outline-none backdrop-blur focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           <span className="truncate">{planName}</span>
@@ -660,7 +660,7 @@ function CopyLink() {
       <button
         type="button"
         onClick={copy}
-        className="rounded-sm text-left text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="rounded-sm text-left text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         Copy a link to this estimate
       </button>
@@ -749,12 +749,12 @@ function Slider({
         }
         snap={snap}
         className="mt-2"
-        trackClassName="h-[3px] bg-black/[0.05]"
+        trackClassName="h-[3px] bg-contrast/[0.05]"
         fillClassName={cn("h-[3px]", fillClassName)}
         // A white puck on a hairline: a soft halo on hover, a slight lift
         // while dragging.
         thumbClassName={cn(
-          "size-4 border-black/[0.06] bg-card shadow-[0_0_0_0.5px_rgba(21,21,21,0.06),0_1px_3px_rgba(21,21,21,0.14)] transition-[transform,box-shadow] duration-150 ease-out motion-reduce:transition-none",
+          "size-4 border-contrast/[0.06] bg-card shadow-[0_0_0_0.5px_rgba(21,21,21,0.06),0_1px_3px_rgba(21,21,21,0.14)] transition-[transform,box-shadow] duration-150 ease-out motion-reduce:transition-none",
           !disabled &&
             "group-hover:shadow-[0_0_0_6px_rgba(21,21,21,0.04),0_1px_3px_rgba(21,21,21,0.16)] group-active:scale-105 group-active:shadow-[0_0_0_8px_rgba(21,21,21,0.05),0_3px_8px_rgba(21,21,21,0.18)]",
         )}

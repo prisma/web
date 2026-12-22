@@ -23,12 +23,10 @@ export function Texture({
       aria-hidden
       className={cn(
         "brand-grain-picture pointer-events-none absolute inset-0 overflow-hidden",
+        blend === "multiply" ? "grain-multiply" : "mix-blend-hard-light",
         className,
       )}
-      style={{
-        opacity,
-        mixBlendMode: blend,
-      }}
+      style={{ opacity }}
     >
       <BrandGrain eager={eager} />
     </div>

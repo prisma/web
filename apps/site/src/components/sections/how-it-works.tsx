@@ -19,7 +19,7 @@ function withInlineCode(text: string): ReactNode {
 
 export function HowItWorks() {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <Reveal className="flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
           <h2 className="max-w-[24ch] text-balance text-[clamp(2.125rem,3.5vw,3rem)] leading-[1.1]">

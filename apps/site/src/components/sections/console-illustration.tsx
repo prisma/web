@@ -30,7 +30,7 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden"
+        className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>
   );
@@ -45,7 +45,7 @@ const NAV = [
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
+    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70 dark:text-muted-foreground">
       {children}
     </span>
   );
@@ -80,8 +80,8 @@ export function ConsoleIllustration() {
             <div className="flex items-center gap-2 px-1.5">
               <span className="size-4 rounded bg-[conic-gradient(from_220deg,var(--color-prism-cyan-400),var(--color-prism-yellow-300),var(--color-prism-red-500),var(--color-prism-cyan-400))]" />
               <Bar className="w-14 bg-foreground/20" />
-              <span className="h-3 w-7 rounded-sm bg-prism-cyan-100" />
-              <ChevronsUpDown className="ml-auto size-3 text-muted-foreground/60" />
+              <span className="h-3 w-7 rounded-sm bg-prism-cyan-100 dark:bg-prism-cyan-950" />
+              <ChevronsUpDown className="ml-auto size-3 text-muted-foreground/60 dark:text-muted-foreground" />
             </div>
 
             <nav className="mt-4 flex flex-col gap-0.5">
@@ -106,13 +106,13 @@ export function ConsoleIllustration() {
               <span className="flex items-center gap-1.5 rounded-md border border-border/80 bg-card px-1.5 py-1">
                 <GitBranch className="size-2.5 text-muted-foreground" />
                 <Bar className="w-7" />
-                <ChevronsUpDown className="size-2.5 text-muted-foreground/60" />
+                <ChevronsUpDown className="size-2.5 text-muted-foreground/60 dark:text-muted-foreground" />
               </span>
             </div>
 
             <div className="mt-4 flex items-center justify-between px-1.5">
               <SectionLabel>Apps</SectionLabel>
-              <Plus className="size-3 text-muted-foreground/60" />
+              <Plus className="size-3 text-muted-foreground/60 dark:text-muted-foreground" />
             </div>
             <span className="mt-1 flex items-center gap-2 rounded-md px-1.5 py-1 text-[0.6875rem] text-muted-foreground">
               <AppWindow className="size-3.5" />
@@ -121,7 +121,7 @@ export function ConsoleIllustration() {
 
             <div className="mt-3 flex items-center justify-between px-1.5">
               <SectionLabel>Databases</SectionLabel>
-              <Plus className="size-3 text-muted-foreground/60" />
+              <Plus className="size-3 text-muted-foreground/60 dark:text-muted-foreground" />
             </div>
             <span className="mt-1 flex items-center gap-2 rounded-md px-1.5 py-1 text-[0.6875rem] text-muted-foreground">
               <Database className="size-3.5" />
@@ -144,13 +144,13 @@ export function ConsoleIllustration() {
                 <Bar className="w-14 bg-foreground/20" />
               </span>
               <span className="flex items-center gap-1.5 rounded-md border border-border/80 px-2 py-1.5">
-                <Search className="size-2.5 text-muted-foreground/70" />
+                <Search className="size-2.5 text-muted-foreground/70 dark:text-muted-foreground" />
                 <Bar className="h-1 w-10" />
               </span>
             </div>
 
             <div className="mx-auto flex w-full max-w-sm flex-col items-center px-4 py-9 text-center max-md:max-w-none">
-              <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-prism-cyan-600">
+              <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-prism-cyan-600 dark:text-prism-cyan-400">
                 <Rocket className="size-3 origin-center animate-rocket-bob motion-reduce:animate-none" />
                 Get started
               </span>
@@ -168,7 +168,7 @@ export function ConsoleIllustration() {
                     <Github className="size-3.5" />
                     Connect a GitHub repo
                   </span>
-                  <span className="h-3 w-14 rounded-sm bg-prism-cyan-100" />
+                  <span className="h-3 w-14 rounded-sm bg-prism-cyan-100 dark:bg-prism-cyan-950" />
                 </div>
                 <div className="mt-2.5 flex flex-col gap-1.5">
                   <Bar className="h-1 w-full" />
@@ -180,7 +180,7 @@ export function ConsoleIllustration() {
                 </span>
               </div>
 
-              <div className="my-3 flex w-full items-center gap-3 text-[0.625rem] text-muted-foreground/60">
+              <div className="my-3 flex w-full items-center gap-3 text-[0.625rem] text-muted-foreground/60 dark:text-muted-foreground">
                 <span className="h-px flex-1 bg-border/70" />
                 or
                 <span className="h-px flex-1 bg-border/70" />
@@ -195,7 +195,7 @@ export function ConsoleIllustration() {
                   <Bar className="h-1 w-full" />
                   <Bar className="h-1 w-2/3" />
                 </div>
-                <span className="mt-3 flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-[0.6875rem] text-primary-foreground/90">
+                <span className="mt-3 flex items-center gap-2 rounded-md bg-terminal px-3 py-2 text-[0.6875rem] text-terminal-foreground/90 dark:bg-background dark:ring-1 dark:ring-inset dark:ring-contrast/10">
                   <span className="text-prism-cyan-400">$</span>
                   <span className="flex min-w-0 items-center">
                     npx prisma deploy
@@ -204,7 +204,7 @@ export function ConsoleIllustration() {
                       className="ml-1 inline-block h-3 w-[0.4rem] shrink-0 bg-prism-cyan-400 animate-caret-blink motion-reduce:animate-none"
                     />
                   </span>
-                  <Copy className="ml-auto size-3 text-primary-foreground/50" />
+                  <Copy className="ml-auto size-3 text-terminal-foreground/50" />
                 </span>
               </div>
             </div>

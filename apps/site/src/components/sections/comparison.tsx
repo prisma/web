@@ -23,7 +23,14 @@ function Line({ line, lit, spaced }: { line: TerminalLine; lit: boolean; spaced:
   if (line.kind === "command") {
     return (
       <span className="block whitespace-pre">
-        <span aria-hidden className={lit ? "text-prism-cyan-600" : "text-foreground/40"}>
+        <span
+          aria-hidden
+          className={
+            lit
+              ? "text-prism-cyan-600 dark:text-prism-cyan-400"
+              : "text-foreground/40 dark:text-foreground/60"
+          }
+        >
           ${" "}
         </span>
         {line.head}
@@ -33,7 +40,7 @@ function Line({ line, lit, spaced }: { line: TerminalLine; lit: boolean; spaced:
                 halves side by side) the command wraps with a shell line
                 continuation instead of scrolling sideways. */}
             <span className="sm:hidden lg:inline xl:hidden">
-              <span aria-hidden className="text-foreground/40">
+              <span aria-hidden className="text-foreground/40 dark:text-foreground/60">
                 {" \\"}
               </span>
               {"\n    "}
@@ -51,14 +58,14 @@ function Line({ line, lit, spaced }: { line: TerminalLine; lit: boolean; spaced:
         "block overflow-hidden text-ellipsis whitespace-pre",
         spaced && "mt-2",
         line.accent
-          ? "text-prism-cyan-800"
+          ? "text-prism-cyan-800 dark:text-prism-cyan-400"
           : lit && !line.tree
             ? "text-primary"
             : "text-muted-foreground",
       )}
     >
       {line.tree ? (
-        <span aria-hidden className="text-foreground/40">
+        <span aria-hidden className="text-foreground/40 dark:text-foreground/60">
           {line.tree}{" "}
         </span>
       ) : null}
@@ -73,8 +80,8 @@ function Half({ transcript, lit }: { transcript: Transcript; lit: boolean }) {
       className={cn(
         "relative flex min-w-0 flex-col gap-6 px-5 py-7 sm:gap-7 sm:px-8 sm:py-9 xl:px-11 xl:py-10",
         lit
-          ? "bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_16px_32px_-20px_rgba(21,21,21,0.18)]"
-          : "border-b border-black/[0.06] lg:border-b-0 lg:border-r",
+          ? "bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_16px_32px_-20px_rgba(21,21,21,0.18)]"
+          : "border-b border-contrast/[0.06] lg:border-b-0 lg:border-r",
       )}
     >
       {lit ? (
@@ -131,7 +138,7 @@ function Half({ transcript, lit }: { transcript: Transcript; lit: boolean }) {
 // homepage's Markdown rendition.
 export function Comparison() {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <Reveal>
           {/* Literal, not COMPARISON_HEADING, so markdown-parity.test.ts can
@@ -146,7 +153,7 @@ export function Comparison() {
 
         <Reveal
           delay={0.1}
-          className="mt-14 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.25rem] border border-black/[0.06] bg-paper lg:grid-cols-2"
+          className="mt-14 grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[1.25rem] border border-contrast/[0.06] bg-paper lg:grid-cols-2"
         >
           <Half transcript={VENDOR_TRANSCRIPT} lit={false} />
           <Half transcript={PRISMA_TRANSCRIPT} lit />

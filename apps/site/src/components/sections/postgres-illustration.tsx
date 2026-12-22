@@ -14,20 +14,20 @@ const BRANCHES = [
   {
     name: "main",
     status: "primary",
-    color: "text-prism-cyan-600",
-    glow: "var(--color-prism-cyan-100)",
+    color: "text-prism-cyan-600 dark:text-prism-cyan-400",
+    glow: "bg-prism-cyan-100 dark:bg-prism-cyan-950",
   },
   {
     name: "pr-214",
     status: "preview",
-    color: "text-prism-yellow-600",
-    glow: "var(--color-prism-yellow-100)",
+    color: "text-prism-yellow-600 dark:text-prism-yellow-400",
+    glow: "bg-prism-yellow-100 dark:bg-prism-yellow-950",
   },
   {
     name: "feat-auth",
     status: "booted 7ms",
     color: "text-prism-red-500",
-    glow: "var(--color-prism-red-100)",
+    glow: "bg-prism-red-100 dark:bg-prism-red-950",
   },
 ];
 
@@ -53,12 +53,12 @@ export function PostgresIllustration() {
           filter doesn't touch the card content */}
       <div
         aria-hidden
-        className="absolute inset-0 brand-postgres bg-cover bg-[position:50%_55%] [filter:saturate(1.45)_contrast(1.04)]"
+        className="absolute inset-0 brand-postgres bg-cover bg-[position:50%_55%] [filter:saturate(1.45)_contrast(1.04)] dark:[filter:saturate(1.5)_brightness(0.4)]"
       />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">
-        <div className="relative flex items-center justify-between px-4 pt-3 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-black">
+        <div className="relative dark:z-10 flex items-center justify-between px-4 pt-3 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-contrast">
           <span>Prisma Postgres · us-west-1</span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1.5 dark:rounded-full dark:bg-card/90 dark:px-1.5">
             <motion.span
               className="size-1.5 rounded-full bg-prism-cyan-400"
               initial={false}
@@ -109,8 +109,7 @@ export function PostgresIllustration() {
               {!reduce && (
                 <motion.span
                   aria-hidden
-                  className="pointer-events-none absolute inset-x-0 -inset-y-2.5"
-                  style={{ backgroundColor: glow }}
+                  className={cn("pointer-events-none absolute inset-x-0 -inset-y-2.5", glow)}
                   initial={false}
                   animate={run ? { opacity: [0, 0, 1, 0, 0] } : { opacity: 0 }}
                   transition={

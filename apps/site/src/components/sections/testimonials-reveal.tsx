@@ -53,12 +53,12 @@ function CompanyMark({ t }: { t: Testimonial }) {
       alt=""
       loading="lazy"
       draggable={false}
-      className="size-9 shrink-0 rounded-lg object-cover ring-1 ring-black/[0.08]"
+      className="size-9 shrink-0 rounded-lg object-cover ring-1 ring-contrast/[0.08] dark:bg-white"
     />
   ) : (
     <span
       aria-hidden
-      className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-semibold text-white"
+      className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-semibold text-white dark:bg-neutral-700"
     >
       {t.company[0]}
     </span>
@@ -69,7 +69,7 @@ function CompanyMark({ t }: { t: Testimonial }) {
 // hover"); hovering the strip still pauses the drift.
 function QuoteCard({ t }: { t: Testimonial }) {
   return (
-    <figure className="flex w-[19rem] shrink-0 flex-col rounded-2xl border border-black/[0.06] bg-white p-6 sm:w-[22rem]">
+    <figure className="flex w-[19rem] shrink-0 flex-col rounded-2xl border border-contrast/[0.06] bg-card p-6 sm:w-[22rem]">
       <blockquote className="text-pretty text-[15px] font-medium leading-normal text-foreground">
         &ldquo;{t.quote}&rdquo;
       </blockquote>
@@ -96,7 +96,7 @@ function HalfTrack({ items, hidden = false }: { items: Testimonial[]; hidden?: b
 
 export function TestimonialsReveal({ heading = "Real teams, real builds" }: { heading?: string }) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <h2 className="mx-auto max-w-[24ch] text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
           {heading}
@@ -106,8 +106,8 @@ export function TestimonialsReveal({ heading = "Real teams, real builds" }: { he
       {/* Full-bleed strip: the rows run edge to edge like the logo carousel,
           dissolving into the page at the margins. Hover pauses both rows. */}
       <Reveal delay={0.1} className="group relative mt-14">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-white to-transparent sm:w-28" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-white to-transparent sm:w-28" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent sm:w-28" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent sm:w-28" />
 
         <div className="flex flex-col gap-4">
           {ROWS.map((row) => (

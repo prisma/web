@@ -172,7 +172,7 @@ function LoopDiagram() {
 
 export function AgentLoop() {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
           <div>
@@ -201,8 +201,12 @@ export function AgentLoop() {
 
           <Reveal
             delay={0.15}
-            className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-black/[0.06] brand-agent-loop bg-[length:135%] bg-[position:50%_100%] p-6 sm:p-8"
+            className="relative flex items-center justify-center overflow-hidden rounded-2xl border border-contrast/[0.06] brand-agent-loop bg-[length:135%] bg-[position:50%_100%] p-6 dark:bg-none! sm:p-8"
           >
+            <div
+              aria-hidden
+              className="night-sky absolute inset-0 hidden brand-agent-loop bg-[length:135%] bg-[position:50%_100%] dark:block"
+            />
             <Texture opacity={0.06} blend="multiply" />
             <LoopDiagram />
           </Reveal>

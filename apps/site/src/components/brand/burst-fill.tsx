@@ -11,6 +11,8 @@ const PRISM_COLORS = ["#01d7e4", "#f3c306", "#f37a03", "#f43531", "#f00e5c", "#f
 // centre via a feathered radial reveal. Prepare visible buttons during idle
 // time, so the first hover doesn't have to create and compile a GL program.
 // The prepared canvas rests between hovers and is released when offscreen.
+// The rays are light on black; on dark, where the pill is white, they are
+// inverted with their hues kept.
 export function BurstFill({ on }: { on: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const hoveredRef = useRef(on);
@@ -90,7 +92,7 @@ export function BurstFill({ on }: { on: boolean }) {
     <motion.span
       ref={ref}
       aria-hidden
-      className="pointer-events-none absolute inset-0 block"
+      className="pointer-events-none absolute inset-0 block dark:[filter:invert(1)_hue-rotate(180deg)]"
       style={{ maskImage, WebkitMaskImage: maskImage }}
       initial={{ opacity: 0 }}
       // 0.35 (was 0.5): a glow rather than a firework (client, 2026-11-22:

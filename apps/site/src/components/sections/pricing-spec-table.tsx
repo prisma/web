@@ -363,13 +363,19 @@ const PLAN_CTAS = [
 ];
 // Starter carries "Most popular" on the cards, so it reads as the lit column here too.
 const HIGHLIGHT = 1;
-const STARTER_TINT = "bg-[color-mix(in_srgb,var(--color-foreground)_3%,white)]";
+const STARTER_TINT = "bg-[color-mix(in_srgb,var(--color-foreground)_3%,var(--color-background))]";
 
 function Cell({ value, links }: { value: string; links?: CellLink[] }) {
   if (value === YES) {
     // cyan-700, not -500: the lighter tick was 2.3:1 on white, under the 3:1
     // a meaningful icon needs (WCAG 1.4.11).
-    return <CheckBold role="img" className="size-4 text-prism-cyan-700" aria-label="Included" />;
+    return (
+      <CheckBold
+        role="img"
+        className="size-4 text-prism-cyan-700 dark:text-prism-cyan-400"
+        aria-label="Included"
+      />
+    );
   }
   return (
     <span
@@ -419,7 +425,7 @@ function RowNote({ note }: { note?: string }) {
 function MobileRow({ row }: { row: Row }) {
   const uniform = row.values.every((v) => v === row.values[0]);
   return (
-    <div className="border-t border-black/[0.06] py-3.5 first:border-t-0">
+    <div className="border-t border-contrast/[0.06] py-3.5 first:border-t-0">
       {uniform ? (
         <div className="flex items-start justify-between gap-4">
           <dt className="text-sm leading-relaxed text-muted-foreground">
@@ -460,7 +466,7 @@ function MobileRow({ row }: { row: Row }) {
 function DesktopRow({ row }: { row: Row }) {
   return (
     <>
-      <tr className="border-t border-black/[0.06]">
+      <tr className="border-t border-contrast/[0.06]">
         <th
           scope="row"
           className="py-3.5 pr-5 text-sm font-normal leading-relaxed text-muted-foreground"
@@ -490,7 +496,7 @@ function DesktopRow({ row }: { row: Row }) {
 // sideways. `clip` rather than `hidden` so it doesn't become a scroll container.
 export function PricingSpecTable() {
   return (
-    <section id="compare-plans" className="scroll-mt-24 overflow-x-clip bg-white px-4 sm:px-8">
+    <section id="compare-plans" className="scroll-mt-24 overflow-x-clip bg-background px-4 sm:px-8">
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <Reveal>
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -532,13 +538,13 @@ export function PricingSpecTable() {
           <div className="relative overflow-clip lg:hidden">
             {/* Monthly price sits above the product groups, ungrouped — it's
                 the plan's price, not a Postgres or Compute feature. */}
-            <div className="border-b border-black/[0.06]">
+            <div className="border-b border-contrast/[0.06]">
               <dl>
                 <MobileRow row={PLAN_ROW} />
               </dl>
             </div>
             {GROUPS.map((group) => (
-              <div key={group.label} className="border-b border-black/[0.06] last:border-b-0">
+              <div key={group.label} className="border-b border-contrast/[0.06] last:border-b-0">
                 {/* No white band above it (it had one, to hide rows sliding
                     behind the nav once stuck): at rest the band covered the
                     Pro and Business prices in the row above.
@@ -547,7 +553,7 @@ export function PricingSpecTable() {
                     know which group a row belongs to. A heading, so screen
                     readers can jump between groups. Opaque paper rather than
                     the old 3% wash, which showed rows through it once stuck. */}
-                <h3 className="sticky top-[4.5rem] z-10 flex items-center gap-2.5 border-b border-black/[0.06] bg-white py-3 text-sm font-semibold text-foreground">
+                <h3 className="sticky top-[4.5rem] z-10 flex items-center gap-2.5 border-b border-contrast/[0.06] bg-background py-3 text-sm font-semibold text-foreground">
                   <group.icon aria-hidden className={cn("size-4 shrink-0", group.color)} />
                   {group.label}
                   {group.note && (
@@ -567,7 +573,7 @@ export function PricingSpecTable() {
               </div>
             ))}
             {/* The table ends on a next step, not on the last row. */}
-            <div className="border-t border-black/[0.06] py-5">
+            <div className="border-t border-contrast/[0.06] py-5">
               <p className="text-sm font-semibold text-foreground">Get started</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {PLAN_CTAS.map((cta, i) => (
@@ -616,7 +622,7 @@ export function PricingSpecTable() {
                 <tr>
                   <th
                     scope="col"
-                    className="sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-white bg-white pb-4 pr-5 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]"
+                    className="sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background bg-background pb-4 pr-5 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]"
                   >
                     <span className="sr-only">Feature</span>
                   </th>
@@ -625,9 +631,9 @@ export function PricingSpecTable() {
                       key={name}
                       scope="col"
                       className={cn(
-                        "sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-white px-5 pb-4 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]",
+                        "sticky top-[6.25rem] z-10 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[6.25rem] before:bg-background px-5 pb-4 pt-5 shadow-[inset_0_-1px_0_rgba(21,21,21,0.08)]",
                         // Opaque, so rows scroll under it cleanly when stuck.
-                        i === HIGHLIGHT ? STARTER_TINT : "bg-white",
+                        i === HIGHLIGHT ? STARTER_TINT : "bg-background",
                       )}
                     >
                       <span className="flex items-center gap-2">
@@ -656,7 +662,7 @@ export function PricingSpecTable() {
                     <th
                       scope="rowgroup"
                       colSpan={5}
-                      className="border-t border-black/[0.06] py-3 pr-5"
+                      className="border-t border-contrast/[0.06] py-3 pr-5"
                     >
                       <span className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
                         <group.icon aria-hidden className={cn("size-4 shrink-0", group.color)} />
@@ -680,7 +686,7 @@ export function PricingSpecTable() {
               {/* The table ends on a next step: one button per plan, under its
                   column, the same labels as the plan cards. */}
               <tfoot>
-                <tr className="border-t border-black/[0.06]">
+                <tr className="border-t border-contrast/[0.06]">
                   <td className="py-6 pr-5 text-sm text-muted-foreground">Get started</td>
                   {PLAN_CTAS.map((cta, i) => (
                     <td key={cta.plan} className="px-5 py-6">

@@ -180,7 +180,7 @@ export function Pattern({ className = "", scale }: { className?: string; scale?:
   }, [scale]);
 
   return (
-    <div ref={containerRef} className={`relative overflow-hidden bg-white ${className}`}>
+    <div ref={containerRef} className={`relative overflow-hidden bg-card ${className}`}>
       <div ref={hostRef} className="absolute inset-0" />
       <div
         ref={glowRef}

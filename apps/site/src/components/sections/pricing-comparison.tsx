@@ -287,7 +287,7 @@ function PendingBadge() {
   return (
     <span
       title="Awaiting figures from Prisma"
-      className="inline-flex rounded border border-dashed border-black/20 px-1.5 py-0.5 text-xs font-medium text-muted-foreground/70"
+      className="inline-flex rounded border border-dashed border-contrast/20 px-1.5 py-0.5 text-xs font-medium text-muted-foreground/70"
     >
       {PENDING}
     </span>
@@ -315,7 +315,7 @@ export function PricingComparison() {
     { ...PRISMA, id: "prisma", pending: false, compareHref: null },
   ];
   return (
-    <section id="compare" className="scroll-mt-24 bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section id="compare" className="scroll-mt-24 bg-background px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <Reveal>
           <h2 className="max-w-[24ch] text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -333,13 +333,13 @@ export function PricingComparison() {
             facts, link); each column takes all eight as a subgrid, so every
             row starts at the same height in all three columns however its
             text wraps (client, 2026-11-24: "now let's fix this"). */}
-        <div className="mt-10 grid border-t border-black/[0.08] md:grid-cols-2 md:gap-x-8 xl:grid-cols-4 xl:grid-rows-[repeat(8,auto)] xl:gap-x-0 xl:divide-x xl:divide-black/[0.06]">
+        <div className="mt-10 grid border-t border-contrast/[0.08] md:grid-cols-2 md:gap-x-8 xl:grid-cols-4 xl:grid-rows-[repeat(8,auto)] xl:gap-x-0 xl:divide-x xl:divide-contrast/[0.06]">
           {columns.map((col, i) => {
             const prisma = col.id === "prisma";
             return (
               <div
                 key={col.id}
-                className="flex flex-col border-b border-black/[0.06] py-8 xl:row-span-8 xl:grid xl:grid-rows-subgrid xl:border-b-0 xl:px-6 xl:first:pl-0 xl:last:pr-0"
+                className="flex flex-col border-b border-contrast/[0.06] py-8 xl:row-span-8 xl:grid xl:grid-rows-subgrid xl:border-b-0 xl:px-6 xl:first:pl-0 xl:last:pr-0"
               >
                 <p className="flex items-center gap-2.5 text-sm font-semibold text-foreground/80">
                   <span className="flex items-center gap-1.5">
@@ -390,7 +390,7 @@ export function PricingComparison() {
                     calculator (was "Try your own numbers" in the small print). */}
                 <a
                   href={col.compareHref ?? "/pricing/calculator"}
-                  className="mt-auto self-start justify-self-start rounded-sm pt-6 text-sm text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="mt-auto self-start justify-self-start rounded-sm pt-6 text-sm text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {col.compareHref ? "Full comparison →" : "Estimate your bill →"}
                 </a>

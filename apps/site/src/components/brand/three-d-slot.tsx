@@ -67,7 +67,7 @@ export function ThreeDSlot({
       animate={animate}
       transition={transition}
     >
-      <div className="flex size-full items-center justify-center rounded-2xl border border-dashed border-foreground/15 bg-white/50 backdrop-blur-[2px]">
+      <div className="flex size-full items-center justify-center rounded-2xl border border-dashed border-foreground/15 bg-card/50 backdrop-blur-[2px]">
         <span className="px-2 text-center text-[0.5625rem] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground/60">
           {label}
         </span>
