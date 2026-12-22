@@ -7,13 +7,15 @@ metaTitle: Using extensions in Prisma ORM
 metaDescription: 'Add an extension to a Prisma ORM project, from install to first query, and browse the catalog of available extensions such as pgvector and PostGIS.'
 ---
 
-An extension is a package that teaches Prisma ORM a database feature it does not know out of the box. Installing one gives you new column types to declare and new query operations to call. When the feature is a PostgreSQL extension, such as `vector`, your contract declares it, and your migrations create it in the database. Vector search, geospatial data, full-text search, typed JSON, and provider-specific integrations all reach your project this way.
+An extension is an npm package that teaches Prisma ORM a database feature it does not know out of the box. Installing one gives you new column types to declare and new query operations to call. Many of these features come from a PostgreSQL extension, such as `vector`, which is something else: it is installed in the database, and your contract declares it. On this page, "extension package" means the npm package, and "PostgreSQL extension" means the one in the database. Vector search, geospatial data, full-text search, typed JSON, and provider-specific integrations all reach your project this way.
 
 Reach for an extension when your application needs one of those database features and you still want everything Prisma ORM gives you for the rest of your data: typed schema declarations, generated TypeScript, migration support, and query helpers.
 
 Your contract is what Prisma ORM 8 calls your schema: `contract.prisma` in place of `schema.prisma`. In a project made with `npm create prisma@latest` it is at `src/prisma/contract.prisma`.
 
 Adding an extension means installing its package, registering it in two places, your config file and your client, and declaring the PostgreSQL extension it needs in your contract. These steps use pgvector, the vector search extension, as the example, and they assume a PostgreSQL project from [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql), so `@prisma/orm-postgres` is already installed and the extension package is added next to it. Supabase is set up differently, so if that is the extension you are adding, read [the note under the catalog](#available-extensions) first.
+
+If your project already uses pgvector, PostGIS or citext with a release candidate of Prisma ORM 8, go to [Upgrade a project from a release candidate](#upgrade-from-a-release-candidate).
 
 ## 1. Install the package
 
@@ -113,7 +115,7 @@ CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "public";
 
 You never run that statement yourself, but the PostgreSQL server has to have pgvector available for it to succeed. Both databases the quickstart offers have it: the local Prisma Postgres database that Composer starts, and a Prisma Postgres database from `npx create-db@latest`. A stock PostgreSQL image may not, and then the command fails with `extension "vector" is not available`, so install pgvector on the server first, following [pgvector's own instructions](https://github.com/pgvector/pgvector).
 
-If the command fails with `type "vector" does not exist`, the contract has no `extension vector {}`, or it declares the extension in a schema that is not on the connection's search path. The next section covers both.
+If the command fails with `type "vector" does not exist`, the contract has no `extension vector {}`, or it declares the extension in a schema that is not on the connection's search path. [Declare the PostgreSQL extension](#declare-the-postgresql-extension) covers both. If the project worked with a release candidate before, [upgrade it](#upgrade-from-a-release-candidate).
 
 With the column in your database, write an embedding into it. A vector value is a plain `number[]` with as many entries as the column's dimension, so a column typed `Embedding1536` takes an array of 1536 numbers, which is what an embedding model gives you. Prisma ORM does not produce the numbers, and `embed` in this example stands for whichever model you call:
 
@@ -162,7 +164,7 @@ Alongside `fns.cosineDistance`, pgvector gives you `fns.cosineSimilarity`. Both 
 
 ## Declare the PostgreSQL extension [#declare-the-postgresql-extension]
 
-pgvector, PostGIS and citext each need a PostgreSQL extension: `vector`, `postgis` and `citext`. Their packages bring the column types and query operations, and your contract declares the extension. The declaration also says which schema the extension belongs in. Write one of these three, shown here for `vector`:
+When an extension package's types or operations come from a PostgreSQL extension, your contract has to declare that PostgreSQL extension. The package does not do it for you. For example, `@prisma/orm-extension-pgvector` needs `vector`, `@prisma/orm-extension-postgis` needs `postgis`, and `@prisma/orm-postgres-contrib/citext` needs `citext`. The declaration also says which schema the extension belongs in. Write one of these three, shown here for `vector`:
 
 | Declaration in `contract.prisma` | In a TypeScript contract | Where the extension is |
 | --- | --- | --- |
@@ -196,7 +198,9 @@ SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e
 
 ## Upgrade a project from a release candidate [#upgrade-from-a-release-candidate]
 
-Up to `8.0.0-rc.29`, the pgvector, PostGIS and citext packages created their PostgreSQL extension themselves, with migrations in a folder such as `migrations/pgvector/`. If your project was set up with one of those releases, declare the extension after you upgrade the packages:
+Up to `8.0.0-rc.29`, the pgvector, PostGIS and citext packages created their PostgreSQL extension themselves, with migrations in a folder such as `migrations/pgvector/`. If your project was set up with one of those releases, declare the extension after you upgrade the packages.
+
+If you come from a release before `8.0.0-rc.29`, first deploy [the `8.0.0-rc.29` upgrade](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md) to every database: `npx prisma db sign --no-advance-ref`, and then `npx prisma db migrate`, as its instructions describe. Without it, Prisma ORM cannot recognize what the old package recorded in the database, and `db init` and `db update` refuse to run.
 
 1. Add the declaration to your contract. This one keeps what the package did, because it accepts the extension wherever your databases have it. Write `postgis` or `citext` in place of `vector` for the other two packages:
 
@@ -207,10 +211,20 @@ Up to `8.0.0-rc.29`, the pgvector, PostGIS and citext packages created their Pos
    ```
 
 2. Run `npx prisma contract emit`. It removes `migrations/pgvector/`. Commit the deletion, and keep `migrations/snapshots/`, which Prisma ORM still needs to recognize what the old package recorded in your databases.
-3. Run `npx prisma migration plan --name declare-vector`, and then `npx prisma db migrate` on each database. In a project without migrations, run `npx prisma db update` instead. If your deploys migrate to a ref such as `production`, add `--from production` to the plan, and point the ref at the new migration with [`migration ref set`](/cli/migration-ref) before you deploy.
-4. In a project with migrations, run `npx prisma migration plan --from @empty --name baseline` too, and commit what it writes. Your earlier migrations relied on the package to create the extension, so a new database, such as a preview or test database, cannot start from them. The baseline goes from an empty database to your current contract in one migration, extension included, and `db migrate` takes that shorter path on a new database.
+3. In a project with migrations, add the extension to the first migration that creates a column of its type, so that a new database has the extension before the column. In that migration's `migration.ts`, put `this.createExtension({ extension: 'vector' })` before the operation that uses the type, then run `node <migration directory>/migration.ts` and commit the `ops.json` and `migration.json` it writes. Without this, a new database, such as a preview or test database, stops with `type "vector" does not exist`.
+4. Run `npx prisma migration plan --name declare-vector`, and then `npx prisma db migrate` on each database. In a project without migrations, run `npx prisma db update` instead. If your deploys migrate to a ref such as `production`, add `--from production` to the plan, and point the ref at the new migration with [`migration ref set`](/cli/migration-ref) before you deploy.
 
-A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the baseline does not run. If the old package created it in the schema `prisma`, as it did for a database role named `prisma`, `db migrate` fails without changing anything, and the error gives the steps that move it.
+If another tool changes your databases and you only sign them with Prisma ORM, run [`npx prisma db sign`](/cli/db-sign) on each one in place of steps 3 and 4. That includes a database that Prisma ORM 7 still migrates: never run `db update` on it. If your contract is a Prisma ORM 7 schema that you read with `prisma7Schema(...)`, and its `extensions` list names the extension, skip step 1 too, because the list already declares it.
+
+A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there. If the old package created it in the schema `prisma`, as it did for a database role named `prisma`, `db migrate` fails without changing anything, and the error gives the steps that move it.
+
+:::warning[PostGIS in the schema `prisma`]
+
+PostgreSQL cannot move PostGIS to another schema. You have to drop it and create it again, and `DROP EXTENSION postgis CASCADE` deletes every column of its types, with their data. Before you run it, save the tables that use PostGIS, for example with `pg_dump`. Restore their data after you create the extension again.
+
+:::
+
+This section covers only one of the changes in an upgrade, and the `prisma-8` [agent skill](/cli/skills) has the instructions for all of them: after you upgrade the packages, run `npx prisma skills sync` and ask your coding agent to upgrade the project.
 
 ## How the pieces fit
 
@@ -241,6 +255,8 @@ Every extension, whether Prisma wrote it or someone in the community did, is lis
 | [typed-json](https://www.prisma.io/extensions/typed-json) | Typed JSON and text columns with no validator dependency. | `prisma-orm-extension-typed-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 | [zod-json](https://www.prisma.io/extensions/zod-json) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 {/* extensions-catalog:end */}
+
+The `citext` entry in the table is a community package. Prisma's own citext package is `@prisma/orm-postgres-contrib/citext`, which [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs) sets up.
 
 Besides extensions, the table lists the packages that add a whole database to Prisma ORM, such as `@prisma/orm-postgres`.
 

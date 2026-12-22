@@ -150,7 +150,7 @@ model LegacyCustomer {
 
 ## An extension a migration needs
 
-You want a case-insensitive `email` column. PostgreSQL has the `citext` type for that, but it comes from an extension that must be installed before the column exists. The citext pack in `@prisma/orm-postgres-contrib` provides the type, and your contract declares the extension. Add the pack to the config:
+You want a case-insensitive `email` column. PostgreSQL has the `citext` type for that, but it comes from an extension that must be installed before the column exists. The citext extension package in `@prisma/orm-postgres-contrib` provides the type, and your contract declares the PostgreSQL extension. Add the package to the config:
 
 ```bash
 npm install @prisma/orm-postgres-contrib
@@ -178,7 +178,7 @@ model User {
 
 Pass `citext` from `@prisma/orm-postgres-contrib/citext/runtime` to the client's `extensions` as well. After `npx prisma contract emit`, `npx prisma db update`, or `npx prisma migration plan` and then `npx prisma db migrate`, creates the extension before it adds the column. The ORM compares `email` case-insensitively, as PostgreSQL does.
 
-For an extension no pack covers, declare it in the same way and write its types with `Raw`, which takes the database type as written:
+For a PostgreSQL extension no extension package covers, declare it in the same way and write its types with `Raw`, which takes the database type as written:
 
 ```prisma title="src/prisma/contract.prisma (excerpt)"
 extension hstore {}

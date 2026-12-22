@@ -30,7 +30,7 @@ Then continue with the route-by-route guide:
 - [Phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route) moves routes one at a time to the client in `src/prisma/db.ts`.
 - [Phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) hands your migrations from Prisma ORM 7 to Prisma ORM 8. Until then, Prisma ORM 7 owns them. Prisma ORM 8 reads your existing `schema.prisma` as its contract the whole time, so you do not write a `contract.prisma`.
 
-If a field in the schema uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds the pack those fields need.
+If a field in the schema uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds the extension package those fields need.
 
 To set up Prisma ORM 8 in a new project, install `prisma`, then run `orm init`:
 
@@ -71,7 +71,7 @@ The biggest visible change is in field types. Where Prisma ORM 7 wrote a Prisma 
 | `datasource db { ... }` | the `orm` section of `prisma.config.ts` | the connection string and file paths live in the config file, not the schema. Example below |
 | (nothing) | a `capabilities` block that includes `+postgres18` and `+postgresDriver`, each on its own line | lists the database and connection features the contract requires, from the oldest database version it must run on. `prisma orm init` writes it. See [how the contract lists the features it requires](/orm/contract-authoring/capabilities) |
 | `String @db.Text` | `String` | `String` is already stored as `text` |
-| `String @db.VarChar(255)` | `String(storage: varchar, length: 255)` | `Int @db.SmallInt` is `Int(storage: int2)`, `Float @db.Real` is `Float(storage: float4)`, and for most other `@db.` types, such as `@db.Xml`, `@db.Oid` and `@db.Money`, the attribute name becomes the field type. [PSL syntax](/orm/contract-authoring/psl-syntax#models-and-fields) lists them. `@db.Citext` becomes `citext.Citext`, from the citext pack in `@prisma/orm-postgres-contrib`; see [Using extensions](/orm/extensions/using-extensions) |
+| `String @db.VarChar(255)` | `String(storage: varchar, length: 255)` | `Int @db.SmallInt` is `Int(storage: int2)`, `Float @db.Real` is `Float(storage: float4)`, and for most other `@db.` types, such as `@db.Xml`, `@db.Oid` and `@db.Money`, the attribute name becomes the field type. [PSL syntax](/orm/contract-authoring/psl-syntax#models-and-fields) lists them. `@db.Citext` becomes `citext.Citext`, from the citext extension package in `@prisma/orm-postgres-contrib`; see [Using extensions](/orm/extensions/using-extensions) |
 | `Decimal @db.Decimal(10, 2)` | `Decimal(precision: 10, scale: 2)` | `Decimal` on its own still exists and is a `numeric` column without a fixed precision. Both read and write a `BigNumber` from the `bignumber.js` library, which replaces `Prisma.Decimal`; import it from `@prisma/orm-postgres/runtime`. Add `as: string`, as in `Decimal(as: string, precision: 10, scale: 2)`, to read decimal text. See [Money and decimals](/orm/data-modeling/money) |
 | `Int`, `Boolean`, `Float`, `BigInt`, `Bytes` | unchanged | |
 | `String @db.Uuid` | `Uuid` | |
@@ -430,7 +430,7 @@ const created = await db.orm.public.User.createAll(rows, {
 });
 ```
 
-Here `conflictOn` is a list of field names. In `upsert` it is an object of fields and values instead.
+`conflictOn` is a list of field names, and `upsert` takes it in the same form.
 
 :::
 

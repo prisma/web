@@ -32,9 +32,9 @@ The command emits:
 
 - `contract.json`, the canonical machine-readable contract
 - `contract.d.ts`, the generated TypeScript contract declarations
-- for each extension pack in the config that has a contract of its own, such as Supabase, its head ref and any migrations it ships under `migrations/<pack>/`, and a copy of its contract, `contract.json` and `contract.d.ts`, under `migrations/snapshots/<hash>/`. Commit them with your own migrations. After you upgrade or downgrade the pack, the next emit moves them to the installed version. When you remove such a pack from the config, or it no longer has a contract of its own, the next emit removes its folder and says so. With `--output-path`, which writes the contract outside the project, none are written.
+- for each extension package in the config that has a contract of its own, such as Supabase, its head ref and any migrations it ships under `migrations/<package>/`, and a copy of its contract, `contract.json` and `contract.d.ts`, under `migrations/snapshots/<hash>/`. Commit them with your own migrations. After you upgrade or downgrade the package, the next emit moves them to the installed version. When you remove such a package from the config, or it no longer has a contract of its own, the next emit removes its folder and says so. With `--output-path`, which writes the contract outside the project, none are written.
 
-Do not edit these files by hand. Re-run `contract emit` after changing the contract source or extension pack list.
+Do not edit these files by hand. Re-run `contract emit` after changing the contract source or extension package list.
 
 When the contract source cannot be read, the command fails with `CONTRACT.SOURCE_LOAD_FAILED` and prints each finding, meaning each problem it found in the source, with the file and line where it knows them. In `--json` output, the findings are the entries of the `diagnostics` array, next to `error`. Each entry has a `code`, a `summary`, and, where known, `where.path` and `where.line`. If an entry's `code` is `CONTRACT.SOURCE_DIAGNOSTIC`, the code of the specific problem, such as `PSL_NO_OPTED_IN_SCHEMA_FILES`, is in its `meta.code`.
 
@@ -105,7 +105,7 @@ With `--json`, standard output gets one JSON object (see [JSON output](/cli/conf
 }
 ```
 
-`executionHash` is there only when the contract has values that Prisma ORM generates in your application, such as `@onCreate(now())`; [The content hashes](/orm/contract-authoring/the-contract-artifact#the-content-hashes) explains it. `pinnedFiles` lists the extension pack files and folders this run wrote under `migrations/`, each with the pack's name in `spaceId` and the file's path in `path`, and is empty when they are already up to date.
+`executionHash` is there only when the contract has values that Prisma ORM generates in your application, such as `@onCreate(now())`; [The content hashes](/orm/contract-authoring/the-contract-artifact#the-content-hashes) explains it. `pinnedFiles` lists the extension package files and folders this run wrote under `migrations/`, each with the package's name in `spaceId` and the file's path in `path`, and is empty when they are already up to date.
 
 When the command fails, `ok` is `false`, `error.code` holds the error code, and there is no `result`.
 
@@ -118,7 +118,7 @@ hash=$(npx prisma contract emit --json | jq -er '.result.contract.storageHash')
 
 ## Data lines
 
-Without `--json`, standard output gets the path of `contract.json`, then the path of `contract.d.ts`, then one line for each extension pack file or folder the run wrote under `migrations/`, each relative to the working directory. When no pack file changed, that is two lines. The status lines go to standard error. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
+Without `--json`, standard output gets the path of `contract.json`, then the path of `contract.d.ts`, then one line for each extension package file or folder the run wrote under `migrations/`, each relative to the working directory. When no package file changed, that is two lines. The status lines go to standard error. [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the rules data lines follow.
 
 ```bash
 npx prisma contract emit | head -n 1
