@@ -208,19 +208,6 @@ const prismaTheme: ThemeRegistration = {
     },
   ],
 };
-
-/** The same colours with lighter comments, for the dark theme. */
-const prismaThemeOnDark: ThemeRegistration = {
-  ...prismaTheme,
-  name: "prisma-on-dark",
-  settings: [
-    ...prismaTheme.settings!,
-    {
-      scope: ["comment", "punctuation.definition.comment"],
-      settings: { foreground: "#a5a5a6" },
-    },
-  ],
-};
 // fixed-colour-end
 
 let prisma_highlighter: Awaited<ReturnType<typeof createHighlighter>> | null = null;
@@ -228,7 +215,7 @@ let prisma_highlighter: Awaited<ReturnType<typeof createHighlighter>> | null = n
 async function getHighlighter() {
   if (!prisma_highlighter) {
     prisma_highlighter = await createHighlighter({
-      themes: [prismaTheme, prismaThemeOnDark],
+      themes: [prismaTheme],
       langs: [
         "typescript",
         "javascript",

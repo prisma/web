@@ -3,7 +3,7 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CodeTokenText } from "../code-token";
+import { CodeTokenText, TOKEN_COLOURS } from "../code-token";
 import { CopyButton } from "../copy-command";
 import type { CodeToken } from "../highlight";
 import { MONO } from "../mono";
@@ -57,6 +57,7 @@ export function InstallTabs({ commands }: { commands: InstallCommand[] }) {
               <code
                 className={cn(
                   "block whitespace-pre-wrap break-words text-sm leading-6 text-foreground slashed-zero",
+                  TOKEN_COLOURS,
                   MONO,
                 )}
               >

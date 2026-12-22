@@ -2,7 +2,7 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { getInstallCommand } from "@prisma-docs/ui/data/extensions";
 import { ArrowUpRight, FileCode2, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CodeTokenText } from "../code-token";
+import { CodeTokenText, TOKEN_COLOURS } from "../code-token";
 import { CopyButton } from "../copy-command";
 import { LINK_UNDERLINE } from "../extension-card";
 import { highlightLines, languageFor } from "../highlight";
@@ -39,6 +39,7 @@ export function CodePanel({ file, code }: { file: string; code: string }) {
             <code
               className={cn(
                 "block whitespace-pre-wrap break-words text-sm leading-6 text-foreground slashed-zero @max-md/code:text-xs @max-md/code:leading-5",
+                TOKEN_COLOURS,
                 MONO,
               )}
             >
