@@ -13,9 +13,9 @@ Your app reads its settings and secrets from environment variables, such as `pro
 
 Start with variable groups. You set a value once, and every branch that receives the group uses it. Use a service variable only when one service needs a value of its own, which you then set on each service that needs it.
 
-:::warning[Branch overrides and `prisma project env` are deprecated]
+:::warning[Branch overrides and `prisma project env` will soon be deprecated]
 
-Branch overrides, the `prisma project env` commands and the `/v1/environment-variables` REST API endpoints are deprecated, and a future release will remove them. They still work today. [Migrate to variable groups](/guides/compute/migrate-to-variable-groups) shows how to replace them.
+Branch overrides, the `prisma project env` commands and the `/v1/environment-variables` REST API endpoints will soon be deprecated, and a future release will remove them. They still work today. [Migrate to variable groups](/guides/compute/migrate-to-variable-groups) shows how to replace them.
 
 :::
 
@@ -31,7 +31,7 @@ Resources sit in four levels:
 
 1. A **workspace** holds projects. It holds no variables.
 2. A **project** holds the variable groups: the built-in `production` and `preview` groups, and any custom groups you create.
-3. A **branch** owns its own services, deployments and any databases created on it. It holds no group of its own: it receives exactly one of the project's groups. It can also hold [branch overrides](#branch-overrides-deprecated), which are deprecated.
+3. A **branch** owns its own services, deployments and any databases created on it. It holds no group of its own: it receives exactly one of the project's groups. It can also hold [branch overrides](#branch-overrides-soon-deprecated), which will soon be deprecated.
 4. A **service** belongs to one branch, and it can hold its own service variables.
 
 So a service receives the variables of its branch's group, plus its own service variables. A branch's infrastructure and the group it receives make up an environment. For example, a `staging` branch with its own services and database, and a `staging` group whose rule matches it, are a staging environment.
@@ -94,7 +94,7 @@ For example, the `staging` branch receives the `staging` group and has one overr
 | `API_BASE_URL` | The `staging` group, and an override | The override | The override |
 | `STRIPE_KEY` | The `staging` group, and a service variable on `api` | The group's value | The service variable |
 
-:::warning[Branch overrides are deprecated]
+:::warning[Branch overrides will soon be deprecated]
 
 A deploy still uses a branch's existing overrides. For every service on the branch, an override takes priority over the group's value for the same key. A service's own service variable takes priority over the override, for that service only. To stop using an override, put its value in a custom group whose `equals` rule matches the branch, or in a service variable, then delete the override. The [Migrate to variable groups](/guides/compute/migrate-to-variable-groups) guide has the steps.
 
@@ -261,9 +261,9 @@ npx prisma project variable list --group preview --json --no-interactive
 
 Don't build anything that depends on reading a value back. Pass the source value in from your own secret store, and let Prisma inject it at deploy time.
 
-## Branch overrides (deprecated)
+## Branch overrides (soon deprecated)
 
-Branch overrides are deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, with the priority that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
+Branch overrides will soon be deprecated, and a future release will remove them. A branch override is a value for one preview branch, set with `prisma project env add --branch <git-name>`. Existing overrides still apply, with the priority that [How a deploy combines variables](#how-a-deploy-combines-variables) shows, and `prisma project variable list --branch <git-name>` marks them "Override".
 
 To delete one, run `npx prisma project env delete <KEY> --branch <git-name> --confirm <KEY>`, or use the **Overrides** section of a service's **Variables** page in the Console. Do not add new overrides. Use a custom group for the branch, or a service variable. [Migrate to variable groups](/guides/compute/migrate-to-variable-groups) shows how to replace each one.
 

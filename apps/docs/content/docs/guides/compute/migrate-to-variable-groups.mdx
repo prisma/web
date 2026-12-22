@@ -4,18 +4,18 @@ sidebarTitle: "Migrate to variable groups"
 description: 'Move a Prisma Compute project from prisma project env and branch overrides to variable groups and service variables, and update the scripts that use the old commands and endpoints.'
 url: /guides/compute/migrate-to-variable-groups
 metaTitle: How to migrate from prisma project env and branch overrides to variable groups
-metaDescription: 'prisma project env, branch overrides and the /v1/environment-variables REST API endpoints are deprecated. Give each branch that has overrides its own variable group, delete the overrides, update your scripts, and upgrade Prisma Composer to 0.45.0.'
+metaDescription: 'prisma project env, branch overrides and the /v1/environment-variables REST API endpoints will soon be deprecated. Give each branch that has overrides its own variable group, delete the overrides, update your scripts, and upgrade Prisma Composer to 0.45.0.'
 ---
 
 {/* cspell:ignore scxati ipfesgrh tggc */}
 
 ## Introduction
 
-Prisma Compute gives each service its variables from [variable groups and service variables](/compute/environment-variables). The old system of scopes and branch overrides still works, but it is deprecated. This guide moves a project to the new system. You find the branches that have overrides, give each one a custom group with the same values, delete the overrides, and then update the scripts that use the old commands or endpoints.
+Prisma Compute gives each service its variables from [variable groups and service variables](/compute/environment-variables). The old system of scopes and branch overrides still works, but it will soon be deprecated. This guide moves a project to the new system. You find the branches that have overrides, give each one a custom group with the same values, delete the overrides, and then update the scripts that use the old commands or endpoints.
 
-:::warning[Deprecated]
+:::warning[Soon to be deprecated]
 
-`prisma project env`, branch overrides and the `/v1/environment-variables` REST API endpoints are deprecated, and a future release will remove them. They still work today, and existing branch overrides still apply when a branch deploys. From `prisma` 8.0.0-rc.45, every successful `prisma project env` command prints the warning [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. The command still runs and exits with code `0`.
+`prisma project env`, branch overrides and the `/v1/environment-variables` REST API endpoints will soon be deprecated, and a future release will remove them. They still work today, and existing branch overrides still apply when a branch deploys. From `prisma` 8.0.0-rc.45, every successful `prisma project env` command prints the warning [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. The command still runs and exits with code `0`.
 
 :::
 
@@ -201,7 +201,7 @@ The `prisma project variable` commands do not set service variables. `npx prisma
 
 Search your scripts and CI workflows for `prisma project env`, and replace each command:
 
-| Deprecated command | Replacement |
+| Old command | Replacement |
 | --- | --- |
 | `prisma project env add --role <role>` | `prisma project variable add --group <role>` |
 | `prisma project env update --role <role>` | `prisma project variable update --group <role>` |
