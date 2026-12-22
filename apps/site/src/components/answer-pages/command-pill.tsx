@@ -34,7 +34,7 @@ export function CommandPill({ command, className }: { command: string; className
         className,
       )}
     >
-      <span aria-hidden className="text-[#9A9B9E] dark:text-muted-foreground select-none">
+      <span aria-hidden className="text-[#9A9B9E] dark:text-foreground/70 select-none">
         $
       </span>
       <span className="select-all">{command}</span>

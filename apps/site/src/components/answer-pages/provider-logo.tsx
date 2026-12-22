@@ -31,9 +31,9 @@ export const PROVIDER_LOGOS = {
 
 /** Logos drawn in one dark colour, or in dark ink with a detail that would be lost: light on dark pages. */
 const ON_DARK: Partial<Record<ProviderLogoId, string>> = {
-  "railway-postgres": "dark:invert",
+  "railway-postgres": "dark:grayscale dark:invert",
   "render-postgres": "dark:invert",
-  "planetscale-postgres": "dark:invert",
+  "planetscale-postgres": "dark:grayscale dark:invert",
   "amazon-rds": "dark:brightness-0 dark:invert",
 };
 
