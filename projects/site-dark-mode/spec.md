@@ -14,18 +14,7 @@ Every page of the site and the blog follows the visitor's theme: their system se
 
 **Colours come from tokens, not overrides.** Hard-coded neutrals are replaced by theme tokens. `dark:` classes are for the cases where dark needs something different, such as artwork. Which token depends on what the colour is for. `background` and `card` are both white in light, so a wrong choice shows only in dark and has to be looked at there.
 
-| What it is | Token |
-| --- | --- |
-| Full-width section or page ground, and any fade into it | `background` |
-| A band that differs slightly from the page | `surface` |
-| Raised panel, tile or mock-up window | `card` |
-| Floating menu or dialog | `popover` |
-| Hairline, tint, underline or faint text over any ground | `contrast` with an opacity, for example `border-contrast/[0.06]` |
-| Black mark that inverts, such as a step number | solid `contrast`, with `background` for its text |
-| Surface that is dark in both themes, such as a terminal | `terminal`, with `terminal-foreground` for its text; in dark it brings its own hairline |
-| Line or ring drawn as a shadow with no blur | mixed from `--primary`, for example `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--primary)_8%,transparent)]` |
-| Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |
-| White or black in both themes: text on artwork, scrims, thumbs, logo tiles, brand samples | the literal, marked as deliberate beside the code |
+The site's README, under "Colours and dark mode", lists each role and its token.
 
 `contrast` and `terminal` are new. `contrast` is black in light and white in dark; no existing token is pure black, so none can replace `black/6%` exactly. `terminal` is `#151515` in light and `#0a0a0a` in dark, below the page, so it stays visible on a card. Both stay in the site; Eclipse is published and has no other user for them.
 
