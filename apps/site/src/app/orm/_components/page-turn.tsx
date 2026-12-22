@@ -95,7 +95,7 @@ function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?:
     dark ? "text-white" : "text-prism-cyan-700",
   );
   return (
-    <div className="flex h-full flex-col px-6 sm:px-10">
+    <div className={cn("flex h-full flex-col px-6 sm:px-10", dark && "max-sm:pl-9")}>
       <div className="flex h-[21.8rem] shrink-0 flex-col pt-5 sm:h-[26.35rem] sm:pt-6">
         <p className={heading}>{top.heading}</p>
         <div className="min-h-0 flex-1 overflow-hidden">{top.code}</div>

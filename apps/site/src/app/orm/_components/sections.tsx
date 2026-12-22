@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import {
   Check,
+  Clock,
   Code,
   GraduationCap,
   Layers,
@@ -32,6 +32,7 @@ import {
   ormWhatsNew,
   type OrmLink,
 } from "@/components/product/content/orm";
+import { SiteLink } from "@/components/site-link";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
 import { AgentWorkspace } from "./agent-workspace";
@@ -46,7 +47,7 @@ const LEAD =
 
 export function TextLink({ link, className }: { link: OrmLink; className?: string }) {
   return (
-    <Link
+    <SiteLink
       href={link.href}
       className={cn(
         "group/link inline-flex items-center gap-1.5 font-semibold text-foreground underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground",
@@ -58,7 +59,7 @@ export function TextLink({ link, className }: { link: OrmLink; className?: strin
         aria-hidden
         className="size-4 shrink-0 transition-transform duration-200 group-hover/link:translate-x-0.5 motion-reduce:transition-none"
       />
-    </Link>
+    </SiteLink>
   );
 }
 
@@ -174,7 +175,7 @@ function ExtensionExample() {
   const file = "mb-2 text-sm font-semibold text-prism-cyan-700";
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-[0_40px_80px_-32px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.05]">
-      <p className="studio-mono overflow-x-auto whitespace-nowrap bg-[#121212] px-6 py-4 text-[0.8125rem] text-white [scrollbar-width:none] sm:text-[0.9375rem]">
+      <p className="studio-mono overflow-x-auto whitespace-nowrap bg-[#121212] px-6 py-4 text-[min(0.8125rem,3.05vw)] text-white [scrollbar-width:none] sm:text-[0.9375rem]">
         <span aria-hidden className="mr-3 text-prism-cyan-300">
           $
         </span>
@@ -182,11 +183,11 @@ function ExtensionExample() {
       </p>
       <div className="px-6 py-5">
         <p className={file}>{model.file}</p>
-        <PaperCode code={model.code} kind="prisma" addedLine={model.added} />
+        <PaperCode code={model.code} kind="prisma" addedLines={model.added} />
       </div>
       <div className="border-t border-black/[0.08] px-6 py-5">
         <p className={file}>{query.file}</p>
-        <PaperCode code={query.code} kind="ts" addedLine={query.added} />
+        <PaperCode code={query.code} kind="ts" addedLines={query.added} />
       </div>
     </div>
   );
@@ -274,9 +275,9 @@ export function Hosting() {
               )}
               <div>
                 <h3 className="text-xl font-semibold text-foreground">
-                  <Link href={href} className="underline-offset-4 hover:underline">
+                  <SiteLink href={href} className="underline-offset-4 hover:underline">
                     {name}
-                  </Link>
+                  </SiteLink>
                 </h3>
                 <p className="mt-1 text-base text-muted-foreground">{does}</p>
               </div>
@@ -453,22 +454,27 @@ export function Support() {
                     {name}
                   </span>
                 </th>
-                {LEVELS.map((level) => (
-                  <td key={level} className={cn(cell, "text-center")}>
-                    {status === level ? (
-                      <span
-                        className={cn(
-                          "inline-flex size-7 items-center justify-center rounded-full",
-                          level === "ready"
-                            ? "bg-[#12894a] text-white"
-                            : "bg-[#eceef1] text-[#3a3b3c]",
-                        )}
-                      >
-                        <Check aria-label="Yes" className="size-4" />
-                      </span>
-                    ) : null}
-                  </td>
-                ))}
+                {LEVELS.map((level) => {
+                  const Mark = level === "soon" ? Clock : Check;
+                  return (
+                    <td key={level} className={cn(cell, "text-center")}>
+                      {status === level ? (
+                        <span
+                          className={cn(
+                            "inline-flex size-7 items-center justify-center rounded-full",
+                            level === "ready"
+                              ? "bg-[#12894a] text-white"
+                              : level === "soon"
+                                ? "text-[#646567]"
+                                : "bg-[#eceef1] text-[#3a3b3c]",
+                          )}
+                        >
+                          <Mark aria-label={ORM_SUPPORT_LABELS[level]} className="size-4" />
+                        </span>
+                      ) : null}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

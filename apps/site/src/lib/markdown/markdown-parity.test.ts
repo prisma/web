@@ -320,6 +320,15 @@ test("the product pages inherit their copy from the page's own content object", 
   }
 });
 
+test("/orm's extension cards match the directory", async () => {
+  const { ormExtensions } = await import("@/components/product/content/orm");
+  const { extensions } = await import("@prisma-docs/ui/data/extensions");
+  for (const { slug, by, href } of ormExtensions.cards) {
+    if (href) continue;
+    assert.equal(extensions.find((entry) => entry.slug === slug)?.author.name, by, slug);
+  }
+});
+
 test("/orm inherits its copy from the page's own content module", async () => {
   const content = await import("@/components/product/content/orm");
   const document = renderMarkdownDocument(markdownPages["/orm"], baseUrl);
@@ -339,12 +348,12 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormLanguage.query.sql,
     content.ormLanguage.change.sql,
     content.ormMerging.database,
-    content.ormMerging.steps,
     content.ormMerging.promise.files,
     content.ormExtensions.example.model.file,
     content.ormExtensions.example.query.file,
     content.ormAgents.titles,
     content.ormAgents.statuses,
+    content.ormAgents.mistakes,
     content.ormAgents.tasks,
     content.ormAgents.databases,
     content.ORM_SUPPORT_LABELS,

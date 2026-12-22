@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowRight, CheckBold } from "@/components/icons/forma";
 import { GlassGlide } from "@/components/brand/glass-glide";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
-import { MeshBloom } from "@/components/brand/mesh-bloom";
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { PrismRay } from "@/components/brand/prism-ray";
 import { RoleKicker } from "@/components/brand/role-kicker";
@@ -95,8 +94,7 @@ export function ProductHero({
   visual,
   visualAspect = true,
   headlineMeasure = "max-w-[min(16ch,100%)]",
-  columns,
-  splitFrom = "md",
+  columns = "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]",
   belowBenefits,
   title,
   subheadline,
@@ -109,17 +107,16 @@ export function ProductHero({
   bleed = false,
   textureOpacity = 0.06,
   bloomOpacity = 1,
-  bloom = "css",
+  bloom,
   hideRay = false,
   primaryStill = false,
   ctaSize = "lg",
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
   /**
-   * How the coloured bloom is drawn: "css", stacked radial gradients and
-   * blurred beams (default), or "mesh", a WebGL mesh gradient that fades in
-   * over the CSS bloom once it has mounted (/orm, as a trial).
+   * Drawn over the coloured CSS bloom, such as /orm's MeshBloom. It's passed
+   * in so that only the page that uses it loads its code.
    */
-  bloom?: "css" | "mesh";
+  bloom?: ReactNode;
   /** Leave out the striped prism ray that crosses behind the visual (/orm). */
   hideRay?: boolean;
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
@@ -167,13 +164,6 @@ export function ProductHero({
    * pass a wider copy track so the phrase clears the visual.
    */
   columns?: string;
-  /**
-   * Where copy and visual go side by side. "xl" keeps them stacked until
-   * 1280px, for a visual that only lays itself out side by side from there
-   * (/orm's field trace); below that it would stand beside the copy as a tall
-   * column.
-   */
-  splitFrom?: "md" | "xl";
   /** The product's name, in bold on its own line above the headline (/orm). */
   title?: string;
   /**
@@ -193,12 +183,6 @@ export function ProductHero({
   checks?: readonly string[];
 }) {
   const Illustration = hero.illustration ? PRODUCT_ILLUSTRATIONS[hero.illustration] : null;
-  const wide = splitFrom === "xl";
-  const gridColumns =
-    columns ??
-    (wide
-      ? "xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
-      : "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]");
 
   return (
     <section
@@ -247,7 +231,7 @@ export function ProductHero({
         {/* The mesh bloom covers the CSS one once it paints, and dissolves
             into white towards the top of the hero rather than ending on a
             line. */}
-        {bloom === "mesh" ? (
+        {bloom ? (
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[22rem]"
@@ -256,7 +240,7 @@ export function ProductHero({
               WebkitMaskImage: "linear-gradient(to top, #000 35%, transparent)",
             }}
           >
-            <MeshBloom opacity={bloomOpacity} />
+            {bloom}
           </div>
         ) : null}
         {/* copy-only heroes keep the ray, crossing the empty right side
@@ -318,8 +302,7 @@ export function ProductHero({
               fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
               // fill the fold: clear the fixed header and no more
               fillFold && "lg:w-full lg:pb-8 lg:pt-24",
-              fillFold && wide && "lg:pt-28 xl:pt-24 xl:[@media(max-height:740px)]:pt-28",
-              hideVisual ? undefined : gridColumns,
+              hideVisual ? undefined : columns,
             )}
           >
             {/* copy */}

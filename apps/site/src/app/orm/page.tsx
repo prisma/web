@@ -1,6 +1,7 @@
-import Link from "next/link";
+import { SiteLink } from "@/components/site-link";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
+import { MeshBloom } from "@/components/brand/mesh-bloom";
 import { ProductHero } from "@/components/product/product-hero";
 import { ormHero, ormStart } from "@/components/product/content/orm";
 import { PageTurn } from "./_components/page-turn";
@@ -48,22 +49,22 @@ export default function OrmPage() {
         belowBenefits={
           <p className="text-sm text-muted-foreground">
             {ormHero.proof.text}{" "}
-            <Link href={ormHero.proof.href} className="underline underline-offset-4">
+            <SiteLink href={ormHero.proof.href} className="underline underline-offset-4">
               {ormHero.proof.label}
-            </Link>
+            </SiteLink>
             .
           </p>
         }
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}
-        bloom="mesh"
+        bloom={<MeshBloom opacity={0.5} />}
         hideRay
         hideKicker
         ctaSize="default"
         primaryStill
         secondaryAsLink
-        splitFrom="xl"
+        columns="xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
         headlineMeasure="max-w-[12ch]"
         visualAspect={false}
         visual={<PageTurn />}

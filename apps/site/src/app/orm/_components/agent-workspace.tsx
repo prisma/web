@@ -169,7 +169,7 @@ const WIDE = plan(8, 49);
 const NARROW = plan(4, 49);
 const END = WIDE.tasks[TASKS_DONE - 40].at;
 
-const { tasks, statuses, databases } = ormAgents;
+const { tasks, statuses, mistakes, databases } = ormAgents;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -178,6 +178,7 @@ const ease = (value: number) => {
 };
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 const taskAt = (index: number) => tasks[mod(index, tasks.length)];
+const mistakeIn = (index: number) => mistakes[taskAt(index).mistake];
 const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
 
 /** How far along the picture is. It drifts after the newest contract, without jumping. */
@@ -191,7 +192,7 @@ function cameraAt(time: number, { contracts }: Schedule) {
   return x;
 }
 
-type Status = keyof typeof statuses;
+type Status = keyof typeof statuses | "mistake";
 
 /** What the agent in one row is doing. */
 function agentAt(time: number, row: number, { tasks: done }: Schedule) {
@@ -258,7 +259,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
             wrong ? "font-medium text-prism-red-700" : done ? "text-[#0b6b34]" : "text-[#646567]",
           )}
         >
-          {statuses[status]}
+          {status === "mistake" ? mistakeIn(index) : statuses[status]}
         </span>
       </span>
     </div>
@@ -399,8 +400,12 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
     x: anchor + (contracts[index].x - camera) * unit,
     y: middle + contracts[index].y * reach,
   });
-  const pillOf = (index: number) =>
-    alongEdge(pointOf(contracts[index].from[0]), pointOf(index), narrow ? 0.4 : 0.55);
+  /** On a steep line, the name stays clear of the database at the end. */
+  const pillOf = (index: number) => {
+    const from = pointOf(contracts[index].from[0]);
+    const to = pointOf(index);
+    return alongEdge(from, to, narrow || Math.abs(to.y - from.y) > 80 ? 0.42 : 0.55);
+  };
 
   const landed: number[] = [];
   for (let index = latest; index >= 0 && pointOf(index).x > graph.x - unit * 4; index--) {

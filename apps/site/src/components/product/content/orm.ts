@@ -214,8 +214,6 @@ export const ormMerging = {
     "With Prisma ORM, your team, and your agents in their worktrees, can merge quickly and reliably. Every migration records which version of your contract it starts from, so the [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph) can work out which ones your database needs, and in what order. If two branches don't fit together, Prisma catches it and gives you the tools to reconcile them, before anything reaches production.",
   ],
   database: "Production",
-  picture:
-    "One branch adds a Like model, and another adds a Message model. When the first merges into main, production runs add_like. When the second merges, production runs add_message.",
   /** The caption of each step of the picture. */
   steps: [
     "Production is up to date with main.",
@@ -241,6 +239,26 @@ export const ormMerging = {
   },
 };
 
+/** What the agents are asked for, in turn, the migration that each makes, and what Prisma may catch. */
+const AGENT_TASKS: { title: string; migration: string; mistake: "field" | "type" | "loss" }[] = [
+  { title: "Let readers like a post", migration: "add_like", mistake: "type" },
+  { title: "Tag posts by topic", migration: "add_tag", mistake: "field" },
+  { title: "Stop duplicate likes", migration: "unique_like", mistake: "loss" },
+  { title: "Follow an author", migration: "add_follow", mistake: "type" },
+  { title: "Reply to a comment", migration: "add_reply", mistake: "field" },
+  { title: "Speed up search", migration: "index_title", mistake: "field" },
+  { title: "Add author bios", migration: "add_bio", mistake: "type" },
+  { title: "Pin a post", migration: "add_pin", mistake: "field" },
+  { title: "Report a comment", migration: "add_report", mistake: "type" },
+  { title: "Save posts for later", migration: "add_bookmark", mistake: "field" },
+  { title: "Fix missing authors", migration: "fix_author", mistake: "loss" },
+  { title: "Count views", migration: "add_views", mistake: "type" },
+  { title: "Write a draft", migration: "add_draft", mistake: "type" },
+  { title: "Speed up the feed", migration: "index_feed", mistake: "field" },
+  { title: "Invite an editor", migration: "add_editor", mistake: "field" },
+  { title: "Mention a reader", migration: "add_mention", mistake: "type" },
+];
+
 export const ormAgents = {
   heading: "Leave the database to your agents, and build your app",
   lead: "Put as many agents to work as you like. Prisma brings their work together, and catches their mistakes before they reach your database.",
@@ -252,7 +270,7 @@ export const ormAgents = {
     },
     {
       id: "caught",
-      title: "Every action is verified",
+      title: "Every query and migration is verified",
       body: "TypeScript checks each query against your contract. The migration system checks your database before and after every change.",
     },
     {
@@ -269,37 +287,21 @@ export const ormAgents = {
   databases: { production: "Production", staging: "Staging", synced: "In sync" },
   statuses: {
     working: "Working",
-    mistake: "Prisma caught a mistake",
     fixing: "Fixing it",
     ready: "Ready to merge",
     merged: "Merged",
   },
-  /** What the agents are asked for, in turn, and the migration that each one makes. */
-  tasks: [
-    { title: "Let readers like a post", migration: "add_like" },
-    { title: "Tag posts by topic", migration: "add_tag" },
-    { title: "Stop duplicate likes", migration: "unique_like" },
-    { title: "Follow an author", migration: "add_follow" },
-    { title: "Reply to a comment", migration: "add_reply" },
-    { title: "Speed up search", migration: "index_title" },
-    { title: "Add author bios", migration: "add_bio" },
-    { title: "Pin a post", migration: "add_pin" },
-    { title: "Report a comment", migration: "add_report" },
-    { title: "Save posts for later", migration: "add_bookmark" },
-    { title: "Fix missing authors", migration: "fix_author" },
-    { title: "Count views", migration: "add_views" },
-    { title: "Write a draft", migration: "add_draft" },
-    { title: "Speed up the feed", migration: "index_feed" },
-    { title: "Invite an editor", migration: "add_editor" },
-    { title: "Mention a reader", migration: "add_mention" },
-  ],
+  mistakes: {
+    field: "Prisma caught a wrong field",
+    type: "Prisma caught a wrong type",
+    loss: "Prisma prevented data loss",
+  },
+  tasks: AGENT_TASKS,
 };
 
 export type OrmExtension = {
   /** In the directory at /extensions, or, with an href, somewhere else. */
   slug: string;
-  /** The GitHub account whose picture stands for it, in place of its maker's. */
-  account?: string;
   name: string;
   does: string;
   by: string;
@@ -321,16 +323,18 @@ export const ormExtensions = {
   title    String
   location postgis.Geometry(4326)
 }`,
-      added: 3,
+      added: [3],
     },
     query: {
       file: "nearby.ts",
       code: `await Post
   .where((post) =>
-    post.location.distanceSphere(here).lt(5000),
+    post.location
+      .distanceSphere(here)
+      .lt(5000),
   )
   .all();`,
-      added: 2,
+      added: [2, 3, 4],
     },
   },
   link: { label: "Browse the extensions", href: "/extensions" },
@@ -342,14 +346,6 @@ export const ormExtensions = {
       does: "Encrypt sensitive fields, and still search them.",
       by: "CipherStash",
       href: "https://cipherstash.com/docs/integrations/prisma",
-    },
-    {
-      slug: "paradedb",
-      account: "paradedb",
-      name: "ParadeDB",
-      does: "Full-text search, with the most relevant results first.",
-      by: "Prisma",
-      href: "https://www.prisma.io/docs/orm/extensions/paradedb",
     },
     {
       slug: "pgvector",
@@ -371,7 +367,6 @@ export const ormExtensions = {
     },
     {
       slug: "supabase",
-      account: "supabase",
       name: "Supabase",
       does: "Query Supabase's auth and storage tables, with row-level security.",
       by: "Prisma",
@@ -438,7 +433,7 @@ export const ormSupport = {
 
 export const ormHosting = {
   heading: "When you're ready, deploy to Prisma Compute and Prisma Postgres",
-  body: "When your app is ready to deploy, it needs a database and somewhere to run. [Prisma Postgres](/postgres) and [Prisma Compute](/compute) give you both. Start on the [free tier](/pricing), without a credit card.",
+  body: "Your app needs a database and somewhere to run. [Prisma Postgres](/postgres) and [Prisma Compute](/compute) give you both. Start on the [free tier](/pricing), without a credit card.",
   start: { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   elsewhere: `Already have a host? [Prisma ORM works with it too.](https://www.prisma.io/docs/guides)`,
   products: [
@@ -463,7 +458,7 @@ export const ormHosting = {
 };
 
 export const ormWhatsNew = {
-  heading: "New in Prisma ORM 8: the features you've always wanted",
+  heading: "New in Prisma ORM\u00a08: the features you've always wanted",
   intro: "The migration graph and extensions are both new in this version. So are these.",
   wanted: {
     title: "You asked for",
@@ -504,12 +499,12 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because your agent needs to know when it's wrong. Prisma checks its queries against your contract before they run, and plans and checks its migrations, so it doesn't have to work that out from scratch every time.",
+        "Because your agent needs to know when it's wrong. Prisma checks its queries against your contract before they run, and plans and checks its migrations, so it doesn't have to invent its own checks every time.",
     },
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "Yes, once you've told Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). After that it refuses, whatever your agent decides. Prisma can't judge SQL that your agent writes itself, and an agent with full access could change the setting.",
+        "Yes, once you've told Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). It can't judge SQL that your agent writes itself, and an agent with full access could change the setting.",
     },
     {
       question: "How is it different from a query builder?",
@@ -519,7 +514,7 @@ export const ormQuestions = {
     {
       question: "Is moving from Prisma 7 hard?",
       answer:
-        "Your queries change. On PostgreSQL you can run both versions side by side, and move a piece at a time.",
+        "You can take it a piece at a time. On PostgreSQL, both versions run side by side in the same app. Your queries do change, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
     },
   ],
 };

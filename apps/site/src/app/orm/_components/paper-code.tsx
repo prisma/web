@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { CodeLine } from "./code";
 import type { LinkId } from "./contract-links";
 import { SelfScroller } from "./self-scroller";
+import { SqlLine } from "./sql-line";
 
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
@@ -72,15 +72,15 @@ export function Lines({ code, children }: { code: string; children: (line: strin
 export type LineMark = { line: number; from?: keyof typeof MARK; to?: keyof typeof MARK };
 
 const MARK: Record<Exclude<LinkId, "added">, string> = {
-  author: "xl:bg-[#fcedc2]",
-  comments: "xl:bg-[#b3f4f9]",
+  author: "bg-[#fcedc2]",
+  comments: "bg-[#b3f4f9]",
 };
 
 export function PaperCode({
   code,
   kind,
   added = false,
-  addedLine,
+  addedLines = [],
   dense = false,
   marks = [],
 }: {
@@ -88,8 +88,8 @@ export function PaperCode({
   kind: "prisma" | "ts";
   /** Marks every line as new, as a diff does. */
   added?: boolean;
-  /** Marks one line as new. */
-  addedLine?: number;
+  /** Marks some lines as new. */
+  addedLines?: number[];
   dense?: boolean;
   /** Needs a sheet with 2rem of padding, so that the colour reaches its edges. */
   marks?: LineMark[];
@@ -118,8 +118,8 @@ export function PaperCode({
               data-to={mark?.to}
               className={cn(
                 "block min-h-[1.7em]",
-                id && cn("xl:-mx-8 xl:px-8", MARK[id]),
-                index === addedLine && "-mx-6 bg-[#e3f8ea] px-6",
+                id && cn("-mx-6 px-6 sm:-mx-8 sm:px-8", MARK[id]),
+                addedLines.includes(index) && "-mx-6 bg-[#e3f8ea] px-6",
               )}
             >
               {added ? <span className="select-none text-[#0b6b34]">+ </span> : null}
@@ -136,8 +136,8 @@ export function PaperCode({
 export type SqlPart = { id: keyof typeof MARK; first: number; last: number };
 
 const SQL_MARK: Record<SqlPart["id"], string> = {
-  author: "xl:bg-[#eaa700]/30",
-  comments: "xl:bg-[#00bbcb]/30",
+  author: "bg-[#eaa700]/30",
+  comments: "bg-[#00bbcb]/30",
 };
 
 /** SQL that scrolls by itself until the visitor scrolls it. It slides in from the turned corner's side. */
@@ -154,9 +154,7 @@ export function TickingSql({
 }) {
   const lines = code.split("\n");
   const draw = (from: number, to: number) => (
-    <Lines code={lines.slice(from, to).join("\n")}>
-      {(line) => <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />}
-    </Lines>
+    <Lines code={lines.slice(from, to).join("\n")}>{(line) => <SqlLine line={line} />}</Lines>
   );
   const ends = [0, ...parts.map(({ last }) => last + 1)];
   return (

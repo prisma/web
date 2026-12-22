@@ -1,21 +1,19 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
-import { extensions, hiddenExtensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { ormExtensions, type OrmExtension } from "@/components/product/content/orm";
+import { SiteLink } from "@/components/site-link";
 import { ExtensionTile } from "@/components/extensions/extension-tile";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 
 const PIXELS_PER_SECOND = 32;
 
-const directory = [...extensions, ...hiddenExtensions];
-
 /** The directory's entry, or enough of one to draw the maker's picture. */
-function entryFor({ slug, name, account }: OrmExtension): ExtensionEntry {
-  const entry = directory.find((extension) => extension.slug === slug);
-  if (entry && !account) return entry;
-  const url = `https://github.com/${account ?? slug}`;
+function entryFor({ slug, name }: OrmExtension): ExtensionEntry {
+  const entry = extensions.find((extension) => extension.slug === slug);
+  if (entry) return entry;
+  const url = `https://github.com/${slug}`;
   return { slug, name, repo: url, author: { name, url }, tags: [], databases: [] } as never;
 }
 
@@ -23,7 +21,7 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
   const { slug, name, does, by, href } = card;
   return (
     <li aria-hidden={copy} className="w-[19rem] shrink-0 pr-4">
-      <Link
+      <SiteLink
         href={href ?? `/extensions/${slug}`}
         tabIndex={copy ? -1 : undefined}
         draggable={false}
@@ -36,7 +34,7 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
         <span className="mt-5 text-xl font-semibold text-foreground">{name}</span>
         <span className="mt-2 text-base leading-snug text-muted-foreground">{does}</span>
         <span className="mt-auto pt-5 text-sm text-muted-foreground">By {by}</span>
-      </Link>
+      </SiteLink>
     </li>
   );
 }

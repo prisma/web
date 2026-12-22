@@ -40,8 +40,8 @@ export function renderOrmMarkdown(): string {
     paragraphs([
       ...ormMerging.body,
       `**${ormMerging.promise.first} ${ormMerging.promise.second}** ${ormMerging.promise.instead}`,
-      ormMerging.picture,
     ]),
+    bulletList([...ormMerging.steps]),
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),

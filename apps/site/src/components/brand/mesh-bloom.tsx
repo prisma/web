@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 // The hero's coloured bloom drawn by a WebGL mesh gradient (Paper Shaders)
 // instead of stacked CSS radial gradients and blurred beams. Tried on /orm
-// first (2026-12-20); ProductHero renders it when `bloom="mesh"`.
+// first (2026-12-20), which passes it to ProductHero as `bloom`.
 //
 // Brand colours only: Cyan, Yellow and Red from the prism scales, with white
 // spots between them so the colour reads as light through a prism rather than
