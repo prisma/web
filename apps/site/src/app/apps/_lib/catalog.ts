@@ -62,6 +62,8 @@ export type FrameworkMeta = {
   label: string;
   /** Path under /public. Omitted when the site has no mark for the framework. */
   logo?: string;
+  /** The mark is one dark colour, so it is inverted on dark pages. */
+  darkMark?: true;
   /** Where the framework chip links to: the site's framework page or the Prisma 8 guide. */
   href?: string;
 };
@@ -70,7 +72,13 @@ export type FrameworkMeta = {
 // framework ids). Only frameworks that appear in the live manifest become
 // filter options, so listing one here does not show it on the page.
 export const FRAMEWORKS: Record<string, FrameworkMeta> = {
-  nextjs: { id: "nextjs", label: "Next.js", logo: "/logos/nextjs-icon.svg", href: "/nextjs" },
+  nextjs: {
+    id: "nextjs",
+    label: "Next.js",
+    logo: "/logos/nextjs-icon.svg",
+    darkMark: true,
+    href: "/nextjs",
+  },
   hono: {
     id: "hono",
     label: "Hono",
@@ -87,6 +95,7 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     id: "astro",
     label: "Astro",
     logo: "/logos/astro.svg",
+    darkMark: true,
     href: "/docs/guides/frameworks/astro",
   },
   nestjs: {

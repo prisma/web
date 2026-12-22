@@ -43,7 +43,7 @@ export function ResourcesSection({ data }: { data: ResourcesSectionData }) {
               </div>
               <div className="flex flex-1 flex-col gap-2 p-6">
                 {card.badge && (
-                  <span className="w-fit rounded-full bg-[#dcfdff] px-2.5 py-0.5 text-xs font-semibold text-prism-cyan-700">
+                  <span className="w-fit rounded-full bg-[#dcfdff] dark:bg-prism-cyan-950 px-2.5 py-0.5 text-xs font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
                     {card.badge}
                   </span>
                 )}

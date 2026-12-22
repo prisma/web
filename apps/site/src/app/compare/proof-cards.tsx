@@ -25,7 +25,7 @@ export function comparisonProofCards(items: readonly ProofItem[]): ReactNode {
             alt=""
             width={item.logo.width}
             height={20}
-            className="h-5 w-auto self-start"
+            className="h-5 w-auto self-start dark:invert"
           />
           <blockquote className="text-pretty text-lg leading-8 text-primary">
             &ldquo;{item.quote}&rdquo;

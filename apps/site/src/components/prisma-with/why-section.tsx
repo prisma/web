@@ -28,7 +28,11 @@ export function WhySection({ data }: { data: WhySectionData }) {
                 aria-hidden
                 className={
                   "absolute left-0 top-0 h-1 w-full " +
-                  ["bg-prism-cyan-400/70", "bg-prism-yellow-300", "bg-prism-red-400/80"][i % 3]
+                  [
+                    "bg-prism-cyan-400/70 dark:bg-prism-cyan-400",
+                    "bg-prism-yellow-300",
+                    "bg-prism-red-400/80 dark:bg-prism-red-400",
+                  ][i % 3]
                 }
               />
               <h3 className="text-lg leading-snug">{parse(card.title)}</h3>

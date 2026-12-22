@@ -3,6 +3,7 @@ import { createHighlighter, type ThemeRegistration } from "shiki";
 const prismaTheme: ThemeRegistration = {
   name: "prisma-dark",
   type: "dark",
+  // theme-literal-begin: this code sits on a terminal, dark in both themes
   colors: {
     "editor.background": "transparent",
     "editor.foreground": "#d5d5d4",
@@ -208,12 +209,27 @@ const prismaTheme: ThemeRegistration = {
   ],
 };
 
+/** The same colours with lighter comments, for the dark theme. */
+const prismaThemeOnDark: ThemeRegistration = {
+  ...prismaTheme,
+  name: "prisma-on-dark",
+  settings: [
+    ...prismaTheme.settings!,
+    {
+      scope: ["comment", "punctuation.definition.comment"],
+      // theme-literal: on a terminal
+      settings: { foreground: "#a5a5a6" },
+    },
+  ],
+  // theme-literal-end
+};
+
 let prisma_highlighter: Awaited<ReturnType<typeof createHighlighter>> | null = null;
 
 async function getHighlighter() {
   if (!prisma_highlighter) {
     prisma_highlighter = await createHighlighter({
-      themes: [prismaTheme],
+      themes: [prismaTheme, prismaThemeOnDark],
       langs: [
         "typescript",
         "javascript",
