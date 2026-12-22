@@ -22,6 +22,7 @@
   --pressed: #ecede7;
   --shimmer: #a4a5a8;
   --cta-hover: #3a3b3c;
+  --glow-yellow: 243 195 6;
   position: relative;
   /* `clip`, not just `hidden`: the beams reach below the hero, and a hidden
      overflow is still a scroll container that find-in-page or scrollIntoView
@@ -67,6 +68,11 @@
   );
 }
 
+/* White soft light only greys the colours when the ground is black. */
+:global(.dark) .sheen {
+  display: none;
+}
+
 :global(.dark) .root {
   --quiet: #a5a5a6;
   --prompt: #a5a5a6;
@@ -74,6 +80,7 @@
   --pressed: #303030;
   --shimmer: #7c7d80;
   --cta-hover: #cbcbca;
+  --glow-yellow: 212 135 0;
 }
 
 /* ---- bloom ---------------------------------------------------------------- */
@@ -96,7 +103,7 @@
     100deg,
     rgb(1 215 228 / 0) 2%,
     rgb(1 215 228 / 0.55) 24%,
-    rgb(243 195 6 / 0.5) 50%,
+    rgb(var(--glow-yellow) / 0.5) 50%,
     rgb(243 74 96 / 0.5) 76%,
     rgb(243 74 96 / 0) 98%
   );
@@ -104,7 +111,7 @@
     100deg in oklch,
     rgb(1 215 228 / 0) 2%,
     rgb(1 215 228 / 0.55) 24%,
-    rgb(243 195 6 / 0.5) 50%,
+    rgb(var(--glow-yellow) / 0.5) 50%,
     rgb(243 74 96 / 0.5) 76%,
     rgb(243 74 96 / 0) 98%
   );
@@ -126,14 +133,14 @@
   background: conic-gradient(
     from 0deg,
     rgb(1 215 228 / 0.55),
-    rgb(243 195 6 / 0.5),
+    rgb(var(--glow-yellow) / 0.5),
     rgb(243 74 96 / 0.5),
     rgb(1 215 228 / 0.55)
   );
   background: conic-gradient(
     from 0deg in oklch,
     rgb(1 215 228 / 0.55),
-    rgb(243 195 6 / 0.5),
+    rgb(var(--glow-yellow) / 0.5),
     rgb(243 74 96 / 0.5),
     rgb(1 215 228 / 0.55)
   );
@@ -172,11 +179,15 @@
 }
 
 .poolYellow {
-  background: radial-gradient(19% 30% at 55% 60%, rgb(243 195 6 / 0.32), rgb(243 195 6 / 0) 72%);
+  background: radial-gradient(
+    19% 30% at 55% 60%,
+    rgb(var(--glow-yellow) / 0.32),
+    rgb(var(--glow-yellow) / 0) 72%
+  );
   background: radial-gradient(
     19% 30% at 55% 60% in oklch,
-    rgb(243 195 6 / 0.32),
-    rgb(243 195 6 / 0) 72%
+    rgb(var(--glow-yellow) / 0.32),
+    rgb(var(--glow-yellow) / 0) 72%
   );
   animation: drift-yellow 34s ease-in-out infinite alternate;
 }
@@ -243,7 +254,7 @@
   height: 820px;
   margin-left: -65px;
   transform: rotate(9deg);
-  background: rgb(243 195 6 / 0.5);
+  background: rgb(var(--glow-yellow) / 0.5);
   filter: blur(66px);
   animation: beam-yellow 33s ease-in-out infinite alternate;
 }
@@ -829,12 +840,17 @@ a:hover .arrow {
     padding-top: 48px;
   }
 
+  :global(.dark) .bloom {
+    opacity: 1;
+  }
+
   :global(.dark) .fadeBottom {
-    height: 420px;
+    height: 340px;
     background: linear-gradient(
       to top,
       var(--background) 0%,
-      var(--background) 66%,
+      color-mix(in srgb, var(--background) 62%, transparent) 22%,
+      color-mix(in srgb, var(--background) 62%, transparent) 80%,
       transparent 100%
     );
   }
