@@ -53,6 +53,7 @@ export function OrmIllustration() {
         aria-hidden
         className="absolute inset-0 brand-orm bg-cover bg-[position:0%_65%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
       />
+      <div aria-hidden className="night-sky-light absolute inset-0 hidden dark:block" />
       <div className="relative flex h-full w-full flex-col rounded-xl border border-border bg-card shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)]">
         <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3">
           <span className="size-2 rounded-full bg-border" />

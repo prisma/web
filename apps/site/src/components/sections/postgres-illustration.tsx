@@ -55,6 +55,7 @@ export function PostgresIllustration() {
         aria-hidden
         className="absolute inset-0 brand-postgres bg-cover bg-[position:50%_55%] [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
       />
+      <div aria-hidden className="night-sky-light absolute inset-0 hidden dark:block" />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">
         <div className="relative dark:z-10 flex items-center justify-between px-4 pt-3 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-contrast">
           <span>Prisma Postgres · us-west-1</span>
