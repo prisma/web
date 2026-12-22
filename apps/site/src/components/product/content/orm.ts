@@ -318,23 +318,24 @@ export const ormExtensions = {
     command: "npm install @prisma/orm-extension-postgis",
     model: {
       file: "contract.prisma",
-      code: `model Post {
+      code: `extension postgis {}
+
+model Post {
   id       Int    @id @default(autoincrement())
   title    String
   location postgis.Geometry(4326)
 }`,
-      added: [3],
+      added: [0, 5],
     },
     query: {
       file: "nearby.ts",
       code: `await Post
   .where((post) =>
     post.location
-      .distanceSphere(here)
-      .lt(5000),
+      .stDwithinMeters(here, 5000),
   )
   .all();`,
-      added: [2, 3, 4],
+      added: [2, 3],
     },
   },
   link: { label: "Browse the extensions", href: "/extensions" },
