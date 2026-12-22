@@ -24,7 +24,7 @@ const entry = (overrides: Overrides): ExtensionEntry => ({
 const card = (overrides: Overrides) =>
   renderToStaticMarkup(<ExtensionCard entry={entry(overrides)} />);
 
-const text = (html: string) => html.replace(/<[^>]+>/g, "");
+const text = (html: string) => html.split(/<[^>]*>/).join("");
 
 test("an official card below GA shows its level, linked to the policy", () => {
   const html = card({ source: "official", level: "early-access" });
