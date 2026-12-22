@@ -6,6 +6,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
 import { PRODUCT_ILLUSTRATIONS } from "./illustrations";
+import { PHOTO_LAYER } from "./illustrations/parts";
 import type { ProductPageContent } from "./types";
 
 // Spectrum gradient matching the brand CTA glow (see prism-button.tsx).
@@ -155,13 +156,7 @@ export function ProductFeatures({
                     <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
                       {/* illustration and content split the card roughly in half */}
                       <div className="relative flex h-64 select-none items-center justify-center overflow-hidden p-5">
-                        <div
-                          aria-hidden
-                          className={cn(
-                            "absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]",
-                            PHOTOS[i % PHOTOS.length],
-                          )}
-                        />
+                        <div aria-hidden className={cn(PHOTO_LAYER, PHOTOS[i % PHOTOS.length])} />
                         {Illustration ? (
                           <div className="relative size-full">
                             <Illustration />

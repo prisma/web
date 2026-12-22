@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/reveal";
 import { CostBar } from "./pricing-cost-bar";
@@ -303,11 +304,16 @@ function PendingBadge() {
 // marked by its logo; Prisma's cost bar is the one in colour.
 // Each column's logo(s), in place of the kicker's dot (client, 2026-11-24).
 // The marks only, not wordmarks: the column names already say who they are.
-const LOGOS: Record<string, string[]> = {
-  netlify: ["/icons/companies/netlify-logo.svg"],
-  railway: ["/logos/railway.svg"],
-  supabase: ["/icons/companies/supabase.svg"],
-  prisma: ["/logos/prisma-logo-mark.svg"],
+const LOGOS: Record<string, { src: string; onDark?: string }[]> = {
+  netlify: [
+    {
+      src: "/icons/companies/netlify-logo.svg",
+      onDark: "/icons/companies/netlify-logo-on-dark.svg",
+    },
+  ],
+  railway: [{ src: "/logos/railway.svg", onDark: "/logos/railway-on-dark.svg" }],
+  supabase: [{ src: "/icons/companies/supabase.svg" }],
+  prisma: [{ src: "/logos/prisma-logo-mark.svg" }],
 };
 
 export function PricingComparison() {
@@ -345,17 +351,19 @@ export function PricingComparison() {
                 <p className="flex items-center gap-2.5 text-sm font-semibold text-foreground/80">
                   <span className="flex items-center gap-1.5">
                     {/* Decorative beside the name, so alt is empty. */}
-                    {(LOGOS[col.id] ?? []).map((src) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={src}
-                        src={src}
-                        alt=""
-                        className={cn(
-                          "size-[18px]",
-                          col.id === "railway" && "dark:brightness-0 dark:invert",
-                        )}
-                      />
+                    {(LOGOS[col.id] ?? []).map(({ src, onDark }) => (
+                      <Fragment key={src}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt=""
+                          className={cn("size-[18px]", onDark && "dark:hidden")}
+                        />
+                        {onDark ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={onDark} alt="" className="hidden size-[18px] dark:block" />
+                        ) : null}
+                      </Fragment>
                     ))}
                   </span>
                   {col.name}

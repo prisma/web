@@ -2,7 +2,6 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { RoleKicker } from "@/components/brand/role-kicker";
 import { Texture } from "@/components/brand/texture";
 import { PrismButton } from "@/components/brand/prism-button";
-import { cn } from "@/lib/utils";
 import { BENEFITS, CONTACT_URL, DATABASES } from "./enterprise-content";
 
 export const metadata = createPageMetadata({
@@ -77,7 +76,12 @@ export default function EnterprisePage() {
             {DATABASES.map((db) => (
               <span key={db.name} className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={db.icon} alt="" loading="lazy" className={cn("size-6", db.dark)} />
+                <img
+                  src={db.icon}
+                  alt=""
+                  loading="lazy"
+                  className="size-6 dark:size-8 dark:rounded-md dark:bg-foreground dark:p-1"
+                />
                 <span className="text-sm font-medium text-foreground">{db.name}</span>
               </span>
             ))}

@@ -66,10 +66,13 @@ function Step({
 function RailCaption({
   on,
   dot,
+  overRay = false,
   children,
 }: {
   on: boolean;
   dot: string;
+  /** On phones the ray runs behind this caption, so in dark it needs a ground. */
+  overRay?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -87,7 +90,8 @@ function RailCaption({
       <span
         className={cn(
           MONO,
-          "min-w-0 leading-snug text-muted-foreground dark:rounded-sm dark:bg-background/85 dark:ring-4 dark:ring-background/85 sm:truncate sm:leading-none",
+          "min-w-0 leading-snug text-muted-foreground sm:truncate sm:leading-none",
+          overRay && "dark:-my-1 dark:-ml-1 dark:rounded-sm dark:bg-background/85 dark:p-1",
         )}
       >
         {children}
@@ -290,7 +294,7 @@ export function StackHeroVisual() {
         </Panel>
         {/* theme-literal-end */}
 
-        <RailCaption on={at >= 2} dot="bg-prism-yellow-400">
+        <RailCaption on={at >= 2} dot="bg-prism-yellow-400" overRay>
           agent · npx prisma deploy · one step ships app + migration
         </RailCaption>
 

@@ -203,6 +203,8 @@ export const STUDIO_COMPARISON = {
     "/logos/postgresgui.png",
     "/icons/technologies/drizzle_light.svg",
   ],
+  // Which marks are dark, so the dark theme inverts them. PostgresGUI's is light.
+  columnLogosInvert: [true, true, true, true, false, true],
   // The same marks in full colour, which fade in over the monochrome ones when
   // a header link is hovered or focused. Sources: Prisma's brand mark
   // (public/logos/prisma-logo-mark.svg), pgadmin-org/pgadmin4

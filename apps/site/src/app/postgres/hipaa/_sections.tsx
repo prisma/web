@@ -14,6 +14,7 @@ import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button
 import { PrismRay } from "@/components/brand/prism-ray";
 import { RoleKicker } from "@/components/brand/role-kicker";
 import { Texture } from "@/components/brand/texture";
+import { PHOTO_LAYER } from "@/components/product/illustrations/parts";
 import { CtaBurst } from "@/components/sections/cta-burst";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { cn } from "@/lib/utils";
@@ -652,7 +653,7 @@ export function HipaaFeatures() {
                   <div className="relative flex h-64 select-none items-center justify-center overflow-hidden p-5">
                     <div
                       aria-hidden
-                      className="absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)] dark:bg-[#9db4e0] dark:bg-blend-multiply dark:[filter:saturate(1.6)_contrast(1.2)_brightness(0.36)]"
+                      className={PHOTO_LAYER}
                       style={{
                         backgroundImage: `url(${item.photo})`,
                         backgroundPosition: item.photoPosition,

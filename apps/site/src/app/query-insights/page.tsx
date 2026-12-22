@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 
 // Rebuilt in the 2026 redesign language: wrapped-panel hero, paper surfaces,
 // hairline borders, one accent (yellow: Query Insights ships with Prisma
-// Postgres). Feature shots use the light asset variants from the old page so
-// they sit on the light surface; copy and links carry over.
+// Postgres). Feature shots come from the old page, a light and a dark one
+// of each, on panels in the accent; copy and links carry over.
 
 const GET_STARTED_URL = "/postgres";
 const DOCS_URL = "/docs/postgres/faq#query-insights";
@@ -116,7 +116,7 @@ export default function QueryInsightsPage() {
         </div>
       </section>
 
-      {/* Feature tour: alternating two-column rows, light shots on wash cards */}
+      {/* Feature tour: alternating two-column rows, shots on wash cards */}
       <section className="bg-background px-4 py-20 sm:px-8 sm:py-24">
         <div className="mx-auto flex max-w-site flex-col gap-16 sm:gap-20">
           {FEATURES.map((feature, index) => (
@@ -135,7 +135,7 @@ export default function QueryInsightsPage() {
                   {feature.description}
                 </p>
               </div>
-              <div className="rounded-2xl border border-contrast/[0.06] bg-prism-yellow-50 dark:bg-card p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-6">
+              <div className="rounded-2xl border border-contrast/[0.06] bg-prism-yellow-50 dark:bg-transparent dark:bg-gradient-to-br dark:from-prism-yellow-900/50 dark:to-prism-yellow-950/50 p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-6">
                 <Image
                   src={feature.imageSrc}
                   alt={feature.imageAlt}
