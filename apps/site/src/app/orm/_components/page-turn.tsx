@@ -1,0 +1,318 @@
+"use client";
+
+import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ormHeroCode } from "@/components/product/content/orm";
+import { observeAnimationActivity } from "@/lib/animation-activity";
+import { cn } from "@/lib/utils";
+import { CodeLine } from "./code";
+import { SwitchControl } from "./language-switch";
+
+type Point = { x: number; y: number };
+
+const RADIUS = 16;
+const RESTING = 0;
+const LIFTED = 0.045;
+const TURNED = 1;
+const TURN = { duration: 1.5, ease: [0.45, 0.05, 0.15, 1] } as const;
+const LIFT = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const;
+
+const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+
+/** The fold is a line. `normal` points at the part of the page that's turned over. */
+function foldAt(progress: number, w: number, h: number) {
+  const angle = mix(1.02, 0.16, Math.min(1, progress * 1.4));
+  const normal = { x: Math.cos(angle), y: Math.sin(angle) };
+  const across = w * normal.x + h * normal.y;
+  const resting = Math.min(96, w * 0.24);
+  const along = across - mix(resting, across + 60, progress);
+  return { normal, along, bow: mix(9, 46, Math.sin(Math.PI * progress)) };
+}
+
+/**
+ * The outline of one side of the fold. The fold itself bows, as bent paper
+ * does, and the page's own corners stay round.
+ */
+function outline(
+  w: number,
+  h: number,
+  { normal, along, bow }: ReturnType<typeof foldAt>,
+  part: "flat" | "turned",
+) {
+  const depth = ({ x, y }: Point) => x * normal.x + y * normal.y - along;
+  const kept = (point: Point) => (part === "flat" ? depth(point) <= 0 : depth(point) >= 0);
+  const corners: Point[] = [
+    { x: 0, y: 0 },
+    { x: w, y: 0 },
+    { x: w, y: h },
+    { x: 0, y: h },
+  ];
+  const points: (Point & { onFold: boolean })[] = [];
+  corners.forEach((from, index) => {
+    const to = corners[(index + 1) % corners.length];
+    if (kept(from)) points.push({ ...from, onFold: false });
+    if (kept(from) !== kept(to)) {
+      const t = depth(from) / (depth(from) - depth(to));
+      points.push({ x: mix(from.x, to.x, t), y: mix(from.y, to.y, t), onFold: true });
+    }
+  });
+  if (points.length < 3) return "M0 0Z";
+
+  const bulge = part === "flat" ? bow : -bow;
+  const bendTo = (from: Point, to: Point) =>
+    `Q${(from.x + to.x) / 2 + normal.x * bulge} ${(from.y + to.y) / 2 + normal.y * bulge} ${to.x} ${to.y}`;
+  let path = "";
+  points.forEach((point, index) => {
+    const before = points[(index + points.length - 1) % points.length];
+    const after = points[(index + 1) % points.length];
+    const command = index === 0 ? "M" : "L";
+    if (point.onFold) {
+      path +=
+        before.onFold && index > 0 ? bendTo(before, point) : `${command}${point.x} ${point.y}`;
+      return;
+    }
+    const towards = (other: Point) => {
+      const length = Math.hypot(other.x - point.x, other.y - point.y) || 1;
+      const step = Math.min(RADIUS, length / 2) / length;
+      return `${mix(point.x, other.x, step)} ${mix(point.y, other.y, step)}`;
+    };
+    path += `${command}${towards(before)}A${RADIUS} ${RADIUS} 0 0 1 ${towards(after)}`;
+  });
+  const [first] = points;
+  const last = points[points.length - 1];
+  return `${path}${first.onFold && last.onFold ? bendTo(last, first) : ""}Z`;
+}
+
+const MODELS = ormHeroCode.models.split("\n");
+const MODEL_NAMES = new Set(MODELS.flatMap((line) => line.match(/^model (\w+)/)?.[1] ?? []));
+
+function ModelLine({ line }: { line: string }) {
+  const model = line.match(/^model (\w+)(.*)$/);
+  if (model) {
+    return (
+      <>
+        <span className="text-[#6b6c6e]">model</span>{" "}
+        <span className="font-bold text-[#121212]">{model[1]}</span>
+        <span className="text-[#6b6c6e]">{model[2]}</span>
+      </>
+    );
+  }
+  const field = line.match(/^(\s+\w+\s+)(\w+)(\[\]|\?)?(.*)$/);
+  if (!field) return <span className="text-[#6b6c6e]">{line}</span>;
+  const [, name, type, suffix = "", attributes] = field;
+  return (
+    <>
+      {name}
+      <span
+        className={
+          MODEL_NAMES.has(type) ? "font-bold text-prism-red-600" : "font-medium text-prism-cyan-700"
+        }
+      >
+        {type}
+        {suffix}
+      </span>
+      <span className="text-[#6b6c6e]">{attributes}</span>
+    </>
+  );
+}
+
+function Models() {
+  return (
+    <pre className="h-full overflow-hidden px-6 pt-8 text-[0.75rem] leading-[1.7] text-[#121212] max-sm:[mask-image:linear-gradient(to_right,#000_82%,transparent)] sm:px-10 sm:pt-8 sm:text-[0.9375rem]">
+      <code className="studio-mono">
+        {MODELS.map((line, index) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <span key={index} className="block min-h-[1.7em]">
+            <ModelLine line={line} />
+          </span>
+        ))}
+      </code>
+    </pre>
+  );
+}
+
+function TickingSql() {
+  const lines = ormHeroCode.sql.split("\n");
+  return (
+    <pre className="text-[0.75rem] leading-[1.8] text-[#c9cacb] motion-safe:animate-[orm-tick_40s_linear_infinite] sm:text-[0.9375rem]">
+      {[0, 1].map((copy) => (
+        <code key={copy} aria-hidden={copy === 1} className="studio-mono block pt-8">
+          {lines.map((line, index) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <span key={index} className="block min-h-[1.8em]">
+              <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />
+            </span>
+          ))}
+        </code>
+      ))}
+    </pre>
+  );
+}
+
+/**
+ * The models you write, on a sheet of paper. One corner is turned up, and the
+ * SQL you'd have to write yourself ticks past underneath. Once, on screen, the
+ * page turns and comes back, unless the visitor has used it already.
+ */
+export function PageTurn() {
+  const still = useReducedMotion();
+  const gradient = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const flat = useRef<HTMLDivElement>(null);
+  const flatShade = useRef<SVGLinearGradientElement>(null);
+  const turned = useRef<HTMLDivElement>(null);
+  const turnedShade = useRef<SVGLinearGradientElement>(null);
+  const sql = useRef<HTMLDivElement>(null);
+  const progress = useMotionValue<number>(RESTING);
+  const used = useRef(false);
+  const [showsSql, setShowsSql] = useState(false);
+
+  const draw = useCallback((value: number) => {
+    const box = root.current;
+    if (!box || !flat.current || !turned.current || !sql.current) return;
+    const { offsetWidth: w, offsetHeight: h } = box;
+    const fold = foldAt(value, w, h);
+    const { normal, along } = fold;
+    flat.current.style.clipPath = `path("${outline(w, h, fold, "flat")}")`;
+    turned.current.style.clipPath = `path("${outline(w, h, fold, "turned")}")`;
+    const { x, y } = normal;
+    turned.current.style.transform = `matrix(${1 - 2 * x * x}, ${-2 * x * y}, ${-2 * x * y}, ${1 - 2 * y * y}, ${2 * along * x}, ${2 * along * y})`;
+    const from = { x: x * along, y: y * along };
+    const place = (shade: SVGLinearGradientElement | null, reach: number) => {
+      shade?.setAttribute("x1", String(from.x));
+      shade?.setAttribute("y1", String(from.y));
+      shade?.setAttribute("x2", String(from.x + x * reach));
+      shade?.setAttribute("y2", String(from.y + y * reach));
+    };
+    place(flatShade.current, -70);
+    place(turnedShade.current, mix(110, 260, Math.min(1, value * 2)));
+    sql.current.style.transform = `translateX(${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px)`;
+  }, []);
+  useMotionValueEvent(progress, "change", draw);
+
+  useEffect(() => {
+    const box = root.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => draw(progress.get()));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [draw, progress]);
+
+  const turn = useCallback(
+    (toSql: boolean) => {
+      setShowsSql(toSql);
+      animate(progress, toSql ? TURNED : RESTING, still ? { duration: 0 } : TURN);
+    },
+    [progress, still],
+  );
+
+  useEffect(() => {
+    const box = root.current;
+    if (!box) return;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let played = false;
+    const stop = observeAnimationActivity(box, (active) => {
+      timers.forEach(clearTimeout);
+      if (!active) {
+        if (played && !used.current) turn(false);
+        return;
+      }
+      if (played || used.current) return;
+      played = true;
+      timers = [
+        setTimeout(() => !used.current && turn(true), 2200),
+        setTimeout(() => !used.current && turn(false), 5600),
+      ];
+    });
+    return () => {
+      stop();
+      timers.forEach(clearTimeout);
+    };
+  }, [turn]);
+
+  const choose = (toSql: boolean) => {
+    used.current = true;
+    turn(toSql);
+  };
+  const lift = (up: boolean) => {
+    if (showsSql || still || progress.get() > LIFTED + 0.01) return;
+    animate(progress, up ? LIFTED : RESTING, LIFT);
+  };
+
+  return (
+    <div>
+      <SwitchControl
+        language={showsSql ? "database" : "app"}
+        onChange={(language) => choose(language === "database")}
+      />
+      <div
+        ref={root}
+        className="relative h-[29rem] rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] sm:h-[35rem]"
+      >
+        <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212] px-6 sm:px-10">
+          <div ref={sql} inert={!showsSql} style={{ transform: "translateX(56%)" }}>
+            <TickingSql />
+          </div>
+        </div>
+        <div className="absolute inset-0 overflow-hidden rounded-2xl">
+          <div className="absolute inset-0 [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.55))]">
+            <div ref={flat} inert={showsSql} className="absolute inset-0 bg-white">
+              <Models />
+              <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
+                <linearGradient
+                  ref={flatShade}
+                  id={`${gradient}-flat`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0" stopColor="#121212" stopOpacity="0.1" />
+                  <stop offset="1" stopColor="#121212" stopOpacity="0" />
+                </linearGradient>
+                <rect width="100%" height="100%" fill={`url(#${gradient}-flat)`} />
+              </svg>
+            </div>
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 [filter:drop-shadow(-4px_-3px_12px_rgba(18,18,18,0.28))]"
+          >
+            <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
+              <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">
+                <Models />
+              </div>
+              <svg className="absolute inset-0 size-full">
+                <linearGradient
+                  ref={turnedShade}
+                  id={`${gradient}-turned`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.34" />
+                  <stop offset="0.1" stopColor="#2b3340" stopOpacity="0.16" />
+                  <stop offset="0.26" stopColor="#2b3340" stopOpacity="0.02" />
+                  <stop offset="0.36" stopColor="#2b3340" stopOpacity="0" />
+                  <stop offset="0.7" stopColor="#2b3340" stopOpacity="0.09" />
+                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.05" />
+                </linearGradient>
+                <rect width="100%" height="100%" fill={`url(#${gradient}-turned)`} />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label={
+            showsSql
+              ? "Turn back to your app's language"
+              : "Turn the page to your database's language"
+          }
+          onClick={() => choose(!showsSql)}
+          onPointerEnter={() => lift(true)}
+          onPointerLeave={() => lift(false)}
+          className={cn(
+            "absolute bottom-0 right-0 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-prism-cyan-500",
+            showsSql ? "inset-0" : "h-40 w-56",
+          )}
+        />
+      </div>
+    </div>
+  );
+}

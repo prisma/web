@@ -4,7 +4,7 @@ import { getLiveProof } from "@/lib/github-stars";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
 import { ProductHero } from "@/components/product/product-hero";
 import { ormHero, ormStart } from "@/components/product/content/orm";
-import { HeroVisual } from "./_components/hero-visual";
+import { PageTurn } from "./_components/page-turn";
 import {
   Agents,
   Extensions,
@@ -36,6 +36,7 @@ export default async function OrmPage() {
     <>
       <ProductHero
         name="Prisma ORM"
+        title={ormHero.name}
         accent="orm"
         hero={{
           headline: ormHero.headline,
@@ -55,7 +56,7 @@ export default async function OrmPage() {
         splitFrom="xl"
         headlineMeasure="max-w-[12ch]"
         visualAspect={false}
-        visual={<HeroVisual />}
+        visual={<PageTurn />}
       />
       <section
         aria-label="About Prisma ORM"

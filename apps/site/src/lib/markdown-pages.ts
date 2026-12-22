@@ -77,7 +77,7 @@ export const markdownPages: Record<AgentMarkdownPath, MarkdownPage> = {
     path: "/orm",
     title: ORM_PAGE_TITLE,
     description: ORM_PAGE_DESCRIPTION,
-    h1: ormHero.headline,
+    h1: `${ormHero.name}: ${ormHero.headline}`,
     subheadline: ORM_SUBHEADLINE,
     renderBody: renderOrmMarkdown,
   },

@@ -98,6 +98,7 @@ export function ProductHero({
   columns,
   splitFrom = "md",
   belowBenefits,
+  title,
   subheadline,
   checks,
   hideKicker = false,
@@ -173,6 +174,8 @@ export function ProductHero({
    * column.
    */
   splitFrom?: "md" | "xl";
+  /** The product's name, in bold on its own line above the headline (/orm). */
+  title?: string;
   /**
    * Extra hero content under the benefit list. It cannot sit above the CTA:
    * the CTA follows the subheadline so it clears the fold at 1440x800.
@@ -340,6 +343,7 @@ export function ProductHero({
                   headlineMeasure,
                 )}
               >
+                {title ? <strong className="block font-bold">{title} </strong> : null}
                 <Headline headline={hero.headline} emphasis={hero.headlineEmphasis} />
               </h1>
               <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-relaxed text-muted-foreground">

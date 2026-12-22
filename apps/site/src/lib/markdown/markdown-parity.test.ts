@@ -328,8 +328,9 @@ test("/orm inherits its copy from the page's own content module", async () => {
   // graph's captions and the agents illustration.
   const VISUAL_ONLY = new Set<unknown>([
     content.LANGUAGE_SWITCH,
-    content.ormHeroCode.model.database,
-    content.ormHeroCode.query.database,
+    content.ormHeroCode.sql,
+    content.ormHero.name,
+    content.ormHero.headline,
     content.ormQueries.code.database,
     content.ormDatabase.code.database,
     content.ormDatabase.plan,

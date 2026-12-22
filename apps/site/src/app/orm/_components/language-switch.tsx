@@ -16,7 +16,46 @@ export type SwitchBlock = {
   database: string;
 };
 
-/** Shows the code you write, and flips it to the SQL that Prisma runs. */
+/** Switches between the language of your app and the language of your database. */
+export function SwitchControl({
+  language,
+  onChange,
+}: {
+  language: Language;
+  onChange: (language: Language) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Show the code in"
+      className="relative mb-4 grid w-full max-w-[27rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-[0.8125rem] font-semibold sm:text-sm"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[#121212] transition-transform duration-300 ease-out motion-reduce:transition-none",
+          language === "database" && "translate-x-full",
+        )}
+      />
+      {LANGUAGES.map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={language === id}
+          onClick={() => onChange(id)}
+          className={cn(
+            "relative z-10 min-h-9 cursor-pointer rounded-full px-1 py-1.5 sm:px-2 leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]",
+            language === id ? "text-white" : "text-[#646567] hover:text-[#121212]",
+          )}
+        >
+          {LANGUAGE_SWITCH[id]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Shows code in your app's language, and switches it to the SQL it stands for. */
 export function LanguageSwitch({
   blocks,
   height,
@@ -29,33 +68,7 @@ export function LanguageSwitch({
 
   return (
     <div className="min-w-0">
-      <div
-        role="group"
-        aria-label="Show the code in"
-        className="relative mb-4 grid w-full max-w-[17rem] grid-cols-2 rounded-full border border-black/[0.08] bg-white p-1 text-sm font-semibold"
-      >
-        <span
-          aria-hidden
-          className={cn(
-            "absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[#121212] transition-transform duration-300 ease-out motion-reduce:transition-none",
-            language === "database" && "translate-x-full",
-          )}
-        />
-        {LANGUAGES.map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={language === id}
-            onClick={() => setLanguage(id)}
-            className={cn(
-              "relative z-10 min-h-9 cursor-pointer rounded-full px-2 py-1.5 leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]",
-              language === id ? "text-white" : "text-[#646567] hover:text-[#121212]",
-            )}
-          >
-            {LANGUAGE_SWITCH[id]}
-          </button>
-        ))}
-      </div>
+      <SwitchControl language={language} onChange={setLanguage} />
       <Panel className="overflow-hidden">
         <div>
           {blocks.map((block, index) => (

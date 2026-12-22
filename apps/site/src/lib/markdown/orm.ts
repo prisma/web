@@ -27,8 +27,7 @@ export function renderOrmMarkdown(): string {
   const { work, safety, feedback, skills } = ormAgents.points;
   return joinBlocks([
     ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
-    fence("prisma", ormHeroCode.model.app),
-    fence("ts", ormHeroCode.query.app),
+    fence("prisma", ormHeroCode.models),
     bulletList(ormHero.facts),
 
     heading(2, ormModels.heading),

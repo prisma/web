@@ -15,7 +15,8 @@ export const ORM_PAGE_DESCRIPTION =
 export const ORM_START_COMMAND = "npm create prisma@latest -- --no-deploy";
 
 export const ormHero = {
-  headline: "Prisma ORM: Write models, not SQL",
+  name: "Prisma ORM",
+  headline: "Write models, not SQL",
   subheadline: "Turn your models into type-safe queries and migrations, for you and your agents.",
   addToApp: {
     label: "Add it to your app",
@@ -26,24 +27,27 @@ export const ormHero = {
 };
 
 export const LANGUAGE_SWITCH = {
-  app: "You write",
-  database: "Prisma runs",
+  app: "Your app's language",
+  database: "Your database's language",
 };
 
 export const ormHeroCode = {
-  model: {
-    app: `model User {
+  models: `model User {
+  id    Int    @id @default(autoincrement())
+  email String @unique
   name  String
   posts Post[]
-  // …
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  subtitle  String?
+  createdAt DateTime @default(now())
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id])
 }`,
-    database: `CREATE TABLE "public"."User" (
-  "email" text NOT NULL,
-  "id" SERIAL NOT NULL,
-  "name" text NOT NULL,
-  PRIMARY KEY ("id")
-);
-CREATE TABLE "public"."Post" (
+  sql: `CREATE TABLE "public"."Post" (
   "authorId" int4 NOT NULL,
   "createdAt" timestamptz(3) DEFAULT (now()) NOT NULL,
   "id" SERIAL NOT NULL,
@@ -51,47 +55,25 @@ CREATE TABLE "public"."Post" (
   "title" text NOT NULL,
   PRIMARY KEY ("id")
 );
+CREATE TABLE "public"."User" (
+  "email" text NOT NULL,
+  "id" SERIAL NOT NULL,
+  "name" text NOT NULL,
+  PRIMARY KEY ("id")
+);
 ALTER TABLE "public"."User"
-ADD CONSTRAINT "User_email_key" UNIQUE ("email");
+ADD CONSTRAINT "User_email_key"
+UNIQUE ("email");
 CREATE INDEX "Post_authorId_idx_e47547ed"
 ON "public"."Post" ("authorId");
 ALTER TABLE "public"."Post"
 ADD CONSTRAINT "Post_authorId_fkey"
 FOREIGN KEY ("authorId")
 REFERENCES "public"."User" ("id");`,
-  },
-  query: {
-    app: `await User.where({ name: 'Alice' })
-  .include('posts')
-  .first();`,
-    database: `SELECT
-  "User"."email" AS "email",
-  "User"."id" AS "id",
-  "User"."name" AS "name",
-  (SELECT coalesce(json_agg(json_build_object(
-    'authorId', "posts__rows"."authorId",
-    'createdAt', CAST("posts__rows"."createdAt" AS text),
-    'id', "posts__rows"."id",
-    'subtitle', "posts__rows"."subtitle",
-    'title', "posts__rows"."title"
-  )), json_build_array()) AS "posts"
-  FROM (SELECT
-    "Post"."authorId" AS "authorId",
-    "Post"."createdAt" AS "createdAt",
-    "Post"."id" AS "id",
-    "Post"."subtitle" AS "subtitle",
-    "Post"."title" AS "title"
-    FROM "public"."Post"
-    WHERE "Post"."authorId" = "User"."id"
-  ) AS "posts__rows") AS "posts"
-FROM "public"."User"
-WHERE "User"."name" = $1
-LIMIT 1`,
-  },
 };
 
 export const ormModels = {
-  heading: "Describe your models in a language that's easy to read and change",
+  heading: "Speak the language of your app, not your database",
   body: "Hundreds of thousands of developers love the Prisma schema language, because it's so easy to read, reason about and change. It's concise and declarative: you say what your models are and how they relate, and nothing else gets in the way.",
   proof: {
     label: "Used in more than 780,000 public projects on GitHub",
