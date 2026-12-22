@@ -42,6 +42,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Yellow light in a wash or beam | `glow-yellow`: amber in dark. In a wash, `var(--glow-yellow) 26%`; on a beam, `dark:bg-glow-yellow/15` |
 | Product photo behind a mock-up | the class `brand-photo` |
 
+- A bordered box that has no ground in light gets `dark:bg-card`, not `bg-card`: white under a translucent border changes its corners in light.
 - A fade ends in the colour it sits on: `card` inside a card, not `background`.
 - `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
 - A logo in a single dark colour is marked `darkMark` where it is listed and gets `dark:brightness-0 dark:invert`, which turns it white. A dark logo with shades or a light detail inside needs its own treatment, because that would flatten it.
