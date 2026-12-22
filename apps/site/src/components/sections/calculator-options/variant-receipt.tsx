@@ -80,8 +80,8 @@ export function VariantReceipt() {
         </div>
 
         {/* the receipt */}
-        <div className="relative mx-auto w-full max-w-[400px] rotate-[0.4deg]">
-          <div className="bg-primary-foreground dark:bg-card px-7 pb-8 pt-7 shadow-[0_1px_2px_rgba(21,21,21,0.06),0_32px_64px_-32px_rgba(21,21,21,0.35)]">
+        <div className="relative mx-auto w-full max-w-[400px] rotate-[0.4deg] [--receipt:var(--primary-foreground)] dark:[--receipt:var(--card)]">
+          <div className="bg-(--receipt) px-7 pb-8 pt-7 shadow-[0_1px_2px_rgba(21,21,21,0.06),0_32px_64px_-32px_rgba(21,21,21,0.35)]">
             <p className="text-center font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
               Prisma · Estimate
             </p>
@@ -161,7 +161,7 @@ export function VariantReceipt() {
             className="h-3 w-full"
             style={{
               backgroundImage:
-                "linear-gradient(45deg, var(--primary-foreground) 25%, transparent 25%), linear-gradient(-45deg, var(--primary-foreground) 25%, transparent 25%)",
+                "linear-gradient(45deg, var(--receipt) 25%, transparent 25%), linear-gradient(-45deg, var(--receipt) 25%, transparent 25%)",
               backgroundSize: "14px 14px",
               backgroundRepeat: "repeat-x",
             }}
