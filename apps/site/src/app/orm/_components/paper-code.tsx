@@ -5,6 +5,8 @@ import type { LinkId } from "./contract-links";
 
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
+const DENSE = "xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]";
+
 const QUIET = "text-[#6b6c6e]";
 const NAME = "font-bold text-[#121212]";
 const RELATION = "font-bold text-prism-red-600";
@@ -94,7 +96,7 @@ export function PaperCode({
       data-to={added ? "added" : undefined}
       className={cn(
         CODE,
-        dense && "xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]",
+        dense && DENSE,
         "text-[#121212]",
         added && "-mx-6 bg-[#e3f8ea] px-6 py-2 sm:-mx-8 sm:px-8",
         "max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
@@ -122,19 +124,62 @@ export function PaperCode({
   );
 }
 
+/** The lines of SQL, first to last, that a line of the contract leads to. */
+export type SqlPart = { id: keyof typeof MARK; first: number; last: number };
+
+const SQL_MARK: Record<SqlPart["id"], string> = {
+  author: "xl:bg-[#eaa700]/30",
+  comments: "xl:bg-[#00bbcb]/30",
+};
+
 /** SQL that never stops scrolling. It slides in from the turned corner's side. */
-export function TickingSql({ code }: { code: string }) {
+export function TickingSql({
+  code,
+  parts = [],
+  dense = false,
+  className,
+}: {
+  code: string;
+  parts?: SqlPart[];
+  dense?: boolean;
+  className?: string;
+}) {
+  const lines = code.split("\n");
+  const draw = (from: number, to: number) => (
+    <Lines code={lines.slice(from, to).join("\n")}>
+      {(line) => <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />}
+    </Lines>
+  );
+  const ends = [0, ...parts.map(({ last }) => last + 1)];
   return (
-    <div className="h-full translate-x-[var(--shift,56%)] [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
+    <div className="h-full [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%_-_2.25rem),transparent_calc(100%_-_0.5rem))]">
       <pre
-        className={cn(CODE, "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]")}
-        style={{ animationDuration: `${code.split("\n").length * 1.2}s` }}
+        className={cn(
+          CODE,
+          dense && DENSE,
+          "text-[#c9cacb] motion-safe:animate-[orm-tick_linear_infinite]",
+        )}
+        style={{ animationDuration: `${lines.length * 1.2}s` }}
       >
         {[0, 1].map((copy) => (
           <code key={copy} aria-hidden={copy === 1} className="studio-mono block pb-[1.7em]">
-            <Lines code={code}>
-              {(line) => <CodeLine line={line} kind="sql" keyword="text-prism-cyan-300" />}
-            </Lines>
+            {parts.map(({ id, first, last }, index) => (
+              <span key={id} className="block">
+                {first > ends[index] ? (
+                  <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+                    {draw(ends[index], first)}
+                  </span>
+                ) : null}
+                <span data-sql={id} className={cn("block", SQL_MARK[id])}>
+                  <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+                    {draw(first, last + 1)}
+                  </span>
+                </span>
+              </span>
+            ))}
+            <span className={cn("block translate-x-[var(--shift,56%)]", className)}>
+              {draw(ends[ends.length - 1], lines.length)}
+            </span>
           </code>
         ))}
       </pre>

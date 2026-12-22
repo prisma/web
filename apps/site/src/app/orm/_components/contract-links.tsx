@@ -11,69 +11,126 @@ const LINKS: { id: LinkId; fill: string; line: string }[] = [
   { id: "added", fill: "#d3f4de", line: "#3fae6b" },
 ];
 
-type Ribbon = { id: LinkId; top: string; bottom: string; shape: string };
+/** The SQL fades out near the sheet's edges, so a ribbon doesn't reach past there. */
+const FADE_TOP = 24;
+const FADE_BOTTOM = 32;
+/** A ribbon to SQL that's scrolling away fades over its last visible pixels. */
+const FADE_OVER = 28;
+
+type Span = { x: number; top: number; bottom: number };
+type Ribbon = { shape: string; top: string; bottom: string; opacity: number };
+type Drawn = { id: LinkId; code: Ribbon | null; sql: Ribbon[] };
+
+function ribbon(from: Span, to: Span, opacity = 1): Ribbon {
+  const middle = (from.x + to.x) / 2;
+  const across = (a: number, b: number) => `C${middle} ${a} ${middle} ${b} ${to.x} ${b}`;
+  const back = `C${middle} ${to.bottom} ${middle} ${from.bottom} ${from.x} ${from.bottom}`;
+  const top = `M${from.x} ${from.top}${across(from.top, to.top)}`;
+  return {
+    top,
+    bottom: `M${from.x} ${from.bottom}${across(from.bottom, to.bottom)}`,
+    shape: `${top}L${to.x} ${to.bottom}${back}Z`,
+    opacity,
+  };
+}
+
+function measure(container: HTMLElement): Drawn[] {
+  const origin = container.getBoundingClientRect();
+  const span = (rect: DOMRect, edge: "left" | "right"): Span => ({
+    x: rect[edge] - origin.left,
+    top: rect.top - origin.top,
+    bottom: rect.bottom - origin.top,
+  });
+  return LINKS.flatMap(({ id }) => {
+    const start = container.querySelector(`[data-from="${id}"]`);
+    if (!start) return [];
+    const from = span(start.getBoundingClientRect(), "right");
+    const code = container.querySelector(`[data-to="${id}"]`);
+    const sql = [...container.querySelectorAll(`[data-sql="${id}"]`)].flatMap((part) => {
+      const sheet = part.closest("[data-sql-sheet]");
+      if (!sheet) return [];
+      const edge = span(sheet.getBoundingClientRect(), "left");
+      const lines = span(part.getBoundingClientRect(), "left");
+      const top = Math.max(lines.top, edge.top + FADE_TOP);
+      const bottom = Math.min(lines.bottom, edge.bottom - FADE_BOTTOM);
+      if (bottom <= top) return [];
+      return [ribbon(from, { x: edge.x, top, bottom }, Math.min(1, (bottom - top) / FADE_OVER))];
+    });
+    return [{ id, code: code && ribbon(from, span(code.getBoundingClientRect(), "left")), sql }];
+  });
+}
 
 /**
- * Ribbons across the gap, from the lines of the contract to the lines that come
- * from them, as in a side-by-side diff. Each joins `[data-from]` to `[data-to]`.
+ * Ribbons across the gap, from the lines of the contract to what comes from
+ * them, as in a side-by-side diff. They lead to the code, or, once its sheet is
+ * turned, to the SQL for the same lines, and follow it as it scrolls.
  */
 export function ContractLinks({
   container,
-  hidden,
+  turned,
 }: {
   container: RefObject<HTMLDivElement | null>;
-  /** Links whose sheet has been turned over. */
-  hidden: Partial<Record<LinkId, boolean>>;
+  /** Links whose sheet shows its SQL. */
+  turned: Record<LinkId, boolean>;
 }) {
-  const [ribbons, setRibbons] = useState<Ribbon[]>([]);
+  const [drawn, setDrawn] = useState<Drawn[]>([]);
+  const following = Object.values(turned).some(Boolean);
 
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    const measure = () => {
-      const origin = element.getBoundingClientRect();
-      const next = LINKS.flatMap(({ id }) => {
-        const from = element.querySelector(`[data-from="${id}"]`)?.getBoundingClientRect();
-        const to = element.querySelector(`[data-to="${id}"]`)?.getBoundingClientRect();
-        if (!from || !to) return [];
-        const start = from.right - origin.left;
-        const end = to.left - origin.left;
-        const middle = (start + end) / 2;
-        const curve = (a: number, b: number) => `C${middle} ${a} ${middle} ${b} ${end} ${b}`;
-        const back = (a: number, b: number) => `C${middle} ${a} ${middle} ${b} ${start} ${b}`;
-        const [a, b, c, d] = [from.top, from.bottom, to.top, to.bottom].map((y) => y - origin.top);
-        return [
-          {
-            id,
-            top: `M${start} ${a}${curve(a, c)}`,
-            bottom: `M${start} ${b}${curve(b, d)}`,
-            shape: `M${start} ${a}${curve(a, c)}L${end} ${d}${back(d, b)}Z`,
-          },
-        ];
-      });
-      setRibbons(next);
-    };
-    const observer = new ResizeObserver(measure);
+    const draw = () => setDrawn(measure(element));
+    const observer = new ResizeObserver(draw);
     observer.observe(element);
-    document.fonts.ready.then(measure).catch(() => {});
+    document.fonts.ready.then(draw).catch(() => {});
     return () => observer.disconnect();
   }, [container]);
 
+  useEffect(() => {
+    const element = container.current;
+    if (!element || !following) return;
+    let frame = 0;
+    const follow = () => {
+      setDrawn(measure(element));
+      frame = requestAnimationFrame(follow);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) frame = requestAnimationFrame(follow);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [container, following]);
+
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full max-xl:hidden">
-      {ribbons.map(({ id, top, bottom, shape }) => {
+      {drawn.map(({ id, code, sql }) => {
         const { fill, line } = LINKS.find((link) => link.id === id)!;
-        return (
+        const side = (ribbons: Ribbon[], shown: boolean, key: string) => (
           <g
-            key={id}
+            key={key}
             className={cn(
               "transition-opacity duration-500 motion-reduce:transition-none",
-              hidden[id] && "opacity-0",
+              shown ? "delay-700 motion-reduce:delay-0" : "opacity-0",
             )}
           >
-            <path d={shape} fill={fill} />
-            <path d={top} fill="none" stroke={line} strokeWidth={1.25} />
-            <path d={bottom} fill="none" stroke={line} strokeWidth={1.25} />
+            {ribbons.map(({ shape, top, bottom, opacity }, index) => (
+              // eslint-disable-next-line react/no-array-index-key
+              <g key={index} opacity={opacity}>
+                <path d={shape} fill={fill} />
+                <path d={top} fill="none" stroke={line} strokeWidth={1.25} />
+                <path d={bottom} fill="none" stroke={line} strokeWidth={1.25} />
+              </g>
+            ))}
+          </g>
+        );
+        return (
+          <g key={id}>
+            {side(code ? [code] : [], !turned[id], "code")}
+            {side(sql, turned[id], "sql")}
           </g>
         );
       })}

@@ -5,16 +5,17 @@ import { ormLanguage } from "@/components/product/content/orm";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { ContractLinks } from "./contract-links";
 import { TurningPage } from "./page-turn";
-import { PaperCode, TickingSql } from "./paper-code";
+import { PaperCode, TickingSql, type SqlPart } from "./paper-code";
 
 const TEXT = "text-pretty text-lg leading-relaxed text-muted-foreground";
 const PAGE = "h-full px-6 pt-5 sm:px-8";
 const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700";
 
-function Sql({ code }: { code: string }) {
+/** The SQL under a sheet. `parts` lead back to single lines of the contract, `all` to the new model. */
+function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "added" }) {
   return (
-    <div className="h-full px-6 pt-4 sm:px-8">
-      <TickingSql code={code} />
+    <div data-sql-sheet data-sql={all} className="h-full pt-4">
+      <TickingSql code={code} parts={parts} dense className="px-6 sm:px-8" />
     </div>
   );
 }
@@ -51,6 +52,21 @@ const QUERY_MARKS = [
   { line: QUERY.findIndex((line) => line.includes("'author'")), to: "author" },
   { line: QUERY.findIndex((line) => line.includes("'comments'")), to: "comments" },
 ] as const;
+
+const SQL = ormLanguage.query.sql.split("\n");
+const AUTHOR_ENDS = SQL.findIndex((line) => line.endsWith('AS "author",'));
+const QUERY_SQL: SqlPart[] = [
+  {
+    id: "author",
+    first: SQL.findIndex((line) => line.includes("(SELECT coalesce(")),
+    last: AUTHOR_ENDS,
+  },
+  {
+    id: "comments",
+    first: AUTHOR_ENDS + 1,
+    last: SQL.findLastIndex((line) => line.endsWith('AS "comments"')),
+  },
+];
 
 /** One contract, with the query and the change that both come from it. */
 export function LanguageOfYourApp() {
@@ -89,7 +105,7 @@ export function LanguageOfYourApp() {
                   <Autocomplete />
                 </div>
               }
-              back={<Sql code={query.sql} />}
+              back={<Sql code={query.sql} parts={QUERY_SQL} />}
             />
           </div>
         </div>
@@ -105,14 +121,14 @@ export function LanguageOfYourApp() {
                   <PaperCode code={change.code} kind="prisma" dense added />
                 </div>
               }
-              back={<Sql code={change.sql} />}
+              back={<Sql code={change.sql} all="added" />}
             />
           </div>
         </div>
       </div>
       <ContractLinks
         container={container}
-        hidden={{ author: queryTurned, comments: queryTurned, added: changeTurned }}
+        turned={{ author: queryTurned, comments: queryTurned, added: changeTurned }}
       />
     </div>
   );
