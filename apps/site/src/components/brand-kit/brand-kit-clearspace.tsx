@@ -22,7 +22,7 @@ export function BrandKitClearspace() {
 
         <div className="mx-auto mt-16 grid max-w-4xl items-stretch gap-6 lg:grid-cols-2">
           {/* Clear-space diagram: the lockup boxed, with a 1× padded guide. */}
-          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <div className={`flex h-full items-center justify-center p-10 ${ON_WHITE}`}>
               {/* The keep-out zone IS one prism symbol wide. `p-12` (48px) equals
                   the symbol size, and a ghosted symbol fills each strip, so the
@@ -54,7 +54,7 @@ export function BrandKitClearspace() {
           </Reveal>
 
           {/* Minimum sizes. */}
-          <Reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-contrast/[0.06] bg-card p-8">
+          <Reveal className="flex flex-col justify-center gap-6 rounded-2xl border border-contrast/[0.06] dark:bg-card p-8">
             <div>
               <p className="text-sm font-semibold">Minimum size</p>
               <p className="mt-1 text-sm text-muted-foreground">

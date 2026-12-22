@@ -1,7 +1,7 @@
 import { Check } from "@/components/icons/forma";
 import { Reveal } from "@/components/motion/reveal";
 import { SectionHeader } from "@/components/brand-kit/section-header";
-import { COBRAND_NOTES, ON_INK, ON_WHITE } from "@/components/brand-kit/content";
+import { COBRAND_NOTES, ON_INK } from "@/components/brand-kit/content";
 
 const MARK = "/brand-kit/logo-mark/logo-mark.svg";
 const LOCKUP = "/brand-kit/full-color/full-color.svg";
@@ -20,9 +20,7 @@ export function BrandKitCobranding() {
         <div className="mx-auto mt-16 grid max-w-4xl items-stretch gap-6 lg:grid-cols-2">
           <Reveal className="flex flex-col gap-6">
             {/* Partner lockup demo */}
-            <div
-              className={`flex flex-1 items-center justify-center rounded-2xl border border-contrast/[0.06] p-8 ${ON_WHITE}`}
-            >
+            <div className="flex flex-1 items-center justify-center rounded-2xl border border-contrast/[0.06] p-8 dark:bg-white">
               <div className="flex items-center gap-6">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={LOCKUP} alt="Prisma" className="h-8 w-auto" />
@@ -47,7 +45,7 @@ export function BrandKitCobranding() {
             </div>
           </Reveal>
 
-          <Reveal className="flex flex-col justify-center gap-4 rounded-2xl border border-contrast/[0.06] bg-card p-8">
+          <Reveal className="flex flex-col justify-center gap-4 rounded-2xl border border-contrast/[0.06] dark:bg-card p-8">
             <p className="text-sm font-semibold">Three rules for a clean pairing</p>
             <ul className="space-y-4">
               {COBRAND_NOTES.map((note) => (

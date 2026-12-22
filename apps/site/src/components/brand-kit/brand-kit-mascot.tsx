@@ -59,7 +59,7 @@ export function BrandKitMascot() {
 
           <Reveal
             delay={0.08}
-            className="flex flex-col justify-center gap-4 rounded-2xl border border-contrast/[0.06] bg-card p-8"
+            className="flex flex-col justify-center gap-4 rounded-2xl border border-contrast/[0.06] dark:bg-card p-8"
           >
             <p className="text-sm font-semibold">Four rules for using him</p>
             <ul className="space-y-4">
@@ -86,7 +86,7 @@ export function BrandKitMascot() {
             <Reveal
               key={e.file}
               delay={(i % 3) * 0.08}
-              className="flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+              className="flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div className="flex h-44 items-center justify-center bg-background">
                 <Image

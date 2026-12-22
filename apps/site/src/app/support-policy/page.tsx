@@ -36,7 +36,7 @@ function Check({ enabled }: { enabled: boolean }) {
 
 function PolicyTable({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-contrast/[0.06] bg-card">
+    <div className="overflow-x-auto rounded-2xl border border-contrast/[0.06] dark:bg-card">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         <thead>
           <tr className="bg-[#eef4f3] dark:bg-muted">

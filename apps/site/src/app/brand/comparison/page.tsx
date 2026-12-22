@@ -306,7 +306,7 @@ function DivideChips() {
     <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card">
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] dark:bg-card">
           <div
             aria-hidden
             className="absolute inset-y-0 left-0 w-1/2 bg-muted/60 dark:bg-paper max-lg:hidden"

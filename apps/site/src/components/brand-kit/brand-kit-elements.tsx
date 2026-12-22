@@ -17,7 +17,7 @@ export function BrandKitElements() {
         />
 
         <div className="mx-auto mt-16 grid gap-6 sm:grid-cols-2">
-          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-background">
               <PrismRay className="left-1/2 top-1/2 h-9 w-[160%] -translate-x-1/2 -translate-y-1/2" />
             </div>
@@ -30,7 +30,7 @@ export function BrandKitElements() {
             </div>
           </Reveal>
 
-          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-background">
               <GlassPrism
                 shape="pentagon"
@@ -48,7 +48,7 @@ export function BrandKitElements() {
             </div>
           </Reveal>
 
-          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <div className="relative aspect-video overflow-hidden bg-background">
               <Texture opacity={1} className="mix-blend-normal" />
             </div>
@@ -61,7 +61,7 @@ export function BrandKitElements() {
             </div>
           </Reveal>
 
-          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
+          <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card">
             <Pattern className="aspect-video" />
             <div className="border-t border-contrast/[0.06] p-5">
               <p className="font-semibold">The cube grid</p>

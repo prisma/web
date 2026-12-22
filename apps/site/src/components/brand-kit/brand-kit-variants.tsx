@@ -27,7 +27,7 @@ export function BrandKitVariants() {
             <Reveal
               key={v.dir}
               delay={(i % 3) * 0.08}
-              className="flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+              className="flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div
                 className={`flex h-40 items-center justify-center ${

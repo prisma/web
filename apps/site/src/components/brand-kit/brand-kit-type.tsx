@@ -40,7 +40,7 @@ export function BrandKitType() {
             <Reveal
               key={f.name}
               delay={i * 0.08}
-              className="rounded-2xl border border-contrast/[0.06] bg-card p-8"
+              className="rounded-2xl border border-contrast/[0.06] dark:bg-card p-8"
             >
               <div className="flex items-baseline justify-between gap-4">
                 <p className="text-sm font-semibold text-foreground/70">{f.role}</p>

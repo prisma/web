@@ -7,7 +7,7 @@ function SwatchCard({ s, i }: { s: Swatch; i: number }) {
   return (
     <Reveal
       delay={(i % 3) * 0.08}
-      className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+      className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
     >
       <div className={`aspect-video ${s.className}`} />
       <div className="border-t border-contrast/[0.06] p-4">

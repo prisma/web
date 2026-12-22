@@ -51,7 +51,7 @@ export function BrandKitLogo() {
           {PARTS.map((part) => (
             <Reveal
               key={part.label}
-              className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div className={`flex h-44 items-center justify-center ${ON_WHITE}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -69,7 +69,7 @@ export function BrandKitLogo() {
           {SURFACES.map((s) => (
             <Reveal
               key={s.label}
-              className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div className={`flex h-44 items-center justify-center ${s.className}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

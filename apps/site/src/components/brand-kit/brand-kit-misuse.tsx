@@ -68,7 +68,7 @@ export function BrandKitMisuse() {
             <Reveal
               key={m.title}
               delay={(i % 3) * 0.08}
-              className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div
                 className={`relative flex h-40 items-center justify-center overflow-hidden px-6 ${
