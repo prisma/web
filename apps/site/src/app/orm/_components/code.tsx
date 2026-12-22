@@ -62,11 +62,22 @@ function tokens(line: string, rules: Rule[]) {
   return out;
 }
 
-export function CodeLine({ line, kind }: { line: string; kind: CodeKind }) {
+export function CodeLine({
+  line,
+  kind,
+  keyword,
+}: {
+  line: string;
+  kind: CodeKind;
+  /** Colours the keywords only, for code on a dark background. */
+  keyword?: string;
+}) {
+  const colour = (tone: keyof typeof TONE) =>
+    keyword === undefined ? TONE[tone] : tone === "keyword" && keyword;
   return tokens(line, RULES[kind]).map(({ text, tone }, index) => (
     // The tokens of a fixed line never reorder.
     // eslint-disable-next-line react/no-array-index-key
-    <span key={index} className={tone && TONE[tone]}>
+    <span key={index} className={(tone && colour(tone)) || undefined}>
       {text}
     </span>
   ));
@@ -75,7 +86,6 @@ export function CodeLine({ line, kind }: { line: string; kind: CodeKind }) {
 const SIZE = {
   small: "text-[0.8125rem]",
   large: "text-[0.75rem] sm:text-[1rem]",
-  hero: "text-[0.875rem] sm:text-[1.125rem]",
 };
 
 /** Code in a white card. Long lines scroll inside it. */
@@ -94,7 +104,7 @@ export function Code({
   className?: string;
   /** No border or background, for code inside another card. */
   bare?: boolean;
-  size?: "small" | "large" | "hero";
+  size?: "small" | "large";
 }) {
   return (
     <pre

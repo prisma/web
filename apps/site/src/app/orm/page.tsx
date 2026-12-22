@@ -3,8 +3,8 @@ import { createPageMetadata } from "@/lib/page-metadata";
 import { getLiveProof } from "@/lib/github-stars";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
 import { ProductHero } from "@/components/product/product-hero";
-import { ormHero, ormHeroCode, ormStart } from "@/components/product/content/orm";
-import { LanguageSwitch } from "./_components/language-switch";
+import { ormHero, ormStart } from "@/components/product/content/orm";
+import { HeroVisual } from "./_components/hero-visual";
 import {
   Agents,
   Extensions,
@@ -55,17 +55,7 @@ export default async function OrmPage() {
         splitFrom="xl"
         headlineMeasure="max-w-[12ch]"
         visualAspect={false}
-        visual={
-          <LanguageSwitch
-            demo
-            size="hero"
-            height="h-[11.5rem]"
-            blocks={[
-              { label: "The model", kind: "prisma", ...ormHeroCode.model },
-              { label: "The query", kind: "ts", ...ormHeroCode.query },
-            ]}
-          />
-        }
+        visual={<HeroVisual />}
       />
       <section
         aria-label="About Prisma ORM"
