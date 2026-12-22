@@ -287,7 +287,7 @@ function PendingBadge() {
   return (
     <span
       title="Awaiting figures from Prisma"
-      className="inline-flex rounded border border-dashed border-contrast/20 px-1.5 py-0.5 text-xs font-medium text-muted-foreground/70"
+      className="inline-flex rounded border border-dashed border-contrast/20 px-1.5 py-0.5 text-xs font-medium text-muted-foreground/70 dark:text-muted-foreground"
     >
       {PENDING}
     </span>
