@@ -104,7 +104,7 @@ function ControlCard({
 }) {
   const LinkTag: React.ElementType = link.href.startsWith("/docs") ? "a" : Link;
   return (
-    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.08] bg-background p-6 transition-[border-color,box-shadow] duration-150 ease-out hover:border-contrast/[0.2] hover:shadow-[0_12px_32px_-18px_rgba(21,21,21,0.2)] sm:p-8">
+    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card p-6 transition-[border-color,box-shadow] duration-150 ease-out hover:border-contrast/[0.2] hover:shadow-[0_12px_32px_-18px_rgba(21,21,21,0.2)] sm:p-8">
       {/* The corner prism: glow, glass, grain. Decorative. Faded well back
           (client, 2026-11-24: "fade the background much more"). */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
