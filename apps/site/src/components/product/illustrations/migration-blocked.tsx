@@ -27,7 +27,7 @@ export function MigrationBlocked() {
       <CardChrome
         file="prisma migrate dev"
         right={
-          <span className="flex items-center gap-1.5 rounded border border-prism-red-200 bg-prism-red-50 px-1.5 py-0.5 text-[0.625rem] font-semibold text-prism-red-700">
+          <span className="flex items-center gap-1.5 rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950 px-1.5 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
             <XCircle className="size-2.5" />
             refused
           </span>
@@ -56,7 +56,7 @@ export function MigrationBlocked() {
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-2.5 py-1.5",
                   destructive
-                    ? "border-prism-red-200 bg-prism-red-50/70"
+                    ? "border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50/70 dark:bg-prism-red-950/70"
                     : "border-border/70 bg-muted/30",
                 )}
               >
@@ -64,14 +64,14 @@ export function MigrationBlocked() {
                   {i + 1}
                 </span>
                 {destructive ? (
-                  <XCircle className="size-3 shrink-0 text-prism-red-600" />
+                  <XCircle className="size-3 shrink-0 text-prism-red-600 dark:text-prism-red-400" />
                 ) : (
                   <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
                 )}
                 <span
                   className={cn(
                     "min-w-0 flex-1 truncate font-mono text-[0.625rem]",
-                    destructive ? "text-prism-red-700" : "text-foreground",
+                    destructive ? "text-prism-red-700 dark:text-prism-red-400" : "text-foreground",
                   )}
                 >
                   {sql}
@@ -80,7 +80,7 @@ export function MigrationBlocked() {
                   className={cn(
                     "shrink-0 rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
                     destructive
-                      ? "border-prism-red-200 bg-prism-red-100/60 text-prism-red-700"
+                      ? "border-prism-red-200 dark:border-prism-red-800 bg-prism-red-100/60 dark:bg-prism-red-950/60 text-prism-red-700 dark:text-prism-red-400"
                       : "border-border bg-card text-muted-foreground",
                   )}
                 >
@@ -92,12 +92,12 @@ export function MigrationBlocked() {
         </div>
 
         {/* what the destructive step would cost, in concrete terms */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-red-200 bg-prism-red-50/60 p-2.5">
-          <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-red-700">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50/60 dark:bg-prism-red-950/60 p-2.5">
+          <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
             <Shield className="size-3 shrink-0" />
             Destructive change detected
           </p>
-          <p className="text-[0.625rem] leading-relaxed text-prism-red-700/90">
+          <p className="text-[0.625rem] leading-relaxed text-prism-red-700/90 dark:text-prism-red-400/90">
             You are about to drop the column{" "}
             <span className="font-mono font-semibold">&quot;email&quot;</span> on the{" "}
             <span className="font-mono font-semibold">&quot;User&quot;</span> table, which would
@@ -106,12 +106,12 @@ export function MigrationBlocked() {
         </div>
 
         {/* the resolution, and the way forward */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/50 p-2">
-          <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-cyan-800">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/50 dark:bg-prism-cyan-950/50 p-2">
+          <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
             <CheckBold className="size-3 shrink-0 text-prism-cyan-500" />
             Migration not applied — no changes were made to your data.
           </p>
-          <p className="flex items-center gap-1.5 text-[0.625rem] text-prism-cyan-800/80">
+          <p className="flex items-center gap-1.5 text-[0.625rem] text-prism-cyan-800/80 dark:text-prism-cyan-400/80">
             <ArrowRight className="size-3 shrink-0" />
             Review the generated migration, or add a backfill step, then re-run.
           </p>

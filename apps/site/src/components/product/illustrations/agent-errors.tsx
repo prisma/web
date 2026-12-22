@@ -7,7 +7,9 @@ import { Bar, CardChrome, SurfaceCard } from "./parts";
 // the point is that the agent doesn't need to parse them.
 
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-700">&quot;{children}&quot;</span>;
+  return (
+    <span className="text-prism-cyan-700 dark:text-prism-cyan-400">&quot;{children}&quot;</span>
+  );
 }
 
 export function AgentErrors() {
@@ -27,7 +29,7 @@ export function AgentErrors() {
           <p>{"{"}</p>
           <p className="flex items-center gap-1.5 pl-3">
             <Key>code</Key>:
-            <span className="rounded border border-prism-red-200 bg-prism-red-50 px-1.5 py-0.5 font-semibold text-prism-red-700">
+            <span className="rounded border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950 px-1.5 py-0.5 font-semibold text-prism-red-700 dark:text-prism-red-400">
               P2002
             </span>
           </p>

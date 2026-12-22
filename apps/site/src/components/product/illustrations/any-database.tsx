@@ -24,7 +24,7 @@ const PROVIDERS = [
 ];
 
 function Kw({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 export function AnyDatabase() {
@@ -47,7 +47,7 @@ export function AnyDatabase() {
           </p>
           <p className="flex items-center gap-2 pl-4">
             provider =
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-prism-cyan-200 bg-prism-cyan-50 px-1.5 py-1 font-semibold text-prism-cyan-800">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950 px-1.5 py-1 font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
               &quot;postgresql&quot;
               <ChevronsUpDown className="size-2.5" />
             </span>
@@ -62,7 +62,7 @@ export function AnyDatabase() {
         <div className="flex items-center gap-2 rounded-lg border border-border/80 bg-muted/40 px-3 py-2.5">
           <Code className="size-3 shrink-0 text-foreground" />
           <span className="font-mono text-[0.625rem] text-foreground">db.user.findMany()</span>
-          <span className="ml-auto text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
+          <span className="ml-auto text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-faint-foreground">
             same on every provider
           </span>
         </div>
@@ -81,19 +81,23 @@ export function AnyDatabase() {
                 key={name}
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-2 py-1.5",
-                  active ? "border-prism-cyan-200 bg-prism-cyan-50" : "border-border/70 bg-card",
+                  active
+                    ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950"
+                    : "border-border/70 bg-card",
                 )}
               >
                 <Database
                   className={cn(
                     "size-3 shrink-0",
-                    active ? "text-prism-cyan-700" : "text-muted-foreground/70",
+                    active
+                      ? "text-prism-cyan-700 dark:text-prism-cyan-400"
+                      : "text-faint-foreground",
                   )}
                 />
                 <span
                   className={cn(
                     "shrink-0 text-[0.625rem] font-semibold",
-                    active ? "text-prism-cyan-800" : "text-foreground",
+                    active ? "text-prism-cyan-800 dark:text-prism-cyan-400" : "text-foreground",
                   )}
                 >
                   {name}
