@@ -84,10 +84,15 @@ The first line means Prisma set up its [own tables](/orm/migrations/the-migratio
 
 ## Update the data model
 
-Replace the contents of `src/prisma/contract.prisma` with the version below, which adds an enum and three fields. Keep the `// use prisma-8` line at the top of the file: `prisma contract emit` only reads contract files that contain it.
+Replace the contents of `src/prisma/contract.prisma` with the version below, which adds an enum and three fields. Keep the `// use prisma-8` line at the top of the file, because `prisma contract emit` only reads contract files that contain it, and keep the `capabilities` block, which lists the [database features the contract requires](/orm/contract-authoring/capabilities).
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 enum Role {
   USER

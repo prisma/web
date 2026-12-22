@@ -136,6 +136,13 @@ A [variant](/orm/contract-authoring/psl-syntax#base-models-and-variants) whose d
 - `--rename Bug:Defect` of a variant whose value also changed rewrites the value in the same way.
 - `--delete Bug` deletes the rows that hold the old value, then drops a removed variant's own table or the columns only it used.
 
+On the SQL databases, adding `@@map` to a variant that shares its base model's table, or removing it from one with a table of its own, moves where the variant's values are stored. The plan does not move the values: it warns with `MIGRATION.VARIANT_ROWS_NOT_MOVED` and starts with a check that stops the apply while the base table holds a row of that variant. To keep such rows, edit the planned `migration.ts` before you apply it. The order matters: the planned file can drop the old columns before it creates the new table, and once you delete the check in step 4, nothing stops a run that removes the values before they are copied.
+
+1. Add a step that copies each row's values to their new place, matching rows by the base table's primary key. Put it after the steps that create the new table or columns. On PostgreSQL and SQLite, write it as a [`dataTransform`](/orm/reference/migration-api#data) that runs raw SQL. On MySQL and MariaDB, write it as a [`rawSql`](/orm/reference/migration-api#raw-sql) step.
+2. Move every step that removes the old values after the copy: each drop of a column or table and, on PostgreSQL, each `clearVariantColumn` step. The plan adds that step when another variant uses the same column, and it sets the column to `NULL` in this variant's rows. On SQLite, MySQL and MariaDB there is no such step, so clear that column in this variant's rows yourself, after the copy.
+3. Move any check the plan adds on the new columns after the copy too.
+4. Delete the operation whose `id` starts with `requireNoVariantRows`, and run `node` on the `migration.ts` to write `ops.json` again. Try the migration on a copy of your data before you apply it to a database you need.
+
 On MongoDB, changes inside documents are asked about too:
 
 - A field that a value object or an embedded model loses: `--rename Address.street:Address.line1` if you renamed it, or `--delete Address.street` to remove the key from every stored object.

@@ -30,7 +30,7 @@ Then continue with the route-by-route guide:
 - [Phase 3](/guides/upgrade-prisma-orm/postgresql-incremental#3-migrate-one-route) moves routes one at a time to the client in `src/prisma/db.ts`.
 - [Phase 4](/guides/upgrade-prisma-orm/postgresql-incremental#4-transfer-migration-ownership) hands your migrations from Prisma ORM 7 to Prisma ORM 8. Until then, Prisma ORM 7 owns them. Prisma ORM 8 reads your existing `schema.prisma` as its contract the whole time, so you do not write a `contract.prisma`.
 
-If the schema's `datasource` block lists `citext`, `vector`, `postgis` or `pg_search` in `extensions`, or a field uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds what those extensions need.
+If a field in the schema uses `@db.Citext`, the command stops with `CLI.INIT_PRISMA7_SCHEMA_REFUSED`. Then follow the guide by hand from phase 1; its [step 2.3](/guides/upgrade-prisma-orm/postgresql-incremental#23-add-the-packs-for-postgresql-extensions) adds the extension package those fields need.
 
 To set up Prisma ORM 8 in a new project, install `prisma`, then run `orm init`:
 
@@ -71,7 +71,7 @@ The biggest visible change is in field types. Where Prisma ORM 7 wrote a Prisma 
 | `datasource db { ... }` | the `orm` section of `prisma.config.ts` | the connection string and file paths live in the config file, not the schema. Example below |
 | (nothing) | a `capabilities` block that includes `+postgres18` and `+postgresDriver`, each on its own line | lists the database and connection features the contract requires, from the oldest database version it must run on. `prisma orm init` writes it. See [how the contract lists the features it requires](/orm/contract-authoring/capabilities) |
 | `String @db.Text` | `String` | `String` is already stored as `text` |
-| `String @db.VarChar(255)` | `String(storage: varchar, length: 255)` | `Int @db.SmallInt` is `Int(storage: int2)`, `Float @db.Real` is `Float(storage: float4)`, and for most other `@db.` types, such as `@db.Xml`, `@db.Oid` and `@db.Money`, the attribute name becomes the field type. [PSL syntax](/orm/contract-authoring/psl-syntax#models-and-fields) lists them. `@db.Citext` becomes `citext.Citext`, from the citext pack in `@prisma/orm-postgres-contrib`; see [Using extensions](/orm/extensions/using-extensions) |
+| `String @db.VarChar(255)` | `String(storage: varchar, length: 255)` | `Int @db.SmallInt` is `Int(storage: int2)`, `Float @db.Real` is `Float(storage: float4)`, and for most other `@db.` types, such as `@db.Xml`, `@db.Oid` and `@db.Money`, the attribute name becomes the field type. [PSL syntax](/orm/contract-authoring/psl-syntax#models-and-fields) lists them. `@db.Citext` becomes `citext.Citext`, from the citext extension package in `@prisma/orm-postgres-contrib`; see [Using extensions](/orm/extensions/using-extensions) |
 | `Decimal @db.Decimal(10, 2)` | `Decimal(precision: 10, scale: 2)` | `Decimal` on its own still exists and is a `numeric` column without a fixed precision. Both read and write a `BigNumber` from the `bignumber.js` library, which replaces `Prisma.Decimal`; import it from `@prisma/orm-postgres/runtime`. Add `as: string`, as in `Decimal(as: string, precision: 10, scale: 2)`, to read decimal text. See [Money and decimals](/orm/data-modeling/money) |
 | `Int`, `Boolean`, `Float`, `BigInt`, `Bytes` | unchanged | |
 | `String @db.Uuid` | `Uuid` | |
@@ -91,7 +91,7 @@ The biggest visible change is in field types. Where Prisma ORM 7 wrote a Prisma 
 | `@@schema("billing")` | `namespace billing { model ... }` | a `namespace` block is a PostgreSQL schema; wrap the models in it. They become `db.orm.billing.Invoice` and so on |
 | implicit many-to-many (`Post[]` on `Tag` and `Tag[]` on `Post`, with no model for the join table) | the same two list fields, plus a model for the join table | you write the join table as a model yourself. Example below |
 | `@id`, `@unique`, `@default`, `@relation`, `@map`, `@@map`, `@@index`, `@@id`, `@@unique` | unchanged | a model without `@@map` names its table after the model, exactly as written, as in Prisma ORM 7 |
-| `extensions = [citext, pg_trgm]` in the `datasource` block | `extensions: [citext]` in `prisma.config.ts`, with `import citext from "@prisma/orm-postgres-contrib/citext/control"`, for an extension a pack provides, and an `extension pg_trgm {}` block in `contract.prisma` for any other | a pack is a package that adds an extension's column types; `citext`, `vector`, `postgis` and `pg_search` come from packs. A `schema.prisma` read through `prisma7Schema(...)` keeps its `extensions` list and needs only the packs in `prisma.config.ts`; see [Using extensions](/orm/extensions/using-extensions). For the others, see [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs) |
+| `extensions = [citext, pg_trgm]` in the `datasource` block | an `extension` block in `contract.prisma` for each one, such as `extension citext {}` and `extension pg_trgm {}` | to use the column types of `citext`, `vector` or `postgis`, also add the package that brings them to `extensions` in `prisma.config.ts`; see [Using extensions](/orm/extensions/using-extensions). A `schema.prisma` read through `prisma7Schema(...)` keeps its `extensions` list, and needs a package only for `@db.Citext` fields |
 | `@ignore` on a field, `@@ignore` on a model | not available in `contract.prisma` | `contract emit` rejects both in a Prisma ORM 8 contract file. Delete the attribute. The field or model then appears in the client, and the database does not change. A `schema.prisma` read through `prisma7Schema(...)` can keep `@ignore` and `@@ignore`; see [Use a Prisma ORM 7 schema](/cli/configuration#use-a-prisma-orm-7-schema) |
 | a required relation field over an optional foreign key, or the reverse | rejected | `contract emit` reports `PSL_RELATION_NULLABILITY_MISMATCH`. Give the relation field and its `@relation(fields: [...])` columns the same `?`, or none |
 
@@ -291,7 +291,9 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `updateMany({ where, data })` | `.where(...).updateAll({ ... })` for the rows, or `.updateAndCount({ ... })` for a count |
 | `delete({ where })` | `.where(...).deleteFirst()` |
 | `deleteMany({ where })` | `.where(...).deleteAll()` for the rows, or `.deleteAndCount()` for a count |
-| `upsert({ where, create, update })` | `.upsert({ create: { email: "a@b.c", name: "A" }, update: { name: "A" }, conflictOn: { email: "a@b.c" } })`. `create` is the row to insert. `conflictOn` takes a unique column with its value; if a row with that value exists, `update` is applied to it instead of inserting. Leave `conflictOn` out to use the primary key |
+| `deleteMany()` | `.where(all()).deleteAll()`. A write with no filter is refused. See [Optional filters](/orm/fundamentals/optional-filters#change-every-row-with-whereall) |
+| `where: { status }`, where `status` may be `undefined` | `.with((q) => status !== undefined && q.where({ status }))`. An `undefined` filter value is refused, not left out. See [Optional filters](/orm/fundamentals/optional-filters) |
+| `upsert({ where, create, update })` | `.upsert({ create: { email: "a@b.c", name: "A" }, update: { name: "A" }, conflictOn: ["email"] })`. `create` is the row to insert. `conflictOn` lists the fields of a unique constraint; if a row with the same values in those fields exists, `update` is applied to it instead of inserting. Leave `conflictOn` out to use the primary key |
 | `count({ where })` | `.where(...).aggregate((agg) => ({ total: agg.count() }))`, which returns one object, `{ total: 5 }` |
 | `aggregate({ _sum, _avg })` | `.aggregate((agg) => ({ total: agg.sum("views"), average: agg.avg("views") }))` |
 | `groupBy({ by, _count })` | `.groupBy("userId").aggregate((agg) => ({ count: agg.count() }))` |
@@ -428,7 +430,7 @@ const created = await db.orm.public.User.createAll(rows, {
 });
 ```
 
-Here `conflictOn` is a list of field names. In `upsert` it is an object of fields and values instead.
+`conflictOn` is a list of field names, and `upsert` takes it in the same form.
 
 :::
 
@@ -451,7 +453,7 @@ Also not available today:
   const rows = await db.query(query);
   ```
 - The transaction option `maxWait`. `isolationLevel`, `timeout` and nested transactions, `tx.transaction(...)`, are available; see [Transactions](/orm/fundamentals/transactions#options-and-isolation-level).
-- `omit`, `relationLoadStrategy`, `Prisma.skip`, and the automatic batching of `findUnique` calls.
+- `omit`, `relationLoadStrategy`, `Prisma.skip`, and the automatic batching of `findUnique` calls. For what replaces `Prisma.skip`, see [Optional filters](/orm/fundamentals/optional-filters).
 - The `P2002` / `P2025` style error codes. Errors carry a `code` such as `RUNTIME.NO_ROWS` instead, and a database error such as a unique-constraint violation carries the standard SQL state code in `error.sqlState` (`23505` for a unique violation, on every database), so catch it with `if (error instanceof Error && "sqlState" in error && error.sqlState === "23505")`. See the [error reference](/orm/reference/error-reference).
 - `Prisma.sql`, `Prisma.join`, `Prisma.raw`, `Prisma.empty`, and TypedSQL. Use `db.raw.sql` (example above); [Raw queries](/orm/reference/raw-queries) covers building a query from pieces.
 - Soft delete, validation rules in the schema, lifecycle hooks on models, and read replicas. For soft delete, add a nullable `deletedAt` field and filter on it, with one [query fragment](/orm/reference/orm-client#query-fragments) that every model with the field can use. Validate in your application code. Use middleware for hooks. For read replicas, create one client per database.

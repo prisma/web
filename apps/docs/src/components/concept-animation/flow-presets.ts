@@ -825,7 +825,7 @@ const middlewarePipeline: FlowScene = {
     {
       id: "mw",
       label: "Middleware",
-      sub: "cache · lints · budgets",
+      sub: "cache · your own",
       variant: "source",
       x: 240,
       y: 78,
@@ -877,7 +877,7 @@ const middlewarePipeline: FlowScene = {
     {
       title: "2. Block",
       caption:
-        "Middleware can stop a query before it reaches the database. This is how lints blocks a DELETE without WHERE.",
+        "Middleware can stop a query before it reaches the database. For example, yours can block a DELETE without WHERE.",
       nodes: ["app", "mw", "db"],
       edges: ["fwd1"],
       emphasize: ["mw"],
@@ -901,9 +901,9 @@ const middlewarePipeline: FlowScene = {
   ],
 };
 
-// Five hooks in execution order; the driver runs between intercept and onRow.
+// A statement's hooks in execution order; the driver runs between intercept and onRow.
 const middlewareLifecycle: FlowScene = {
-  label: "The five hooks, in the order they run",
+  label: "The hooks that can change or watch a statement, in the order they run",
   width: 700,
   height: 150,
   nodes: [
@@ -919,7 +919,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       id: "be",
-      label: "beforeExecute",
+      label: "beforeEncode",
       sub: "guard",
       variant: "scope",
       x: 156,
@@ -940,7 +940,7 @@ const middlewareLifecycle: FlowScene = {
     { id: "or", label: "onRow", sub: "each row", variant: "vars", x: 470, y: 40, w: 100, h: 64 },
     {
       id: "ae",
-      label: "afterExecute",
+      label: "activityEnded",
       sub: "observe",
       variant: "branch",
       x: 582,
@@ -965,7 +965,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       title: "2. Guard",
-      caption: "beforeExecute sees the final SQL. Throw here to block the query.",
+      caption: "beforeEncode sees the final SQL. Throw here to block the query.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["be"],
@@ -980,7 +980,7 @@ const middlewareLifecycle: FlowScene = {
     {
       title: "4. Watch and close",
       caption:
-        "The driver runs, onRow fires per streamed row, and afterExecute closes with row count and latency.",
+        "The driver runs, onRow fires per streamed row, and activityEnded closes with row count and latency.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["or", "ae"],
@@ -1006,7 +1006,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       id: "cfg",
-      label: "prisma-next.config.ts",
+      label: "prisma.config.ts",
       sub: "migrations",
       variant: "source",
       x: 260,
@@ -1043,7 +1043,7 @@ const extensionPlanes: FlowScene = {
   steps: [
     {
       title: "1. Install",
-      caption: "One package brings everything the extension needs.",
+      caption: "One package brings the column types and the query operations.",
       nodes: ["pkg"],
       edges: [],
       emphasize: ["pkg"],
@@ -1051,7 +1051,7 @@ const extensionPlanes: FlowScene = {
     {
       title: "2. Config side",
       caption:
-        "Registered in the config, the extension adds its schema types and its migration (CREATE EXTENSION).",
+        "Registered in the config, the package adds its column types. Your contract uses them, and declares the PostgreSQL extension they need.",
       nodes: ["pkg", "cfg"],
       edges: ["p-cfg"],
       emphasize: ["cfg"],
@@ -1065,7 +1065,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       title: "4. The database",
-      caption: "db init installs the feature; your queries then use it.",
+      caption: "db init creates the PostgreSQL extension your contract declares; your queries then use it.",
       nodes: ["pkg", "cfg", "rt", "pg"],
       edges: ["p-cfg", "p-rt", "cfg-pg", "rt-pg"],
       emphasize: ["pg"],

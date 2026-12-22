@@ -180,9 +180,9 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
                   isPack ? (
                     <>
                       Then run <code className={MONO}>npx prisma@latest db init</code>, or{" "}
-                      <code className={MONO}>db update</code> on an existing database. The extension
-                      ships its own migration for anything the database needs installed. Full
-                      walkthrough in the{" "}
+                      <code className={MONO}>db update</code> on an existing database. If the
+                      extension needs a PostgreSQL extension, your contract declares it, and this
+                      command creates it. Full walkthrough in the{" "}
                       <a href={DOCS_EXTENSIONS} className={TEXT_LINK}>
                         extensions docs
                       </a>

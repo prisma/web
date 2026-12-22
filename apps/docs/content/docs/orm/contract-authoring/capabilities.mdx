@@ -37,9 +37,11 @@ You write the list in the contract file itself: in a `capabilities` block in a `
 | PostgreSQL | `postgres15`, `postgres16`, `postgres17`, `postgres18` | `postgresDriver` |
 | MySQL | `mysql8_4` | `mysqlDriver` |
 | MariaDB | `mariadb10_11` | `mariadbDriver` |
-| SQLite | `sqlite3_38` | `sqliteDriver` |
+| SQLite | `sqlite3_38`, `sqlite3_39` | `sqliteDriver` |
 
 Include the list of the oldest database version your contract must run on, and the driver's list. `npx prisma orm init` includes `postgres18`, so if production runs an older PostgreSQL, change it to that version's list: if production runs PostgreSQL 16 and development runs 17, use `postgres16`. A database newer than every version in the table counts as the newest one, so a PostgreSQL 19 database counts as PostgreSQL 18.
+
+On SQLite, `sqlite3_39` adds `db.rightJoin` and `db.fullJoin`, for `outerRightJoin()` and `outerFullJoin()`, to what `sqlite3_38` has.
 
 Today all four PostgreSQL lists hold the same keys, so changing the version changes nothing in `contract.json`. It will matter when a later release gives a newer version keys that the older ones lack. A contract that includes that newer list then requires those keys, and `db sign` and the migration commands refuse a database older than that version.
 
@@ -58,7 +60,7 @@ capabilities {
 }
 ```
 
-Each line of the block is either a key, such as `db.returning`, or a `+` and the name of one of the lists above, which includes every key of that list. On MySQL the block holds `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_38` and `+sqliteDriver`. The `contract` entry in `prisma.config.ts` is then a plain path, such as `contract: './src/prisma/contract.prisma'`.
+Each line of the block is either a key, such as `db.returning`, or a `+` and the name of one of the lists above, which includes every key of that list. On MySQL the block holds `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_39` and `+sqliteDriver`. The `contract` entry in `prisma.config.ts` is then a plain path, such as `contract: './src/prisma/contract.prisma'`.
 
 A key the block gets twice is an error, whether it is written twice or included twice. So include one version list only: `+postgres17` and `+postgres18` together are refused, because they hold the same keys.
 
@@ -70,7 +72,7 @@ npx prisma contract print
 
 Copy the printed `capabilities` block over yours, then delete the line of the key you want to leave out.
 
-On PostgreSQL, a contract with no block still works until Prisma 8.0, as [A contract that does not list them](#default) explains. On MySQL, MariaDB and SQLite, a contract with no block is refused, and the error shows the block to add.
+A contract with no block is refused, and the error shows the block to add.
 
 Until Prisma 9.0, a `.prisma` contract may give the list in `prisma.config.ts` instead, as projects written before the `capabilities` block did. The `contract` entry is then an object, such as `contract: { path: './src/prisma/contract.prisma', requiredCapabilities: [...postgres18, ...postgresDriver] }`, with the lists imported from `@prisma/orm-postgres/config`. Give the list in one place only, because a contract with a block whose entry also lists `requiredCapabilities` is refused with `CONTRACT.ARGUMENT_INVALID`. To move the list into the block, delete the `requiredCapabilities` line, make the entry a plain path, and add a block that includes the same lists. The emitted contract does not change, so no database needs signing again.
 
@@ -98,7 +100,7 @@ requiredCapabilities: [
 ],
 ```
 
-In `prisma.config.ts`, the `contract` entry for a `.ts` contract is a plain path. If the entry also lists `requiredCapabilities`, every `prisma` command that loads the config refuses it with `CONTRACT.ARGUMENT_INVALID`. On MySQL, MariaDB and SQLite, a `defineContract` call without the list is a type error in your editor, and `npx prisma contract emit` refuses it with `CONTRACT.ARGUMENT_INVALID` when it loads the contract.
+In `prisma.config.ts`, the `contract` entry for a `.ts` contract is a plain path. If the entry also lists `requiredCapabilities`, every `prisma` command that loads the config refuses it with `CONTRACT.ARGUMENT_INVALID`. On every SQL database, a `defineContract` call without the list is a type error in your editor, and `npx prisma contract emit` refuses it with `CONTRACT.ARGUMENT_INVALID` when it loads the contract.
 
 ### A Prisma 7 schema [#prisma-7-schema]
 
@@ -115,11 +117,22 @@ contract: prisma7Schema("prisma/schema.prisma", {
 
 ### A contract that does not list them [#default]
 
-On PostgreSQL only, a contract that gives no list requires the list `npx prisma orm init` writes: the newest PostgreSQL version's and the driver's. The commands that load the contract, such as `npx prisma contract emit`, warn with the code `CONTRACT.REQUIRED_CAPABILITIES_NOT_LISTED` and show what to add. For a `.prisma` contract, that is the `capabilities` block. For a TypeScript contract, it is the line `requiredCapabilities: [...postgres18, ...postgresDriver]` for `defineContract`, and the import of `postgres18` and `postgresDriver` from `@prisma/orm-postgres/contract-builder`. For a Prisma 7 schema, it is the `contract` entry for `prisma.config.ts`, with its import from `@prisma/orm-postgres/config`. The warning does not change the command's exit code. Prisma 8.0 removes this default and will require the list.
+Prisma ORM refuses a contract that gives no list, on every SQL database, and the error shows what to add. On PostgreSQL, add this to a `.prisma` contract, after its `// use prisma-8` line:
+
+```prisma title="src/prisma/contract.prisma (excerpt)"
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+```
+
+In a TypeScript contract, add `requiredCapabilities: [...postgres18, ...postgresDriver]` to `defineContract`, and import `postgres18` and `postgresDriver` from `@prisma/orm-postgres/contract-builder`. For a Prisma ORM 7 schema, give `prisma7Schema(...)` the same list, as shown above.
+
+Earlier release candidates of Prisma ORM 8 used this list when a PostgreSQL contract gave none, and warned. If your project saw that warning, add the list as shown. Adding it does not change what the contract requires. But the PostgreSQL lists have three new keys since `8.0.0-rc.29` (`db.fullJoin`, `db.rightJoin` and `db.indexNullsOrder`), so after the upgrade the contract's profile hash changes once, and each existing database has to be signed again with [`npx prisma db sign`](/cli/db-sign).
 
 ### Interactive transactions need `conn.interactiveTransactions` [#interactive-transactions]
 
-[`transaction()`](/orm/reference/transactions-and-runtime) needs the contract to require `conn.interactiveTransactions`. `postgresDriver` lists it, so a contract that spreads `postgresDriver` into its list has it. Without it, the callback passed to `transaction()` is a type error, and calling it throws `ORM.CAPABILITY_MISSING`:
+[`transaction()`](/orm/reference/transactions-and-runtime) needs the contract to require `conn.interactiveTransactions`. Every driver list, such as `postgresDriver`, has it, so a contract that includes its database's driver list has it. Without it, the callback passed to `transaction()` is a type error, and calling it throws `ORM.CAPABILITY_MISSING`:
 
 ```text
 `transaction()` is unavailable: your contract declares no dependency on `conn.interactiveTransactions`. To enable it, add `conn.interactiveTransactions` to your contract's required capabilities.
@@ -175,6 +188,8 @@ A few of the keys a contract can require:
 | `db.returning` | `RETURNING` clauses on writes, such as a `create()` that reads back a key the database generates |
 | `db.scalarList` | List fields such as `tags String[]` |
 | `db.distinctOn` | `DISTINCT ON` queries (`distinctOn()`) |
+| `db.rightJoin`, `db.fullJoin` | `outerRightJoin()` and `outerFullJoin()` |
+| `db.indexNullsOrder` | `nulls:` in an index's `sort(...)`, on PostgreSQL only |
 | `db.forUpdate` | Row locks with `forUpdate()` on a SQL query builder `SELECT`; `db.forShare`, `db.forNoKeyUpdate`, and `db.forKeyShare` enable the other [row-locking](/orm/reference/sql-query-builder#row-locking) methods. ORM collections also need `db.lockOf` for their [row-locking](/orm/reference/orm-client#row-locking) methods |
 | `conn.interactiveTransactions` | Interactive transactions with `transaction()` |
 

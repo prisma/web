@@ -103,7 +103,7 @@ Schema Design
   - Use @id for primary keys.
   - Use @unique for natural unique identifiers.
   - Utilize @relation for explicit relationship definitions.
-- Start the contract with the `// use prisma-8` line, and run `npx prisma contract emit` after every change.
+- Start the contract with the `// use prisma-8` line, keep the `capabilities` block after it, and run `npx prisma contract emit` after every change.
 - Keep schemas normalized and DRY.
 - Use meaningful field names and types.
 - Implement soft delete with deletedAt timestamp.
@@ -220,6 +220,11 @@ LLMs may produce different results each time, even with the same prompt.
 ```prisma title="src/prisma/contract.prisma" showLineNumbers tab="Result"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id             Int                @id @default(autoincrement())
   email          String             @unique
@@ -321,13 +326,14 @@ Windsurf can generate seed scripts that populate your database with realistic da
 ```
 
 ```ts title="scripts/seed.ts" tab="Result"
+import { all } from "@prisma/orm-postgres/orm-client";
 import { db } from "../src/prisma/db";
 
 async function main() {
   // Clear existing data
-  await db.orm.public.User.where({}).deleteAll();
-  await db.orm.public.Subscription.where({}).deleteAll();
-  await db.orm.public.Organization.where({}).deleteAll();
+  await db.orm.public.User.where(all()).deleteAll();
+  await db.orm.public.Subscription.where(all()).deleteAll();
+  await db.orm.public.Organization.where(all()).deleteAll();
 
   const organizations = [
     {
