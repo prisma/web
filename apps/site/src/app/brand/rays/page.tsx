@@ -342,7 +342,7 @@ export default function RayLabPage() {
         >
           <div className="max-w-sm overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_12px_32px_-12px_rgba(21,21,21,0.16)]">
             <div className="flex items-start gap-3 p-4">
-              <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950">
+              <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950/60">
                 <Check
                   className="size-3 text-prism-cyan-800 dark:text-prism-cyan-400"
                   strokeWidth={3}

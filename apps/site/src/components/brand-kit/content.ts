@@ -86,9 +86,6 @@ export const LOGO_VARIANTS: LogoVariant[] = [
   },
 ];
 
-// The primary lockup path, reused by the hero and logo sections.
-export const PRIMARY_LOCKUP = "/brand-kit/full-color/full-color.svg";
-export const LOCKUP_ON_DARK = "/logo/full-color-on-dark.svg";
 export const MASTER_ZIP = "/brand-kit/prisma-brand-kit.zip";
 
 export const FORMAT_LABELS: Record<LogoFormat, string> = {

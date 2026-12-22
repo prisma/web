@@ -251,10 +251,7 @@ export default function BrandPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="relative h-40 rounded-lg overflow-hidden border">
-                  <Texture
-                    opacity={1}
-                    className="mix-blend-normal dark:mix-blend-normal! dark:filter-none!"
-                  />
+                  <Texture opacity={1} blend="normal" />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Shown raw above. In practice it overlays color-washed section panels at 0.06
