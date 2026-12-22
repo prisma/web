@@ -8,6 +8,7 @@ const STUBS = {
 export async function resolve(specifier, context, nextResolve) {
   const stub = STUBS[specifier];
   if (stub) return { url: stub, shortCircuit: true };
-  if (specifier.endsWith(".css")) return { url: "data:text/javascript,", shortCircuit: true };
+  if (specifier.endsWith(".css"))
+    return { url: "data:text/javascript,export default {}", shortCircuit: true };
   return nextResolve(specifier, context);
 }
