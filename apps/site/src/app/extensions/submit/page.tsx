@@ -1,61 +1,55 @@
-import Link from "next/link";
-import { ArrowRight } from "@/components/icons/forma";
-import { PanelHero } from "@/components/extensions/panel-hero";
+import { ArrowRight } from "lucide-react";
+import { JsonLd } from "@prisma-docs/ui/components/json-ld";
+import {
+  UTILITY_HEADER_ACTION,
+  UTILITY_HEADER_ARROW,
+  UtilityPageHeader,
+} from "@/components/brand/utility-page-header";
+import { ExtensionsBreadcrumb } from "@/components/extensions/breadcrumb";
 import { SubmitExtensionForm } from "@/components/extensions/submit-form";
 import { createPageMetadata } from "@/lib/page-metadata";
+import { createBreadcrumbStructuredData } from "@/lib/structured-data";
+
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 
 export const metadata = createPageMetadata({
   title: "Submit a Prisma 8 extension",
   description:
-    "List your Prisma ORM 8 extension or middleware in the directory. The form validates your entry and opens a pull request for you.",
+    "List your Prisma ORM 8 extension in the Prisma extensions directory, where developers find packages that add databases, column types, indexes, and middleware. Submit with your coding agent or a short form.",
   path: "/extensions/submit",
   ogKicker: "Prisma 8 Extensions",
 });
 
-const LINK = "font-semibold text-primary underline underline-offset-4 hover:text-prism-cyan-700";
-
+// /extensions/submit: the utility page header over the form and its live card preview.
 export default function SubmitExtensionPage() {
   return (
     <>
-      <PanelHero
-        kicker="Prisma ORM 8"
-        title="Submit an extension"
-        lead="Publish the package to npm, fill in six fields, and the form opens a pull request against prisma/web. A maintainer reviews it and the listing goes live on the next deploy."
-        breadcrumb={
-          <Link
-            href="/extensions"
-            className="group flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-prism-cyan-700"
-          >
-            <ArrowRight
-              className="size-4 rotate-180 transition-transform duration-300 group-hover:-translate-x-1 motion-reduce:transition-none"
-              aria-hidden
-            />
-            All extensions
-          </Link>
-        }
+      <JsonLd
+        id="extension-submit-breadcrumb"
+        data={createBreadcrumbStructuredData([
+          { name: "Extensions", path: "/extensions" },
+          { name: "Submit an extension", path: "/extensions/submit" },
+        ])}
       />
+      <UtilityPageHeader
+        bloom="offset"
+        eyebrow={
+          <ExtensionsBreadcrumb
+            items={[{ name: "Extensions", href: "/extensions" }, { name: "Submit an extension" }]}
+          />
+        }
+        title="Submit an extension"
+        lead="The Prisma extensions directory is where developers find packages that add to Prisma ORM 8: support for a database, new column types and indexes, middleware, and more. List yours here so they can find and install it."
+      >
+        <a href={DOCS_PUBLISH} className={UTILITY_HEADER_ACTION}>
+          How to build an extension
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </a>
+      </UtilityPageHeader>
 
-      <section className="bg-white px-4 py-10 pb-20 sm:px-8 sm:pb-24">
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+        <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
           <SubmitExtensionForm />
-          <p className="text-sm leading-relaxed text-foreground">
-            Prefer git? Add an entry to{" "}
-            <a
-              href="https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json"
-              className={LINK}
-              rel="noopener noreferrer"
-            >
-              community.json
-            </a>{" "}
-            and open the pull request yourself. New to writing extensions? Start with the{" "}
-            <a
-              href="https://www.prisma.io/blog/prisma-next-call-for-extension-authors"
-              className={LINK}
-            >
-              author guide
-            </a>
-            .
-          </p>
         </div>
       </section>
     </>

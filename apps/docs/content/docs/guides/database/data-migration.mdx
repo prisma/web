@@ -449,13 +449,13 @@ Applied at                  Migration                     Change             Ops
 
 ## 6. Deploy to production
 
-Production runs the same migrations from the same files; only the connection string changes. `db migrate` reads the database's contract signature, finds the path through the [migration graph](/orm/migrations/the-migration-graph), and applies whatever is pending, backfill included. Your deploy pipeline needs one command:
+Production runs the same migrations from the same files; only the connection string changes. `db migrate` reads the database's contract signature, finds the path through the [migration graph](/orm/migrations/the-migration-graph), and applies whatever is pending, backfill included. The deploy is one command:
 
 ```npm
 npx prisma db migrate --db "$PRODUCTION_DATABASE_URL"
 ```
 
-It refuses to run a migration whose `ops.json` or `migration.json` changed after it was compiled. If your pipeline deploys each environment to a ref, as [Applying a migration](/orm/migrations/applying-a-migration) shows, add `--to <ref>` to that command. To see the route before it runs, add `--dry-run`, which previews it without changing anything. Here is that preview against a production database that shipped the `init` migration and holds live rows, followed by the apply:
+It refuses to run a migration whose `ops.json` or `migration.json` changed after it was compiled. In a pipeline, add `--to <ref>`, so the deploy stops at the contract state your repository names for production. [GitHub Actions](/guides/integrations/github-actions) shows that deploy job and the checks to run on each pull request. To see the route before it runs, add `--dry-run`, which previews it without changing anything. Here is that preview against a production database that shipped the `init` migration and holds live rows, followed by the apply:
 
 ```prisma-output no-copy
 ℹ The following 2 migrations will run:

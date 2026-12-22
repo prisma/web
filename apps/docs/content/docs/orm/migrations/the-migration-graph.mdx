@@ -56,7 +56,7 @@ A database with no **contract signature** counts as empty, so `db migrate` start
 
 ## A worked example
 
-Here is the history from the top of the page as it looks at the end of this example. Bob's branch merged first, and Alice then planned `alice_merge`, which the steps below create. [Name important states with refs](#name-important-states-with-refs) explains `@contract` and `(prod)`:
+Here is the history from the top of the page as it looks near the end of this example, just before Alice points `prod` at her new migration. Bob's branch merged first, and Alice then planned `alice_merge`, which the steps below create. [Name important states with refs](#name-important-states-with-refs) explains `@contract` and `(prod)`:
 
 ```npm
 npx prisma migration graph
@@ -83,7 +83,7 @@ Read it from the bottom up, because the earliest state is the bottom row and eve
 
 To print a key to the symbols in the rows, run `npx prisma migration graph --legend`. The key explains `○`, the arrows, `∅`, the `@contract` and `@db` labels, and ref labels such as `(prod)`. It also explains `✓`, which means applied, and `⧗`, which means pending, and you see those two in `migration status` output.
 
-From an empty database (`∅`), `init` produces contract state `4437973`. Alice's migration starts there and produces `5e1f082`, and Bob's starts from the same state and produces `1a76a3c`, which is why the drawing splits in two. When Bob's branch merged, the team pointed the `prod` ref at `1a76a3c` with `npx prisma migration ref set` and committed that to `main`, so production will be migrated there. Merging does not do this on its own, as [Name important states with refs](#name-important-states-with-refs) explains. Alice's branch still holds a migration that starts from `4437973`, which is no longer where production is going.
+From an empty database (`∅`), `init` produces contract state `4437973`. Alice's migration starts there and produces `5e1f082`, and Bob's starts from the same state and produces `1a76a3c`, which is why the drawing splits in two. Bob's branch also pointed the `prod` ref at `1a76a3c` with `npx prisma migration ref set`, so once it merged, `main` said that production should be migrated there. Merging does not move a ref on its own, as [Name important states with refs](#name-important-states-with-refs) explains. Alice's branch still holds a migration that starts from `4437973`, which is no longer where production is going.
 
 After Alice rebases onto `main`, her `contract.prisma` holds both fields, `phone` and `avatar`, and once the pipeline has run Bob's migration, production is at `1a76a3c`, where `prod` points. So the migration production needs is one from `prod` to that merged contract. If git reports a conflict in `contract.prisma`, `contract.json`, or `contract.d.ts`, she resolves it in `contract.prisma` and runs `npx prisma contract emit`, which rewrites the other two. She accepts `main`'s `refs/prod.json` as it is. The `db` ref file, `refs/db.json`, is committed with the migrations, so that someone who clones the repository plans from the state the team's development databases are at. Like any committed file, it can conflict. If it does, she can take either side, because the `npx prisma db update` she runs at the end of this example points it at the merged state. Then she plans one migration from `prod`:
 
@@ -93,7 +93,13 @@ npx prisma migration plan --name alice_merge --from prod
 
 That is `alice_merge` in the drawing, from `1a76a3c` to the merged contract `e377d00`, and it adds `phone` to a database that already has `avatar`. `migration plan` always ends at whatever is in `contract.json`, which now holds the merged contract. If her old `migration.ts` had operations she wrote by hand, such as a `dataTransform`, she copies them into the new file and recompiles it, because the planner derives the schema changes from the contract but cannot carry over what she wrote.
 
-Her old migration, `alice_add_phone`, can stay on disk or be deleted. Either way it never runs, because `db migrate` follows the path from the database's contract signature to its target, and `5e1f082` is not on the path from `prod` to `@contract`, so it cannot run out of order. Her own development database is the one database that is at `5e1f082`, and the quickest way to bring it to the merged contract is `npx prisma db update`, which changes a development database directly and points the `db` ref at the new state, so her next plan starts from the right place.
+Then she points `prod` at the new migration and commits the ref with it, so that production is migrated there once her branch merges. The drawing shows the history just before this step:
+
+```npm
+npx prisma migration ref set prod 20260922T0627_alice_merge
+```
+
+Her old migration, `alice_add_phone`, can stay on disk or be deleted. Either way it never runs, because `db migrate` follows the path from the database's contract signature to its target, and `5e1f082` is not on the path from `1a76a3c`, where production is, to `@contract`, so it cannot run out of order. Her own development database is the one database that is at `5e1f082`, and the quickest way to bring it to the merged contract is `npx prisma db update`, which changes a development database directly and points the `db` ref at the new state, so her next plan starts from the right place.
 
 ## What happens when you run db migrate
 
@@ -113,7 +119,7 @@ When no chain of migrations leads from the contract signature to the target, the
 | Which contract state does my database match, and what would `db migrate` run next? | `npx prisma migration status` | Yes |
 | What has actually been applied, and when? | `npx prisma migration log` | Yes |
 
-`migration log` reads the **ledger**, so it tells you what actually ran rather than what should have run, and a rollback appears there as one more applied migration instead of erasing anything. Run `migration check` before you commit a migration you edited, and after you move a ref. It catches an `ops.json` or `migration.json` that was changed by hand, and a ref naming a state that does not exist, and it needs no database connection. A deploy pipeline does not need it: `db migrate --to <ref>` refuses a hand-edited migration file on its own. See [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) for its exit codes.
+`migration log` reads the **ledger**, so it tells you what actually ran rather than what should have run, and a rollback appears there as one more applied migration instead of erasing anything. Run `migration check` before you commit a migration you edited, and after you move a ref. It catches an `ops.json` or `migration.json` that was changed by hand, and a ref naming a state that does not exist, and it needs no database connection. Run it on every pull request as well, as [GitHub Actions](/guides/integrations/github-actions) shows. The deploy job does not need to repeat it, because `db migrate --to <ref>` refuses a hand-edited migration file on its own. See [Reviewing what you planned](/orm/migrations/generating-a-migration#reviewing-what-you-planned) for its exit codes.
 
 ## Name important states with refs
 
@@ -125,7 +131,7 @@ npx prisma migration ref list
 npx prisma db migrate --to prod
 ```
 
-A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the contract signature in the database records that. Point it at the new state when a change merges to `main`, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
+A ref named for an environment, such as `prod` or `staging`, names the contract state your deploy pipeline will migrate that environment to. It is a promise the repository makes, not a record of what is deployed; the contract signature in the database records that. Point it at the new state in the pull request that adds the migration, and have the pipeline run `db migrate --to prod` so it never applies more than the repository has promised.
 
 `ref set` points a ref at a contract state, and [the CLI reference](/cli/migration-ref#contract-reference-forms) lists the forms it accepts. One of them is `<dir>^`, a migration directory name followed by `^`. It names the contract state before that migration, while the directory name alone names the state after it. Once the ref exists, `db migrate --to prod` applies migrations until the database matches the state `prod` names, and the database it changes is the one `prisma.config.ts` connects to, unless you pass a connection string with `--db`.
 
@@ -188,7 +194,7 @@ Because the schemas `prisma` and `prisma_contract` are reserved for Prisma's own
 On PostgreSQL, Prisma's tables belong to the role that ran the first of those commands. That role needs no grant. For the other roles:
 
 - A role that only reads, for the application's check on its first use of the database and for `db verify`, needs `USAGE` on the schema `prisma` and `SELECT` on `prisma.signatures`, as in the SQL below.
-- `db init`, `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
+- `db init`, `db migrate`, `db update` and `db sign` read `prisma.signatures` and `prisma.config` and write Prisma's tables, so run them as the role that owns those tables. `db migrate --dry-run` writes nothing, so a role with read access to the schema `prisma` is enough for it. A role that cannot read `prisma.config` stops them with `CONTRACT.DATABASE_POLICIES_READ_FAILED`.
 
 ```sql
 GRANT USAGE ON SCHEMA prisma TO app;

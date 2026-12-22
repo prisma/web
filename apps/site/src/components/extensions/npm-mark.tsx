@@ -17,3 +17,25 @@ export function NpmMark({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * The same mark drawn in outline: the square and its "n" as 1.5-unit strokes,
+ * which at card size reads as a hairline beside small text.
+ */
+export function NpmOutlineMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinejoin="round"
+      className={cn("size-4", className)}
+    >
+      <rect x="1.75" y="1.75" width="20.5" height="20.5" rx="2" />
+      <path d="M6.5 18V6.5h11V18M12 10.25V18" />
+    </svg>
+  );
+}

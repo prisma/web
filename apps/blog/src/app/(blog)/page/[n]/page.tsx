@@ -4,8 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { blog, getPageImage } from "@/lib/source";
 import { BlogListing } from "@/components/BlogListing";
 import { BlogListingHero } from "@/components/BlogListingHero";
-import { BLOG_HOME_DESCRIPTION, blogPageTitle } from "@/lib/blog-metadata";
-import { getListingItems, getListingTags } from "@/lib/blog-listing-data";
+import { BLOG_HOME_DESCRIPTION, blogPageTitle, BLOG_HOME_LEAD } from "@/lib/blog-metadata";
+import { getListingItems, getLatestDate, getListingNav } from "@/lib/blog-listing-data";
 import {
   buildListingHref,
   getPaginationParams,
@@ -53,15 +53,16 @@ export default async function BlogArchivePage(props: { params: Promise<PageParam
   const { posts } = getPageSlice(items, page);
 
   return (
-    <main className="z-1 mx-auto w-full max-w-[87.5rem] flex-1 px-4 sm:px-6 lg:px-8">
+    <main className="z-1 w-full flex-1">
       <BlogListingHero
         title="Blog"
-        description={BLOG_HOME_DESCRIPTION}
+        description={BLOG_HOME_LEAD}
         eyebrow={`Page ${page} of ${totalPages}`}
+        latest={getLatestDate(items)}
       />
       <BlogListing
         items={posts}
-        uniqueTags={getListingTags(items)}
+        {...getListingNav(items)}
         currentPage={page}
         totalPages={totalPages}
       />

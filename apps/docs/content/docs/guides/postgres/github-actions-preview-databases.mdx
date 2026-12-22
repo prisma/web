@@ -1,0 +1,262 @@
+---
+title: A Prisma Postgres database for every pull request
+description: 'Create a Prisma Postgres database for each pull request with GitHub Actions and the Prisma CLI, apply the branch migrations to it, and delete it when the pull request closes.'
+image: /img/guides/prisma-postgres-github-actions-cover.png
+url: /guides/postgres/github-actions-preview-databases
+metaTitle: How to create a Prisma Postgres database per pull request with GitHub Actions
+metaDescription: 'Provision a Prisma Postgres database per pull request with GitHub Actions and the Prisma CLI: create it, apply your Prisma ORM 8 migrations in CI, and delete it when the pull request closes.'
+---
+
+## Introduction
+
+This guide adds a GitHub Actions workflow that gives each pull request its own [Prisma Postgres](/postgres) database. When a pull request opens, the workflow creates a database named after it, applies the branch's migrations, and comments on the pull request. When the pull request closes, the workflow deletes the database. Tests you add to the workflow can then use a database nobody else shares.
+
+![GitHub Actions comment](/img/guides/github-comment.png)
+
+Each preview database starts empty, so this workflow shows that your migrations work on an empty database. It does not show that they work on production, which already has tables and data. [GitHub Actions](/guides/integrations/github-actions) sets up a pull request check and a deploy job for production.
+
+## Prerequisites
+
+- A project that uses Prisma ORM 8 with PostgreSQL, with its `migrations/` directory committed to a GitHub repository, together with `package-lock.json`.
+- A [Prisma Data Platform](https://console.prisma.io?utm_source=actions_guide&utm_medium=docs) account.
+- `jq`, if you want to try the commands on your machine first. GitHub's runners have it preinstalled.
+
+## 1. Create a platform project for preview databases
+
+A Prisma Postgres database belongs to a [project](/cli/project) on the Prisma Data Platform. Create a separate one for the preview databases, so they stay apart from your other databases.
+
+Sign in once, which opens a browser:
+
+```npm
+npx prisma auth login
+```
+
+Then create the project from your project directory:
+
+```npm
+npx prisma project create prisma-gha-preview
+```
+
+This creates the project in your workspace and links the directory to it, so the commands you run there use this project. The link is stored in `.prisma/local.json`, which is added to `.gitignore`.
+
+## 2. Add the secrets in GitHub
+
+The workflow needs three secrets.
+
+### 2.1. Service token
+
+A service token lets the CLI act on your workspace without a browser:
+
+1. Open [Prisma Console](https://console.prisma.io) and select the workspace that holds your `prisma-gha-preview` project.
+2. Go to **Settings** and then **Service Tokens**.
+3. Click **New Service Token**, then copy the token. It is shown once.
+
+A service token expires after 90 days by default. When you create it, you can choose a different expiry date or no expiry. Replace the token in GitHub before it expires, and revoke it from the same page when you no longer need it.
+
+### 2.2. Workspace id and project id
+
+Print both from your project directory:
+
+```npm
+npx prisma auth whoami --json
+npx prisma project show --json
+```
+
+Each command prints a JSON object with a `result`. Copy `workspace.id` from the first `result`, and `project.id`, the `proj_...` value, from the second.
+
+### 2.3. Add them to the repository
+
+1. Open your GitHub repository and go to **Settings**.
+2. Expand **Secrets and variables** and click **Actions**.
+3. Click **New repository secret** and add each of the following:
+   - `PRISMA_SERVICE_TOKEN`: the service token
+   - `PRISMA_WORKSPACE_ID`: the workspace id
+   - `PRISMA_PROJECT_ID`: the project id
+
+## 3. Add the workflow
+
+Create `.github/workflows/prisma-postgres-preview.yml` with the triggers, the secrets the CLI reads, and the name of the database:
+
+```yaml title=".github/workflows/prisma-postgres-preview.yml"
+name: Prisma Postgres preview database
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+env:
+  PRISMA_SERVICE_TOKEN: ${{ secrets.PRISMA_SERVICE_TOKEN }}
+  PRISMA_WORKSPACE_ID: ${{ secrets.PRISMA_WORKSPACE_ID }}
+  PRISMA_PROJECT_ID: ${{ secrets.PRISMA_PROJECT_ID }}
+  PRISMA_POSTGRES_REGION: us-east-1
+  RAW_DB_NAME: pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.ref }}
+
+concurrency:
+  group: preview-database-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+```
+
+The CLI signs in with `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID`. `shell: bash` makes a step fail when any command in a pipe fails. Change `PRISMA_POSTGRES_REGION` to the [region](/postgres/create-db-reference#regions) closest to your runners.
+
+:::warning
+
+The service token can act on your whole workspace, and anyone who can push a branch to your repository can write code that reads it. Use this workflow only in a repository where you trust everyone with push access. The jobs below skip pull requests from forks and from Dependabot, which GitHub does not give the secrets to.
+
+:::
+
+### 3.1. The provision job
+
+Append this job, which finds or creates the database, applies the migrations, and comments on the pull request:
+
+```yaml title=".github/workflows/prisma-postgres-preview.yml"
+jobs:
+  provision-database:
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Sanitize database name
+        run: |
+          DB_NAME="$(echo "$RAW_DB_NAME" | tr '/' '-' | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-\n' '-' | cut -c1-63)"
+          echo "DB_NAME=$DB_NAME" >> "$GITHUB_ENV"
+
+      - name: Find existing database
+        id: find-db
+        run: |
+          DB_ID="$(npx prisma postgres list --project "$PRISMA_PROJECT_ID" --json \
+            | jq -r --arg name "$DB_NAME" '.result.items[] | select(.name == $name) | .id')"
+          echo "db-id=$DB_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Create database
+        if: steps.find-db.outputs.db-id == ''
+        run: |
+          RESULT="$(npx prisma postgres create "$DB_NAME" --project "$PRISMA_PROJECT_ID" --region "$PRISMA_POSTGRES_REGION" --json || true)"
+          if [ "$(echo "$RESULT" | jq -r '.ok')" != "true" ]; then
+            echo "$RESULT" | jq '.error'
+            exit 1
+          fi
+          DATABASE_URL="$(echo "$RESULT" | jq -r '.result.connectionString')"
+          echo "::add-mask::$DATABASE_URL"
+          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
+
+      - name: Create a connection for the existing database
+        if: steps.find-db.outputs.db-id != ''
+        run: |
+          RESULT="$(npx prisma postgres connection create "${{ steps.find-db.outputs.db-id }}" --project "$PRISMA_PROJECT_ID" --json || true)"
+          if [ "$(echo "$RESULT" | jq -r '.ok')" != "true" ]; then
+            echo "$RESULT" | jq '.error'
+            exit 1
+          fi
+          DATABASE_URL="$(echo "$RESULT" | jq -r '.result.connectionString')"
+          echo "::add-mask::$DATABASE_URL"
+          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
+
+      - name: Apply migrations
+        run: npx prisma db migrate --db "$DATABASE_URL"
+
+      - name: Comment on the pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = { ...context.repo, issue_number: context.issue.number };
+            const body = `Database ${process.env.DB_NAME} is ready, with this branch's migrations applied.`;
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+            if (!comments.some((comment) => comment.body === body)) {
+              await github.rest.issues.createComment({ ...issue, body });
+            }
+```
+
+The connection string of a Prisma Postgres database is shown once, when it is created. So when a pull request gets a new commit and the database already exists, the job asks for a new connection string with `postgres connection create`. `::add-mask::` hides it from the logs.
+
+Without `--to`, `db migrate` brings the database up to the data model in the branch's `contract.prisma`.
+
+To seed the database or run your tests against it, add steps after **Apply migrations**. Later steps in this job can read the connection string from `DATABASE_URL`. For example, if your `package.json` has a `seed` and a `test` script:
+
+```yaml title=".github/workflows/prisma-postgres-preview.yml"
+      - name: Seed database
+        run: npm run seed
+
+      - name: Run tests
+        run: npm test
+```
+
+### 3.2. The cleanup job
+
+Append the cleanup job after `provision-database`, at the same indentation. It looks the database up by name and deletes it:
+
+```yaml title=".github/workflows/prisma-postgres-preview.yml"
+  cleanup-database:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Sanitize database name
+        run: |
+          DB_NAME="$(echo "$RAW_DB_NAME" | tr '/' '-' | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9-\n' '-' | cut -c1-63)"
+          echo "DB_NAME=$DB_NAME" >> "$GITHUB_ENV"
+
+      - name: Delete database
+        run: |
+          DB_ID="$(npx prisma postgres list --project "$PRISMA_PROJECT_ID" --json \
+            | jq -r --arg name "$DB_NAME" '.result.items[] | select(.name == $name) | .id')"
+          if [ -z "$DB_ID" ]; then
+            echo "No database named $DB_NAME, nothing to delete"
+            exit 0
+          fi
+          npx prisma postgres delete "$DB_ID" --project "$PRISMA_PROJECT_ID" --confirm "$DB_ID"
+```
+
+`postgres delete` normally asks you to type the database id to confirm. `--confirm` answers that in the job.
+
+## 4. Try it
+
+1. Commit the workflow, then open a pull request.
+2. The `provision-database` job creates a database named `pr-<number>-<branch>`, applies the migrations, and comments on the pull request.
+3. Push another commit, and the job applies any new migrations to the same database.
+4. Close the pull request, and the `cleanup-database` job deletes the database.
+
+GitHub does not run the workflow while a pull request has a merge conflict, so closing one in that state leaves its database behind. Run `npx prisma postgres list --project <your project id>` to find it, and delete it with `npx prisma postgres delete <database id> --project <your project id>`.
+
+If you delete or plan again a migration that the preview database has already run, `db migrate` refuses to continue. Close the pull request, wait for the cleanup job, and reopen it to start with an empty database.
+
+## Common gotchas
+
+:::note
+
+Pass `--project` to every `postgres` command in CI. A CI job has no linked project, so without the flag the commands stop with `PROJECT.SETUP_REQUIRED`.
+
+:::
+
+:::note
+
+Use `--json` in every CI step that needs a value back. The `postgres` commands print one JSON object on stdout; read `.result`, or `.error` when `.ok` is `false`.
+
+:::
+
+## Next steps
+
+- [GitHub Actions](/guides/integrations/github-actions): check each pull request against production and migrate production when it merges.
+- [`postgres` command reference](/cli/postgres): connections, backups, usage, and regions.

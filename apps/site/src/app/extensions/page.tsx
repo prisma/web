@@ -2,12 +2,18 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ListPlus, Puzzle } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
 import { extensions } from "@prisma-docs/ui/data/extensions";
-import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
+import {
+  UTILITY_HEADER_ACTION,
+  UTILITY_HEADER_ARROW,
+  UtilityPageHeader,
+} from "@/components/brand/utility-page-header";
 import { MONO } from "@/components/extensions/mono";
 import { NpmMark } from "@/components/extensions/npm-mark";
 import { ExtensionsDirectory } from "@/components/extensions/directory";
 import { FeaturedExtensions } from "@/components/extensions/featured";
 import { LINK_UNDERLINE } from "@/components/extensions/extension-card";
+import { getMonthlyDownloadsFor } from "@/lib/extensions/downloads";
+import { isBlogPostPublished, PRISMA_ORM_8_POST } from "@/lib/blog-post-published";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createCollectionPageStructuredData } from "@/lib/structured-data";
 
@@ -15,17 +21,8 @@ const PAGE_TITLE = "Prisma 8 Extensions | Databases, column types, indexes, and 
 const PAGE_DESCRIPTION =
   "Every package that plugs into Prisma ORM 8: PostgreSQL, MongoDB, and SQLite support, pgvector, PostGIS, typed JSON, multi-tenancy, and caching, by Prisma and the community.";
 const DOCS_EXTENSIONS = "https://www.prisma.io/docs/orm/extensions/using-extensions";
-const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";
-const REGISTRY_SOURCE = "https://github.com/prisma/web/tree/main/packages/ui/src/data/extensions";
-const INLINE_LINK = `text-foreground underline ${LINK_UNDERLINE}`;
-
-/**
- * The header's two actions: plain semibold text with a small arrow. On hover
- * the page's cyan link underline appears and the arrow slides along.
- */
-const HEADER_ACTION = `group/action inline-flex items-center gap-1 font-semibold text-foreground ${LINK_UNDERLINE} hover:underline focus-visible:underline`;
-const HEADER_ARROW = "size-4 transition-transform group-hover/action:translate-x-0.5";
 
 export const metadata = createPageMetadata({
   title: PAGE_TITLE,
@@ -52,9 +49,7 @@ const BUILD_YOUR_OWN = [
     icon: Puzzle,
     external: false,
     body: (
-      <>
-        The developer docs cover an extension&apos;s entry points, its name, and how to publish it.
-      </>
+      <>The Prisma ORM docs explain how to write an extension, name it, and publish it to npm.</>
     ),
   },
   {
@@ -66,8 +61,8 @@ const BUILD_YOUR_OWN = [
     external: true,
     body: (
       <>
-        Every community extension lists the <code className={MONO}>prisma-orm-extension</code>{" "}
-        keyword in its <code className={MONO}>package.json</code>.
+        Search npm for the <code className={MONO}>prisma-orm-extension</code> keyword to find
+        extensions that aren&apos;t listed here yet.
       </>
     ),
   },
@@ -78,49 +73,61 @@ const BUILD_YOUR_OWN = [
     external: false,
     body: (
       <>
-        The form opens the pull request for you. Listings live in{" "}
-        <a href={REGISTRY_SOURCE} className={INLINE_LINK} rel="noopener noreferrer">
-          prisma/web
-        </a>
-        .
+        Fill in a short form, or hand a prompt to your coding agent. Either way, a pull request adds
+        your extension to this page.
       </>
     ),
   },
 ];
 
 // /extensions: the changelog's header over a marketplace-style directory.
-export default function ExtensionsPage() {
+export default async function ExtensionsPage() {
+  const [downloads, launchPostLive] = await Promise.all([
+    getMonthlyDownloadsFor(extensions.map((entry) => entry.package)),
+    // The lead links "Prisma ORM 8" to its launch post once the post is published.
+    isBlogPostPublished(PRISMA_ORM_8_POST),
+  ]);
+
   return (
     <>
       <JsonLd id="extensions-collection" data={structuredData} />
 
-      <header className="relative overflow-hidden bg-white pb-12 pt-32 md:pb-14 md:pt-40">
-        <SpectralHeaderBackdrop />
-        {/* Same container as the changelog header, so the two line up. */}
-        <div className="relative mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
-          <h1 className="text-[clamp(2.5rem,5vw,3.75rem)] leading-[1.05]">Extensions</h1>
-          <p className="mt-5 max-w-[60ch] text-pretty text-lg leading-relaxed text-muted-foreground">
-            Databases, column types, indexes, query operations, and middleware for Prisma ORM 8.
-            Each one is an npm package you install and register in your config.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <Link href="/extensions/submit" className={HEADER_ACTION}>
-              Submit an extension
-              <ArrowRight aria-hidden className={HEADER_ARROW} />
-            </Link>
-            <a href={DOCS_EXTENSIONS} className={HEADER_ACTION}>
-              How extensions work
-              <ArrowRight aria-hidden className={HEADER_ARROW} />
-            </a>
-          </div>
-        </div>
-      </header>
+      <UtilityPageHeader
+        title="Extensions"
+        lead={
+          <>
+            Extensions add to{" "}
+            {launchPostLive ? (
+              <a href={PRISMA_ORM_8_POST} className={`text-foreground underline ${LINK_UNDERLINE}`}>
+                Prisma ORM 8
+              </a>
+            ) : (
+              "Prisma ORM 8"
+            )}
+            : support for a database, new column types with their indexes and queries, and
+            middleware. Each one is an npm package. How extensions work shows how to install one and
+            add it to your project.
+          </>
+        }
+      >
+        <Link href="/extensions/submit" className={UTILITY_HEADER_ACTION}>
+          Submit an extension
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </Link>
+        <a href={DOCS_EXTENSIONS} className={UTILITY_HEADER_ACTION}>
+          How extensions work
+          <ArrowRight aria-hidden className={UTILITY_HEADER_ARROW} />
+        </a>
+      </UtilityPageHeader>
 
       <section className="bg-white pb-16 pt-8 lg:pt-12">
         <div className="mx-auto flex max-w-[88rem] flex-col gap-16 px-4 sm:px-6 lg:px-10">
           <ExtensionsDirectory
             entries={extensions}
-            featured={<FeaturedExtensions entries={extensions} />}
+            downloads={downloads}
+            featured={
+              <FeaturedExtensions entries={extensions} downloads={downloads} now={new Date()} />
+            }
           />
         </div>
       </section>

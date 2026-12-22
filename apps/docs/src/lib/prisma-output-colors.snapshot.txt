@@ -610,6 +610,83 @@ marketing-site.web: https://abc123.ewr.prisma.build
 «heading:Address           »  «heading:Deployed»
 marketing-site.web  compute-service cps_abc123
 
+## guides/compute/migrate-to-variable-groups.mdx#1
+«info:ℹ» Variables for branch qa.
+
+«heading:project:               »  compute-variables-test
+«heading:branch:                »  qa
+«heading:project variable group:»  preview
+
+«heading:Key         »  «heading:Source       »  «heading:Note»
+API_BASE_URL  override       Override
+DATABASE_URL  group:preview  «placeholder:—»
+STRIPE_KEY    override       Override
+
+## guides/compute/migrate-to-variable-groups.mdx#2
+«info:ℹ» Variable group created.
+
+«heading:project:»  compute-variables-test
+«heading:name:   »  qa
+«heading:type:   »  custom
+«heading:rule:   »  = qa
+«heading:id:     »  vgrp_scxati92ipfesgrh3um4tggc
+
+## guides/compute/migrate-to-variable-groups.mdx#3
+«heading:Key         »  «heading:Source  »  «heading:Note»
+API_BASE_URL  override  Override
+STRIPE_KEY    override  Override
+
+## guides/compute/migrate-to-variable-groups.mdx#4
+«info:ℹ» Setting new variables from file.
+
+«heading:project:»  compute-variables-test
+«heading:group:  »  qa
+«heading:file:   »  .env.qa
+
+Key
+DATABASE_URL
+API_BASE_URL
+STRIPE_KEY
+
+## guides/compute/migrate-to-variable-groups.mdx#5
+«info:ℹ» Deleting the environment variable from the scope.
+
+«heading:project:»  compute-variables-test
+«heading:scope:  »  branch:qa
+«heading:key:    »  API_BASE_URL
+
+## guides/compute/migrate-to-variable-groups.mdx#6
+«info:ℹ» Variables for branch qa.
+
+«heading:project:               »  compute-variables-test
+«heading:branch:                »  qa
+«heading:project variable group:»  qa
+
+«heading:Key         »  «heading:Source  »  «heading:Note»
+API_BASE_URL  group:qa  «placeholder:—»
+DATABASE_URL  group:qa  «placeholder:—»
+STRIPE_KEY    group:qa  «placeholder:—»
+
+## guides/compute/migrate-to-variable-groups.mdx#7
+«error:✘» «muted:[VARIABLE.GROUP_RULE_CONFLICT]» Failed to create variable group
+  «muted:why: The variable group qa already has the rule "branch name equals qa"»
+«heading:→» Run `prisma project variable group list` to see the rules the groups have, then choose another rule.
+
+## guides/compute/migrate-to-variable-groups.mdx#8
+«error:✘» «muted:[VARIABLE.ALREADY_EXISTS]» Variable "STRIPE_KEY" already exists in group "qa"
+  «muted:why: Existing keys: STRIPE_KEY. Nothing was written.»
+«heading:→» Change the value with `prisma project variable update STRIPE_KEY=<value> --group qa`.
+
+## guides/compute/migrate-to-variable-groups.mdx#9
+«error:✘» «muted:[PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP]» Branch "qa" receives the variable group "qa", which prisma project env cannot list
+  «muted:why: prisma project env lists the preview variables and the branch's overrides. This branch receives a custom variable group instead of preview.»
+«heading:→» «identifier:prisma project variable list --branch qa»
+
+## guides/compute/migrate-to-variable-groups.mdx#10
+«error:✘» «muted:[CLI.CONSENT_REQUIRED]» This command requires explicit consent, but it was not provided.
+  «muted:why: Delete variable "STRIPE_KEY" from group "qa"?»
+«heading:→» Run the command interactively and type STRIPE_KEY, or pass --confirm STRIPE_KEY.
+
 ## guides/database/data-migration.mdx#1
 «ok:✔» Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
 
@@ -1711,70 +1788,12 @@ The records Prisma keeps for itself in this database were brought up to date.
 «heading:→» Confirm the space is up to date: «identifier:prisma migration status»
 
 ## guides/integrations/github-actions.mdx#1
-«ok:✔» Emitted contract.json and contract.d.ts
+«info:ℹ» The following 1 migration will run:
 
-«heading:storageHash:  »  «identifier:b59cf9e6c2497912fcba005b6c730d51e75afa41f5c0489961da73a8a239b2df»
-«heading:executionHash:»  «identifier:0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91»
-«heading:profileHash:  »  «identifier:acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310»
+  «emphasis:20261221T0824_add_bio»  «identifier:de0326a» «structure:→» «identifier:a906f5e»
 
 ## guides/integrations/github-actions.mdx#2
-«structure:│»  «heading:contract:  »  src/prisma/contract.json
-«structure:│»  «heading:migrations:»  migrations/app
-«structure:│»  «heading:name:      »  init
-
-«ok:✔» Planned 6 operation(s)
-«muted:ℹ» No db ref set — planning from an empty database. Run db init, db update, or db sign if a database already exists.
-
-migrations/app/20261120T1053_init
-«structure:├─» Create schema "public"
-«structure:├─» Create table "Post"
-«structure:├─» Create table "User"
-«structure:├─» Add unique constraint on "User" (email)
-«structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
-«structure:└─» Add foreign key "Post_authorId_fkey" on "Post"
-
-«heading:from:     »  «muted:(baseline)»
-«heading:to:       »  «identifier:b59cf9e6c2497912fcba005b6c730d51e75afa41f5c0489961da73a8a239b2df»
-«heading:app space:»  migrations/app/20261120T1053_init
-
-## guides/integrations/github-actions.mdx#3
-The records Prisma keeps for itself in this database were brought up to date.
-✔ Running migration plan across spaces
-«structure:│»  «heading:migrations:»  migrations
-«structure:│»  «heading:database:  »  postgres://****:****@localhost:5432/prisma_gha_demo
-
-«ok:✔» Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
-
-«identifier:App space»
-«structure:├─» Create schema "public"
-«structure:├─» Create table "Post"
-«structure:├─» Create table "User"
-«structure:├─» Add unique constraint on "User" (email)
-«structure:├─» Create index "Post_authorId_idx_e47547ed" on "Post"
-«structure:├─» Add foreign key "Post_authorId_fkey" on "Post"
-«structure:└─» «muted:signed with contract »«identifier:b59cf9e6c2497912fcba005b6c730d51e75afa41f5c0489961da73a8a239b2df»
-
-«ok:✔» Advanced ref "db" → «identifier:b59cf9e6c2497912fcba005b6c730d51e75afa41f5c0489961da73a8a239b2df»
-«heading:→» Check every space against the database: «identifier:prisma migration status»
-
-## guides/integrations/github-actions.mdx#4
-«info:ℹ» This directory is linked to the following platform project.
-
-«heading:local repo:»  ~/prisma-gha-demo
-«heading:platform:  »  Prisma Sandbox / prisma-gha-preview
-«heading:url:       »  https://api.prisma.io/v1/projects/proj_abc123def456
-
-## guides/integrations/github-actions.mdx#5
-«ok:✔» Applied 1 migration(s) (6 operation(s)) across 1 contract space(s)
-«ok:✔» The database's contract signature and schema match the contract
-
-## guides/integrations/github-actions.mdx#6
-«info:ℹ» Listing databases for the resolved project.
-
-«heading:project:»  prisma-gha-preview
-
-«heading:Name   »  «heading:Branch         »  «heading:Region   »  «heading:Status»  «heading:Id»
-pr-test  br_abc123def456  us-east-1  ready   db_abc123def456
+«error:✘» «muted:[MIGRATION.PATH_UNREACHABLE]» Current contract has no planned migration path
 
 ## guides/runtimes/bun.mdx#1
 «ok:✔» Applied 5 operation(s) across 1 contract space

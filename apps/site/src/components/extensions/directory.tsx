@@ -16,6 +16,7 @@ import {
   getListedDatabases,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
+import { byDownloads } from "@/lib/extensions/featured-picks";
 import { eclipseButton } from "./eclipse-button";
 import { ExtensionCard, LINK_UNDERLINE } from "./extension-card";
 import {
@@ -30,12 +31,12 @@ const RECENT_COUNT = 4;
 
 /** What each group is for, under its title. */
 const KIND_SECTIONS: Record<ExtensionKind, { title: string; note: string }> = {
-  database: { title: "Databases", note: "Connect Prisma ORM to a database" },
+  database: { title: "Databases", note: "Support for each database is its own npm package" },
   "column-types": {
     title: "Column types",
-    note: "New column types, indexes, and query operations",
+    note: "Column types for your schema, with their indexes and queries",
   },
-  middleware: { title: "Middleware", note: "Runs around every query" },
+  middleware: { title: "Middleware", note: "Code that runs around your queries, such as caching" },
 };
 
 function matchesQuery(entry: ExtensionEntry, query: string) {
@@ -87,7 +88,7 @@ const CONTROL =
 /**
  * The directory under the header: a toolbar (count, type, database, search),
  * then, unfiltered, the featured row and the newest listings over one grid per
- * kind (databases, column types, middleware), each sorted by name. Who
+ * kind (databases, column types, middleware), each most downloaded first. Who
  * maintains an entry is shown on its card but does not order or group the
  * list. Any filter or query collapses it to the grids, so an entry is never
  * shown twice while someone is looking for it. The filters live in the query
@@ -109,9 +110,12 @@ function UrlSearch({ onChange }: { onChange: (search: string) => void }) {
 export function ExtensionsDirectory({
   entries,
   featured,
+  downloads = {},
 }: {
   entries: ExtensionEntry[];
   featured?: React.ReactNode;
+  /** npm downloads over the last 30 days, by package name, where known. */
+  downloads?: Record<string, number>;
 }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<ExtensionKind | typeof ALL>(ALL);
@@ -198,7 +202,7 @@ export function ExtensionsDirectory({
     kind: value,
     entries: filtered
       .filter((entry) => getExtensionKind(entry) === value)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .sort(byDownloads(downloads)),
   })).filter((group) => group.entries.length > 0);
 
   const isFiltered = kind !== ALL || database !== ALL || deferredQuery.trim() !== "";
@@ -252,7 +256,7 @@ export function ExtensionsDirectory({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All types</SelectItem>
+              <SelectItem value={ALL}>All categories</SelectItem>
               {EXTENSION_KINDS.map((value) => (
                 <SelectItem key={value} value={value}>
                   {EXTENSION_KIND_LABELS[value]}
@@ -309,7 +313,12 @@ export function ExtensionsDirectory({
             <SectionTitle id="recently-added" title="Recently added" note="Newest listings first" />
             <ul className={GRID}>
               {recent.map((entry) => (
-                <ExtensionCard key={entry.slug} entry={entry} showAddedAt showKind />
+                <ExtensionCard
+                  key={entry.slug}
+                  entry={entry}
+                  showKind
+                  downloads={downloads[entry.package] ?? null}
+                />
               ))}
             </ul>
           </section>
@@ -345,7 +354,11 @@ export function ExtensionsDirectory({
             />
             <ul className={GRID}>
               {group.entries.map((entry) => (
-                <ExtensionCard key={entry.slug} entry={entry} />
+                <ExtensionCard
+                  key={entry.slug}
+                  entry={entry}
+                  downloads={downloads[entry.package] ?? null}
+                />
               ))}
             </ul>
           </section>

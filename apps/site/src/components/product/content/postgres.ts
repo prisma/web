@@ -77,7 +77,12 @@ export const postgresContent: ProductPageContent = {
     ],
   },
   problem: {
-    headline: "Managed Postgres hosting that ships with the rest of your stack",
+    // Rewritten 2026-12-22 for the /postgres SEO pass: names both
+    // "cloud PostgreSQL" and "PostgreSQL hosting" in one H2 for the cloud
+    // Postgres and managed-hosting queries, without adding a new section.
+    // Keep this positioning (managed hosting, not free hosting) so it does
+    // not cannibalize /postgres/free-postgresql-hosting.
+    headline: "Cloud PostgreSQL hosting that ships with the rest of your stack",
     // V4 ran two paragraphs here. The review found the first scroll was a wall
     // of prose that mostly restated the hero, so the second paragraph's point
     // now lives in the hero tour's captions and the platform section.
