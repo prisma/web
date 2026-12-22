@@ -1,261 +1,222 @@
 "use client";
 
+import { animate } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { ormMerging } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
-import { Panel } from "./code";
 
-type PathId = "production" | "teammate";
-type Model = { name: string; tone?: "yellow" | "cyan" };
-type Node = { x: number; y: number; rows: Model[][] };
-
-const PATHS = ormMerging.paths as { id: PathId; database: string; summary: string }[];
-const TURN_MS = 4500;
-
-const USER = { name: "User" };
-const POST = { name: "Post" };
-const LIKE = { name: "Like", tone: "yellow" } as const;
-const MESSAGE = { name: "Message", tone: "cyan" } as const;
-
-const LAYOUTS: {
-  id: "wide" | "tall";
-  box: string;
-  nodes: Record<"start" | "likes" | "messages" | "merged", Node>;
+type Point = { x: number; y: number };
+type Layout = {
+  id: string;
   className: string;
+  size: Point;
+  start: Point;
+  branches: { at: Point; merge: Point }[];
+  end: Point;
   vertical: boolean;
-}[] = [
+};
+
+const LAYOUTS: Layout[] = [
   {
     id: "wide",
-    box: "0 0 1120 440",
-    vertical: false,
     className: "hidden md:block",
-    nodes: {
-      start: { x: 120, y: 220, rows: [[USER, POST]] },
-      likes: { x: 520, y: 90, rows: [[USER, POST, LIKE]] },
-      messages: { x: 520, y: 350, rows: [[USER, POST, MESSAGE]] },
-      merged: { x: 940, y: 220, rows: [[USER, POST, LIKE, MESSAGE]] },
-    },
+    size: { x: 1200, y: 360 },
+    start: { x: 110, y: 180 },
+    branches: [
+      { at: { x: 252, y: 46 }, merge: { x: 394, y: 180 } },
+      { at: { x: 536, y: 314 }, merge: { x: 678, y: 180 } },
+      { at: { x: 820, y: 46 }, merge: { x: 962, y: 180 } },
+    ],
+    end: { x: 1090, y: 180 },
+    vertical: false,
   },
   {
     id: "tall",
-    box: "0 0 360 620",
-    vertical: true,
     className: "md:hidden",
-    nodes: {
-      start: { x: 180, y: 50, rows: [[USER, POST]] },
-      likes: { x: 88, y: 290, rows: [[USER, POST], [LIKE]] },
-      messages: { x: 272, y: 290, rows: [[USER, POST], [MESSAGE]] },
-      merged: {
-        x: 180,
-        y: 555,
-        rows: [
-          [USER, POST],
-          [LIKE, MESSAGE],
-        ],
-      },
-    },
+    size: { x: 360, y: 740 },
+    start: { x: 180, y: 50 },
+    branches: [
+      { at: { x: 92, y: 146 }, merge: { x: 180, y: 242 } },
+      { at: { x: 268, y: 338 }, merge: { x: 180, y: 434 } },
+      { at: { x: 92, y: 530 }, merge: { x: 180, y: 626 } },
+    ],
+    end: { x: 180, y: 692 },
+    vertical: true,
   },
 ];
 
-const width = (name: string) => name.length * 9 + 22;
-const rowWidth = (row: Model[]) => row.reduce((sum, { name }) => sum + width(name) + 8, -8);
-const nodeWidth = (node: Node) => Math.max(...node.rows.map(rowWidth)) + 28;
-const ROW_HEIGHT = 40;
-const nodeHeight = (node: Node) => node.rows.length * ROW_HEIGHT + 20;
+const COLOURS = [
+  "var(--color-prism-cyan-400)",
+  "var(--color-prism-yellow-300)",
+  "var(--color-prism-red-400)",
+];
+/** How far along the route each branch is, and then its merge. */
+const REACHED = [0.16, 0.46, 0.76];
 
-const FILL = { yellow: "#fff7e0", cyan: "#e6fbfc", none: "#f4f5f7" };
-const INK = { yellow: "#965100", cyan: "#007f8d", none: "#3a3b3c" };
-
-function edge(a: Node, b: Node, vertical: boolean, belowLabel: boolean) {
+function curve(from: Point, to: Point, vertical: boolean) {
   if (vertical) {
-    const from = a.y + nodeHeight(a) / 2 + (belowLabel ? 42 : 0);
-    const to = b.y - nodeHeight(b) / 2 - 8;
-    const middle = (from + to) / 2;
-    return `M${a.x} ${from} C${a.x} ${middle} ${b.x} ${middle} ${b.x} ${to}`;
+    const middle = (from.y + to.y) / 2;
+    return `C${from.x} ${middle} ${to.x} ${middle} ${to.x} ${to.y}`;
   }
-  const from = a.x + nodeWidth(a) / 2;
-  const to = b.x - nodeWidth(b) / 2 - 8;
-  const middle = (from + to) / 2;
-  return `M${from} ${a.y} C${middle} ${a.y} ${middle} ${b.y} ${to} ${b.y}`;
+  const middle = (from.x + to.x) / 2;
+  return `C${middle} ${from.y} ${middle} ${to.y} ${to.x} ${to.y}`;
 }
 
-function VersionCard({ node, off, here }: { node: Node; off: boolean; here?: string }) {
-  const total = nodeWidth(node);
-  const height = nodeHeight(node);
+function route({ start, branches, end, vertical }: Layout) {
+  let from = start;
+  let path = `M${start.x} ${start.y}`;
+  for (const { at, merge } of branches) {
+    path += curve(from, at, vertical) + curve(at, merge, vertical);
+    from = merge;
+  }
+  return `${path}L${end.x} ${end.y}`;
+}
+
+function Graph({ layout, progress }: { layout: Layout; progress: number }) {
+  const line = useRef<SVGPathElement>(null);
+  const production = useRef<SVGGElement>(null);
+  const { id, size, start, end, branches, vertical, className } = layout;
+  const path = route(layout);
+
+  useEffect(() => {
+    if (!line.current || !production.current) return;
+    const { x, y } = line.current.getPointAtLength(line.current.getTotalLength() * progress);
+    production.current.setAttribute("transform", `translate(${x} ${y})`);
+  }, [progress]);
+
+  const lit = { pathLength: 1, strokeDasharray: 1, strokeDashoffset: 1 - progress };
   return (
-    <g
-      transform={`translate(${node.x} ${node.y})`}
-      className="transition-opacity duration-500 motion-reduce:transition-none"
-      opacity={off ? 0.35 : 1}
-    >
-      <rect
-        x={-total / 2}
-        y={-height / 2}
-        width={total}
-        height={height}
-        rx={16}
-        fill="#fff"
-        stroke={here ? "#121212" : "#dcdcdb"}
-        strokeWidth={here ? 2 : 1.25}
+    <svg viewBox={`0 0 ${size.x} ${size.y}`} aria-hidden className={cn("h-auto w-full", className)}>
+      <defs>
+        <linearGradient
+          id={`orm-route-${id}`}
+          gradientUnits="userSpaceOnUse"
+          x1={start.x}
+          y1={start.y}
+          x2={vertical ? start.x : end.x}
+          y2={end.y}
+        >
+          <stop offset="0.05" stopColor={COLOURS[0]} />
+          <stop offset="0.25" stopColor={COLOURS[0]} />
+          <stop offset="0.5" stopColor={COLOURS[1]} />
+          <stop offset="0.8" stopColor={COLOURS[2]} />
+        </linearGradient>
+        <filter id={`orm-glow-${id}`} filterUnits="userSpaceOnUse" width={size.x} height={size.y}>
+          <feGaussianBlur stdDeviation="14" />
+        </filter>
+      </defs>
+      <path
+        d={`M${start.x} ${start.y}L${end.x} ${end.y}`}
+        fill="none"
+        stroke="#4a4b4d"
+        strokeWidth={2}
+        strokeDasharray="2 9"
+        strokeLinecap="round"
       />
-      {node.rows.flatMap((row, rowIndex) => {
-        let left = -rowWidth(row) / 2;
-        const middle = (rowIndex - (node.rows.length - 1) / 2) * ROW_HEIGHT;
-        return row.map(({ name, tone }) => {
-          const x = left;
-          left += width(name) + 8;
-          return (
-            <g key={name}>
+      <path ref={line} d={path} fill="none" stroke="#3a3b3c" strokeWidth={3} />
+      <path
+        {...lit}
+        d={path}
+        fill="none"
+        stroke={`url(#orm-route-${id})`}
+        strokeWidth={12}
+        opacity={0.55}
+        filter={`url(#orm-glow-${id})`}
+      />
+      <path {...lit} d={path} fill="none" stroke={`url(#orm-route-${id})`} strokeWidth={5} />
+      {branches.map(({ at, merge }, index) => {
+        const name = ormMerging.branches[index];
+        const on = progress >= REACHED[index];
+        const width = name.length * 9.4 + 40;
+        return (
+          <g key={name}>
+            <circle
+              cx={merge.x}
+              cy={merge.y}
+              r={8}
+              fill={progress >= REACHED[index] + 0.14 ? "#fff" : "#121212"}
+              stroke={progress >= REACHED[index] + 0.14 ? "#fff" : "#646567"}
+              strokeWidth={3}
+            />
+            <g transform={`translate(${at.x} ${at.y})`}>
               <rect
-                x={x}
-                y={middle - 16}
-                width={width(name)}
-                height={32}
-                rx={9}
-                fill={FILL[tone ?? "none"]}
+                x={-width / 2}
+                y={-22}
+                width={width}
+                height={44}
+                rx={22}
+                fill={on ? COLOURS[index] : "#1f2021"}
+                stroke={on ? COLOURS[index] : "#646567"}
+                strokeWidth={1.5}
+                className="transition-colors duration-300"
               />
               <text
-                x={x + width(name) / 2}
-                y={middle + 5}
                 textAnchor="middle"
-                fontSize={15}
+                y={5.5}
+                fontSize={15.5}
                 fontWeight={600}
-                fill={INK[tone ?? "none"]}
+                fill={on ? "#121212" : "#d6d7d8"}
+                className="studio-mono"
               >
                 {name}
               </text>
             </g>
-          );
-        });
+          </g>
+        );
       })}
-      {here ? (
-        <g transform={`translate(0 ${height / 2 + 26})`}>
-          <rect
-            x={-(here.length * 7.4 + 28) / 2}
-            y={-15}
-            width={here.length * 7.4 + 28}
-            height={30}
-            rx={15}
-            fill="#121212"
-          />
-          <text textAnchor="middle" y={5} fontSize={13.5} fontWeight={600} fill="#fff">
-            {here}
-          </text>
-        </g>
-      ) : null}
-    </g>
+      <circle cx={start.x} cy={start.y} r={8} fill="#fff" />
+      <g ref={production} transform={`translate(${end.x} ${end.y})`}>
+        <rect x={-66} y={-25} width={132} height={50} rx={25} fill="#fff" />
+        <text textAnchor="middle" y={6} fontSize={17} fontWeight={700} fill="#121212">
+          {ormMerging.database}
+        </text>
+      </g>
+    </svg>
   );
 }
 
-/** Two databases, each taking its own way through the graph to the same version. */
+/** Topic branches merge, and production takes one route through all of them. */
 export function MigrationPaths() {
-  const [active, setActive] = useState<PathId>("production");
-  const [playing, setPlaying] = useState(false);
-  const used = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(1);
 
   useEffect(() => {
     const element = root.current;
     if (!element) return;
-    return observeAnimationActivity(element, (on) => setPlaying(on && !used.current));
+    let played = false;
+    let playing: ReturnType<typeof animate> | undefined;
+    const stop = observeAnimationActivity(element, (active) => {
+      playing?.stop();
+      if (!active || played) {
+        setProgress(1);
+        return;
+      }
+      played = true;
+      setProgress(0);
+      playing = animate(0, 1, {
+        delay: 0.9,
+        duration: 4.2,
+        ease: [0.45, 0, 0.2, 1],
+        onUpdate: setProgress,
+      });
+    });
+    return () => {
+      stop();
+      playing?.stop();
+    };
   }, []);
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(
-      () => setActive((id) => (id === "production" ? "teammate" : "production")),
-      TURN_MS,
-    );
-    return () => clearInterval(timer);
-  }, [playing]);
-
-  const viaLikes = active === "production";
-  const path = PATHS.find(({ id }) => id === active)!;
-
   return (
-    <div ref={root}>
-      <div role="group" aria-label="Choose a database" className="mb-4 flex flex-wrap gap-2">
-        {PATHS.map(({ id, database }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={active === id}
-            onClick={() => {
-              used.current = true;
-              setPlaying(false);
-              setActive(id);
-            }}
-            className={cn(
-              "min-h-9 cursor-pointer rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]",
-              active === id
-                ? "border-[#121212] bg-[#121212] text-white"
-                : "border-black/[0.12] bg-white text-[#646567] hover:text-[#121212]",
-            )}
-          >
-            {database}
-          </button>
-        ))}
-      </div>
-      <Panel className="p-4 sm:p-8">
-        {LAYOUTS.map(({ id, box, nodes, vertical, className }) => {
-          const edges = [
-            { from: nodes.start, to: nodes.likes, likes: true, next: false },
-            { from: nodes.start, to: nodes.messages, likes: false, next: false },
-            { from: nodes.likes, to: nodes.merged, likes: true, next: true },
-            { from: nodes.messages, to: nodes.merged, likes: false, next: true },
-          ];
-          return (
-            <svg key={id} viewBox={box} aria-hidden className={cn("h-auto w-full", className)}>
-              <defs>
-                <marker
-                  id={`orm-arrow-${id}`}
-                  viewBox="0 0 10 10"
-                  refX={6}
-                  refY={5}
-                  markerWidth={5}
-                  markerHeight={5}
-                  orient="auto-start-reverse"
-                >
-                  <path d="M1 1 L8 5 L1 9" fill="none" stroke="context-stroke" strokeWidth={2} />
-                </marker>
-              </defs>
-              {edges.map(({ from, to, likes, next }) => {
-                const on = likes === viaLikes;
-                return (
-                  <path
-                    key={`${likes}-${next}`}
-                    d={edge(from, to, vertical, on && next)}
-                    fill="none"
-                    markerEnd={on || !next ? `url(#orm-arrow-${id})` : undefined}
-                    className="transition-[stroke,opacity] duration-500 motion-reduce:transition-none"
-                    stroke={on ? (next ? (likes ? "#00a3b4" : "#d79a00") : "#121212") : "#dcdcdb"}
-                    strokeWidth={on && next ? 4 : 2}
-                  />
-                );
-              })}
-              <VersionCard node={nodes.start} off={false} />
-              <VersionCard
-                node={nodes.likes}
-                off={!viaLikes}
-                here={viaLikes ? "Production" : undefined}
-              />
-              <VersionCard
-                node={nodes.messages}
-                off={viaLikes}
-                here={viaLikes ? undefined : "Your teammate"}
-              />
-              <VersionCard node={nodes.merged} off={false} />
-            </svg>
-          );
-        })}
-        <p
-          aria-live={playing ? "off" : "polite"}
-          className="mt-4 text-center text-base font-medium text-foreground"
-        >
-          {path.summary}
-        </p>
-      </Panel>
+    <div
+      ref={root}
+      role="img"
+      aria-label={ormMerging.picture}
+      className="rounded-2xl bg-[#121212] px-3 py-6 sm:px-8 sm:py-10"
+    >
+      {LAYOUTS.map((layout) => (
+        <Graph key={layout.id} layout={layout} progress={progress} />
+      ))}
     </div>
   );
 }

@@ -49,10 +49,7 @@ export function renderOrmMarkdown(): string {
     link(ormDatabase.link),
 
     heading(2, ormMerging.heading),
-    bulletList(ormMerging.paths.map(({ summary }) => summary)),
-    paragraphs(ormMerging.body),
-    bulletList(ormMerging.cases.map(({ title, body }) => `**${title}** ${body}`)),
-    link(ormMerging.link),
+    paragraphs([ormMerging.intro, ormMerging.picture, ormMerging.conflict]),
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.intro),

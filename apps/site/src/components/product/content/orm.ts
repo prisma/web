@@ -216,36 +216,14 @@ REFERENCES "public"."User" ("id");`,
 
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
-  body: [
-    "Your teammates and your agents are changing the models too, each on their own branch. One branch adds likes, another adds messages, and when they merge, two databases need different things.",
-    "Prisma works from the migration graph, a map of every version of your models. After a merge, you plan one step from each branch, and every database takes its own path. The graph also covers the cases where a folder of SQL files lets you down:",
-  ],
-  cases: [
-    {
-      title: "One branch renames a field, and another still uses the old name.",
-      body: "Prisma points it out before anything runs.",
-    },
-    {
-      title: "An old branch left a migration behind.",
-      body: "Production doesn't need it, so Prisma doesn't run it.",
-    },
-  ],
-  link: {
-    label: "Explore the migration graph",
-    href: `${DOCS}/orm/migrations/the-migration-graph`,
-  },
-  paths: [
-    {
-      id: "production",
-      database: "Production",
-      summary: "Production already has the likes, so it only gets the messages.",
-    },
-    {
-      id: "teammate",
-      database: "Your teammate's database",
-      summary: "Your teammate's database already has the messages, so it only gets the likes.",
-    },
-  ],
+  intro:
+    "If you've ever merged two branches that both changed the database, you've seen the errors from out-of-order migration files. That's no longer an issue in Prisma ORM 8. It uses the [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph) to run the sequence of migrations each database needs.",
+  branches: ["add-likes", "add-messages", "add-tags"],
+  database: "Production",
+  picture:
+    "Three topic branches, add-likes, add-messages and add-tags, are merged. Production takes one path through all three to the new version.",
+  conflict:
+    "And if one branch renames a field that another still uses, Prisma tells you before anything runs.",
 };
 
 export const ormAgents = {

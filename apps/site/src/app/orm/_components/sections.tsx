@@ -75,7 +75,7 @@ function Section({
 }: {
   id: string;
   heading: string;
-  intro?: string;
+  intro?: ReactNode;
   tinted?: boolean;
   /** The hero's soft light behind the section, in place of a flat colour. */
   lit?: boolean;
@@ -173,30 +173,11 @@ export function YourDatabase() {
 
 export function Merging() {
   return (
-    <Section id="merging" heading={ormMerging.heading} lit>
+    <Section id="merging" heading={ormMerging.heading} intro={renderFaqAnswer(ormMerging.intro)}>
       <div className="mt-12">
         <MigrationPaths />
       </div>
-      <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-16">
-        <p className={BODY}>{ormMerging.body[0]}</p>
-        <div>
-          <p className={BODY}>{ormMerging.body[1]}</p>
-          <ul className="mt-6 space-y-4">
-            {ormMerging.cases.map(({ title, body }) => (
-              <li
-                key={title}
-                className="flex gap-3 text-base leading-relaxed text-muted-foreground"
-              >
-                <Check aria-hidden className="mt-1 size-4 shrink-0 text-prism-cyan-700" />
-                <span>
-                  <strong className="font-semibold text-foreground">{title}</strong> {body}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <LinkRow links={[ormMerging.link]} />
-        </div>
-      </div>
+      <p className={cn("mt-8", BODY)}>{ormMerging.conflict}</p>
     </Section>
   );
 }
