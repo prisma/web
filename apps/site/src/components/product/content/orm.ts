@@ -219,7 +219,7 @@ export const ormMerging = {
     "Production is up to date with main.",
     "Two branches change your models. One adds Like, and the other adds Message.",
     "The first branch merges into main, and production moves with it.",
-    "The second one merges, and production follows. Nothing is out of order.",
+    "Both branches have merged, and production is up to date again.",
   ],
   promise: {
     first: "No more out-of-order SQL migration files.",

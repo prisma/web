@@ -20,6 +20,10 @@ const TURNED = 1;
 const TURN = { duration: 1.5, ease: [0.45, 0.05, 0.15, 1] } as const;
 const LIFT = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const;
 
+/** The demonstration waits until the models have been read, and leaves time for the SQL. */
+const SHOW_SQL_MS = 9000;
+const READ_SQL_MS = 9000;
+
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** The fold is a line. `normal` points at the part of the page that's turned over. */
@@ -211,8 +215,8 @@ export function TurningPage({
       if (played || used.current) return;
       played = true;
       timers = [
-        setTimeout(() => !used.current && turn(true), 2200),
-        setTimeout(() => !used.current && turn(false), 5600),
+        setTimeout(() => !used.current && turn(true), SHOW_SQL_MS),
+        setTimeout(() => !used.current && turn(false), SHOW_SQL_MS + READ_SQL_MS),
       ];
     });
     return () => {
