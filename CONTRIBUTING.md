@@ -82,7 +82,7 @@ Use the **same version** for a given dependency across all apps and packages (e.
 ### Validate before pushing
 Run checks for affected workspaces where possible:
 
-- `pnpm run lint`
+- `pnpm check`
 - `pnpm run build`
 
 ---
