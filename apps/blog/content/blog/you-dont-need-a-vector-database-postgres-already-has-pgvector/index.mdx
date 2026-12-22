@@ -22,6 +22,10 @@ next: you-dont-need-a-job-queue-postgres-already-has-skip-locked
 import { VectorSpaceDemo } from "./VectorSpaceDemo";
 import { PgvectorDemoRunner } from "./PgvectorDemoRunner";
 
+:::note[Updated (December 2026)]
+The `@prisma/orm-extension-pgvector` package no longer creates the `vector` extension, and `migration plan` no longer writes `migrations/pgvector/`. The contract file has changed too: it now starts with `// use prisma-8`, lists the capabilities it requires, and declares the extension with `extension vector {}`. To set up pgvector with a current release, follow [Using extensions](https://www.prisma.io/docs/orm/extensions/using-extensions) instead of the setup steps in this post.
+:::
+
 This is the third post in a short series on Postgres features you can reach for instead of bolting on another piece of infrastructure. Part one, [You Don't Need Redis, Postgres Already Has Pub/Sub](/you-dont-need-redis-postgres-already-has-pub-sub), built a real-time app on `LISTEN` and `NOTIFY`. Part two covered [the bloom index](/postgres-bloom-index-the-overlooked-postgres-feature). This one is about vectors.
 
 If your app already runs on Postgres, you probably don't need a dedicated vector database. [pgvector](https://github.com/pgvector/pgvector) is an open-source Postgres extension that adds a `vector` column type and similarity-search operators, so embeddings live in a column next to the rows they describe, similarity search is a `SELECT`, and there is no sync pipeline because there is no second store.

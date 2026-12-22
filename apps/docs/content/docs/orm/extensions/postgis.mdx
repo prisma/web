@@ -60,6 +60,8 @@ export const db = postgres({
 
 ## Declare a geometry column
 
+Your contract declares the PostgreSQL extension `postgis`, with `extension postgis {}`, and your first migration then creates it. That puts it in the schema `public`. On Supabase, or for another schema, see [Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension).
+
 A geometry column stores shapes in one coordinate system, named by a number called the SRID. SRID 4326 is longitude and latitude in degrees, the system GPS and most maps use. `postgis.Geometry(4326)` is a column in that system; name it once in a `types` block and use the name on each field:
 
 ```prisma title="src/prisma/contract.prisma"
@@ -69,6 +71,8 @@ capabilities {
   +postgres18
   +postgresDriver
 }
+
+extension postgis {}
 
 types {
   Location = postgis.Geometry(4326)
@@ -83,7 +87,7 @@ model Place {
 }
 ```
 
-The column can hold any shape: a point, a line, or a polygon. The `gist` index is the kind PostGIS searches shapes with; without one, PostgreSQL checks every row. In a TypeScript contract, the column is `field.column(type.postgis.Geometry(4326))`, and the contract also passes the extension's `/pack` to `defineContract` as `{ extensions: { postgis } }`, as [TypeScript schema builder](/orm/contract-authoring/typescript-schema-builder) shows for pgvector.
+The column can hold any shape: a point, a line, or a polygon. The `gist` index is the kind PostGIS searches shapes with; without one, PostgreSQL checks every row. In a TypeScript contract, the column is `field.column(type.postgis.Geometry(4326))`, and the contract also passes the package's `/pack` to `defineContract` as `{ extensions: { postgis } }` and lists `extension('postgis')` in `entities`, as [TypeScript schema builder](/orm/contract-authoring/typescript-schema-builder#extension-types) shows for pgvector.
 
 Then update the generated files, write the migration, and apply it to your development database:
 
@@ -98,7 +102,7 @@ In a project that `npm create prisma` generated, two things differ:
 - Plan from the `production` ref, which the scaffold creates and points at its first migration: run `npx prisma migration plan --name add-places --from production`. Then point the ref at the new migration with `npx prisma migration ref set production <directory>`, using the name of the directory `migration plan` wrote, such as `20261120T1124_add_places`, so that the next deploy migrates production to it.
 - `db migrate` applies the migrations to the database in `DATABASE_URL`, so set it to the server with PostGIS first.
 
-`migration plan` writes your migration under `migrations/app/`, and `contract emit` has already written the extension's files under `migrations/postgis/`, whose migration installs PostGIS in the database. Commit both. PostGIS may already be installed in another schema on the connection's search path, such as the `extensions` schema on Supabase, and `db sign` and `db verify` accept it there. Do not declare `extension postgis {}` in your own contract, because the extension declares it. [Generating a migration](/orm/migrations/generating-a-migration) explains the `db` ref that `db migrate` updates.
+`migration plan` writes your migration under `migrations/app/`. It creates the `postgis` extension first, and then the table and its index. If your project has used PostGIS since `8.0.0-rc.29` or an earlier release candidate, follow [Upgrade a project from a release candidate](/orm/extensions/using-extensions#upgrade-from-a-release-candidate) instead of planning from this page. [Generating a migration](/orm/migrations/generating-a-migration) explains the `db` ref that `db migrate` updates.
 
 ## Write and read shapes
 
@@ -117,7 +121,7 @@ gate.location; // { type: 'Point', coordinates: [13.3777, 52.5163], srid: 4326 }
 
 Each function takes the SRID as its last argument. When you write a shape without one, it takes the column's, and a read returns the shape in the form the comment shows. When you write a shape with a different SRID, PostgreSQL refuses it with `Geometry SRID (3857) does not match column SRID (4326)`.
 
-In a query, always pass the SRID: a shape you compare the column with has no SRID unless you give one, and then every operation below except `distanceSphere` and `intersectsBbox` fails with `Operation on mixed SRID geometries`.
+In a query, always pass the SRID: a shape you compare the column with has no SRID unless you give one, and then every operation below except `stDistanceSphere` and `stIntersectsBbox` fails with `Operation on mixed SRID geometries`.
 
 ## Find rows by distance or area
 
@@ -125,15 +129,15 @@ Each geometry field has these operations, which you use in `where()`:
 
 | Operation | Is true, or returns |
 | --- | --- |
-| `location.distanceSphere(other)` | the distance in meters, measured on the earth's surface |
-| `location.distance(other)` | the distance in the column's units, which are degrees for 4326 |
-| `location.dwithin(other, distance)` | true when the two are within `distance`, in the column's units |
-| `location.within(area)` | true when the shape is inside `area` |
-| `location.contains(other)` | true when the shape contains `other` |
-| `location.intersects(other)` | true when the two shapes touch or overlap |
-| `location.intersectsBbox(other)` | true when the rectangles around the two shapes overlap, which is a faster, rougher test than `intersects` |
+| `location.stDistanceSphere(other)` | the distance in meters, measured on the earth's surface |
+| `location.stDistance(other)` | the distance in the column's units, which are degrees for 4326 |
+| `location.stDwithin(other, distance)` | true when the two are within `distance`, in the column's units |
+| `location.stWithin(area)` | true when the shape is inside `area` |
+| `location.stContains(other)` | true when the shape contains `other` |
+| `location.stIntersects(other)` | true when the two shapes touch or overlap |
+| `location.stIntersectsBbox(other)` | true when the rectangles around the two shapes overlap, which is a faster, rougher test than `stIntersects` |
 
-For "within 5 km" on a 4326 column, compare `distanceSphere` with a number of meters, using `lt`, `lte`, `gt`, or `gte`. `distanceSphere` cannot use the `gist` index, so PostgreSQL checks every row; put `dwithin` with a radius in degrees in front of it, which uses the index to narrow the rows first. A tenth of a degree is more than 5 km in every direction between 60 degrees south and 60 degrees north:
+For "within 5 km" on a 4326 column, compare `stDistanceSphere` with a number of meters, using `lt`, `lte`, `gt`, or `gte`. `stDistanceSphere` cannot use the `gist` index, so PostgreSQL checks every row; put `stDwithin` with a radius in degrees in front of it, which uses the index to narrow the rows first. A tenth of a degree is more than 5 km in every direction between 60 degrees south and 60 degrees north:
 
 ```ts
 import { and } from '@prisma/orm-postgres/orm-client';
@@ -141,11 +145,11 @@ import { and } from '@prisma/orm-postgres/orm-client';
 const here = point(13.3777, 52.5163, 4326);
 
 const nearby = await db.orm.public.Place.where((p) =>
-  and(p.location.dwithin(here, 0.1), p.location.distanceSphere(here).lt(5000)),
+  and(p.location.stDwithin(here, 0.1), p.location.stDistanceSphere(here).lt(5000)),
 ).all();
 ```
 
-`dwithin` subtracts longitudes without wrapping at 180 degrees, so this query misses a place on the other side of the line where longitude jumps from 180 to -180: `179.99` and `-179.99` are 2 km apart at the equator but 359.98 degrees apart for `dwithin`. Closer to the poles than 60 degrees, 5 km east or west is more than a tenth of a degree, so use a larger radius there.
+`stDwithin` subtracts longitudes without wrapping at 180 degrees, so this query misses a place on the other side of the line where longitude jumps from 180 to -180: `179.99` and `-179.99` are 2 km apart at the equator but 359.98 degrees apart for `stDwithin`. Closer to the poles than 60 degrees, 5 km east or west is more than a tenth of a degree, so use a larger radius there.
 
 To find the places inside an area, pass a polygon. A ring is the list of `[longitude, latitude]` corners, and `polygon()` closes it for you:
 
@@ -154,21 +158,23 @@ import { polygon } from '@prisma/orm-extension-postgis/geojson';
 
 const centralBerlin = polygon([[13.3, 52.4], [13.5, 52.4], [13.5, 52.6], [13.3, 52.6]], 4326);
 
-const inside = await db.orm.public.Place.where((p) => p.location.within(centralBerlin)).all();
+const inside = await db.orm.public.Place.where((p) => p.location.stWithin(centralBerlin)).all();
 ```
 
 To return the distance with each row and sort by it, write the query with the [SQL query builder](/orm/fundamentals/advanced-queries). There, you address the table by its name in the database, which is the model's name unless the model sets `@@map`. `f` holds the table's columns, and `fns` holds the same operations, which take the column as their first argument:
 
 ```ts
 const plan = db.sql.public.Place.select('name')
-  .select('meters', (f, fns) => fns.distanceSphere(f.location, here))
-  .orderBy((f, fns) => fns.distanceSphere(f.location, here), { direction: 'asc' })
+  .select('meters', (f, fns) => fns.stDistanceSphere(f.location, here))
+  .orderBy((f, fns) => fns.stDistanceSphere(f.location, here), { direction: 'asc' })
   .limit(10)
   .build();
 
 const closest = await db.query(plan).toArray();
 // [{ name: 'Brandenburg Gate', meters: 0 }, { name: 'Alexanderplatz', meters: 2481.397 }, ...]
 ```
+
+`meters` has the type `number | null`, because the distance to an empty geometry is null. Handle the null where you read the row.
 
 ## Next steps
 

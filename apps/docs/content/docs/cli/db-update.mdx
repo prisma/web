@@ -145,6 +145,8 @@ A [variant](/orm/contract-authoring/psl-syntax#base-models-and-variants) whose d
 - `--rename Bug:Defect` of a variant whose value also changed rewrites the value in the same way.
 - `--delete Bug` deletes the rows that hold the old value, then drops a removed variant's own table or the columns only it used.
 
+On the SQL databases, adding `@@map` to a variant that shares its base model's table, or removing it from one with a table of its own, moves where the variant's values are stored. The plan does not move the values: it warns with `MIGRATION.VARIANT_ROWS_NOT_MOVED` and starts with a check that stops the apply while the base table holds a row of that variant. To keep such rows, plan the change with [`migration plan`](/cli/migration-plan#renames-and-data-loss) instead, where you can edit the migration.
+
 On MongoDB, changes inside documents are asked about too: a field a value object or an embedded model loses, a stored value an enum loses, and a variant that is removed or whose discriminator value changes. They take the same answers as in [`migration plan`](/cli/migration-plan#renames-and-data-loss). With `--no-interactive` and no answers, the update fails with `CLI.CONSENT_REQUIRED` and lists the flags to add.
 
 On MongoDB, a field type change that can lose values is asked about, as on SQL. Answer with `--delete` and the field, as in `--delete User.age`, which keeps the field and casts its stored values with `$convert`. To write the conversion yourself, use `migration plan --convert` instead, because `db update` writes no migration for you to edit.
@@ -174,7 +176,7 @@ Use `--dry-run` before applying changes in shared environments.
 npx prisma db update --db "$DATABASE_URL" --dry-run --json | jq '.result.dataLoss'
 ```
 
-Warnings about the planned change are diagnostics with the code `MIGRATION.PLANNER_WARNING`, in the object's `diagnostics`, as in `migration plan --json`.
+Warnings about the planned change are in the object's `diagnostics`, with `severity` `warn` and a code for each situation, such as `MIGRATION.CHANGE_SKIPPED_BY_CONTROL_POLICY`, as in `migration plan --json`.
 
 [Global flags](/cli/global-flags#data-lines-of-prisma-orm-commands) lists the data lines of the other commands.
 

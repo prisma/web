@@ -443,6 +443,11 @@ export const SWITCH_KYSELY_TYPES = `interface Database {
 export const SWITCH_PRISMA_CONTRACT = `// use prisma-8
 // Contract inferred from the live database schema. Edit as needed, then run \`prisma contract emit\`.
 
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
 namespace public {
   model User {
     id    Int     @id
