@@ -131,6 +131,7 @@ export function FeaturedPosts({ posts }: { posts: BlogCardItem[] }) {
   const width = `calc(${posts.length * 100}% + ${posts.length - 1}rem)`;
   return (
     <div className="@container">
+      <h2 className="sr-only">Featured</h2>
       <ul className="m-0 flex list-none gap-4 p-0 @max-4xl:-mx-4 @max-4xl:snap-x @max-4xl:snap-mandatory @max-4xl:scroll-px-4 @max-4xl:overflow-x-auto @max-4xl:px-4 @max-4xl:py-1 sm:@max-4xl:-mx-6 sm:@max-4xl:scroll-px-6 sm:@max-4xl:px-6 @4xl:grid @4xl:grid-cols-4">
         {posts.map((post, index) => (
           <li
@@ -163,11 +164,11 @@ export function FeaturedPosts({ posts }: { posts: BlogCardItem[] }) {
                     <Topic post={post} />
                     <PostDate post={post} />
                   </div>
-                  <h2 className="m-0 font-sans-display text-lg leading-snug font-medium text-balance text-foreground decoration-prism-cyan-400/60 decoration-2 underline-offset-4 group-hover:underline">
+                  <h3 className="m-0 font-sans-display text-lg leading-snug font-medium text-balance text-foreground decoration-prism-cyan-400/60 decoration-2 underline-offset-4 group-hover:underline">
                     <a href={post.url} className={stretchedLink}>
                       {post.title}
                     </a>
-                  </h2>
+                  </h3>
                   <div className="mt-auto pt-1">
                     <Byline post={post} />
                   </div>
