@@ -610,6 +610,83 @@ marketing-site.web: https://abc123.ewr.prisma.build
 «heading:Address           »  «heading:Deployed»
 marketing-site.web  compute-service cps_abc123
 
+## guides/compute/migrate-to-variable-groups.mdx#1
+«info:ℹ» Variables for branch qa.
+
+«heading:project:               »  compute-variables-test
+«heading:branch:                »  qa
+«heading:project variable group:»  preview
+
+«heading:Key         »  «heading:Source       »  «heading:Note»
+API_BASE_URL  override       Override
+DATABASE_URL  group:preview  «placeholder:—»
+STRIPE_KEY    override       Override
+
+## guides/compute/migrate-to-variable-groups.mdx#2
+«info:ℹ» Variable group created.
+
+«heading:project:»  compute-variables-test
+«heading:name:   »  qa
+«heading:type:   »  custom
+«heading:rule:   »  = qa
+«heading:id:     »  vgrp_scxati92ipfesgrh3um4tggc
+
+## guides/compute/migrate-to-variable-groups.mdx#3
+«heading:Key         »  «heading:Source  »  «heading:Note»
+API_BASE_URL  override  Override
+STRIPE_KEY    override  Override
+
+## guides/compute/migrate-to-variable-groups.mdx#4
+«info:ℹ» Setting new variables from file.
+
+«heading:project:»  compute-variables-test
+«heading:group:  »  qa
+«heading:file:   »  .env.qa
+
+Key
+DATABASE_URL
+API_BASE_URL
+STRIPE_KEY
+
+## guides/compute/migrate-to-variable-groups.mdx#5
+«info:ℹ» Deleting the environment variable from the scope.
+
+«heading:project:»  compute-variables-test
+«heading:scope:  »  branch:qa
+«heading:key:    »  API_BASE_URL
+
+## guides/compute/migrate-to-variable-groups.mdx#6
+«info:ℹ» Variables for branch qa.
+
+«heading:project:               »  compute-variables-test
+«heading:branch:                »  qa
+«heading:project variable group:»  qa
+
+«heading:Key         »  «heading:Source  »  «heading:Note»
+API_BASE_URL  group:qa  «placeholder:—»
+DATABASE_URL  group:qa  «placeholder:—»
+STRIPE_KEY    group:qa  «placeholder:—»
+
+## guides/compute/migrate-to-variable-groups.mdx#7
+«error:✘» «muted:[VARIABLE.GROUP_RULE_CONFLICT]» Failed to create variable group
+  «muted:why: The variable group qa already has the rule "branch name equals qa"»
+«heading:→» Run `prisma project variable group list` to see the rules the groups have, then choose another rule.
+
+## guides/compute/migrate-to-variable-groups.mdx#8
+«error:✘» «muted:[VARIABLE.ALREADY_EXISTS]» Variable "STRIPE_KEY" already exists in group "qa"
+  «muted:why: Existing keys: STRIPE_KEY. Nothing was written.»
+«heading:→» Change the value with `prisma project variable update STRIPE_KEY=<value> --group qa`.
+
+## guides/compute/migrate-to-variable-groups.mdx#9
+«error:✘» «muted:[PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP]» Branch "qa" receives the variable group "qa", which prisma project env cannot list
+  «muted:why: prisma project env lists the preview variables and the branch's overrides. This branch receives a custom variable group instead of preview.»
+«heading:→» «identifier:prisma project variable list --branch qa»
+
+## guides/compute/migrate-to-variable-groups.mdx#10
+«error:✘» «muted:[CLI.CONSENT_REQUIRED]» This command requires explicit consent, but it was not provided.
+  «muted:why: Delete variable "STRIPE_KEY" from group "qa"?»
+«heading:→» Run the command interactively and type STRIPE_KEY, or pass --confirm STRIPE_KEY.
+
 ## guides/database/data-migration.mdx#1
 «ok:✔» Applied 1 migration(s) (2 operation(s)) across 1 contract space(s)
 
