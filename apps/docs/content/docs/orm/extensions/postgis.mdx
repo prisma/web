@@ -121,7 +121,7 @@ gate.location; // { type: 'Point', coordinates: [13.3777, 52.5163], srid: 4326 }
 
 Each function takes the SRID as its last argument. When you write a shape without one, it takes the column's, and a read returns the shape in the form the comment shows. When you write a shape with a different SRID, PostgreSQL refuses it with `Geometry SRID (3857) does not match column SRID (4326)`.
 
-In a query, always pass the SRID: a shape you compare the column with has no SRID unless you give one, and then every operation below except `distanceSphere` and `intersectsBbox` fails with `Operation on mixed SRID geometries`.
+In a query, always pass the SRID: a shape you compare the column with has no SRID unless you give one, and then every operation below except `stDistanceSphere` and `stIntersectsBbox` fails with `Operation on mixed SRID geometries`.
 
 ## Find rows by distance or area
 
@@ -129,15 +129,15 @@ Each geometry field has these operations, which you use in `where()`:
 
 | Operation | Is true, or returns |
 | --- | --- |
-| `location.distanceSphere(other)` | the distance in meters, measured on the earth's surface |
-| `location.distance(other)` | the distance in the column's units, which are degrees for 4326 |
-| `location.dwithin(other, distance)` | true when the two are within `distance`, in the column's units |
-| `location.within(area)` | true when the shape is inside `area` |
-| `location.contains(other)` | true when the shape contains `other` |
-| `location.intersects(other)` | true when the two shapes touch or overlap |
-| `location.intersectsBbox(other)` | true when the rectangles around the two shapes overlap, which is a faster, rougher test than `intersects` |
+| `location.stDistanceSphere(other)` | the distance in meters, measured on the earth's surface |
+| `location.stDistance(other)` | the distance in the column's units, which are degrees for 4326 |
+| `location.stDwithin(other, distance)` | true when the two are within `distance`, in the column's units |
+| `location.stWithin(area)` | true when the shape is inside `area` |
+| `location.stContains(other)` | true when the shape contains `other` |
+| `location.stIntersects(other)` | true when the two shapes touch or overlap |
+| `location.stIntersectsBbox(other)` | true when the rectangles around the two shapes overlap, which is a faster, rougher test than `stIntersects` |
 
-For "within 5 km" on a 4326 column, compare `distanceSphere` with a number of meters, using `lt`, `lte`, `gt`, or `gte`. `distanceSphere` cannot use the `gist` index, so PostgreSQL checks every row; put `dwithin` with a radius in degrees in front of it, which uses the index to narrow the rows first. A tenth of a degree is more than 5 km in every direction between 60 degrees south and 60 degrees north:
+For "within 5 km" on a 4326 column, compare `stDistanceSphere` with a number of meters, using `lt`, `lte`, `gt`, or `gte`. `stDistanceSphere` cannot use the `gist` index, so PostgreSQL checks every row; put `stDwithin` with a radius in degrees in front of it, which uses the index to narrow the rows first. A tenth of a degree is more than 5 km in every direction between 60 degrees south and 60 degrees north:
 
 ```ts
 import { and } from '@prisma/orm-postgres/orm-client';
@@ -145,11 +145,11 @@ import { and } from '@prisma/orm-postgres/orm-client';
 const here = point(13.3777, 52.5163, 4326);
 
 const nearby = await db.orm.public.Place.where((p) =>
-  and(p.location.dwithin(here, 0.1), p.location.distanceSphere(here).lt(5000)),
+  and(p.location.stDwithin(here, 0.1), p.location.stDistanceSphere(here).lt(5000)),
 ).all();
 ```
 
-`dwithin` subtracts longitudes without wrapping at 180 degrees, so this query misses a place on the other side of the line where longitude jumps from 180 to -180: `179.99` and `-179.99` are 2 km apart at the equator but 359.98 degrees apart for `dwithin`. Closer to the poles than 60 degrees, 5 km east or west is more than a tenth of a degree, so use a larger radius there.
+`stDwithin` subtracts longitudes without wrapping at 180 degrees, so this query misses a place on the other side of the line where longitude jumps from 180 to -180: `179.99` and `-179.99` are 2 km apart at the equator but 359.98 degrees apart for `stDwithin`. Closer to the poles than 60 degrees, 5 km east or west is more than a tenth of a degree, so use a larger radius there.
 
 To find the places inside an area, pass a polygon. A ring is the list of `[longitude, latitude]` corners, and `polygon()` closes it for you:
 
@@ -158,15 +158,15 @@ import { polygon } from '@prisma/orm-extension-postgis/geojson';
 
 const centralBerlin = polygon([[13.3, 52.4], [13.5, 52.4], [13.5, 52.6], [13.3, 52.6]], 4326);
 
-const inside = await db.orm.public.Place.where((p) => p.location.within(centralBerlin)).all();
+const inside = await db.orm.public.Place.where((p) => p.location.stWithin(centralBerlin)).all();
 ```
 
 To return the distance with each row and sort by it, write the query with the [SQL query builder](/orm/fundamentals/advanced-queries). There, you address the table by its name in the database, which is the model's name unless the model sets `@@map`. `f` holds the table's columns, and `fns` holds the same operations, which take the column as their first argument:
 
 ```ts
 const plan = db.sql.public.Place.select('name')
-  .select('meters', (f, fns) => fns.distanceSphere(f.location, here))
-  .orderBy((f, fns) => fns.distanceSphere(f.location, here), { direction: 'asc' })
+  .select('meters', (f, fns) => fns.stDistanceSphere(f.location, here))
+  .orderBy((f, fns) => fns.stDistanceSphere(f.location, here), { direction: 'asc' })
   .limit(10)
   .build();
 
