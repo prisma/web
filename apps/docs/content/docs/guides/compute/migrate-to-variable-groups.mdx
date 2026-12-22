@@ -1,0 +1,314 @@
+---
+title: Migrate to variable groups
+sidebarTitle: "Migrate to variable groups"
+description: 'Move a Prisma Compute project from prisma project env and branch overrides to variable groups and service variables, and update the scripts that use the old commands and endpoints.'
+url: /guides/compute/migrate-to-variable-groups
+metaTitle: How to migrate from prisma project env and branch overrides to variable groups
+metaDescription: 'prisma project env, branch overrides and the /v1/environment-variables REST API endpoints will soon be deprecated. Give each branch that has overrides its own variable group, delete the overrides, update your scripts, and upgrade Prisma Composer to 0.45.0.'
+---
+
+{/* cspell:ignore scxati ipfesgrh tggc */}
+
+## Introduction
+
+Prisma Compute gives each service its variables from [variable groups and service variables](/compute/environment-variables). The old system of scopes and branch overrides still works, but it will soon be deprecated. This guide moves a project to the new system. You find the branches that have overrides, give each one a custom group with the same values, delete the overrides, and then update the scripts that use the old commands or endpoints.
+
+:::warning[Soon to be deprecated]
+
+`prisma project env`, branch overrides and the `/v1/environment-variables` REST API endpoints will soon be deprecated, and a future release will remove them. They still work today, and existing branch overrides still apply when a branch deploys. In the `prisma` CLI since `8.0.0-rc.45`, every successful `prisma project env` command prints the warning [`PROJECT.ENV_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_SOON_DEPRECATED), or [`PROJECT.ENV_OVERRIDE_SOON_DEPRECATED`](/cli/error-reference#PROJECT.ENV_OVERRIDE_SOON_DEPRECATED) for a write with `--branch`. The command still runs and exits with code `0`.
+
+:::
+
+Most of your values are already in the new system. Values you set with `--role production` are in the `production` group, and values you set with `--role preview` are in the `preview` group. Only branch overrides need work:
+
+| To set a value for | Old system | New system |
+| --- | --- | --- |
+| Production | The `production` scope | The `production` group |
+| Every preview branch | The `preview` scope | The `preview` group |
+| One preview branch | A branch override, which takes priority over `preview` | A custom group with an `equals` rule, which the branch receives instead of `preview` |
+| Every branch whose name starts with a prefix | Not possible | A custom group with a `startsWith` rule |
+| One service | Not possible | A service variable |
+
+Every command in this guide was run on a project with a preview branch named `qa` that had two overrides.
+
+## Prerequisites
+
+1. A `prisma` release no older than `8.0.0-rc.45`, the first with the `prisma project variable` commands. Run `npx prisma --version` to check.
+2. A directory linked to your project with `npx prisma project link <name>`. Without a link, add `--project <id-or-name>` to each command.
+3. If you deploy with [Prisma Composer](/composer), Composer 0.45.0 or later. Step 1 covers the upgrade.
+
+## 1. Upgrade Prisma Composer, if you use it
+
+Skip this step if you do not deploy with Prisma Composer.
+
+Composer before 0.45.0 works with the old system:
+
+1. It writes its own `COMPOSER_` keys as variable rows: a branch override on each preview environment, and a row in the `production` group on production.
+2. It checks the platform variables your services need against the `preview` group, for every environment other than production. On an environment whose branch receives a custom group, that check gives the wrong answer.
+
+Composer 0.45.0 works with variable groups:
+
+1. It sends each service's `COMPOSER_` keys with the service's deployment, as service variables. A deploy writes no variable rows.
+2. It checks each platform variable against the group that the environment's branch receives.
+
+So upgrade before you create a custom group. [Upgrading to Composer 0.45.0](/composer/deploying#upgrading-to-composer-0450) takes an app from Composer 0.43.0. An app on an older Composer first makes the changes that each release it skips needs:
+
+1. On Composer 0.37 to 0.39: [Upgrading from `envParam()` and `envSecret()`](/composer/service-input#upgrading-from-envparam-and-envsecret).
+2. On Composer 0.40.0 or 0.41: [Upgrading to Prisma ORM's new contract hashes](/composer/deploying#upgrading-to-prisma-orms-new-contract-hashes), which ends on Composer 0.43.0.
+
+The first deploy of an environment with Composer 0.45.0 gives each service a new deployment that carries its variables, then deletes the `COMPOSER_` rows that the older Composer wrote. After it, an older Composer cannot deploy that environment. [Upgrading to variables stored on each service](/composer/deploying#upgrading-to-variables-stored-on-each-service) describes this deploy.
+
+## 2. Find the branches that have overrides
+
+`npx prisma branch list` shows each branch and the group it receives. For each preview branch, list what it receives:
+
+```npm
+npx prisma project variable list --branch qa
+```
+
+```prisma-output no-copy
+ℹ Variables for branch qa.
+
+project:                 compute-variables-test
+branch:                  qa
+project variable group:  preview
+
+Key           Source         Note
+API_BASE_URL  override       Override
+DATABASE_URL  group:preview  —
+STRIPE_KEY    override       Override
+```
+
+Keys with the source `override` are the branch's overrides: here `API_BASE_URL` and `STRIPE_KEY`. The other keys come from the group the branch receives now, which their source names: here `group:preview`. Leave keys that start with `COMPOSER_` alone: Composer writes them, and the first deploy with Composer 0.45.0 deletes them.
+
+For each branch that has overrides, choose one of two replacements:
+
+1. A custom group for the branch, when the branch's services share the values. Steps 3 to 6 do this.
+2. A service variable, when only one service reads the value. Step 7 does this.
+
+## 3. Give the branch its own group
+
+Create a custom group with an `equals` rule that names the branch:
+
+```npm
+npx prisma project variable group create qa --equals qa
+```
+
+```prisma-output no-copy
+ℹ Variable group created.
+
+project:  compute-variables-test
+name:     qa
+type:     custom
+rule:     = qa
+id:       vgrp_scxati92ipfesgrh3um4tggc
+```
+
+From its next deploy, the branch receives the `qa` group instead of `preview`. If the branch already receives a custom group with an `equals` rule for it, skip this step and add the values to that group in step 4. `npx prisma project variable group list` shows each group's rule.
+
+:::warning[Finish steps 3 to 5 before the branch deploys again]
+
+A new group is empty, and groups do not inherit from each other. Until step 4, the branch receives only the empty group and its overrides, so it loses every key it had from `preview`. A deploy in between gives its services only these keys:
+
+```prisma-output no-copy
+Key           Source    Note
+API_BASE_URL  override  Override
+STRIPE_KEY    override  Override
+```
+
+:::
+
+## 4. Add every key the branch needs to the group
+
+Add the override values, and the keys the branch still uses from the group it received before, such as `DATABASE_URL` here. The CLI never shows values, so take them from where you keep them, or reveal them in the [Prisma Console](https://console.prisma.io). A dotenv file adds them in one command:
+
+```text title=".env.qa"
+DATABASE_URL=postgresql://db.example.com/qa
+API_BASE_URL=https://api-qa.example.com
+STRIPE_KEY=sk_test_qa_example
+```
+
+```npm
+npx prisma project variable add --file .env.qa --group qa
+```
+
+```prisma-output no-copy
+ℹ Setting new variables from file.
+
+project:  compute-variables-test
+group:    qa
+file:     .env.qa
+
+Key
+DATABASE_URL
+API_BASE_URL
+STRIPE_KEY
+```
+
+Delete the file when you are done, so the values do not stay on disk.
+
+## 5. Delete the overrides
+
+An override takes priority over the group's value for as long as it exists, so delete each one:
+
+```npm
+npx prisma project env delete API_BASE_URL --branch qa --confirm API_BASE_URL
+npx prisma project env delete STRIPE_KEY --branch qa --confirm STRIPE_KEY
+```
+
+```prisma-output no-copy
+ℹ Deleting the environment variable from the scope.
+
+project:  compute-variables-test
+scope:    branch:qa
+key:      API_BASE_URL
+```
+
+`--confirm` repeats the key as your confirmation. Each command deletes the override, then prints the `PROJECT.ENV_OVERRIDE_SOON_DEPRECATED` warning, which is left out here. `prisma project env delete --branch` is the only CLI command that deletes an override. You can also delete overrides in the **Overrides** section of a service's **Variables** page in the Console.
+
+## 6. Check what the branch receives, then deploy it
+
+```npm
+npx prisma project variable list --branch qa
+```
+
+```prisma-output no-copy
+ℹ Variables for branch qa.
+
+project:                 compute-variables-test
+branch:                  qa
+project variable group:  qa
+
+Key           Source    Note
+API_BASE_URL  group:qa  —
+DATABASE_URL  group:qa  —
+STRIPE_KEY    group:qa  —
+```
+
+Every key now comes from the `qa` group, and no key is marked "Override". This list shows what the branch receives at its next deploy. Deploy the branch, for example by pushing to it, so that its services get the values.
+
+## 7. Use a service variable for a value that one service reads
+
+When only one service reads an override's value, store the value on that service instead of in a group. A service belongs to one branch, so its service variables apply to that branch only. This step is done in the Console, so it shows no terminal output, and it was not run for this guide.
+
+1. In the [Prisma Console](https://console.prisma.io), open the project, switch to the branch, open the service, and open its **Variables** page.
+2. In the **Service variables** section, add the variable and choose **Save and deploy**. The Console saves the value only if it can create the new deployment.
+3. Delete the override, in the **Overrides** section of the same page or with `prisma project env delete` as in step 5. The service variable already takes priority over the override for this service. The branch's other services keep the override's value until you delete the override and each of them deploys again.
+
+The `prisma project variable` commands do not set service variables. `npx prisma project variable list --branch <git-name> --service <name>` shows them.
+
+## 8. Replace the old commands in your scripts
+
+Search your scripts and CI workflows for `prisma project env`, and replace each command:
+
+| Old command | Replacement |
+| --- | --- |
+| `prisma project env add --role <role>` | `prisma project variable add --group <role>` |
+| `prisma project env update --role <role>` | `prisma project variable update --group <role>` |
+| `prisma project env delete --role <role>` | `prisma project variable delete --group <role>` |
+| `prisma project env list` and `list --role <role>` | `prisma project variable list` and `list --group <role>` |
+| `prisma project env list --branch <git-name>` | `prisma project variable list --branch <git-name>`, which shows the group the branch receives and where each key comes from |
+| `prisma project env add --branch <git-name>` and `update --branch <git-name>` | None: give the branch a custom group, as in steps 3 to 6, or use a service variable, as in step 7 |
+| `prisma project env delete --branch <git-name>` | None: it remains the only CLI command that deletes an existing override |
+
+For a value in the `production` or `preview` group, change the command's name, and write `--group` in place of `--role`:
+
+```npm
+# Before
+npx prisma project env add STRIPE_KEY=sk_test_xxx --role preview
+# After
+npx prisma project variable add STRIPE_KEY=sk_test_xxx --group preview
+```
+
+`--file <path>` works the same way with `prisma project variable add` and `update`. [`project variable`](/cli/project#project-variable) lists every flag.
+
+In a project that has a custom group, `--group preview` writes to the `preview` group only, which no longer reaches the branches that a custom group matches. Add the value to each custom group whose branches need it too, with `--group <name>`.
+
+## 9. Move from the REST API
+
+The `/v1/environment-variables` endpoints keep their contract, and they never return the variables in custom groups. Move to the endpoints below. Each method links to its page in the [REST API reference](/rest-api). The group endpoints take the group's name in the path: `production`, `preview` or the name of a custom group.
+
+| Task | Endpoint |
+| --- | --- |
+| List the groups, or create a custom group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups) or [`POST`](/rest-api/endpoints/variables/post-projects-by-project-id-variable-groups) `/v1/projects/{projectId}/variable-groups` |
+| Read, change or delete a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name), [`PATCH`](/rest-api/endpoints/variables/patch-projects-by-project-id-variable-groups-by-group-name) or [`DELETE`](/rest-api/endpoints/variables/delete-projects-by-project-id-variable-groups-by-group-name) `/v1/projects/{projectId}/variable-groups/{groupName}`. The built-in groups cannot be changed or deleted |
+| List the keys in a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name-variables) `/v1/projects/{projectId}/variable-groups/{groupName}/variables` |
+| Read, set or delete one key in a group | [`GET`](/rest-api/endpoints/variables/get-projects-by-project-id-variable-groups-by-group-name-variables-by-key), [`PUT`](/rest-api/endpoints/variables/put-projects-by-project-id-variable-groups-by-group-name-variables-by-key) or [`DELETE`](/rest-api/endpoints/variables/delete-projects-by-project-id-variable-groups-by-group-name-variables-by-key) `/v1/projects/{projectId}/variable-groups/{groupName}/variables/{key}`. `PUT` creates the key and returns 201, or replaces its value and returns 200 |
+| See what every service on a branch receives | [`GET`](/rest-api/endpoints/variables/get-branches-by-branch-id-variables) `/v1/branches/{branchId}/variables`. Each key has its source: the branch's group, or an override |
+| See what one service receives | [`GET`](/rest-api/endpoints/variables/get-services-by-service-id-variables) `/v1/services/{serviceId}/variables`. Each key has its source: the group, an override, or the service |
+| Set or delete service variables | The `variables` field of [`POST`](/rest-api/endpoints/deployments/post-services-by-service-id-deployments) `/v1/services/{serviceId}/deployments`. A string sets a key, `null` deletes it, and a key you leave out keeps its value |
+
+No endpoint returns a value.
+
+## Common gotchas
+
+### `group create` fails with `VARIABLE.GROUP_RULE_CONFLICT`
+
+```prisma-output no-copy
+✘ [VARIABLE.GROUP_RULE_CONFLICT] Failed to create variable group
+  why: The variable group qa already has the rule "branch name equals qa"
+→ Run `prisma project variable group list` to see the rules the groups have, then choose another rule.
+```
+
+A project can have only one group for each rule. The branch already has a custom group: add the values to that group instead.
+
+### `variable add` fails with `VARIABLE.ALREADY_EXISTS`
+
+```prisma-output no-copy
+✘ [VARIABLE.ALREADY_EXISTS] Variable "STRIPE_KEY" already exists in group "qa"
+  why: Existing keys: STRIPE_KEY. Nothing was written.
+→ Change the value with `prisma project variable update STRIPE_KEY=<value> --group qa`.
+```
+
+`add` never overwrites, and it writes nothing when a key exists. Use `prisma project variable update` for a key that the group already has.
+
+### `prisma project env list --branch` fails with `PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP`
+
+```prisma-output no-copy
+✘ [PROJECT.ENV_BRANCH_IN_CUSTOM_GROUP] Branch "qa" receives the variable group "qa", which prisma project env cannot list
+  why: prisma project env lists the preview variables and the branch's overrides. This branch receives a custom variable group instead of preview.
+→ prisma project variable list --branch qa
+```
+
+Once a branch receives a custom group, the old command cannot list it. Use `prisma project variable list --branch <git-name>`.
+
+### A delete in a script fails with `CLI.CONSENT_REQUIRED`
+
+```prisma-output no-copy
+✘ [CLI.CONSENT_REQUIRED] This command requires explicit consent, but it was not provided.
+  why: Delete variable "STRIPE_KEY" from group "qa"?
+→ Run the command interactively and type STRIPE_KEY, or pass --confirm STRIPE_KEY.
+```
+
+A delete without a terminal needs the key again as `--confirm <key>`. `--yes` does not stand in for it.
+
+## Use with your agent
+
+To delegate this migration to your coding agent, copy the prompt below and hand it over:
+
+<AgentPrompt>
+
+```text
+Migrate my Prisma Compute project from prisma project env and branch overrides to variable groups, following https://www.prisma.io/docs/guides/compute/migrate-to-variable-groups.md.
+
+1. Check that `npx prisma --version` is not older than `8.0.0-rc.45`, and run `npx prisma auth whoami`. If I am not signed in, stop and ask me to run `npx prisma auth login`.
+2. If the app deploys with Prisma Composer on a version before 0.45.0, stop and tell me: step 1 of the guide upgrades it first.
+3. Run `npx prisma branch list`, then `npx prisma project variable list --branch <git-name>` for each preview branch, and show me which branches have keys with the source `override`.
+4. For each of those branches, show me the group you would create and every key it needs. The CLI never shows values, so ask me for each value or for a dotenv file. Do not create, add or delete anything until I confirm.
+5. After I confirm, follow steps 3 to 6 of the guide for each branch, and check that `npx prisma project variable list --branch <git-name>` marks no key "Override".
+6. Search the repository for `prisma project env` and `/v1/environment-variables`, and replace them as steps 8 and 9 of the guide show.
+```
+
+</AgentPrompt>
+
+`npx prisma skills sync` installs the [Prisma Platform skill](/ai/tools/skills#available-skills-for-the-prisma-platform), `prisma-platform-core-concepts`, which covers variable groups and service variables. Prompts you can give your agent after this guide:
+
+1. "Give the branches that start with `dev-alice/` their own variable group, with the same keys as `preview`, and ask me for the values."
+2. "Which group does each of my branches receive, and which keys does each one get?"
+3. "Find every script in this repository that still calls `prisma project env`."
+
+## Next steps
+
+1. [Environment variables](/compute/environment-variables): how variable groups and service variables work.
+2. [Ways to use variable groups](/compute/environment-variables#ways-to-use-variable-groups): groups for a staging branch, for each developer and for coding agents.
+3. [`project variable`](/cli/project#project-variable): every command and flag.

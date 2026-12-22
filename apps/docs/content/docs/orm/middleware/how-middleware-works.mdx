@@ -3,7 +3,7 @@ title: How middleware works
 description: 'Middleware runs your code before and after every query, so one policy can cover your whole app.'
 url: /orm/middleware/how-middleware-works
 metaTitle: How middleware works in Prisma ORM
-metaDescription: 'What Prisma ORM middleware is, the hooks it gives you, how to register it on your client, and which middleware ships built in.'
+metaDescription: 'What Prisma ORM middleware is, the hooks it gives you, how to register it on your client, and which middleware you can install.'
 ---
 
 Middleware lets you run your own code around every query your app sends through Prisma ORM.
@@ -14,7 +14,7 @@ If you used `$use` in Prisma ORM 7, the `middleware` array is its replacement. T
 
 A middleware is a plain object with a name and one or more hooks, and a hook is a function that Prisma ORM calls at a fixed moment around a statement or a transaction. You register the whole object once, in the `middleware` option of your client setup.
 
-The setup below registers all three middleware Prisma ships. `lints` and `budgets` are already inside `@prisma/orm-postgres`, but the cache ships as its own package, so install that one first:
+The setup below registers the [cache](/orm/middleware/built-in-cache), the one middleware Prisma ships. It has a package of its own, so install that first:
 
 ```npm title="Terminal"
 npm install @prisma/orm-extension-middleware-cache
@@ -25,7 +25,6 @@ The `src/prisma/db.ts` below imports two files from your own project, `contract.
 ```ts title="src/prisma/db.ts"
 import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';
 import postgres from '@prisma/orm-postgres/runtime';
-import { budgets, lints } from '@prisma/orm-postgres/family-runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
@@ -33,17 +32,13 @@ import contractJson from './contract.json' with { type: 'json' };
 export const db = postgres({
   contract: contractFromJson<Contract>(contractJson),
   url: process.env['DATABASE_URL']!,
-  middleware: [
-    createCacheMiddleware(),
-    lints(),
-    budgets({ maxRows: 10_000, maxLatencyMs: 1_000 }),
-  ],
+  middleware: [createCacheMiddleware()],
 });
 ```
 
 `npm create prisma@latest` generates a `src/prisma/db.ts` that already builds this client, and the `middleware` option is what you add to it. The generated file builds the client itself when the app runs without Prisma Composer, as it does with `npm run dev`. With `npm run dev:composer` it takes its client from Composer through `service.load()` instead, and the `middleware` option in `db.ts` is never used. To run middleware there too, change `service.load().database.client` to `service.load().database.clientWith({ middleware: [...] })`.
 
-The client itself, `postgres(...)`, comes from `@prisma/orm-postgres/runtime`. The built-in middleware and the `SqlMiddleware` type are imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. `lints()` and `budgets()` both take an options object, and [lints](/orm/middleware/built-in-lints) and [budgets](/orm/middleware/built-in-budgets) list what goes in it.
+The client itself, `postgres(...)`, comes from `@prisma/orm-postgres/runtime`. The `SqlMiddleware` type, which you need to write a middleware of your own, comes from `@prisma/orm-postgres/family-runtime` and works with any SQL database.
 
 Writing your own middleware means writing that same kind of object: a `name`, a `familyId` saying which kind of database it works with, and the hooks you want. Here is a complete one that prints every query it sees:
 
@@ -66,7 +61,7 @@ export function queryLogger(): SqlMiddleware {
 
 The `name` is the label Prisma ORM uses when it has to say which middleware it means in an error message, and nothing requires it to be unique. `familyId: 'sql'` means this middleware works with SQL databases only, so Prisma ORM rejects it on a MongoDB client.
 
-Add `queryLogger()` to the `middleware` array in `src/prisma/db.ts`, alongside the built-in middleware or on its own, and every query on that client runs through it. The [authoring guide](/orm/middleware/authoring-custom-middleware) builds this logger step by step, with the options and the other hooks.
+Add `queryLogger()` to the `middleware` array in `src/prisma/db.ts`, alongside the cache or on its own, and every query on that client runs through it. The [authoring guide](/orm/middleware/authoring-custom-middleware) builds this logger step by step, with the options and the other hooks.
 
 Every query goes through that list, whichever of the two APIs you wrote it with. With the ORM API you write `db.orm.public.User...`, where `public` is the PostgreSQL schema and `User` is the model in your contract.
 
@@ -114,6 +109,8 @@ export function noDeleteAll(): SqlMiddleware {
   };
 }
 ```
+
+On `db.orm`, a delete whose filter is missing or empty is [refused without any middleware](/orm/fundamentals/optional-filters#change-every-row-with-whereall). `noDeleteAll` adds the same protection to the SQL query builder. It also blocks a delete of every row that you mean, such as `where(all()).deleteAll()`, because that sends a `DELETE` with no `WHERE` too.
 
 <ConceptAnimation name="middleware-lifecycle" />
 
@@ -204,7 +201,7 @@ async beforeEncode(plan) {
 }
 ```
 
-This is where `lints` stops a `DELETE` without `WHERE`, and where `budgets` rejects a query that would read too many rows.
+The `noDeleteAll` middleware under [When your hooks run](#the-two-lifecycles) uses this hook to stop a `DELETE` without `WHERE`.
 
 Every hook also receives a context object, `ctx`, which tells it about the activity it is running inside. `ctx` is the argument after `plan`, or after `result` in `activityEnded` and `activityFinalized`. `ctx.state(key)` returns an object that belongs to this one activity, so a value your `beforeEncode` stores there is still there in your `activityEnded`. `ctx.scope` is `'transaction'` for a statement inside `db.transaction(...)` and `'runtime'` for one you sent on `db` directly, so your middleware does see the statements you run in a transaction. [The context object](/orm/middleware/authoring-custom-middleware#the-context-object) lists every field it holds.
 
@@ -250,11 +247,11 @@ So for a query whose SQL is `SELECT "User"."id" AS "id", "User"."email" AS "emai
 
 `intercept.onActivity(activity, ctx)` answers a whole [ORM call](#orm-calls) instead of one statement. It runs after the call's `activityStarted` hooks and before the call sends anything. Return `{ result }`, where `result` is the value the method returns, and the call sends no statement at all. This is how the cache serves an annotated ORM read. [Answer ORM calls with intercept.onActivity](/orm/middleware/authoring-custom-middleware#answer-orm-calls-with-interceptonactivity) shows an example.
 
-`beforeEncode` still runs on a statement that `intercept.onQuery` or `intercept.onExecute` answers, because every middleware's `beforeEncode` runs before any of those handlers, whatever order you list the middleware in. So in the setup at the top of this page, where the cache comes first in the array, `lints` still checks a SQL builder query before the cache answers it. An ORM call that `intercept.onActivity` answers is different: it builds no statement, so no `beforeCompile`, `beforeEncode` or `onRow` hook runs for it, and `lints` does not see an ORM read the cache serves. A check that must also cover those reads belongs in `activityStarted`, which runs before `intercept.onActivity`.
+`beforeEncode` still runs on a statement that `intercept.onQuery` or `intercept.onExecute` answers, because every middleware's `beforeEncode` runs before any of those handlers, whatever order you list the middleware in. So with `middleware: [createCacheMiddleware(), noDeleteAll()]`, where the cache comes first in the array, `noDeleteAll` still checks a SQL builder query before the cache answers it. An ORM call that `intercept.onActivity` answers is different: it builds no statement, so no `beforeCompile`, `beforeEncode` or `onRow` hook runs for it, and a check in `beforeEncode` does not see an ORM read the cache serves. A check that must also cover those reads belongs in `activityStarted`, which runs before `intercept.onActivity`.
 
 ### onRow: watch rows arrive
 
-`onRow(row, plan, ctx)` lets you see each row of a result on its way to your code, and `row` is one of those plain row objects. Prisma ORM calls it once for every row as it reads the result, before your `await` on `.all()` or `.first()` resolves, so you can count rows, sample them, or throw to stop the query part way through. If you throw, your `await` rejects with that error and you get no rows at all, not the rows read so far. That is what `budgets` does when a query returns more rows than its `maxRows` budget allows. `onRow` does not run on a statement that returns no rows, and it does not run for rows that an intercept handler answered.
+`onRow(row, plan, ctx)` lets you see each row of a result on its way to your code, and `row` is one of those plain row objects. Prisma ORM calls it once for every row as it reads the result, before your `await` on `.all()` or `.first()` resolves, so you can count rows, sample them, or throw to stop the query part way through. If you throw, your `await` rejects with that error and you get no rows at all, not the rows read so far. A middleware that limits how many rows one query may read counts them here, and throws when there are too many. `onRow` does not run on a statement that returns no rows, and it does not run for rows that an intercept handler answered.
 
 ### activityEnded: observe the finished activity
 
@@ -266,7 +263,7 @@ A statement that fails before it reaches the database, in `beforeCompile`, `befo
 
 For a transaction, `result.outcome` is `'succeeded'` when its `commit()` or `rollback()` resolved and `'failed'` when it rejected, so a transaction that rolled back as you asked ends `'succeeded'`.
 
-Timing, logging, and latency budgets all belong in this hook. The SQL text is not on the activity; when you want to log it, keep it from `beforeEncode` in `ctx.state(key)`, as [Authoring custom middleware](/orm/middleware/authoring-custom-middleware#keep-state-for-one-statement) shows.
+Timing, logging, and time limits all belong in this hook. The SQL text is not on the activity; when you want to log it, keep it from `beforeEncode` in `ctx.state(key)`, as [Authoring custom middleware](/orm/middleware/authoring-custom-middleware#keep-state-for-one-statement) shows.
 
 ### activityFinalized: act once the effects are final
 
@@ -276,9 +273,9 @@ Timing, logging, and latency budgets all belong in this hook. The SQL text is no
 
 Inside a transaction, the hooks run while the transaction's connection is still checked out, so keep them short. Do not send a query on that connection, and do not wait on another query through the same client: if every connection of the pool is busy, it never finishes. Prisma ORM passes an error thrown from `activityFinalized` to the client's log and does not pass it to your code. Give the client a `log` option, such as `log: console`, to see it.
 
-## What ships built in
+## Middleware you can install
 
-`@prisma/orm-postgres` already contains [lints](/orm/middleware/built-in-lints), which blocks risky query shapes, and [budgets](/orm/middleware/built-in-budgets), which caps row counts and reports slow queries, so you can register either one without installing anything else. Middleware that ships as its own package is an extension like any other, and the [extension directory](https://www.prisma.io/extensions) lists those, including middleware written by the community:
+Prisma ships one middleware, the [cache](/orm/middleware/built-in-cache). Middleware that ships as its own package, as the cache does, is an extension like any other, and the [extension directory](https://www.prisma.io/extensions) lists those, including middleware written by the community:
 
 {/* extensions-catalog:start tag=middleware source=official */}
 | Name | What it adds | Package | Databases | By |
@@ -301,13 +298,15 @@ export async function getUserCached(id: number) {
 
 [Opt a query in](/orm/middleware/built-in-cache#opt-a-query-in) shows the same annotation on a query you built with the SQL query builder.
 
-If none of them do what you need, the [authoring guide](/orm/middleware/authoring-custom-middleware) builds a working query logger step by step. Once your own middleware is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit) so other Prisma ORM users can find it.
+Earlier release candidates of Prisma ORM 8 also had two built-in middleware, `lints()` and `budgets()`. Both are removed, and nothing replaces them. `db.orm` itself now [refuses an update or delete with no filter](/orm/fundamentals/optional-filters#change-every-row-with-whereall).
+
+To block other statements, limit how many rows a query reads, or do anything else the directory has no middleware for, write your own. The [authoring guide](/orm/middleware/authoring-custom-middleware) builds a working query logger step by step. Once your own middleware is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit) so other Prisma ORM users can find it.
 
 ## Which databases a middleware runs on
 
 Prisma ORM sorts the databases it supports into two families, SQL and MongoDB, and a middleware cannot always work on both. The `familyId` key next to `name` is where a middleware says which family it was written for, and a middleware that leaves `familyId` out runs on either.
 
-- `budgets` and `lints` declare `familyId: 'sql'`. They register on PostgreSQL and are rejected on MongoDB.
+- `queryLogger` and `noDeleteAll` on this page declare `familyId: 'sql'`. They register on PostgreSQL and are rejected on MongoDB.
 - The cache declares no `familyId`, so a MongoDB client accepts it too. It caches only reads you opt in, and a MongoDB read has no way to be opted in yet, so on MongoDB it stores and serves nothing.
 
 If you register a middleware against a database it was not written for, that client throws at its first query (or at `connect()`, if you call it), before anything reaches the database. The error's `code` is `RUNTIME.MIDDLEWARE_FAMILY_MISMATCH`.
@@ -316,7 +315,7 @@ A middleware of your own that leaves `familyId` out can still be typed as `SqlMi
 
 ## When a middleware or the driver throws
 
-When your hook throws from `activityStarted`, `beforeCompile`, `beforeEncode`, or an intercept handler, the whole statement fails before anything reaches the database, and your caller gets the error you threw. A throw from `onRow` also fails the statement, but by then the query has run: your caller gets your error and none of the rows, including the ones already read. Your own middleware can throw whatever error you like, as `noDeleteAll` throws a plain `Error`. `lints` and `budgets` throw an ordinary `Error` with a `code` property on it, so you catch them like any other error and read `code` to tell them apart. `budgets` throws two codes, `BUDGET.ROWS_EXCEEDED` and `BUDGET.TIME_EXCEEDED`, and the [lints](/orm/middleware/built-in-lints) page lists the codes `lints` throws.
+When your hook throws from `activityStarted`, `beforeCompile`, `beforeEncode`, or an intercept handler, the whole statement fails before anything reaches the database, and your caller gets the error you threw. A throw from `onRow` also fails the statement, but by then the query has run: your caller gets your error and none of the rows, including the ones already read. Your own middleware can throw whatever error you like, as `noDeleteAll` throws a plain `Error`. If the code that runs the query has to tell your errors apart from others, give the error a `code` property, as in `Object.assign(new Error('blocked by policy'), { code: 'APP.DELETE_ALL_BLOCKED' })`, and read `code` where you catch it.
 
 When the database driver is the thing that fails, Prisma ORM still calls `activityEnded` on every middleware, with `result.outcome` set to `'failed'`, so your logging sees failed statements as well as successful ones. A throw from `activityEnded` after a statement succeeded fails it, and your caller gets that error; every other middleware still receives its `activityEnded`. A throw from `activityEnded` while it is handling a failure cannot hide the real error: your caller still gets the failure the driver reported, and Prisma ORM passes your error to the client's log.
 
@@ -324,13 +323,13 @@ When the database driver is the thing that fails, Prisma ORM still calls `activi
 
 Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. Prompts that work for middleware:
 
-- "Register the lints and budgets middleware on our Prisma ORM client with a 10k row budget."
+- "Write a middleware that blocks every `DELETE` and `UPDATE` with no `WHERE`, also from the SQL query builder, and register it on our Prisma ORM client."
 - "Add the cache middleware and opt the dashboard queries in with a 60 second time to live."
 - "Write a middleware that logs every query slower than 250ms."
 
 ## See also
 
 - [Authoring custom middleware](/orm/middleware/authoring-custom-middleware): build and test a query logger step by step
-- [Writing data](/orm/fundamentals/writing-data): the mutations that lints and budgets guard
-- [Built-in: budgets](/orm/middleware/built-in-budgets), [Built-in: lints](/orm/middleware/built-in-lints), [Built-in: cache](/orm/middleware/built-in-cache)
+- [Writing data](/orm/fundamentals/writing-data): the writes that a middleware such as `noDeleteAll` checks
+- [Cache middleware](/orm/middleware/built-in-cache): serve repeated reads without a query
 - [Using extensions](/orm/extensions/using-extensions) for adding database features rather than wrapping queries

@@ -1,52 +1,40 @@
 "use client";
-import type { ComponentProps } from "react";
 import { Search } from "lucide-react";
 import { useSearchContext } from "@fumadocs/base-ui/contexts/search";
+import { buttonVariants } from "@prisma-docs/ui/components/eclipse/button";
 import { cn } from "@prisma-docs/ui/lib/cn";
-import { Button } from "@prisma/eclipse";
+import { tapTarget } from "@/lib/tap-target";
 import { preloadSearch } from "./search";
 
-export function LargeSearchToggle({
-  className,
-  onClick,
-  onPointerEnter,
-  onPointerDown,
-  onFocus,
-  ...props
-}: ComponentProps<"button">) {
+/**
+ * Opens the search dialog. An Eclipse outline button drawn as a field, at the top
+ * of the sidenav as in the docs.
+ */
+export function SearchField({ label, className }: { label: string; className?: string }) {
   const { setOpenSearch } = useSearchContext();
   return (
-    <Button
-      {...props}
-      aria-label={props["aria-label"] ?? "Search Prisma"}
-      variant="default"
-      onPointerEnter={(event) => {
-        onPointerEnter?.(event);
-        preloadSearch();
-      }}
-      onPointerDown={(event) => {
-        onPointerDown?.(event);
-        preloadSearch();
-      }}
-      onFocus={(event) => {
-        onFocus?.(event);
-        preloadSearch();
-      }}
+    <button
+      type="button"
+      aria-label={label}
+      onPointerEnter={preloadSearch}
+      onPointerDown={preloadSearch}
+      onFocus={preloadSearch}
+      onClick={() => setOpenSearch(true)}
       className={cn(
-        "flex items-center justify-center gap-2 py-2.5 hover:cursor-pointer md:justify-between",
+        buttonVariants({ variant: "outline" }),
+        tapTarget,
+        "w-full justify-start px-2.5 font-normal text-muted-foreground",
         className,
       )}
-      onClick={(event) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) {
-          setOpenSearch(true);
-        }
-      }}
     >
-      <span className="sr-only text-sm text-foreground-neutral-weak md:not-sr-only md:inline-flex">
-        Search Prisma
-      </span>
-      <Search className="size-4 justify-end" />
-    </Button>
+      <Search aria-hidden className="size-4" />
+      {label}
+      <kbd
+        aria-hidden
+        className="ml-auto hidden rounded-sm bg-muted px-1.5 font-mono text-xs lg:inline"
+      >
+        ⌘K
+      </kbd>
+    </button>
   );
 }

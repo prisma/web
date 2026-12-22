@@ -91,7 +91,7 @@ Applied at                  Migration                     Change             Ops
 2026-07-07 10:09:55 +00:00  20260707T1006_add_user_phone  a79ba15 → 9e8b4fc  1 ops
 ```
 
-In a pipeline, nobody reads the preview, so the job is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+In a pipeline, the first two steps run on each pull request, before it merges, while a failure can still be fixed on the branch. The preview there connects to production with a role that can only read Prisma ORM's own tables, and the check fails when no migrations lead from production's current state to the ref. It does not read your application's tables, so it cannot show that a migration will succeed on the data in them; rehearse a migration that depends on data on staging. The deploy job after the merge is step 3 alone, with `--to <ref>` so it applies only the migrations someone has pointed the ref at; [Choosing a target](#choosing-a-target) explains refs. `db migrate` checks the contract signature before it runs anything and fails with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` when the contract signature names a state outside your history, and [Drift](/orm/migrations/rollbacks-and-recovery#drift-when-the-database-isnt-where-migrations-left-it) says what to do then. [GitHub Actions](/guides/integrations/github-actions) shows both jobs.
 
 ### Rehearse on an empty database
 
@@ -121,12 +121,12 @@ When an operation fails, `db migrate` stops and prints what failed and why:
 
 ```prisma-output
 ✘ [MIGRATION.EXECUTION_FAILED] Operation extension.vector failed during execution: create extension "vector"
-  why: extension "vector" is not available. The failed apply changed nothing. The apply stopped in contract space "pgvector".
+  why: extension "vector" is not available. The failed apply changed nothing.
 → Resolve the cause the failure names, then run `prisma db migrate`
   docs: https://www.prisma.io/docs/orm/reference/error-reference#MIGRATION.EXECUTION_FAILED
 ```
 
-Here, an operation from the pgvector [extension package](#extension-spaces) failed because the `vector` PostgreSQL extension is not available on the database server. Install it there, or enable it in your database host's settings, and then run `db migrate` again.
+Here, the contract declares the PostgreSQL extension `vector`, and the operation that creates it failed because it is not available on the database server. Install it there, or enable it in your database host's settings, and then run `db migrate` again. If the error is `type "vector" does not exist` instead, the contract does not [declare the extension](/orm/extensions/using-extensions#declare-the-postgresql-extension), or the project [comes from a release candidate](/orm/extensions/using-extensions#upgrade-from-a-release-candidate).
 
 On PostgreSQL you can do that without any tidying up first, because a failed run leaves no changes in the database at all. The whole run is one transaction, so everything the failed run did is rolled back, while migrations applied in *earlier* runs stay applied. The error itself tells you where it stopped, because it names the operation and the failing step, which is either the SQL statement or a [check before or after it](/orm/migrations/how-migrations-work#every-operation-checks-itself), such as the check that no row still holds `NULL` before a column becomes `NOT NULL`. And when you fix the problem and run the command again, it does not repeat work that is already done, because `db migrate` skips each operation whose change is already in the database, unless the operation has no postcheck.
 
@@ -162,10 +162,10 @@ In development, `db migrate` also updates the `db` ref, so the next `migration p
 - each migration's directory under `migrations/app/`
 - the refs in `migrations/app/refs/`, such as `prod.json`, which `db migrate --to prod` reads
 - the copies of your contract that `migration plan` saved under `migrations/snapshots/`, one directory per contract state
-- one directory per [extension package](#extension-spaces) that ships migrations, such as `migrations/pgvector/`
+- one directory per [extension package](#extension-spaces) that has a contract of its own, such as `migrations/supabase/`
 - `contract.prisma`, `contract.json`, and `contract.d.ts`
 
-When you deploy by hand, run the three commands in [Check before, preview, then apply](#check-before-preview-then-apply). The point of the `migration check` step is to tell you that what you are about to apply is still what was reviewed. In a pipeline, the deploy job runs only the last of them, `db migrate` with `--to <ref>`, which that section explains. That one command is all the pipeline needs, because `db migrate` refuses to run when a migration's `ops.json` or `migration.json` no longer matches the hash recorded for it.
+When you deploy by hand, run the three commands in [Check before, preview, then apply](#check-before-preview-then-apply). The point of the `migration check` step is to tell you that what you are about to apply is still what was reviewed. In a pipeline, `migration check` and the preview run on each pull request, and the deploy job runs only the last command, `db migrate` with `--to <ref>`, which that section explains. The deploy checks the migration files again: `db migrate` refuses to run when a migration's `ops.json` or `migration.json` no longer matches the hash recorded for it. It cannot tell that someone forgot to update the ref, because it then finds nothing new to run, so [the pull request job](/guides/integrations/github-actions#4-check-every-pull-request) also compares the ref with `contract.json`.
 
 Each migration's `migration.json` records a hash, `migrationHash`, computed from the rest of `migration.json` and from `ops.json`. If either file changes after the hash was recorded, for example because you edited it by hand, `migration check` fails with an error whose `code` is `MIGRATION.CHECK_HASH_MISMATCH`, as [Editing a migration](/orm/migrations/editing-a-migration) explains. `db migrate` and `migration status` refuse the same edited migration with a different code, `MIGRATION.CONTRACT_SPACE_VIOLATION`, and the message names the migration, the hash it recorded, and the hash of the files as they are now. The fix is the same for both codes: either restore the migration's files from Git, or move the hand edit into `migration.ts` and recompile with `node migrations/app/<dir>/migration.ts`.
 
@@ -177,19 +177,18 @@ If two deployments can run at once, what happens next depends on your database. 
 
 ## Extension spaces
 
-If your project uses a [Prisma ORM extension package](/orm/extensions/using-extensions), such as pgvector support, the output shows more than one **contract space**, which is a separate migration history: your app has one, and so does each extension package that ships migrations. `migration plan` writes an extension's migrations to `migrations/<space>/`, such as `migrations/pgvector/`, and you have to commit that directory, because `db migrate` fails without it. A single run applies every space and reports each one separately, while `--to` applies only to your app. What an extension space ends up matching is decided by what you committed rather than by what is in `node_modules`, because `db migrate` applies the migrations in that committed directory until the database matches the newest state there, not the package version you have installed:
+If your project uses a [Prisma ORM extension package](/orm/extensions/using-extensions) that has a contract of its own, such as Supabase, the output shows more than one **contract space**, which is a separate migration history: your app has one, and so does each such package. Packages that only bring column types, such as pgvector, have none. `contract emit` writes an extension's files to `migrations/<space>/`, such as `migrations/supabase/`, and you have to commit that directory, because `db migrate` fails without it. A single run applies every space and reports each one separately, while `--to` applies only to your app. What an extension space ends up matching is decided by what you committed rather than by what is in `node_modules`, because `db migrate` applies the migrations in that committed directory until the database matches the newest state there, not the package version you have installed. The Supabase package ships no migrations, because Supabase creates those tables itself, so `db migrate` only signs its space:
 
 ```prisma-output
-✔ Applied 2 migration(s) (4 operation(s)) across 2 contract space(s)
+✔ Applied 2 migration(s) (2 operation(s)) across 2 contract space(s)
 
-Extension space: pgvector
-├─ Create schema "public"
-├─ Create extension "vector"
-└─ signed with contract c813e7b2ab6a2be80a4828441d01e59862909c202cb5a5c664690c3ce56533e9
+Extension space: supabase
+├─ (no operations)
+└─ signed with contract 1c7b317492154622dc40e9e14f184af13540ca8374ce4b1f339dedd43a64091a
 App space
 ├─ Create schema "public"
-├─ Create table "user"
-└─ signed with contract b0153a3d0444de3cd6d39e09d1d4876614db6377fe7e0fa936cfce029c2ee4dd
+├─ Create table "Post"
+└─ signed with contract 98258ca4083934b51fcce868596216eb009d5db5308332198ecd263dcecf4dba
 ```
 
 :::note[What's early]

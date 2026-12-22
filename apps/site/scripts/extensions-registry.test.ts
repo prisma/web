@@ -22,6 +22,7 @@ import {
   assertNotListed,
   assertPublishedOnNpm,
   COMMUNITY_REGISTRY_PATH,
+  DESCRIPTION_MAX,
   fetchCurrentRegistry,
   findListed,
   githubOwner,
@@ -35,10 +36,17 @@ import {
   SubmissionError,
   submissionSchema,
   toRegistryEntry,
+  withoutCode,
 } from "@/lib/extensions/submission";
 import { prefillFromManifest } from "@/lib/extensions/npm-manifest";
 import { AGENT_PROMPT, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH } from "@/lib/extensions/agent-prompt";
 import { BADGE_PATH, badgeMarkdown } from "@/lib/extensions/badge";
+import {
+  formatDownloadsCompact,
+  formatDownloadsFull,
+  getMonthlyDownloads,
+  getMonthlyDownloadsFor,
+} from "@/lib/extensions/downloads";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const REGISTRY_DIR = path.join(REPO_ROOT, "packages/ui/src/data/extensions");
@@ -520,4 +528,105 @@ test("the pull request mentions the repository owner and asks for a usage exampl
 
   const elsewhere = pullRequestBody({ ...entry, repo: "https://gitlab.com/someone/thing" });
   assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
+});
+
+test("the description takes up to 4000 characters, in the form and in the registry check", () => {
+  const sentence = "Adds typed JSON columns to a Prisma 8 project, checked by a zod schema. ";
+  const fits = `${sentence
+    .repeat(80)
+    .slice(0, DESCRIPTION_MAX - 1)
+    .trimEnd()}.`.padEnd(DESCRIPTION_MAX, ".");
+  assert.equal(fits.length, DESCRIPTION_MAX);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: fits }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${fits}x` }).success,
+    false,
+  );
+  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21");
+  assert.deepEqual(validateExtensionEntry({ ...entry, description: fits }), []);
+  assert.notDeepEqual(validateExtensionEntry({ ...entry, description: `${fits}x` }), []);
+});
+
+test("monthly downloads come from npm's last-month count, and a failure gives null", async () => {
+  const realFetch = globalThis.fetch;
+  const asked: string[] = [];
+  try {
+    globalThis.fetch = (async (url: string | URL) => {
+      asked.push(String(url));
+      if (String(url).endsWith("/%40scope%2Fbroken")) return new Response("nope", { status: 404 });
+      if (String(url).endsWith("/offline")) throw new TypeError("fetch failed");
+      return Response.json({ downloads: 34716, package: "x" });
+    }) as typeof fetch;
+    assert.equal(await getMonthlyDownloads("@prisma/orm-postgres"), 34716);
+    assert.equal(
+      asked[0],
+      "https://api.npmjs.org/downloads/point/last-month/%40prisma%2Form-postgres",
+    );
+    // Anything that isn't an npm name is never sent.
+    assert.equal(await getMonthlyDownloads("../../registry/x"), null);
+    assert.equal(await getMonthlyDownloads("pkg?x=1"), null);
+    assert.equal(asked.length, 1);
+    assert.equal(await getMonthlyDownloads("@scope/broken"), null);
+    assert.equal(await getMonthlyDownloads("offline"), null);
+    assert.deepEqual(await getMonthlyDownloadsFor(["a", "@scope/broken", "offline"]), {
+      a: 34716,
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("download counts read as 34.7K on cards and 34,716 in full", () => {
+  assert.equal(formatDownloadsCompact(153), "153");
+  assert.equal(formatDownloadsCompact(34716), "34.7K");
+  assert.equal(formatDownloadsCompact(1808715), "1.8M");
+  assert.equal(formatDownloadsFull(34716), "34,716");
+});
+
+test("a submission's kind files it under the right section", () => {
+  const base = submissionSchema.parse(validInput);
+  assert.deepEqual(toRegistryEntry(base, "2026-12-21").tags, []);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "middleware" }, "2026-12-21").tags, [
+    "middleware",
+  ]);
+  assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
+  assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
+});
+
+test("code in a Markdown description doesn't trip the checks on the writing", () => {
+  const description =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write. For example:\n\n```ts\nconst aaaa = asdf();\n```\n\nKeys like `qwerty` work too.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description }).success, true);
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: `${description} Aaaaaargh.` }).success,
+    false,
+  );
+});
+
+test("indented and unclosed code count as code, and code doesn't make up the word count", () => {
+  const prose =
+    "Adds a typed JSON column with a schema you write yourself, checked on every write.";
+  const indented = `${prose}\n\n    const aaaa = ASDF;\n`;
+  const unclosed = `${prose}\n\n\`\`\`ts\nconst aaaa = qwerty();\n`;
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: indented }).success, true);
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: unclosed }).success, true);
+  const mostlyCode =
+    "It adds JSON.\n\n```ts\nconst one = two(three, four, five, six, seven, eight, nine, ten);\n```";
+  assert.equal(
+    submissionSchema.safeParse({ ...validInput, description: mostlyCode }).success,
+    false,
+  );
+});
+
+test("formatting inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("Pro**vides** strong**ly** typ**ed**"), "Provides strongly typed");
+  assert.equal(withoutCode("One.\n\nTwo"), "One.\nTwo");
+  const split =
+    "Pro**vides** strong**ly** typ**ed** Post**greSQL** col**umns** wi**th** vali**dation** today.";
+  assert.equal(submissionSchema.safeParse({ ...validInput, description: split }).success, false);
+});
+
+test("an image inside a word doesn't split it for the word count", () => {
+  assert.equal(withoutCode("foo![x](https://example.com/a.png)bar"), "foobar");
+  assert.equal(withoutCode("foo![x][logo]bar\n\n[logo]: https://example.com/a.png"), "foobar");
 });

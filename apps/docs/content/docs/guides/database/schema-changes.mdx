@@ -571,9 +571,9 @@ App space
 ✔ All checks passed
 ```
 
-`migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. A pipeline does not need it, because `db migrate` refuses such a migration too.
+`migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. Run it on every pull request too, so a damaged migration file is caught before it merges.
 
-`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A deploy job that migrates a shared database runs `db migrate --to <ref>` alone. It refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [GitHub Actions](/guides/integrations/github-actions) shows the pull request checks and the deploy job.
 
 ### 4.4. Commit
 

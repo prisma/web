@@ -792,10 +792,32 @@ const config = {
       { source: "/guides/next", destination: "/guides", permanent: true },
       { source: "/guides/next/:path*", destination: "/guides/:path*", permanent: true },
       { source: "/llms/next.txt", destination: "/llms/orm.txt", permanent: true },
+      // A doubled /docs prefix: /docs/docs/<page> is /docs/<page>.
+      { source: "/docs/:path+", destination: "/:path+", permanent: true },
+      {
+        source:
+          "/v7/getting-started/prisma-orm/quickstart/:db(cockroachdb|mongodb|mysql|planetscale|postgresql|prisma-postgres|sql-server|sqlite)",
+        destination: "/v7/prisma-orm/quickstart/:db",
+        permanent: true,
+      },
+      { source: "/accelerate/troubleshooting", destination: "/accelerate", permanent: true },
+      {
+        source: "/postgres/integrations/northflank",
+        destination: "/postgres/database/connecting-to-your-database",
+        permanent: true,
+      },
+      // TODO(paradedb-hidden): the ParadeDB page is temporarily hidden.
+      // Remove this rule when it is listed again.
+      { source: "/orm/extensions/paradedb", destination: "/orm/extensions", permanent: false },
       {
         source: "/guides/deployment/bun-workspaces",
         destination: "/guides/deployment/pnpm-workspaces",
         permanent: false,
+      },
+      {
+        source: "/orm/middleware/:page(built-in-budgets|built-in-lints)",
+        destination: "/orm/middleware/how-middleware-works",
+        permanent: true,
       },
       {
         source: "/guides/runtimes/deno",

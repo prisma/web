@@ -175,7 +175,7 @@ const computeModel: FlowScene = {
       y: ROW[0],
       w: 292,
       h: BOX_H,
-      // Variables follow a scope (production here); App and DB are isolated per branch.
+      // Variables come from the branch's variable group (production here); App and DB are isolated per branch.
       chips: [
         { label: "Variables · production", variant: "production" },
         { label: "App", variant: "scope" },
@@ -223,7 +223,7 @@ const computeModel: FlowScene = {
     {
       title: "1. First deploy",
       caption:
-        "Your first deploy creates the project, its default production branch, and the infrastructure that runs it: an app, a database, and its production-scoped variables.",
+        "Your first deploy creates the project, its default production branch, and the infrastructure that runs it: an app, a database, and the variables of the production group.",
       nodes: ["project", "b-main", "i-main"],
       edges: ["e-main", "c-main"],
       emphasize: ["b-main", "i-main"],
@@ -231,7 +231,7 @@ const computeModel: FlowScene = {
     {
       title: "2. Branch off",
       caption:
-        "Deploy a new branch name and Compute provisions a full, isolated copy: its own app and database. Its variables resolve from the shared preview scope, so a new preview branch picks up the preview set automatically.",
+        "Deploy a new branch name and Compute provisions a full, isolated copy: its own app and database. Its variables come from the shared preview group, so a new preview branch gets the preview values automatically, unless a custom group matches its name.",
       nodes: ["project", "b-main", "i-main", "b-feature", "i-feature"],
       edges: ["e-main", "c-main", "e-feature", "c-feature"],
       emphasize: ["b-feature", "i-feature"],
@@ -239,7 +239,7 @@ const computeModel: FlowScene = {
     {
       title: "3. Many branches",
       caption:
-        "Every branch is its own environment under one project. App and database are isolated per branch; variables follow their scope (production for the default branch, preview for the rest), so a new branch is configured the moment it deploys. Run features and fixes in parallel without collisions.",
+        "Every branch is its own environment under one project. App and database are isolated per branch; variables come from the branch's variable group (production for the default branch, preview or a matching custom group for the rest), so a new branch is configured the moment it deploys. Run features and fixes in parallel without collisions.",
       nodes: ["project", "b-main", "i-main", "b-feature", "i-feature", "b-bug", "i-bug"],
       edges: ["e-main", "c-main", "e-feature", "c-feature", "e-bug", "c-bug"],
       emphasize: ["b-bug", "i-bug"],
@@ -247,33 +247,36 @@ const computeModel: FlowScene = {
   ],
 };
 
-// Resolved-set rows reused across env steps, so the composition is explicit:
-// each row carries the scope it resolved from.
+// Rows reused across the variable-group steps. A row's colour shows the group
+// its value came from.
 const PROD_DB: FlowRow = { key: "DATABASE_URL", value: "…/prod", origin: "production" };
 const PREVIEW_DB: FlowRow = { key: "DATABASE_URL", value: "…/preview", origin: "preview" };
 const PREVIEW_STRIPE: FlowRow = { key: "STRIPE_KEY", value: "sk_test_…", origin: "preview" };
-const OVERRIDE_DB: FlowRow = { key: "DATABASE_URL", value: "…/branch-db", origin: "override" };
-const OVERRIDE_FLAG: FlowRow = { key: "FEATURE_FLAG", value: "on", origin: "override" };
+const FEATURES_DB: FlowRow = { key: "DATABASE_URL", value: "…/features", origin: "override" };
+const FEATURES_FLAG: FlowRow = { key: "FEATURE_FLAG", value: "on", origin: "override" };
+const STAGING_DB: FlowRow = { key: "DATABASE_URL", value: "…/staging", origin: "override" };
+const STAGING_STRIPE: FlowRow = { key: "STRIPE_KEY", value: "sk_test_…", origin: "override" };
 
+/** One static figure: each group in a single colour, and one straight line to each branch it reaches. */
 const envLayers: FlowScene = {
-  label: "How a deploy composes its environment variables",
+  label: "How each branch receives one variable group",
   width: 730,
-  height: 404,
+  height: 640,
   groupLabels: [
-    { text: "What you set, by scope", x: 16, y: 26 },
-    { text: "What each branch resolves to", x: 448, y: 26 },
+    { text: "Variable groups", x: 16, y: 26 },
+    { text: "What each branch receives", x: 448, y: 26 },
   ],
   legend: [
     { origin: "production", label: "from production" },
     { origin: "preview", label: "from preview" },
-    { origin: "override", label: "from branch override" },
+    { origin: "override", label: "from a custom group" },
   ],
   nodes: [
-    // Left: the scopes you write to. Sub on its own line so long flags fit.
+    // Left: the groups you write to. Sub on its own line so the rule fits.
     {
       id: "s-prod",
-      label: "Production",
-      sub: "--role production",
+      label: "production",
+      sub: "built-in group",
       subBelow: true,
       variant: "production",
       x: 16,
@@ -284,128 +287,159 @@ const envLayers: FlowScene = {
     },
     {
       id: "s-preview",
-      label: "Preview",
-      sub: "--role preview",
+      label: "preview",
+      sub: "built-in group",
       subBelow: true,
-      variant: "source",
+      variant: "vars",
       x: 16,
-      y: 150,
+      y: 189,
       w: 224,
       h: 102,
       rows: [PREVIEW_DB, PREVIEW_STRIPE],
     },
     {
-      id: "s-override",
-      label: "Branch override",
-      sub: "--branch feature/search",
+      id: "s-features",
+      label: "features",
+      sub: "custom group: feature/*",
       subBelow: true,
-      variant: "branch",
+      variant: "scope",
       x: 16,
-      y: 274,
+      y: 374,
       w: 224,
       h: 102,
-      rows: [OVERRIDE_DB, OVERRIDE_FLAG],
+      rows: [FEATURES_DB, FEATURES_FLAG],
+    },
+    {
+      id: "s-staging",
+      label: "staging",
+      sub: "custom group: exactly staging",
+      subBelow: true,
+      variant: "scope",
+      x: 16,
+      y: 494,
+      w: 224,
+      h: 102,
+      rows: [STAGING_DB, STAGING_STRIPE],
     },
 
-    // Right: the set each branch actually deploys with.
+    // Right: the variables each branch deploys with.
     {
       id: "r-main",
       label: "main",
-      sub: "production deploy",
-      subOrigin: "production",
+      sub: "production branch",
       variant: "resolved",
       x: 448,
-      y: 50,
+      y: 57,
       w: 266,
       h: 64,
       rows: [PROD_DB],
       maxRows: 1,
     },
     {
-      id: "r-feature",
-      label: "feature/search",
-      sub: "preview deploy",
-      subOrigin: "preview",
+      id: "r-fix",
+      label: "fix/login-redirect",
+      sub: "preview branch",
       variant: "resolved",
       x: 448,
       y: 140,
       w: 266,
-      h: 112,
-      rows: [OVERRIDE_DB, PREVIEW_STRIPE, OVERRIDE_FLAG],
-      maxRows: 3,
+      h: 90,
+      rows: [PREVIEW_DB, PREVIEW_STRIPE],
+      maxRows: 2,
     },
     {
-      id: "r-bug",
-      label: "bug/fix-issue",
-      sub: "preview deploy",
-      subOrigin: "preview",
+      id: "r-refactor",
+      label: "refactor/payments",
+      sub: "preview branch",
       variant: "resolved",
       x: 448,
-      y: 274,
+      y: 250,
       w: 266,
       h: 90,
       rows: [PREVIEW_DB, PREVIEW_STRIPE],
+      maxRows: 2,
+    },
+    {
+      id: "r-feature",
+      label: "feature/search",
+      sub: "preview branch",
+      variant: "resolved",
+      x: 448,
+      y: 380,
+      w: 266,
+      h: 90,
+      rows: [FEATURES_DB, FEATURES_FLAG],
+      maxRows: 2,
+    },
+    {
+      id: "r-staging",
+      label: "staging",
+      sub: "preview branch",
+      variant: "resolved",
+      x: 448,
+      y: 500,
+      w: 266,
+      h: 90,
+      rows: [STAGING_DB, STAGING_STRIPE],
       maxRows: 2,
     },
   ],
   edges: [
     { id: "d-prod", from: "s-prod", fromSide: "r", to: "r-main", toSide: "l", dashed: true },
     {
-      id: "d-preview-f",
+      id: "d-preview-fix",
       from: "s-preview",
       fromSide: "r",
-      to: "r-feature",
+      to: "r-fix",
       toSide: "l",
       dashed: true,
       fromDy: -16,
-      toDy: -22,
-      bendX: 384,
+      bendX: 344,
     },
     {
-      id: "d-preview-b",
+      id: "d-preview-refactor",
       from: "s-preview",
       fromSide: "r",
-      to: "r-bug",
+      to: "r-refactor",
       toSide: "l",
       dashed: true,
       fromDy: 16,
-      bendX: 304,
+      bendX: 344,
     },
     {
-      id: "d-override",
-      from: "s-override",
+      id: "d-features",
+      from: "s-features",
       fromSide: "r",
       to: "r-feature",
       toSide: "l",
       dashed: true,
-      toDy: 22,
+    },
+    {
+      id: "d-staging",
+      from: "s-staging",
+      fromSide: "r",
+      to: "r-staging",
+      toSide: "l",
+      dashed: true,
     },
   ],
   steps: [
     {
-      title: "1. Production",
+      title: "Which group each branch receives",
       caption:
-        "Your default branch deploys as production, and resolves to the production variables only. Nothing else is mixed in.",
-      nodes: ["s-prod", "r-main"],
-      edges: ["d-prod"],
-      emphasize: ["s-prod", "r-main"],
-    },
-    {
-      title: "2. Preview is the default",
-      caption:
-        "Here's the default that surprises people: every preview branch automatically inherits the shared preview set. You don't configure feature/search or bug/fix-issue, they both just resolve to preview. Production variables are never included.",
-      nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug"],
-      edges: ["d-prod", "d-preview-f", "d-preview-b"],
-      emphasize: ["s-preview", "r-feature", "r-bug"],
-      rowOverrides: { "r-feature": [PREVIEW_DB, PREVIEW_STRIPE] },
-    },
-    {
-      title: "3. Override layers on top",
-      caption:
-        "A branch override composes key by key on top of that default, for one branch only: feature/search replaces DATABASE_URL and adds FEATURE_FLAG, while STRIPE_KEY still flows through from preview. bug/fix-issue has no override, so it stays on the plain preview defaults.",
-      nodes: ["s-prod", "r-main", "s-preview", "r-feature", "r-bug", "s-override"],
-      edges: ["d-prod", "d-preview-f", "d-preview-b", "d-override"],
-      emphasize: ["s-override", "r-feature"],
+        "main always receives production. fix/login-redirect and refactor/payments match no custom group, so both receive preview. feature/search matches the rule feature/* of features, and staging matches the exact rule of staging, so each receives only its custom group and nothing from preview.",
+      nodes: [
+        "s-prod",
+        "s-preview",
+        "s-features",
+        "s-staging",
+        "r-main",
+        "r-fix",
+        "r-refactor",
+        "r-feature",
+        "r-staging",
+      ],
+      edges: ["d-prod", "d-preview-fix", "d-preview-refactor", "d-features", "d-staging"],
     },
   ],
 };
@@ -791,7 +825,7 @@ const middlewarePipeline: FlowScene = {
     {
       id: "mw",
       label: "Middleware",
-      sub: "cache · lints · budgets",
+      sub: "cache · your own",
       variant: "source",
       x: 240,
       y: 78,
@@ -843,7 +877,7 @@ const middlewarePipeline: FlowScene = {
     {
       title: "2. Block",
       caption:
-        "Middleware can stop a query before it reaches the database. This is how lints blocks a DELETE without WHERE.",
+        "Middleware can stop a query before it reaches the database. For example, yours can block a DELETE without WHERE.",
       nodes: ["app", "mw", "db"],
       edges: ["fwd1"],
       emphasize: ["mw"],
@@ -867,9 +901,9 @@ const middlewarePipeline: FlowScene = {
   ],
 };
 
-// Five hooks in execution order; the driver runs between intercept and onRow.
+// A statement's hooks in execution order; the driver runs between intercept and onRow.
 const middlewareLifecycle: FlowScene = {
-  label: "The five hooks, in the order they run",
+  label: "The hooks that can change or watch a statement, in the order they run",
   width: 700,
   height: 150,
   nodes: [
@@ -885,7 +919,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       id: "be",
-      label: "beforeExecute",
+      label: "beforeEncode",
       sub: "guard",
       variant: "scope",
       x: 156,
@@ -906,7 +940,7 @@ const middlewareLifecycle: FlowScene = {
     { id: "or", label: "onRow", sub: "each row", variant: "vars", x: 470, y: 40, w: 100, h: 64 },
     {
       id: "ae",
-      label: "afterExecute",
+      label: "activityEnded",
       sub: "observe",
       variant: "branch",
       x: 582,
@@ -931,7 +965,7 @@ const middlewareLifecycle: FlowScene = {
     },
     {
       title: "2. Guard",
-      caption: "beforeExecute sees the final SQL. Throw here to block the query.",
+      caption: "beforeEncode sees the final SQL. Throw here to block the query.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["be"],
@@ -946,7 +980,7 @@ const middlewareLifecycle: FlowScene = {
     {
       title: "4. Watch and close",
       caption:
-        "The driver runs, onRow fires per streamed row, and afterExecute closes with row count and latency.",
+        "The driver runs, onRow fires per streamed row, and activityEnded closes with row count and latency.",
       nodes: ["bc", "be", "ic", "or", "ae"],
       edges: ["e1", "e2", "e3", "e4"],
       emphasize: ["or", "ae"],
@@ -972,7 +1006,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       id: "cfg",
-      label: "prisma-next.config.ts",
+      label: "prisma.config.ts",
       sub: "migrations",
       variant: "source",
       x: 260,
@@ -1009,7 +1043,7 @@ const extensionPlanes: FlowScene = {
   steps: [
     {
       title: "1. Install",
-      caption: "One package brings everything the extension needs.",
+      caption: "One package brings the column types and the query operations.",
       nodes: ["pkg"],
       edges: [],
       emphasize: ["pkg"],
@@ -1017,7 +1051,7 @@ const extensionPlanes: FlowScene = {
     {
       title: "2. Config side",
       caption:
-        "Registered in the config, the extension adds its schema types and its migration (CREATE EXTENSION).",
+        "Registered in the config, the package adds its column types. Your contract uses them, and declares the PostgreSQL extension they need.",
       nodes: ["pkg", "cfg"],
       edges: ["p-cfg"],
       emphasize: ["cfg"],
@@ -1031,7 +1065,7 @@ const extensionPlanes: FlowScene = {
     },
     {
       title: "4. The database",
-      caption: "db init installs the feature; your queries then use it.",
+      caption: "db init creates the PostgreSQL extension your contract declares; your queries then use it.",
       nodes: ["pkg", "cfg", "rt", "pg"],
       edges: ["p-cfg", "p-rt", "cfg-pg", "rt-pg"],
       emphasize: ["pg"],

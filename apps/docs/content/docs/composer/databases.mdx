@@ -6,7 +6,7 @@ metaTitle: Databases | Prisma Composer
 metaDescription: Add Prisma Postgres to a Composer service with rawPostgres() for a plain connection, or postgres() for a Prisma ORM-typed client with deploy-time migrations.
 ---
 
-{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.45.0 pins, and they change when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.46.0 pins, and they change when the Composer pages are ported to a new Composer release. */}
 
 A service gets a [Prisma Postgres](/postgres) database in one of two ways, depending on how much you want the framework to do. Both are dependencies: the service declares the need, the module provisions the resource, and your code receives the result from `service.load()`.
 
@@ -54,7 +54,7 @@ export default appRoot('my-app', ({ provision }) => {
 
 ## `postgres()`: a Prisma ORM-typed database
 
-If you want typed queries and managed migrations, make the database a [Prisma ORM](/prisma-orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
+If you want typed queries and managed migrations, make the database a [Prisma ORM](/orm) one. `load()` then returns `{ url, client }`: the raw connection string, plus a client generated from your data contract. Queries like `db.client.orm.public.Product.where({ id }).first()` are compile-time checked, with no SQL strings and no row mapping. The client is constructed only on first access, so a service that brings its own Postgres client can still read `db.url` and keep contract-checked wiring and deploy-time migrations.
 
 The app lists the Prisma ORM packages in its own `package.json`, all at the exact version Composer names: `@prisma/orm-postgres`, the database package the app imports, and the four [platform packages](/versioning-and-support#prisma-orm) it is built on, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, plus `pg`, `@types/pg` and `temporal-polyfill`. The Prisma ORM packages name each other as peer dependencies, so the app's list is where the one installed copy of each comes from. [`orm init`](/cli/orm-init) writes these lines. In `prisma.config.ts`, the contract entry lists the database capabilities it requires. Prisma Postgres runs PostgreSQL 17:
 
@@ -119,10 +119,10 @@ You need the [prerequisites of Getting started](/composer/getting-started#prereq
 
 ### 1. Set up the project
 
-Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.45.0 needs the five `@prisma/orm-*` packages in the first command below at exactly `8.0.0-rc.29`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
+Set up a project as in step 1 of [Getting started](/composer/getting-started#1-set-up-the-project). That step creates no source files. It installs the Composer packages, TypeScript, `@types/bun` and `prisma`, and writes the `tsconfig.json` this example uses. Then add the Prisma ORM packages. `@prisma/composer-prisma-cloud` 0.46.0 needs the five `@prisma/orm-*` packages in the first command below at exactly `8.0.0-rc.30`, `pg` 8.22 or a later 8.x release, and `temporal-polyfill` 1.0.8 or a later 1.x release:
 
 ```npm
-npm install --save-exact @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29
+npm install --save-exact @prisma/orm-postgres@8.0.0-rc.30 @prisma/orm-framework@8.0.0-rc.30 @prisma/orm-family-sql@8.0.0-rc.30 @prisma/orm-target-postgres@8.0.0-rc.30 @prisma/orm-toolchain@8.0.0-rc.30
 npm install pg temporal-polyfill
 npm install -D @types/pg
 ```

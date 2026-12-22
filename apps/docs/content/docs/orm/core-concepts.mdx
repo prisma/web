@@ -84,14 +84,13 @@ You never write the signature by hand, because the commands that change or check
 
 The signature stops a migration from running against a database it was not written for. `db migrate` reads the signature first, and when the contract hash it names appears nowhere in your migration history, it stops with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it changes anything.
 
-In a deploy pipeline, apply the migrations first and then check the result:
+In a deploy pipeline, one command applies the migrations, up to the contract version that a [ref](/orm/migrations/the-migration-graph#name-important-states-with-refs) in your repository names:
 
 ```npm
-npx prisma db migrate --db "$DATABASE_URL"
-npx prisma db verify --db "$DATABASE_URL"
+npx prisma db migrate --to production --db "$DATABASE_URL"
 ```
 
-`db verify` fails the step, with exit code `4`, only when the database still does not match the emitted contract after migrating. That catches a contract change nobody planned a migration for, and tables someone changed by hand. Your app checks the signature on its first query too, but a mismatch never stops it. The client logs a warning to the console and runs the query anyway. To send the warning somewhere else, create the client with a [`log` option](/orm/reference/transactions-and-runtime#postgresoptions).
+[GitHub Actions](/guides/integrations/github-actions) shows that job, and the checks on each pull request that catch a contract change nobody planned a migration for. To find tables someone changed by hand, run `npx prisma db verify --db "$DATABASE_URL"`, which exits with code `4` when the database does not match the emitted contract. Your app checks the signature on its first query too, but a mismatch never stops it. The client logs a warning to the console and runs the query anyway. To send the warning somewhere else, create the client with a [`log` option](/orm/reference/transactions-and-runtime#postgresoptions).
 
 :::note[Adopting an existing database]
 
@@ -265,7 +264,7 @@ The names in this section come up in error messages and in the pages about exten
 
 **Extensions.** An extension is a package that adds column types, query operations, index kinds, and database features, and at the widest, support for a whole database. You list it in `prisma.config.ts` and pass it to the client. After that, `pgvector.Vector(1536)` is a column type in your contract, vector operators appear in the query builder, and `migration plan` knows how to create vector indexes. See [Using extensions](/orm/extensions/using-extensions).
 
-**Middleware.** A middleware is an object with a name and one or more hooks that run around every query, like middleware in Express or Koa. The `middleware` option of `postgres(...)` replaces `$use` from Prisma ORM 7, and you register each middleware there once. Because every query is a plan, a hook gets the query as data and can log it, limit it, or reject it by throwing, without changing how your queries are written. Prisma ORM ships three middleware that you can register as they are: [budgets](/orm/middleware/built-in-budgets) limits row counts and query time, [lints](/orm/middleware/built-in-lints) blocks risky queries, and [cache](/orm/middleware/built-in-cache) serves repeated reads from memory. For a policy of your own, [write your own middleware](/orm/middleware/authoring-custom-middleware). [How middleware works](/orm/middleware/how-middleware-works) explains the hooks.
+**Middleware.** A middleware is an object with a name and one or more hooks that run around every query, like middleware in Express or Koa. The `middleware` option of `postgres(...)` replaces `$use` from Prisma ORM 7, and you register each middleware there once. Because every query is a plan, a hook gets the query as data and can log it, limit it, or reject it by throwing, without changing how your queries are written. Prisma ships one middleware that you can register as it is: the [cache](/orm/middleware/built-in-cache), which serves repeated reads from memory. For a policy of your own, such as blocking a `DELETE` with no `WHERE` from the SQL query builder, [write your own middleware](/orm/middleware/authoring-custom-middleware). [How middleware works](/orm/middleware/how-middleware-works) explains the hooks.
 
 ## What moved from Prisma ORM 7
 
