@@ -46,7 +46,6 @@ const CONTRACT_MARKS = [
     line: CONTRACT.findLastIndex((line) => /^  comments +Comment\[\]/.test(line)),
     from: "comments",
   },
-  { line: CONTRACT.length - 1, from: "added" },
 ] as const;
 const QUERY_MARKS = [
   { line: QUERY.findIndex((line) => line.includes("'author'")), to: "author" },
@@ -69,6 +68,11 @@ export function LanguageOfYourApp() {
         <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
           <p className={FILE}>{contract.file}</p>
           <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
+          <div
+            aria-hidden
+            data-from="added"
+            className="-mx-8 mt-3 h-[3px] bg-[#3fae6b] max-xl:hidden"
+          />
         </div>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">

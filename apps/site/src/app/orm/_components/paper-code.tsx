@@ -66,12 +66,11 @@ export function Lines({ code, children }: { code: string; children: (line: strin
 }
 
 /** A line that a ribbon starts from or arrives at. Its colour runs to the sheet's edge. */
-export type LineMark = { line: number; from?: LinkId; to?: LinkId };
+export type LineMark = { line: number; from?: keyof typeof MARK; to?: keyof typeof MARK };
 
-const MARK: Record<LinkId, string> = {
+const MARK: Record<Exclude<LinkId, "added">, string> = {
   author: "xl:bg-[#fcedc2]",
   comments: "xl:bg-[#b3f4f9]",
-  added: "xl:bg-[#d3f4de]",
 };
 
 export function PaperCode({
