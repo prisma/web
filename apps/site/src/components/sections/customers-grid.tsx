@@ -53,7 +53,10 @@ function StoryCard({
           alt=""
           loading="lazy"
           draggable={false}
-          className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03] motion-reduce:transition-none"
+          className={cn(
+            "absolute inset-0 size-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.03] motion-reduce:transition-none",
+            story.onWhite && "dark:[filter:invert(0.9)_hue-rotate(180deg)_brightness(1.3)]",
+          )}
         />
       </div>
       <div className="flex flex-1 flex-col gap-3 p-6 sm:p-7">

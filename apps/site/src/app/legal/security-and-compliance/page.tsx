@@ -86,7 +86,7 @@ export default function SecurityCompliancePage() {
                       {" "}
                       <Link
                         href={standard.href}
-                        className="font-semibold text-prism-cyan-700 hover:underline"
+                        className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400 hover:underline"
                       >
                         {standard.hrefLabel ?? "Learn more"}
                       </Link>
@@ -99,7 +99,10 @@ export default function SecurityCompliancePage() {
           </div>
           <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
             Plan-by-plan compliance coverage is listed in the{" "}
-            <Link href="/pricing" className="font-semibold text-prism-cyan-700">
+            <Link
+              href="/pricing"
+              className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400"
+            >
               pricing spec table
             </Link>
             .
@@ -113,7 +116,7 @@ export default function SecurityCompliancePage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex w-fit items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                className="group flex w-fit items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
               >
                 {item.label}
                 <ArrowRight

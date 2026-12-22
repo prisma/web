@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { XCircle } from "@/components/icons/forma";
 import { Reveal } from "@/components/motion/reveal";
+import { ON_WHITE } from "@/components/brand-kit/content";
 import { SectionHeader } from "@/components/brand-kit/section-header";
 
 const LOCKUP = "/brand-kit/full-color/full-color.svg";
@@ -45,6 +46,7 @@ const MISUSES: Misuse[] = [
   {
     title: "Don't use low contrast",
     detail: "Pick a treatment with enough contrast for the background.",
+    // theme-literal: the mistake it shows
     tileClass: "bg-neutral-200",
     imgStyle: { opacity: 0.5 },
   },
@@ -52,7 +54,7 @@ const MISUSES: Misuse[] = [
 
 export function BrandKitMisuse() {
   return (
-    <section id="misuse" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="misuse" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="Misuse"
@@ -66,18 +68,19 @@ export function BrandKitMisuse() {
             <Reveal
               key={m.title}
               delay={(i % 3) * 0.08}
-              className="overflow-hidden rounded-2xl border border-black/[0.06]"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div
                 className={`relative flex h-40 items-center justify-center overflow-hidden px-6 ${
-                  m.tileClass ?? "bg-white"
+                  m.tileClass ?? ON_WHITE
                 }`}
               >
                 <span className="absolute left-3 top-3 text-prism-red-500">
                   <XCircle className="size-5" aria-hidden />
                 </span>
                 {m.crowd ? (
-                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground/70">
+                  // theme-literal: on a white sample
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#3a3b3c]/70">
                     <span>Build</span>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={LOCKUP} alt="" aria-hidden className="h-6 w-auto" />
@@ -94,7 +97,7 @@ export function BrandKitMisuse() {
                   />
                 )}
               </div>
-              <div className="border-t border-black/[0.06] p-5">
+              <div className="border-t border-contrast/[0.06] p-5">
                 <p className="font-semibold">{m.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{m.detail}</p>
               </div>

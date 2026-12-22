@@ -8,6 +8,8 @@ export type CustomerStory = {
   excerpt: string;
   href: string;
   image: string;
+  /** The picture is drawn on white; the dark theme inverts it, hues kept. */
+  onWhite?: boolean;
 };
 
 export const CUSTOMER_STORIES: CustomerStory[] = [
@@ -50,6 +52,7 @@ export const CUSTOMER_STORIES: CustomerStory[] = [
       "Elsevier, a global leader in scientific publishing, is modernizing the publication process efficiently and flexibly with Prisma's help.",
     href: "/blog/elsevier-customer-story-SsAASKagMHtN",
     image: "/customers/stories/elsevierstory.svg",
+    onWhite: true,
   },
   {
     company: "Tryg",

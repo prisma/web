@@ -17,7 +17,7 @@ const LEAD = "/brand-kit/mascot/happy.png";
 // a set, with the rules that keep him a character rather than a second logo.
 export function BrandKitMascot() {
   return (
-    <section id="mascot" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="mascot" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="Mascot"
@@ -27,13 +27,13 @@ export function BrandKitMascot() {
         />
 
         <div className="mx-auto mt-16 grid max-w-4xl items-stretch gap-6 lg:grid-cols-2">
-          <Reveal className="relative flex min-h-72 items-center justify-center overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-8">
+          <Reveal className="relative flex min-h-72 items-center justify-center overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card p-8">
             {/* The spectral wash the hero uses, scoped to the panel: colour
                 pooled along the bottom edge, faded back to paper above so the
                 grain reads as film rather than dirt. */}
             <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3">
               <div
-                className="absolute inset-0"
+                className="prism-glow absolute inset-0"
                 style={{
                   background: [
                     "radial-gradient(58% 78% at 22% 108%, color-mix(in srgb, var(--color-prism-cyan-400) 52%, transparent), transparent 70%)",
@@ -42,7 +42,7 @@ export function BrandKitMascot() {
                   ].join(","),
                 }}
               />
-              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-t from-transparent to-white" />
+              <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-t from-transparent to-card" />
             </div>
             {/* Grain spans the whole panel — scoped to the wash box it would
                 show its own hard top edge. */}
@@ -59,7 +59,7 @@ export function BrandKitMascot() {
 
           <Reveal
             delay={0.08}
-            className="flex flex-col justify-center gap-4 rounded-2xl border border-black/[0.06] p-8"
+            className="flex flex-col justify-center gap-4 rounded-2xl border border-contrast/[0.06] dark:bg-card p-8"
           >
             <p className="text-sm font-semibold">Four rules for using him</p>
             <ul className="space-y-4">
@@ -86,9 +86,9 @@ export function BrandKitMascot() {
             <Reveal
               key={e.file}
               delay={(i % 3) * 0.08}
-              className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.06]"
+              className="flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
-              <div className="flex h-44 items-center justify-center bg-white">
+              <div className="flex h-44 items-center justify-center bg-background">
                 <Image
                   src={expressionHref(e)}
                   alt={`${MASCOT_NAME} — ${e.name.toLowerCase()}`}
@@ -98,7 +98,7 @@ export function BrandKitMascot() {
                   className="h-32 w-32 object-contain"
                 />
               </div>
-              <div className="flex flex-1 flex-col border-t border-black/[0.06] p-5">
+              <div className="flex flex-1 flex-col border-t border-contrast/[0.06] p-5">
                 <p className="font-semibold">{e.name}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{e.usage}</p>
                 <div className="mt-auto pt-4">
@@ -109,7 +109,7 @@ export function BrandKitMascot() {
                     // this the whole set is indistinguishable in a screen
                     // reader's link list.
                     aria-label={`Download the ${e.name.toLowerCase()} PNG`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.08] px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-black/20 hover:bg-black/[0.03]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-contrast/[0.08] px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-contrast/20 hover:bg-contrast/[0.03]"
                   >
                     <Download className="size-3.5" aria-hidden />
                     PNG

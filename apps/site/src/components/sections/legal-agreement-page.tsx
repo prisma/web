@@ -88,7 +88,7 @@ function TocLinks({
       <div className="mt-5 border-t border-contrast/[0.07] pt-5">
         <a
           href={`#${closingId}`}
-          className="bg-clip-text text-transparent"
+          className="bg-clip-text text-transparent dark:[--color-prism-cyan-700:var(--color-prism-cyan-400)] dark:[--color-prism-red-700:var(--color-prism-red-400)] dark:[--color-prism-yellow-700:var(--color-prism-yellow-400)]"
           style={{
             backgroundImage:
               "linear-gradient(90deg, var(--color-prism-cyan-700) 0%, var(--color-prism-red-700) 50%, var(--color-prism-yellow-700) 100%)",
@@ -117,7 +117,7 @@ function Toc(props: TocProps) {
 // and no client JS. Only one of the two "Contents" navs is ever displayed.
 function MobileToc(props: TocProps) {
   return (
-    <details className="group mt-8 rounded-2xl border border-contrast/[0.08] md:hidden">
+    <details className="group mt-8 rounded-2xl border border-contrast/[0.08] dark:bg-card md:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-foreground [&::-webkit-details-marker]:hidden">
         Contents
         <ChevronRight
@@ -137,7 +137,7 @@ function KeyTerms({ items }: { items: AgreementKeyTerm[] }) {
     <section
       id="key-terms"
       aria-labelledby="key-terms-heading"
-      className="scroll-mt-28 rounded-2xl border border-contrast/[0.08] p-6 sm:p-7"
+      className="scroll-mt-28 rounded-2xl border border-contrast/[0.08] dark:bg-card p-6 sm:p-7"
     >
       <div className="flex items-center gap-3">
         <Shield className="size-5 text-foreground/80" aria-hidden />
@@ -169,7 +169,7 @@ function PlainEnglish({ note }: { note?: ReactNode }) {
   return (
     <aside
       aria-label="Plain English summary"
-      className="mt-5 rounded-xl border border-contrast/[0.08] p-5"
+      className="mt-5 rounded-xl border border-contrast/[0.08] dark:bg-card p-5"
     >
       <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         In plain English

@@ -31,7 +31,7 @@ function Demo({
   return (
     <section className="mt-16 first:mt-0">
       <div className="flex items-baseline gap-3">
-        <span className="text-sm text-muted-foreground/60">{n}</span>
+        <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">{n}</span>
         <h2 className="text-2xl">{title}</h2>
       </div>
       <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">{blurb}</p>
@@ -46,7 +46,7 @@ function GrayBar({ className }: { className?: string }) {
 
 export default function RayLabPage() {
   return (
-    <div className="bg-white pb-32 pt-36">
+    <div className="bg-background pb-32 pt-36">
       {/* lab-only animations */}
       <style>{`
         @keyframes ray-scan { from { translate: -70% 0; } to { translate: 170% 0; } }
@@ -84,7 +84,10 @@ export default function RayLabPage() {
             </div>
             <div className="relative flex flex-wrap items-center justify-between gap-6">
               {FAKE_LOGOS.map((name) => (
-                <span key={name} className="font-heading text-xl text-muted-foreground/50">
+                <span
+                  key={name}
+                  className="font-heading text-xl text-muted-foreground/50 dark:text-foreground/80"
+                >
                   {name}
                 </span>
               ))}
@@ -217,7 +220,7 @@ export default function RayLabPage() {
                 className="flex h-6 w-10 items-center rounded-full p-0.5"
                 style={{ background: prismBands("to right") }}
               >
-                <span className="ml-auto size-5 rounded-full bg-card shadow-[0_1px_3px_rgba(21,21,21,0.25)]" />
+                <span className="ml-auto size-5 rounded-full bg-card dark:bg-primary shadow-[0_1px_3px_rgba(21,21,21,0.25)]" />
               </span>
               Auto-deploy on push
             </label>
@@ -227,7 +230,7 @@ export default function RayLabPage() {
                   className="absolute inset-y-0 left-0 w-[60%] rounded-full"
                   style={{ background: prismBands() }}
                 />
-                <span className="absolute left-[60%] top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card shadow-[0_1px_3px_rgba(21,21,21,0.25)]" />
+                <span className="absolute left-[60%] top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card dark:bg-primary shadow-[0_1px_3px_rgba(21,21,21,0.25)]" />
               </div>
               <span className="text-xs text-muted-foreground">6 GB</span>
             </div>
@@ -236,6 +239,7 @@ export default function RayLabPage() {
                 className="flex size-5 items-center justify-center rounded-[6px]"
                 style={{ background: prismBands() }}
               >
+                {/* theme-literal: on the bands */}
                 <Check className="size-3 text-white" strokeWidth={3.5} />
               </span>
               Type-safe mode
@@ -338,8 +342,11 @@ export default function RayLabPage() {
         >
           <div className="max-w-sm overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_12px_32px_-12px_rgba(21,21,21,0.16)]">
             <div className="flex items-start gap-3 p-4">
-              <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-prism-cyan-100">
-                <Check className="size-3 text-prism-cyan-800" strokeWidth={3} />
+              <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950">
+                <Check
+                  className="size-3 text-prism-cyan-800 dark:text-prism-cyan-400"
+                  strokeWidth={3}
+                />
               </span>
               <div className="text-sm">
                 <p className="font-semibold">Deployed to production</p>

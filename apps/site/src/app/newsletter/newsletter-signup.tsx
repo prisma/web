@@ -16,16 +16,16 @@ export function NewsletterSignup() {
   };
 
   const statusMessage = error
-    ? { text: error, className: "text-prism-red-600" }
+    ? { text: error, className: "text-prism-red-600 dark:text-prism-red-400" }
     : isSubmitted
       ? {
           text: "You're subscribed. Welcome to the Prisma newsletter!",
-          className: "text-prism-cyan-700",
+          className: "text-prism-cyan-700 dark:text-prism-cyan-400",
         }
       : isAlreadySubscribed
         ? {
             text: "You're already subscribed to our newsletter!",
-            className: "text-prism-cyan-700",
+            className: "text-prism-cyan-700 dark:text-prism-cyan-400",
           }
         : null;
 

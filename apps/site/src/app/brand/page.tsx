@@ -41,7 +41,11 @@ const colors = [
   { name: "Secondary", variable: "--secondary", class: "bg-secondary text-secondary-foreground" },
   { name: "Accent", variable: "--accent", class: "bg-accent text-accent-foreground" },
   { name: "Muted", variable: "--muted", class: "bg-muted text-muted-foreground" },
-  { name: "Destructive", variable: "--destructive", class: "bg-destructive text-white" },
+  {
+    name: "Destructive",
+    variable: "--destructive",
+    class: "bg-destructive text-white dark:text-primary-foreground",
+  },
   { name: "Background", variable: "--background", class: "bg-background text-foreground border" },
   { name: "Card", variable: "--card", class: "bg-card text-card-foreground border" },
   { name: "Popover", variable: "--popover", class: "bg-popover text-popover-foreground border" },
@@ -152,6 +156,7 @@ export default function BrandPage() {
               <CardHeader>
                 <CardTitle className="text-sm text-muted-foreground">Light Background</CardTitle>
               </CardHeader>
+              {/* theme-literal: the logo on white */}
               <CardContent className="flex items-center justify-center h-32 bg-white rounded-lg border">
                 <Image src="/logo/full-color.svg" alt="Prisma logo" width={158} height={40} />
               </CardContent>
@@ -160,6 +165,7 @@ export default function BrandPage() {
               <CardHeader>
                 <CardTitle className="text-sm text-muted-foreground">Dark Background</CardTitle>
               </CardHeader>
+              {/* theme-literal: the logo on a dark ground */}
               <CardContent className="flex items-center justify-center h-32 bg-zinc-900 rounded-lg">
                 <Image src="/logo/full-color-white.svg" alt="Prisma logo" width={158} height={40} />
               </CardContent>
@@ -286,7 +292,7 @@ export default function BrandPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="relative h-40 overflow-hidden rounded-lg border bg-white">
+                <div className="relative h-40 overflow-hidden rounded-lg border bg-background">
                   <PrismRay className="left-1/2 top-1/2 h-9 w-[160%] -translate-x-1/2 -translate-y-1/2" />
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -352,7 +358,7 @@ export default function BrandPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="grid h-44 grid-cols-4 overflow-hidden rounded-lg border bg-white">
+                <div className="grid h-44 grid-cols-4 overflow-hidden rounded-lg border bg-background">
                   {(["pentagon", "hexagon", "rect", "triangle"] as const).map((shape) => (
                     <div key={shape} className="relative">
                       <GlassPrism
@@ -395,11 +401,11 @@ export default function BrandPage() {
                       tint="white"
                       className="left-1/2 top-1/2 w-16 -translate-x-1/2 -translate-y-1/2"
                     />
-                    <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs text-white">
+                    <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-xs text-white dark:text-primary-foreground">
                       white
                     </span>
                   </div>
-                  <div className="relative h-24 overflow-hidden rounded-lg border bg-white">
+                  <div className="relative h-24 overflow-hidden rounded-lg border bg-background">
                     <GlassPrism
                       shape="pentagon"
                       tint="ink"
@@ -409,7 +415,7 @@ export default function BrandPage() {
                       ink
                     </span>
                   </div>
-                  <div className="relative h-24 overflow-hidden rounded-lg border bg-white">
+                  <div className="relative h-24 overflow-hidden rounded-lg border bg-background">
                     <GlassPrism
                       shape="pentagon"
                       tint="spectral"
@@ -461,7 +467,7 @@ export default function BrandPage() {
                 thin-stroke geometric icons matching the light, precise brand voice. One library
                 across the whole site; do not mix.
               </p>
-              <div className="flex flex-wrap gap-5 rounded-lg border bg-white p-5 text-foreground">
+              <div className="flex flex-wrap gap-5 rounded-lg border bg-background p-5 text-foreground">
                 {[
                   Database,
                   Server,
@@ -505,7 +511,7 @@ export default function BrandPage() {
                 <code className="bg-muted px-1 py-0.5 rounded">className</code> to resize
                 (stack-bento uses <code className="bg-muted px-1 py-0.5 rounded">size-14</code>).
               </p>
-              <div className="flex flex-wrap items-end gap-5 rounded-lg border bg-white p-5">
+              <div className="flex flex-wrap items-end gap-5 rounded-lg border bg-background p-5">
                 {[Database, Server, Bot, Rocket].map((Icon, i) => (
                   <IconTile key={i}>
                     <Icon className="size-5 text-foreground" />
@@ -540,7 +546,9 @@ export default function BrandPage() {
                     <div key={s.step}>
                       <div
                         className={`h-14 rounded-lg ${s.class} ${
-                          s.step === scale.anchor ? "ring-2 ring-offset-2 ring-foreground" : ""
+                          s.step === scale.anchor
+                            ? "ring-2 ring-offset-2 ring-offset-background ring-foreground"
+                            : ""
                         }`}
                       />
                       <p className="text-xs mt-1.5 font-medium">{s.step}</p>
@@ -639,7 +647,7 @@ export default function BrandPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-white p-10">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-background p-10">
                 <PrismButton>Get Started</PrismButton>
                 <PrismButtonOutline>Log in</PrismButtonOutline>
               </div>
@@ -662,7 +670,7 @@ export default function BrandPage() {
                 <code className="text-xs bg-muted px-1.5 py-0.5 rounded">outline</code> to escalate
                 to the bordered brand button when the link is a section&apos;s single closing CTA.
               </p>
-              <div className="flex flex-wrap items-center gap-6 rounded-lg border bg-white p-10">
+              <div className="flex flex-wrap items-center gap-6 rounded-lg border bg-background p-10">
                 <LearnMore href="/docs" product="the example feature" className="mt-0" />
                 <LearnMore href="/docs" product="the example feature" outline className="mt-0" />
               </div>
