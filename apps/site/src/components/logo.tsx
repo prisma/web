@@ -8,7 +8,7 @@ export function Logo() {
   return (
     <PrismaLogoMenu section="website" siteUrl="">
       <Link href="/" className="flex items-center">
-        <PrismaLockup className="h-auto w-[110px]" />
+        <PrismaLockup priority className="h-auto w-[110px]" />
       </Link>
     </PrismaLogoMenu>
   );

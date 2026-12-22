@@ -47,7 +47,7 @@ export async function HowSection({
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="rounded-xl px-4 py-2 text-sm data-[state=active]:bg-card data-[state=active]:shadow-[0_1px_2px_rgba(21,21,21,0.06)]"
+                    className="rounded-xl px-4 py-2 text-sm data-[state=active]:shadow-[0_1px_2px_rgba(21,21,21,0.06)]"
                   >
                     {tab.title}
                   </TabsTrigger>

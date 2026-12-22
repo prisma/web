@@ -6,7 +6,7 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 
 | # | Slice | Depends on | State |
 | --- | --- | --- | --- |
-| 1 | Colour tokens, the homepage and shared parts in dark | none; #9217 before it is marked ready | Built, in review |
+| 1 | Colour tokens, the homepage and shared parts in dark | none | Merged |
 | 2 | Product, pricing and campaign pages | 1 | Not started |
 | 3 | Guides, comparisons and directories | 1 | Not started |
 | 4 | Company, community, legal and support pages | 1 | Not started |
@@ -29,9 +29,11 @@ A slice that needs a change in a file another slice owns asks that slice for it.
 
 **Second stage:** white, black and the token pairs that invert wrongly are replaced across `apps/site/src` with a script that can be run again, plus a list of exceptions. Other people change these files every week (#9227 and #9230 are open now), so the script is run again on fresh `main` before the pull request is marked ready. Every page is then looked at once in dark, for layering only. The test in criterion 7 lands here.
 
-**Not touched:** the ten files #9217 deletes (`product-detail-blocks.tsx` and the illustrations `agent-errors`, `any-database`, `client-autocomplete`, `dense-schema`, `feedback-loop`, `migration-blocked`, `migration-graph`, `schema-file`, `typed-client`). `product-hero.tsx`, `copy-command.tsx` and `logo-cloud.tsx` also change in #9217, so expect to merge those by hand.
+**Not touched:** the ten files #9217 deletes (`product-detail-blocks.tsx` and the illustrations `agent-errors`, `any-database`, `client-autocomplete`, `dense-schema`, `feedback-loop`, `migration-blocked`, `migration-graph`, `schema-file`, `typed-client`). `product-hero.tsx`, `copy-command.tsx` and `logo-cloud.tsx` also change in #9217, so whichever of the two merges second resolves those by hand.
 
 **Criteria:** 4 for every page; 5, 6 and 10 for the homepage and shared parts; 7.
+
+Slices 2 to 4 each take their own files out of the colour test's per-file counts.
 
 ## 2. Product, pricing and campaign pages
 
@@ -57,8 +59,9 @@ Starts when #9217 has merged. Its pictures are white sheets of paper over black 
 
 ## 7. Unlock the site and add the switch
 
-**Outcome:** the lock is removed, in a commit of its own so that reverting it is the way back; the switch is in the footer. **Criteria:** 1, 2, 3 across site, docs and blog behind one address, and a final pass of 4 to 6 over every page.
+**Outcome:** the lock is removed, in a commit of its own so that reverting it is the way back; the switch is in the footer. The temporary parts are cleaned up: the colour test's per-file counts and their code are deleted, so every colour is either a token or marked with a reason; the `prism-glow` class goes; the `#eef4f3` panel (six places) and the outline button's `#646567`/`#7c7d80` edge (three files) each get one definition; `recharts`, no longer used by the site, is removed. **Criteria:** 1, 2, 3 across site, docs and blog behind one address, and a final pass of 4 to 6 over every page.
 
 ## Changes to this plan
 
+- After slice 1's final reviews: the clean-up of temporary parts is written into slice 7. Slice 1 no longer waits for #9217, because the overlap is three files.
 - After its first review: checking dark uses the real theme system instead of a class added from outside; shared components moved into slice 1; #9217's files are named; the blog slice takes over the theme system; an unlocked preview is available from the start.

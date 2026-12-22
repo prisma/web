@@ -58,7 +58,7 @@ function CompanyMark({ t }: { t: Testimonial }) {
   ) : (
     <span
       aria-hidden
-      // theme-literal: a logo tile
+      // fixed-colour: a logo tile
       className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-900 text-sm font-semibold text-white dark:bg-neutral-700"
     >
       {t.company[0]}

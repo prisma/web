@@ -30,7 +30,7 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        // theme-literal: light sweeping across
+        // fixed-colour: light sweeping across
         className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>
@@ -46,7 +46,7 @@ const NAV = [
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70 dark:text-muted-foreground">
+    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-faint-foreground">
       {children}
     </span>
   );
@@ -145,13 +145,13 @@ export function ConsoleIllustration() {
                 <Bar className="w-14 bg-foreground/20" />
               </span>
               <span className="flex items-center gap-1.5 rounded-md border border-border/80 px-2 py-1.5">
-                <Search className="size-2.5 text-muted-foreground/70 dark:text-muted-foreground" />
+                <Search className="size-2.5 text-faint-foreground" />
                 <Bar className="h-1 w-10" />
               </span>
             </div>
 
             <div className="mx-auto flex w-full max-w-sm flex-col items-center px-4 py-9 text-center max-md:max-w-none">
-              <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-prism-cyan-600 dark:text-prism-cyan-400">
+              <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-prism-cyan-ink">
                 <Rocket className="size-3 origin-center animate-rocket-bob motion-reduce:animate-none" />
                 Get started
               </span>

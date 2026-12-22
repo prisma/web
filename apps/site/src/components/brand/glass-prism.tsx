@@ -49,14 +49,14 @@ export const SHAPES = {
 
 const TINTS = {
   /** over color washes — glass the way the brand asset draws it */
-  // theme-literal-begin: glass over a colour wash
+  // fixed-colour-begin: glass over a colour wash
   white: {
     face: "rgba(255,255,255,0.42)",
     wall: "rgba(255,255,255,0.24)",
     stroke: "rgba(255,255,255,0.65)",
     back: "rgba(255,255,255,0.28)",
   },
-  // theme-literal-end
+  // fixed-colour-end
   /** hairline glass for white backgrounds */
   ink: {
     face: "color-mix(in srgb, var(--primary) 2%, transparent)",

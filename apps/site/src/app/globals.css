@@ -90,7 +90,7 @@
   background:
     linear-gradient(to left, var(--color-background) 30%, transparent) right center / 2.5rem 100%
       no-repeat local,
-    /* theme-literal: a shadow */
+    /* fixed-colour: a shadow */
     radial-gradient(farthest-side at 100% 50%, rgb(21 21 21 / 0.14), transparent) right center /
       0.875rem 100% no-repeat scroll;
 }
@@ -336,6 +336,9 @@
   --color-surface: var(--surface);
   --color-border-strong: var(--border-strong);
   --color-contrast: var(--contrast);
+  /* For bg-terminal/80, from-terminal and so on; plain bg-terminal is the
+     utility below, which adds the hairline. */
+  --color-terminal: var(--terminal);
   --color-terminal-foreground: var(--terminal-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -381,9 +384,19 @@
   --color-prism-yellow-900: #633700;
   --color-prism-yellow-950: #402000;
 
-  /* Brand card surface — the light blue-grey wash for content cards that sit
-     on white panels (e.g. the homepage before/after "After" card). */
+  /* A faintly tinted band, call-out panel or picture placeholder. Not a raised
+     card, despite the name: on dark it is darker than --card, so cards on it
+     stand out. */
   --color-card-wash: var(--card-wash);
+  /* The selected item on a muted strip, such as a tab. */
+  --color-selected: var(--selected);
+  /* Cyan text on a card or the page. */
+  --color-prism-cyan-ink: var(--prism-cyan-ink);
+  /* The quietest readable text: small labels in drawings and tables. */
+  --color-faint-foreground: var(--faint-foreground);
+  /* Yellow light in a wash or a beam. A thin yellow over black reads as olive,
+     so on dark it is amber. */
+  --color-glow-yellow: var(--glow-yellow);
 
   /* Ray sweep — one ray crossing a full card row in a single continuous
      movement (see how-it-works: each card clips the same full-row track).
@@ -396,54 +409,6 @@
     }
     to {
       transform: translateX(400%);
-    }
-  }
-
-  /* Step-card borders tint with their brand color as the ray sweep passes
-     through them (same 7s clock as ray-sweep; windows match the beam's
-     overlap with each third of the row): gray → color → gray, in sequence. */
-  --animate-step-border-1: step-border-1 7s linear infinite;
-  --animate-step-border-2: step-border-2 7s linear infinite;
-  --animate-step-border-3: step-border-3 7s linear infinite;
-  @keyframes step-border-1 {
-    0% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
-    }
-    8%,
-    30% {
-      border-color: var(--color-prism-cyan-400);
-    }
-    42%,
-    100% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
-    }
-  }
-  @keyframes step-border-2 {
-    0%,
-    25% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
-    }
-    36%,
-    56% {
-      border-color: var(--color-prism-yellow-400);
-    }
-    68%,
-    100% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
-    }
-  }
-  @keyframes step-border-3 {
-    0%,
-    51% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
-    }
-    62%,
-    82% {
-      border-color: var(--color-prism-red-400);
-    }
-    94%,
-    100% {
-      border-color: color-mix(in srgb, var(--contrast) 6%, transparent);
     }
   }
 
@@ -493,18 +458,6 @@
     }
     50% {
       opacity: 0.3;
-    }
-  }
-
-  /* Testimonials marquee — the card strip drifting continuously; the track
-     holds two copies of the row, so -50% loops seamlessly. */
-  --animate-testimonials-marquee: testimonials-marquee 55s linear infinite;
-  @keyframes testimonials-marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
     }
   }
 
@@ -778,6 +731,12 @@
      faint text over any ground: border-contrast/[0.06]. Solid, with
      text-background, for a black mark that inverts, such as a step number. */
   --contrast: #000000;
+  --selected: #ffffff;
+  --prism-cyan-ink: var(--color-prism-cyan-600);
+  --faint-foreground: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  /* prism-yellow-300, as channels for the places that need rgb(… / opacity) */
+  --glow-yellow-rgb: 243 195 6;
+  --glow-yellow: rgb(var(--glow-yellow-rgb));
   /* A surface that is dark in both themes, such as a terminal. */
   --terminal: #151515;
   --terminal-foreground: #f9faf5;
@@ -797,7 +756,10 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* The same scale as the docs and the blog: page, band, card, raised, edge. */
+/* Page, band, card, raised and text are copied from Eclipse's dark values, which
+   the docs and the blog use (packages/eclipse/src/styles/globals.css): change
+   both. The border is stronger than Eclipse's #2a2a2a on purpose, because here it
+   separates whole sections. */
 .dark {
   --background: #0f0f0f;
   --foreground: #f5f5f4;
@@ -821,6 +783,11 @@
   --input: #3d3d3d;
   --ring: #d4d4d3;
   --contrast: #ffffff;
+  --selected: #303030;
+  --prism-cyan-ink: var(--color-prism-cyan-400);
+  --faint-foreground: var(--muted-foreground);
+  --glow-yellow-rgb: 212 135 0; /* prism-yellow-500 */
+  --glow-yellow: rgb(var(--glow-yellow-rgb));
   --terminal: #0a0a0a;
   --terminal-foreground: #f9faf5;
   --card-wash: color-mix(in srgb, var(--color-prism-cyan-950) 12%, #171717);
@@ -1146,6 +1113,11 @@ h6 {
     background-image 0s 0.4s allow-discrete;
 }
 
+.dark .spectrum-ink-text:is(:hover, :focus-visible) {
+  /* The two reds are lighter, so every letter stays readable. */
+  background-image: linear-gradient(85deg, #01d7e4, #f3c306, #f37a03, #ff5a55, #ff4f86, #01d7e4);
+}
+
 .spectrum-ink-text::after {
   display: none;
 }
@@ -1208,7 +1180,7 @@ h6 {
   }
 }
 
-/* theme-literal-begin: the banner is dark in both themes */
+/* fixed-colour-begin: the banner is dark in both themes */
 /* Builder's Day announcement banner — the docs app's Prisma Next banner
    treatment (layered glows, light sweep on the bottom stripe, grid shimmer)
    retuned to the event's rainbow: cyan → yellow → orange → coral. */
@@ -1364,7 +1336,7 @@ h6 {
   }
 }
 
-/* theme-literal-end */
+/* fixed-colour-end */
 
 /* All three sweeps animate background-position, which repaints every frame,
    and they kept going after the banner scrolled off the top of the page. The
@@ -1383,8 +1355,8 @@ h6 {
   }
 }
 
-/* Goes on the wrapper of a spectral wash. A thin yellow over black reads as
-   olive, so there the wash uses amber. */
+/* Being replaced by --glow-yellow. It only reaches var(--color-prism-yellow-300);
+   utilities such as bg-prism-yellow-300 have the value built in. */
 .dark .prism-glow {
   --color-prism-yellow-300: var(--color-prism-yellow-500);
 }
@@ -1402,8 +1374,20 @@ h6 {
 .night-sky-light {
   background:
     radial-gradient(60% 46% at 12% 100%, rgb(1 215 228 / 0.34), transparent 72%),
-    radial-gradient(50% 34% at 54% 104%, rgb(212 135 0 / 0.3), transparent 72%),
+    radial-gradient(50% 34% at 54% 104%, rgb(var(--glow-yellow-rgb) / 0.3), transparent 72%),
     radial-gradient(56% 48% at 92% 100%, rgb(243 74 96 / 0.34), transparent 72%);
+}
+
+/* A product photo behind a mock-up: a little richer on light, dusk on dark. Add
+   the picture and its position, such as brand-orm bg-[position:0%_65%]. */
+.brand-photo {
+  background-size: cover;
+  filter: saturate(1.45) contrast(1.04);
+}
+.dark .brand-photo {
+  background-color: #9db4e0;
+  background-blend-mode: multiply;
+  filter: saturate(1.6) contrast(1.2) brightness(0.36);
 }
 
 /* The typography plugin's own greys are for light pages. */
