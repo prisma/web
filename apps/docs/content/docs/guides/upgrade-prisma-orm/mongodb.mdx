@@ -90,7 +90,7 @@ Write `prisma@latest`, because `npx prisma` still runs Prisma ORM 6 at this poin
 
 ```prisma-output no-copy
 ✘ [CLI.INIT_PRISMA6_SCHEMA_FOUND] Prisma 6 MongoDB schema found
-  why: prisma/schema.prisma is a Prisma 6 MongoDB schema. Prisma 8 can read it as its contract source through prisma6Schema while Prisma 6 keeps running the app, but init does not set that up: both CLIs are published as `prisma`, and the Prisma 6 CLI also reads prisma.config.ts. Nothing was changed. Follow the steps below. Passing --target and --authoring instead sets up a Prisma 8 starter in this same project, which breaks the Prisma 6 CLI: it writes prisma.config.ts, so every Prisma 6 command fails until Prisma 6 gets its own config file, and its install step replaces the Prisma 6 CLI with prisma@latest.
+  why: prisma/schema.prisma is a Prisma 6 MongoDB schema. Prisma 8 can read it as its contract source through prisma6Schema while Prisma 6 keeps running the app, but init does not set that up: both CLIs are published as `prisma`, and the Prisma 6 CLI also reads prisma.config.ts. Nothing was changed. Follow the steps below. Passing --target and --authoring instead sets up a Prisma 8 starter in this same project, which breaks the Prisma 6 CLI: it writes prisma.config.ts, so every Prisma 6 command fails until Prisma 6 gets its own config file, and its install step replaces the Prisma 6 CLI with the Prisma 8 CLI.
 → In package.json, keep the Prisma 6 CLI under another name: replace the "prisma" dev dependency with "prisma6": "npm:prisma@6.19.3", add the script "prisma6": "node node_modules/prisma6/build/index.js --config prisma6.config.ts", and run every Prisma 6 command through it, as in `npm run prisma6 -- db push` and `npm run prisma6 -- generate`.
 → In package.json, add the script "postinstall": "node -e \"if (require('fs').existsSync('node_modules/prisma6')) require('child_process').execSync('npm run prisma6 -- generate', { stdio: 'inherit' })\"", so that every install generates the Prisma 6 client, which @prisma/client no longer does once the Prisma 6 CLI is not named prisma. If package.json already has a "postinstall", add this command to it with && instead.
 → Write prisma6.config.ts for the Prisma 6 CLI:
@@ -99,7 +99,7 @@ import { defineConfig } from 'prisma6/config';
 
 export default defineConfig({ schema: 'prisma/schema.prisma' });
 → Install the Prisma 8 packages: npm add @prisma/orm-mongo@8.0.0-rc.29 @prisma/orm-family-mongo@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-mongo@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 "mongodb@^7.0.0" "temporal-polyfill@^1.0.8" dotenv
-→ Install the Prisma 8 CLI, which now takes the name prisma: npm add -D prisma@latest
+→ Install the Prisma 8 CLI, which now takes the name prisma: npm add -D prisma@8.0.0-rc.45
 → Write prisma.config.ts for Prisma 8:
 import 'dotenv/config';
 import { definePrismaConfig } from 'prisma/config';
