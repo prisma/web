@@ -4,7 +4,7 @@ export const MONGOOSE_TITLE =
   "Prisma ORM vs Mongoose: contract file or schema in application code?";
 
 export const MONGOOSE_DESCRIPTION =
-  "Prisma ORM 8 types MongoDB queries, aggregations, and migrations from a contract file. Mongoose models documents in application code. Checked October 2026.";
+  "Prisma ORM 8 types MongoDB queries, aggregations, and migrations from a contract file. Mongoose models documents in application code. Checked December 2026.";
 
 export const CHECKED = "October 2026";
 
@@ -191,7 +191,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     feature: "Databases",
     mongoose: "MongoDB. The README describes Mongoose as a MongoDB object modeling tool.",
     prisma:
-      "PostgreSQL is Generally Available. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB stay on Prisma ORM 7. See [database support](#databases).",
+      "PostgreSQL is Generally Available. MongoDB, MySQL, MariaDB, and SQLite are Early Access. SQL Server and CockroachDB are coming soon, and Prisma ORM 7 supports them today. See [database support](#databases).",
     sources: {
       mongoose: "https://github.com/Automattic/mongoose/blob/master/README.md",
       prisma: "https://www.prisma.io/docs/orm/supported-databases",
@@ -213,7 +213,7 @@ export type DatabaseStatus =
   | "Supported"
   | "Generally Available"
   | "Early Access"
-  | "ORM 7 only"
+  | "Coming soon"
   | null;
 
 export const FULL_SUPPORT: readonly DatabaseStatus[] = ["Supported", "Generally Available"];
@@ -235,9 +235,9 @@ export const DATABASE_MATRIX: readonly {
   { database: "PostgreSQL", mongoose: null, orm8: "Generally Available", orm7: "Supported" },
   { database: "MySQL", mongoose: null, orm8: "Early Access", orm7: "Supported" },
   { database: "MariaDB", mongoose: null, orm8: "Early Access", orm7: "Supported" },
-  { database: "Microsoft SQL Server", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
+  { database: "Microsoft SQL Server", mongoose: null, orm8: "Coming soon", orm7: "Supported" },
   { database: "SQLite", mongoose: null, orm8: "Early Access", orm7: "Supported" },
-  { database: "CockroachDB", mongoose: null, orm8: "ORM 7 only", orm7: "Supported" },
+  { database: "CockroachDB", mongoose: null, orm8: "Coming soon", orm7: "Supported" },
 ];
 
 export const PRICING: readonly {
