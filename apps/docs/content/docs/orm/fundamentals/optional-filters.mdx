@@ -101,7 +101,7 @@ const unassigned = await db.orm.public.Article.where({ authorId: null }).all();
 If the filter is optional, put it in `.with(...)`, described next.
 
 :::warning
-Only `db.orm` checks for `undefined`. The [SQL query builder](/orm/reference/sql-query-builder), `db.sql`, does not check the values you compare with, and it runs an [update or delete with no `where()`](/orm/reference/sql-query-builder#mutations). On MongoDB, the [pipeline builder](/orm/reference/pipeline-builder), `db.query`, does not check the values either. Check them yourself there.
+Only `db.orm` checks for `undefined`. The [SQL query builder](/orm/reference/sql-query-builder), `db.sql`, does not check the values you compare with, and it runs an [update or delete with no `where()`](/orm/reference/sql-query-builder#mutations). On MongoDB, the [pipeline builder](/orm/reference/pipeline-builder), `db.query`, does not check the values either. Check them yourself there. The exception is a prepared statement's parameters, which are checked for every API.
 :::
 
 ## Write an optional filter with `with()`
@@ -226,7 +226,7 @@ Other places in a query refuse `undefined` too, with a compile error where the t
 
 A filter that turns out empty when the code runs, such as `.where({})`, throws [`ORM.WHERE_MISSING`](/orm/reference/error-reference#ORM.WHERE_MISSING) before anything is sent.
 
-To change every row on purpose, say so with `.where(all())`. With `updateFirst` and `deleteFirst` it still changes one row, the first by your `orderBy`. Filters after it still apply, so use it when a bulk write's only filter is optional:
+To change every row on purpose, say so with `.where(all())`. With `updateFirst` and `deleteFirst` it still changes one row: the first by your `orderBy`, or any row when there is no `orderBy`. Filters after it still apply, so use it when a bulk write's only filter is optional:
 
 ```typescript
 import { all, optionalFilters } from "@prisma/orm-postgres/orm-client";
