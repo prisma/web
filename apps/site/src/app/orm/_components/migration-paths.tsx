@@ -4,8 +4,9 @@ import { animate } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { ormMerging } from "@/components/product/content/orm";
-import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
+import { NoMoreFiles } from "./no-more-files";
+import { TurningPage } from "./page-turn";
 
 type Point = { x: number; y: number };
 type CardId = "start" | "like" | "message" | "main";
@@ -39,14 +40,14 @@ const LAYOUTS: Layout[] = [
     size: { x: 1200, y: 560 },
     cards: {
       start: { x: 150, y: 330, rows: [[USER, POST]] },
-      like: { x: 530, y: 215, rows: [[USER, POST, LIKE]] },
+      like: { x: 530, y: 238, rows: [[USER, POST, LIKE]] },
       message: { x: 530, y: 460, rows: [[USER, POST, MESSAGE]] },
       main: { x: 995, y: 330, rows: [[USER, POST, LIKE, MESSAGE]] },
     },
     pills: [
-      { x: 322, y: 272 },
+      { x: 322, y: 280 },
       { x: 312, y: 395 },
-      { x: 738, y: 272 },
+      { x: 738, y: 280 },
       { x: 748, y: 395 },
     ],
     database: 104,
@@ -84,10 +85,12 @@ const COLOUR = {
 };
 const FADE = "transition-opacity duration-700 motion-reduce:transition-none";
 
-/** What's on screen: the starting point, then the branches, the merge, and production's trip. */
+/** What's on screen: the starting point, then the branches, then each one merged. */
 const BRANCHED = 1;
-const MERGED = 2;
-const TRAVELLED = 3;
+const FIRST_MERGED = 2;
+const BOTH_MERGED = 3;
+/** The contract that main is on, at each step. */
+const MAIN_AT: CardId[] = ["start", "start", "like", "main"];
 
 const chip = (name: string) => name.length * 8.6 + 24;
 const rowWidth = (row: Model[]) => row.reduce((sum, { name }) => sum + chip(name) + 8, -8);
@@ -116,17 +119,50 @@ function edgePath(layout: Layout, from: CardId, to: CardId) {
   return `M${start} ${out}C${middle} ${out} ${middle} ${into} ${end} ${into}`;
 }
 
-/** Production's trip, from card to card, along the branch it takes. */
-function tripPath({ id, cards: { start, like, main } }: Layout) {
-  const curve = (a: Point, b: Point) => {
-    if (id === "tall") {
-      const middle = (a.y + b.y) / 2;
-      return `C${a.x} ${middle} ${b.x} ${middle} ${b.x} ${b.y}`;
-    }
-    const middle = (a.x + b.x) / 2;
-    return `C${middle} ${a.y} ${middle} ${b.y} ${b.x} ${b.y}`;
-  };
-  return `M${start.x} ${start.y}${curve(start, like)}${curve(like, main)}`;
+/** One leg of production's trip, from the middle of one card to the next. */
+function legPath({ id, cards }: Layout, from: CardId, to: CardId) {
+  const a = cards[from];
+  const b = cards[to];
+  if (id === "tall") {
+    const middle = (a.y + b.y) / 2;
+    return `M${a.x} ${a.y}C${a.x} ${middle} ${b.x} ${middle} ${b.x} ${b.y}`;
+  }
+  const middle = (a.x + b.x) / 2;
+  return `M${a.x} ${a.y}C${middle} ${a.y} ${middle} ${b.y} ${b.x} ${b.y}`;
+}
+
+/** Marks the contract that main is on, and moves when a branch merges. */
+function MainTag({ layout, step }: { layout: Layout; step: number }) {
+  const card = MAIN_AT[step];
+  const { width, height } = cardSize(layout, card);
+  const { x, y } = layout.cards[card];
+  const side = layout.id === "tall" ? -(width / 2 - 34) : width / 2 - 34;
+  return (
+    <g
+      className="transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+      style={{ transform: `translate(${x + side}px, ${y + height / 2 + 4}px)` }}
+    >
+      <rect
+        x={-42}
+        y={-15}
+        width={84}
+        height={30}
+        rx={15}
+        fill="#fff"
+        filter={`url(#orm-lift-${layout.id})`}
+      />
+      <circle cx={-27} r={10.5} fill="#151515" />
+      <g fill="none" stroke="#fff" strokeWidth={1.3} transform="translate(-32.5 -5.5) scale(0.7)">
+        <circle cx={5} cy={3} r={1.8} />
+        <circle cx={5} cy={13} r={1.8} />
+        <circle cx={11.5} cy={5} r={1.8} />
+        <path d="M5 4.8v6.4M11.5 6.8c0 2.6-6.5 1.8-6.5 4" />
+      </g>
+      <text x={10} y={5.5} textAnchor="middle" fontSize={15} fontWeight={600} fill="#151515">
+        main
+      </text>
+    </g>
+  );
 }
 
 function ContractCard({ layout, id, opacity }: { layout: Layout; id: CardId; opacity: number }) {
@@ -198,59 +234,33 @@ function ContractCard({ layout, id, opacity }: { layout: Layout; id: CardId; opa
           );
         });
       })}
-      {main ? (
-        <g transform={`translate(${width / 2 - 62} ${height / 2 + 4})`}>
-          <rect
-            x={-42}
-            y={-15}
-            width={84}
-            height={30}
-            rx={15}
-            fill="#fff"
-            filter={`url(#orm-lift-${layout.id})`}
-          />
-          <circle cx={-27} r={10.5} fill="#151515" />
-          <g
-            fill="none"
-            stroke="#fff"
-            strokeWidth={1.3}
-            transform="translate(-32.5 -5.5) scale(0.7)"
-          >
-            <circle cx={5} cy={3} r={1.8} />
-            <circle cx={5} cy={13} r={1.8} />
-            <circle cx={11.5} cy={5} r={1.8} />
-            <path d="M5 4.8v6.4M11.5 6.8c0 2.6-6.5 1.8-6.5 4" />
-          </g>
-          <text x={10} y={5.5} textAnchor="middle" fontSize={15} fontWeight={600} fill="#151515">
-            main
-          </text>
-        </g>
-      ) : null}
     </g>
   );
 }
 
 function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: number }) {
-  const line = useRef<SVGPathElement>(null);
+  const firstLeg = useRef<SVGPathElement>(null);
+  const secondLeg = useRef<SVGPathElement>(null);
   const database = useRef<SVGGElement>(null);
   const { id, size, cards, pills, className } = layout;
   const lift = (cardId: CardId) => cardSize(layout, cardId).height / 2 + layout.database / 2 - 8;
-  const endLift = lift("main");
-  const startLift = lift("start");
-  const rest = { x: cards.main.x, y: cards.main.y - endLift };
+  const lifts = [lift("start"), lift("like"), lift("main")];
+  const [fromLift, toLift] = trip <= 1 ? lifts : lifts.slice(1);
+  const rest = { x: cards.main.x, y: cards.main.y - lifts[2] };
 
   useEffect(() => {
-    if (!line.current || !database.current) return;
-    const { x, y } = line.current.getPointAtLength(line.current.getTotalLength() * trip);
-    const up = startLift + (endLift - startLift) * trip;
+    const leg = trip <= 1 ? firstLeg.current : secondLeg.current;
+    if (!leg || !database.current) return;
+    const along = trip <= 1 ? trip : trip - 1;
+    const { x, y } = leg.getPointAtLength(leg.getTotalLength() * along);
+    const up = fromLift + (toLift - fromLift) * along;
     database.current.setAttribute("transform", `translate(${x} ${y - up})`);
-  }, [trip, startLift, endLift]);
+  }, [trip, fromLift, toLift]);
 
-  const opacityOf = (taken: boolean, from: number) =>
-    step < from ? 0 : step >= TRAVELLED && !taken ? 0.5 : 1;
+  const opacityOf = (from: number) => (step < from ? 0 : 1);
   const changes: Accent[] = [];
-  if (trip > 0.42) changes.push("yellow");
-  if (trip > 0.92) changes.push("cyan");
+  if (trip > 0.9) changes.push("yellow");
+  if (trip > 1.9) changes.push("cyan");
   const label = 104 + changes.length * 16;
   const labelY = -layout.database / 2 - 28;
 
@@ -287,12 +297,13 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           />
         </marker>
       </defs>
-      <path ref={line} d={tripPath(layout)} fill="none" />
-      {EDGES.map(({ from, to, accent, taken }) => (
+      <path ref={firstLeg} d={legPath(layout, "start", "like")} fill="none" />
+      <path ref={secondLeg} d={legPath(layout, "like", "main")} fill="none" />
+      {EDGES.map(({ from, to, accent }) => (
         <g
           key={`${from}-${to}`}
           fill="none"
-          opacity={opacityOf(taken, to === "main" ? MERGED : BRANCHED)}
+          opacity={opacityOf(to === "main" ? BOTH_MERGED : BRANCHED)}
           className={FADE}
         >
           <path
@@ -310,17 +321,17 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
         </g>
       ))}
       <ContractCard layout={layout} id="start" opacity={1} />
-      <ContractCard layout={layout} id="like" opacity={opacityOf(true, BRANCHED)} />
-      <ContractCard layout={layout} id="message" opacity={opacityOf(false, BRANCHED)} />
-      <ContractCard layout={layout} id="main" opacity={opacityOf(true, MERGED)} />
+      <ContractCard layout={layout} id="like" opacity={opacityOf(BRANCHED)} />
+      <ContractCard layout={layout} id="message" opacity={opacityOf(BRANCHED)} />
+      <ContractCard layout={layout} id="main" opacity={opacityOf(BOTH_MERGED)} />
       {EDGES.map(({ from, to, name, accent, taken }, index) => {
         const width = name.length * 8.8 + 44;
-        const lit = taken && step >= TRAVELLED;
+        const lit = taken && trip > (to === "main" ? 1.05 : 0.05);
         return (
           <g
             key={`${from}-${to}`}
             transform={`translate(${pills[index].x} ${pills[index].y})`}
-            opacity={opacityOf(taken, to === "main" ? MERGED : BRANCHED)}
+            opacity={opacityOf(to === "main" ? BOTH_MERGED : BRANCHED)}
             className={FADE}
           >
             <rect
@@ -347,6 +358,7 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           </g>
         );
       })}
+      <MainTag layout={layout} step={step} />
       <g ref={database} transform={`translate(${rest.x} ${rest.y})`}>
         <image
           href="/illustrations/orm/database.webp"
@@ -385,21 +397,27 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
 }
 
 /** How long each step stays, so that there's time to read its caption. */
-const HOLD_MS = [2200, 3400, 2400];
+const HOLD_MS = [2400, 3600, 4000];
+const LAST_HOLD_MS = 1600;
+/** How far production has got at each step, in legs of its trip. */
+const TRIP_AT = [0, 0, 1, 2];
+/** It waits until this much of it is on screen, or until it fills this much of the screen. */
+const MOSTLY = 0.75;
 const STEPS = ormMerging.steps;
 
 /**
  * The launch film's world, cut down to one story: two branches merge into main,
- * and production takes its own path there. It plays once, and then the visitor
+ * one after the other, and production follows each time. It plays once, and then the visitor
  * can step through it or play it again.
  */
-export function MigrationPaths() {
+function Film({ onFinished }: { onFinished: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const travelling = useRef<ReturnType<typeof animate>>(undefined);
   const used = useRef(false);
-  const [step, setStep] = useState(TRAVELLED);
-  const [trip, setTrip] = useState(1);
+  const finished = useRef(false);
+  const [step, setStep] = useState(BOTH_MERGED);
+  const [trip, setTrip] = useState(TRIP_AT[BOTH_MERGED]);
 
   const halt = useCallback(() => {
     clearTimeout(timer.current);
@@ -410,42 +428,59 @@ export function MigrationPaths() {
     (next: number, playOn: boolean) => {
       halt();
       setStep(next);
-      if (next < TRAVELLED) {
-        setTrip(0);
-        if (playOn) timer.current = setTimeout(() => show(next + 1, true), HOLD_MS[next]);
+      if (playOn && next < BOTH_MERGED) {
+        timer.current = setTimeout(() => show(next + 1, true), HOLD_MS[next]);
+      }
+      if (next < FIRST_MERGED || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setTrip(TRIP_AT[next]);
         return;
       }
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setTrip(1);
-        return;
-      }
-      setTrip(0);
-      travelling.current = animate(0, 1, {
-        duration: 3.2,
+      setTrip(TRIP_AT[next - 1]);
+      travelling.current = animate(TRIP_AT[next - 1], TRIP_AT[next], {
+        delay: 0.8,
+        duration: 1.8,
         ease: [0.5, 0, 0.2, 1],
         onUpdate: setTrip,
+        onComplete: () => {
+          if (next < BOTH_MERGED) return;
+          finished.current = true;
+          if (playOn) timer.current = setTimeout(onFinished, LAST_HOLD_MS);
+        },
       });
     },
-    [halt],
+    [halt, onFinished],
   );
 
   useEffect(() => {
     const element = root.current;
-    if (!element) return;
-    let played = false;
-    const stop = observeAnimationActivity(element, (active) => {
-      if (used.current) return;
-      if (active && !played) {
-        played = true;
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let playing = false;
+    const rewind = () => {
+      halt();
+      playing = false;
+      setStep(0);
+      setTrip(0);
+    };
+    rewind();
+    const observer = new IntersectionObserver(
+      ([{ isIntersecting, intersectionRatio, intersectionRect, rootBounds }]) => {
+        if (used.current || finished.current) return;
+        if (!isIntersecting) {
+          rewind();
+          return;
+        }
+        const inView =
+          intersectionRatio >= MOSTLY ||
+          (rootBounds !== null && intersectionRect.height >= rootBounds.height * MOSTLY);
+        if (!inView || playing) return;
+        playing = true;
         show(0, true);
-      } else if (!active) {
-        halt();
-        setStep(TRAVELLED);
-        setTrip(1);
-      }
-    });
+      },
+      { threshold: Array.from({ length: 21 }, (_, index) => index / 20) },
+    );
+    observer.observe(element);
     return () => {
-      stop();
+      observer.disconnect();
       halt();
     };
   }, [halt, show]);
@@ -460,7 +495,7 @@ export function MigrationPaths() {
   return (
     <div
       ref={root}
-      className="relative overflow-hidden rounded-2xl bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)]"
+      className="relative h-full bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%]"
     >
       <div className="relative z-10 flex flex-col gap-5 p-5 sm:p-8 lg:absolute lg:inset-x-0 lg:top-0 lg:flex-row lg:items-start lg:justify-between">
         <p
@@ -506,5 +541,22 @@ export function MigrationPaths() {
         <Graph key={layout.id} layout={layout} step={step} trip={trip} />
       ))}
     </div>
+  );
+}
+
+/** The film, on a page that turns when it ends. The end of SQL files is on the other side. */
+export function MigrationPaths() {
+  const [turned, setTurned] = useState(false);
+  const finish = useCallback(() => setTurned(true), []);
+  return (
+    <TurningPage
+      className="h-[calc((100vw_-_2rem)*2.362_+_12.5rem)] sm:h-[calc((100vw_-_4rem)*2.362_+_13.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_11rem)] lg:aspect-[1200/560] lg:h-auto"
+      front={<Film onFinished={finish} />}
+      through={null}
+      back={<NoMoreFiles shown={turned} />}
+      turned={turned}
+      onTurn={setTurned}
+      turnLabel="Turn the page to see what you'll never need again"
+    />
   );
 }

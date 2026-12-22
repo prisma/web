@@ -215,16 +215,30 @@ export const ormMerging = {
   ],
   database: "Production",
   picture:
-    "One branch adds a Like model, and another adds a Message model. Both merge into main, and production runs add_like and add_message to get there.",
+    "One branch adds a Like model, and another adds a Message model. When the first merges into main, production runs add_like. When the second merges, production runs add_message.",
   /** The caption of each step of the picture. */
   steps: [
-    "Production has your User and Post models.",
-    "Two branches change them. One adds Like, and the other adds Message.",
-    "Both merge into main.",
-    "Prisma finds production's way there: add_like, then add_message.",
+    "Production is up to date with main.",
+    "Two branches change your models. One adds Like, and the other adds Message.",
+    "The first branch merges into main, and production moves with it.",
+    "The second one merges, and production follows. Nothing is out of order.",
   ],
-  promise:
-    "No more out-of-order SQL migration files. In fact, no more SQL migration files at all: you merge your changes, and Prisma figures out what your database needs next.",
+  promise: {
+    first: "No more out-of-order SQL migration files.",
+    second: "In fact, no more SQL migration files at all.",
+    instead: "You merge your changes, and Prisma figures out what your database needs next.",
+    files: [
+      "0014_add_like.sql",
+      "0012_add_tag.sql",
+      "0015_add_bio.sql",
+      "0013_add_pin.sql",
+      "0014_message.sql",
+      "0011_views.sql",
+      "0016_fix.sql",
+      "0013_drafts.sql",
+      "0017_fix_2.sql",
+    ],
+  },
 };
 
 export const ormAgents = {

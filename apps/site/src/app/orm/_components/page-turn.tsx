@@ -123,6 +123,9 @@ export function TurningPage({
   className,
   demo = false,
   withSwitch = false,
+  through = front,
+  turned: wanted,
+  turnLabel = "Turn the page to the SQL",
   onTurn,
 }: {
   front: ReactNode;
@@ -131,6 +134,11 @@ export function TurningPage({
   className: string;
   demo?: boolean;
   withSwitch?: boolean;
+  /** What shows faintly through the back of the paper. */
+  through?: ReactNode;
+  /** Turns the page from outside. The visitor can still turn it, so follow `onTurn`. */
+  turned?: boolean;
+  turnLabel?: string;
   onTurn?: (showsSql: boolean) => void;
 }) {
   const still = useReducedMotion();
@@ -211,7 +219,15 @@ export function TurningPage({
     };
   }, [turn, demo]);
 
+  const asked = useRef(wanted);
+  useEffect(() => {
+    if (wanted === undefined || wanted === asked.current) return;
+    asked.current = wanted;
+    turn(wanted);
+  }, [turn, wanted]);
+
   const choose = (toSql: boolean) => {
+    asked.current = toSql;
     used.current = true;
     turn(toSql);
     onTurn?.(toSql);
@@ -274,7 +290,7 @@ export function TurningPage({
             className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_0.5px_rgba(18,18,18,0.45))_drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.13))]"
           >
             <div ref={turned} className="absolute inset-0 origin-top-left bg-white">
-              <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">{front}</div>
+              <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">{through}</div>
               <svg className="absolute inset-0 size-full">
                 <linearGradient
                   ref={turnedShade}
@@ -295,7 +311,7 @@ export function TurningPage({
         </div>
         <button
           type="button"
-          aria-label={showsSql ? "Turn the page back" : "Turn the page to the SQL"}
+          aria-label={showsSql ? "Turn the page back" : turnLabel}
           onClick={() => choose(!showsSql)}
           onPointerEnter={() => lift(true)}
           onPointerLeave={() => lift(false)}

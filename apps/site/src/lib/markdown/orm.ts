@@ -37,7 +37,11 @@ export function renderOrmMarkdown(): string {
     fence("prisma", change.code),
 
     heading(2, ormMerging.heading),
-    paragraphs([...ormMerging.body, ormMerging.promise, ormMerging.picture]),
+    paragraphs([
+      ...ormMerging.body,
+      `**${ormMerging.promise.first} ${ormMerging.promise.second}** ${ormMerging.promise.instead}`,
+      ormMerging.picture,
+    ]),
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),

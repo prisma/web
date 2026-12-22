@@ -11,25 +11,32 @@ const FLIGHT = 1;
 const GROW = 0.45;
 /** A full frame, for the server and for people who've turned off motion. */
 const STILL = 60;
-const MERGES = 500;
+const TASKS_DONE = 500;
 
 const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];
 const SYNCED = "#4ade80";
 
-type Merge = {
+/** A finished task. Its migration leads to a new contract. */
+type Task = { at: number; row: number; mistake: boolean; contract: number };
+/** A contract: where it is, and which contracts lead to it. */
+type Contract = {
+  /** Across, in units that the layout scales, and down, from -1 to 1. */
+  x: number;
+  y: number;
   at: number;
-  row: number;
-  /** Starts this many contracts back, and rejoins main as a new one. */
-  span: number;
-  /** Above main or below it, and how far out. */
-  side: 1 | -1;
-  depth: 1 | 2;
-  mistake: boolean;
+  from: number[];
+  /** The task that made it. Without one, Prisma joined up two or more paths. */
+  task?: number;
 };
-/** One edge of the graph: along main, or along a branch to where it merges. */
-type Edge = { from: number; to: number; branch: boolean };
-type Move = { start: number; end: number; from: number; to: number; route: Edge[] };
-type Schedule = { merges: Merge[]; rows: number; production: Move[]; staging: Move[] };
+type Move = { start: number; end: number; from: number; to: number };
+type Track = "production" | "staging";
+type Schedule = {
+  rows: number;
+  tasks: Task[];
+  contracts: Contract[];
+  production: Move[];
+  staging: Move[];
+};
 
 /** The same numbers every time, so that the server and the browser agree. */
 function randomFrom(seed: number) {
@@ -42,90 +49,108 @@ function randomFrom(seed: number) {
   };
 }
 
-const edgeTime = ({ from, to, branch }: Edge) => (branch ? 0.2 + (to - from) * 0.16 : 0.3);
-
-/** The shortest way from one contract to a later one: branches skip ahead where they can. */
-function routeBetween(merges: Merge[], from: number, to: number) {
-  const route: Edge[] = [];
-  let at = from;
-  while (at < to) {
-    let next: Edge = { from: at, to: at + 1, branch: false };
-    for (let index = at + 2; index <= Math.min(to, at + 3); index++) {
-      if (index - merges[index].span === at) next = { from: at, to: index, branch: true };
-    }
-    route.push(next);
-    at = next.to;
-  }
-  return route;
-}
+/** How many contracts each path has, from the top one down, before they join again. */
+const SHAPES = [
+  [1, 1],
+  [2, 1],
+  [1, 2],
+  [1, 1, 1],
+  [2, 2],
+];
 
 /**
- * Agents merge at irregular moments. Staging follows main as soon as it can.
- * Production follows staging, to the very same contract.
+ * Agents finish at irregular moments. Their paths split from one contract, and
+ * Prisma joins them up in a later one. The databases always take different
+ * paths, contract by contract, and meet where the paths join.
  */
 function plan(rows: number, pace: number, seed: number): Schedule {
   const random = randomFrom(seed);
-  const merges: Merge[] = [];
+  const pick = <T,>(from: T[]) => from[Math.floor(random(0, from.length))];
+  const done: Task[] = [];
+  const contracts: Contract[] = [{ x: 0, y: 0, at: 0, from: [] }];
+  const moves = { production: [] as Move[], staging: [] as Move[] };
   const lastOf = Array.from({ length: rows }, (_, row) => row - rows);
   let time = 1;
-  for (let index = 0; index < MERGES; index++) {
-    // A burst is three quick merges at most, so that the databases can keep up.
-    const burst = index > 3 && time - merges[index - 3].at < 1.6 * pace;
-    const kind = burst ? random(0.75, 1) : random(0, 1);
-    time +=
-      pace * (kind < 0.3 ? random(0.25, 0.5) : kind < 0.85 ? random(0.6, 1.2) : random(1.6, 2.2));
+  let joined = 0;
+  let free = 0;
+
+  const nextRow = () => {
+    const index = done.length;
     const waiting = lastOf.map((last, row) => ({ row, idle: index - last }));
     const overdue = waiting.find(({ idle }) => idle > rows * 1.7);
-    const free = waiting.filter(({ idle }) => idle >= Math.ceil(rows * 0.6));
-    const { row } = overdue ?? free[Math.floor(random(0, free.length))];
+    const row =
+      overdue?.row ?? pick(waiting.filter(({ idle }) => idle >= Math.ceil(rows * 0.6))).row;
     lastOf[row] = index;
-    const lanes = (rows > 4 ? [1, -1, 2, -2] : [1, -1]).filter(
-      (lane) => !merges.slice(rows > 4 ? -2 : -1).some(({ side, depth }) => side * depth === lane),
-    );
-    const lane = lanes[Math.floor(random(0, lanes.length))];
-    const depth = Math.abs(lane) as 1 | 2;
-    merges.push({
-      at: time,
-      row,
-      side: lane > 0 ? 1 : -1,
-      depth,
-      span: depth + 1,
-      mistake: random(0, 1) < 0.28,
-    });
-  }
-
-  const tipAt = (moment: number) => merges.findLastIndex(({ at }) => at + GROW <= moment);
-  const moves = { production: [] as Move[], staging: [] as Move[] };
-  const position = { production: 3, staging: 3 };
-  const go = (database: Track, start: number, to: number) => {
-    const from = position[database];
-    const route = routeBetween(merges, from, to);
-    const end = start + route.reduce((sum, edge) => sum + edgeTime(edge), 0);
-    moves[database].push({ start, end, from, to, route });
-    position[database] = to;
-    return end;
+    return row;
   };
-  let now = merges[4].at;
-  let left = 1;
-  while (now < merges[MERGES - 20].at) {
-    now += random(0.05, 0.35);
-    if (tipAt(now) <= position.staging) {
-      now = merges[position.staging + 1].at + GROW + random(0.02, 0.2);
+
+  while (done.length < TASKS_DONE) {
+    const start = contracts[joined];
+    const shape = pick(rows > 4 ? SHAPES : SHAPES.slice(0, 3));
+    const planned = shape
+      .flatMap((length, path) => {
+        const height = shape.length === 1 ? 0 : (path / (shape.length - 1)) * 2 - 1;
+        let x = start.x + random(1.9, 2.4);
+        return Array.from({ length }, (_, place) => {
+          if (place > 0) x += random(2, 2.3);
+          const y = height === 0 ? random(-0.2, 0.2) : height * random(0.68, 1);
+          return { path, place, x, y };
+        });
+      })
+      .sort((a, b) => a.x - b.x);
+    const paths: number[][] = shape.map(() => []);
+    for (const { path, x, y } of planned) {
+      const kind = random(0, 1);
+      time +=
+        pace * (kind < 0.35 ? random(0.3, 0.5) : kind < 0.85 ? random(0.6, 1.2) : random(1.5, 2));
+      const from = paths[path][paths[path].length - 1] ?? joined;
+      paths[path].push(contracts.length);
+      done.push({
+        at: time,
+        row: nextRow(),
+        mistake: random(0, 1) < 0.28,
+        contract: contracts.length,
+      });
+      contracts.push({ x, y, at: time, from: [from], task: done.length - 1 });
     }
-    now = go("staging", now, tipAt(now));
-    left -= 1;
-    if (left > 0 && position.staging - position.production < 2) continue;
-    now = go("production", now + random(0.05, 0.25), position.staging) + random(0.55, 0.95);
-    left = rows > 4 && random(0, 1) < 0.35 ? 2 : 1;
+    const ends = paths.map((path) => path[path.length - 1]);
+    const join = contracts.length;
+    const joinedAt = time + random(0.5, 0.8);
+    contracts.push({
+      x: Math.max(...ends.map((end) => contracts[end].x)) + random(1.3, 1.6),
+      y: start.y > 0 ? random(-0.6, 0.05) : random(-0.05, 0.6),
+      at: joinedAt,
+      from: ends,
+    });
+
+    const stagingPath = pick(paths);
+    const routes = {
+      staging: stagingPath,
+      production: pick(paths.filter((path) => path !== stagingPath)),
+    };
+    const arrivals = (["staging", "production"] as const).map((track) => {
+      let at = joined;
+      let ready = free + random(0, 0.3);
+      for (const to of [...routes[track], join]) {
+        const begins = Math.max(ready, contracts[to].at + GROW + random(0, 0.3));
+        const ends = begins + 0.55;
+        moves[track].push({ start: begins, end: ends, from: at, to });
+        at = to;
+        ready = ends + random(0.15, 0.4);
+      }
+      return moves[track][moves[track].length - 1].end;
+    });
+    free = Math.max(...arrivals) + random(0.6, 0.9);
+    // The agents never get so far ahead that the databases leave the picture.
+    time = Math.max(time, free - (rows > 4 ? 2.6 : 0.2));
+    joined = join;
   }
-  return { merges, rows, ...moves };
+  return { rows, tasks: done, contracts, ...moves };
 }
 
-type Track = "production" | "staging";
-
-const WIDE = plan(8, 1.12, 4);
-const NARROW = plan(4, 2.1, 3);
-const END = WIDE.merges[MERGES - 40].at;
+const WIDE = plan(8, 1.12, 78);
+const NARROW = plan(4, 2.1, 80);
+const END = WIDE.tasks[TASKS_DONE - 40].at;
 
 const { tasks, statuses, databases } = ormAgents;
 
@@ -141,11 +166,11 @@ const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
 type Status = keyof typeof statuses;
 
 /** What the agent in one row is doing. */
-function agentAt(time: number, row: number, { merges }: Schedule) {
-  const index = merges.findIndex((merge) => merge.row === row && merge.at > time - 0.8);
-  const before = merges.slice(0, index).findLast((merge) => merge.row === row);
+function agentAt(time: number, row: number, { tasks: done }: Schedule) {
+  const index = done.findIndex((task) => task.row === row && task.at > time - 0.8);
+  const before = done.slice(0, index).findLast((task) => task.row === row);
   const start = before ? before.at + 0.8 : 0;
-  const { at, mistake } = merges[index];
+  const { at, mistake } = done[index];
   const progress = (time - start) / (at - start);
   const wrong = mistake && at - start > 3.5;
   let status: Status = "working";
@@ -296,105 +321,94 @@ type Point = { x: number; y: number };
 
 const between = (from: number, to: number, t: number) => from + (to - from) * t;
 
-/** A branch: out from an earlier contract to its migration, and back into main. */
-function branchPath(from: Point, pill: Point, to: Point) {
-  const out = (pill.x - from.x) * 0.55;
-  const back = (to.x - pill.x) * 0.55;
+function edgePath(a: Point, b: Point) {
+  const bend = (b.x - a.x) * 0.5;
+  return `M${a.x} ${a.y}C${a.x + bend} ${a.y} ${b.x - bend} ${b.y} ${b.x} ${b.y}`;
+}
+
+function alongEdge(a: Point, b: Point, t: number): Point {
+  const u = 1 - t;
+  const bend = (b.x - a.x) * 0.5;
   return {
-    d: `M${from.x} ${from.y}C${from.x + out} ${from.y} ${pill.x - out} ${pill.y} ${pill.x} ${pill.y}C${pill.x + back} ${pill.y} ${to.x - back} ${to.y} ${to.x} ${to.y}`,
-    at: (t: number): Point => {
-      const [a, b, bend, u] = t < 0.5 ? [from, pill, out, t * 2] : [pill, to, back, t * 2 - 1];
-      const v = 1 - u;
-      return {
-        x:
-          v ** 3 * a.x + 3 * v * v * u * (a.x + bend) + 3 * v * u * u * (b.x - bend) + u ** 3 * b.x,
-        y: between(a.y, b.y, u * u * (3 - 2 * u)),
-      };
-    },
+    x: u ** 3 * a.x + 3 * u * u * t * (a.x + bend) + 3 * u * t * t * (b.x - bend) + t ** 3 * b.x,
+    y: between(a.y, b.y, t * t * (3 - 2 * t)),
   };
 }
 
-function Database({ track, x, y }: Point & { track: Track }) {
-  const size = 54;
-  const up = track === "production" ? -1 : 1;
-  const label = databases[track];
-  const width = label.length * 7.3 + 24;
+const DATABASE = 54;
+
+function Label({
+  text,
+  x,
+  y,
+  opacity = 1,
+  fill = "#fff",
+}: Point & { text: string; opacity?: number; fill?: string }) {
+  const width = text.length * 7.1 + 24;
   return (
-    <g transform={`translate(${x} ${y + up * 36})`}>
-      <circle r={42} fill="url(#orm-agents-halo)" />
-      <image
-        href={`/illustrations/orm/${track === "production" ? "database" : "database-staging"}.webp`}
-        x={-size / 2}
-        y={-size / 2}
-        width={size}
-        height={size}
-      />
-      <g transform={`translate(0 ${up * 36})`}>
-        <rect x={-width / 2} y={-11.5} width={width} height={23} rx={11.5} fill="#fff" />
-        <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
-          {label}
-        </text>
-      </g>
+    <g transform={`translate(${x} ${y})`} opacity={opacity}>
+      <rect x={-width / 2} y={-12} width={width} height={24} rx={12} fill={fill} />
+      <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
+        {text}
+      </text>
     </g>
   );
 }
 
-/** One graph of contracts. Both databases find their way through it. */
+/** The graph of contracts. Both databases find their way through it. */
 function Graph({ time, layout, schedule }: { time: number; layout: Layout; schedule: Schedule }) {
   const { graph, rows, width, height } = layout;
-  const { merges } = schedule;
+  const { contracts, tasks: done } = schedule;
   const narrow = schedule.rows <= 4;
-  const main = graph.y + graph.height * 0.47;
-  const fit = Math.min(1, graph.height / 480);
-  const reach = { 1: 116 * fit, 2: 190 * fit };
-  const step = narrow ? 78 : 106;
-  const anchor = graph.x + graph.width * (narrow ? 0.7 : 0.8);
+  const unit = narrow ? 80 : 98;
+  const middle = graph.y + graph.height * 0.56;
+  const reach = Math.min(170, graph.height * 0.31);
+  const anchor = graph.x + graph.width * (narrow ? 0.8 : 0.78);
 
-  const latest = merges.findLastIndex(({ at }) => at <= time);
-  const recent = [0, 1, 2, 3, 4].map((back) => latest - back).filter((index) => index >= 0);
+  const latest = contracts.findLastIndex(({ at }) => at <= time);
+  const recent = Array.from({ length: 6 }, (_, back) => latest - back).filter((index) => index > 0);
   const camera =
-    latest -
-    recent.length +
-    recent.reduce((sum, index) => sum + ease((time - merges[index].at) / 1.1), 0);
-  const nodeAt = (index: number): Point => ({ x: anchor + (index - camera) * step, y: main });
-  const pillAt = (index: number): Point => {
-    const { span, side, depth } = merges[index];
-    return { x: nodeAt(index - span / 2).x, y: main - side * reach[depth] };
-  };
-  const branchAt = (index: number) =>
-    branchPath(nodeAt(index - merges[index].span), pillAt(index), nodeAt(index));
+    contracts[Math.max(0, latest - recent.length)].x +
+    recent.reduce(
+      (sum, index) =>
+        sum +
+        (contracts[index].x - contracts[index - 1].x) * ease((time - contracts[index].at) / 1.3),
+      0,
+    );
+  const pointOf = (index: number): Point => ({
+    x: anchor + (contracts[index].x - camera) * unit,
+    y: middle + contracts[index].y * reach,
+  });
+  const pillOf = (index: number) =>
+    alongEdge(pointOf(contracts[index].from[0]), pointOf(index), narrow ? 0.4 : 0.55);
 
-  const first = Math.max(0, Math.floor(camera - (anchor - graph.x) / step) - 1);
-  const landed = Array.from({ length: latest - first + 1 }, (_, offset) => first + offset);
-  const flying = [1, 2, 3, 4]
-    .map((ahead) => latest + ahead)
-    .filter((index) => merges[index] && time > merges[index].at - FLIGHT);
-  const grown = (index: number) => ease((time - merges[index].at) / GROW);
-  const head = nodeAt(latest - 1 + grown(latest)).x;
+  const landed: number[] = [];
+  for (let index = latest; index >= 0 && pointOf(index).x > graph.x - unit * 4; index--) {
+    landed.unshift(index);
+  }
+  const flying = Array.from({ length: 6 }, (_, ahead) => latest + 1 + ahead).filter(
+    (index) => contracts[index]?.task !== undefined && time > contracts[index].at - FLIGHT,
+  );
+  const colourAt = (index: number): string => {
+    const { task } = contracts[index];
+    return task === undefined ? "#fff" : colourOf(task);
+  };
 
   const whereIs = (track: Track) => {
     const moves = schedule[track];
     const move = moves.findLast(({ start }) => start <= time) ?? moves[0];
-    if (time <= move.start) return { ...nodeAt(move.from), node: move.from, since: 0 };
-    if (time >= move.end) return { ...nodeAt(move.to), node: move.to, since: move.end };
-    const total = move.end - move.start;
-    let travelled = ease((time - move.start) / total) * total;
-    let edge = move.route[0];
-    for (const next of move.route) {
-      edge = next;
-      if (travelled <= edgeTime(next)) break;
-      if (next !== move.route[move.route.length - 1]) travelled -= edgeTime(next);
-    }
-    const along = clamp(travelled / edgeTime(edge));
-    const point = edge.branch
-      ? branchAt(edge.to).at(along)
-      : nodeAt(between(edge.from, edge.to, along));
-    return { ...point, node: null, since: 0 };
+    const hop = ease((time - move.start) / (move.end - move.start));
+    return {
+      ...alongEdge(pointOf(move.from), pointOf(move.to), hop),
+      contract: hop >= 1 ? move.to : hop <= 0 ? move.from : null,
+    };
   };
   const production = whereIs("production");
   const staging = whereIs("staging");
-  const synced = production.node !== null && production.node === staging.node;
-  const sync = synced ? clamp((time - Math.max(production.since, staging.since)) / 0.3) : 0;
+  const near = 1 - clamp(Math.hypot(production.x - staging.x, production.y - staging.y) / 70);
+  const synced = production.contract !== null && production.contract === staging.contract;
+  const databaseLift = DATABASE / 2 + 5;
+  const labelLift = DATABASE + 20;
 
   return (
     <svg
@@ -404,7 +418,7 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
     >
       <defs>
         <clipPath id="orm-agents-graph">
-          <rect x={graph.x} y={graph.y} width={graph.width} height={graph.height} />
+          <rect x={graph.x} y={graph.y - 30} width={graph.width} height={graph.height + 30} />
         </clipPath>
         <linearGradient id="orm-agents-mask-fade">
           <stop offset="0" stopColor="#000" />
@@ -418,12 +432,12 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
           width={width}
           height={height}
         >
-          <rect x={graph.x} y={graph.y} width={graph.width} height={graph.height} fill="#fff" />
+          <rect x={graph.x} y={graph.y - 30} width={graph.width} height={height} fill="#fff" />
           <rect
             x={graph.x}
-            y={graph.y}
-            width={graph.width * 0.22}
-            height={graph.height}
+            y={graph.y - 30}
+            width={graph.width * 0.2}
+            height={height}
             fill="url(#orm-agents-mask-fade)"
           />
         </mask>
@@ -438,64 +452,96 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
       </defs>
       <g clipPath="url(#orm-agents-graph)">
         <g mask="url(#orm-agents-mask)">
-          {landed.map((index) => (
-            <Line
-              key={index}
-              d={branchAt(index).d}
-              colour={colourOf(index)}
-              grown={grown(index)}
-              centred
-            />
-          ))}
-          <Line d={`M${graph.x - 20} ${main}L${head} ${main}`} colour="#fff" width={4} />
+          {landed.flatMap((index) =>
+            contracts[index].from.map((from) => (
+              <Line
+                key={`${from}-${index}`}
+                d={edgePath(pointOf(from), pointOf(index))}
+                colour={contracts[index].task === undefined ? colourAt(from) : colourAt(index)}
+                grown={ease((time - contracts[index].at) / GROW)}
+                centred={contracts[index].task !== undefined}
+              />
+            )),
+          )}
           {landed.map((index) => {
-            const age = time - merges[index].at - GROW * 0.7;
+            const age = time - contracts[index].at - GROW * 0.7;
             if (age < 0) return null;
+            const { x, y } = pointOf(index);
+            const join = contracts[index].task === undefined;
             return (
-              <g key={index} transform={`translate(${nodeAt(index).x} ${main})`}>
+              <g key={index} transform={`translate(${x} ${y})`}>
                 <circle
-                  r={7 + 22 * clamp(age / 0.7)}
+                  r={8 + 22 * clamp(age / 0.7)}
                   fill="none"
-                  stroke="#fff"
+                  stroke={colourAt(index)}
                   strokeWidth={2}
                   opacity={0.5 * (1 - clamp(age / 0.7))}
                 />
-                <circle r={7 * ease(age / 0.25)} fill="#121212" stroke="#fff" strokeWidth={3.5} />
+                <circle
+                  r={(join ? 9 : 7.5) * ease(age / 0.25)}
+                  fill="#121212"
+                  stroke={colourAt(index)}
+                  strokeWidth={join ? 4 : 3.5}
+                />
               </g>
             );
           })}
-          {landed.map((index) => (
-            <Pill key={index} index={index} {...pillAt(index)} />
-          ))}
+          {landed.map((index) => {
+            const { task } = contracts[index];
+            return task === undefined ? null : <Pill key={index} index={task} {...pillOf(index)} />;
+          })}
         </g>
-        <Database track="staging" x={staging.x} y={staging.y} />
-        <Database track="production" x={production.x} y={production.y} />
         {synced ? (
-          <g transform={`translate(${production.x} ${main})`} opacity={sync}>
-            <circle r={11 + 14 * (1 - sync)} fill="none" stroke={SYNCED} strokeWidth={3} />
-            <circle r={5} fill={SYNCED} />
-            <g transform="translate(20 -12)">
-              <rect width={74} height={24} rx={12} fill={SYNCED} />
-              <text
-                x={37}
-                y={16.5}
-                textAnchor="middle"
-                fontSize={13}
-                fontWeight={700}
-                fill="#06351a"
-              >
-                {databases.synced}
-              </text>
-            </g>
-          </g>
+          <circle
+            cx={production.x}
+            cy={production.y}
+            r={12}
+            fill={SYNCED}
+            fillOpacity={0.35}
+            stroke={SYNCED}
+            strokeWidth={4}
+          />
         ) : null}
+        {(
+          [
+            ["staging", staging, 1],
+            ["production", production, -1],
+          ] as const
+        ).map(([track, { x, y }, side]) => (
+          <g key={track}>
+            <g transform={`translate(${x + side * near * 27} ${y - databaseLift})`}>
+              <circle r={42} fill="url(#orm-agents-halo)" />
+              <image
+                href={`/illustrations/orm/${track === "production" ? "database" : "database-staging"}.webp`}
+                x={-DATABASE / 2}
+                y={-DATABASE / 2}
+                width={DATABASE}
+                height={DATABASE}
+              />
+            </g>
+            <Label
+              text={databases[track]}
+              x={x + side * near * 27}
+              y={y - labelLift}
+              opacity={1 - clamp(near * 1.6)}
+            />
+          </g>
+        ))}
+        <Label
+          text={databases.synced}
+          x={production.x}
+          y={production.y - labelLift}
+          fill={SYNCED}
+          opacity={synced ? 1 : clamp((near - 0.7) / 0.3)}
+        />
       </g>
       {flying.map((index) => {
-        const row = rows[merges[index].row];
+        const task = contracts[index].task!;
+        const row = rows[done[task].row];
         if (!row) return null;
-        const travelled = 1 + (time - merges[index].at) / FLIGHT;
-        const pill = pillAt(index);
-        const start = { x: row.x - pillWidth(taskAt(index).migration) / 2, y: row.y };
+        const travelled = 1 + (time - contracts[index].at) / FLIGHT;
+        const pill = pillOf(index);
+        const start = { x: row.x - pillWidth(taskAt(task).migration) / 2, y: row.y };
         const at = (amount: number) => {
           const along = ease(amount);
           return {
@@ -511,14 +557,14 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
                 // eslint-disable-next-line react/no-array-index-key
                 key={place}
                 d={`M${trail[place].x} ${trail[place].y}L${point.x} ${point.y}`}
-                stroke={colourOf(index)}
+                stroke={colourOf(task)}
                 strokeWidth={4 + place * 3}
                 strokeLinecap="round"
                 opacity={0.08 + place * 0.07}
               />
             ))}
             <Pill
-              index={index}
+              index={task}
               {...at(travelled)}
               scale={
                 0.75 + 0.25 * clamp(travelled * 4) + 0.12 * Math.sin(Math.PI * ease(travelled))

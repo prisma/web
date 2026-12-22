@@ -127,7 +127,6 @@ export function Merging() {
       <div className="mt-12">
         <MigrationPaths />
       </div>
-      <p className={cn("mt-10", LEAD)}>{ormMerging.promise}</p>
     </Section>
   );
 }
