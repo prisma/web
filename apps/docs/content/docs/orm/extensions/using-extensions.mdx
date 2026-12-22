@@ -202,6 +202,8 @@ If the schema is `prisma`, the extension has to move to `public` first, as [Upgr
 
 As of `8.0.0-rc.29`, the pgvector, PostGIS and citext packages still created their PostgreSQL extension themselves, with migrations in a folder such as `migrations/pgvector/`. If your project was set up with that release or an earlier one, declare the extension after you upgrade the packages.
 
+This section covers only one of the changes in an upgrade. Start with [If your app is on an `8.0.0-rc` version](/orm/release-status#if-your-app-is-on-an-800-rc-version), which leads to the instructions for all of them, and come back here when they tell you to declare the extension. Before you change a version, apply every pending migration to every database, with your old version still installed. That includes the migrations of the extension packages, because the new packages no longer carry them.
+
 If you come from a release before `8.0.0-rc.29`, first deploy [that release's upgrade](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md) to every database: `npx prisma db sign --no-advance-ref`, and then `npx prisma db migrate`, as its instructions describe. Without it, Prisma ORM cannot recognize what the old package recorded in the database, and `db init` and `db update` refuse to run.
 
 1. Find out which schema the extension is in, by running this query on each existing database:
@@ -226,8 +228,6 @@ If you come from a release before `8.0.0-rc.29`, first deploy [that release's up
 If another tool changes your databases and you only sign them with Prisma ORM, run [`npx prisma db sign`](/cli/db-sign) on each one in place of steps 3 and 4. If step 1 found `vector` or `citext` in the schema `prisma`, first move it with that tool, with `ALTER EXTENSION vector SET SCHEMA public` or `ALTER EXTENSION citext SET SCHEMA public`, because `db sign` refuses a database whose extension is in another schema than the contract says. That includes a database that Prisma ORM 7 still migrates: never run `db update` on it. If your contract is a Prisma ORM 7 schema that you read with `prisma7Schema(...)`, and its `extensions` list names the extension, leave out the declaration in step 1, because the list already makes it. Still run the query, to see whether the extension has to move.
 
 A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there.
-
-This section covers only one of the changes in an upgrade, and the `prisma-8` [agent skill](/cli/skills) has the instructions for all of them: after you upgrade the packages, run `npx prisma skills sync` and ask your coding agent to upgrade the project.
 
 ### Use another schema [#upgrade-to-a-named-schema]
 

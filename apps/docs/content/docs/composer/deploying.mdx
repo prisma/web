@@ -6,7 +6,7 @@ metaTitle: Deploying | Prisma Composer
 metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deploy, use environments for staging and per-PR previews, wire CI, and tear environments down safely.
 ---
 
-{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.45.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.47.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
 
 `deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
@@ -381,6 +381,8 @@ If you finished the upgrade to Composer 0.46.0, which uses the last release cand
    - The `@prisma/orm-*` packages to the `8.0.1` release. Most are numbered `8.0.1`, and one that is still Early Access, such as `@prisma/orm-extension-supabase`, is `8.0.1-ea.0`.
    - `@prisma/cli-engine` to exactly `0.12.5`, if your `package.json` lists it, as a Yarn app made by `create-prisma` does, or if an override pins it.
    - With Yarn, `@prisma/management-api-sdk` to `^1.126.0`, the range the new `prisma` lists, if your `package.json` lists it at an exact version, as an app made by `create-prisma` does (`1.119.0`). Otherwise Yarn installs `@prisma/orm-toolchain` twice, and every ORM command stops with `CLI.SECOND_PACKAGE_COPY`.
+
+   Also change every command that names a release candidate, such as `npx prisma@8.0.0-rc.45 deploy` in a CI workflow, a script or a Dockerfile, to the `prisma` your project installs: `npx prisma deploy`, after the step that installs dependencies. A separate copy of `prisma` stops with `CLI.SECOND_PACKAGE_COPY`.
 
 3. Follow the Prisma ORM upgrade instructions from `8.0.0-rc.29` to `8.0.1`, up to their section "Deploy and sign every database". Start from the [upgrade reference of `8.0.1`](https://github.com/prisma/orm/blob/v8.0.1/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `8.0.0-rc.29` to `8.0.1`. Steps 1 and 2 already did its "Before you upgrade" and "Install". Five things to know:
 
