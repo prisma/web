@@ -204,7 +204,7 @@ export function CardDownloads({
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="relative z-10 inline-flex cursor-default items-center gap-1 tabular-nums">
-                {/* npm red while the card is hovered, like the extension logos. */}
+                {/* npm red while the card is hovered. */}
                 <NpmOutlineMark className="size-3.5 transition-colors group-hover/card:text-[#cb3837]" />
                 <span aria-hidden>{formatDownloadsCompact(downloads)}/mo</span>
                 <span className="sr-only">{fullDownloads}</span>

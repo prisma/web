@@ -82,7 +82,7 @@ export function FeaturedExtensions({
           {featured.map(({ entry, code, shape, glass }) => (
             <li
               key={entry.slug}
-              className="group/featured group/card relative flex w-80 flex-col shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground sm:w-96 xl:w-auto"
+              className="group/card relative flex w-80 flex-col shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground sm:w-96 xl:w-auto"
             >
               <div className="relative flex h-44 items-center justify-center overflow-hidden bg-surface px-2 sm:h-48 sm:px-4">
                 <Texture opacity={0.05} />

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getInstallCommand, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { ExtensionCard } from "./extension-card";
 import { matchesQuery } from "./directory";
 import { FeaturedExtensions } from "./featured";
+import { EXTENSION_LOGOS } from "./kind-glass";
 
 type Overrides = Pick<ExtensionEntry, "source" | "level">;
 
@@ -84,4 +86,19 @@ test("a featured card shows the level too", () => {
     />,
   );
   assert.match(text(html), /Maturity level: Early Access/);
+});
+
+test("a logo that is too dark for the dark theme has a second file for it, and both exist", () => {
+  const html = renderToStaticMarkup(
+    <ExtensionCard
+      entry={{ ...entry({ source: "official", level: "early-access" }), slug: "mariadb" }}
+    />,
+  );
+  assert.match(html, /<img[^>]*mariadb\.svg"[^>]*dark:hidden/);
+  assert.match(html, /<img[^>]*mariadb-on-dark\.svg"[^>]*hidden dark:block/);
+  for (const { src, onDark } of Object.values(EXTENSION_LOGOS)) {
+    for (const file of [src, onDark]) {
+      if (file) assert.ok(existsSync(new URL(`../../../public${file}`, import.meta.url)), file);
+    }
+  }
 });
