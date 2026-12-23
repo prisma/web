@@ -467,9 +467,6 @@ const config = {
       // Every page below /orm lives in the docs. `:path+` leaves the /orm
       // product page alone, and a path the docs don't have still ends in a 404.
       { source: "/orm/:path+", destination: "/docs/orm/:path+", permanent: true },
-      // TODO(paradedb-hidden): the ParadeDB extension page is temporarily
-      // hidden. Remove this rule when it is listed again.
-      { source: "/extensions/paradedb", destination: "/extensions", permanent: false },
       // 2026 rebrand: old-site URLs whose content moved in the redesign IA.
       { source: "/about", destination: "/company", permanent: true },
       { source: "/careers", destination: "/company/careers", permanent: true },

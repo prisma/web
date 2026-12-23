@@ -833,8 +833,5 @@ test("ORM docs URLs without the /docs prefix reach their page", () => {
     }
   }
   assert.equal(redirectFor("/orm"), null, "the /orm product page is not redirected");
-  assert.deepEqual(redirectFor("/extensions/paradedb"), {
-    destination: "/extensions",
-    permanent: false,
-  });
+  assert.equal(redirectFor("/extensions/paradedb"), null, "ParadeDB's listing opens");
 });

@@ -12,14 +12,17 @@ import { pickFeatured } from "@/lib/extensions/featured-picks";
 
 /**
  * The featured row at the top of the directory. Which extensions it shows is
- * decided by pickFeatured: only Generally Available ones, new listings for
- * their first two weeks, otherwise each in turn.
+ * decided by pickFeatured: our partners' first, then Generally Available
+ * ones, new listings for their first two weeks, otherwise each in turn.
  *
- * Each panel shows one line of code. The extensions below have a line taken
- * from their usage snippet (usage-snippets.ts) that shows what they add, so
- * keep them in step; any other extension shows its install command.
+ * Each panel shows one line of code. The extensions below have a line that
+ * shows what they add. A partner's is from its own documentation, and the rest are
+ * from their usage snippets (usage-snippets.ts), so keep them in step. Any other
+ * extension shows its install command.
  */
 const CODE: Record<string, string> = {
+  cipherstash: "model User {\n  email cipherstash.TextSearch()\n}",
+  paradedb: ".where((item) =>\n  search.matchAll(\n    item.description, 'running shoes'))",
   postgresql: "$ npm install @prisma/orm-postgres",
   pgvector: "extension vector {}\n\ntypes {\n  Embedding1536 = pgvector.Vector(1536)\n}",
   postgis: "extension postgis {}\n\ntypes {\n  Point4326 = postgis.Geometry(4326)\n}",
