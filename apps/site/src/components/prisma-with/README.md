@@ -94,6 +94,8 @@ Create a JSON file in `src/data/prisma-with/[tech-name].json` following the stru
 }
 ```
 
+The hero shows one logo file in both themes: `imageUrlLight` when it is set, otherwise `imageUrl`. If that file is a single dark colour, add `"darkMark": true` to `hero`, or nobody can see it on a dark page. Look at the hero in light and in dark.
+
 ### 2. Create code examples
 
 In your page file, define code examples that match the tab values:

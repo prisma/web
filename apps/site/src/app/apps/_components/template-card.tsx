@@ -83,7 +83,7 @@ export function TemplateCard({ template }: { template: GalleryTemplate }) {
             href={template.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group/source inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+            className="group/source inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
             aria-label={`View the ${template.name} source on GitHub`}
           >
             View source
@@ -110,7 +110,7 @@ function AuthorLine({ author }: { author: AuthorMeta }) {
         href={author.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+        className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
       >
         <AuthorMark author={author} />
         {author.name}

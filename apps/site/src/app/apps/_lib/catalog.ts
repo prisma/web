@@ -62,6 +62,10 @@ export type FrameworkMeta = {
   label: string;
   /** Path under /public. Omitted when the site has no mark for the framework. */
   logo?: string;
+  /** The logo is a single dark colour, so it turns white on dark pages. */
+  darkMark?: true;
+  /** A second file for dark pages, for a logo that white alone would flatten. */
+  logoOnDark?: string;
   /** Where the framework chip links to: the site's framework page or the Prisma 8 guide. */
   href?: string;
 };
@@ -70,7 +74,13 @@ export type FrameworkMeta = {
 // framework ids). Only frameworks that appear in the live manifest become
 // filter options, so listing one here does not show it on the page.
 export const FRAMEWORKS: Record<string, FrameworkMeta> = {
-  nextjs: { id: "nextjs", label: "Next.js", logo: "/logos/nextjs-icon.svg", href: "/nextjs" },
+  nextjs: {
+    id: "nextjs",
+    label: "Next.js",
+    logo: "/logos/nextjs-icon.svg",
+    darkMark: true,
+    href: "/nextjs",
+  },
   hono: {
     id: "hono",
     label: "Hono",
@@ -87,6 +97,7 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     id: "astro",
     label: "Astro",
     logo: "/logos/astro.svg",
+    darkMark: true,
     href: "/docs/guides/frameworks/astro",
   },
   nestjs: {
@@ -109,7 +120,12 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     href: "/docs/guides/frameworks/sveltekit",
   },
   solidstart: { id: "solidstart", label: "SolidStart", logo: "/logos/solid-start.svg" },
-  "react-router": { id: "react-router", label: "React Router", logo: "/logos/rr7.svg" },
+  "react-router": {
+    id: "react-router",
+    label: "React Router",
+    logo: "/logos/rr7.svg",
+    logoOnDark: "/logos/rr7-on-dark.svg",
+  },
   elysia: { id: "elysia", label: "Elysia" },
 };
 
