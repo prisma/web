@@ -39,6 +39,14 @@ export default function OrmPage() {
           primaryCta: ormStart.primary,
           secondaryCta: ormHero.addToApp,
         }}
+        subheadline={
+          <>
+            {ormHero.text}
+            <strong className="mt-5 block text-xl font-semibold leading-snug text-foreground">
+              {ormHero.thesis}
+            </strong>
+          </>
+        }
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}

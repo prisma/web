@@ -17,7 +17,8 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "Prisma lets you and your agents model your app in the words you already use for it, like users and their posts. Developers love the Prisma schema language because it's so easy to read. Change a model, and Prisma does the database work for you. You focus on your app, and never write another SQL migration.",
+  text: "Prisma lets you and your agents write your app with models and relations, like users and their posts. You define your models in the easy-to-read Prisma language, and query them in TypeScript. Prisma writes the SQL so you don't have to, and migrates your database when your models change.",
+  thesis: "Go build your app. Let Prisma handle the database.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
@@ -213,7 +214,7 @@ export type MergingOperation = {
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "Prisma does for your schema what git does for your code. It lets Alice add likes on one branch while Bob adds messages on another. Merge them both, and Prisma plans the migration that brings them together. When you deploy, it runs [only the migrations your database needs](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
+    "Prisma does for your schema what git does for your code. It lets Alice add likes on one branch while Bob adds messages on another. Merge them both, and ask Prisma to plan the migrations that bring them together. When you deploy, it runs [only the migrations your database needs](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
   ],
   database: "Production",
   /** What happens in the picture, in order. */
@@ -229,7 +230,7 @@ export const ormMerging = {
       does: "Merge",
       name: "bob/add_messages",
       into: "into main",
-      note: "Prisma plans how to join them",
+      note: "Prisma plans migrations to join both",
     },
     {
       kind: "deploy",
@@ -283,7 +284,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
 
 export const ormAgents = {
   heading: "Work with many agents in parallel, while Prisma does the database work",
-  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios. When one of them breaks a query or a migration, Prisma stops it and says how to fix it. The agent fixes it, and you hear about the finished feature.",
+  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios. When one of them breaks a query or a migration, it finds out straight away and fixes it, and you hear about the finished feature.",
   points: [
     {
       id: "skills",
@@ -513,12 +514,12 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because somebody has to review the SQL. With Prisma, you review a query about users and posts, and Prisma writes the SQL. And when your agent breaks a query or a migration, Prisma stops it.",
+        "Because somebody has to review the SQL. With Prisma, you review a query about users and posts, and Prisma writes the SQL.",
     },
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover changes that your agent writes by hand, or an agent that has the access to turn the policy off.",
+        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover changes that your agent writes by hand, or an agent that's allowed to turn this off.",
     },
     {
       question: "How is it different from a query builder?",
@@ -528,14 +529,14 @@ export const ormQuestions = {
     {
       question: "I already use Prisma. Is upgrading hard?",
       answer:
-        "From Prisma 7 on PostgreSQL, you can move one query at a time, because both versions run side by side in the same app. If you're on Prisma 6, it's time to move: it no longer gets updates. You do rewrite your queries, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
+        "You do rewrite your queries, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how. From Prisma 7 on PostgreSQL, you can move one query at a time, because both versions run side by side in the same app. If you're on Prisma 6, it's time to move: it no longer gets updates.",
     },
   ],
 };
 
 export const ormStart = {
   heading: { first: "Go build", second: "your app" },
-  body: "You and your agents speak your app's language. Prisma does the database work.",
+  body: "Let Prisma handle the database.",
   command: ORM_START_COMMAND,
   prompt: {
     label: "Copy a prompt for your agent",

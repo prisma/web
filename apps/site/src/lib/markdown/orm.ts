@@ -23,6 +23,7 @@ export function renderOrmMarkdown(): string {
   const { contract, query, change } = ormLanguage;
   const usedBefore = { ...ormHero.usedBefore, href: `/orm${ormHero.usedBefore.href}` };
   return joinBlocks([
+    paragraphs(`**${ormHero.thesis}**`),
     ctaList([ormStart.primary, ormHero.addToApp, usedBefore]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),

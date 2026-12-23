@@ -507,9 +507,13 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
 }
 
 const HOLD_MS = 2400;
+/** An operation with a note under it has more to read. */
+const NOTE_HOLD_MS = 5000;
 /** The picture stays on a deploy for this long after production arrives. */
 const ARRIVED_MS = 2200;
 const LAST_HOLD_MS = 3500;
+/** On narrow screens, only this many of the newest operations are listed. */
+const VISIBLE_BELOW_LG = 3;
 /** How far production has got after each operation, in legs of its trip. */
 const TRIP_AT = [0, 0, 0, 0, 0, 0, 1, 1, 2];
 /** It waits until this much of it is on screen, or until it fills this much of the screen. */
@@ -559,7 +563,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
       };
       if (!travels || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setTrip(TRIP_AT[next]);
-        if (next < LAST) playNext(HOLD_MS);
+        if (next < LAST) playNext(ormMerging.operations[next - 1]?.note ? NOTE_HOLD_MS : HOLD_MS);
         else if (playOn) end();
         return;
       }
@@ -673,7 +677,10 @@ function Film({ onFinished }: { onFinished: () => void }) {
             return (
               <li
                 key={index}
-                className="transition duration-500 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+                className={cn(
+                  "transition duration-500 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
+                  index < step - VISIBLE_BELOW_LG && "max-lg:hidden",
+                )}
               >
                 <button
                   type="button"
