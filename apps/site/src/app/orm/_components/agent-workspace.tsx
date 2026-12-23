@@ -285,7 +285,7 @@ function Feed({ time, schedule }: { time: number; schedule: Schedule }) {
     .map(({ end }) => ({ at: end, task: undefined }));
   const latest = [...merges, ...deployments].sort((a, b) => a.at - b.at).slice(-FEED);
   return (
-    <ul className="pointer-events-none absolute right-5 top-4 z-10 flex w-60 flex-col gap-1.5">
+    <ul className="pointer-events-none absolute right-5 top-4 z-10 flex w-60 flex-col gap-1.5 max-lg:hidden">
       {latest.map(({ at, task }, place) => {
         const Icon = task === undefined ? Database : GitMerge;
         return (
