@@ -3,7 +3,8 @@
 import cpu3DImage from "@prisma-docs/ui/assets/brand/cpu-3d.webp";
 
 import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { prismBands } from "@/components/brand/prism-ray";
 import { cn } from "@/lib/utils";
 

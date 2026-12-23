@@ -11,7 +11,6 @@ export type PrismaWithData = {
     eyebrow?: string;
     icon?: string;
     imageUrl: string;
-    imageUrlLight?: string;
     darkMark?: boolean;
     title: string;
     description: string;
