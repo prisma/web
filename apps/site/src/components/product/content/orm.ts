@@ -179,7 +179,7 @@ LIMIT 10`,
     prompt: "Add a like button to every post",
     reply: "Sure. First I'll add a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
-    text: "Your agent doesn't write migrations by hand. The Prisma CLI generates them deterministically from the changes in your data contract, and a migration only counts as done when your database matches that contract.",
+    text: "When your agent changes your data contract, the Prisma CLI generates the resulting migration. It's deterministic: the same change always gives the same migration. And it only counts as done when your database matches the contract.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
