@@ -503,7 +503,7 @@ export const ormWhatsNew = {
       },
       {
         id: "combine",
-        name: "The same relation loaded several ways in one query",
+        name: "Several queries on a relation, combined into one",
         code: "posts.combine({ newest, mostViewed, total })",
         href: `${DOCS}/orm/reference/orm-client#refinements-aggregates-and-combine`,
       },
