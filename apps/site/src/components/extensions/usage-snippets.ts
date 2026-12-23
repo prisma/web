@@ -202,10 +202,10 @@ export const db = await supabase({
   zod: [
     {
       title: "Define schemas and create the extension",
-      file: "zod-extension.ts",
-      code: `import { z } from "zod";
-import type { CodecTypes } from "prisma-orm-extension-zod/codec-types";
-import { createZodExtension, defineZodSchema } from "prisma-orm-extension-zod/column-types";
+      file: "src/prisma/zod-extension.ts",
+      code: `import { z } from 'zod';
+import type { CodecTypes } from 'prisma-orm-extension-zod/codec-types';
+import { createZodExtension, defineZodSchema } from 'prisma-orm-extension-zod/column-types';
 
 const Profile = z.object({
   name: z.string().min(1),
@@ -215,13 +215,13 @@ const Profile = z.object({
 const schemas = { Profile: defineZodSchema(Profile) };
 export type SchemaTypes = CodecTypes<typeof schemas>;
 export const zodExtension = createZodExtension(schemas, {
-  module: "./zod-extension", // resolved relative to emitted contract.d.ts
-  export: "SchemaTypes",
+  module: './zod-extension', // resolved relative to emitted contract.d.ts
+  export: 'SchemaTypes',
 });`,
     },
     {
       title: "Add a Zod column to your contract",
-      file: "contract.prisma",
+      file: "src/prisma/contract.prisma",
       code: `// use prisma-8
 
 capabilities {
@@ -239,28 +239,37 @@ model User {
     {
       title: "Register it in the config",
       file: "prisma.config.ts",
-      code: `import { defineConfig } from "@prisma/orm-postgres/config";
-import { zodExtension } from "./zod-extension";
+      code: `import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { zodExtension } from './src/prisma/zod-extension';
 
-export default defineConfig({
-  contract: "./contract.prisma",
-  extensions: [zodExtension.control],
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: './src/prisma/contract.prisma',
+    extensions: [zodExtension.control],
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
 });`,
     },
     {
+      title: "Emit the contract",
+      file: "Terminal",
+      code: `npx prisma contract emit`,
+    },
+    {
       title: "Register it on the client",
-      file: "db.ts",
-      code: `import postgres from "@prisma/orm-postgres/runtime";
-import { contractFromJson } from "@prisma/orm-postgres/static";
-import type { Contract } from "./contract.d";
-import contractJson from "./contract.json" with { type: "json" };
-import { zodExtension } from "./zod-extension";
-
-export const contract = contractFromJson<Contract>(contractJson);
+      file: "src/prisma/db.ts",
+      code: `import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+import { zodExtension } from './zod-extension';
 
 export const db = postgres({
-  contract,
-  url: process.env.DATABASE_URL,
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env['DATABASE_URL']!,
   extensions: [zodExtension.runtime],
 });`,
     },
