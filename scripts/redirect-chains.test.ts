@@ -3,7 +3,8 @@
  * the redirect tables in the order a www.prisma.io request meets them, with
  * Next's own path matcher, so pattern rules count as well as literal ones.
  *
- * A literal source is checked as written. A wildcard such as `/orm/:path+`
+ * A literal source is checked as written, and a source that lists its pages,
+ * such as `/cli/:page(debug|format)`, with each page in the list. A wildcard such as `/orm/:path+`
  * stands for many addresses, so it is checked with every docs page it can
  * carry: the current pages, and the unversioned address each Prisma ORM 7 page
  * had before it moved under /v7. `/orm/:path+` is also checked with the
@@ -136,6 +137,82 @@ test("every wildcard redirect reaches the page in one redirect, with its .md cop
     [],
     `add an entry above the wildcard that goes straight to the final address:\n${found.join("\n")}`,
   );
+});
+
+/**
+ * Every address a source with listed values matches, such as
+ * `/orm/reference/:page((?:errors|connection-urls)(?:[.]md)?)`. Returns null
+ * for a source that matches endless values (`:slug`, `:path*`, `.*`) or uses
+ * other regex syntax.
+ */
+function listedAddresses(source: string): string[] | null {
+  let at = 0;
+  const join = (left: string[], right: string[]) => left.flatMap((l) => right.map((r) => l + r));
+  const alternatives = (nested: boolean): string[] | null => {
+    const all: string[] = [];
+    let current = [""];
+    while (at < source.length && !(nested && source[at] === ")")) {
+      let next: string[] | null;
+      const param = nested ? null : /^:\w+\(/.exec(source.slice(at));
+      if (nested && source[at] === "|") {
+        all.push(...current);
+        current = [""];
+        at++;
+        continue;
+      } else if (param || source.startsWith("(?:", at)) {
+        at += param ? param[0].length : 3;
+        next = alternatives(true);
+        at++; // the closing parenthesis
+        if (next && source[at] === "?") {
+          next = [...next, ""];
+          at++;
+        }
+      } else if (source.startsWith("[.]", at) || source.startsWith("\\.", at)) {
+        at += source[at] === "[" ? 3 : 2;
+        next = ["."];
+      } else {
+        next =
+          /[\w\-/%&#~@]/.test(source[at]) || (!nested && source[at] === ".") ? [source[at]] : null;
+        at++;
+      }
+      if (!next) return null;
+      current = join(current, next);
+    }
+    return [...all, ...current];
+  };
+  return alternatives(false);
+}
+
+test("listed addresses are read from a source", () => {
+  assert.deepEqual(listedAddresses("/:a(x|y/z)/b/:page((?:c|d)(?:[.]md)?)"), [
+    "/x/b/c.md",
+    "/x/b/c",
+    "/x/b/d.md",
+    "/x/b/d",
+    "/y/z/b/c.md",
+    "/y/z/b/c",
+    "/y/z/b/d.md",
+    "/y/z/b/d",
+  ]);
+  assert.equal(listedAddresses("/orm/:path+"), null);
+  assert.equal(listedAddresses("/tags/:slug"), null);
+});
+
+test("every address listed in a redirect source reaches its page in one redirect", () => {
+  const addresses = new Set<string>();
+  for (const zone of htmlZones) {
+    for (const rule of zone.rules) {
+      if (!isPattern(rule.source)) continue;
+      for (const address of listedAddresses(rule.source) ?? []) {
+        const from = zone.base + address;
+        addresses.add(from);
+        if (!from.endsWith(".md")) addresses.add(`${from}.md`);
+      }
+    }
+  }
+  assert.ok(addresses.size > 1500, `got ${addresses.size} addresses`);
+  const found = chains(addresses);
+  assert.deepEqual(found, [], `point these at the final address:\n${found.join("\n")}`);
 });
 
 test("the ORM 6 address of a page reaches it in one redirect without the /docs prefix", () => {
