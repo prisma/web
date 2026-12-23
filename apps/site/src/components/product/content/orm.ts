@@ -517,7 +517,7 @@ export const ormWhatsNew = {
   },
   upgrade: { label: "Upgrade to Prisma ORM 8", href: `${DOCS}/guides/upgrade-prisma-orm` },
   allWanted: {
-    label: "See the hundreds of issues we resolved",
+    label: "See the nearly 200 issues we resolved",
     href: "/blog/prisma-orm-8-closes-330-most-requested-issues",
   },
   allNew: { label: "Read about everything new", href: "/blog/prisma-orm-8" },
