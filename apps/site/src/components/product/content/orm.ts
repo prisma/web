@@ -516,7 +516,7 @@ export const ormQuestions = {
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "Yes. Your agent doesn't write the SQL that changes your tables. It edits your models, and Prisma generates the migration, the same way every time. If a change would delete data, Prisma [asks first](https://www.prisma.io/docs/orm/migrations/database-policies). And if a migration fails, your PostgreSQL tables stay exactly as they were.",
+        "Yes. Your agent doesn't write the SQL that changes your tables. It edits your models, and Prisma generates the migration, the same way every time. If a change would delete data, Prisma [asks first](https://www.prisma.io/docs/orm/migrations/database-policies). And if a migration fails, your tables stay exactly as they were.",
     },
     {
       question: "How is it different from a query builder?",
