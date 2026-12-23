@@ -58,7 +58,7 @@ export function renderOrmMarkdown(): string {
     paragraphs([ormAgents.picture, ormAgents.result]),
 
     heading(2, ormExtensions.heading),
-    paragraphs([ormExtensions.body, ormExtensions.independence]),
+    paragraphs([ormExtensions.body]),
     fence("bash", ormExtensions.example.command),
     fence("prisma", ormExtensions.example.model.code),
     fence("ts", ormExtensions.example.query.code),

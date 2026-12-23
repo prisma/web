@@ -193,8 +193,7 @@ export function Extensions() {
     >
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-10 lg:grid-cols-2">
         <div className="space-y-5">
-          <p className={BODY}>{renderFaqAnswer(ormExtensions.body)}</p>
-          <p className={BODY}>{renderFaqAnswer(ormExtensions.independence)}</p>
+          <p className={BODY}>{ormExtensions.body}</p>
           <div className="pt-3">
             <PrismButton href={ormExtensions.link.href} still>
               {ormExtensions.link.label}
