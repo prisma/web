@@ -394,9 +394,10 @@ const REQUIREMENTS: React.ReactNode[] = [
   </>,
   <>
     Build it for Prisma ORM 8, and let it accept the current release. An exact version of an{" "}
-    <code className={CODE_CHIP}>@prisma/orm-*</code> package in its dependencies shuts out every
-    later release, so use a range such as <code className={CODE_CHIP}>^8.0.1</code>. We hide a
-    listing that doesn&apos;t accept the current release until a new version does.
+    <code className={CODE_CHIP}>@prisma/orm-*</code> package in its dependencies or peer
+    dependencies shuts out every later release, so use a range such as{" "}
+    <code className={CODE_CHIP}>^8.0.1</code>. We hide a listing that doesn&apos;t accept the
+    current release until a new version does.
   </>,
   "Show in its README the code a project adds to use it. That setup example goes on its page.",
 ];

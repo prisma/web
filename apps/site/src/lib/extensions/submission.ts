@@ -597,7 +597,7 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     "",
     "- [ ] Check the above on npm, because this text can be edited before it is posted.",
     "- [ ] The person posting this owns the package, or its owner wants it listed.",
-    "- [ ] The package's dependencies on `@prisma/orm-*` accept the current Prisma ORM release, and its README shows how to register it.",
+    "- [ ] The package's dependencies and peer dependencies on `@prisma/orm-*` accept the current Prisma ORM release, and its README shows how to register it.",
     ...(listed
       ? []
       : [
