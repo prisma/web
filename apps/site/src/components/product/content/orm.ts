@@ -179,7 +179,7 @@ LIMIT 10`,
     prompt: "Add a like button to every post",
     reply: "Sure. First I'll add a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
-    text: "Your agent adds the model, and Prisma does the rest. It creates the migration, runs it, and only calls it done when your database matches your models.",
+    text: "Your agent doesn't write migrations by hand. The Prisma CLI generates them deterministically from the changes in your data contract, and a migration only counts as done when your database matches that contract.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -281,7 +281,7 @@ export const ormMerging = {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",
     instead:
-      "Prisma plans your migrations from your models. Each one is a TypeScript file, and Prisma works out the SQL.",
+      "Prisma plans your migrations from your models. Each one is a TypeScript file, and Prisma generates the SQL.",
     files: [
       "0014_add_like.sql",
       "0012_add_tag.sql",
