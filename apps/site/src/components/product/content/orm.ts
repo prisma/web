@@ -451,7 +451,7 @@ export const ormSpeed = {
       ],
     },
   ],
-  note: "One query on PostgreSQL. Prisma ORM\u00a08 ran it with its SQL query builder, and Prisma\u00a07 with findMany.",
+  note: "A mix of requests on PostgreSQL. Prisma ORM\u00a08 ran prepared queries built with its SQL query builder, and Prisma\u00a07 used client methods such as findMany.",
   link: {
     label: "How we measured it",
     href: "/blog/prisma-orm-8#42-faster-80-smaller-100-typescript",
