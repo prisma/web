@@ -105,7 +105,7 @@ export const MATURITY_LEVEL_SUMMARIES: Record<MaturityLevel, string> = {
 };
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
-/** The level as the detail page states it. A community entry's level is its author's claim, not Prisma's. */
+/** The level as the detail page and the cards state it. A community entry's level is its author's claim, not Prisma's. */
 export function getMaturityLabel(entry: ExtensionEntry): string {
   if (entry.source === "official") {
     return entry.level === null ? "No maturity level" : MATURITY_LEVEL_LABELS[entry.level];

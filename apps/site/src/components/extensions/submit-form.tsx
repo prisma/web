@@ -1173,7 +1173,7 @@ export function SubmitExtensionForm() {
                     <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
                       community.json
                     </a>
-                    . The card shows the level you choose.{" "}
+                    . The directory shows it on the card and groups extensions by it.{" "}
                     <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
                       What each level means
                     </a>
