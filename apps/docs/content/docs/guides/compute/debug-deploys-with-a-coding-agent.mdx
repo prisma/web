@@ -23,6 +23,7 @@ npx prisma service version rollback <service> --to <version-id> --confirm <versi
 
 - **Credentials.** An agent that works in your directory inherits the session that `npx prisma auth login` stored. Where the browser sign-in is not an option, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead. [Environment variables](/cli/environment-variables) says where each value comes from, and [Automation and CI](/compute/getting-started#automation-and-ci) shows a command run with a service token.
 - **A linked project.** The `build` and `service` commands act on the project the directory is linked to, and `deploy` does not link it. Run `npx prisma project link <name>` once, or add `--project <id-or-name>` to each of them.
+- **The branch.** `service` commands act on the project's default branch and never read your current Git branch. To debug a preview, add `--branch <name>` to each `service` command in this guide, for example `npx prisma service logs <service> --branch feature/search --tail 200`; see [How the CLI picks a branch](/compute/branching#how-the-cli-picks-a-branch).
 - **Output the agent can parse.** Add `--json` for structured output and `--no-interactive` so a command fails instead of asking; [Global flags](/cli/global-flags) lists the output formats.
 - **The skill.** `npx skills add prisma/skills --skill prisma-compute` installs the Prisma Compute skill, which teaches the agent the Compute workflow.
 
@@ -71,7 +72,7 @@ npx prisma service logs <service> --version-id cpv_123 --from-start
 
 ## 4. Fix and redeploy
 
-Change the code, then run `npx prisma deploy` again or push. Every deploy produces a new, immutable version, and a deploy that succeeds makes its version the live one; at most one version serves traffic at a time on each branch. Variables resolve at deploy time, so after the agent adds one with `npx prisma project variable add` or changes one with `npx prisma project variable update`, it deploys again for the service to receive the value.
+Change the code, then run `npx prisma deploy` again or push. A bare `npx prisma deploy` deploys to production, and `--environment <name>` names another environment ([Flags](/cli/deploy#flags)). To fix a preview that a push built, push to its branch again. Every deploy produces a new, immutable version, and a deploy that succeeds makes its version the live one; at most one version serves traffic at a time on each branch. Variables resolve at deploy time, so after the agent adds one with `npx prisma project variable add` or changes one with `npx prisma project variable update`, it deploys again for the service to receive the value. Each write names its group with `--group <name>`: `production`, `preview` or a custom group; see [`project variable`](/cli/project#project-variable).
 
 ## 5. Verify and roll back
 
