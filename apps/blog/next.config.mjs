@@ -295,10 +295,6 @@ const config = {
   reactStrictMode: true,
   images: { unoptimized: true },
   transpilePackages: ["@prisma/eclipse"],
-  experimental: {
-    ...composerNextConfig.experimental,
-    globalNotFound: true,
-  },
   async headers() {
     return [
       {

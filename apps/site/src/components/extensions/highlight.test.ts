@@ -20,10 +20,12 @@ test("highlightLines returns one token list per line, text unchanged", () => {
 
 test("highlightLines colours keywords and strings with Eclipse's palette", () => {
   const [line] = highlightLines("import x from 'y';", "typescript");
-  const color = (content: string) =>
-    line.find((token) => token.content.includes(content))?.color?.toLowerCase();
-  assert.equal(color("import"), "#bb2059");
-  assert.equal(color("y"), "#145ac3");
+  const colours = (content: string) => {
+    const token = line.find((token) => token.content.includes(content));
+    return [token?.light?.toLowerCase(), token?.dark?.toLowerCase()];
+  };
+  assert.deepEqual(colours("import"), ["#bb2059", "#ff84ac"]);
+  assert.deepEqual(colours("y"), ["#145ac3", "#87c3ff"]);
 });
 
 test("highlightLines marks comments italic and nothing else", () => {

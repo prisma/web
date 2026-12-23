@@ -180,7 +180,7 @@ function ContributePanel() {
         style={{
           background: [
             "radial-gradient(70% 60% at 12% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 30%, transparent), transparent 70%)",
-            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 68%)",
+            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 68%)",
             "radial-gradient(70% 55% at 88% 100%, color-mix(in srgb, var(--color-prism-red-300) 26%, transparent), transparent 70%)",
           ].join(","),
         }}
@@ -227,7 +227,7 @@ function ContributePanel() {
             href={CONTRIBUTE.guideUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group/guide inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+            className="group/guide inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
           >
             Read the guidelines
             <ArrowRight
@@ -274,7 +274,12 @@ function Pill({
           : "border-contrast/[0.09] bg-card text-foreground hover:border-foreground/30",
       )}
     >
-      {logo && <FrameworkLogo framework={logo} className={cn(active && "brightness-0 invert")} />}
+      {logo && (
+        <FrameworkLogo
+          framework={logo}
+          className={cn(active && "brightness-0 invert dark:invert-0")}
+        />
+      )}
       {children}
       {count !== undefined && (
         <span

@@ -89,7 +89,7 @@ export function MaturityLine({ entry, className }: { entry: ExtensionEntry; clas
             {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
             <TestTubeDiagonal
               aria-hidden
-              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700"
+              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
             />
             <span>
               Maturity level:{" "}
@@ -189,7 +189,7 @@ export function CardDownloads({
   if (downloads === null) {
     if (!placeholder) return null;
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/70 tabular-nums">
+      <span className="inline-flex items-center gap-1 text-xs text-faint-foreground tabular-nums">
         <NpmOutlineMark className="size-3.5" />
         <span aria-hidden>–/mo</span>
         <span className="sr-only">npm downloads appear here once npm counts them</span>

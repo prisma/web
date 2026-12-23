@@ -13,7 +13,7 @@ import { createSoftwareApplicationStructuredData } from "@/lib/structured-data";
 import { getBaseUrl } from "@/lib/url";
 import { PrismaMark } from "../_components/prisma-mark";
 import { ShareRow } from "../_components/share-row";
-import { TemplatePreview } from "../_components/template-preview";
+import { FrameworkLogo, TemplatePreview } from "../_components/template-preview";
 import {
   authorBadge,
   CONTRIBUTE,
@@ -136,7 +136,7 @@ export default async function AppPage({ params }: { params: Promise<Params> }) {
                 </PrismButtonOutline>
                 <a
                   href="/docs/compute"
-                  className="group/docs inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                  className="group/docs inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
                 >
                   How Prisma Compute works
                   <ArrowRight
@@ -237,7 +237,7 @@ function Hero({
             <div className="flex flex-col items-start">
               <Link
                 href="/apps"
-                className="group/back mb-6 flex items-center gap-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:text-prism-cyan-700"
+                className="group/back mb-6 flex items-center gap-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
               >
                 <ArrowRight
                   className="size-4 rotate-180 transition-transform duration-300 group-hover/back:-translate-x-1 motion-reduce:transition-none"
@@ -291,7 +291,7 @@ function Hero({
                     href={demoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group/demo inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                    className="group/demo inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
                   >
                     Open the live demo
                     <ArrowRight
@@ -334,7 +334,7 @@ function AuthorLine({ template }: { template: GalleryTemplate }) {
         href={template.author.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+        className="inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
       >
         {badge.kind === "prisma" ? (
           <PrismaMark className="size-4" />
@@ -357,14 +357,12 @@ function FrameworkLink({ template }: { template: GalleryTemplate }) {
   const { framework } = template;
   const inner = (
     <>
-      {framework.logo && (
-        <img src={framework.logo} alt="" width={16} height={16} className="size-4 object-contain" />
-      )}
+      <FrameworkLogo framework={framework} />
       {framework.label}
     </>
   );
   const className =
-    "inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700";
+    "inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400";
   // Framework pages may live in the docs zone, so this is a plain anchor.
   return framework.href ? (
     <a href={framework.href} className={className}>
@@ -441,7 +439,8 @@ function Facts({
   );
 }
 
-const LINK = "font-semibold text-foreground underline underline-offset-4 hover:text-prism-cyan-700";
+const LINK =
+  "font-semibold text-foreground underline underline-offset-4 hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400";
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (

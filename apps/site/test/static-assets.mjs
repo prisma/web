@@ -6,9 +6,22 @@ import { registerHooks } from "node:module";
 //
 // Nor its CSS pipeline: a CSS Module's class names resolve to themselves, and
 // a plain stylesheet import loads as an empty module.
+//
+// Nor its font loader: every Google font is a function that returns no class.
+const FONTS = `data:text/javascript,${encodeURIComponent(
+  "const font = () => ({ className: '', variable: '' });" +
+    "export { font as Geist_Mono, font as Inter, font as Sora };",
+)}`;
+
 registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "next/font/google") {
+      return { url: FONTS, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
   load(url, context, nextLoad) {
-    if (/\.(?:avif|webp|png|jpe?g|gif)$/.test(url)) {
+    if (/\.(?:avif|webp|png|jpe?g|gif|svg)$/.test(url)) {
       return {
         format: "module",
         shortCircuit: true,

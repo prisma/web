@@ -40,6 +40,13 @@ type CtaBurstProps = {
   secondaryCta?: Cta | null;
   /** Where the CTA lives, for cta_click analytics. */
   ctaLocation?: string;
+  /**
+   * Let the CTA labels wrap onto a second line when they can't fit on one.
+   * Default CTAs are short ("Get started free", "See pricing"), so leave this
+   * off unless a page carries a long branded label (/hipaa's "Sign Up for
+   * Business (HIPAA)") that would otherwise overflow on a 320px viewport.
+   */
+  wrapLabels?: boolean;
 };
 
 export function CtaBurst({
@@ -51,6 +58,7 @@ export function CtaBurst({
   primaryCta = { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   secondaryCta = { label: "See pricing", href: "/pricing" },
   ctaLocation,
+  wrapLabels = false,
 }: CtaBurstProps = {}) {
   return (
     <section className="bg-background px-3 py-24 sm:px-4 sm:py-32">
@@ -134,38 +142,49 @@ export function CtaBurst({
                 </p>
               </Reveal>
 
-              <Reveal delay={0.16}>
-                <ul className="mt-7 flex flex-wrap items-center justify-start gap-x-7 gap-y-3 sm:justify-center">
-                  {checks.map(({ label, color, href }, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2 text-left text-[15px] font-semibold text-foreground"
-                    >
-                      <CheckBold className={cn("mt-0.5 size-4 shrink-0", color)} aria-hidden />
-                      {href ? (
-                        <Link
-                          href={href}
-                          className="underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
-                        >
-                          {label}
-                        </Link>
-                      ) : (
-                        label
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
+              {/* skipped when a page's copy has no checks (/hipaa) */}
+              {checks.length ? (
+                <Reveal delay={0.16}>
+                  <ul className="mt-7 flex flex-wrap items-center justify-start gap-x-7 gap-y-3 sm:justify-center">
+                    {checks.map(({ label, color, href }, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2 text-left text-[15px] font-semibold text-foreground"
+                      >
+                        <CheckBold className={cn("mt-0.5 size-4 shrink-0", color)} aria-hidden />
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
+                          >
+                            {label}
+                          </Link>
+                        ) : (
+                          label
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Reveal>
+              ) : null}
 
               <Reveal
                 delay={0.24}
                 className="mt-9 flex flex-wrap items-center justify-start gap-3 sm:justify-center"
               >
-                <PrismButton href={primaryCta.href} ctaLocation={ctaLocation}>
+                <PrismButton
+                  href={primaryCta.href}
+                  ctaLocation={ctaLocation}
+                  wrapLabel={wrapLabels}
+                >
                   {primaryCta.label}
                 </PrismButton>
                 {secondaryCta ? (
-                  <PrismButtonOutline href={secondaryCta.href} ctaLocation={ctaLocation}>
+                  <PrismButtonOutline
+                    href={secondaryCta.href}
+                    ctaLocation={ctaLocation}
+                    wrapLabel={wrapLabels}
+                  >
                     {secondaryCta.label}
                   </PrismButtonOutline>
                 ) : null}

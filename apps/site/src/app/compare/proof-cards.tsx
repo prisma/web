@@ -5,6 +5,7 @@ export type ProofItem = {
   role: string;
   company: string;
   quote: string;
+  /** Must be a single dark colour: it turns white on dark pages. */
   logo: { src: string; width: number };
 };
 
@@ -25,7 +26,7 @@ export function comparisonProofCards(items: readonly ProofItem[]): ReactNode {
             alt=""
             width={item.logo.width}
             height={20}
-            className="h-5 w-auto self-start"
+            className="h-5 w-auto self-start dark:brightness-0 dark:invert"
           />
           <blockquote className="text-pretty text-lg leading-8 text-primary">
             &ldquo;{item.quote}&rdquo;

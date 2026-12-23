@@ -49,7 +49,7 @@ export function ShareRow({ url, title }: { url: string; title: string }) {
 }
 
 const SHARE_BUTTON =
-  "inline-flex items-center gap-2 rounded-md border border-contrast/[0.12] bg-card px-3 py-2 text-sm font-semibold leading-none text-foreground transition-colors hover:border-foreground/40 hover:text-prism-cyan-700";
+  "inline-flex items-center gap-2 rounded-md border border-contrast/[0.12] bg-card px-3 py-2 text-sm font-semibold leading-none text-foreground transition-colors hover:border-foreground/40 hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400";
 
 function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
@@ -69,7 +69,10 @@ function CopyLink({ url }: { url: string }) {
       type="button"
       onClick={copy}
       aria-live="polite"
-      className={cn(SHARE_BUTTON, copied && "border-prism-cyan-400 text-prism-cyan-700")}
+      className={cn(
+        SHARE_BUTTON,
+        copied && "border-prism-cyan-400 text-prism-cyan-700 dark:text-prism-cyan-400",
+      )}
     >
       {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
       {copied ? "Copied" : "Copy link"}

@@ -29,7 +29,7 @@ export function TemplatePreview({
           fill
           sizes={sizes}
           priority={priority}
-          className="object-cover object-top grayscale transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
+          className="object-cover object-top grayscale dark:brightness-[0.82] transition-transform duration-500 ease-out group-hover/card:scale-[1.03] motion-reduce:transition-none"
         />
       ) : (
         <PreviewFallback framework={template.framework} />
@@ -47,15 +47,28 @@ export function FrameworkLogo({
   className?: string;
 }) {
   if (!framework.logo) return null;
+  const image = { alt: "", width: 16, height: 16, loading: "lazy" } as const;
+  const base = "size-4 shrink-0 object-contain";
   return (
-    <img
-      src={framework.logo}
-      alt=""
-      width={16}
-      height={16}
-      loading="lazy"
-      className={cn("size-4 shrink-0 object-contain", className)}
-    />
+    <>
+      <img
+        {...image}
+        src={framework.logo}
+        className={cn(
+          base,
+          framework.darkMark && "dark:brightness-0 dark:invert",
+          framework.logoOnDark && "dark:hidden",
+          className,
+        )}
+      />
+      {framework.logoOnDark ? (
+        <img
+          {...image}
+          src={framework.logoOnDark}
+          className={cn(base, "hidden dark:block", className)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -79,21 +92,14 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
         style={{
           background: [
             "radial-gradient(70% 55% at 15% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 40%, transparent), transparent 70%)",
-            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 34%, transparent), transparent 68%)",
+            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 34%, transparent), transparent 68%)",
             "radial-gradient(70% 52% at 88% 100%, color-mix(in srgb, var(--color-prism-red-300) 36%, transparent), transparent 70%)",
           ].join(","),
         }}
       />
       <span className="relative flex size-20 items-center justify-center rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.14)]">
         {framework.logo ? (
-          <img
-            src={framework.logo}
-            alt=""
-            width={40}
-            height={40}
-            loading="lazy"
-            className="size-10 object-contain"
-          />
+          <FrameworkLogo framework={framework} className="size-10" />
         ) : (
           <span className="font-heading text-2xl text-foreground">{framework.label.charAt(0)}</span>
         )}

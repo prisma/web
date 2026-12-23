@@ -1,4 +1,5 @@
 import { cn } from "@prisma-docs/ui/lib/cn";
+import { toSiteUrl } from "@/lib/site-url";
 import light from "../../../public/logo/full-color.svg";
 import dark from "../../../public/logo/full-color-white.svg";
 
@@ -8,13 +9,7 @@ import dark from "../../../public/logo/full-color-white.svg";
 // cyan/yellow/red in both. Swapping <img> on `.dark` is cheaper than inlining
 // ~6 kB of path data twice.
 
-export function Logo({
-  href = "https://www.prisma.io",
-  className,
-}: {
-  href?: string;
-  className?: string;
-}) {
+export function Logo({ href = toSiteUrl("/"), className }: { href?: string; className?: string }) {
   return (
     <a
       href={href}

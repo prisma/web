@@ -46,7 +46,7 @@ The operator prepares and owns this checkout — this skill does not create it. 
 - If the operator provides a path, confirm it is the expected repository by inspecting its contents (top-level layout, a blog content directory). If it looks like the wrong repository, halt and surface the mismatch — do not modify or relocate it.
 - If the operator does not have a checkout ready, ask them to prepare one and provide the path. Without a checkout, you cannot discover conventions or place files; you may still draft the skeleton inline in the conversation for the operator to paste in, but flag that conventions are unverified.
 
-Treat the checkout as read-and-write for content files only. Never perform repository-level operations (branching, committing, pushing, or opening pull requests) — those belong to the operator.
+Treat the checkout as read-and-write for content files only, plus the picture list `apps/blog/src/lib/pictures-on-light.ts` (see Step 7). Never perform repository-level operations (branching, committing, pushing, or opening pull requests) — those belong to the operator.
 
 ## Step 4: Survey blog conventions
 
@@ -90,6 +90,8 @@ Write the post file at the location decided in Step 6, inside the operator's che
 4. **Closing** — a brief CTA stub (a single placeholder sentence, e.g. _"Wrap up with the takeaway and a clear next step for the reader."_).
 
 If you also scaffolded an author profile in Step 5, write that file too.
+
+If the post has pictures, follow "Pictures in dark mode" in `apps/blog/README.md`. A transparent diagram with dark lines or labels loses them on the dark page unless it is listed there, and nothing else warns you.
 
 After writing, apply the repository's formatting / lint step (discovered in Step 4, if any) to the new files and fix violations, so the operator inherits clean files.
 
@@ -147,6 +149,7 @@ End by giving the operator, in a short block:
 
 - The path to the post file (within their checkout).
 - The author profile path, if one was scaffolded.
+- If pictures will be added later: a reminder to follow "Pictures in dark mode" in `apps/blog/README.md` for each one.
 - A reminder that the repository workflow is theirs: create a feature branch, commit the skeleton (and author profile), push, and open the pull request following the blog repo's contribution process. The pull request should be opened as a **draft** until the post is fleshed out.
 - A clear next-step instruction: _"Edit the post to flesh out each section, keep it consistent with positioning and free of AI slop (see Writing quality), run the `content-seo-geo` skill in this repo to optimize the finished draft for readers and search, then complete Step 10 before opening any PR."_
 
