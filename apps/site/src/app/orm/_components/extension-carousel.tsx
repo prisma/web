@@ -28,7 +28,7 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
         href={href ?? `/extensions/${slug}`}
         tabIndex={copy ? -1 : undefined}
         draggable={false}
-        className="group/card flex h-full min-h-[13.5rem] flex-col rounded-2xl bg-card p-6 shadow-[0_16px_36px_-20px_rgba(18,18,18,0.35)] ring-1 ring-contrast/[0.06] transition-shadow hover:shadow-[0_24px_48px_-20px_rgba(18,18,18,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]"
+        className="group/card flex h-full min-h-[13.5rem] flex-col rounded-2xl bg-card p-6 shadow-[0_16px_36px_-20px_rgba(18,18,18,0.35)] ring-1 ring-contrast/[0.06] transition-shadow hover:shadow-[0_24px_48px_-20px_rgba(18,18,18,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700"
       >
         <ExtensionTile
           entry={entryFor(card)}
@@ -57,7 +57,7 @@ export function ExtensionCarousel() {
     let frame = 0;
     let last = 0;
     let position = 0;
-    let hovered = false;
+    let hovered = element.matches(":hover") && window.matchMedia("(hover: hover)").matches;
     let focused = false;
     let touched = false;
     let swipedUntil = 0;
@@ -139,7 +139,7 @@ export function ExtensionCarousel() {
           type="button"
           onClick={() => setPaused((value) => !value)}
           aria-label={paused ? "Move the extensions" : "Stop the extensions from moving"}
-          className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-contrast/[0.06] text-foreground transition-colors hover:bg-contrast/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]"
+          className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-contrast/[0.06] text-foreground transition-colors hover:bg-contrast/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700"
         >
           {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
         </button>

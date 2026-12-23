@@ -11,7 +11,6 @@ import {
   Language,
   Merging,
   Questions,
-  Speed,
   Start,
   Support,
   TextLink,
@@ -71,9 +70,8 @@ export default function OrmPage() {
       <Extensions />
       <WhatsNew />
       <Hosting />
-      <Questions />
-      <Speed />
       <Support />
+      <Questions />
       <Start />
     </>
   );

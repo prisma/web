@@ -375,6 +375,7 @@ export function TurningPage({
             onWheel={keep}
             onPointerDown={keep}
             onKeyDown={keep}
+            onFocus={keep}
             className="absolute -inset-px"
           >
             {back}

@@ -17,7 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "The Prisma schema language lets you and your agents speak the language of your app: users, posts, and the relations between them. Prisma does the database work for you, so you can all focus on your app.",
+  text: "Prisma lets you and your agents model your app in the words you already use for it, like users and their posts. Developers love the Prisma schema language because it's so easy to read. Change a model, and Prisma does the database work for you. You focus on your app, and never write another SQL migration.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
@@ -134,7 +134,7 @@ model Comment {
   query: {
     file: "posts.ts",
     prompt: "Show the ten newest posts, with their authors and comment counts",
-    text: "Ask your agent for the ten newest posts, with their authors and comment counts, and you can read the query and see that's what you got. The same query always becomes the same SQL, so you only review the query.",
+    text: "When your agent builds a page with your ten newest posts, their authors and their comment counts, the query it hands you says exactly that. The same query always becomes the same SQL, so the query is all you review.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -175,7 +175,7 @@ LIMIT 10`,
   change: {
     file: "contract.prisma",
     prompt: "Let readers like a post",
-    text: "Ask it to let readers like a post, and you review a `Like` model with a post and a user. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
+    text: "When you want readers to like posts, your agent adds a `Like` model with a post and a user. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -205,7 +205,7 @@ REFERENCES "public"."User" ("id");`,
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and when you deploy, Prisma checks which version of the schema your database is on, and [runs the migrations it's missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph). Nobody has to put migration files in order.",
+    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and Prisma plans the migration that brings them together. When you deploy, it [runs whatever your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
   ],
   database: "Production",
   /** The caption of each step of the picture. */
@@ -259,7 +259,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
 
 export const ormAgents = {
   heading: "Work with many agents in parallel, while Prisma does the database work",
-  lead: "Your agents work in the same models you do, and Prisma does the database work for all of you. That lets one agent add likes while another adds search and a third adds author bios, and none of them waits for you to write SQL or fix a migration.",
+  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios. When one of them breaks a query or a migration, Prisma stops it and says how to fix it. The agent fixes it, and you hear about the finished feature.",
   points: [
     {
       id: "skills",
@@ -268,13 +268,13 @@ export const ormAgents = {
     },
     {
       id: "caught",
-      title: "Checks on every query and migration",
+      title: "Broken queries and migrations don't get through",
       body: "A query for a field that doesn't exist won't compile, and a migration that doesn't fit your database won't run.",
     },
     {
       id: "fixed",
       title: "Errors say how to fix them",
-      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next, so it can fix most mistakes by itself.",
+      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next.",
     },
   ],
   picture:
@@ -302,8 +302,7 @@ export type OrmExtension = {
 export const ormExtensions = {
   heading: "Install extensions for Prisma, or build your own",
   body: "When your app needs something that Prisma doesn't have, such as vector search or maps, install an extension. If nobody has built it yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
-  independence:
-    "We build our own extensions with the same tools you get. Prisma ORM is free and open source, and we've promised that it will [work the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+  independence: "We build our own extensions with the same tools you get.",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
     command: "npm install @prisma/orm-extension-postgis",
@@ -421,39 +420,12 @@ export const ormSupport = {
   ] as { name: string; icon: string; status: OrmSupportStatus }[],
 };
 
-/** The launch post's figures. */
-export const ormSpeed = {
-  heading: "Speed and size",
-  ours: "Prisma ORM\u00a08",
-  charts: [
-    {
-      title: "Requests per second",
-      bars: [
-        { name: "PostgreSQL driver", value: 14579, label: "14,579" },
-        { name: "Prisma ORM\u00a08", value: 13336, label: "13,336" },
-        { name: "Prisma\u00a07", value: 9393, label: "9,393" },
-      ],
-    },
-    {
-      title: "Size, compressed",
-      bars: [
-        { name: "Prisma ORM\u00a08", value: 270, label: "270 KB" },
-        { name: "Prisma\u00a07", value: 1300, label: "1.3 MB" },
-      ],
-    },
-  ],
-  note: "Single records, records with their relations, and paged lists, on PostgreSQL. Prisma ORM\u00a08 ran prepared queries built with its SQL query builder, and Prisma\u00a07 used client methods such as findMany.",
-  link: {
-    label: "How we measured it",
-    href: "/blog/prisma-orm-8#42-faster-80-smaller-100-typescript",
-  },
-};
-
 export const ormHosting = {
   heading: "When you're ready, deploy to Prisma Compute and Prisma Postgres",
-  body: "[Prisma Compute](/compute) runs your app, and [Prisma Postgres](/postgres) hosts its database. Start on the [free tier](/pricing), without a credit card.",
+  body: "Start on the [free tier](/pricing), without a credit card.",
   start: { label: "Get started free", href: "https://console.prisma.io/sign-up" },
-  elsewhere: `Already have a host? [Prisma ORM works with it too.](https://www.prisma.io/docs/guides)`,
+  elsewhere:
+    "Already have a host? Prisma ORM is free and open source, and [works the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
   products: [
     {
       id: "compute",
@@ -477,8 +449,7 @@ export const ormHosting = {
 
 export const ormWhatsNew = {
   heading: "New in Prisma ORM\u00a08: the features you voted for",
-  intro:
-    "Branching your schema and installing extensions are new in this version, and so are these.",
+  intro: "You voted for these on GitHub, some of you for years. Now they're here.",
   wanted: {
     title: "You asked for",
     items: [
@@ -518,12 +489,12 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because Prisma tells your agent when it's wrong. A query that doesn't match your models won't compile, and a migration that doesn't fit your database won't run. And you review a query about users and posts, not the SQL behind it.",
+        "Because somebody has to review the SQL. With Prisma, you review a query about users and posts, and Prisma writes the SQL. And when your agent breaks a query or a migration, Prisma stops it.",
     },
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it refuses, whatever your agent decides. That doesn't cover SQL that your agent writes by hand, or an agent that has the access to turn the policy off.",
+        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover changes that your agent writes by hand, or an agent that has the access to turn the policy off.",
     },
     {
       question: "How is it different from a query builder?",
@@ -531,9 +502,9 @@ export const ormQuestions = {
         "With a query builder, you write SQL in TypeScript. With Prisma ORM, you query your models, and Prisma writes the SQL. Prisma also checks that your database matches those models after every migration. And when you want to write SQL, Prisma has a type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder) too. [See the comparisons](/compare)",
     },
     {
-      question: "Is moving from Prisma 7 hard?",
+      question: "I already use Prisma. Is upgrading hard?",
       answer:
-        "You can move one query at a time. On PostgreSQL, both versions run side by side in the same app. You do rewrite your queries, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
+        "From Prisma 7 on PostgreSQL, you can move one query at a time, because both versions run side by side in the same app. If you're on Prisma 6, it's time to move: it no longer gets updates. You do rewrite your queries, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
     },
   ],
 };

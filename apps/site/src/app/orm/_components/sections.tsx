@@ -26,7 +26,6 @@ import {
   ormLanguage,
   ormMerging,
   ormQuestions,
-  ormSpeed,
   ormStart,
   ormSupport,
   ormWhatsNew,
@@ -363,7 +362,7 @@ export function WhatsNew() {
               <li key={name}>
                 <a
                   href={href}
-                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg py-2 text-[1.0625rem] font-medium text-[#121212] dark:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d] sm:h-14 sm:grid-cols-[13rem_minmax(0,1fr)_6.75rem] sm:py-0"
+                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg py-2 text-[1.0625rem] font-medium text-[#121212] dark:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700 sm:h-14 sm:grid-cols-[13rem_minmax(0,1fr)_6.75rem] sm:py-0"
                 >
                   <span className="truncate">{name}</span>
                   <span aria-hidden className="max-sm:order-last max-sm:col-span-2">
@@ -431,45 +430,6 @@ export function Questions() {
 }
 
 const LEVELS = ["ready", "early-access"] as const;
-
-/** Bars for people who check: longer is faster, shorter is smaller. */
-export function Speed() {
-  return (
-    <Section id="speed" heading={ormSpeed.heading} small>
-      <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
-        {ormSpeed.charts.map(({ title, bars }) => {
-          const most = Math.max(...bars.map(({ value }) => value));
-          return (
-            <div key={title}>
-              <h3 className="text-base font-medium">{title}</h3>
-              <ul className="mt-4 space-y-3">
-                {bars.map(({ name, value, label }) => (
-                  <li
-                    key={name}
-                    className="grid grid-cols-[8.5rem_minmax(0,1fr)_4rem] items-center gap-x-3 text-sm text-foreground"
-                  >
-                    <span className={cn(name === ormSpeed.ours && "font-semibold")}>{name}</span>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "h-3 rounded-full",
-                        name === ormSpeed.ours ? "bg-prism-cyan-700" : "bg-contrast/15",
-                      )}
-                      style={{ width: `${(value / most) * 100}%` }}
-                    />
-                    <span className="text-right tabular-nums">{label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-8 text-sm text-muted-foreground">{ormSpeed.note}</p>
-      <TextLink link={ormSpeed.link} className="mt-4" />
-    </Section>
-  );
-}
 
 export function Support() {
   const cell = "border-t border-contrast/[0.08] px-3 py-3.5 sm:px-6";

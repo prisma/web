@@ -33,7 +33,7 @@ export function SwitchControl({
           aria-pressed={language === id}
           onClick={() => onChange(id)}
           className={cn(
-            "relative z-10 min-h-9 cursor-pointer rounded-full px-1 py-1.5 sm:px-2 leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d]",
+            "relative z-10 min-h-9 cursor-pointer rounded-full px-1 py-1.5 sm:px-2 leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700",
             language === id ? "text-background" : "text-muted-foreground hover:text-contrast",
           )}
         >

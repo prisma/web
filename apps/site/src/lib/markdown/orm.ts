@@ -8,7 +8,6 @@ import {
   ormLanguage,
   ormMerging,
   ormQuestions,
-  ormSpeed,
   ormStart,
   ormSupport,
   ormWhatsNew,
@@ -22,8 +21,9 @@ export const ORM_SUBHEADLINE = ormHero.text;
 /** /orm as Markdown, from the content the page renders. */
 export function renderOrmMarkdown(): string {
   const { contract, query, change } = ormLanguage;
+  const usedBefore = { ...ormHero.usedBefore, href: `/orm${ormHero.usedBefore.href}` };
   return joinBlocks([
-    ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
+    ctaList([ormStart.primary, ormHero.addToApp, usedBefore]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),
 
@@ -80,20 +80,6 @@ export function renderOrmMarkdown(): string {
       ),
     ),
 
-    heading(2, ormQuestions.heading),
-    ...ormQuestions.items.flatMap(({ question, answer }) => [
-      heading(3, question),
-      paragraphs(answer),
-    ]),
-
-    heading(2, ormSpeed.heading),
-    ...ormSpeed.charts.flatMap(({ title, bars }) => [
-      heading(3, title),
-      bulletList(bars.map(({ name, label }) => `${name}: ${label}`)),
-    ]),
-    paragraphs(ormSpeed.note),
-    link(ormSpeed.link),
-
     heading(2, ormSupport.heading),
     table(
       ["Database", "Status"],
@@ -101,6 +87,12 @@ export function renderOrmMarkdown(): string {
     ),
 
     link(ormSupport.link),
+
+    heading(2, ormQuestions.heading),
+    ...ormQuestions.items.flatMap(({ question, answer }) => [
+      heading(3, question),
+      paragraphs(answer),
+    ]),
 
     heading(2, `${ormStart.heading.first} ${ormStart.heading.second}`),
     paragraphs(ormStart.body),
