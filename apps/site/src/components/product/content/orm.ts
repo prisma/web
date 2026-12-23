@@ -538,7 +538,7 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because somebody has to review the SQL. With Prisma, you review a query about users and posts, and Prisma writes the SQL.",
+        "For the same reason you have it write TypeScript instead of JavaScript: your agent needs something to check its work. When a query doesn't match your models, it won't compile, so your agent can fix the mistake before you ever see it.",
     },
     {
       question: "Can I trust my agent with my production database?",
