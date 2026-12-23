@@ -131,7 +131,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
         title={
           <span className="flex items-center gap-4">
             <ExtensionTile entry={entry} className="size-12 [&_img]:size-10" />
-            <span className="min-w-0 break-words">{entry.name}</span>
+            <span className="min-w-0 break-words max-sm:text-[0.75em]">{entry.name}</span>
           </span>
         }
         lead={entry.tldr}

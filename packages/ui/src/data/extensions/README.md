@@ -10,6 +10,8 @@ the [Prisma ORM extensions docs](https://www.prisma.io/docs/orm/extensions).
 Both files are validated when the site or docs build, so a malformed entry fails
 the build instead of shipping. The validation lives in `../extensions.ts`.
 
+A listed package must accept the current Prisma ORM release: its dependencies and peer dependencies on `@prisma/orm-*` packages must include that version. Someone who finds an extension here installs it into a new project, and a package pinned to an older version fails there or brings in a second copy of Prisma ORM. Set `hidden` on an entry that stops accepting the current release, and delete the field when a new version of the package does.
+
 ## Entry shape
 
 ```json
