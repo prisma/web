@@ -70,47 +70,7 @@ Send something early even when the real payload is not ready, and keep data flow
 
 ## Run a WebSocket server
 
-WebSocket servers run on Prisma Compute. After the HTTP upgrade, Compute closes the connection if it sees no traffic for **60 seconds**. Send a heartbeat more often than that. A WebSocket ping frame counts as traffic.
-
-Install the `ws` package in your Node.js app to handle WebSocket connections.
-
-```npm title="Terminal"
-npm install ws
-```
-
-Save this example as `server.mjs`. It accepts WebSocket connections on `/ws` and serves HTTP on the same port. The server echoes each message to the sender, pings each client every 25 seconds and drops clients that miss a pong.
-
-```js title="server.mjs"
-import { createServer } from "node:http";
-import { WebSocketServer } from "ws";
-
-const server = createServer((req, res) => res.end("OK"));
-const sockets = new WebSocketServer({ server, path: "/ws" });
-
-sockets.on("connection", (socket) => {
-  socket.on("error", console.error);
-  socket.on("message", (data, isBinary) => socket.send(data, { binary: isBinary }));
-
-  let alive = true;
-  socket.on("pong", () => {
-    alive = true;
-  });
-  const heartbeat = setInterval(() => {
-    if (!alive) return socket.terminate();
-    alive = false;
-    socket.ping();
-  }, 25_000);
-  socket.on("close", () => clearInterval(heartbeat));
-});
-
-server.listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
-```
-
-Listen on `0.0.0.0` and the port Compute provides in `PORT`. Set the `start` script in `package.json` to `node server.mjs` and [deploy the app as one service](/cli/deploy#deploy-one-service-without-composer).
-
-To verify the deployment, connect a WebSocket client to `wss://<your-service-host>/ws`. The HTTP upgrade returns `101 Switching Protocols`. Send `hello` and check that you receive `hello` back. The example accepts anyone who connects. For private data, authenticate clients before accepting the upgrade and check permissions for each message.
-
-While any WebSocket connection is open, the instance stays awake and is [billed for memory](/compute/pricing#included-usage-by-plan). Connections close when a redeploy replaces the instance. Have clients reconnect with backoff, resubscribe and fetch any messages they missed.
+After the HTTP upgrade, Compute closes a WebSocket connection after **60 seconds without traffic**. A ping counts as traffic. See [WebSockets](/compute/websockets) for a Node.js server that sends a ping every 25 seconds and instructions for reconnecting after a deployment.
 
 ## Next steps
 

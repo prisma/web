@@ -1,7 +1,7 @@
 ---
 title: "My WebSocket connections keep dropping on my serverless host. Where can I run a realtime Node.js server?"
 description: "Diagnose WebSocket drops, add heartbeats and reconnect with backoff. Compare Prisma Compute, Railway, Render, Fly.io and other hosts."
-summary: "If a WebSocket drops about a minute after the last message, check for an idle timeout. If it drops at the same interval even while messages are flowing, check your host’s maximum connection duration. [Prisma Compute](/docs/compute/request-timeout#run-a-websocket-server), Railway, Render and Fly.io all run WebSocket servers. Compute closes a connection after 60 seconds without traffic, so send a ping every 25 seconds and reconnect with backoff after a redeploy. While any connection is open, the instance stays awake and is billed for memory."
+summary: "If a WebSocket drops about a minute after the last message, check for an idle timeout. If it drops at the same interval even while messages are flowing, check your host’s maximum connection duration. [Prisma Compute](/docs/compute/websockets), Railway, Render and Fly.io all run WebSocket servers. Compute closes a connection after 60 seconds without traffic, so send a ping every 25 seconds and reconnect with backoff after a redeploy. While any connection is open, the instance stays awake and is billed for memory."
 author: "Gregory Boch"
 authorUrl: "https://github.com/gregory-boch-prisma"
 date: "2026-10-22"
@@ -15,7 +15,7 @@ faq:
   - question: "Do I need sticky sessions for WebSockets?"
     answer: "Not for the WebSocket connection itself, because it stays on the server that accepted it. Socket.IO needs sticky sessions when HTTP long-polling is enabled, which it is by default, because long-polling sends many separate requests per session. What you do need with more than one instance is a way to broadcast across them, such as Socket.IO's Redis adapter or Redis pub/sub, because a message sent on one instance doesn't reach clients connected to another."
   - question: "Can I run a WebSocket server on Prisma Compute?"
-    answer: "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). Send a heartbeat more often than every 60 seconds, for example a ping every 25 seconds. Compute closes connections after 60 seconds without traffic. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy."
+    answer: "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/websockets). Send a heartbeat more often than every 60 seconds, for example a ping every 25 seconds. Compute closes connections after 60 seconds without traffic. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy."
 related:
   - title: "Prisma Compute known limitations"
     href: "/docs/compute/limitations"
@@ -29,7 +29,7 @@ cta:
   title: "Run a WebSocket server on Prisma Compute"
   description: "Use the same port for HTTP and WebSockets, send heartbeats and handle reconnects after a redeploy."
   label: "See the Node.js example"
-  href: "/docs/compute/request-timeout#run-a-websocket-server"
+  href: "/docs/compute/websockets"
 ---
 
 Compare the time of the disconnect with the time of the last message, the initial connection and your most recent deploy. A heartbeat helps with an idle timeout. A fixed duration limit or a replaced instance requires the client to reconnect. If you prefer to hand off connection management, services such as Ably, Pusher and Supabase Realtime can hold the sockets for you.
@@ -145,7 +145,7 @@ If connections need to last longer than your current host allows, compare the li
 | Fly.io | Its [Node.js demo app](https://docs.fly.io/deep-dive/nodejs) serves WebSockets with `express-ws` and forwards updates from a Redis queue to every open connection. |
 | Google Cloud Run | WebSocket requests are [subject to the request timeout](https://docs.cloud.google.com/run/docs/triggering/websockets), 5 minutes by default and up to 60 minutes, so clients still reconnect. Session affinity is best effort, and an instance with an open WebSocket counts as active and is billed. |
 | Heroku | [Supported for all applications](https://devcenter.heroku.com/articles/http-routing#websockets), with the router's 55-second idle window, so the server must send pings. |
-| Prisma Compute | [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server) run on the same port as HTTP. A connection closes after 60 seconds without traffic. Open connections keep the instance awake and count toward memory usage. Clients must reconnect after a redeploy. |
+| Prisma Compute | [WebSocket servers](/docs/compute/websockets) run on the same port as HTTP. A connection closes after 60 seconds without traffic. Open connections keep the instance awake and count toward memory usage. Clients must reconnect after a redeploy. |
 | Railway | WebSocket connections are [exempt from the duration and inactivity limits](https://docs.railway.com/networking/public-networking/specs-and-limits) and can stay open while idle. Railway's network limits list 10,000 concurrent connections. |
 | Render | Web services accept WebSockets with [no maximum connection duration](https://render.com/docs/websocket). Connections close when an instance is replaced, for example during a deploy, and Render sends `SIGTERM` with a 30-second window to shut down. |
 
@@ -179,7 +179,7 @@ If the messages come from database writes, PostgreSQL's [`LISTEN` and `NOTIFY`](
 
 ## Where does Prisma Compute fit?
 
-[Prisma Compute runs WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). The `ws` example in step 1 accepts upgrades on `/ws` on the same port as HTTP. Set your start script to `node server.mjs`. After you [deploy the service](/docs/cli/deploy#deploy-one-service-without-composer), connect to `wss://<your-service-host>/ws` and look for `101 Switching Protocols`. The server pings each client every 25 seconds to avoid the 60-second idle timeout. Open sockets keep the instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Reconnect after a redeploy and fetch missed updates as in step 2.
+[Prisma Compute runs WebSocket servers](/docs/compute/websockets). The `ws` example in step 1 accepts upgrades on `/ws` on the same port as HTTP. Set your start script to `node server.mjs`. After you [deploy the service](/docs/cli/deploy#deploy-one-service-without-composer), connect to `wss://<your-service-host>/ws` and look for `101 Switching Protocols`. The server pings each client every 25 seconds to avoid the 60-second idle timeout. Open sockets keep the instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Reconnect after a redeploy and fetch missed updates as in step 2.
 
 For one-way updates, such as a progress feed, you can also use [server-sent events](/docs/compute/request-timeout#streaming-responses) over HTTP.
 
