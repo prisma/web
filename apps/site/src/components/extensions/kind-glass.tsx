@@ -54,14 +54,17 @@ export function KindTile({ kind, className }: { kind: ExtensionKind; className?:
  * Logos, by entry slug, for entries built on something with a logo of its own.
  * The rest show their author's mark instead (see ExtensionTile).
  *
- * The database and Supabase logos were already in public/icons. The three in
- * public/logos/extensions are each project's own, downloaded on 2026-12-18:
- * postgis.svg is postgis.net's site icon, zod.svg is logo.svg from the
+ * The database and Supabase logos were already in public/icons. In
+ * public/logos/extensions, three are each project's own, downloaded on
+ * 2026-12-18: postgis.svg is postgis.net's site icon, zod.svg is logo.svg from the
  * colinhacks/zod repository (as linked from zod.dev), and arktype.svg is
  * arktype.io's site icon.
  *
- * `onDark` is the same logo for the dark theme, with only its dark parts
- * lightened. Logos without one are clear on a dark card as they are.
+ * Add `onDark` when a logo is hard to see on a dark card: the same file with
+ * only its dark parts lightened. An author's picture that is too dark gets an
+ * entry here too. See "Colours and dark mode" in apps/site/README.md.
+ * The `-on-dark` files are our edits. Their lighter shades are not the brands'
+ * published colours, except MongoDB's green.
  */
 export const EXTENSION_LOGOS: Record<string, { src: string; onDark?: string }> = {
   postgresql: { src: "/icons/companies/postgres.svg" },
