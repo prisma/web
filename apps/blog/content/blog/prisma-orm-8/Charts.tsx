@@ -64,9 +64,10 @@ export function SpeedAndSize() {
           );
         })}
         <p className="o8-chart-note">
-          One query that pages through a table, on PostgreSQL. Prisma ORM 8 ran it as a prepared
-          query built with the SQL query builder, and Prisma 7 with <code>findMany</code>. Latency
-          was measured at 6,000 to 7,000 requests per second.
+          A mix of single records, records with their relations, and paged lists, on PostgreSQL.
+          Prisma ORM 8 ran prepared queries built with the SQL query builder, and Prisma 7 used
+          client methods such as <code>findMany</code>. Latency was measured at 6,000 to 7,000
+          requests per second.
         </p>
       </div>
     </figure>
