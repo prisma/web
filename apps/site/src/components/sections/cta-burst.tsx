@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 // Spectrum bloom behind the glass prisms (same treatment as the hero corner).
 const SPECTRUM =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 // The homepage closing CTA — the abstraction idiom scaled to the pitch
 // itself: a video card (32px padding, drifting clouds — pre-processed to

@@ -1,7 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 // Two halves of the designer's PrismaFooter.svg (identical 725×158 viewBox):
 // the solid-black letters, and the colour layer (prism stripes struck through

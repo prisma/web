@@ -34,7 +34,7 @@ Create a JSON file in `src/data/prisma-with/[tech-name].json` following the stru
     "eyebrow": "Prisma in your stack",
     "icon": "fa-solid fa-layer-group",
     "imageUrl": "/icons/technologies/nextjs.svg",
-    "imageUrlLight": "/icons/technologies/nextjs-light.svg",
+    "darkMark": true,
     "title": "The easiest way to use Prisma in Next.js",
     "description": "...",
     "btns": [

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 // Autoplay overrides preload="none". Withhold the source until the video is
 // near the viewport, and keep the existing background as the static fallback.

@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { createContext, useContext, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 type RevealProps = {
   children: ReactNode;
@@ -17,7 +18,8 @@ type RevealProps = {
 // Baseline scroll-reveal used across the homepage. Each instance observes its
 // own entry into the viewport, so elements animate as they actually scroll on
 // screen (rather than a whole tall section firing off its top edge). Fade +
-// rise, clearly visible, triggered once. Respects prefers-reduced-motion.
+// rise, clearly visible, triggered once. With reduced motion, CSS shows the
+// content in place: the server renders it hidden and cannot know the setting.
 //
 // Pass `className` to make the Reveal *be* the layout element (grid/flex cell)
 // so wrapping never changes the box model; pass none to wrap neutrally.
@@ -41,16 +43,15 @@ export function StaticReveals({ children }: { children: ReactNode }) {
 const MAX_TRAVEL = 16;
 
 export function Reveal({ children, className, delay = 0, y = 16, repeat = false }: RevealProps) {
-  const reduceMotion = useReducedMotion();
   const isStatic = useContext(StaticRevealContext);
 
-  if (reduceMotion || isStatic) {
+  if (isStatic) {
     return <div className={className}>{children}</div>;
   }
 
   return (
     <motion.div
-      className={className}
+      className={cn(className, "motion-reduce:transform-none! motion-reduce:opacity-100!")}
       initial={{ opacity: 0, y: Math.min(y, MAX_TRAVEL) }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: !repeat }}

@@ -16,7 +16,7 @@ const SPECTRUM =
 // Spectrum swept around the console card's perimeter — yellow up top, red on
 // the right, cyan below, matching the brand social mock's halo.
 const HALO =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 const CHECKS = [
   { label: "One platform, one stack, one bill", color: "text-prism-cyan-500" },

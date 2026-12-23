@@ -3,7 +3,8 @@
 import cards3DImage from "@prisma-docs/ui/assets/brand/cards-3d.webp";
 
 import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 // Skeleton line — matches stack-bento's Bar.
