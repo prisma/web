@@ -1,3 +1,5 @@
+import { MATURITY_LEVEL_LABELS, extensions } from "@prisma-docs/ui/data/extensions";
+
 /**
  * The copy of /orm. The page (app/orm/page.tsx) and its Markdown version
  * (lib/markdown/orm.ts) both render from this file.
@@ -347,6 +349,12 @@ export type OrmExtension = {
   href?: string;
 };
 
+/** What the directory says about an extension that isn't Generally Available yet, such as "Early Access". */
+export function extensionLevel(slug: string): string | undefined {
+  const level = extensions.find((entry) => entry.slug === slug)?.level;
+  return level && level !== "ga" ? MATURITY_LEVEL_LABELS[level] : undefined;
+}
+
 export const ormExtensions = {
   heading: "Browse and install extensions to add new functionality",
   body: "When your app needs functionality that Prisma doesn't provide, install an extension. Choose from vector search, geospatial queries, caching and lots more.",
@@ -398,22 +406,10 @@ model Post {
       by: "Prisma",
     },
     {
-      slug: "indexeddb",
-      name: "IndexedDB",
-      does: "Use Prisma with a database in the browser.",
-      by: "Yash Kolekar",
-    },
-    {
       slug: "supabase",
       name: "Supabase",
       does: "Query Supabase's auth and storage tables, with row-level security.",
       by: "Prisma",
-    },
-    {
-      slug: "multitenancy",
-      name: "Multitenancy",
-      does: "Keep each customer's data apart.",
-      by: "ModelHub Solutions",
     },
     {
       slug: "middleware-cache",
@@ -422,28 +418,10 @@ model Post {
       by: "Prisma",
     },
     {
-      slug: "zod-json",
-      name: "Zod JSON",
-      does: "Type and check JSON fields with a Zod schema.",
-      by: "Omar Dulaimi",
-    },
-    {
       slug: "arktype-json",
       name: "ArkType JSON",
       does: "Type and check JSON fields with an ArkType schema.",
       by: "Prisma",
-    },
-    {
-      slug: "typed-json",
-      name: "Typed JSON",
-      does: "Give JSON fields a type, without a validator.",
-      by: "Omar Dulaimi",
-    },
-    {
-      slug: "citext",
-      name: "citext",
-      does: "Text that ignores upper and lower case.",
-      by: "Myles Carrick",
     },
   ] as OrmExtension[],
 };

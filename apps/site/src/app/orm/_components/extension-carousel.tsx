@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import { ormExtensions, type OrmExtension } from "@/components/product/content/orm";
+import { extensionLevel, ormExtensions, type OrmExtension } from "@/components/product/content/orm";
 import { SiteLink } from "@/components/site-link";
 import { ExtensionTile } from "@/components/extensions/extension-tile";
 import { DARK_MARKS } from "@/components/extensions/kind-glass";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const PIXELS_PER_SECOND = 32;
 /** Enough copies of the cards to fill a very wide screen when it wraps. */
-const COPIES = 3;
+const COPIES = 4;
 /** After a swipe has come to rest, it waits this long before it moves again. */
 const AFTER_SWIPE_MS = 2000;
 
@@ -26,6 +26,7 @@ function entryFor({ slug, name }: OrmExtension): ExtensionEntry {
 
 function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
   const { slug, name, does, by, href } = card;
+  const level = extensionLevel(slug);
   return (
     <li aria-hidden={copy} className="w-[19rem] shrink-0 pr-4">
       <SiteLink
@@ -44,7 +45,10 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
         />
         <span className="mt-5 text-xl font-semibold text-foreground">{name}</span>
         <span className="mt-2 text-base leading-snug text-muted-foreground">{does}</span>
-        <span className="mt-auto pt-5 text-sm text-muted-foreground">By {by}</span>
+        <span className="mt-auto pt-5 text-sm text-muted-foreground">
+          By {by}
+          {level ? ` · ${level}` : null}
+        </span>
       </SiteLink>
     </li>
   );

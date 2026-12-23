@@ -1,6 +1,7 @@
 import {
   ORM_SUPPORT_LABELS,
   ormAgents,
+  extensionLevel,
   ormExtensions,
   ormHero,
   ormHeroCode,
@@ -65,7 +66,7 @@ export function renderOrmMarkdown(): string {
     bulletList(
       ormExtensions.cards.map(
         ({ slug, name, does, by, href }) =>
-          `[${name}](${href ?? `/extensions/${slug}`}), by ${by}: ${does}`,
+          `[${name}](${href ?? `/extensions/${slug}`}), by ${by}${extensionLevel(slug) ? ` (${extensionLevel(slug)})` : ""}: ${does}`,
       ),
     ),
     link(ormExtensions.link),
