@@ -65,7 +65,10 @@ If #9217 merges before the unlock, this slice follows it and lands before or wit
 
 ## Landing
 
-1. **Order:** #9232 and #9233, then #9234, #9235 and #9236 retargeted to `main`, then slice 7. Before the first one merges, merge the final tip of every slice and `main` into slice 7's branch, and note that commit as `TIP`. #9235 and #9236 conflict with the one before them in the colour test's counts file and in this plan; slice 7 deletes that file.
+1. **Order:** #9233, then #9232, then #9234, #9235 and #9236 retargeted to `main`, then slice 7. Before the first one merges, merge the final tip of every slice and `main` into slice 7's branch, and note that commit as `TIP`.
+   - Once #9233 has merged, run `git merge -s ours <its squash commit>` on each of the three page branches, then merge the rest of `main` normally. Without this they conflict in 21, 7 and 10 files, because they carry slice 1's original commits and git doesn't know the squash contains them.
+   - Condition: before that step, each branch holds slice 1's final tip and everything that was on `main` before the squash. Merge what is missing first, because `-s ours` drops it. That is also why #9233 goes before #9232: otherwise its squash commit has the blog's changes behind it.
+   - What is left to resolve is the colour test's counts file and this plan. Slice 7 deletes the counts file.
 2. **Taking `main` in afterwards:** the squash merges hide from git that slice 7's branch already contains the slices, so a normal merge gives 15 conflicts. When only the five squashed slices are new on `main`, use `git merge -s ours origin/main`, which keeps the branch's files as they are. If `git log TIP..origin/main` lists anything else, cherry-pick that commit after the merge.
 3. **Proof that nothing was lost:** `git diff TIP HEAD` shows only the cherry-picked changes. `git diff --stat origin/main HEAD` lists only files slice 7 changes itself; any other file is a change on `main` that the merge dropped.
 4. **Then** run `apps/site/scripts/hard-coded-colours.test.ts` on the result, and the script that replaces white and black, which changes nothing when all is well. The script is not in the repository; it is in the slice 1 workspace, `wip/codemod.py`.
