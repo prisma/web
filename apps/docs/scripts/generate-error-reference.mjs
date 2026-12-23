@@ -275,12 +275,17 @@ async function loadSource(target, ref, argv, fetchImpl) {
   return response.text();
 }
 
+/** Escapes a placeholder such as `<id>` in prose, which MDX would read as a JSX tag. */
+function escapePlaceholders(markdown) {
+  return replaceInProse(markdown, /(?<!\\)<(?=[a-z][\w-]*>)/g, "\\<");
+}
+
 function assertMdxSafe(markdown) {
   // The page is plain markdown compiled as MDX. Braces and JSX-like tags
   // outside code spans/fences would change meaning or break the build, so
   // refuse them here where the failure is attributable to the source file.
   const withoutCode = markdown.replace(CODE_SEGMENT, "");
-  const hostile = withoutCode.match(/[{}]|<[A-Za-z/]/);
+  const hostile = withoutCode.match(/[{}]|(?<!\\)<[A-Za-z/]/);
   if (hostile) {
     throw new Error(
       `Source contains MDX-unsafe text outside code spans (found ${JSON.stringify(hostile[0])}). ` +
@@ -356,9 +361,10 @@ function replaceNamespaceList(body, target) {
 }
 
 export function transform(target, markdown, ref = "main") {
-  assertMdxSafe(markdown);
+  const escaped = escapePlaceholders(markdown);
+  assertMdxSafe(escaped);
 
-  let body = markdown.replace(/^# Error reference\s*\n/, "");
+  let body = escaped.replace(/^# Error reference\s*\n/, "");
   body = target.applyNamingStandard(body);
 
   // The source intro describes itself from the product repo's point of view
@@ -416,10 +422,8 @@ export function transform(target, markdown, ref = "main") {
 
   // The source links to a code by its heading's slug, and here the anchor is the raw code.
   const codeBySlug = new Map(codes.map((code) => [headingSlug(code), code]));
-  body = replaceInProse(
-    body,
-    /\]\(#([^)\s]+)\)/g,
-    (link, slug) => (codeBySlug.has(slug) ? `](#${codeBySlug.get(slug)})` : link),
+  body = replaceInProse(body, /\]\(#([^)\s]+)\)/g, (link, slug) =>
+    codeBySlug.has(slug) ? `](#${codeBySlug.get(slug)})` : link,
   );
 
   const header = `${target.frontmatter}

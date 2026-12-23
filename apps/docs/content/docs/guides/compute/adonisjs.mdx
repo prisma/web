@@ -43,7 +43,7 @@ npx create-db@latest --env .env
 ```
 
 ```text no-copy
-Wrote DATABASE_URL and CLAIM_URL to .env
+Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to .env
 ```
 
 The command also prints a claim link and the time the database is deleted. Open the link before then to keep the database. It is only for development, because the deploy in step 7 creates a separate production database for you.
@@ -666,6 +666,19 @@ Prisma Compute runs the output of `node ace build`. Three changes get the app re
 ```npm
 npm install -D @prisma/composer @prisma/composer-prisma-cloud prisma arktype esbuild
 ```
+
+{/* pnpm-launch-note */}
+
+:::note[With pnpm or Yarn, on the first day]
+
+pnpm 11 and later and recent versions of Yarn 4 install only versions that are at least a day old. Without saying so, they can give you older versions of the Prisma packages, or development builds, that do not work together. Until 23 December 2026, 20:15 UTC:
+
+- With pnpm, write the exact version: `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. The versions that belong together are `prisma@8.0.1`, `@prisma/orm-postgres@8.0.1`, `@prisma/composer@0.47.0` and `@prisma/composer-prisma-cloud@0.47.0`.
+- With Yarn, put `YARN_NPM_MINIMAL_AGE_GATE=0` in front of the command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`. This switches the check off for that one command only.
+
+npm and Bun are not affected.
+
+:::
 
 Keep the deploy files in an `infra` folder. Declare the server as a service that needs a Postgres database and an app key:
 

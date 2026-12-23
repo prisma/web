@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { formatAddedAt, getFacts, getLinks } from "./facts";
 
@@ -9,7 +10,7 @@ const entry = (overrides: Partial<ExtensionEntry> = {}) =>
     name: "example",
     package: "prisma-orm-extension-example",
     source: "community",
-    status: "experimental",
+    level: "early-access",
     tldr: "An example.",
     description: "An example.",
     databases: ["postgresql"],
@@ -55,13 +56,28 @@ test("getLinks shows the GitHub mark only for a repository on github.com", () =>
 test("getFacts leaves out npm downloads when they are unknown", () => {
   const labels = (downloads: number | null) =>
     getFacts(entry(), downloads).map((fact) => fact.label);
-  assert.deepEqual(labels(null), ["Type", "Maintainer", "Status", "Databases", "Listed"]);
+  assert.deepEqual(labels(null), ["Type", "Maintainer", "Maturity level", "Databases", "Listed"]);
   assert.deepEqual(labels(535), [
     "Type",
     "Maintainer",
-    "Status",
+    "Maturity level",
     "Databases",
     "npm downloads",
     "Listed",
   ]);
+});
+
+test("getFacts links a maturity level to its meaning, and says when there is none", () => {
+  const level = (overrides: Partial<ExtensionEntry>) =>
+    renderToStaticMarkup(
+      <>
+        {getFacts(entry(overrides), null).find((fact) => fact.label === "Maturity level")?.value}
+      </>,
+    );
+  const early = level({ level: "early-access" });
+  assert.match(early, /href="\/docs\/versioning-and-support#maturity-levels"/);
+  assert.match(early, />Early Access, according to its author</);
+  assert.match(level({ level: "ga" }), />Generally Available, according to its author</);
+  assert.match(level({ level: "ga", source: "official" }), />Generally Available</);
+  assert.equal(level({ level: null }), "Not given by its author");
 });

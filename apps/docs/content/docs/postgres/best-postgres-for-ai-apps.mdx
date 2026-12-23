@@ -30,6 +30,17 @@ AI agents (Claude, Cursor, or custom) can connect to Prisma Postgres via the Pri
 
 See [Prisma MCP server](/ai/tools/mcp-server) for setup.
 
+## A database for each Git branch
+
+A coding agent that works on a feature branch should not share a database with production. A branch can get its own Prisma Postgres database in two built-in ways:
+
+- **On Prisma Compute:** with [deploy on push](/compute/deploy-on-push), every pushed branch other than the default one gets its own services and a new database for each database the [Prisma Composer](/composer) module declares. Migrations are applied for a database declared with `postgres()`. Deleting the Git branch deletes the database, unless you [pinned the preview](/compute/branching#cleaning-up).
+- **On Vercel:** the [Prisma Postgres integration](/guides/postgres/vercel#preview-databases) can create a new, empty database for each Git branch that Vercel deploys as a preview. The option is off by default. You run your migrations in the preview build. The database is deleted when you delete the last preview deployment of that branch, or after 7 days without a deployment of that branch.
+
+If your previews run somewhere else, the [GitHub Actions workflow](/guides/postgres/github-actions-preview-databases) creates a database for each pull request, applies the branch's migrations and deletes the database when the pull request closes.
+
+None of these copies production data into the branch database, so you seed the data you test with. This differs from a Neon branch, which is a copy-on-write clone that starts with its parent's data.
+
 ## At a glance
 
 | | Prisma Postgres | Neon | Supabase |
@@ -38,7 +49,7 @@ See [Prisma MCP server](/ai/tools/mcp-server) for setup.
 | **Serverless / edge driver** | Yes, `@prisma/ppg` | Yes, `@neondatabase/serverless` | Partial, requires configuration |
 | **pgvector support** | Yes | Yes | Yes |
 | **MCP server** | Yes, official first-party | Yes, Neon MCP server | Yes, Supabase MCP server |
-| **Database branching** | No | Yes | Limited |
+| **Database branching** | Per Git branch: a new database, no production data copied ([details](#a-database-for-each-git-branch)) | Yes | Limited |
 | **Free tier** | Yes | Yes | Yes |
 
 ## Get started

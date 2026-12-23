@@ -18,6 +18,19 @@ Run it interactively for a guided setup:
 npx prisma@latest orm init
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[With pnpm or Yarn, on the first day]
+
+pnpm 11 and later and recent versions of Yarn 4 install only versions that are at least a day old. Without saying so, they can give you older versions of the Prisma packages, or development builds, that do not work together. Until 23 December 2026, 20:15 UTC:
+
+- With pnpm, write the exact version: `pnpm dlx prisma@8.0.1 orm init`. The versions that belong together are `prisma@8.0.1`, `@prisma/orm-postgres@8.0.1`, `@prisma/composer@0.47.0` and `@prisma/composer-prisma-cloud@0.47.0`.
+- With Yarn, put `YARN_NPM_MINIMAL_AGE_GATE=0` in front of the command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init`. This switches the check off for that one command only.
+
+npm and Bun are not affected.
+
+:::
+
 Or supply `--target` and `--authoring` for a fully scriptable run (CI, AI coding agents, automation):
 
 ```npm
@@ -54,7 +67,7 @@ The exact files depend on the target and authoring style, but a Postgres PSL set
 
 The install step adds the database library, such as `@prisma/orm-postgres`, `dotenv`, and the library's peer dependencies to `dependencies`. The peer dependencies are the platform packages the library is built from, such as `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`, and its other required peers, such as `pg`, `@types/pg` and `temporal-polyfill`. It adds `prisma@latest` to `devDependencies`, and `@types/node` too unless `package.json` already lists it. It leaves a line that `package.json` already has as it is.
 
-`orm init` installs every Prisma ORM package, the `@prisma/orm-*` lines, at the one version the library names its platform packages at, such as `8.0.0-rc.30`. It writes each of them, and `prisma`, as an exact version, with every package manager, so an update moves them together. If `package.json` already lists the library, `orm init` keeps that line and installs each platform package at the version the installed library asks for, so it never installs a platform package the library does not accept. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
+`orm init` installs every Prisma ORM package, the `@prisma/orm-*` lines, from one release. It writes a caret on them and on `prisma` for PostgreSQL, a tilde for a database at Early Access, and exact versions when `package.json` lists a [Prisma Composer](/composer) package, as [Version ranges in package.json](/versioning-and-support#version-ranges-in-packagejson) explains. If `package.json` already lists the library, `orm init` keeps that line and installs each platform package at the version the installed library asks for, so it never installs a platform package the library does not accept. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
 
 `orm init` can also change the `module` settings in `tsconfig.json`. It leaves `"type"` in `package.json` as it is, and prints a warning when it is not `"module"`. If your app is CommonJS, read [In a CommonJS project](#in-a-commonjs-project) before you run the app again.
 
