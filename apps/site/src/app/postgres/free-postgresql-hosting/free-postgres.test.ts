@@ -381,7 +381,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   );
   assert.ok(
     markdown.includes(
-      "**When to upgrade:** Backups, a spend limit, or compliance. Paid plans take a daily snapshot on days the database is used. [HIPAA](/postgres/hipaa), SOC 2, and ISO 27001 are on Business. The plan grid is on [pricing](/pricing).",
+      "**When to upgrade:** Daily backups, longer recovery, a spend limit, or compliance. Paid plans take a daily snapshot on days the database is used. [HIPAA](/postgres/hipaa), SOC 2, and ISO 27001 are on Business. The plan grid is on [pricing](/pricing).",
     ),
   );
   const limitHeading = markdown.indexOf(`## ${FREE_POSTGRES_PROBLEM_HEADLINE}`);
@@ -410,7 +410,7 @@ test("the hero window is a plain terminal plus light agent sessions", () => {
   assert.ok(markdown.includes("about 6,600 statements a day"));
   assert.ok(markdown.includes("Idle time is not billed."));
   assert.ok(!markdown.includes("divided by 30"));
-  assert.ok(markdown.includes("### Idle databases scale to zero"));
+  assert.ok(markdown.includes("### Idle databases add no charges and never cold start"));
   assert.ok(markdown.includes("The first query after idle does not wait for a wake-up."));
   assert.ok(markdown.includes("### Queries stop at the monthly limit"));
   assert.ok(markdown.includes("Until the 1st of the next month, or until you upgrade."));

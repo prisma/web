@@ -80,7 +80,7 @@ export const FREE_POSTGRES_FAQ: FreeFaqItem[] = [
   {
     question: "What does the free Postgres plan include?",
     answer:
-      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections count against the 45), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Backups and spend limits start on the Starter plan at $10 a month.",
+      "Each Free workspace gets managed [PostgreSQL 17](/docs/postgres) with 200,000 operations a month, 2 GB of storage, up to 50 databases, 500 pooled and 45 direct connections per database (each database has 50 Postgres connections, 5 are reserved for Prisma's internal admin access, and the pooler's own connections count against the 45), unlimited data transfer, [pgvector](/docs/postgres/database/postgres-extensions) and the other supported extensions, and a choice of [six regions](/docs/postgres/faq#what-regions-is-prisma-postgres-available-in). Free has no daily backups, but [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups and spend limits start on the Starter plan at $10 a month.",
   },
   {
     question: "What counts as an operation?",
@@ -319,7 +319,7 @@ export const FREE_POSTGRES_COPILOT = {
 export const FREE_POSTGRES_PROBLEM_HEADLINE = "How the free limit works";
 
 // Two columns, then a footer. Each fact is written once: what a query counts
-// as, the month and the day, idle billing, scale to zero, the stop, the
+// as, the month and the day, idle databases, the stop, the
 // one-time restore, and what paid plans do instead. "about 6,600" is the
 // page's round number for the daily pace. Nothing here says what happens at
 // 2 GB of storage.
@@ -331,7 +331,7 @@ export const FREE_POSTGRES_LIMIT = {
   dayFigure: "about 6,600",
   dayLabel: "statements a day",
   idleNotBilled: "Idle time is not billed.",
-  idleTitle: "Idle databases scale to zero",
+  idleTitle: "Idle databases add no charges and never cold start",
   idleBody: "The first query after idle does not wait for a wake-up.",
   capTitle: "Queries stop at the monthly limit",
   capBody: "Until the 1st of the next month, or until you upgrade.",
@@ -469,7 +469,7 @@ export const FREE_POSTGRES_FEATURE_ITEMS = [
   {
     name: "When to upgrade",
     description:
-      "Backups, a spend limit, or compliance. Paid plans take a daily snapshot on days the database is used. [HIPAA](/postgres/hipaa), SOC 2, and ISO 27001 are on Business. The plan grid is on [pricing](/pricing).",
+      "Daily backups, longer recovery, a spend limit, or compliance. Paid plans take a daily snapshot on days the database is used. [HIPAA](/postgres/hipaa), SOC 2, and ISO 27001 are on Business. The plan grid is on [pricing](/pricing).",
     illustration: "compliance",
   },
 ] as const;
