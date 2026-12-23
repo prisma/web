@@ -105,7 +105,7 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
   },
   "prisma-orm-8-closes-330-most-requested-issues": {
     icon: CircleCheck,
-    title: "Hundreds of issues resolved",
+    title: "Nearly 200 issues resolved",
     rows: [
       { name: "Typed JSON", votes: 799 },
       { name: "PostGIS", votes: 669 },
