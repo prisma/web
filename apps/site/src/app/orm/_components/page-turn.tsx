@@ -169,7 +169,7 @@ type Half = { heading: string; code: ReactNode };
 function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?: boolean }) {
   const heading = cn(
     "mb-2 text-sm font-semibold leading-5",
-    dark ? "text-white" : "text-prism-cyan-700",
+    dark ? "text-white" : "text-prism-cyan-700 dark:text-prism-cyan-300",
   );
   return (
     <div className={cn("flex h-full flex-col px-6 sm:px-10", dark && "max-sm:pl-9")}>
@@ -179,7 +179,10 @@ function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?:
       </div>
       <div
         aria-hidden
-        className={cn("h-px shrink-0", dark ? "bg-white/[0.2]" : "bg-black/[0.12]")}
+        className={cn(
+          "h-px shrink-0",
+          dark ? "bg-white/[0.2]" : "bg-black/[0.12] dark:bg-white/[0.12]",
+        )}
       />
       <div className="flex min-h-0 flex-1 flex-col pt-4">
         <p className={heading}>{bottom.heading}</p>
@@ -361,11 +364,11 @@ export function TurningPage({
         onClick={turnsOnClick ? turnOnClick : undefined}
         className={cn(
           turnsOnClick && "cursor-pointer",
-          "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] dark:ring-1 dark:ring-white/20",
+          "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] dark:ring-1 dark:ring-white/[0.12]",
           className,
         )}
       >
-        <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212]">
+        <div className="absolute inset-px overflow-hidden rounded-[15px] bg-[#121212] dark:bg-black">
           <div
             ref={sql}
             inert={!showsSql}
@@ -384,7 +387,11 @@ export function TurningPage({
           )}
         >
           <div className="absolute inset-0 [filter:drop-shadow(0_6px_14px_rgba(0,0,0,0.55))]">
-            <div ref={flat} inert={showsSql} className="absolute inset-0 bg-white">
+            <div
+              ref={flat}
+              inert={showsSql}
+              className="absolute inset-0 bg-white dark:bg-[#24272d]"
+            >
               {front}
               <svg aria-hidden className="pointer-events-none absolute inset-0 size-full">
                 <linearGradient
@@ -404,7 +411,10 @@ export function TurningPage({
             className="pointer-events-none absolute inset-0 [filter:drop-shadow(0_0_0.5px_rgba(18,18,18,0.45))_drop-shadow(-1px_-2px_5px_rgba(18,18,18,0.13))]"
           >
             {/* Hidden until it's folded, so that the page can be read before any script runs. */}
-            <div ref={turned} className="invisible absolute inset-0 origin-top-left bg-white">
+            <div
+              ref={turned}
+              className="invisible absolute inset-0 origin-top-left bg-white dark:bg-[#4b515b]"
+            >
               <div className="absolute inset-0 opacity-[0.07] blur-[0.6px]">{through}</div>
               <svg className="absolute inset-0 size-full">
                 <linearGradient
@@ -412,23 +422,78 @@ export function TurningPage({
                   id={`${gradient}-turned`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.34" />
-                  <stop offset="0.1" stopColor="#2b3340" stopOpacity="0.16" />
-                  <stop offset="0.26" stopColor="#2b3340" stopOpacity="0.02" />
-                  <stop offset="0.36" stopColor="#2b3340" stopOpacity="0" />
-                  <stop offset="0.7" stopColor="#2b3340" stopOpacity="0.1" />
-                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.13" />
+                  <stop
+                    offset="0"
+                    stopColor="#2b3340"
+                    stopOpacity="0.34"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.78]"
+                  />
+                  <stop
+                    offset="0.1"
+                    stopColor="#2b3340"
+                    stopOpacity="0.16"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.37]"
+                  />
+                  <stop
+                    offset="0.26"
+                    stopColor="#2b3340"
+                    stopOpacity="0.02"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.05]"
+                  />
+                  <stop
+                    offset="0.36"
+                    stopColor="#2b3340"
+                    stopOpacity="0"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.0]"
+                  />
+                  <stop
+                    offset="0.7"
+                    stopColor="#2b3340"
+                    stopOpacity="0.1"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.23]"
+                  />
+                  <stop
+                    offset="1"
+                    stopColor="#2b3340"
+                    stopOpacity="0.13"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.3]"
+                  />
                 </linearGradient>
                 <linearGradient
                   ref={restingShade}
                   id={`${gradient}-resting`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.36" />
-                  <stop offset="0.06" stopColor="#2b3340" stopOpacity="0.25" />
-                  <stop offset="0.18" stopColor="#2b3340" stopOpacity="0.15" />
-                  <stop offset="0.4" stopColor="#2b3340" stopOpacity="0.08" />
-                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.035" />
+                  <stop
+                    offset="0"
+                    stopColor="#2b3340"
+                    stopOpacity="0.36"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.83]"
+                  />
+                  <stop
+                    offset="0.06"
+                    stopColor="#2b3340"
+                    stopOpacity="0.25"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.57]"
+                  />
+                  <stop
+                    offset="0.18"
+                    stopColor="#2b3340"
+                    stopOpacity="0.15"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.34]"
+                  />
+                  <stop
+                    offset="0.4"
+                    stopColor="#2b3340"
+                    stopOpacity="0.08"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.18]"
+                  />
+                  <stop
+                    offset="1"
+                    stopColor="#2b3340"
+                    stopOpacity="0.035"
+                    className="dark:[stop-color:#000] dark:[stop-opacity:0.08]"
+                  />
                 </linearGradient>
                 <rect
                   ref={turnedPaper}

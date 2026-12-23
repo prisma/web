@@ -179,10 +179,10 @@ export function Agents() {
 // fixed-colour-begin: ink on white paper
 function ExtensionExample() {
   const { command, model, query } = ormExtensions.example;
-  const file = "mb-2 text-sm font-semibold text-prism-cyan-700";
+  const file = "mb-2 text-sm font-semibold text-prism-cyan-700 dark:text-prism-cyan-300";
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_40px_80px_-32px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.05]">
-      <p className="studio-mono overflow-x-auto whitespace-nowrap bg-[#121212] px-6 py-4 text-[min(0.8125rem,3.05vw)] text-white [scrollbar-width:none] sm:text-[0.9375rem]">
+    <div className="overflow-hidden rounded-2xl bg-white dark:bg-[#24272d] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.05] dark:ring-white/[0.12]">
+      <p className="studio-mono overflow-x-auto whitespace-nowrap bg-[#121212] px-6 py-4 dark:bg-black text-[min(0.8125rem,3.05vw)] text-white [scrollbar-width:none] sm:text-[0.9375rem]">
         <span aria-hidden className="mr-3 text-prism-cyan-300">
           $
         </span>
@@ -192,7 +192,7 @@ function ExtensionExample() {
         <p className={file}>{model.file}</p>
         <PaperCode code={model.code} kind="prisma" addedLines={model.added} />
       </div>
-      <div className="border-t border-black/[0.08] px-6 py-5">
+      <div className="border-t border-black/[0.08] px-6 py-5 dark:border-white/[0.12]">
         <p className={file}>{query.file}</p>
         <PaperCode code={query.code} kind="ts" addedLines={query.added} />
       </div>

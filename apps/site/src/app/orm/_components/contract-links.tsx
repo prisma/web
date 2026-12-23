@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 export type LinkId = "author" | "comments" | "added";
 
 const LINKS: { id: LinkId; fill: string; line: string }[] = [
-  { id: "author", fill: "#fcedc2", line: "#eaa700" },
-  { id: "comments", fill: "#b3f4f9", line: "#00bbcb" },
-  { id: "added", fill: "#d3f4de", line: "#3fae6b" },
+  { id: "author", fill: "fill-[#fcedc2] dark:fill-[#504323]", line: "#eaa700" },
+  { id: "comments", fill: "fill-[#b3f4f9] dark:fill-[#1c4850]", line: "#00bbcb" },
+  { id: "added", fill: "fill-[#d3f4de] dark:fill-[#293f38]", line: "#3fae6b" },
 ];
 
 /** The SQL fades out near the sheet's edges, so a ribbon doesn't reach past there. */
@@ -124,7 +124,7 @@ export function ContractLinks({
             {ribbons.map(({ shape, top, bottom, opacity }, index) => (
               // eslint-disable-next-line react/no-array-index-key
               <g key={index} opacity={opacity}>
-                <path d={shape} fill={fill} />
+                <path d={shape} className={fill} />
                 <path d={top} fill="none" stroke={line} strokeWidth={1.25} />
                 <path d={bottom} fill="none" stroke={line} strokeWidth={1.25} />
               </g>

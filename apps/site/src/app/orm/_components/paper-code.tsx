@@ -10,10 +10,10 @@ export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 const DENSE =
   "min-[56rem]:text-[length:var(--fit)] xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]";
 
-const QUIET = "text-[#6b6c6e]";
-const NAME = "font-bold text-[#121212]";
-const RELATION = "font-bold text-prism-red-700";
-const VALUE = "font-medium text-prism-cyan-800";
+const QUIET = "text-[#6b6c6e] dark:text-[#9aa0a8]";
+const NAME = "font-bold text-[#121212] dark:text-white";
+const RELATION = "font-bold text-prism-red-700 dark:text-prism-red-300";
+const VALUE = "font-medium text-prism-cyan-800 dark:text-prism-cyan-300";
 
 const SCALARS = new Set(["Int", "String", "DateTime", "Boolean"]);
 
@@ -74,8 +74,8 @@ export function Lines({ code, children }: { code: string; children: (line: strin
 export type LineMark = { line: number; from?: keyof typeof MARK; to?: keyof typeof MARK };
 
 const MARK: Record<Exclude<LinkId, "added">, string> = {
-  author: "bg-[#fcedc2]",
-  comments: "bg-[#b3f4f9]",
+  author: "bg-[#fcedc2] dark:bg-[#504323]",
+  comments: "bg-[#b3f4f9] dark:bg-[#1c4850]",
 };
 
 export function PaperCode({
@@ -105,8 +105,8 @@ export function PaperCode({
       className={cn(
         CODE,
         dense && DENSE,
-        "text-[#121212]",
-        added && "-mx-6 bg-[#e3f8ea] px-6 py-2 sm:-mx-8 sm:px-8",
+        "text-[#121212] dark:text-[#dfe2e6]",
+        added && "-mx-6 bg-[#e3f8ea] px-6 py-2 dark:bg-[#293f38] sm:-mx-8 sm:px-8",
         "max-md:[mask-image:linear-gradient(to_right,#000_80%,transparent)]",
         className,
       )}
@@ -124,10 +124,12 @@ export function PaperCode({
               className={cn(
                 "block min-h-[1.7em]",
                 id && cn("-mx-6 px-6 sm:-mx-8 sm:px-8", MARK[id]),
-                addedLines.includes(index) && "-mx-6 bg-[#e3f8ea] px-6",
+                addedLines.includes(index) && "-mx-6 bg-[#e3f8ea] px-6 dark:bg-[#293f38]",
               )}
             >
-              {added ? <span className="select-none text-[#0b6b34]">+ </span> : null}
+              {added ? (
+                <span className="select-none text-[#0b6b34] dark:text-[#7fdca6]">+ </span>
+              ) : null}
               <Line line={line} />
             </span>
           );

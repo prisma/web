@@ -16,7 +16,7 @@ const FIT_SIZE = {
 } as CSSProperties;
 const CUT = "min-[56rem]:max-xl:[mask-image:linear-gradient(to_right,#000_82%,transparent)]";
 const PAGE = "h-full px-6 pt-5 sm:px-8";
-const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700";
+const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700 dark:text-prism-cyan-300";
 
 /** The SQL under a sheet. `parts` lead back to single lines of the contract, `all` to the new model. */
 function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "added" }) {
@@ -32,14 +32,14 @@ function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "add
 function Autocomplete() {
   return (
     <div className="absolute left-8 top-[7.6rem] text-[0.9375rem] max-sm:hidden min-[56rem]:max-xl:hidden xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]">
-      <ul className="ml-[22em] w-[11.75rem] overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)]">
+      <ul className="ml-[22em] w-[11.75rem] overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 dark:border-white/[0.14] dark:bg-[#31353c] shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)]">
         {ormLanguage.query.autocomplete.map(({ name, type }, index) => (
           <li
             key={name}
-            className={`studio-mono flex justify-between px-3 py-1 text-[0.8125rem] ${index === 1 ? "bg-[#eceef1] text-[#121212]" : "text-[#3a3b3c]"}`}
+            className={`studio-mono flex justify-between px-3 py-1 text-[0.8125rem] ${index === 1 ? "bg-[#eceef1] text-[#121212] dark:bg-white/[0.12] dark:text-white" : "text-[#3a3b3c] dark:text-[#dfe2e6]"}`}
           >
             {name}
-            <span className="font-bold text-prism-red-700">{type}</span>
+            <span className="font-bold text-prism-red-700 dark:text-prism-red-300">{type}</span>
           </li>
         ))}
       </ul>
@@ -52,7 +52,10 @@ function Autocomplete() {
 function Prompt({ children }: { children: string }) {
   return (
     <p className="mt-6 flex items-start gap-3 rounded-2xl bg-[#eceef1] px-4 py-3 text-base font-medium leading-snug text-[#121212] dark:bg-contrast/10 dark:text-foreground">
-      <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-prism-cyan-700" />
+      <Sparkles
+        aria-hidden
+        className="mt-0.5 size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-300"
+      />
       {children}
     </p>
   );
@@ -102,7 +105,7 @@ export function LanguageOfYourApp() {
         <div>
           <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
           {/* fixed-colour: white paper */}
-          <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
+          <div className="mt-8 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
             <p className={FILE}>{contract.file}</p>
             <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
             <div
