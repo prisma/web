@@ -13,9 +13,9 @@ const rail = (i: number) =>
 // 700 ink), cycling cyan → yellow → red. Squared, never a pill: rounded-full
 // belongs to buttons.
 const STEP_HUES = [
-  "border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-700",
-  "border-prism-yellow-200 bg-prism-yellow-50 text-prism-yellow-700",
-  "border-prism-red-200 bg-prism-red-50 text-prism-red-700",
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-700 dark:text-prism-cyan-400",
+  "border-prism-yellow-200 dark:border-prism-yellow-800 bg-prism-yellow-50 dark:bg-prism-yellow-950/60 text-prism-yellow-700 dark:text-prism-yellow-400",
+  "border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950/60 text-prism-red-700 dark:text-prism-red-400",
 ];
 
 function StepChip({ step, index, className }: { step: string; index: number; className?: string }) {
