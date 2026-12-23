@@ -17,7 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "Prisma lets you write your app's queries with models and relations, such as a user and their posts. It handles the database, writing the SQL and planning the migrations, so you and your agents can focus on your app.",
+  text: "Prisma lets you write your app's queries with models and relations, such as a user and their posts. It writes the SQL and plans the migrations, so you and your agents can focus on your app.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
@@ -268,7 +268,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
 ];
 
 export const ormAgents = {
-  heading: "Work with many agents in parallel, while Prisma handles the database",
+  heading: "Work with many agents in parallel, while Prisma does the database work",
   lead: "Prisma lets one agent add likes while another adds search and a third adds author bios, all changing your schema at the same time. If one breaks a query or a migration, it gets an error that says how to fix it, and you keep working on something else.",
   points: [
     {
@@ -310,10 +310,10 @@ export type OrmExtension = {
 };
 
 export const ormExtensions = {
-  heading: "Browse and install extensions to add new functionality",
-  body: "When your app needs something that isn't built into Prisma, install an extension. Choose from vector search with pgvector, geospatial queries with PostGIS, caching, and lots more, or [create your own](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
+  heading: "Install extensions for Prisma, or build your own",
+  body: "Extensions add what Prisma doesn't have built in, such as vector search with pgvector, geospatial queries with PostGIS, and caching. If the one you need doesn't exist yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
   independence:
-    "We build our own extensions with the same tools you get. Prisma ORM is open to everyone, and we've [committed to keeping it independent](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+    "We build our own extensions with the same tools you get. And we've promised that Prisma ORM will [work the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
     command: "npm install @prisma/orm-extension-postgis",
@@ -486,7 +486,7 @@ export const ormHosting = {
 };
 
 export const ormWhatsNew = {
-  heading: "New in Prisma ORM\u00a08: the features you've always wanted",
+  heading: "New in Prisma ORM\u00a08: the features you voted for",
   intro:
     "Branching your schema and installing extensions are new in this version, and so are these.",
   wanted: {
@@ -550,7 +550,7 @@ export const ormQuestions = {
 
 export const ormStart = {
   heading: { first: "Go build", second: "your app" },
-  body: "Prisma handles the database, so you and your agents can focus on your app.",
+  body: "Prisma does the database work, so you and your agents can focus on your app.",
   command: ORM_START_COMMAND,
   prompt: {
     label: "Copy a prompt for your agent",
