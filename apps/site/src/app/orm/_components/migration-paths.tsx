@@ -684,8 +684,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
       ref={root}
       className="relative h-full bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%]"
     >
-      {/* On narrow screens it stays under the menu while the taller picture scrolls past. */}
-      <div className="z-10 p-4 sm:p-6 max-lg:sticky max-lg:top-[4.5rem] max-lg:rounded-b-2xl max-lg:bg-white/70 max-lg:backdrop-blur-md lg:absolute lg:inset-x-0 lg:top-0 xl:p-8">
+      {/* On narrow screens it stays under the menu while the taller picture scrolls past, if there's room for both. */}
+      <div className="relative z-10 p-4 sm:p-6 max-lg:[@media(min-height:36rem)]:sticky max-lg:[@media(min-height:36rem)]:top-[4.5rem] max-lg:rounded-b-2xl max-lg:bg-white/70 max-lg:backdrop-blur-md lg:absolute lg:inset-x-0 lg:top-0 xl:p-8">
         <div className="flex flex-col gap-2.5 md:gap-4 lg:flex-row lg:items-start lg:justify-between">
           <p
             aria-live="polite"
@@ -772,7 +772,7 @@ export function MigrationPaths() {
   const finish = useCallback(() => setTurned(true), []);
   return (
     <TurningPage
-      className="h-[calc((100vw_-_2rem)*1.847_+_12.25rem)] max-[359px]:h-[calc((100vw_-_2rem)*1.847_+_14.5rem)] sm:h-[calc((100vw_-_4rem)*1.847_+_12.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_17.5rem)] lg:aspect-[1200/560] lg:h-auto"
+      className="h-[calc((100vw_-_2rem)*1.847_+_12.25rem)] max-[387px]:h-[calc((100vw_-_2rem)*1.847_+_14.5rem)] sm:h-[calc((100vw_-_4rem)*1.847_+_12.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_17.5rem)] lg:aspect-[1200/560] lg:h-auto"
       front={<Film onFinished={finish} />}
       through={null}
       back={<NoMoreFiles shown={turned} />}
