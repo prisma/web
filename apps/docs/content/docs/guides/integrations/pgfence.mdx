@@ -166,10 +166,10 @@ If you have an existing deployment workflow, add pgfence as a step before `prism
 
 pgfence can adjust risk levels based on actual table sizes. A `CREATE INDEX` on a 100-row table is very different from the same operation on a 10-million-row table.
 
-To use size-aware scoring, pass a connection string for a read-only user:
+To use size-aware scoring, set `PGFENCE_DATABASE_URL` to the connection string of a read-only user and pass it to pgfence:
 
 ```npm
-npx @flvmnt/pgfence analyze --db-url <connection-string> prisma/migrations/**/migration.sql
+npx @flvmnt/pgfence analyze --db-url "$PGFENCE_DATABASE_URL" prisma/migrations/**/migration.sql
 ```
 
 pgfence reads row counts from `pg_stat_user_tables` and raises the risk level for larger tables. See the [pgfence README](https://github.com/flvmnt/pgfence#db-size-aware-risk-scoring) for the thresholds.
