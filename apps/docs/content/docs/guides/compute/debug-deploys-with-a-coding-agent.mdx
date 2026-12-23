@@ -1,0 +1,121 @@
+---
+title: Debug a deploy on Prisma Compute with a coding agent
+sidebarTitle: "Debug deploys with a coding agent"
+description: 'Use when a coding agent should deploy an app on Prisma Compute, read its build and deployment logs, fix the error, redeploy, check which version is live and roll back, from the command line or through the Prisma MCP server'
+url: /guides/compute/debug-deploys-with-a-coding-agent
+metaTitle: How a coding agent reads deployment logs, fixes errors and redeploys on Prisma Compute
+metaDescription: 'The commands a coding agent runs on Prisma Compute to deploy an app, read build and deployment logs, fix an error, redeploy, check the live version and roll back, the same steps through the Prisma MCP server, and the limits to plan for.'
+---
+
+On [Prisma Compute](/compute), a coding agent such as Claude Code, Codex or Cursor can deploy your app, read its deployment logs, fix the error and redeploy from the command line. The `prisma` CLI has a command for each of those steps, with no interactive picker to answer, and prints JSON with `--json`. This guide lists the loop as commands the agent can run, then the same loop through the [Prisma MCP server](/ai/tools/mcp-server), and ends with the limits to plan for.
+
+```bash
+npx prisma deploy                               # 1. deploy; the build output prints here
+npx prisma build list --state failed            # 2. find a failed build
+npx prisma build logs <build-id> --errors       #    its log, for a build that ran in GitHub Actions
+npx prisma service logs <service> --tail 200    # 3. runtime logs of the live version
+npx prisma deploy                               # 4. after the fix: a new version
+npx prisma service show <service>               # 5. which version is live, and its URL
+npx prisma service version rollback <service> --to <version-id> --confirm <version-id>
+```
+
+## Before the agent starts
+
+- **Credentials.** An agent that works in your directory inherits the session that `npx prisma auth login` stored. Where the browser sign-in is not an option, set `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` instead; see [Automation and CI](/compute/getting-started#automation-and-ci).
+- **A linked project.** The `build` and `service` commands act on the project the directory is linked to, and `deploy` does not link it. Run `npx prisma project link <name>` once, or add `--project <id-or-name>` to each of them.
+- **Output the agent can parse.** Add `--json` for structured output and `--no-interactive` so a command fails instead of asking; [Global flags](/cli/global-flags) lists the output formats.
+- **The skill.** `npx skills add prisma/skills --skill prisma-compute` installs the Prisma Compute skill, which teaches the agent the Compute workflow.
+
+## 1. Deploy
+
+```bash
+PRISMA_REGION=us-east-1 npx prisma deploy
+```
+
+In a repository without a [Prisma Composer](/composer) configuration, [`deploy`](/cli/deploy) deploys the folder as one service. It works out the repository's install, build and start commands, prints them, runs them, and prints the service's URL. Only the first deploy of an app needs `PRISMA_REGION`, because it creates the project. With `--json`, `deploy` prints one JSON event per line, and the last line has `"kind": "result"`. `--report <path>` also writes the outcome to a file as JSON: the resources, the preview URLs and the failure cause. For a Composer app, `deploy` does not build, so the agent runs the build command first.
+
+A push deploys too: once the repository is [connected](/compute/deploy-on-push), Prisma builds and deploys every push, the default branch to production and every other branch to a preview named after it.
+
+## 2. Find what failed
+
+Where the build output is depends on what ran the build:
+
+| What ran the build | Where its output is |
+| --- | --- |
+| `npx prisma deploy` on the agent's machine | In the terminal the command ran in. The install and build commands run on that machine, and a failing one stops the deploy with its output |
+| GitHub Actions, with [prisma/cloud-deploy-action](/compute/deploy-on-push#build-in-your-own-github-actions-instead) | `npx prisma build logs` |
+| Prisma Builds, for a push to a connected repository | In the [Console](https://pris.ly/pdp), on the build |
+
+[`build logs`](/cli/build) reads only builds that ran in GitHub Actions, so the log of a build that Prisma ran is in the Console and not on the command line. For every build, the agent can read its row:
+
+```npm
+npx prisma build list --state failed --json
+npx prisma build logs bld_123 --errors
+```
+
+`build list` lists the project's builds, newest first, with each build's id, state, source, branch and commit. A build whose source is `ci` ran in GitHub Actions. With `--json`, a failed build also has `failingStep` and `errorMessage` when the platform reports them. `build logs` prints the newest build's log when you give it no id, `--errors` keeps only the lines the build reported as errors, and `--tail <n>` keeps the last lines.
+
+A Prisma Builds build installs from the lockfile at the repository root and runs the `build` script, so the agent can run the same two steps in its checkout to see the output. When such a build is the newest on its branch and failed, its page in the Console also offers the [setup agent](/compute/setup-agent), which changes the code in a sandbox and opens a pull request for you to review.
+
+## 3. Read the runtime logs
+
+Errors the app raises while it starts or serves requests are in a version's runtime logs:
+
+```npm
+npx prisma service list
+npx prisma service logs <service> --tail 200
+npx prisma service logs <service> --version-id cpv_123 --from-start
+```
+
+`service list` prints each service's name and live URL. [`service logs`](/cli/service) reads the live version unless `--version-id` names another one, such as a failed or stopped version. `--tail <n>` reads the last lines (100 by default) and `--from-start` reads from the beginning. `--follow` keeps polling until it is interrupted, so an agent that needs the command to exit uses `--tail`.
+
+## 4. Fix and redeploy
+
+Change the code, then run `npx prisma deploy` again or push. Every deploy produces a new, immutable version, and a deploy that succeeds makes its version the live one; at most one version serves traffic at a time on each branch. Variables resolve at deploy time, so after the agent adds one with `npx prisma project variable add` or changes one with `npx prisma project variable update`, it deploys again for the service to receive the value.
+
+## 5. Verify and roll back
+
+```npm
+npx prisma service show <service> --json
+npx prisma service version list <service>
+```
+
+`service show` prints the version that serves traffic and the service's live URL, and `service version list` lists the versions with their status and marks the live one. To confirm the fix, send the request you use as a health check to the live URL, for example `curl -i https://<live-url>/healthz`. If the new version is worse, put an earlier one back:
+
+```npm
+npx prisma service version rollback <service> --to cpv_123 --confirm cpv_123
+```
+
+`rollback` returns production traffic to a version that is already built, without a rebuild. Without `--to`, it picks the version before the live one. The command asks for confirmation, and `--confirm` with the target version's id answers in advance, which is the only way to answer outside an interactive terminal. [Deployments](/compute/deployments) covers promoting, starting, stopping and deleting versions.
+
+## The same loop through the Prisma MCP server
+
+An agent connected to the remote Prisma MCP server at `https://mcp.prisma.io/mcp` gets these steps as [tools](/ai/mcp-tools):
+
+| Step | Tool |
+| --- | --- |
+| List builds, with project, branch and state filters | `list_prisma_compute_builds` |
+| Read the GitHub Actions log of a build | `get_prisma_compute_build_logs` |
+| List an app's deployments | `list_prisma_compute_deployments` |
+| Read a deployment's runtime logs, one page at a time | `get_prisma_compute_deployment_logs` |
+| Make a running deployment the live version | `promote_prisma_compute_deployment` |
+| Make an existing deployment live, starting it first if it is stopped | `rollback_prisma_compute_app` |
+| Link a GitHub repository, so every push is built and deployed | `link_prisma_github_repository` |
+
+The Compute tools of the MCP server manage apps and deployments that exist: they do not build or upload source code, so new code ships with `npx prisma deploy` or a push to the connected repository.
+
+## Limits
+
+These limits matter for this loop; [Known limitations](/compute/limitations) has the full list.
+
+- **Build logs.** `build logs` and `get_prisma_compute_build_logs` read only builds that ran in GitHub Actions. The log of a Prisma Builds build is in the Console.
+- **Runtime.** Compute runs TypeScript services on Bun, for Node.js, Bun and Next.js apps. It does not run other languages, such as Python or Go.
+- **Request timeout.** A service has 60 seconds to start responding to a request. After that the client gets `504 Gateway Time-out`, and no timeout error is written to the service's logs; see [Request timeout](/compute/request-timeout).
+- **Build time.** A Prisma Builds build that has not deployed after 18 minutes is stopped and marked failed.
+- **Scheduled jobs.** Compute has no built-in cron scheduler. Scheduled jobs come from Composer's [`cron` building block](/composer/building-blocks#cron) or from an external scheduler that calls your service.
+- **Command maturity.** The `deploy`, `build` and `service` commands are at [Preview](/versioning-and-support#maturity-levels) maturity, so a release may change them.
+
+## Next steps
+
+- [Deploy on push](/compute/deploy-on-push): previews for the branches an agent pushes, and production from the default branch.
+- [Enroll a coding agent](/prisma-compute/agent-enrollment): give the agent its own credential and a permission policy that asks you before it changes production through the Prisma API.
