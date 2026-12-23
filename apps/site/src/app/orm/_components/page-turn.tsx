@@ -20,8 +20,11 @@ type Point = { x: number; y: number };
 
 const RADIUS = 16;
 /** How far the resting corner is folded in, and by when a turning page has lost its curl. */
-const RESTING_DEPTH = 34;
+const RESTING_DEPTH = 45;
 const CURLED_UNTIL = 0.2;
+const ROLL = 10;
+const CORNER_RADIUS = 5;
+const RESTING_BOW = 7;
 const RESTING = 0;
 const LIFTED = 0.045;
 /** Once turned, this much of the page stays in sight at the left. */
@@ -39,54 +42,72 @@ const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** The fold is a line. `normal` points at the part of the page that's turned over. */
 function foldAt(progress: number, w: number, h: number) {
-  const angle = mix(1.02, 0.03, Math.min(1, progress * 1.4));
+  const angle = mix(0.95, 0.03, Math.min(1, progress * 1.4));
   const normal = { x: Math.cos(angle), y: Math.sin(angle) };
   const across = w * normal.x + h * normal.y;
+  const curl = 1 - Math.min(1, progress / CURLED_UNTIL);
   const resting = Math.min(RESTING_DEPTH, w * 0.1);
   const along = across - mix(resting, across - FURLED - (h * normal.y) / 2, progress);
   return {
     normal,
     along,
     bow: mix(4, 46, Math.sin(Math.PI * progress)),
-    curl: 1 - Math.min(1, progress / CURLED_UNTIL),
+    curl,
+    roll: curl * mix(ROLL, ROLL * 2.5, 1 - curl),
   };
 }
 
 /**
- * The resting corner: the page's edges sweep into the fold, and the flap's sides
- * are hollow, so that it hooks up to a point instead of lying there as a triangle.
+ * The resting corner, as paper that rolls over a cylinder lying along the fold:
+ * the page's edges bend round it, and the corner comes back over the page.
  */
 function curledOutline(
   w: number,
   h: number,
-  { normal, along, bow, curl }: ReturnType<typeof foldAt>,
+  { normal, along, bow, curl, roll }: ReturnType<typeof foldAt>,
   part: "flat" | "turned",
 ) {
+  const depth = ({ x, y }: Point) => x * normal.x + y * normal.y - along;
   const right = { x: w, y: (along - w * normal.x) / normal.y };
   const bottom = { x: (along - h * normal.y) / normal.x, y: h };
-  const tip = { x: w, y: h };
-  const between = (from: Point, to: Point, t: number) => ({
-    x: mix(from.x, to.x, t),
-    y: mix(from.y, to.y, t),
-  });
-  const at = ({ x, y }: Point) => `${x} ${y}`;
-  const sweep = 0.24 * curl;
-  const rightEnd = between(right, bottom, sweep);
-  const bottomEnd = between(bottom, right, sweep * 0.7);
-  const middle = between(rightEnd, bottomEnd, 0.5);
-  const fold = { x: middle.x + normal.x * bow, y: middle.y + normal.y * bow };
+  const round = mix(RADIUS, CORNER_RADIUS, curl);
+  const edge: Point[] = [];
+  const steps = 28;
+  for (let i = 0; i <= steps; i++) edge.push({ x: w, y: mix(right.y, h - round, i / steps) });
+  for (let i = 1; i < 8; i++) {
+    const angle = (i / 8) * (Math.PI / 2);
+    edge.push({ x: w - round * (1 - Math.cos(angle)), y: h - round * (1 - Math.sin(angle)) });
+  }
+  for (let i = 0; i <= steps; i++) edge.push({ x: mix(w - round, bottom.x, i / steps), y: h });
+
+  const quarter = (Math.PI / 2) * roll;
+  const rolled = (point: Point) => {
+    const d = Math.max(0, depth(point));
+    const offset = d < quarter * 2 ? roll * Math.sin(d / roll) : quarter * 2 - d;
+    return { x: point.x + normal.x * (offset - d), y: point.y + normal.y * (offset - d) };
+  };
+  const first = edge.findIndex((point) => depth(point) >= quarter);
+  const last = edge.findLastIndex((point) => depth(point) >= quarter);
+  const at = ({ x, y }: Point) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  const start = rolled(edge[first]);
+  const end = rolled(edge[last]);
+  const bulge = mix(bow, RESTING_BOW, curl);
+  const crease = {
+    x: (start.x + end.x) / 2 + normal.x * bulge,
+    y: (start.y + end.y) / 2 + normal.y * bulge,
+  };
 
   if (part === "flat") {
-    const above = { x: w, y: right.y - (h - right.y) * 0.55 * curl };
-    const before = { x: bottom.x - (w - bottom.x) * 0.3 * curl, y: h };
-    return `M0 ${RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0L${w - RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${w} ${RADIUS}L${at(above)}Q${at(right)} ${at(rightEnd)}Q${at(fold)} ${at(bottomEnd)}Q${at(bottom)} ${at(before)}L${RADIUS} ${h}A${RADIUS} ${RADIUS} 0 0 1 0 ${h - RADIUS}Z`;
+    const down = edge.slice(0, first + 1).map((point) => at(rolled(point)));
+    const back = edge.slice(last + 1).map((point) => at(rolled(point)));
+    return `M0 ${RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0L${w - RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${w} ${RADIUS}L${down.join("L")}Q${at(crease)} ${at(end)}${back.map((point) => `L${point}`).join("")}L${RADIUS} ${h}A${RADIUS} ${RADIUS} 0 0 1 0 ${h - RADIUS}Z`;
   }
-  const blunt = mix(0.3, 0.07, curl);
-  const hollow = (end: Point, depth: number) =>
-    between(between(end, tip, 0.5), middle, depth * curl);
-  const fromRight = between(tip, rightEnd, blunt);
-  const fromBottom = between(tip, bottomEnd, blunt);
-  return `M${at(rightEnd)}Q${at(hollow(rightEnd, 0.5))} ${at(fromRight)}Q${at(tip)} ${at(fromBottom)}Q${at(hollow(bottomEnd, 0.22))} ${at(bottomEnd)}Q${at({ x: middle.x - normal.x * bow, y: middle.y - normal.y * bow })} ${at(rightEnd)}Z`;
+  const mirrored = (point: Point) => {
+    const d = depth(point);
+    return { x: point.x - 2 * d * normal.x, y: point.y - 2 * d * normal.y };
+  };
+  const flap = edge.slice(first, last + 1).map((point) => at(mirrored(rolled(point))));
+  return `M${flap.join("L")}Q${at(mirrored(crease))} ${at(mirrored(start))}Z`;
 }
 
 /**
@@ -227,9 +248,9 @@ export function TurningPage({
     turned.current.style.visibility = "visible";
     turned.current.style.transform = `matrix(${1 - 2 * x * x}, ${-2 * x * y}, ${-2 * x * y}, ${1 - 2 * y * y}, ${2 * along * x}, ${2 * along * y})`;
     const from = { x: x * along, y: y * along };
-    const place = (shade: SVGLinearGradientElement | null, reach: number) => {
-      shade?.setAttribute("x1", String(from.x));
-      shade?.setAttribute("y1", String(from.y));
+    const place = (shade: SVGLinearGradientElement | null, reach: number, start = 0) => {
+      shade?.setAttribute("x1", String(from.x + x * start));
+      shade?.setAttribute("y1", String(from.y + y * start));
       shade?.setAttribute("x2", String(from.x + x * reach));
       shade?.setAttribute("y2", String(from.y + y * reach));
     };
@@ -238,7 +259,7 @@ export function TurningPage({
       turnedShade.current,
       value > 0.8 ? mix(260, 44, (value - 0.8) / 0.2) : mix(52, 260, Math.min(1, value * 4)),
     );
-    place(restingShade.current, RESTING_DEPTH * 1.5);
+    place(restingShade.current, fold.roll * 1.5, -fold.roll);
     turnedPaper.current?.setAttribute("opacity", String(1 - fold.curl));
     restingPaper.current?.setAttribute("opacity", String(fold.curl));
     sql.current.style.setProperty("--shift", `${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px`);
@@ -401,9 +422,11 @@ export function TurningPage({
                   id={`${gradient}-resting`}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.24" />
-                  <stop offset="0.45" stopColor="#2b3340" stopOpacity="0.11" />
-                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.05" />
+                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.36" />
+                  <stop offset="0.06" stopColor="#2b3340" stopOpacity="0.25" />
+                  <stop offset="0.18" stopColor="#2b3340" stopOpacity="0.15" />
+                  <stop offset="0.4" stopColor="#2b3340" stopOpacity="0.08" />
+                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.035" />
                 </linearGradient>
                 <rect
                   ref={turnedPaper}
