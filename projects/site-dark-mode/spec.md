@@ -66,7 +66,6 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 ## Constraints
 
-- Nothing merges before the Prisma ORM 8 launch is out. It is: 8.0.1 is released.
 - The site's light appearance is fixed.
 - Existing behaviour to keep: reduced motion, consent-gated scripts, server-rendered FAQ answers, comparison pages' pure content functions that also render Markdown.
 

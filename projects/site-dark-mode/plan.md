@@ -1,6 +1,6 @@
 # Plan: dark mode for the marketing site and the blog
 
-Each slice is one pull request, opened as a draft. They merge now that Prisma ORM 8 is out (8.0.1), and before the new `/orm` page (#9217). Will approves each one. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
+Each slice is one pull request, and Will approves each one. They merge in this order: slice 1 (#9233), the blog (#9232), slices 2 to 4 (#9234 to #9236), then the slice that removes the lock (#9237). The new `/orm` page follows. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
 
 The last slice's branch is opened early and stacks all the others. Its preview is the unlocked site with the switch, so Will can look at everything in dark in one place before anything merges.
 
@@ -77,7 +77,7 @@ This slice changes what visitors see: the blog's front page turns dark for them 
 
 ## Changes to this plan
 
-- Before landing: dark mode merges before #9217, not after it. The old `/orm` page is readable in dark, so the unlock doesn't need the new one, and #9217 brings its own dark version.
+- On 23 December 2026, with Prisma ORM 8.0.1 out and the unlocked preview looked at: dark mode merges ahead of the new `/orm` page (#9217) instead of waiting for it. The old `/orm` page is readable in dark, so the unlock doesn't need the new one.
 - While unlocking: the old `/orm` page is not kept light until #9217 merges. Its one unreadable section and its drawings needed only class changes, which is less than keeping one page light. #9217 deletes those files when it merges.
 - After slice 1's final reviews: the clean-up of temporary parts is written into slice 7. Slice 1 no longer waits for #9217, because the overlap is three files.
 - After its first review: checking dark uses the real theme system instead of a class added from outside; shared components moved into slice 1; #9217's files are named; the blog slice takes over the theme system; an unlocked preview is available from the start.
