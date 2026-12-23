@@ -553,7 +553,7 @@ export const ormStart = {
   prompt: {
     label: "Copy a prompt for your agent",
     copied: "Copied. Paste it to your agent",
-    text: `Create a new app with Prisma ORM 8. Run "${ORM_START_COMMAND} -- --no-deploy", and read the Prisma skills that it installs. Then ask me what I want to build.`,
+    text: `Create a new app with Prisma ORM 8. Run "${ORM_START_COMMAND} -- my-app --yes --no-deploy", and read the Prisma skills that it installs. Then ask me what I want to build.`,
   },
   primary: { label: "Start a new project", href: `${DOCS}/prisma-orm/quickstart/postgresql` },
 };
