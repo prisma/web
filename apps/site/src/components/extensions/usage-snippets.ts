@@ -1,6 +1,17 @@
-import { isDatabase, isMiddleware, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import {
+  getImportPath,
+  isDatabase,
+  isMiddleware,
+  type ExtensionEntry,
+} from "@prisma-docs/ui/data/extensions";
 
-export type UsageSnippet = { title: string; file: string; code: string };
+export type UsageSnippet = {
+  title: string;
+  file: string;
+  code: string;
+  /** This step adds the entry to the config's `extensions`, so a migration command follows the setup. */
+  registersExtension?: boolean;
+};
 
 const middlewareRegistration = (importLine: string, call: string): UsageSnippet[] => [
   {
@@ -243,6 +254,7 @@ export async function placesNearby(lng: number, lat: number, metres: number) {
     {
       title: "Register it in the config",
       file: "prisma.config.ts",
+      registersExtension: true,
       code: `import { definePrismaConfig } from 'prisma/config';
 import supabasePack from '@prisma/orm-extension-supabase/pack';
 import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
@@ -282,13 +294,6 @@ export const db = await supabase({
   ),
 };
 
-/** Whether the config step registers the entry, so the migration commands apply what it declares. */
-export function registersInConfig(snippets: readonly UsageSnippet[]): boolean {
-  return snippets.some(
-    ({ file, code }) => file === "prisma.config.ts" && code.includes("extensions: ["),
-  );
-}
-
 /**
  * Registration snippets shown on an extension's detail page. Official
  * extension packs share one layout (a `/control` and a `/runtime` entrypoint),
@@ -303,7 +308,7 @@ export function getUsageSnippets(entry: ExtensionEntry): UsageSnippet[] {
   // factory instead of the `/control` + `/runtime` pair.
   if (isMiddleware(entry) || isDatabase(entry)) return handWritten;
 
-  const importPath = entry.module ? `${entry.package}/${entry.module}` : entry.package;
+  const importPath = getImportPath(entry);
   const identifier = (entry.module ?? entry.slug).replace(/[-_]([a-z0-9])/g, (_, char: string) =>
     char.toUpperCase(),
   );
@@ -311,6 +316,7 @@ export function getUsageSnippets(entry: ExtensionEntry): UsageSnippet[] {
     {
       title: "Register it in the config",
       file: "prisma.config.ts",
+      registersExtension: true,
       code: `import { definePrismaConfig } from 'prisma/config';
 import ${identifier} from '${importPath}/control';
 import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';

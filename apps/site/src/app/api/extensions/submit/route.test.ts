@@ -85,16 +85,30 @@ test("a repository npm doesn't list gets its owner no mention and no author link
 });
 
 test("a repository npm lists gets its owner the mention and the author link", async () => {
-  manifest = { repository: "github:acme/widgets" };
+  manifest = { repository: "github:acme/widgets", keywords: ["prisma-orm-extension"] };
   assert.equal((await submit({ repo: "https://github.com/acme/widgets" })).status, 200);
   const { pull, entries } = opened();
-  assert.match(pull.body, /^@acme: this pull request lists your extension/m);
+  assert.match(pull.body, /^@acme: npm lists your repository for this package/m);
   const entry = entries.find(({ slug }) => slug === "widgets")!;
   assert.equal(entry.author.url, "https://github.com/acme");
 });
 
+test("a package that isn't marked as an extension gets nobody mentioned or credited", async () => {
+  manifest = { repository: "github:chalk/chalk" };
+  assert.equal(
+    (await submit({ package: "chalk", repo: "https://github.com/chalk/chalk" })).status,
+    200,
+  );
+  const { pull, entries } = opened();
+  assert.doesNotMatch(pull.body, /@/);
+  assert.equal(
+    entries.find(({ slug }) => slug === "chalk")!.author.url,
+    "https://www.npmjs.com/package/chalk",
+  );
+});
+
 test("nothing typed as free text reaches the commit message, title, or description", async () => {
-  manifest = { repository: "github:acme/widgets" };
+  manifest = { repository: "github:acme/widgets", keywords: ["prisma-orm-extension"] };
   const typed = "@torvalds fixes prisma/web#1 for @octocat and everyone else";
   const { status } = await submit({
     repo: "https://github.com/acme/widgets/issues/1?x=@torvalds",

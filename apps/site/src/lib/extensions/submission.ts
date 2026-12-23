@@ -11,6 +11,7 @@ import {
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import { EXTENSION_KINDS, type ExtensionKind } from "@/components/extensions/kinds";
+import { EXTENSION_KEYWORD, prefillFromManifest } from "./npm-manifest";
 import { parseExtensionMarkdown, type MarkdownNode } from "@prisma-docs/ui/lib/extension-markdown";
 
 /** Path of the community registry inside the prisma/web repository. */
@@ -23,9 +24,19 @@ const httpsUrl = z
   .string()
   .trim()
   .min(1, "Add the repository URL.")
+  .max(300, "Keep the URL to 300 characters.")
   .url("Use a full URL, such as https://github.com/you/example.")
   .refine((value) => value.startsWith("https://"), "Use an https URL.")
-  .refine((value) => !/\s/.test(value), "Remove the spaces from the URL.");
+  .refine((value) => !/\s/.test(value), "Remove the spaces from the URL.")
+  .refine(
+    (value) => {
+      if (!URL.canParse(value)) return true;
+      const { username, password, port } = new URL(value);
+      return !username && !password && !port;
+    },
+    { message: "Leave the username, password, and port out of the URL." },
+  )
+  .transform((value) => value.replace(/[?#].*$/, ""));
 
 /** The form's example text, rejected if it comes back unchanged. */
 export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
@@ -234,8 +245,7 @@ export function slugFromPackage(packageName: string): string {
     .trim()
     .toLowerCase()
     .replace(/^@[^/]+\//, "")
-    .replace(/^(prisma-)?(orm-)?extension-/, "")
-    .replace(/^prisma-/, "")
+    .replace(/^(prisma-)?(orm-)?(extension-)?/, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -243,10 +253,10 @@ export function slugFromPackage(packageName: string): string {
 /**
  * The author's link: the owner of a GitHub or GitLab repository, or the
  * repository itself for any other host. Anyone can type any repository, so
- * unless npm lists it for the package the link is the package's npm page.
+ * without `confirmsOwner` the link is the package's npm page.
  */
-export function authorUrl(input: { package: string; repo: string }, check: RepositoryCheck) {
-  if (check.kind === "unchecked") return getNpmUrl(input);
+export function authorUrl(input: { package: string; repo: string }, npm: NpmCheck): string {
+  if (!confirmsOwner(npm)) return getNpmUrl(input);
   const { repo } = input;
   const url = new URL(repo);
   const owner = url.pathname.split("/").filter(Boolean)[0];
@@ -269,7 +279,7 @@ export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
 export function toRegistryEntry(
   input: SubmissionInput,
   addedAt: string,
-  repository: RepositoryCheck,
+  npm: NpmCheck,
 ): ExtensionEntry {
   const slug = listingSlug(input);
   const entry: ExtensionEntry = {
@@ -284,7 +294,7 @@ export function toRegistryEntry(
     databases: [...new Set(input.databases)],
     tags: tagsForKind(input.kind),
     repo: input.repo,
-    author: { name: input.authorName, url: authorUrl(input, repository) },
+    author: { name: input.authorName, url: authorUrl(input, npm) },
     addedAt,
   };
   const problems = validateExtensionEntry(entry);
@@ -321,6 +331,10 @@ export function slugProblem(
 ): string | null {
   if (slug.length > SLUG_MAX || !SLUG_PATTERN.test(slug)) {
     return `Choose an address of at most ${SLUG_MAX} lowercase letters, digits, and dashes.`;
+  }
+  if (/(^|-)gh-\d+(-|$)/.test(slug)) {
+    // GitHub reads gh-123 in the pull request's title as a link to issue 123.
+    return "Choose an address without gh- followed by a number.";
   }
   if (
     RESERVED_SLUGS.includes(slug) ||
@@ -500,6 +514,22 @@ export type RepositoryCheck =
   | { kind: "related"; listed: string }
   | { kind: "unchecked" };
 
+/** What npm says about a submitted package. */
+export type NpmCheck = {
+  repository: RepositoryCheck;
+  /** Its package.json has the keyword that every community extension lists. */
+  hasKeyword: boolean;
+};
+
+/**
+ * Whether to credit and mention the repository's owner. npm has to list the
+ * repository, and the package has to call itself an extension: otherwise
+ * anyone could submit a well-known package to notify the person behind it.
+ */
+export function confirmsOwner({ repository, hasKeyword }: NpmCheck): boolean {
+  return hasKeyword && repository.kind !== "unchecked";
+}
+
 /** Compare the repository npm lists for a package with the one submitted for it. */
 export function compareRepositories(
   listed: string | null,
@@ -523,16 +553,14 @@ export function compareRepositories(
  * cannot read, passes as unchecked: the pull request then credits and mentions
  * nobody, and asks the reviewer to check the repository.
  */
-export async function assertPublishedOnNpm(
-  packageName: string,
-  repo?: string,
-): Promise<{ repository: RepositoryCheck }> {
+export async function assertPublishedOnNpm(packageName: string, repo?: string): Promise<NpmCheck> {
   const manifest = await fetchNpmManifest(packageName);
   if (manifest === null) {
     throw new SubmissionError(400, `${packageName} is not published on npm.`, undefined, "package");
   }
 
-  if (!repo) return { repository: { kind: "unchecked" } };
+  const { hasKeyword } = prefillFromManifest(manifest);
+  if (!repo) return { repository: { kind: "unchecked" }, hasKeyword };
   const repository = compareRepositories(manifestRepository(manifest), repo);
   if (repository.kind === "different") {
     throw new SubmissionError(
@@ -542,7 +570,7 @@ export async function assertPublishedOnNpm(
       "repo",
     );
   }
-  return { repository };
+  return { repository, hasKeyword };
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
@@ -681,28 +709,35 @@ export function githubOwner(repo: string): string | null {
  * reviewer reads those in the diff.
  *
  * It mentions the repository's owner, so that they hear about review
- * questions, only when npm lists that repository for the package. A form
+ * questions, only when `confirmsOwner` holds. A form
  * submission carries no usage example, so the checklist asks the reviewer to
  * add one from the README before merging.
  */
-export function pullRequestBody(entry: ExtensionEntry, repository: RepositoryCheck): string {
-  const confirmed = repository.kind !== "unchecked";
+export function pullRequestBody(entry: ExtensionEntry, npm: NpmCheck): string {
+  const confirmed = confirmsOwner(npm);
   const owner = confirmed ? githubOwner(entry.repo) : null;
   const npmPage = getNpmUrl(entry);
   return [
     `Adds [\`${entry.package}\`](${npmPage}) to the community extension directory, at \`/extensions/${entry.slug}\`.`,
     "",
     `- Maturity level: ${entry.level === null ? "none" : MATURITY_LEVEL_LABELS[entry.level]}`,
-    `- Databases: ${entry.databases.join(", ")}`,
+    `- Databases: ${entry.databases.map((database) => `\`${database}\``).join(", ")}`,
     "- Title, summary, description, author, and repository: in the diff",
     "",
     "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
     "validation and the package resolves on npm.",
-    confirmed
-      ? "npm lists the submitted repository for it."
-      : "npm lists no repository we could compare with the submitted one, so nobody is mentioned here and the author link goes to npm.",
+    npm.repository.kind === "unchecked"
+      ? "npm lists no repository we could compare with the submitted one."
+      : "npm lists the submitted repository for it.",
+    ...(npm.hasKeyword
+      ? []
+      : [`Its package.json doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`]),
+    ...(confirmed ? [] : ["So nobody is mentioned here, and the author link goes to npm."]),
     ...(owner
-      ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
+      ? [
+          "",
+          `@${owner}: npm lists your repository for this package. Review questions will come here. If the package isn't yours, please say so.`,
+        ]
       : []),
     "",
     "Before merging:",
@@ -710,7 +745,10 @@ export function pullRequestBody(entry: ExtensionEntry, repository: RepositoryChe
     "- [ ] It targets Prisma ORM 8, and its README shows how to register it.",
     ...(confirmed
       ? []
-      : ["- [ ] The repository in the entry is the package's own, and its owner wants it listed."]),
+      : [
+          "- [ ] The package is a Prisma ORM extension, the repository in the entry is its own, and its owner wants it listed. If so, set `author.url` to the owner's profile.",
+        ]),
+    "- [ ] No other open submission uses this address, and the checks pass on current main.",
     `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README's registration code: ${npmPage}#readme`,
     "",
     "The docs catalog table regenerates on push.",
@@ -722,7 +760,7 @@ export async function openPullRequest(
   config: GitHubConfig,
   entry: ExtensionEntry,
   current: { entries: ExtensionEntry[]; sha: string },
-  repository: RepositoryCheck,
+  npm: NpmCheck,
 ): Promise<{ url: string; number: number }> {
   const base = await github<{ object: { sha: string } }>(
     config,
@@ -745,7 +783,7 @@ export async function openPullRequest(
     },
   });
 
-  const body = pullRequestBody(entry, repository);
+  const body = pullRequestBody(entry, npm);
 
   const pull = await github<{ html_url: string; number: number }>(
     config,

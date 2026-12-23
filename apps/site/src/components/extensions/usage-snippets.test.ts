@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import { getUsageSnippets, registersInConfig } from "./usage-snippets";
+import { getUsageSnippets } from "./usage-snippets";
 
 const bySlug = (slug: string) => extensions.find((entry) => entry.slug === slug)!;
 const code = (entry: ExtensionEntry) =>
@@ -28,7 +28,9 @@ test("every Prisma listing has a setup example", () => {
 });
 
 test("Supabase keeps the migration step as a database, and database packages have none", () => {
-  assert.equal(registersInConfig(getUsageSnippets(bySlug("supabase"))), true);
-  assert.equal(registersInConfig(getUsageSnippets(bySlug("pgvector"))), true);
-  assert.equal(registersInConfig(getUsageSnippets(bySlug("mysql"))), false);
+  const registers = (slug: string) =>
+    getUsageSnippets(bySlug(slug)).some((snippet) => snippet.registersExtension);
+  assert.equal(registers("supabase"), true);
+  assert.equal(registers("pgvector"), true);
+  assert.equal(registers("mysql"), false);
 });

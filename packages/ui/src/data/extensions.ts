@@ -14,11 +14,11 @@ export const EXTENSION_SOURCES = ["official", "community"] as const;
 /** Maturity levels of Prisma's versioning policy. A community author picks one for their own package. */
 export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
 /**
- * Databases Prisma 8 ships or plans today. `databases` on an entry is not
+ * Databases Prisma 8 ships. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
  * with its own lowercase slug (for example `cockroachdb`).
  */
-export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as const;
+export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql", "mariadb"] as const;
 
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
@@ -340,6 +340,11 @@ export function getExtensionBySlug(slug: string): ExtensionEntry | undefined {
 /** The shell command that adds the package to a project. */
 export function getInstallCommand(entry: ExtensionEntry): string {
   return `npm install ${entry.package}`;
+}
+
+/** What a project imports from: the package, and the module's folder in one that ships several. */
+export function getImportPath(entry: Pick<ExtensionEntry, "package" | "module">): string {
+  return entry.module ? `${entry.package}/${entry.module}` : entry.package;
 }
 
 export function getNpmUrl(entry: Pick<ExtensionEntry, "package">): string {

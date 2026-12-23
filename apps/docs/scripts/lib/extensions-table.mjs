@@ -83,7 +83,7 @@ export function renderTable(entries) {
     const name = link(entry.name, page);
     const databases = plainText(entry.databases.map(databaseLabel).join(", "));
     const by = entry.source === "official" ? "Prisma" : link(entry.author.name, entry.author.url);
-    return `| ${name}${maturityNote(entry)} | ${plainText(entry.tldr)} | ${packageCell(entry.package)} | ${databases} | ${by} |`;
+    return `| ${name}${maturityNote(entry)} | ${plainText(entry.tldr)} | ${packageCell(entry.module ? `${entry.package}/${entry.module}` : entry.package)} | ${databases} | ${by} |`;
   });
   return [...header, ...body].join("\n");
 }

@@ -5,6 +5,7 @@ import {
   MATURITY_LEVELS_URL,
   getCardMaturity,
   getDatabaseLabel,
+  getImportPath,
 } from "@prisma-docs/ui/data/extensions";
 import { formatDownloadsCompact, formatDownloadsFull } from "@/lib/extensions/downloads";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -115,9 +116,9 @@ export function PackageLine({ entry, className }: { entry: ExtensionEntry; class
     <div className={cn("flex min-w-0 items-center gap-1", className)}>
       <p
         className={cn("min-w-0 truncate text-xs text-muted-foreground", MONO)}
-        title={entry.package}
+        title={getImportPath(entry)}
       >
-        {entry.package}
+        {getImportPath(entry)}
       </p>
       <CopyButton
         value={`npm install ${entry.package}`}

@@ -38,7 +38,7 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 | `slug`        | yes      | URL segment. Lowercase letters, digits, dashes. Unique across both files, and not the address of another page under `/extensions`, such as `submit`. |
 | `name`        | yes      | Display name. Two entries may have the same one.                                 |
 | `package`     | yes      | npm package name. Must be published.                                             |
-| `module`      | no       | For a package that ships several extensions, the folder this one is imported from: `pg_trgm` for `@prisma/orm-postgres-contrib/pg_trgm/control`. Entries that share a package must each name a different module. |
+| `module`      | no       | For a package that ships several extensions, the folder this one is imported from: `pg_trgm` for `@prisma/orm-postgres-contrib/pg_trgm/control`. Entries that share a package must each name a different module. Cards and the docs tables show it after the package name. |
 | `source`      | yes      | `official` or `community`.                                                       |
 | `level`       | yes      | The package's [maturity level](https://www.prisma.io/docs/versioning-and-support#maturity-levels): `ga`, `release-candidate`, `preview`, or `early-access`, or `null` for none. For an official entry, take it from prisma/orm's `packages/0-shared/publish-surface/src/levels.ts`, which writes `ga`, `rc`, `preview` and `ea` for `ga`, `release-candidate`, `preview` and `early-access`; `null` is for a package that keeps its own version numbers, such as ParadeDB, which is maintained in its own repository. For a community entry, the author picks it, on the submission form or in the entry they add by hand; `null` if they have not. |
 | `tldr`        | yes      | One sentence, max 140 characters. Shown on cards and in the docs table.          |
@@ -48,7 +48,7 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 | `repo`        | yes      | https URL of the source repository.                                              |
 | `docs`        | no       | https URL of the documentation.                                                  |
 | `example`     | no       | https URL of a runnable example.                                                 |
-| `author`      | yes      | `{ name, url }`. A submission from the form links to the owner of the repository when npm lists that repository for the package, and to the package's npm page when it doesn't, so that nobody is credited with a package that isn't theirs. |
+| `author`      | yes      | `{ name, url }`. A submission from the form links to the owner of the repository when npm lists that repository for the package and the package has the `prisma-orm-extension` keyword. Otherwise it links to the package's npm page, so that nobody is credited with a package that isn't theirs; once a reviewer has confirmed the owner, set it to their profile. |
 | `addedAt`     | yes      | ISO date the entry was added.                                                    |
 | `hidden`      | no       | `true` keeps the entry in the file but off the directory, its detail page, the sitemap, and the docs tables. Delete the field to list it again. |
 

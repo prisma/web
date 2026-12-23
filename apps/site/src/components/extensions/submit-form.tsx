@@ -175,7 +175,6 @@ type TextFieldKey = "package" | "repo" | "name" | "slug" | "tldr" | "description
 
 const COMMUNITY_JSON =
   "https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json";
-const DISCORD = "https://pris.ly/discord";
 const TEXT_LINK = `font-medium text-foreground underline ${LINK_UNDERLINE}`;
 
 /**
@@ -313,12 +312,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 function previewEntry(
   form: FormState,
   databases: string[],
-  npmRepo: string | null,
+  npm: { repo: string | null; hasKeyword: boolean } | null,
 ): ExtensionEntry {
   const slug = listingSlug(form);
   const repo = form.repo.trim();
   const packageName = form.package.trim() || "prisma-orm-extension-example";
-  const comparison = compareRepositories(npmRepo, repo.startsWith("https://") ? repo : "");
+  const comparison = compareRepositories(
+    npm?.repo ?? null,
+    repo.startsWith("https://") ? repo : "",
+  );
   return {
     slug: slug || "example",
     name: form.name.trim() || slug || "example",
@@ -334,7 +336,10 @@ function previewEntry(
       name: form.authorName.trim() || "Your name",
       url: authorUrl(
         { package: packageName, repo },
-        comparison.kind === "different" ? { kind: "unchecked" } : comparison,
+        {
+          repository: comparison.kind === "different" ? { kind: "unchecked" } : comparison,
+          hasKeyword: npm?.hasKeyword ?? false,
+        },
       ),
     },
     addedAt: today(),
@@ -472,12 +477,8 @@ function NextSteps() {
         modelled on the ones already there, and open the pull request yourself.
       </p>
       <p className="mt-5 text-sm text-muted-foreground">
-        No GitHub account? You can still read the pull request and the reviewer&apos;s questions.
-        Keep the link the form gives you, and answer on{" "}
-        <a href={DISCORD} className={TEXT_LINK} rel="noopener noreferrer">
-          Discord
-        </a>
-        .
+        No GitHub account? Keep the link the form gives you: anyone can read the pull request and
+        the reviewer&apos;s questions. To answer them, you need a free GitHub account.
       </p>
     </div>
   );
@@ -697,7 +698,8 @@ export function SubmitExtensionForm() {
 
   /** Say so as soon as the address, chosen or from the package name, can't be used. */
   const checkSlug = () => {
-    const problem = form.package.trim() ? slugProblem(listingSlug(form)) : null;
+    const applies = form.package.trim() && !findListed(form.package);
+    const problem = applies ? slugProblem(listingSlug(form)) : null;
     if (problem) setIssues((previous) => ({ ...previous, slug: problem }));
     else clearIssue("slug");
   };
@@ -719,11 +721,15 @@ export function SubmitExtensionForm() {
             <code className={cn("whitespace-nowrap text-[0.8125rem]", MONO)}>
               {EXTENSION_KEYWORD}
             </code>{" "}
-            keyword.
+            keyword. Add it and publish again to have your profile linked.
           </>
         )}
       </>
     ) : null;
+  const repoHint =
+    lookup?.state === "found" && !lookup.repo
+      ? "npm lists no repository for this package. Add one to package.json and publish again to have your profile linked."
+      : null;
   const listedNote = listed ? (
     listed.hidden ? (
       "Already in the directory's registry."
@@ -880,7 +886,7 @@ export function SubmitExtensionForm() {
   };
 
   const found = lookup?.state === "found" && lookup.name === form.package.trim() ? lookup : null;
-  const entry = previewEntry(form, databases, found?.repo ?? null);
+  const entry = previewEntry(form, databases, found);
   const previewDownloads = found?.downloads ?? null;
   const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
@@ -906,11 +912,7 @@ export function SubmitExtensionForm() {
             <p className="mt-3 max-w-[56ch] text-muted-foreground">
               The reviewer asks any questions on the pull request. To get them by email, sign in to
               GitHub and choose Subscribe there. Without a GitHub account, keep the link and check
-              it from time to time: anyone can read it, and you can answer on{" "}
-              <a href={DISCORD} className={TEXT_LINK} rel="noopener noreferrer">
-                Discord
-              </a>
-              .
+              it from time to time: anyone can read it. To answer, you need a free GitHub account.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
               {result.prUrl ? (
@@ -1008,6 +1010,7 @@ export function SubmitExtensionForm() {
                     label="Source repository"
                     htmlFor="repo"
                     filled={filledKeys.includes("repo")}
+                    hint={repoHint}
                     error={issues.repo}
                   >
                     <Input
@@ -1020,7 +1023,7 @@ export function SubmitExtensionForm() {
                       onChange={(event) => update("repo", event.target.value)}
                       onBlur={() => check("repo")}
                       required
-                      {...describe("repo")}
+                      {...describe("repo", repoHint && !issues.repo ? "repo-note" : undefined)}
                     />
                   </Field>
                   <Field
@@ -1044,7 +1047,7 @@ export function SubmitExtensionForm() {
                   <Field
                     label="Address (optional)"
                     htmlFor="slug"
-                    hint={`Its page will be prisma.io/extensions/${slug || "example"}.`}
+                    hint={`Its page will be prisma.io/extensions/${slug || "example"}. Choose with care: links to it break if it changes.`}
                     error={slugError}
                     live
                   >

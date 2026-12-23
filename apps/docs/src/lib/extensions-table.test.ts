@@ -86,6 +86,11 @@ test("a package name is shown as code", async () => {
   assert.ok(tags.has("code"));
 });
 
+test("a module of a shared package is shown with its package", async () => {
+  const entry = { ...base, package: "@prisma/orm-postgres-contrib", module: "pg_trgm" };
+  assert.equal((await render(entry)).cells[2], "@prisma/orm-postgres-contrib/pg_trgm");
+});
+
 test("an address in listing text links to itself only", async () => {
   const tldr = "See https://example.com or www.example.com or me@example.com now";
   const { cells, links } = await render({ ...base, tldr });

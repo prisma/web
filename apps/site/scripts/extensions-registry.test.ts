@@ -41,6 +41,7 @@ import {
   suggestSlug,
   SUMMARY_PLACEHOLDER,
   SubmissionError,
+  type NpmCheck,
   submissionSchema,
   toRegistryEntry,
   withoutCode,
@@ -68,6 +69,10 @@ const validInput = {
   website: "",
   level: "early-access" as const,
 };
+
+const CONFIRMED: NpmCheck = { repository: { kind: "same" }, hasKeyword: true };
+const NO_REPOSITORY: NpmCheck = { repository: { kind: "unchecked" }, hasKeyword: true };
+const NO_KEYWORD: NpmCheck = { repository: { kind: "same" }, hasKeyword: false };
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
   for (const entry of [...officialExtensions, ...communityExtensions]) {
@@ -221,7 +226,7 @@ test("toRegistryEntry derives slug, name, and author link and drops repeated dat
     ...validInput,
     databases: ["postgresql", "PostgreSQL ", "cockroachdb"],
   });
-  const entry = toRegistryEntry(parsed, "2026-09-09", { kind: "same" });
+  const entry = toRegistryEntry(parsed, "2026-09-09", CONFIRMED);
   assert.equal(entry.source, "community");
   assert.equal(entry.slug, "my-thing");
   assert.equal(entry.name, "my-thing");
@@ -326,6 +331,8 @@ test("slugFromPackage strips scopes and the conventional prefixes", () => {
   assert.equal(slugFromPackage("orm-extension-x"), "x");
   assert.equal(slugFromPackage("prisma-extension-autozod"), "autozod");
   assert.equal(slugFromPackage("prisma-foo"), "foo");
+  assert.equal(slugFromPackage("prisma-orm-sentry"), "sentry");
+  assert.equal(slugFromPackage("@acme/prisma-orm-citext"), "citext");
   assert.equal(slugFromPackage("my.pkg_name"), "my-pkg-name");
   // The server trims the package before deriving the slug; the form must agree.
   assert.equal(slugFromPackage(" prisma-extension-foo "), "foo");
@@ -499,6 +506,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     manifest({ repository: { type: "git", url: "git+https://github.com/someone/my-thing.git" } });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
       repository: { kind: "same" },
+      hasKeyword: false,
     });
     // A monorepo package: the repository plus a directory matches a /tree/ URL.
     manifest({
@@ -509,20 +517,24 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     manifest({});
     assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
       repository: { kind: "unchecked" },
+      hasKeyword: false,
     });
     // npm lists a view URL on a host that nests projects: accepted, as related.
     manifest({ repository: "https://gitlab.com/group/proj/tree/main" });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://gitlab.com/group/proj"), {
       repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+      hasKeyword: false,
     });
     manifest({ repository: "file:../somewhere" });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
       repository: { kind: "unchecked" },
+      hasKeyword: false,
     });
     // An owner-only URL can't be compared, so no match is claimed either.
     manifest({ repository: { url: "git+https://github.com/someone/my-thing.git" } });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://github.com/someone"), {
       repository: { kind: "unchecked" },
+      hasKeyword: false,
     });
 
     manifest({ repository: "github:someone-else/their-thing" });
@@ -621,9 +633,9 @@ test("githubOwner reads the owner of github.com repositories only", () => {
 });
 
 test("the pull request mentions the repository's owner only when npm lists the repository", () => {
-  const entry = toRegistryEntry(validInput, "2026-12-19", { kind: "same" });
-  const confirmed = pullRequestBody(entry, { kind: "same" });
-  assert.match(confirmed, /^@someone: this pull request lists your extension/m);
+  const entry = toRegistryEntry(validInput, "2026-12-19", CONFIRMED);
+  const confirmed = pullRequestBody(entry, CONFIRMED);
+  assert.match(confirmed, /^@someone: npm lists your repository for this package/m);
   assert.match(confirmed, /npm lists the submitted repository for it/);
   assert.match(
     confirmed,
@@ -632,34 +644,48 @@ test("the pull request mentions the repository's owner only when npm lists the r
   assert.match(confirmed, /^- Maturity level: Early Access$/m);
   assert.doesNotMatch(confirmed, /\u2014/, "no em dashes");
 
-  const unconfirmed = pullRequestBody(entry, { kind: "unchecked" });
+  assert.match(confirmed, /^- Databases: `postgresql`$/m);
+
+  const noKeyword = pullRequestBody(entry, NO_KEYWORD);
+  assert.doesNotMatch(noKeyword, /@/);
+  assert.match(noKeyword, /doesn't have the `prisma-orm-extension` keyword/);
+
+  const unconfirmed = pullRequestBody(entry, NO_REPOSITORY);
   assert.doesNotMatch(unconfirmed, /@/);
   assert.match(unconfirmed, /npm lists no repository we could compare/);
-  assert.match(unconfirmed, /^- \[ \] The repository in the entry is the package's own/m);
+  assert.match(unconfirmed, /^- \[ \] The package is a Prisma ORM extension/m);
 
   const elsewhere = { ...entry, repo: "https://gitlab.com/someone/thing" };
-  assert.doesNotMatch(pullRequestBody(elsewhere, { kind: "same" }), /@/);
+  assert.doesNotMatch(pullRequestBody(elsewhere, CONFIRMED), /@/);
 });
 
-test("the author link is the repository's owner when npm lists it, else the npm page", () => {
-  const link = (repo: string, kind: "same" | "unchecked") =>
-    toRegistryEntry({ ...validInput, repo }, "2026-12-23", { kind }).author.url;
-  assert.equal(link("https://github.com/torvalds/linux", "same"), "https://github.com/torvalds");
-  assert.equal(
-    link("https://www.github.com/torvalds/linux", "same"),
-    "https://github.com/torvalds",
-  );
-  assert.equal(
-    link("https://github.com/torvalds/linux", "unchecked"),
-    "https://www.npmjs.com/package/prisma-orm-extension-my-thing",
-  );
+test("the author link is the repository's owner when npm confirms them, else the npm page", () => {
+  const link = (repo: string, npm: NpmCheck) =>
+    toRegistryEntry({ ...validInput, repo }, "2026-12-23", npm).author.url;
+  const repo = "https://github.com/acme/widgets";
+  assert.equal(link(repo, CONFIRMED), "https://github.com/acme");
+  assert.equal(link("https://www.github.com/acme/widgets", CONFIRMED), "https://github.com/acme");
+  for (const npm of [NO_REPOSITORY, NO_KEYWORD]) {
+    assert.equal(link(repo, npm), "https://www.npmjs.com/package/prisma-orm-extension-my-thing");
+  }
+});
+
+test("a repository URL has no credentials or port, and loses its query and fragment", () => {
+  const parse = (repo: string) => submissionSchema.shape.repo.safeParse(repo);
+  for (const repo of [
+    "https://someone@github.com/acme/widgets",
+    "https://a:b@acme.dev/a/b",
+    "https://acme.dev:8443/a/b",
+    `https://acme.dev/${"a".repeat(300)}`,
+  ]) {
+    assert.equal(parse(repo).success, false, repo);
+  }
+  assert.equal(parse("https://acme.dev/a/b?x=1#readme").data, "https://acme.dev/a/b");
 });
 
 test("an author can choose the listing's address and title", () => {
   const entry = (patch: object) =>
-    toRegistryEntry(submissionSchema.parse({ ...validInput, ...patch }), "2026-12-23", {
-      kind: "same",
-    });
+    toRegistryEntry(submissionSchema.parse({ ...validInput, ...patch }), "2026-12-23", CONFIRMED);
   const chosen = entry({ slug: "acme-citext", name: "Case-insensitive text (Acme)" });
   assert.equal(chosen.slug, "acme-citext");
   assert.equal(chosen.name, "Case-insensitive text (Acme)");
@@ -681,6 +707,9 @@ test("an address is refused when another listing or page has it, with a free one
   assert.match(slugProblem("submit")!, /taken/);
   assert.match(slugProblem(hiddenExtensions[0]!.slug)!, /taken/);
   assert.match(slugProblem("fresh", [{ slug: "fresh" }])!, /taken/);
+  assert.match(slugProblem("gh-123")!, /without gh-/);
+  assert.match(slugProblem("my-gh-123")!, /without gh-/);
+  assert.equal(slugProblem("gh-actions"), null);
   assert.match(slugProblem("")!, /^Choose an address/);
   assert.equal(slugProblem("acme-citext"), null);
   assert.equal(suggestSlug("@acme/prisma-orm-extension-citext"), "acme-citext");
@@ -699,9 +728,7 @@ test("the description takes up to 4000 characters, in the form and in the regist
     submissionSchema.safeParse({ ...validInput, description: `${fits}x` }).success,
     false,
   );
-  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21", {
-    kind: "same",
-  });
+  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21", CONFIRMED);
   assert.deepEqual(validateExtensionEntry({ ...entry, description: fits }), []);
   assert.notDeepEqual(validateExtensionEntry({ ...entry, description: `${fits}x` }), []);
 });
@@ -748,7 +775,7 @@ test("download counts read as 34.7K on cards and 34,716 in full", () => {
 test("a submission's kind files it under the right section", () => {
   const base = submissionSchema.parse(validInput);
   const tags = (kind?: "middleware" | "database") =>
-    toRegistryEntry({ ...base, kind }, "2026-12-21", { kind: "same" }).tags;
+    toRegistryEntry({ ...base, kind }, "2026-12-21", CONFIRMED).tags;
   assert.deepEqual(tags(), []);
   assert.deepEqual(tags("middleware"), ["middleware"]);
   assert.deepEqual(tags("database"), ["database"]);

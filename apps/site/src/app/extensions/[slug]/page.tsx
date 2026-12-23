@@ -18,7 +18,7 @@ import { ExtensionsBreadcrumb } from "@/components/extensions/breadcrumb";
 import { ExtensionMarkdown } from "@/components/extensions/extension-markdown";
 import { getExtensionKind, type ExtensionKind } from "@/components/extensions/kinds";
 import { MONO } from "@/components/extensions/mono";
-import { getUsageSnippets, registersInConfig } from "@/components/extensions/usage-snippets";
+import { getUsageSnippets } from "@/components/extensions/usage-snippets";
 import {
   EDIT_LISTING_URL,
   FactList,
@@ -92,7 +92,8 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   const downloads = await getMonthlyDownloads(entry.package);
   const facts = getFacts(entry, downloads);
   const kind = getExtensionKind(entry);
-  const isPack = entry.source === "official" && registersInConfig(snippets);
+  const isPack =
+    entry.source === "official" && snippets.some((snippet) => snippet.registersExtension);
 
   const structuredData = createSoftwareApplicationStructuredData({
     path: `/extensions/${entry.slug}`,
