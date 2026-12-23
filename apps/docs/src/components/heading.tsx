@@ -7,10 +7,10 @@ import { cn } from "@prisma-docs/ui/lib/cn";
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
 /**
- * fumadocs' Heading, with the copy-link button styled and drawn by one CSS rule
- * (`.heading-copy-link` in global.css). The original repeats about 1 KB of
- * utility classes and inline SVG per heading, and the reference pages have up to
- * 500 headings.
+ * fumadocs' Heading, with the heading and its copy-link button styled by CSS
+ * rules (`.heading` and `.heading-copy-link` in global.css). The original repeats
+ * about 1 KB of utility classes and inline SVG per heading, and the reference
+ * pages have up to 500 headings.
  */
 export function Heading({
   as: As,
@@ -34,11 +34,7 @@ export function Heading({
   }
 
   return (
-    <As
-      {...props}
-      id={id}
-      className={cn("group/heading flex scroll-m-28 flex-row items-center gap-1", className)}
-    >
+    <As {...props} id={id} className={cn("heading", className)}>
       <a data-card="" href={`#${id}`}>
         {children}
       </a>
