@@ -49,6 +49,19 @@ Run `orm init` from the project root. The flags preselect PostgreSQL and the Pri
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
+
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target postgres --authoring psl`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target postgres --authoring psl`.
+
+npm and Bun need no change.
+
+:::
+
 ```prisma-output no-copy
 ✔ Emit the contract
 │  target:     postgres
@@ -66,16 +79,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.30
-├─ @prisma/orm-family-sql@8.0.0-rc.30
-├─ @prisma/orm-framework@8.0.0-rc.30
-├─ @prisma/orm-target-postgres@8.0.0-rc.30
-├─ @prisma/orm-toolchain@8.0.0-rc.30
+├─ @prisma/orm-postgres@^8.0.1
+├─ @prisma/orm-family-sql@^8.0.1
+├─ @prisma/orm-framework@^8.0.1
+├─ @prisma/orm-target-postgres@^8.0.1
+├─ @prisma/orm-toolchain@^8.0.1
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-└─ prisma@8.0.0-rc.46 (dev)
+└─ prisma@^8.0.1 (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
@@ -124,7 +137,7 @@ npx create-db@latest --env .env
 ```
 
 ```text no-copy
-Wrote DATABASE_URL and CLAIM_URL to .env
+Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to .env
 ```
 
 The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use an empty PostgreSQL database you already have, set `DATABASE_URL` in `.env` to its connection string instead. The next step creates its tables from a migration, so the database must have none yet.
@@ -238,6 +251,19 @@ Prisma Compute runs the server that `vike build` writes to `dist/server/index.mj
 ```npm
 npm install @prisma/composer @prisma/composer-prisma-cloud
 ```
+
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
+
+- **pnpm:** add the exact version, as in `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. If you add `prisma` too, write `prisma@8.0.1`.
+- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`.
+
+npm and Bun need no change.
+
+:::
 
 Wrap the emitted contract once, so the service and the database share the same schema:
 

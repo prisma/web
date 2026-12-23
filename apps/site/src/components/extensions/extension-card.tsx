@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { Check, TestTubeDiagonal } from "lucide-react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import { getDatabaseLabel, EXTENSION_STATUS_LABELS } from "@prisma-docs/ui/data/extensions";
+import {
+  MATURITY_LEVELS_URL,
+  getCardMaturity,
+  getDatabaseLabel,
+} from "@prisma-docs/ui/data/extensions";
 import { formatDownloadsCompact, formatDownloadsFull } from "@/lib/extensions/downloads";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -24,7 +28,8 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * `showKind` adds the type label, for the mixed "Recently added" row and the
  * submit form's preview. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
- * corner when known; an experimental extension says so under its summary.
+ * corner when known; an extension below GA, or with no level
+ * from its author, says so under its summary.
  */
 export function ExtensionCard({
   entry,
@@ -59,23 +64,25 @@ export function ExtensionCard({
       </h3>
       <PackageLine entry={entry} className="mt-0.5" />
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
-      <StatusLine entry={entry} className="mt-2" />
+      <MaturityLine entry={entry} className="mt-2" />
       <CardMeta entry={entry} className="mt-auto pt-4" />
     </li>
   );
 }
 
-/** A test tube and "Status: Experimental" under the summary, for an experimental extension only. */
-export function StatusLine({ entry, className }: { entry: ExtensionEntry; className?: string }) {
-  if (entry.status !== "experimental") return null;
+/** A test tube and the maturity level under the summary, when getCardMaturity has one to show. */
+export function MaturityLine({ entry, className }: { entry: ExtensionEntry; className?: string }) {
+  const maturity = getCardMaturity(entry);
+  if (!maturity) return null;
   return (
     <TooltipProvider delayDuration={200}>
       <Tooltip>
         <TooltipTrigger asChild>
-          {/* Above the card's stretched link, so hovering it opens the tooltip. */}
-          <p
+          {/* Above the card's stretched link, so it opens its own page and tooltip. */}
+          <a
+            href={MATURITY_LEVELS_URL}
             className={cn(
-              "relative z-10 flex w-fit cursor-default items-center gap-1.5 text-xs text-muted-foreground",
+              "group/maturity relative z-10 flex w-fit items-center gap-1.5 text-xs text-muted-foreground",
               className,
             )}
           >
@@ -85,14 +92,18 @@ export function StatusLine({ entry, className }: { entry: ExtensionEntry; classN
               className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
             />
             <span>
-              Status:{" "}
-              <span className="text-foreground">{EXTENSION_STATUS_LABELS.experimental}</span>
-              <span className="sr-only">. Its API may still change between releases.</span>
+              Maturity level:{" "}
+              <span
+                className={cn("text-foreground group-hover/maturity:underline", LINK_UNDERLINE)}
+              >
+                {maturity.label}
+              </span>
+              <span className="sr-only">. {maturity.summary}</span>
             </span>
-          </p>
+          </a>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6} aria-hidden>
-          Its API may still change between releases.
+          {maturity.summary}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

@@ -37,7 +37,7 @@ test("Free row: $0, no credit card, 200k operations, 2 GB, 50 databases, no dail
     "200k",
     "2 GB",
     "50",
-    "Not available",
+    "None (12-hour point-in-time recovery)",
     "12 hours",
   ]);
   assert.match(

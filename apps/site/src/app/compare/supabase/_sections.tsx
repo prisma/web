@@ -74,6 +74,7 @@ const SOURCES = [
         href: "https://supabase.com/docs/guides/platform/cost-control#spend-cap",
       },
       { label: "Branching", href: "https://supabase.com/docs/guides/deployment/branching" },
+      { label: "Backups", href: "https://supabase.com/docs/guides/platform/backups" },
       { label: "Supabase Compute", href: "https://supabase.com/compute" },
       { label: "Custom domains", href: "https://supabase.com/docs/guides/platform/custom-domains" },
       {
@@ -90,6 +91,7 @@ const SOURCES = [
       { label: "Prisma Compute", href: "/docs/compute" },
       { label: "Compute limitations", href: "/docs/compute/limitations" },
       { label: "Compute branching", href: "/docs/compute/branching" },
+      { label: "Point-in-time recovery", href: "/docs/postgres/database/point-in-time-recovery" },
       { label: "HIPAA on the Business plan", href: "/postgres/hipaa" },
       {
         label: "Migrate from Supabase",

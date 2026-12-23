@@ -181,11 +181,14 @@ psql "postgres://USER:PASSWORD@db.prisma.io:5432/postgres?sslmode=require"
 
 When [`create-db --json`](/postgres/npx-create-db#handle-json-errors) fails to create a database, it exits with code 1 and prints one JSON object to stdout. Use `error` to identify the failure. The `retryable` column shows the value returned by the CLI. Always check for a `claimUrl` first. If the creation response includes one, the database already exists.
 
-For an existing project, `status --json` exits with code 1 if the lookup fails. `claim --json` can still return a link without a state. Both commands reject an invalid project ID or a misconfigured `CLAIM_DB_WORKER_URL` before making a request.
+For an existing project, `status <projectId> --json` exits with code 1 if the lookup fails. `claim --json` can still return a link without a state. Both commands reject an invalid project ID or a misconfigured `CLAIM_DB_WORKER_URL` before making a request.
+
+Without a project ID, `status --json` reads `CLAIM_URL` from the env file. If the lookup fails, it still exits with code 0 and returns the claim URL without a `state`, with a `status_check_failed` entry in `warnings`.
 
 | `error` | `retryable` | What to do |
 | --- | --- | --- |
 | `invalid_project_id` | `false` | Use the original `projectId` with [`status` or `claim`](/postgres/npx-create-db#recover-a-claim-link). |
+| `no_claim_url` | `false` | `status` without a project ID found no env file, or no usable `CLAIM_URL` in it. Pass the project ID, or the file with `--env`. |
 | `invalid_flag` | `false` | Check the flags with `--help`. |
 | `invalid_region` | `false` | Choose a region from `regions` or omit `--region`. |
 | `invalid_ttl` | `false` | Use `30m` or a whole number of hours from `1h` to `72h`. |

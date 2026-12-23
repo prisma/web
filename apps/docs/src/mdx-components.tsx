@@ -1,6 +1,7 @@
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { Youtube } from "@prisma-docs/ui/components/youtube";
 import { APIPage } from "@/components/api-page";
+import { CodeBlock } from "@/components/code-block";
 import { ConceptAnimation } from "@/components/concept-animation";
 import { DatabaseCodeTabs } from "@/components/database-code-tabs";
 import { DeployButtonGenerator } from "@/components/deploy-button-generator";
@@ -25,16 +26,17 @@ import {
 } from "@/components/getting-started";
 import { BucketIcon } from "@/components/icons/bucket";
 import { Heading } from "@/components/heading";
+import { PackedCode, PackedInline } from "@/components/packed-markup";
 import { Steps } from "@/components/steps";
+import { onlyCodeElement, packInline, packLines } from "@/lib/packed-markup";
 import { withDocsBasePath } from "@/lib/urls";
 import { cn } from "@prisma-docs/ui/lib/cn";
 
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, cloneElement, createElement } from "react";
 import type { MDXComponents } from "mdx/types";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import * as icons from "lucide-react";
 import {
-  CodeBlock,
   CodeBlockTabsList,
   CodeBlockTabsTrigger,
   CodeBlockTab,
@@ -47,12 +49,7 @@ import {
   Accordion,
   Accordions,
   Table,
-  TableHeader,
-  TableBody,
   TableFooter,
-  TableHead,
-  TableRow,
-  TableCell,
   TableCaption,
   Input,
   Alert,
@@ -106,6 +103,29 @@ function TechIcon({
       alt={alt}
       className={`${base}${invertDark ? " dark:invert" : ""}`}
     />
+  );
+}
+
+/** A code block's children, with its lines sent as one string (lib/packed-markup.ts). */
+function packCodeBlock(children: ReactNode): ReactNode {
+  const code = onlyCodeElement(children);
+  const lines = code && packLines(code.props.children);
+  return lines ? cloneElement(code, undefined, <PackedCode {...lines} />) : children;
+}
+
+/**
+ * An element of inline content, with its text and inline code sent as strings
+ * (lib/packed-markup.ts). The runs are passed as separate arguments, like the
+ * original children, so they need no keys.
+ */
+function packedElement<P extends { children?: ReactNode }>(tag: "p" | "li" | "td", props: P) {
+  const { children, ...rest } = props;
+  const runs = packInline(children);
+  if (!runs) return createElement(tag, rest, children);
+  return createElement(
+    tag,
+    rest,
+    ...runs.map((run) => ("packed" in run ? <PackedInline text={run.packed} /> : run.node)),
   );
 }
 
@@ -185,16 +205,21 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     // so an icon nobody sees would still be sent with the page, once per block.
     pre: ({ ref: _ref, icon, ...props }: ComponentProps<"pre"> & { icon?: ReactNode }) => (
       <CodeBlock {...(props as ComponentProps<"figure">)} icon={props.title ? icon : undefined}>
-        <Pre>{props.children}</Pre>
+        <Pre>{packCodeBlock(props.children)}</Pre>
       </CodeBlock>
     ),
-    table: ({ ref: _ref, ...props }) => <Table {...props} />,
-    thead: ({ ref: _ref, ...props }) => <TableHeader {...props} />,
-    tbody: ({ ref: _ref, ...props }) => <TableBody {...props} />,
+    p: ({ ref: _ref, ...props }) => packedElement("p", props),
+    li: ({ ref: _ref, ...props }) => packedElement("li", props),
+    // Rows and cells are plain elements styled by the `.docs-table` rules in
+    // global.css: Eclipse's cells repeat up to 200 bytes of utility classes each.
+    table: ({ ref: _ref, className, ...props }) => (
+      <Table className={cn("docs-table", className)} {...props} />
+    ),
     tfoot: ({ ref: _ref, ...props }) => <TableFooter {...props} />,
-    tr: ({ ref: _ref, ...props }) => <TableRow {...props} />,
-    th: ({ ref: _ref, ...props }) => <TableHead {...props} />,
-    td: ({ ref: _ref, ...props }) => <TableCell {...props} />,
+    th: ({ ref: _ref, className, ...props }) => (
+      <th className={cn("type-text-sm-strong", className)} {...props} />
+    ),
+    td: ({ ref: _ref, ...props }) => packedElement("td", props),
     caption: ({ ref: _ref, ...props }) => <TableCaption {...props} />,
     // Override Fumadocs Callout components with Eclipse Alert for alerts (:::ppg, :::error, :::success, :::warning)
     CalloutTitle: ({ children }: any) => (
