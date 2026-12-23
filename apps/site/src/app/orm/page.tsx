@@ -78,9 +78,9 @@ export default function OrmPage() {
       <Extensions />
       <WhatsNew />
       <Hosting />
+      <Start />
       <Support />
       <Questions />
-      <Start />
     </>
   );
 }

@@ -323,14 +323,13 @@ function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
 }
 
 export function WhatsNew() {
-  const { intro, wanted, added, upgrade, allWanted, allNew } = ormWhatsNew;
+  const { wanted, added, upgrade, allWanted, allNew } = ormWhatsNew;
   const most = Math.max(...wanted.items.map(({ votes }) => votes));
   const panel = "group/panel relative overflow-hidden rounded-2xl p-6 sm:p-8";
   const title = "text-xl font-semibold";
   const row = "flex h-14 items-center text-[1.0625rem] font-medium";
   return (
     <Section id="whats-new" heading={ormWhatsNew.heading}>
-      <p className={cn("mt-6", BODY)}>{intro}</p>
       <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div
           className={cn(
@@ -396,7 +395,7 @@ export function WhatsNew() {
 
 export function Questions() {
   return (
-    <Section id="questions" heading={ormQuestions.heading}>
+    <Section id="questions" heading={ormQuestions.heading} small>
       <dl className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         {ormQuestions.items.map(({ question, answer }) => (
           <div key={question}>
@@ -407,6 +406,10 @@ export function Questions() {
           </div>
         ))}
       </dl>
+      <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-5">
+        <CopyCommand command={ormStart.command} wrap className="max-w-md px-5 py-4 text-sm" />
+        <TextLink link={ormStart.primary} />
+      </div>
     </Section>
   );
 }
@@ -472,8 +475,8 @@ export function Support() {
   );
 }
 
-/** The page ends on the hero's promise, with the visitor's next step. */
-// fixed-colour-begin: the page ends on black in both themes
+/** The pitch ends on the hero's promise, with the visitor's next step. */
+// fixed-colour-begin: the pitch ends on black in both themes
 export function Start() {
   const { heading, body, command, prompt } = ormStart;
   return (

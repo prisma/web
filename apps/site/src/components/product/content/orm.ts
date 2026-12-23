@@ -495,8 +495,7 @@ export const ormHosting = {
 };
 
 export const ormWhatsNew = {
-  heading: "New in Prisma ORM\u00a08: the features you voted for",
-  intro: "You voted for these on GitHub, some of you for years. Now they're here.",
+  heading: "New in Prisma ORM\u00a08: the features you've always wanted",
   wanted: {
     title: "You asked for",
     items: [

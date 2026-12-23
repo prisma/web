@@ -71,7 +71,6 @@ export function renderOrmMarkdown(): string {
     link(ormExtensions.link),
 
     heading(2, ormWhatsNew.heading),
-    paragraphs(ormWhatsNew.intro),
     heading(3, ormWhatsNew.wanted.title),
     bulletList(
       ormWhatsNew.wanted.items.map(({ name, votes, href }) => `${name}: [${votes} votes](${href})`),
@@ -90,6 +89,12 @@ export function renderOrmMarkdown(): string {
       ),
     ),
 
+    heading(2, `${ormStart.heading.first} ${ormStart.heading.second}`),
+    paragraphs(ormStart.body),
+    fence("bash", ormStart.command),
+    paragraphs(`Or give your agent this prompt: ${ormStart.prompt.text}`),
+    ctaList([ormHero.addToApp]),
+
     heading(2, ormSupport.heading),
     table(
       ["Database", "Status"],
@@ -103,11 +108,7 @@ export function renderOrmMarkdown(): string {
       heading(3, question),
       paragraphs(answer),
     ]),
-
-    heading(2, `${ormStart.heading.first} ${ormStart.heading.second}`),
-    paragraphs(ormStart.body),
     fence("bash", ormStart.command),
-    paragraphs(`Or give your agent this prompt: ${ormStart.prompt.text}`),
-    ctaList([ormHero.addToApp]),
+    link(ormStart.primary),
   ]);
 }
