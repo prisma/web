@@ -174,7 +174,7 @@ function Halves({ top, bottom, dark = false }: { top: Half; bottom: Half; dark?:
   );
   return (
     <div className={cn("flex h-full flex-col px-6 sm:px-10", dark && "max-sm:pl-9")}>
-      <div className="flex h-[21.8rem] shrink-0 flex-col pt-5 sm:h-[26.35rem] sm:pt-6 min-[56rem]:h-[calc(4.05rem_+_23.8_*_var(--fit))]">
+      <div className="flex h-[21.8rem] shrink-0 flex-col pt-5 sm:h-[26.35rem] sm:pt-6 lg:h-[calc(4.05rem_+_23.8_*_var(--fit))]">
         <p className={heading}>{top.heading}</p>
         <div className="min-h-0 flex-1 overflow-hidden">{top.code}</div>
       </div>
@@ -530,8 +530,8 @@ export function TurningPage({
   );
 }
 
-/** From 56rem, where the sheet sits beside the text, the longest line sets the size of the code. */
-const FIT = "min-[56rem]:text-[length:var(--fit)]";
+/** From lg, where the sheet sits beside the text, the longest line sets the size of the code. */
+const FIT = "lg:text-[length:var(--fit)]";
 const FIT_SIZE = { "--fit": "min(0.9375rem, calc((100cqw - 5rem) / 41))" } as CSSProperties;
 
 /** The hero: your models and a query, over the migration and the SQL you'd have to write. */
@@ -543,7 +543,7 @@ export function PageTurn() {
         demo
         turnsOnClick
         withSwitch
-        className="h-[31.5rem] sm:h-[37.75rem] min-[56rem]:h-[calc(10.65rem_+_28.9_*_var(--fit))]"
+        className="h-[31.5rem] sm:h-[37.75rem] lg:h-[calc(10.65rem_+_28.9_*_var(--fit))]"
         front={
           <Halves
             top={{

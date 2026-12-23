@@ -14,7 +14,7 @@ export const ORM_PAGE_TITLE = "Prisma ORM | Type-Safe ORM for TypeScript and Nod
 export const ORM_PAGE_DESCRIPTION =
   "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with guardrails for your AI agents.";
 
-export const ORM_START_COMMAND = "npm create prisma@latest";
+export const ORM_START_COMMAND = "npm create prisma";
 
 export const ormHero = {
   name: "Prisma ORM",
@@ -539,6 +539,7 @@ export const ormStart = {
   command: ORM_START_COMMAND,
   prompt: {
     label: "Copy a prompt for your agent",
+    short: "Copy prompt",
     copied: "Copied. Paste it to your agent",
     text: `Create a new app with Prisma ORM 8. Run "${ORM_START_COMMAND} -- my-app --yes --no-deploy", and read the Prisma skills that it installs. Then ask me what I want to build.`,
   },

@@ -4,6 +4,7 @@ import { MeshBloom } from "@/components/brand/mesh-bloom";
 import { ProductHero } from "@/components/product/product-hero";
 import { ormHero, ormStart } from "@/components/product/content/orm";
 import { PageTurn } from "./_components/page-turn";
+import { StartBox } from "./_components/start-box";
 import {
   Agents,
   Extensions,
@@ -53,10 +54,17 @@ export default function OrmPage() {
         bloom={<MeshBloom className="dark:hidden" opacity={0.5} />}
         hideRay
         hideKicker
-        ctaSize="default"
-        primaryStill
-        secondaryAsLink
-        columns="min-[56rem]:grid-cols-[19rem_minmax(0,1fr)] min-[56rem]:gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] xl:gap-16"
+        compact
+        actions={
+          <>
+            <StartBox />
+            <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
+              <TextLink link={ormStart.primary} />
+              <TextLink link={ormHero.addToApp} />
+            </div>
+          </>
+        }
+        columns="md:grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] xl:gap-16"
         headlineMeasure="max-w-[12ch]"
         visualAspect={false}
         visual={<PageTurn />}

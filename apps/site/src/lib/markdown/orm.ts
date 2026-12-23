@@ -25,6 +25,7 @@ export function renderOrmMarkdown(): string {
   const usedBefore = { ...ormHero.usedBefore, href: `/orm${ormHero.usedBefore.href}` };
   return joinBlocks([
     paragraphs(`**${ormHero.thesis}**`),
+    fence("bash", ormStart.command),
     ctaList([ormStart.primary, ormHero.addToApp, usedBefore]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),

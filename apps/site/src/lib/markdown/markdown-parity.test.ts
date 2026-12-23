@@ -342,6 +342,7 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormHeroCode.headings,
     content.ormHero.name,
     content.ormHero.headline,
+    content.ormStart.prompt.short,
     content.ormLanguage.contract.file,
     content.ormLanguage.query.file,
     content.ormLanguage.query.sql,
