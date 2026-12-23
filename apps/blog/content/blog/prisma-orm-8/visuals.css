@@ -192,11 +192,11 @@
   color: var(--o8-ink);
   font-weight: 500;
 }
-.dark .o8:not(.o8-scene) [data-token="keyword"],
-.dark .o8:not(.o8-scene) [data-token="attribute"] {
+.dark .o8 [data-token="keyword"],
+.dark .o8 [data-token="attribute"] {
   color: var(--color-prism-cyan-400);
 }
-.dark .o8:not(.o8-scene) [data-token="string"] {
+.dark .o8 [data-token="string"] {
   color: var(--color-prism-yellow-300);
 }
 .o8-divider {
@@ -581,7 +581,7 @@
   }
 }
 
-/* Scenes share the launch video's look. Like the video, they stay light in dark mode. */
+/* Scenes share the launch video's look. */
 .o8.o8-scene {
   --color-background-default: #fff;
   --color-background-neutral: #f5f5f4;
@@ -591,6 +591,12 @@
   --color-stroke-neutral: #e5e5e4;
   --color-stroke-neutral-strong: #d4d4d3;
   --o8-panel: #f8f8f6;
+  --o8-surface: #fff;
+  --o8-paper: #fbfbf9;
+  --o8-cache: #effdfe;
+  --o8-outline: rgb(255 255 255 / 0.9);
+  --o8-edge: rgb(255 255 255 / 0.9);
+  --o8-haze: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.25) 52%, transparent);
   --o8-accent: #00a5b4;
   --cyan: #00bbcb;
   --cyan-deep: #007080;
@@ -603,8 +609,32 @@
   background:
     radial-gradient(52% 62% at 2% 104%, rgb(1 215 228 / 0.34), transparent 72%),
     radial-gradient(46% 52% at 48% 110%, rgb(243 195 6 / 0.34), transparent 72%),
-    radial-gradient(48% 66% at 103% 98%, rgb(255 118 130 / 0.4), transparent 72%), #fbfbf9;
+    radial-gradient(48% 66% at 103% 98%, rgb(255 118 130 / 0.4), transparent 72%), var(--o8-paper);
   box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.07);
+}
+.dark .o8.o8-scene {
+  --color-background-default: #1b1c1f;
+  --color-background-neutral: #292b2f;
+  --color-foreground-neutral: #d4d5d8;
+  --color-foreground-neutral-strong: #f5f5f4;
+  --color-foreground-neutral-weak: #a3a5aa;
+  --color-stroke-neutral: #34363b;
+  --color-stroke-neutral-strong: #45484e;
+  --o8-panel: #222427;
+  --o8-surface: #1b1c1f;
+  --o8-paper: #141517;
+  --o8-cache: #0e2c31;
+  --o8-outline: rgb(20 21 23 / 0.7);
+  --o8-edge: rgb(255 255 255 / 0.12);
+  --o8-haze: linear-gradient(rgb(12 13 15 / 0.7), rgb(12 13 15 / 0.6));
+  --o8-accent: #01d7e4;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.dark .o8-scene .o8-ray {
+  opacity: 0.7;
+}
+.dark .o8-film video {
+  filter: brightness(0.8);
 }
 .o8-scene::before {
   content: "";
@@ -644,16 +674,16 @@
   overflow: hidden;
   border-radius: 1rem;
   background:
-    linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.25) 52%, transparent),
+    var(--o8-haze),
     var(--landscape) 50% 100% / cover;
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px var(--o8-edge),
     0 0 0 1px rgb(21 21 21 / 0.06),
     0 10px 30px rgb(21 21 21 / 0.12);
 }
 .o8-scene .o8-switch,
 .o8-scene .o8-play {
-  background: #fff;
+  background: var(--o8-surface);
   box-shadow: 0 0 0 1px rgb(21 21 21 / 0.08);
 }
 .o8-scene .o8-play {
@@ -673,7 +703,7 @@
   background: var(--o8-ink);
   font-family: var(--font-mono);
   font-weight: 500;
-  color: #fff;
+  color: var(--o8-surface);
 }
 .o8-word[data-as="cache"] {
   background: #dcfdff;
@@ -682,7 +712,7 @@
 }
 .o8-word[data-as="database"] {
   border-radius: 99px;
-  background: #fff;
+  background: var(--o8-surface);
   box-shadow: 0 0 0 1px rgb(21 21 21 / 0.14);
 }
 .o8-word img {
@@ -696,7 +726,7 @@
 .o8-database rect,
 .o8-face,
 .o8-tag > rect {
-  fill: #fff;
+  fill: var(--o8-surface);
   filter: drop-shadow(0 5px 9px rgb(21 21 21 / 0.14));
 }
 .o8-database ellipse {
@@ -724,7 +754,7 @@
   filter: blur(22px);
 }
 .o8-model rect {
-  fill: #f5f5f4;
+  fill: var(--color-background-neutral);
 }
 .o8-model text {
   font-weight: 500;
@@ -764,7 +794,7 @@
   --line: var(--cyan);
 }
 .o8-route .o8-route-edge {
-  stroke: rgb(255 255 255 / 0.9);
+  stroke: var(--o8-outline);
   stroke-width: 9;
 }
 .o8-route[data-tone="run"] path {
@@ -802,10 +832,10 @@
   font-family: var(--font-mono);
   font-weight: 500;
   text-anchor: middle;
-  fill: #fff;
+  fill: var(--o8-surface);
 }
 .o8-status {
-  fill: rgb(255 255 255 / 0.94);
+  fill: var(--o8-surface);
   filter: drop-shadow(0 3px 6px rgb(21 21 21 / 0.12));
 }
 .o8-status-text {
@@ -819,12 +849,12 @@
 }
 
 .o8-scene .o8-box {
-  fill: rgb(255 255 255 / 0.94);
+  fill: var(--o8-surface);
   stroke: none;
   filter: drop-shadow(0 8px 18px rgb(21 21 21 / 0.14));
 }
 .o8-scene .o8-cache {
-  fill: #effdfe;
+  fill: var(--o8-cache);
   stroke: var(--cyan);
   stroke-width: 1.5;
   filter: none;
@@ -845,7 +875,7 @@
 .o8-ask,
 .o8-scene .o8-session-body {
   border-radius: 1rem;
-  background: #fff;
+  background: var(--o8-surface);
   box-shadow:
     0 0 0 1px rgb(21 21 21 / 0.06),
     0 10px 28px rgb(21 21 21 / 0.13);
