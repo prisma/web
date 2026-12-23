@@ -28,6 +28,7 @@ function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "add
 }
 
 /** What the editor offers next, straight from the contract. It opens beside its line. */
+// fixed-colour-begin: a menu on white paper
 function Autocomplete() {
   return (
     <div className="absolute left-8 top-[7.6rem] text-[0.9375rem] max-sm:hidden min-[56rem]:max-xl:hidden xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]">
@@ -45,11 +46,12 @@ function Autocomplete() {
     </div>
   );
 }
+// fixed-colour-end
 
 /** What someone asks an agent for, above the code that answers it. */
 function Prompt({ children }: { children: string }) {
   return (
-    <p className="mt-6 flex items-start gap-3 rounded-2xl bg-[#eceef1] px-4 py-3 text-base font-medium leading-snug text-[#121212]">
+    <p className="mt-6 flex items-start gap-3 rounded-2xl bg-[#eceef1] px-4 py-3 text-base font-medium leading-snug text-[#121212] dark:bg-contrast/10 dark:text-foreground">
       <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-prism-cyan-700" />
       {children}
     </p>
@@ -99,6 +101,7 @@ export function LanguageOfYourApp() {
       >
         <div>
           <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
+          {/* fixed-colour: white paper */}
           <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
             <p className={FILE}>{contract.file}</p>
             <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />

@@ -17,7 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "Prisma lets you write your app's queries with models and relations, such as a user and their posts. It writes the SQL and plans the migrations, so you and your agents can focus on your app.",
+  text: "The Prisma schema language lets you describe your app's data in a few lines that you and your agents can read at a glance. Prisma does the database work for you: it writes the SQL, plans every migration, and runs them in the right order, however many agents are changing your app.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,

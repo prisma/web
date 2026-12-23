@@ -75,7 +75,7 @@ export default function OrmPage() {
       />
       <section
         aria-label="About Prisma ORM"
-        className="border-y border-black/[0.08] bg-white px-4 py-10 sm:px-8"
+        className="border-y border-contrast/[0.08] bg-background px-4 py-10 sm:px-8"
       >
         <div className="mx-auto max-w-site">
           <LogoList logos={ormCompanies} lineFrom="xl" label="Teams building with Prisma" />

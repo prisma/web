@@ -51,7 +51,7 @@ export function TextLink({ link, className }: { link: OrmLink; className?: strin
     <SiteLink
       href={link.href}
       className={cn(
-        "group/link inline-flex items-center gap-1.5 font-semibold text-foreground underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground",
+        "group/link inline-flex items-center gap-1.5 font-semibold text-foreground underline decoration-contrast/20 underline-offset-4 transition-colors hover:decoration-contrast/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground",
         className,
       )}
     >
@@ -86,7 +86,7 @@ function Section({
       id={id}
       aria-labelledby={`${id}-heading`}
       className={cn(
-        "relative overflow-x-clip bg-white px-4 sm:px-8",
+        "relative overflow-x-clip bg-background px-4 sm:px-8",
         small ? "py-14 sm:py-16" : "py-20 sm:py-28",
         "scroll-mt-20",
       )}
@@ -176,6 +176,7 @@ export function Agents() {
 }
 
 /** Install it, use it in a model, and query it. */
+// fixed-colour-begin: ink on white paper
 function ExtensionExample() {
   const { command, model, query } = ormExtensions.example;
   const file = "mb-2 text-sm font-semibold text-prism-cyan-700";
@@ -198,6 +199,7 @@ function ExtensionExample() {
     </div>
   );
 }
+// fixed-colour-end
 
 export function Extensions() {
   return (
@@ -229,6 +231,7 @@ export function Extensions() {
 }
 
 /** The app that Prisma Compute runs, drawn beside the database it uses. */
+// fixed-colour-begin: a drawing of an app's window
 function AppWindow() {
   return (
     <div
@@ -248,6 +251,7 @@ function AppWindow() {
     </div>
   );
 }
+// fixed-colour-end
 
 export function Hosting() {
   return (
@@ -262,7 +266,7 @@ export function Hosting() {
           </div>
           <p className={BODY}>{renderFaqAnswer(ormHosting.elsewhere)}</p>
         </div>
-        <ul className="divide-y divide-black/[0.1] border-y border-black/[0.1]">
+        <ul className="divide-y divide-contrast/[0.1] border-y border-contrast/[0.1]">
           {ormHosting.products.map(({ id, name, href, does, free }) => (
             <li
               key={id}
@@ -322,14 +326,15 @@ function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
     <div
       className={cn(
         "pointer-events-none absolute inset-x-0 bottom-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-35% to-transparent pb-7",
-        dark ? "from-[#121212]" : "from-white",
+        dark ? "from-terminal" : "from-card",
       )}
     >
       <TextLink
         link={link}
         className={cn(
           "pointer-events-auto",
-          dark && "text-white decoration-white/40 hover:decoration-white",
+          dark &&
+            "text-terminal-foreground decoration-terminal-foreground/40 hover:decoration-terminal-foreground",
         )}
       />
     </div>
@@ -349,16 +354,16 @@ export function WhatsNew() {
         <div
           className={cn(
             panel,
-            "bg-white shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05]",
+            "bg-card shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-contrast/[0.05]",
           )}
         >
-          <h3 className={cn(title, "text-[#121212]")}>{wanted.title}</h3>
+          <h3 className={cn(title, "text-[#121212] dark:text-foreground")}>{wanted.title}</h3>
           <ul className="mt-5 space-y-2">
             {wanted.items.map(({ name, votes, href }, index) => (
               <li key={name}>
                 <a
                   href={href}
-                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg py-2 text-[1.0625rem] font-medium text-[#121212] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d] sm:h-14 sm:grid-cols-[13rem_minmax(0,1fr)_6.75rem] sm:py-0"
+                  className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg py-2 text-[1.0625rem] font-medium text-[#121212] dark:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007f8d] sm:h-14 sm:grid-cols-[13rem_minmax(0,1fr)_6.75rem] sm:py-0"
                 >
                   <span className="truncate">{name}</span>
                   <span aria-hidden className="max-sm:order-last max-sm:col-span-2">
@@ -381,14 +386,14 @@ export function WhatsNew() {
           </ul>
           <AndMore link={allWanted} />
         </div>
-        <div className={cn(panel, "bg-[#121212]")}>
-          <h3 className={cn(title, "text-white")}>{added.title}</h3>
+        <div className={cn(panel, "bg-terminal dark:ring-1 dark:ring-contrast/[0.1]")}>
+          <h3 className={cn(title, "text-terminal-foreground")}>{added.title}</h3>
           <ul className="mt-5 space-y-2">
             {added.items.map(({ id, name }) => {
               const Icon = NEW_ICONS[id];
               return (
-                <li key={id} className={cn(row, "gap-4 text-white")}>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-prism-cyan-300">
+                <li key={id} className={cn(row, "gap-4 text-terminal-foreground")}>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terminal-foreground/10 text-prism-cyan-300">
                     <Icon aria-hidden className="size-5" />
                   </span>
                   <span className="leading-snug">{name}</span>
@@ -448,7 +453,7 @@ export function Speed() {
                       aria-hidden
                       className={cn(
                         "h-3 rounded-full",
-                        name === ormSpeed.ours ? "bg-prism-cyan-700" : "bg-black/15",
+                        name === ormSpeed.ours ? "bg-prism-cyan-700" : "bg-contrast/15",
                       )}
                       style={{ width: `${(value / most) * 100}%` }}
                     />
@@ -467,12 +472,12 @@ export function Speed() {
 }
 
 export function Support() {
-  const cell = "border-t border-black/[0.08] px-3 py-3.5 sm:px-6";
+  const cell = "border-t border-contrast/[0.08] px-3 py-3.5 sm:px-6";
   return (
     <Section id="support" heading={ormSupport.heading} small>
-      <div className="mt-8 overflow-x-auto rounded-2xl bg-white shadow-[0_24px_56px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.08]">
+      <div className="mt-8 overflow-x-auto rounded-2xl bg-card shadow-[0_24px_56px_-32px_rgba(0,0,0,0.35)] ring-1 ring-contrast/[0.08]">
         <table className="w-full text-left text-base text-foreground max-sm:text-sm">
-          <thead className="bg-[#f6f7f8] text-sm max-sm:text-xs">
+          <thead className="bg-surface text-sm max-sm:text-xs">
             <tr>
               <th scope="col" className="px-3 py-4 font-semibold sm:w-1/3 sm:px-6">
                 Database
@@ -494,7 +499,7 @@ export function Support() {
                       alt=""
                       width={28}
                       height={28}
-                      className="size-7 shrink-0 object-contain max-sm:hidden"
+                      className="size-7 shrink-0 object-contain dark:rounded-md dark:bg-foreground dark:p-0.5 max-sm:hidden"
                     />
                     {name}
                   </span>
@@ -506,8 +511,8 @@ export function Support() {
                         className={cn(
                           "inline-flex size-7 items-center justify-center rounded-full",
                           level === "ready"
-                            ? "bg-prism-cyan-700 text-white"
-                            : "bg-[#eceef1] text-[#3a3b3c]",
+                            ? "bg-prism-cyan-700 text-terminal-foreground"
+                            : "bg-[#eceef1] text-[#3a3b3c] dark:bg-contrast/15 dark:text-foreground",
                         )}
                       >
                         <Check aria-label={ORM_SUPPORT_LABELS[level]} className="size-4" />
@@ -526,6 +531,7 @@ export function Support() {
 }
 
 /** The page ends on the hero's promise, with the visitor's next step. */
+// fixed-colour-begin: the page ends on black in both themes
 export function Start() {
   const { heading, body, command, prompt } = ormStart;
   return (
@@ -557,3 +563,4 @@ export function Start() {
     </section>
   );
 }
+// fixed-colour-end

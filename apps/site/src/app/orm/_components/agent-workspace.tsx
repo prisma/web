@@ -6,6 +6,7 @@ import { ormAgents } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
+/* fixed-colour-begin: a picture of an app over a landscape, the same in both themes */
 /** How long a migration flies, and how long its lines take to grow. */
 const FLIGHT = 1;
 const GROW = 0.45;
@@ -706,3 +707,4 @@ export function AgentWorkspace() {
     </div>
   );
 }
+/* fixed-colour-end */

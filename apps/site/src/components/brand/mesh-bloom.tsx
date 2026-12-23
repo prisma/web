@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 // spots between them so the colour reads as light through a prism rather than
 // a solid wash. The shader cannot read CSS variables, so the values are the
 // hex of the tokens named beside each one.
+// fixed-colour-begin: the shader's light, which can't read CSS variables
 const COLORS = [
   "#ffffff", // paper
   "#7be7f0", // prism-cyan-300
@@ -20,6 +21,7 @@ const COLORS = [
   "#ff9fa4", // prism-red-300
   "#b3f4f9", // prism-cyan-200
 ];
+// fixed-colour-end
 
 /**
  * Fills its positioned parent. The canvas fades in once the shader has

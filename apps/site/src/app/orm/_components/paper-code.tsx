@@ -4,6 +4,7 @@ import type { LinkId } from "./contract-links";
 import { SelfScroller } from "./self-scroller";
 import { SqlLine } from "./sql-line";
 
+/* fixed-colour-begin: ink on white paper */
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
 const DENSE =
@@ -190,3 +191,4 @@ export function TickingSql({
     </SelfScroller>
   );
 }
+/* fixed-colour-end */

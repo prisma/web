@@ -1,6 +1,7 @@
 import { ormMerging } from "@/components/product/content/orm";
 import { cn } from "@/lib/utils";
 
+/* fixed-colour-begin: the black back of the paper */
 /** Where each file ends up in the heap: across, up from the bottom, and turned. */
 const HEAP = [
   { left: 3, bottom: -14, turn: -14 },
@@ -69,3 +70,4 @@ export function NoMoreFiles({ shown }: { shown: boolean }) {
     </div>
   );
 }
+/* fixed-colour-end */

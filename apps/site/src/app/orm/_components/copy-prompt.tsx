@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 
+/* fixed-colour-begin: a button on the black ending */
 const COPIED_MS = 4000;
 
 /** Copies a prompt for the visitor to paste to their agent. */
@@ -43,3 +44,4 @@ export function CopyPrompt({
     </button>
   );
 }
+/* fixed-colour-end */

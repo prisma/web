@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { SwitchControl } from "./language-switch";
 import { PaperCode, TickingSql } from "./paper-code";
 
+/* fixed-colour-begin: white paper with a black back, in both themes */
 type Point = { x: number; y: number };
 
 const RADIUS = 16;
@@ -360,7 +361,7 @@ export function TurningPage({
         onClick={turnsOnClick ? turnOnClick : undefined}
         className={cn(
           turnsOnClick && "cursor-pointer",
-          "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)]",
+          "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)] dark:ring-1 dark:ring-white/20",
           className,
         )}
       >
@@ -499,3 +500,4 @@ export function PageTurn() {
     </div>
   );
 }
+/* fixed-colour-end */

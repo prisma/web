@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { NoMoreFiles } from "./no-more-files";
 import { TurningPage } from "./page-turn";
 
+/* fixed-colour-begin: white cards over a landscape, the same in both themes */
 type Point = { x: number; y: number };
 type CardId = "start" | "like" | "message" | "main";
 type Accent = "yellow" | "cyan";
@@ -629,3 +630,4 @@ export function MigrationPaths() {
     />
   );
 }
+/* fixed-colour-end */
