@@ -1,8 +1,10 @@
 "use client";
 
 import { animate } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Database,
   GitBranch,
   GitMerge,
@@ -555,6 +557,38 @@ const ICONS: Record<MergingOperation["kind"], LucideIcon> = {
   deploy: Rocket,
 };
 
+const FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#121212]";
+
+/** At either end it stays focusable, so that keyboard users don't lose their place. */
+function StepButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      className={cn(
+        "flex size-9 items-center justify-center rounded-full text-[#121212]",
+        disabled ? "cursor-default opacity-30" : "cursor-pointer hover:bg-black/[0.07]",
+        FOCUS,
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 /**
  * The launch film's world, cut down to one story: two branches merge into main,
  * one after the other, and production follows each time. It plays once, and then the visitor
@@ -677,8 +711,6 @@ function Film({ onFinished }: { onFinished: () => void }) {
       ? ([RotateCcw, "Replay"] as const)
       : ([Play, "Play"] as const);
 
-  const focus =
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#121212]";
   return (
     <div
       ref={root}
@@ -705,7 +737,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
                     onClick={() => choose(index)}
                     className={cn(
                       "group flex h-9 w-[0.9rem] cursor-pointer items-center px-0.5 max-[359px]:w-[0.6rem] sm:w-6",
-                      focus,
+                      FOCUS,
                     )}
                   >
                     <span
@@ -718,17 +750,34 @@ function Film({ onFinished }: { onFinished: () => void }) {
                 ),
               )}
             </div>
-            <button
-              type="button"
-              onClick={press}
-              className={cn(
-                "flex h-9 w-[6.75rem] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c]",
-                focus,
-              )}
-            >
-              <Icon aria-hidden className="size-4" />
-              {action}
-            </button>
+            <div className="flex items-center">
+              <StepButton
+                label="Back one step"
+                disabled={step === 0}
+                onClick={() => choose(step - 1)}
+              >
+                <ChevronLeft aria-hidden className="size-5" />
+              </StepButton>
+              <button
+                type="button"
+                onClick={press}
+                aria-label={action}
+                className={cn(
+                  "flex h-9 w-9 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#121212] text-sm font-semibold text-white hover:bg-[#3a3b3c] sm:w-[6.75rem]",
+                  FOCUS,
+                )}
+              >
+                <Icon aria-hidden className="size-4" />
+                <span className="max-sm:hidden">{action}</span>
+              </button>
+              <StepButton
+                label="Forward one step"
+                disabled={step === LAST}
+                onClick={() => choose(step + 1)}
+              >
+                <ChevronRight aria-hidden className="size-5" />
+              </StepButton>
+            </div>
           </div>
         </div>
         {/* Beside the picture it reads downwards. On narrow screens only the newest are listed. */}
