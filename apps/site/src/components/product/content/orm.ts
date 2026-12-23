@@ -179,7 +179,7 @@ LIMIT 10`,
     prompt: "Add a like button to every post",
     reply: "Sure. First I'll add a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
-    text: "To change your models, update your contract, and the Prisma CLI generates the migration that brings your database up to date. So your agent doesn't have to rely on its own judgement to write one.",
+    text: "To change your database, simply change your contract. The Prisma CLI generates the migrations, so you don't have to rely on your agent's judgement to write them.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
