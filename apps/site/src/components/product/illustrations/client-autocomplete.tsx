@@ -14,7 +14,7 @@ import { CardChrome, HeroPanel, StatRow } from "./parts";
 // keywords, yellow for types, red reserved here for the invalid thing.
 
 function Kw({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 // The User model's own fields, as the generated client offers them.
@@ -31,7 +31,7 @@ export function ClientAutocomplete() {
       <CardChrome
         file="app.ts"
         right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-red-600">
+          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-red-600 dark:text-prism-red-400">
             <span className="size-1.5 rounded-full bg-prism-red-500" />1 problem
           </span>
         }
@@ -57,27 +57,31 @@ export function ClientAutocomplete() {
             <p className="flex items-center gap-1.5 border-b border-border/60 px-2.5 pb-1.5 pt-1 text-[0.5625rem]">
               <Kw>model</Kw>
               <span className="text-foreground">User</span>
-              <span className="ml-auto text-muted-foreground/70">4 of 12</span>
+              <span className="ml-auto text-faint-foreground">4 of 12</span>
             </p>
             {FIELDS.map(({ name, type, selected, relation }) => (
               <p
                 key={name}
                 className={cn(
                   "flex items-center gap-2 px-2.5 py-1",
-                  selected && "bg-prism-cyan-50",
+                  selected && "bg-prism-cyan-50 dark:bg-prism-cyan-950",
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
                     "size-2 shrink-0 rounded-[2px] border",
-                    relation ? "border-prism-cyan-300 bg-prism-cyan-100" : "border-border bg-muted",
+                    relation
+                      ? "border-prism-cyan-300 dark:border-prism-cyan-800 bg-prism-cyan-100 dark:bg-prism-cyan-950"
+                      : "border-border bg-muted",
                   )}
                 />
                 <span className={selected ? "text-foreground" : "text-muted-foreground"}>
                   {name}
                 </span>
-                <span className="ml-auto text-prism-yellow-600">{type}</span>
+                <span className="ml-auto text-prism-yellow-600 dark:text-prism-yellow-400">
+                  {type}
+                </span>
               </p>
             ))}
           </div>
@@ -95,11 +99,11 @@ export function ClientAutocomplete() {
           </p>
 
           {/* the diagnostic the editor puts under it */}
-          <p className="ml-4 flex items-start gap-1.5 rounded-md border border-prism-red-200 bg-prism-red-50/70 px-2 py-1.5 text-[0.625rem] leading-relaxed text-prism-red-700">
+          <p className="ml-4 flex items-start gap-1.5 rounded-md border border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50/70 dark:bg-prism-red-950/70 px-2 py-1.5 text-[0.625rem] leading-relaxed text-prism-red-700 dark:text-prism-red-400">
             <XCircle className="mt-[0.1rem] size-3 shrink-0" />
             <span>
               createdA does not exist on UserOrderByInput. Did you mean createdAt?
-              <span className="ml-1.5 text-prism-red-500/80">ts(2561)</span>
+              <span className="ml-1.5 text-prism-red-500/80 dark:text-prism-red-400">ts(2561)</span>
             </span>
           </p>
 

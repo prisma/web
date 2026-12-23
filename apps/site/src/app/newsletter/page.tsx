@@ -123,7 +123,7 @@ export default async function NewsletterPage() {
                   className="group flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
                 >
                   {post.image && (
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#eef4f3] dark:bg-muted">
+                    <div className="relative aspect-video w-full overflow-hidden bg-legacy-panel">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={post.image}

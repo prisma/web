@@ -43,7 +43,7 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 ## Non-goals
 
 - Redesigning anything in light mode.
-- The current `/orm` page. prisma/web#9217 replaces it; the new one gets its dark version in, or right after, that pull request.
+- A designed dark version of the old `/orm` page. It is only made readable in dark, because prisma/web#9217 replaces it. The new page gets a dark version of its own.
 - The docs, Eclipse showcase and handbook. `/dataguide`, which is not in this repository.
 - Redrawing covers and pictures in old blog posts.
 - Social share images, emails, RSS and other output that has no theme.
@@ -73,4 +73,4 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 - **Riskiest:** that tokens cover most of the site and the rest is artwork. The first slice tests it on the homepage, which uses every kind of section, texture, illustration and logo.
 - 6% white reads as well on the dark page and card as 6% black does on white. It is tested on the homepage before about 300 borders are replaced; if it is too faint, borders get a token of their own.
-- #9217 merges after the site is unlocked. Until then the current `/orm` page is shown in dark as it is: readable, but not polished.
+- #9217 merges after the unlock. The site is unlocked with the old `/orm` page, which is readable in dark, and the new page gets its dark version on #9217 before it merges.

@@ -7,9 +7,8 @@
 // property transitioned over 500ms on cubic-bezier(0.22,1,0.36,1) so the change
 // is smooth in both directions, and `motion-reduce:transition-none` throughout.
 //
-// Adapted for the blog: CF hardcodes light-only values (`bg-white/85`,
-// `border-black/[0.06]`); here those are eclipse tokens
-// (`bg-background-default-075`, `border-stroke-neutral`) so dark mode works,
+// Adapted for the blog: the colours are eclipse tokens
+// (`bg-background-default-075`, `border-stroke-neutral`) instead of the site's,
 // with the drop shadow duplicated under `dark:` because a black-on-black shadow
 // reads as nothing. Destinations are the blog's real ones (Products, Pricing,
 // Resources, Docs, Blog + the console CTA pair), passed in from

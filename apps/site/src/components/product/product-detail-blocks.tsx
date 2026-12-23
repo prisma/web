@@ -19,7 +19,7 @@ export function ProductDetailBlocks({
   visual?: React.ReactNode;
 }) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         {/* headline holds the left column, the bridge sits beside it rather than
             under it, so the visual starts higher up the section */}
@@ -42,7 +42,7 @@ export function ProductDetailBlocks({
           </Reveal>
         ) : null}
 
-        <div className="mt-14 grid gap-x-10 gap-y-10 border-t border-black/[0.06] pt-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-14 grid gap-x-10 gap-y-10 border-t border-contrast/[0.06] pt-12 sm:grid-cols-2 lg:grid-cols-4">
           {blocks.map(({ icon, name, description }, i) => {
             const Icon = PRODUCT_ICONS[icon];
             return (

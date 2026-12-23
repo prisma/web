@@ -8,7 +8,7 @@ import { Bar, CardChrome, HeroPanel } from "./parts";
 // collapsed to skeleton lines. Calm on purpose; the hero copy leads.
 
 function Kw({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 function Attr({ children }: { children: React.ReactNode }) {
@@ -16,7 +16,7 @@ function Attr({ children }: { children: React.ReactNode }) {
 }
 
 function Type({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-yellow-600">{children}</span>;
+  return <span className="text-prism-yellow-600 dark:text-prism-yellow-400">{children}</span>;
 }
 
 export function SchemaFile() {
@@ -31,7 +31,7 @@ export function SchemaFile() {
               <Kw>generator</Kw> client {"{"}
             </p>
             <p className="flex items-center gap-2 pl-4">
-              provider = <Bar className="w-20 bg-prism-cyan-100" />
+              provider = <Bar className="w-20 bg-prism-cyan-100 dark:bg-prism-cyan-950" />
             </p>
             <p>{"}"}</p>
           </div>
@@ -66,7 +66,8 @@ export function SchemaFile() {
               author <Type>User</Type> <Attr>@relation</Attr>
             </p>
             <p className="flex items-center gap-2 pl-4">
-              <Bar className="w-12" /> <Bar className="w-16 bg-prism-yellow-100" />
+              <Bar className="w-12" />{" "}
+              <Bar className="w-16 bg-prism-yellow-100 dark:bg-prism-yellow-950" />
             </p>
             <p>{"}"}</p>
           </div>

@@ -11,7 +11,7 @@ import {
 } from "@/components/icons/forma";
 import { AgentRobot } from "@/components/brand/agent-robot";
 import { cn } from "@/lib/utils";
-import { Bar, SectionLabel } from "./parts";
+import { ACCENT_CHIP, Bar, SectionLabel } from "./parts";
 
 // The centrepiece for "Fast feedback makes your agent faster, and more
 // reliable": the loop itself. The agent plans a migration, the guardrail
@@ -76,7 +76,7 @@ export function FeedbackLoop() {
         <span className="mx-auto rounded-md border border-border/70 bg-card px-3 py-1 font-mono text-[0.625rem] leading-none text-muted-foreground">
           prisma dev
         </span>
-        <span className="flex w-16 items-center justify-end gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
+        <span className="flex w-16 items-center justify-end gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
           <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
           watching
         </span>
@@ -122,7 +122,12 @@ export function FeedbackLoop() {
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2 border-b border-border/70 px-4 py-2.5">
             <span className="text-[0.6875rem] font-semibold text-foreground">agent run</span>
-            <span className="ml-auto flex items-center gap-1.5 rounded-md border border-prism-cyan-200 bg-prism-cyan-50 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-cyan-800">
+            <span
+              className={cn(
+                "ml-auto flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold",
+                ACCENT_CHIP,
+              )}
+            >
               <CheckBold className="size-2.5" />
               verified
             </span>
@@ -153,7 +158,7 @@ export function FeedbackLoop() {
                 edited
               </p>
               <div className="flex flex-col gap-1.5">
-                <Bar className="h-1 w-2/3 bg-prism-cyan-100" />
+                <Bar className="h-1 w-2/3 bg-prism-cyan-100 dark:bg-prism-cyan-950" />
                 <Bar className="h-1 w-2/5" />
               </div>
             </Step>

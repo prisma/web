@@ -18,13 +18,14 @@ Runs on `http://localhost:3000`.
 
 ## Colours and dark mode
 
-Pages follow the theme through tokens in `src/app/globals.css`. Several of them are the same colour in light, so choose by what the colour is for and look at the result in dark.
+How the theme is chosen, stored and switched is in `packages/ui/THEME.md`. Pages follow the theme through tokens in `src/app/globals.css`. Several of them are the same colour in light, so choose by what the colour is for and look at the result in dark.
 
 | What it is | Token |
 | --- | --- |
 | Page or full-width section | `background` |
 | Band that differs slightly from the page | `surface`; `paper` for the warm one in light |
 | Tinted band, call-out panel or picture placeholder | `card-wash`: darker than a card in dark |
+| Not for new work: the older green colour of six panels, kept so light does not change | `legacy-panel`; use `card-wash` or `muted` instead |
 | Raised panel, tile or mock-up window | `card` |
 | Floating menu or dialog | `popover` |
 | Strip, chip or hover ground | `muted` |
@@ -32,8 +33,9 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Terminal | `bg-terminal` with `text-terminal-foreground`; it brings its own hairline in dark |
 | Text | `foreground`, `muted-foreground`, and `faint-foreground` for small labels |
 | Cyan text on a card or the page | `prism-cyan-ink` |
-| Accent colours, with a pale tint in light | in dark: text 400; the `50` ground of a chip `950/60`, of a faint panel (`50/40`) `950/40`; a `100` ground solid `950`; border 200 to 800, 300 to 700 |
+| Accent colours, with a pale tint in light | in dark: text 400; the `50` ground of a chip `950/60`, of a selected row solid `950`, of a faint panel (`50/40`) `950/40`; a `100` ground solid `950`; border 200 to 800, 300 to 700 |
 | Solid border | `border`; `border-strong` to close a section |
+| Edge of an outline button | `control-edge` |
 | Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |
 | Black mark that inverts, such as a step number | solid `bg-contrast` with `text-background` |
 | Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |

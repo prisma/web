@@ -1,6 +1,6 @@
 import { CheckBold, GitBranch } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { CardChrome, RayFrame } from "./parts";
+import { ACCENT_CHIP, CardChrome, RayFrame } from "./parts";
 
 // The [graphic/image] for "Migrations your agent can run without breaking
 // production". The copy's claim is that migrations are "tracked as a graph, like
@@ -35,9 +35,7 @@ function RefPill({ children, accent }: { children: React.ReactNode; accent?: boo
     <span
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.625rem] font-semibold",
-        accent
-          ? "border-prism-cyan-200 bg-prism-cyan-50 text-prism-cyan-800"
-          : "border-border/80 bg-card text-muted-foreground",
+        accent ? ACCENT_CHIP : "border-border/80 bg-card text-muted-foreground",
       )}
     >
       <GitBranch className="size-2.5" />
@@ -125,14 +123,15 @@ export function MigrationGraph() {
 
         {/* the lifecycle the agent drives */}
         <div className="px-4 pb-5 sm:px-5">
-          <div className="flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2.5 font-mono text-[0.6875rem] text-primary-foreground/90">
+          <div className="flex items-center gap-2 rounded-lg bg-terminal px-3.5 py-2.5 font-mono text-[0.6875rem] text-terminal-foreground/90">
             <span className="text-prism-cyan-400">$</span>
             <span>prisma migrate</span>
             <span className="flex flex-wrap items-center gap-1.5">
               {["plan", "apply", "inspect"].map((verb) => (
                 <span
                   key={verb}
-                  className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-primary-foreground"
+                  // fixed-colour: on a terminal
+                  className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-terminal-foreground"
                 >
                   {verb}
                 </span>

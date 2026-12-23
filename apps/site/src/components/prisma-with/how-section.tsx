@@ -43,7 +43,7 @@ export async function HowSection({
         {hasTabs && (
           <div className="mx-auto mt-12 w-full max-w-5xl">
             <Tabs defaultValue={data.tabs!.defaultValue}>
-              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-[#eef4f3] dark:bg-muted p-1.5">
+              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-legacy-panel p-1.5">
                 {data.tabs!.head.map((tab) => (
                   <TabsTrigger
                     key={tab.value}

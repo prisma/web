@@ -8,11 +8,11 @@
 // Differences from the site's, kept on purpose:
 // - colours are eclipse tokens rather than the site's;
 // - social icons are FontAwesome brands (the site's forma icons live in
-//   apps/site), at the same 16px;
-// - the light/dark/system switch sits under the copyright. It left the
-//   header so the header matches the homepage's exactly (client,
-//   2026-11-25: "move the dark/light mode somewhere else, maybe off the
-//   navbar entirely").
+//   apps/site), at the same 16px.
+//
+// The light/dark/system switch sits under the copyright in both. It is not in
+// the header because the client asked for it "off the navbar entirely"
+// (2026-11-25).
 //
 // The blog's earlier extras (description, newsletter form, compliance
 // badges, platform status, legal bar) are dropped to match; the Legal &
