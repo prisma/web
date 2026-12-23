@@ -258,7 +258,7 @@ If the page runs on another host, use `new WebSocket("wss://<your-service-host>/
 In `sessions.ts`, provide two functions that use your app's session store.
 
 - `getSession(request)` checks the session cookie. Return `null` for an invalid or expired session. For a valid session, return its ID and expiration time as `{ id, expiresAt }`. Use milliseconds since the Unix epoch for `expiresAt`.
-- `isSessionActive(id)` returns `true` only if that session is still valid. The server calls it before handling a message to check whether the user has signed out since connecting.
+- `isSessionActive(id)` checks the current session in the store without extending it. Return `true` for a valid session and `false` if it has expired or the user has signed out.
 
 ```ts title="server.ts"
 import type { ServerWebSocket } from "bun";
@@ -312,7 +312,7 @@ async function checkSession(socket: ServerWebSocket<Session>) {
 
 setInterval(() => {
   for (const socket of clients) {
-    if (socket.data.expiresAt <= Date.now()) socket.close(4001, "Session expired");
+    if (socket.data.expiresAt <= Date.now()) void checkSession(socket);
   }
 }, 10_000);
 
@@ -325,7 +325,9 @@ export function closeSession(id: string) {
 
 The server checks the session before each echo. If a message affects other users, check what the sender is allowed to do before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
 
-Every 10 seconds, the server closes any WebSocket whose session has expired, even if the browser hasn't sent a message. When a user signs out, first mark the session invalid in your session store. If sign-out runs in the WebSocket server, call `closeSession(id)` to disconnect every tab using that session on this instance.
+Every 10 seconds, the server rechecks sessions that have reached their original expiration time, even on quiet connections. If your app extended a session, the socket stays open.
+
+When a user signs out, first mark the session invalid in your session store. If sign-out runs in the WebSocket server, call `closeSession(id)` to disconnect every tab using that session on this instance.
 
 If tabs can connect to different instances or a separate service handles sign-out, use PostgreSQL to notify every WebSocket server. Keep the authenticated server above, set `DATABASE_URL` to the [direct PostgreSQL connection URL](#across-instances) and append this listener to `server.ts`.
 
@@ -334,10 +336,14 @@ After updating the shared session store, have the sign-out handler call `await s
 ```ts title="server.ts"
 import { sql } from "bun";
 
-await sql.listen("signed_out", async () => {
+async function checkConnectedSessions() {
   for (const socket of clients) await checkSession(socket);
-});
+}
+
+await sql.listen("signed_out", checkConnectedSessions, checkConnectedSessions);
 ```
+
+The second argument to [`sql.listen()`](https://bun.com/reference/bun/SQL/listen) runs when a notification arrives. The third runs when Bun first subscribes and each time it reconnects to PostgreSQL. That check catches sign-outs the server missed while disconnected.
 
 The [browser reconnect example](#reconnect-after-a-deployment) uses `4001` as a [custom close code](https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code) for a session that ended. If the session expires while disconnected, the next upgrade fails with HTTP `401`. The browser can't receive a WebSocket close code during a failed upgrade, so the example stops after six retries. Once the user signs in again, call `disconnect()` to cancel any pending retry, then call `connect()`.
 
