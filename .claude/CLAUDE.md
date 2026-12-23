@@ -88,6 +88,8 @@ Shared shadcn-style UI components. No build step - exports source files directly
 - `@prisma-docs/ui/lib/utils` - `cn()` utility function
 - `@prisma-docs/ui/postcss.config` - Shared PostCSS config
 
+Before you change how light and dark are chosen, or the theme switch, read `packages/ui/THEME.md`.
+
 **Adding new components:**
 
 1. Create `packages/ui/src/components/my-component.tsx`

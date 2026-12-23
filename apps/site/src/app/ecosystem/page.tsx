@@ -43,7 +43,7 @@ function PackageCard({ pkg }: { pkg: EcosystemPackage }) {
           href={pkg.npmUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+          className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
         >
           View on npm
           <ArrowRight
@@ -55,7 +55,7 @@ function PackageCard({ pkg }: { pkg: EcosystemPackage }) {
           href={`https://github.com/${pkg.githubRepo}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+          className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
         >
           GitHub
           <ArrowRight

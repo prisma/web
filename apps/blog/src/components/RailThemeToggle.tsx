@@ -1,8 +1,8 @@
 "use client";
 
-import { useTheme } from "@prisma-docs/ui/components/theme-provider";
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { Airplay, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useEffect, useState, type ComponentProps } from "react";
 
 const cycleOrder = ["light", "dark", "system"] as const;

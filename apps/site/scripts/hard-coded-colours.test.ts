@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { findHardCodedColours, findUnreadablePairs, MARKER } from "./hard-coded-colours";
 
 const src = new URL("../src", import.meta.url).pathname;
-const baselinePath = new URL("./hard-coded-colours-baseline.json", import.meta.url).pathname;
-const COMMAND = "LOWER_THEME_BASELINE=1 pnpm exec tsx --test scripts/hard-coded-colours.test.ts";
 // Output that has no theme: social images and Markdown.
 const NO_THEME = /^(?:app\/og\/|lib\/(?:markdown|og))/;
 
@@ -20,47 +18,15 @@ const list = (path: string, found: { line: number; literal: string; use: string 
 
 const HOW_TO_KEEP = `If a colour must be the same in both themes, put a comment with "${MARKER}: <reason>" on the line above it (or around a block, ${MARKER}-begin: <reason> and ${MARKER}-end). The tokens are explained in apps/site/README.md, under "Colours and dark mode".`;
 
-/**
- * Colours that were hard-coded before the site had a dark theme, counted per
- * file. The counts only go down: a file that is not listed must have none.
- */
-test("no new hard-coded white, black or grey", () => {
-  const baseline: Record<string, number> = JSON.parse(readFileSync(baselinePath, "utf8"));
-  const lowered: Record<string, number> = {};
-  const over: string[] = [];
-  const under: string[] = [];
-
-  for (const path of files) {
-    const found = findHardCodedColours(path, read(path));
-    const allowed = baseline[path] ?? 0;
-    const count = Math.min(found.length, allowed);
-    if (count) lowered[path] = count;
-    if (found.length > allowed) {
-      const added = found.length - allowed;
-      const head = allowed
-        ? `src/${path}: ${found.length} found, ${allowed} were already there; you added ${added}. Fix the new ${added === 1 ? "one" : "ones"}; the older ones can stay.`
-        : `src/${path}: ${found.length} found.`;
-      over.push(`${head}\n${list(path, found)}`);
-    } else if (found.length < allowed) {
-      under.push(`  src/${path}: ${allowed} -> ${found.length}`);
-    }
-  }
-
-  if (process.env.LOWER_THEME_BASELINE) {
-    // A deleted file leaves the list here; the test itself does not ask for it.
-    writeFileSync(baselinePath, `${JSON.stringify(lowered, null, 2)}\n`);
-    under.length = 0;
-  }
-
+test("no hard-coded white, black or grey", () => {
+  const found = files.flatMap((path) => {
+    const colours = findHardCodedColours(path, read(path));
+    return colours.length ? [list(path, colours)] : [];
+  });
   assert.equal(
-    over.length,
+    found.length,
     0,
-    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. ${HOW_TO_KEEP} If you moved or renamed a file, move its line in scripts/hard-coded-colours-baseline.json too.\n\n${over.join("\n\n")}`,
-  );
-  assert.equal(
-    under.length,
-    0,
-    `Fewer hard-coded colours than before. Record it, from apps/site, with the command below, and commit the changed JSON file:\n  ${COMMAND}\n${under.join("\n")}`,
+    `Hard-coded colours do not change in the dark theme. Use the token named beside each one. ${HOW_TO_KEEP}\n\n${found.join("\n\n")}`,
   );
 });
 

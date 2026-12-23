@@ -115,9 +115,9 @@ export function PostRow({ post }: { post: BlogCardItem }) {
  */
 const MOUNTAINS = "/featured/mountains.webp";
 
-/** The homepage's colour boost, in grey until the card is hovered or focused. Touch has no hover, so it is always in colour there. */
+/** The homepage's colour boost, in grey until the card is hovered or focused. Touch has no hover, so it is always in colour there. Dimmed in dark, where the pale sky glares. */
 const photoColour =
-  "[filter:grayscale(1)_saturate(1.45)_contrast(1.04)] group-hover:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)] group-has-[a:focus-visible]:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)] [@media(hover:none)]:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)]";
+  "dark:[--photo-light:0.65] [filter:grayscale(1)_saturate(1.45)_contrast(1.04)_brightness(var(--photo-light,1))] group-hover:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)_brightness(var(--photo-light,1))] group-has-[a:focus-visible]:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)_brightness(var(--photo-light,1))] [@media(hover:none)]:[filter:grayscale(0)_saturate(1.45)_contrast(1.04)_brightness(var(--photo-light,1))]";
 
 /**
  * The featured posts at the top of /blog: equal Eclipse cards in a row, with one

@@ -143,7 +143,7 @@ export function StudioTable() {
                 className={cn(
                   "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[0.625rem] font-semibold",
                   active
-                    ? "border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-900 dark:text-prism-cyan-400"
+                    ? "border border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950 text-prism-cyan-900 dark:text-prism-cyan-400"
                     : "border border-transparent text-muted-foreground",
                 )}
               >

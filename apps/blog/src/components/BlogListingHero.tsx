@@ -1,6 +1,5 @@
 import { cn } from "@prisma-docs/ui/lib/cn";
 
-import { LightOnly } from "@/components/LightOnly";
 import { SpectralHeaderBackdrop } from "@/components/chrome/spectral-header-backdrop";
 import { formatLongDate } from "@/lib/format";
 import { tapTarget } from "@/lib/tap-target";
@@ -49,8 +48,7 @@ export function BlogListingHero({
   latest?: string;
 }) {
   return (
-    <header className="relative -mt-20 min-h-[27.5rem] overflow-hidden bg-white pt-32 pb-12 sm:-mt-24 min-[48rem]:min-h-[27rem] min-[48rem]:pt-40 min-[48rem]:pb-14">
-      <LightOnly />
+    <header className="relative -mt-20 min-h-[27.5rem] overflow-hidden bg-background pt-32 pb-12 sm:-mt-24 min-[48rem]:min-h-[27rem] min-[48rem]:pt-40 min-[48rem]:pb-14">
       <SpectralHeaderBackdrop />
       <div className="relative mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
         {eyebrow ? <p className="mt-0 mb-5 text-sm text-muted-foreground">{eyebrow}</p> : null}

@@ -39,7 +39,7 @@ function PolicyTable({ head, children }: { head: string[]; children: ReactNode }
     <div className="overflow-x-auto rounded-2xl border border-contrast/[0.06] dark:bg-card">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#eef4f3] dark:bg-muted">
+          <tr className="bg-legacy-panel">
             {head.map((h) => (
               <th key={h} className="px-4 py-3 font-semibold text-foreground">
                 {h}

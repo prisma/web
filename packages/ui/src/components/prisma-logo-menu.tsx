@@ -17,7 +17,7 @@ import symbolSvg from "../assets/brand/logo-mark.svg";
 // Colours are literal rather than theme tokens: the site, docs, and blog map
 // the same token names to different values, and this menu has to look the
 // same in all three. Light values are the site's; dark values are the site's
-// dark palette, for the docs and blog. The tile previews stay light in dark
+// dark palette. The tile previews stay light in dark
 // mode because they show what gets copied: the full-colour logo on white.
 
 const COPY_TILES = [
@@ -80,8 +80,8 @@ async function copyLogo({ svg, png }: CopyTile) {
  *
  * `section` is the zone rendering the menu, sent with its click events like
  * the other navbar CTAs. `siteUrl` is where the site zone lives: "" on the site
- * itself, so its links stay relative, and the prisma.io origin (the default)
- * from docs and blog.
+ * itself, so its links stay relative. Docs uses the default, the prisma.io
+ * origin; the blog passes its configured one (apps/blog/src/lib/site-url.ts).
  */
 export function PrismaLogoMenu({
   children,

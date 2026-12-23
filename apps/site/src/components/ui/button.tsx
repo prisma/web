@@ -19,7 +19,7 @@ const buttonVariants = cva(
           // fixed-colour: on red
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
-          "spectrum-border border border-[#646567] bg-background duration-150 ease-out hover:border-transparent dark:border-[#7c7d80]",
+          "spectrum-border border border-control-edge bg-background duration-150 ease-out hover:border-transparent",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "spectrum-ink",
         link: "text-primary",

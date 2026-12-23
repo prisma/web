@@ -60,7 +60,10 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
     icon: Database,
     title: "Production",
     rows: ["users", "orders", "payments"].map((table) => (
-      <Row key={table} value={<span className="text-destructive">Dropped</span>}>
+      <Row
+        key={table}
+        value={<span className="text-destructive dark:text-prism-red-300">Dropped</span>}
+      >
         <RowIcon icon={Table2} className="text-muted-foreground" />
         <span className="font-mono text-muted-foreground line-through decoration-destructive">
           {table}
@@ -79,7 +82,7 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
         </Row>
         {["api", "database"].map((service) => (
           <Row key={service} value="Live">
-            <RowIcon icon={Check} className="text-prism-cyan-600" />
+            <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
             <span className="font-mono">{service}</span>
           </Row>
         ))}
@@ -103,7 +106,7 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
           </>
         }
       >
-        <RowIcon icon={Check} className="text-prism-cyan-600" />
+        <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
         {name}
       </Row>
     )),

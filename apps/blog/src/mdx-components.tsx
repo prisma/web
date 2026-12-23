@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import { Quotes } from "@/components/Quote";
 import { Hex } from "@/components/Hex";
@@ -37,6 +36,7 @@ import { Employee } from "@/components/Employee";
 import { AutoplayYoutubeEmbed } from "@/components/AutoplayYoutubeEmbed";
 import { AgentPrompt } from "@/components/AgentPrompt";
 import { ServerlessPostgresChooser } from "@/components/ServerlessPostgresChooser";
+import { needsLightTile } from "@/lib/pictures-on-light";
 import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 // A button placed in a post (`<Button asChild variant="ink">` around a link)
 // sizes to its label instead of stretching across the column, keeps clear of
@@ -45,6 +45,26 @@ import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 // ridiculous").
 function ProseButton({ className, ...props }: ComponentProps<typeof Button>) {
   return <Button {...props} data-card="" className={cn("not-prose my-6 w-fit", className)} />;
+}
+
+/**
+ * `<Image>` in a post, for a picture that needs its own size or position. A
+ * plain `<img>`, since images here are not optimized and posts give no width.
+ */
+function PostImage({
+  src,
+  className,
+  ...props
+}: Omit<ComponentProps<"img">, "src"> & { src: string }) {
+  return (
+    <img
+      loading="lazy"
+      decoding="async"
+      {...props}
+      src={withBlogBasePathForImageSrc(src)}
+      className={cn("post-picture", className, needsLightTile(src) && "picture-on-light")}
+    />
+  );
 }
 
 export function getMDXComponents(components?: MDXComponents): MDXComponents {
@@ -60,7 +80,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Accordion,
     Accordions,
     Button: ProseButton,
-    Image,
+    Image: PostImage,
     Link,
     Quotes,
     Hex,
@@ -88,7 +108,12 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     Steps,
     Step,
     img: (props: any) => (
-      <ImageZoom {...(props as any)} src={withBlogBasePathForImageSrc((props as any).src)} />
+      <ImageZoom
+        {...(props as any)}
+        className={cn(props.className, needsLightTile(props.src) && "picture-on-light")}
+        zoomInProps={{ className: needsLightTile(props.src) ? "picture-on-light" : undefined }}
+        src={withBlogBasePathForImageSrc((props as any).src)}
+      />
     ),
     video: (props: any) => (
       <video {...(props as any)} src={withBlogBasePathForImageSrc((props as any).src)} />

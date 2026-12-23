@@ -190,13 +190,13 @@ That biases navigation toward the canonical public host, even though docs and bl
 
 ### Blog navigation
 
-In `apps/blog/src/app/(blog)/layout.tsx`, the nav mixes absolute and relative links:
+The blog's header, footer, logo, logo menu and closing call to action take root-relative site paths from shared data (`packages/ui/src/data/site-nav.ts`, `site-footer.ts`) and pass them through `toSiteUrl()` in `apps/blog/src/lib/site-url.ts`. The origin it adds is fixed at build time:
 
-- `Docs` is linked as `/docs`
-- `Blog` is linked as `https://www.prisma.io/blog`
-- Most product pages point to absolute `https://www.prisma.io/...` URLs
+- In production it is `https://www.prisma.io`, because the blog also answers on `blog.prisma.io`, where `/pricing` would reach the blog itself and return a 404.
+- In `next dev` it is `http://localhost:3000`, the local site.
+- Where one address serves the whole website it is empty, so links stay on that address. The Composer build does this by setting `NEXT_PUBLIC_SITE_LINK_ORIGIN` to an empty value; a preview served through the site needs the same.
 
-This works well when the user is on `www.prisma.io`, because `/docs` is handled by the site rewrite layer. It is less universal when the blog app is visited directly on its own origin, because `/docs` then depends on how that origin is configured at the edge.
+These links are plain `<a>` elements, because `next/link` would put `/blog` in front of the path. Links written inside posts are full `https://www.prisma.io` URLs.
 
 ### Docs navigation
 

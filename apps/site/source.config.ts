@@ -11,6 +11,7 @@ import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
 import convert from "npm-to-yarn";
 import { answerPageSchema } from "./src/lib/answer-page-schema";
+import { codeColourReplacements } from "./src/lib/code-colours";
 
 export const answerPages = defineCollections({
   type: "doc",
@@ -47,7 +48,11 @@ export default defineConfig({
     // The fumadocs defaults (Shiki's inline token colours, which this app's CSS
     // relies on), with the current Prisma mark for `prisma` code blocks, as in
     // apps/docs. fumadocs still ships the retired triangle icon.
-    rehypeCodeOptions: { ...rehypeCodeDefaultOptions, icon: { extend: { prisma: prismaMark } } },
+    rehypeCodeOptions: {
+      ...rehypeCodeDefaultOptions,
+      icon: { extend: { prisma: prismaMark } },
+      colorReplacements: codeColourReplacements,
+    },
     remarkPlugins: [
       remarkDirective,
       remarkDirectiveAdmonition,

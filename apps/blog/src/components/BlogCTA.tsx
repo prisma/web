@@ -2,6 +2,7 @@
 
 import { BrandGrain } from "@prisma-docs/ui/components/brand-grain";
 import { trackCTA } from "@prisma-docs/ui/lib/analytics";
+import { toSiteUrl } from "@/lib/site-url";
 import { BLOG_PREFIX } from "@/lib/url";
 import { DeferredVideo } from "./cta/DeferredVideo";
 import { GlassPrismSpin } from "./cta/GlassPrismSpin";
@@ -14,7 +15,7 @@ const DEFAULT_TITLE = "Build your next app with Prisma";
 const DEFAULT_DESCRIPTION = "Start free. Scale when you’re ready.";
 const DEFAULT_TEXT = "Get started free";
 const DEFAULT_HREF = "https://console.prisma.io/sign-up";
-const SECONDARY = { text: "See pricing", href: "/pricing" };
+const SECONDARY = { text: "See pricing", href: toSiteUrl("/pricing") };
 
 // Spectrum bloom behind the glass prisms (same treatment as the site's hero
 // corner and closing CTA).

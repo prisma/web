@@ -1,5 +1,6 @@
 import { getTableOfContents } from "fumadocs-core/content/toc";
 import { rehypeCode, remarkGfm, remarkHeading } from "fumadocs-core/mdx-plugins";
+import { codeColourReplacements } from "./code-colours";
 import type { MDXRemoteProps } from "next-mdx-remote/rsc";
 
 /**
@@ -14,7 +15,17 @@ import type { MDXRemoteProps } from "next-mdx-remote/rsc";
  */
 export const changelogMdxOptions: NonNullable<MDXRemoteProps["options"]>["mdxOptions"] = {
   remarkPlugins: [remarkGfm, remarkHeading],
-  rehypePlugins: [[rehypeCode, { icon: false, tab: false, fallbackLanguage: "plaintext" }]],
+  rehypePlugins: [
+    [
+      rehypeCode,
+      {
+        icon: false,
+        tab: false,
+        fallbackLanguage: "plaintext",
+        colorReplacements: codeColourReplacements,
+      },
+    ],
+  ],
 };
 
 /**

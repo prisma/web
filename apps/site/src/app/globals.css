@@ -6,8 +6,10 @@
 @import "shadcn/tailwind.css";
 @plugin "@tailwindcss/typography";
 /* The site doesn't import @prisma-docs/ui/styles, so Tailwind doesn't scan that
-   package on its own; this pulls in the classes of the header's brand menu. */
+   package on its own; these pull in the classes of the header's brand menu and
+   the footer's theme switch. */
 @source "../../../../packages/ui/src/components/prisma-logo-menu.tsx";
+@source "../../../../packages/ui/src/components/theme-toggle.tsx";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -140,6 +142,14 @@
   --tweet-actions-font-size: 0.75rem;
   --tweet-replies-font-size: 0.75rem;
   --tweet-quoted-body-font-size: 0.8125rem;
+}
+/* react-tweet's own dark colours are X's blue-grey. */
+.dark .x-post-compact .react-tweet-theme {
+  --tweet-bg-color: var(--card);
+  --tweet-bg-color-hover: var(--muted);
+  --tweet-border: 1px solid var(--border);
+  --tweet-font-color: var(--foreground);
+  --tweet-font-color-secondary: var(--muted-foreground);
 }
 .x-post-compact [class*="tweet-body-module__"][class*="__root"] {
   display: -webkit-box;
@@ -386,6 +396,11 @@
      card, despite the name: on dark it is darker than --card, so cards on it
      stand out. */
   --color-card-wash: var(--card-wash);
+  /* The colour of six older panels, kept because light must not change. New work
+     uses card-wash or muted. */
+  --color-legacy-panel: var(--legacy-panel);
+  /* The edge of an outline button, dark enough to show where the control is. */
+  --color-control-edge: var(--control-edge);
   /* The selected item on a muted strip, such as a tab. */
   --color-selected: var(--selected);
   /* Cyan text on a card or the page. */
@@ -730,6 +745,8 @@
      text-background, for a black mark that inverts, such as a step number. */
   --contrast: #000000;
   --selected: #ffffff;
+  --legacy-panel: #eef4f3;
+  --control-edge: #646567;
   --prism-cyan-ink: var(--color-prism-cyan-600);
   --faint-foreground: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
   /* prism-yellow-300, as channels for the places that need rgb(… / opacity) */
@@ -755,8 +772,9 @@
 }
 
 /* Page, band, card, raised and text are copied from Eclipse's dark values, which
-   the docs and the blog use (packages/eclipse/src/styles/globals.css): change
-   both. The border is stronger than Eclipse's #2a2a2a on purpose, because here it
+   the docs and the blog use. The scale is written out in four places, so change
+   all of them: here, packages/eclipse/src/styles/globals.css, and in packages/ui
+   src/styles/eclipse.css and src/components/prisma-logo-menu.tsx. The border is stronger than Eclipse's #2a2a2a on purpose, because here it
    separates whole sections. */
 .dark {
   --background: #0f0f0f;
@@ -782,6 +800,8 @@
   --ring: #d4d4d3;
   --contrast: #ffffff;
   --selected: #303030;
+  --legacy-panel: var(--muted);
+  --control-edge: #7c7d80;
   --prism-cyan-ink: var(--color-prism-cyan-400);
   --faint-foreground: var(--muted-foreground);
   --glow-yellow-rgb: 212 135 0; /* prism-yellow-500 */
@@ -1351,12 +1371,6 @@ h6 {
   #builders-day-banner.builders-day-banner::after {
     animation: none;
   }
-}
-
-/* Being replaced by --glow-yellow. It only reaches var(--color-prism-yellow-300);
-   utilities such as bg-prism-yellow-300 have the value built in. */
-.dark .prism-glow {
-  --color-prism-yellow-300: var(--color-prism-yellow-500);
 }
 
 /* The dark theme's sky (components/brand/night-sky.tsx). The first two filters

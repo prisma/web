@@ -12,8 +12,7 @@ export type PrismaWithData = {
     icon?: string;
     imageUrl: string;
     imageUrlLight?: string;
-    imageClassName?: string;
-    imageClassNameLight?: string;
+    darkMark?: boolean;
     title: string;
     description: string;
     btns: Array<{
