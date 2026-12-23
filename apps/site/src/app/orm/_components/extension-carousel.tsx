@@ -6,7 +6,9 @@ import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions
 import { ormExtensions, type OrmExtension } from "@/components/product/content/orm";
 import { SiteLink } from "@/components/site-link";
 import { ExtensionTile } from "@/components/extensions/extension-tile";
+import { DARK_MARKS } from "@/components/extensions/kind-glass";
 import { observeAnimationActivity } from "@/lib/animation-activity";
+import { cn } from "@/lib/utils";
 
 const PIXELS_PER_SECOND = 32;
 /** After a swipe has come to rest, it waits this long before it moves again. */
@@ -32,7 +34,11 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
       >
         <ExtensionTile
           entry={entryFor(card)}
-          className="scale-125 origin-left [&_img]:grayscale-0 dark:[&_img]:invert-0"
+          className={cn(
+            "scale-125 origin-left [&_img]:grayscale-0",
+            DARK_MARKS.has(slug) &&
+              "dark:[&_img]:invert! dark:[&_img]:hue-rotate-180 dark:[&_img]:brightness-125!",
+          )}
         />
         <span className="mt-5 text-xl font-semibold text-foreground">{name}</span>
         <span className="mt-2 text-base leading-snug text-muted-foreground">{does}</span>
