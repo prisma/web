@@ -290,6 +290,7 @@ Bun.serve({
     sendPings: true,
     open(socket) {
       clients.add(socket);
+      void checkSession(socket);
     },
     async message(socket, message) {
       if (await checkSession(socket)) socket.send(message);
@@ -323,7 +324,7 @@ export function closeSession(id: string) {
 }
 ```
 
-The server checks the session before each echo. If a message affects other users, check what the sender is allowed to do before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
+The server rechecks the session after adding each connection to `clients`. This catches users who signed out while the upgrade was in progress. It checks again before each echo. If a message affects other users, check what the sender is allowed to do before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
 
 Every 10 seconds, the server rechecks sessions that have reached their original expiration time, even on quiet connections. If your app extended a session, the socket stays open.
 
