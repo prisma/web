@@ -25,10 +25,10 @@ export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
 export type ExtensionEntry = {
   source: ExtensionSource;
   /**
-   * The package's maturity level, or `null` for none. Prisma sets it for an
-   * official entry; the author sets it for a community entry.
+   * The package's maturity level. Prisma sets it for an official entry. For a
+   * community entry the author picks it, and it is `early-access` until they do.
    */
-  level: MaturityLevel | null;
+  level: MaturityLevel;
   /** URL segment on prisma.io/extensions/<slug>. Lowercase letters, digits, and dashes. */
   slug: string;
   /** Display name. */
@@ -105,37 +105,6 @@ export const MATURITY_LEVEL_SUMMARIES: Record<MaturityLevel, string> = {
 };
 export const MATURITY_LEVELS_URL = "/docs/versioning-and-support#maturity-levels";
 
-/** The level as the detail page states it. A community entry's level is its author's claim, not Prisma's. */
-export function getMaturityLabel(entry: ExtensionEntry): string {
-  if (entry.source === "official") {
-    return entry.level === null ? "No maturity level" : MATURITY_LEVEL_LABELS[entry.level];
-  }
-  return entry.level === null
-    ? "Not given by its author"
-    : `${MATURITY_LEVEL_LABELS[entry.level]}, according to its author`;
-}
-
-/**
- * The maturity level a card shows under its summary. `null` only for an
- * official entry that has no level.
- */
-export function getCardMaturity(entry: ExtensionEntry): { label: string; summary: string } | null {
-  const isCommunity = entry.source === "community";
-  if (entry.level === null) {
-    return isCommunity
-      ? {
-          label: "not given by its author",
-          summary: "Its author has not said how far you can rely on it.",
-        }
-      : null;
-  }
-  const summary = MATURITY_LEVEL_SUMMARIES[entry.level];
-  return {
-    label: MATURITY_LEVEL_LABELS[entry.level],
-    summary: isCommunity ? `${summary} This level comes from its author.` : summary,
-  };
-}
-
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Paths under /extensions that are pages of their own, so no listing can use them. */
 export const RESERVED_SLUGS: readonly string[] = ["submit"];
@@ -197,8 +166,10 @@ export function validateExtensionEntry(input: unknown): string[] {
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
     problems.push(`source must be one of ${EXTENSION_SOURCES.join(", ")}`);
   }
-  if (entry.level !== null && !isOneOf(MATURITY_LEVELS, entry.level)) {
-    problems.push(`level must be one of ${MATURITY_LEVELS.join(", ")}, or null`);
+  if (!isOneOf(MATURITY_LEVELS, entry.level)) {
+    problems.push(
+      `level must be one of ${MATURITY_LEVELS.join(", ")}. Write "level": "early-access" if the author has not picked one`,
+    );
   }
   if (!isNonEmptyString(entry.tldr, 140)) problems.push("tldr is required (max 140 characters)");
   if (!isNonEmptyString(entry.description, 4000)) {

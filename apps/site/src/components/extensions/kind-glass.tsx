@@ -54,28 +54,41 @@ export function KindTile({ kind, className }: { kind: ExtensionKind; className?:
  * Logos, by entry slug, for entries built on something with a logo of its own.
  * The rest show their author's mark instead (see ExtensionTile).
  *
- * The database and Supabase logos were already in public/icons. The three in
- * public/logos/extensions are each project's own, downloaded on 2026-12-18:
- * postgis.svg is postgis.net's site icon, zod.svg is logo.svg from the
+ * The database and Supabase logos were already in public/icons. In
+ * public/logos/extensions, three are each project's own, downloaded on
+ * 2026-12-18: postgis.svg is postgis.net's site icon, zod.svg is logo.svg from the
  * colinhacks/zod repository (as linked from zod.dev), and arktype.svg is
  * arktype.io's site icon.
+ *
+ * Add `onDark` when a logo is hard to see on a dark card: the same file with
+ * only its dark parts lightened. An author's picture that is too dark gets an
+ * entry here too. See "Colours and dark mode" in apps/site/README.md.
+ * The `-on-dark` files are our edits. Their lighter shades are not the brands'
+ * published colours, except MongoDB's green.
  */
-export const EXTENSION_LOGOS: Record<string, string> = {
-  postgresql: "/icons/companies/postgres.svg",
-  mongodb: "/icons/technologies/mongodbsimple.svg",
-  sqlite: "/icons/companies/sqlite.svg",
-  mysql: "/icons/technologies/mysqlsimple.svg",
-  mariadb: "/icons/technologies/mariadb.svg",
-  postgis: "/logos/extensions/postgis.svg",
-  supabase: "/icons/companies/supabase.svg",
-  "arktype-json": "/logos/extensions/arktype.svg",
-  "zod-json": "/logos/extensions/zod.svg",
+export const EXTENSION_LOGOS: Record<string, { src: string; onDark?: string }> = {
+  postgresql: { src: "/icons/companies/postgres.svg" },
+  mongodb: {
+    src: "/icons/technologies/mongodbsimple.svg",
+    onDark: "/icons/technologies/mongodbsimple-on-dark.svg",
+  },
+  sqlite: {
+    src: "/icons/companies/sqlite.svg",
+    onDark: "/icons/companies/sqlite-on-dark.svg",
+  },
+  mysql: {
+    src: "/icons/technologies/mysqlsimple.svg",
+    onDark: "/icons/technologies/mysqlsimple-on-dark.svg",
+  },
+  mariadb: {
+    src: "/icons/technologies/mariadb.svg",
+    onDark: "/icons/technologies/mariadb-on-dark.svg",
+  },
+  postgis: { src: "/logos/extensions/postgis.svg" },
+  supabase: { src: "/icons/companies/supabase.svg" },
+  "arktype-json": { src: "/logos/extensions/arktype.svg" },
+  "zod-json": {
+    src: "/logos/extensions/zod.svg",
+    onDark: "/logos/extensions/zod-on-dark.svg",
+  },
 };
-
-/** Entries, by slug, whose logo or avatar is a dark mark that would be faint on a dark card. */
-export const DARK_MARKS: ReadonlySet<string> = new Set([
-  "indexeddb",
-  "mariadb",
-  "mongodb",
-  "zod-json",
-]);
