@@ -182,7 +182,7 @@ export const computeContent: ProductPageContent = {
     {
       question: "Can I run a WebSocket server on Prisma Compute?",
       answer:
-        "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server). Connections close after 60 seconds without traffic, so send a heartbeat every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.",
+        "Yes. Prisma Compute runs [WebSocket servers](/docs/compute/websockets). Connections close after 60 seconds without traffic, so send a heartbeat every 25 seconds. While any connection is open, the instance stays awake and is billed for memory. Have clients reconnect after a redeploy.",
     },
     {
       question: "What does Prisma Compute not do?",
