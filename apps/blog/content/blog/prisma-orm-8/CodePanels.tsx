@@ -4,7 +4,6 @@ import { SplitPanels, type Language, type Panel as Shown } from "./SplitPanels";
 
 type PanelProps = {
   file: string;
-  note?: string;
   /** Lines to mark, counted from 1, such as "4" or "5-9,11-22". */
   highlight?: string;
   /** One fenced code block. */
@@ -41,7 +40,6 @@ function toPanel({ props }: ReactElement<PanelProps>): Shown {
   if (!language) throw new Error(`No highlighting for ${props.file}`);
   return {
     file: props.file,
-    note: props.note,
     language,
     highlight: lines(props.highlight),
     code: textOf(props.children).replace(/\n+$/, ""),

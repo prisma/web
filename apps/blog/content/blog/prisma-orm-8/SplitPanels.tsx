@@ -35,7 +35,6 @@ function Pane({ panel }: { panel: Panel }) {
     <div className="o8-pane">
       <div className="o8-pane-title">
         <span>{panel.file}</span>
-        {panel.note && <span className="o8-pane-note">{panel.note}</span>}
       </div>
       <pre tabIndex={0} aria-label={panel.file}>
         <code>
@@ -60,7 +59,6 @@ const MAX = 72;
 
 export type Panel = {
   file: string;
-  note?: string;
   language: Language;
   code: string;
   highlight: number[];
