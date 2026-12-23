@@ -30,7 +30,7 @@ export function StartBox() {
   const { command, prompt } = ormStart;
   const CommandIcon = copied === "command" ? Check : Copy;
   return (
-    <div className="flex w-full items-center gap-1.5 rounded-xl bg-primary p-2 pl-4 text-primary-foreground sm:w-fit sm:max-w-full shadow-[0_18px_36px_-18px_rgba(18,18,18,0.55)]">
+    <div className="flex w-full items-center gap-1.5 max-[24rem]:flex-wrap rounded-xl bg-primary p-2 pl-4 text-primary-foreground sm:w-fit sm:max-w-full shadow-[0_18px_36px_-18px_rgba(18,18,18,0.55)]">
       <code className={cn(MONO, "mr-auto whitespace-nowrap pr-2 text-[0.9375rem] max-sm:text-sm")}>
         <span aria-hidden className="mr-2.5 select-none opacity-50 max-sm:hidden lg:max-xl:hidden">
           $
@@ -40,7 +40,7 @@ export function StartBox() {
       <button
         type="button"
         onClick={() => copy("command", command)}
-        aria-label={copied === "command" ? "Copied" : `Copy ${command}`}
+        aria-label={`Copy ${command}`}
         className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-primary-foreground/15 ${FOCUS}`}
       >
         <CommandIcon aria-hidden className="size-4" />
@@ -49,11 +49,14 @@ export function StartBox() {
         type="button"
         onClick={() => copy("prompt", prompt.text)}
         title={prompt.text}
-        aria-label={copied === "prompt" ? prompt.copied : prompt.label}
-        className={`h-10 min-w-[7.25rem] shrink-0 cursor-pointer rounded-lg bg-primary-foreground/15 px-3 text-sm font-semibold transition-colors hover:bg-primary-foreground/25 ${FOCUS}`}
+        aria-label={copied === "prompt" ? undefined : `${prompt.short} for your agent`}
+        className={`h-10 min-w-[7.25rem] shrink-0 max-[24rem]:-ml-2 max-[24rem]:w-[calc(100%+0.5rem)] cursor-pointer rounded-lg bg-primary-foreground/15 px-3 text-sm font-semibold transition-colors hover:bg-primary-foreground/25 ${FOCUS}`}
       >
         {copied === "prompt" ? "Copied" : prompt.short}
       </button>
+      <span aria-live="polite" className="sr-only">
+        {copied === "prompt" ? prompt.copied : copied ? "Copied" : ""}
+      </span>
     </div>
   );
 }
