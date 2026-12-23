@@ -13,15 +13,17 @@ const GROW = 0.45;
 /** How long a database takes to reach its next contract, and the picture to catch up. */
 const GLIDE = 1.8;
 const FOLLOW = 7;
+/** The average time between two finished tasks. Longer than a flight, so only one flies at a time. */
+const SPACING = 1.55;
 /** A full frame, for the server and for people who've turned off motion. */
-const STILL = 73.8;
+const STILL = 136.4;
 const TASKS_DONE = 500;
 
 const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];
-const SYNCED = "#7be7f0";
+const UP_TO_DATE = "#8ff0c8";
 
 /** A finished task. Its migration leads to a new contract. */
-type Task = { at: number; row: number; mistake: boolean; contract: number };
+type Task = { at: number; row: number; conflicts: boolean; contract: number };
 /** A contract: where it is, and which contracts lead to it. */
 type Contract = {
   /** Across, in units that the layout scales, and down, from -1 to 1. */
@@ -33,13 +35,11 @@ type Contract = {
   task?: number;
 };
 type Move = { start: number; end: number; from: number; to: number };
-type Track = "production" | "staging";
 type Schedule = {
   rows: number;
   tasks: Task[];
   contracts: Contract[];
   production: Move[];
-  staging: Move[];
 };
 
 /** The same numbers every time, so that the server and the browser agree. */
@@ -69,15 +69,15 @@ const NARROW_SHAPES = [
 
 /**
  * Agents finish at irregular moments. Their paths split from one contract, and
- * Prisma joins them up in a later one. The databases always take different
- * paths, contract by contract, and meet where the paths join.
+ * Prisma joins them up in a later one. Production waits on a contract where
+ * paths have joined, and moves on once the next paths have joined too.
  */
 function plan(rows: number, seed: number): Schedule {
   const random = randomFrom(seed);
   const pick = <T,>(from: T[]) => from[Math.floor(random(0, from.length))];
   const done: Task[] = [];
   const contracts: Contract[] = [{ x: 0, y: 0, at: 0, from: [] }];
-  const moves = { production: [] as Move[], staging: [] as Move[] };
+  const production: Move[] = [];
   const lastOf = Array.from({ length: rows }, (_, row) => row - rows);
   let time = 1;
   let joined = 0;
@@ -109,12 +109,10 @@ function plan(rows: number, seed: number): Schedule {
       .sort((a, b) => a.x - b.x);
     const paths: number[][] = shape.map(() => []);
     const waits = planned.map(() => {
-      const kind = random(0, 1);
-      return kind < 0.4 ? random(0.3, 0.5) : kind < 0.85 ? random(0.7, 1.2) : random(1.5, 1.9);
+      return random(0.8, 1.3);
     });
-    // Agents merge at uneven moments, spread over the time that the databases need.
-    const hops = Math.max(...shape) + 1;
-    const until = free + hops * (GLIDE + 0.55) + 1 - (rows > 4 ? 2.8 : 1.6);
+    // The next paths never join before production has arrived, so it doesn't fall behind.
+    const until = Math.max(time + planned.length * SPACING, free);
     const stretch = (until - time) / waits.reduce((sum, wait) => sum + wait, 0);
     for (const [order, { path, x, y }] of planned.entries()) {
       time += waits[order] * stretch;
@@ -123,7 +121,7 @@ function plan(rows: number, seed: number): Schedule {
       done.push({
         at: time,
         row: nextRow(),
-        mistake: random(0, 1) < 0.4,
+        conflicts: random(0, 1) < 0.9,
         contract: contracts.length,
       });
       contracts.push({ x, y, at: time, from: [from], task: done.length - 1 });
@@ -138,39 +136,24 @@ function plan(rows: number, seed: number): Schedule {
       from: ends,
     });
 
-    const stagingPath = pick(paths);
-    const routes = {
-      staging: stagingPath,
-      production: pick(
-        paths.filter(
-          (path, place) =>
-            Math.abs(place - paths.indexOf(stagingPath)) >= (paths.length > 3 ? 2 : 1),
-        ),
-      ),
-    };
-    const arrivals = (["staging", "production"] as const).map((track) => {
-      let at = joined;
-      let ready = free + random(0, 0.3);
-      for (const to of [...routes[track], join]) {
-        const begins = Math.max(ready, contracts[to].at + GROW + random(0, 0.3));
-        const ends = begins + GLIDE;
-        moves[track].push({ start: begins, end: ends, from: at, to });
-        at = to;
-        ready = ends + random(0.35, 0.7);
-      }
-      return moves[track][moves[track].length - 1].end;
-    });
-    free = Math.max(...arrivals) + random(1.1, 1.4);
+    let at = joined;
+    let ready = Math.max(free, joinedAt + GROW + 0.4);
+    for (const to of [...pick(paths), join]) {
+      production.push({ start: ready, end: ready + GLIDE, from: at, to });
+      at = to;
+      ready += GLIDE + 0.1;
+    }
+    free = ready + 1.2;
     joined = join;
   }
-  return { rows, tasks: done, contracts, ...moves };
+  return { rows, tasks: done, contracts, production };
 }
 
 const WIDE = plan(8, 49);
 const NARROW = plan(4, 49);
 const END = WIDE.tasks[TASKS_DONE - 40].at;
 
-const { tasks, statuses, databases } = ormAgents;
+const { tasks, statuses, database } = ormAgents;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -179,7 +162,6 @@ const ease = (value: number) => {
 };
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 const taskAt = (index: number) => tasks[mod(index, tasks.length)];
-const mistakeIn = (index: number) => taskAt(index).mistake;
 const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
 
 /** How far along the picture is. It drifts after the newest contract, without jumping. */
@@ -193,21 +175,30 @@ function cameraAt(time: number, { contracts }: Schedule) {
   return x;
 }
 
-type Status = keyof typeof statuses | "mistake";
+type Status = keyof typeof statuses;
+
+/** After another agent's merge, how long a branch is in conflict, and how long its agent plans. */
+const CONFLICT = 1.8;
+const PLANNING = 2.6;
 
 /** What the agent in one row is doing. */
 function agentAt(time: number, row: number, { tasks: done }: Schedule) {
   const index = done.findIndex((task) => task.row === row && task.at > time - 0.8);
   const before = done.slice(0, index).findLast((task) => task.row === row);
   const start = before ? before.at + 0.8 : 0;
-  const { at, mistake } = done[index];
+  const { at, conflicts } = done[index];
   const progress = (time - start) / (at - start);
-  const wrong = mistake && at - start > 3.5;
+  const ready = start + (at - start) * 0.8;
+  const merge = conflicts
+    ? done.find((task) => task.row !== row && task.at > start + (at - start) * 0.25)
+    : undefined;
+  const clash = merge && merge.at + 0.6 + CONFLICT + PLANNING < ready ? merge.at + 0.6 : Infinity;
   let status: Status = "working";
   if (time >= at) status = "merged";
-  else if (progress > 0.8) status = "ready";
-  else if (wrong && progress > 0.56) status = "fixing";
-  else if (wrong && progress > 0.3) status = "mistake";
+  else if (time > ready) status = "ready";
+  else if (time > clash + CONFLICT + PLANNING) status = "working";
+  else if (time > clash + CONFLICT) status = "planning";
+  else if (time > clash) status = "conflict";
   return { index, status, progress: clamp(progress / 0.8), arrived: clamp((time - start) / 0.35) };
 }
 
@@ -215,18 +206,18 @@ const RING = 2 * Math.PI * 9;
 
 function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>) {
   const done = status === "ready" || status === "merged";
-  const wrong = status === "mistake" || status === "fixing";
-  const Icon = status === "merged" ? GitMerge : status === "mistake" ? X : Check;
+  const inConflict = status === "conflict" || status === "planning";
+  const Icon = status === "merged" ? GitMerge : status === "conflict" ? X : Check;
   return (
     <div
       className={cn(
         "flex h-full items-center gap-3 rounded-xl px-3 ring-1 ring-transparent",
-        !done && !wrong && "bg-white shadow-[0_1px_2px_rgba(18,18,18,0.06)] ring-black/[0.05]",
-        wrong && "bg-prism-red-50 ring-prism-red-100",
-        done && "bg-prism-cyan-50 ring-prism-cyan-200",
+        !done && !inConflict && "bg-white shadow-[0_1px_2px_rgba(18,18,18,0.06)] ring-black/[0.05]",
+        inConflict && "bg-prism-red-50 ring-prism-red-100",
+        done && "bg-[#edfdf5] ring-[#b9f0d6]",
       )}
     >
-      {status === "working" || status === "fixing" ? (
+      {status === "working" || status === "planning" ? (
         <svg viewBox="0 0 24 24" className="size-6 shrink-0 -rotate-90">
           <circle cx={12} cy={12} r={9} fill="none" stroke="#e4e6e9" strokeWidth={3} />
           <circle
@@ -234,7 +225,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
             cy={12}
             r={9}
             fill="none"
-            stroke={wrong ? "#ff7682" : "#00bbcb"}
+            stroke={inConflict ? "#ff7682" : "#00bbcb"}
             strokeWidth={3}
             strokeLinecap="round"
             strokeDasharray={`${RING * progress} ${RING}`}
@@ -244,7 +235,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
         <span
           className={cn(
             "flex size-6 shrink-0 items-center justify-center rounded-full text-white",
-            wrong ? "bg-prism-red-500" : "bg-prism-cyan-600",
+            inConflict ? "bg-prism-red-500" : "bg-[#1f9e78]",
           )}
         >
           <Icon className="size-4" />
@@ -257,14 +248,14 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
         <span
           className={cn(
             "block text-[0.8125rem] leading-snug",
-            wrong
+            inConflict
               ? "font-medium text-prism-red-600"
               : done
-                ? "text-prism-cyan-800"
+                ? "text-[#0d6b50]"
                 : "text-[#646567]",
           )}
         >
-          {status === "mistake" ? mistakeIn(index) : statuses[status]}
+          {statuses[status]}
         </span>
       </span>
     </div>
@@ -371,16 +362,21 @@ function alongEdge(a: Point, b: Point, t: number): Point {
 
 const DATABASE = 54;
 
+/** It grows to the left, because the names of the next migrations are on the right. */
 function Label({
   text,
-  x,
+  right,
   y,
-  opacity = 1,
   fill = "#fff",
-}: Point & { text: string; opacity?: number; fill?: string }) {
+}: {
+  text: string;
+  right: number;
+  y: number;
+  fill?: string;
+}) {
   const width = text.length * 7.1 + 24;
   return (
-    <g transform={`translate(${x} ${y})`} opacity={opacity}>
+    <g transform={`translate(${right - width / 2} ${y})`}>
       <rect x={-width / 2} y={-12} width={width} height={24} rx={12} fill={fill} />
       <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
         {text}
@@ -389,7 +385,7 @@ function Label({
   );
 }
 
-/** The graph of contracts. Both databases find their way through it. */
+/** The graph of contracts. Production finds its way through it. */
 function Graph({ time, layout, schedule }: { time: number; layout: Layout; schedule: Schedule }) {
   const { graph, rows, width, height } = layout;
   const { contracts, tasks: done } = schedule;
@@ -424,19 +420,17 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
     return task === undefined ? "#fff" : colourOf(task);
   };
 
-  const whereIs = (track: Track) => {
-    const moves = schedule[track];
+  const production = (() => {
+    const moves = schedule.production;
     const move = moves.findLast(({ start }) => start <= time) ?? moves[0];
     const hop = (1 - Math.cos(Math.PI * clamp((time - move.start) / (move.end - move.start)))) / 2;
     return {
       ...alongEdge(pointOf(move.from), pointOf(move.to), hop),
       contract: hop >= 1 ? move.to : hop <= 0 ? move.from : null,
     };
-  };
-  const production = whereIs("production");
-  const staging = whereIs("staging");
-  const near = 1 - clamp(Math.hypot(production.x - staging.x, production.y - staging.y) / 70);
-  const synced = production.contract !== null && production.contract === staging.contract;
+  })();
+  const upToDate =
+    production.contract !== null && contracts[production.contract].task === undefined;
   const databaseLift = DATABASE / 2 + 5;
   const labelLift = DATABASE + 20;
 
@@ -521,48 +515,32 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
             return task === undefined ? null : <Pill key={index} index={task} {...pillOf(index)} />;
           })}
         </g>
-        {synced ? (
+        {upToDate ? (
           <circle
             cx={production.x}
             cy={production.y}
             r={12}
-            fill={SYNCED}
+            fill={UP_TO_DATE}
             fillOpacity={0.35}
-            stroke={SYNCED}
+            stroke={UP_TO_DATE}
             strokeWidth={4}
           />
         ) : null}
-        {(
-          [
-            ["staging", staging, 1],
-            ["production", production, -1],
-          ] as const
-        ).map(([track, { x, y }, side]) => (
-          <g key={track}>
-            <g transform={`translate(${x + side * near * 27} ${y - databaseLift})`}>
-              <circle r={42} fill="url(#orm-agents-halo)" />
-              <image
-                href={`/illustrations/orm/${track === "production" ? "database" : "database-staging"}.webp`}
-                x={-DATABASE / 2}
-                y={-DATABASE / 2}
-                width={DATABASE}
-                height={DATABASE}
-              />
-            </g>
-            <Label
-              text={databases[track]}
-              x={x + side * near * 27}
-              y={y - labelLift}
-              opacity={1 - clamp(near * 1.6)}
-            />
-          </g>
-        ))}
+        <g transform={`translate(${production.x} ${production.y - databaseLift})`}>
+          <circle r={42} fill="url(#orm-agents-halo)" />
+          <image
+            href="/illustrations/orm/database.webp"
+            x={-DATABASE / 2}
+            y={-DATABASE / 2}
+            width={DATABASE}
+            height={DATABASE}
+          />
+        </g>
         <Label
-          text={databases.synced}
-          x={production.x}
+          text={upToDate ? database.upToDate : database.name}
+          right={production.x + 36}
           y={production.y - labelLift}
-          fill={SYNCED}
-          opacity={synced ? 1 : clamp((near - 0.7) / 0.3)}
+          fill={upToDate ? UP_TO_DATE : undefined}
         />
       </g>
       {flying.map((index) => {

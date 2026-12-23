@@ -55,8 +55,7 @@ export function renderOrmMarkdown(): string {
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),
-    bulletList(ormAgents.points.map(({ title, body }) => `**${title}.** ${body}`)),
-    paragraphs(ormAgents.picture),
+    paragraphs([ormAgents.picture, ormAgents.result]),
 
     heading(2, ormExtensions.heading),
     paragraphs([ormExtensions.body, ormExtensions.independence]),

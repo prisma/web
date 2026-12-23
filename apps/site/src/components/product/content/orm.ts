@@ -296,57 +296,42 @@ export const ormMerging = {
   },
 };
 
-/** What the agents are asked for, in turn, the migration that each makes, and a mistake that Prisma may catch. */
-const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
-  { title: "Add a like button", migration: "add_like", mistake: "postId must be a number" },
-  { title: "Tag posts by topic", migration: "add_tag", mistake: "Post has no field tag" },
-  { title: "Stop duplicate likes", migration: "unique_like", mistake: "12 likes are duplicates" },
-  { title: "Follow an author", migration: "add_follow", mistake: "authorId must be a number" },
-  { title: "Reply to a comment", migration: "add_reply", mistake: "Comment has no field reply" },
-  { title: "Speed up search", migration: "index_title", mistake: "Post has no field headline" },
-  { title: "Add author bios", migration: "add_bio", mistake: "bio must be text" },
-  { title: "Pin a post", migration: "add_pin", mistake: "Post has no field pin" },
-  { title: "Report a comment", migration: "add_report", mistake: "reason must be text" },
+/** What the agents are asked for, in turn, and the migration that each makes. */
+const AGENT_TASKS: { title: string; migration: string }[] = [
+  { title: "Add a like button", migration: "add_like" },
+  { title: "Tag posts by topic", migration: "add_tag" },
+  { title: "Stop duplicate likes", migration: "unique_like" },
+  { title: "Follow an author", migration: "add_follow" },
+  { title: "Reply to a comment", migration: "add_reply" },
+  { title: "Speed up search", migration: "index_title" },
+  { title: "Add author bios", migration: "add_bio" },
+  { title: "Pin a post", migration: "add_pin" },
+  { title: "Report a comment", migration: "add_report" },
   {
     title: "Save posts for later",
     migration: "add_bookmark",
-    mistake: "Post has no field savedBy",
   },
-  { title: "Require an author", migration: "require_author", mistake: "3 posts have no author" },
-  { title: "Count views", migration: "add_views", mistake: "views must be a number" },
-  { title: "Write a draft", migration: "add_draft", mistake: "publishedAt must be a date" },
-  { title: "Speed up the feed", migration: "index_feed", mistake: "Post has no field date" },
-  { title: "Invite an editor", migration: "add_editor", mistake: "User has no field role" },
-  { title: "Mention a reader", migration: "add_mention", mistake: "userId must be a number" },
+  { title: "Require an author", migration: "require_author" },
+  { title: "Count views", migration: "add_views" },
+  { title: "Write a draft", migration: "add_draft" },
+  { title: "Speed up the feed", migration: "index_feed" },
+  { title: "Invite an editor", migration: "add_editor" },
+  { title: "Mention a reader", migration: "add_mention" },
 ];
 
 export const ormAgents = {
-  heading: "Work with many agents in parallel, while Prisma does the database work",
-  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios. When one of them breaks a query or a migration, it finds out straight away and fixes it, and you hear about the finished feature.",
-  points: [
-    {
-      id: "skills",
-      title: "Skills for your agents",
-      body: "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that teach your agents to use Prisma.",
-    },
-    {
-      id: "caught",
-      title: "Broken queries and migrations don't get through",
-      body: "A query for a field that doesn't exist won't compile, and a migration that doesn't fit your database won't run.",
-    },
-    {
-      id: "fixed",
-      title: "Errors say how to fix them",
-      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next.",
-    },
-  ],
+  heading: "Work with many agents in parallel",
+  lead: "The more agents you have working at once, the more often their migrations conflict. With Prisma, your agents resolve those conflicts themselves. A skill shows them how, and the CLI generates the migration, so it's never a guess.",
+  result:
+    "Each agent does what Bob did, every time another branch merges. The only conflicts left for you are the ones about what to build.",
   picture:
-    "Many agents each work on a feature, and merge whenever they finish. If Prisma stops one agent's query or migration, that agent fixes it, and the others keep working.",
+    "Many agents each work on a feature, and merge whenever they finish. When a merge conflicts with another agent's branch, that agent plans a new migration and carries on. Production follows the history that they build together.",
   titles: { agents: "Agents", graph: "Migrations" },
-  databases: { production: "Production", staging: "Staging", synced: "In sync" },
+  database: { name: "Production", upToDate: "Production up to date" },
   statuses: {
     working: "Working",
-    fixing: "Fixing it",
+    conflict: "Conflicts with main",
+    planning: "Planning a new migration",
     ready: "Ready to merge",
     merged: "Merged",
   },
@@ -364,8 +349,9 @@ export type OrmExtension = {
 
 export const ormExtensions = {
   heading: "Install extensions for Prisma, or build your own",
-  body: "When your app needs vector search, or has to find places nearby, install an extension. If nobody has built the one you need, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
-  independence: "We build our own extensions with the same tools you get.",
+  body: "When your app needs functionality that Prisma doesn't provide, install an extension. Choose from vector search, geospatial queries, caching and lots more, or [create your own](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
+  independence:
+    "Prisma ORM is an open framework: we build our own extensions with the same tools you get.",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
     command: "npm install @prisma/orm-extension-postgis",

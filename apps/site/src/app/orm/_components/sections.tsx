@@ -9,13 +9,11 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   ThumbsUp,
-  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { ArrowRight } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
 import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
-import { IconTile } from "@/components/brand/icon-tile";
 import { CopyCommand } from "@/components/extensions/copy-command";
 import {
   ORM_SUPPORT_LABELS,
@@ -90,7 +88,15 @@ function Section({
         "scroll-mt-20",
       )}
     >
-      {lit ? <SpectralHeaderBackdrop /> : null}
+      {/* It fades out at both ends, so that the light never stops at the section's edge. */}
+      {lit ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(transparent,#000_20%,#000_65%,transparent)]"
+        >
+          <SpectralHeaderBackdrop />
+        </div>
+      ) : null}
       <div className="relative mx-auto max-w-site">
         <h2
           id={`${id}-heading`}
@@ -134,12 +140,6 @@ export function Merging() {
   );
 }
 
-const POINT_ICONS: Record<string, LucideIcon> = {
-  skills: GraduationCap,
-  caught: ShieldCheck,
-  fixed: Wrench,
-};
-
 export function Agents() {
   return (
     <Section id="agents" heading={ormAgents.heading} headingWidth="max-w-[26ch]">
@@ -147,22 +147,7 @@ export function Agents() {
       <div className="mt-12">
         <AgentWorkspace />
       </div>
-      <ul className="mt-14 grid gap-x-12 gap-y-10 md:grid-cols-3">
-        {ormAgents.points.map(({ id, title, body }) => {
-          const Icon = POINT_ICONS[id];
-          return (
-            <li key={id}>
-              <IconTile>
-                <Icon aria-hidden className="size-5" />
-              </IconTile>
-              <h3 className="mt-5 text-xl font-semibold leading-snug text-foreground">{title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-                {renderFaqAnswer(body)}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+      <p className={cn("mt-12", BODY)}>{ormAgents.result}</p>
       <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-6">
         <PrismButton href={ormStart.primary.href} still>
           {ormStart.primary.label}

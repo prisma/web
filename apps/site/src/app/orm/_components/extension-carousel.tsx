@@ -142,15 +142,17 @@ export function ExtensionCarousel() {
           )}
         </ul>
       </div>
-      <div className="mx-auto flex max-w-site justify-end px-4 motion-reduce:hidden sm:px-0">
-        <button
-          type="button"
-          onClick={() => setPaused((value) => !value)}
-          aria-label={paused ? "Move the extensions" : "Stop the extensions from moving"}
-          className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-contrast/[0.06] text-foreground transition-colors hover:bg-contrast/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700"
-        >
-          {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
-        </button>
+      <div className="px-4 motion-reduce:hidden sm:px-8">
+        <div className="mx-auto flex max-w-site justify-end">
+          <button
+            type="button"
+            onClick={() => setPaused((value) => !value)}
+            aria-label={paused ? "Move the extensions" : "Stop the extensions from moving"}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-full bg-contrast/[0.06] text-foreground transition-colors hover:bg-contrast/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700"
+          >
+            {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
+          </button>
+        </div>
       </div>
     </div>
   );
