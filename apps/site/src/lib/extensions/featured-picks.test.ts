@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import { byDownloads, isNewListing, pickFeatured } from "./featured-picks";
+import { byDownloads, isNewListing, PARTNER_SLUGS, pickFeatured } from "./featured-picks";
 
 const entry = (slug: string, addedAt = "2026-01-01", name = slug) =>
   ({ slug, name, package: `pkg-${slug}`, level: "ga", addedAt }) as ExtensionEntry;
@@ -68,11 +68,12 @@ test("only Generally Available extensions are featured, even when others are new
   assert.deepEqual(pickFeatured(others, now), []);
 });
 
-test("the real directory features only Generally Available extensions, all year", () => {
+test("the real directory features our partners, and otherwise only Generally Available extensions, all year", () => {
   for (let week = 0; week < 52; week++) {
     const picks = pickFeatured(extensions, new Date(Date.UTC(2026, 11, 23 + week * 7)));
-    assert.ok(picks.length > 0);
-    assert.ok(picks.every(({ level }) => level === "ga"));
+    assert.deepEqual(slugs(picks.slice(0, PARTNER_SLUGS.length)), PARTNER_SLUGS);
+    assert.equal(picks.length, 3);
+    assert.ok(picks.slice(PARTNER_SLUGS.length).every(({ level }) => level === "ga"));
   }
 });
 
@@ -112,4 +113,15 @@ test("listings sort by downloads, unknown counts last, then by name", () => {
   const list = [entry("low", undefined, "Low"), entry("none", undefined, "Alpha"), entry("high")];
   const sorted = [...list].sort(byDownloads({ "pkg-low": 10, "pkg-high": 500 }));
   assert.deepEqual(slugs(sorted), ["high", "low", "none"]);
+});
+
+test("our partners' extensions come first, whatever their level, and leave the rest of the row to others", () => {
+  const partners = ["paradedb", "cipherstash"].map((slug) => ({
+    ...entry(slug),
+    level: "early-access" as const,
+  }));
+  const picks = slugs(pickFeatured([...OLD, ...partners], new Date("2027-01-04")));
+  assert.deepEqual(picks.slice(0, 2), ["cipherstash", "paradedb"]);
+  assert.equal(picks.length, 3);
+  assert.ok(OLD.some(({ slug }) => slug === picks[2]));
 });
