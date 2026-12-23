@@ -492,7 +492,7 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
  * pointing inside the other (a view URL on a host that nests projects), or no
  * comparison because npm lists no repository we could read.
  */
-export type RepositoryCheck = { kind: "same" } | { kind: "related" } | { kind: "unchecked" };
+export type RepositoryCheck = { kind: "same" | "related"; listed: string } | { kind: "unchecked" };
 
 /** What npm says about a submitted package, for the maintainer who reviews it. */
 export type NpmCheck = {
@@ -509,10 +509,11 @@ export function compareRepositories(
   const listedKey = listed ? repositoryKey(listed) : null;
   const submittedKey = repositoryKey(submitted);
   if (!listedKey || !submittedKey) return { kind: "unchecked" };
-  if (listedKey === submittedKey) return { kind: "same" };
+  const url = `https://${listedKey}`;
+  if (listedKey === submittedKey) return { kind: "same", listed: url };
   return repositoryContains(listedKey, submittedKey)
-    ? { kind: "related" }
-    : { kind: "different", listed: `https://${listedKey}` };
+    ? { kind: "related", listed: url }
+    : { kind: "different", listed: url };
 }
 
 /**
@@ -572,7 +573,7 @@ export function submissionIssue(
 }
 
 function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string {
-  const confirmed = npm.repository.kind !== "unchecked";
+  const listed = npm.repository.kind === "unchecked" ? null : npm.repository.listed;
   const npmPage = getNpmUrl(entry);
   const body = [
     "Please list this extension at https://www.prisma.io/extensions.",
@@ -581,8 +582,10 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     "",
     `What [npm](${npmPage}) said about \`${entry.package}\` when the form was filled in:`,
     "",
-    confirmed
-      ? `- Its repository is \`${repositoryKey(entry.repo)}\`.`
+    listed
+      ? encodeURIComponent(listed).length <= 300
+        ? `- Its repository is \`${listed}\`.`
+        : "- It lists the repository in the entry."
       : "- It lists no repository that could be compared with the one in the entry, so the author link goes to npm.",
     npm.hasKeyword
       ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`
@@ -595,7 +598,7 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     "- [ ] Check the above on npm, because this text can be edited before it is posted.",
     "- [ ] The person posting this owns the package, or its owner wants it listed.",
     "- [ ] The package targets Prisma ORM 8, and its README shows how to register it.",
-    ...(confirmed
+    ...(listed
       ? []
       : [
           "- [ ] The repository is the package's own. If so, set `author.url` to its owner's profile.",

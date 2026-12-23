@@ -63,7 +63,7 @@ test("a submission prepares an issue with the finished entry and what npm confir
   assert.equal(entry.slug, "widgets");
   assert.equal(entry.author.url, "https://github.com/acme");
   assert.match(body, /said about `@acme\/prisma-orm-extension-widgets` when/);
-  assert.match(body, /^- Its repository is `github\.com\/acme\/widgets`\.$/m);
+  assert.match(body, /^- Its repository is `https:\/\/github\.com\/acme\/widgets`\.$/m);
   assert.match(body, /^- \[ \] The person posting this owns the package/m);
   assert.match(body, /set `addedAt` to today/);
   assert.match(body, /^- The package has the `prisma-orm-extension` keyword\.$/m);
@@ -103,6 +103,20 @@ test("a listing too long for the link is given to paste, with nothing lost", asy
     assert.equal(entry.description, description);
     assert.match(body, /Replace this line with the listing you copied/);
   }
+});
+
+test("the issue gives the repository address npm lists, not the one typed", async () => {
+  manifest = { repository: "https://gitlab.com/acme/widgets" };
+  const { body } = await prepare({ repo: "https://gitlab.com/acme/widgets/tree/main" });
+  assert.match(body, /^- Its repository is `https:\/\/gitlab\.com\/acme\/widgets`\.$/m);
+});
+
+test("a very long repository address leaves the link short enough", async () => {
+  const repo = `https://git.example.com/${"日".repeat(137)}/${"本".repeat(137)}`;
+  manifest = { repository: repo };
+  const { body, entry } = await prepare({ repo });
+  assert.equal(entry.repo, repo);
+  assert.match(body, /^- It lists the repository in the entry\.$/m);
 });
 
 test("a description can't end the entry's code block", async () => {

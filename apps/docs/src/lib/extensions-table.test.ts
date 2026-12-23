@@ -103,12 +103,20 @@ test("an address in listing text links to itself only", async () => {
   ]);
 });
 
-test("an address directly before a tag doesn't break the page or add an element", async () => {
-  for (const tldr of ["www.example.com<a>", "https://example.com<b>x</b>", "me@example.com<i"]) {
+test("text around an address appears as written, and its port stays in the link", async () => {
+  for (const tldr of [
+    "www.example.com<a>",
+    "https://example.com<b>x</b>",
+    "me@example.com<i",
+    "www.example.com{x} and https://example.com*",
+    "See https://example.com:3000/x for 3:1",
+  ]) {
     const { cells, tags } = await render({ ...base, tldr });
-    assert.equal(cells.length, 5);
+    assert.equal(cells[1], tldr);
     assert.ok(!tags.has("b") && !tags.has("i"));
   }
+  const { links } = await render({ ...base, tldr: "See https://example.com:3000/x for 3:1" });
+  assert.equal(links[1], "https://example.com:3000/x");
 });
 
 test("line breaks in listing text become spaces", async () => {

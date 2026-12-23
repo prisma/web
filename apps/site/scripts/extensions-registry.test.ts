@@ -63,7 +63,10 @@ const validInput = {
   level: "early-access" as const,
 };
 
-const CONFIRMED: RepositoryCheck = { kind: "same" };
+const CONFIRMED: RepositoryCheck = {
+  kind: "same",
+  listed: "https://github.com/someone/my-thing",
+};
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
   for (const entry of [...officialExtensions, ...communityExtensions]) {
@@ -428,7 +431,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
   try {
     manifest({ repository: { type: "git", url: "git+https://github.com/someone/my-thing.git" } });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", repo), {
-      repository: { kind: "same" },
+      repository: { kind: "same", listed: "https://github.com/someone/my-thing" },
       hasKeyword: false,
     });
     // A monorepo package: the repository plus a directory matches a /tree/ URL.
@@ -445,7 +448,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     // npm lists a view URL on a host that nests projects: accepted, as related.
     manifest({ repository: "https://gitlab.com/group/proj/tree/main" });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://gitlab.com/group/proj"), {
-      repository: { kind: "related" },
+      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
       hasKeyword: false,
     });
     manifest({ repository: "file:../somewhere" });

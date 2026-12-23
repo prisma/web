@@ -6,8 +6,8 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
  * A new listing is featured for its first two weeks. Slots new listings don't
  * fill go to the other extensions in turn: the turn moves on each Monday, and
  * each week starts three places further along a fixed order, so over enough
- * weeks every extension is featured as often as any other. A package that
- * ships several extensions takes one place at a time.
+ * weeks every package is featured as often as any other. A package that ships
+ * several extensions takes one place at a time, and they share its turns.
  */
 export const FEATURED_COUNT = 3;
 export const NEW_LISTING_DAYS = 14;
@@ -25,41 +25,39 @@ export function isNewListing(entry: ExtensionEntry, now: Date): boolean {
   return days >= 0 && days < NEW_LISTING_DAYS;
 }
 
-/** The first entries of a list, at most one for each package, leaving out packages already taken. */
-function onePerPackage(
-  entries: readonly ExtensionEntry[],
-  count: number,
-  taken: readonly ExtensionEntry[] = [],
-): ExtensionEntry[] {
-  const packages = new Set(taken.map((entry) => entry.package));
-  const picks: ExtensionEntry[] = [];
+/** The entries by package, in the order each package first appears. */
+function byPackage(entries: readonly ExtensionEntry[]): ExtensionEntry[][] {
+  const groups = new Map<string, ExtensionEntry[]>();
   for (const entry of entries) {
-    if (picks.length === count) break;
-    if (packages.has(entry.package)) continue;
-    packages.add(entry.package);
-    picks.push(entry);
+    groups.set(entry.package, [...(groups.get(entry.package) ?? []), entry]);
   }
-  return picks;
+  return [...groups.values()];
 }
 
 export function pickFeatured(entries: readonly ExtensionEntry[], now: Date): ExtensionEntry[] {
   // Newest first; if more than three are new, the three newest are featured.
-  const fresh = onePerPackage(
+  const newest = entries
+    .filter((entry) => isNewListing(entry, now))
+    .sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.slug.localeCompare(b.slug));
+  const fresh = byPackage(newest)
+    .map(([entry]) => entry)
+    .slice(0, FEATURED_COUNT);
+  const taken = new Set(fresh.map((entry) => entry.package));
+  const others = byPackage(
     entries
-      .filter((entry) => isNewListing(entry, now))
-      .sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.slug.localeCompare(b.slug)),
-    FEATURED_COUNT,
+      .filter((entry) => !taken.has(entry.package))
+      .sort((a, b) => a.slug.localeCompare(b.slug)),
   );
-  const open = FEATURED_COUNT - fresh.length;
-  const others = entries
-    .filter((entry) => !fresh.includes(entry))
-    .sort((a, b) => a.slug.localeCompare(b.slug));
-  if (open === 0 || others.length === 0) return fresh;
+  const open = Math.min(FEATURED_COUNT - fresh.length, others.length);
 
   const week = Math.floor((now.getTime() - ROTATION_START) / (7 * DAY));
-  const start = (((week * FEATURED_COUNT) % others.length) + others.length) % others.length;
-  const turn = [...others.slice(start), ...others.slice(0, start)];
-  return [...fresh, ...onePerPackage(turn, open, fresh)];
+  const turn = Array.from({ length: open }, (_, index) => {
+    const place = Math.max(0, week) * FEATURED_COUNT + index;
+    const group = others[place % others.length];
+    // Each time a package's turn comes round, its next extension takes it.
+    return group[Math.floor(place / others.length) % group.length];
+  });
+  return [...fresh, ...turn];
 }
 
 /**

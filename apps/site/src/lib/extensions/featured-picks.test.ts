@@ -67,8 +67,17 @@ test("extensions that share a package take one featured place at a time", () => 
   assert.equal(picks.filter((pick) => pick.package === "contrib").length, 1);
   assert.equal(picks.length, 3);
 
-  const old = [...["a1", "a2", "a3"].map((slug) => shared(slug)), entry("b"), entry("c")];
-  assert.equal(new Set(pickFeatured(old, now).map((pick) => pick.package)).size, 3);
+  const old = [
+    ...["a1", "a2", "a3"].map((slug) => shared(slug)),
+    ...["b", "c", "d"].map((slug) => entry(slug)),
+  ];
+  const featured = new Set<string>();
+  for (let week = 0; week < 12; week++) {
+    const picks = pickFeatured(old, new Date(Date.UTC(2027, 0, 4 + week * 7, 12)));
+    assert.equal(new Set(picks.map((pick) => pick.package)).size, 3);
+    for (const pick of picks) featured.add(pick.slug);
+  }
+  assert.deepEqual([...featured].sort(), ["a1", "a2", "a3", "b", "c", "d"]);
 });
 
 test("listings sort by downloads, unknown counts last, then by name", () => {
