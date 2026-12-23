@@ -215,6 +215,29 @@ test("every address listed in a redirect source reaches its page in one redirect
   assert.deepEqual(found, [], `point these at the final address:\n${found.join("\n")}`);
 });
 
+test("no redirect ends on a docs address without a page", () => {
+  const addresses = new Set<string>();
+  for (const zone of htmlZones)
+    for (const rule of zone.rules)
+      for (const address of isPattern(rule.source)
+        ? (listedAddresses(rule.source) ?? [])
+        : [rule.source])
+        addresses.add(zone.base + address);
+  for (const address of [...movedAddresses, ...olderAddresses]) {
+    addresses.add(address);
+    if (address.startsWith("/docs/orm/")) addresses.add(address.slice("/docs".length));
+  }
+  const dead: string[] = [];
+  for (const from of addresses) {
+    const last = hops(from).at(-1);
+    const to = last && toSitePath(last.location);
+    // Files such as /docs/llms/orm.txt have no MDX page.
+    if (!to || !/^\/docs(\/|$)/.test(to) || /\.(txt|json|xml|md)$/.test(to)) continue;
+    if (!pages.has(to)) dead.push(`${from} -> ${last.location}`);
+  }
+  assert.deepEqual(dead, [], `these end on a missing page:\n${dead.join("\n")}`);
+});
+
 test("the ORM 6 address of a page reaches it in one redirect without the /docs prefix", () => {
   assert.ok(olderAddresses.length > 150, `got ${olderAddresses.length} addresses`);
   const found = chains(

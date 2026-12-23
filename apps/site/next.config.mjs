@@ -354,7 +354,7 @@ const config = {
       {
         source:
           "/orm/more/:page((?:upgrades/preview-features|upgrades/from-v1|upgrades/older-versions|internals/engines)(?:[.]md)?)",
-        destination: "/docs/orm/v7/more/:page",
+        destination: "/docs/orm/v6/more/:page",
         permanent: true,
       },
       {

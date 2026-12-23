@@ -719,6 +719,14 @@ const config = {
         destination: "/orm/v7/reference/:page",
         permanent: true,
       },
+      // These pages exist only in the Prisma ORM 6 docs. The /orm/more/:path+
+      // wildcard below would send them to a missing page under /orm/v7.
+      {
+        source:
+          "/:alias(orm|orm/v7|orm/latest|orm/v8|orm/next|docs/orm)/more/:page(upgrades/(?:preview-features|from-v1|older-versions)|internals/engines)",
+        destination: "/orm/v6/more/:page",
+        permanent: true,
+      },
       {
         source:
           "/:alias(v8|next|orm/v8|orm/next|docs/prisma-orm)/:flow(quickstart|add-to-existing-project)/:db(cockroachdb|mysql|planetscale|sql-server|sqlite)",
