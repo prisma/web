@@ -17,7 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "Prisma lets you write easy-to-read models then query them in TypeScript. It writes the SQL and migrates your database, so you don't have to.",
+  text: "Prisma lets you write easy-to-read models then query them in TypeScript. It writes the SQL and migrates your database so you don't have to.",
   thesis: "Go build your app. Let Prisma handle the database.",
   addToApp: {
     label: "Add it to your app",
