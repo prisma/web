@@ -282,10 +282,10 @@ export function renderHomeMarkdown(): string {
     ),
     heading(3, "What about Prisma 7 / Prisma ORM users today?"),
     paragraphs(
-      "Prisma 7 isn't going anywhere and remains fully supported. Prisma 8, now a release " +
-        "candidate, is a separate, opinionated product built for agentic workflows, not a forced " +
-        "upgrade. When you are ready to move, the Prisma 8 docs include an upgrade guide from " +
-        "Prisma 7.",
+      "Prisma 7 gets bug fixes and security updates for 18 months after the release of Prisma " +
+        "8.0. Prisma 8, now the current version, is a separate, opinionated product built for " +
+        "agentic workflows, not a forced upgrade. When you are ready to move, the Prisma 8 docs " +
+        "include an upgrade guide from Prisma 7.",
     ),
 
     // ---- CtaBurst (cta-burst.tsx), rendered with its default props ----

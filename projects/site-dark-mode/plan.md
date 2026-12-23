@@ -1,6 +1,6 @@
 # Plan: dark mode for the marketing site and the blog
 
-Each slice is one pull request, opened as a draft. None merges before the Prisma ORM 8 launch is out. Will approves each one. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
+Each slice is one pull request, and Will approves each one. They merge in this order: slice 1 (#9233), the blog (#9232), slices 2 to 4 (#9234 to #9236), then the slice that removes the lock (#9237). The new `/orm` page follows. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
 
 The last slice's branch is opened early and stacks all the others. Its preview is the unlocked site with the switch, so Will can look at everything in dark in one place before anything merges.
 
@@ -12,7 +12,7 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 | 4 | Company, community, legal and support pages | 1 | Merged |
 | 5 | The blog, and one theme system | none | Not started |
 | 6 | The new `/orm` page | 1, #9217 | Not started |
-| 7 | Unlock the site and add the switch | 1 to 5; 6 or its fallback | Not started |
+| 7 | Unlock the site and add the switch | 1 to 5 | Not started |
 
 ## How every slice is checked
 
@@ -63,5 +63,6 @@ Starts when #9217 has merged. Its pictures are white sheets of paper over black 
 
 ## Changes to this plan
 
+- On 23 December 2026, with Prisma ORM 8.0.1 out and the unlocked preview looked at: dark mode merges ahead of the new `/orm` page (#9217) instead of waiting for it.
 - After slice 1's final reviews: the clean-up of temporary parts is written into slice 7. Slice 1 no longer waits for #9217, because the overlap is three files.
 - After its first review: checking dark uses the real theme system instead of a class added from outside; shared components moved into slice 1; #9217's files are named; the blog slice takes over the theme system; an unlocked preview is available from the start.

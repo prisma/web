@@ -55,7 +55,7 @@ type Plan = {
   storage: string;
   storageRate: string | null;
   databases: string;
-  /** null: Free has no daily backups (spec table: "Not available"). */
+  /** null: Free has no daily backups; the tables print NO_DAILY_BACKUPS. */
   backups: string | null;
   /** Point-in-time recovery window, on every plan: 12 hours on Free and 24 on
    *  Starter (Pro and up since 2026-12-02; Free and Starter since 2026-12-11).
@@ -88,7 +88,7 @@ export const PLANS: Plan[] = [
   {
     name: "Starter",
     price: "$10",
-    note: "For apps that need backups or outgrow Free.",
+    note: "For apps that need daily backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
     creditCard: null,
@@ -170,7 +170,10 @@ export const PLAN_SECTIONS = {
   },
 };
 
-const NOT_AVAILABLE = "Not available";
+// Free's cell in every "Daily backups" row on /pricing. "Not available" read as
+// "no way to recover data", but point-in-time recovery is on every plan, so the
+// cell names it (2026-12-23). Keep the window in step with Free's `pitr` above.
+export const NO_DAILY_BACKUPS = "None (12-hour point-in-time recovery)";
 
 // Jump links under the plans: most visitors never scroll past them, so the
 // sections further down get a way in. Anchors live on each section.
@@ -474,12 +477,7 @@ function PlansTable() {
           />
           <PlanRow label="Extra storage" cell={(plan) => <Value value={plan.storageRate} />} />
           <PlanRow label="Databases" cell={(plan) => <Value value={plan.databases} />} />
-          <PlanRow
-            label="Backups"
-            cell={(plan) =>
-              plan.backups ?? <span className="text-muted-foreground">{NOT_AVAILABLE}</span>
-            }
-          />
+          <PlanRow label="Daily backups" cell={(plan) => plan.backups ?? NO_DAILY_BACKUPS} />
           <PlanRow
             label="Point-in-time recovery"
             cell={(plan) => plan.pitr ?? <span className="text-muted-foreground">—</span>}
@@ -723,9 +721,9 @@ function PlansStacked() {
           </tbody>
         </table>
         <MiniTable
-          caption="Prisma Postgres databases and backups per plan"
-          columns={["Databases", "Backups"]}
-          cells={(plan) => [plan.databases, plan.backups ?? NOT_AVAILABLE]}
+          caption="Prisma Postgres databases and daily backups per plan"
+          columns={["Databases", "Daily backups"]}
+          cells={(plan) => [plan.databases, plan.backups ?? NO_DAILY_BACKUPS]}
         />
         <MiniTable
           caption="Prisma Postgres point-in-time recovery per plan"
