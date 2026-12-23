@@ -29,11 +29,16 @@ import {
 import {
   COMPUTE_USAGE_RATES,
   FREE_COMPUTE_NOTE,
+  NO_DAILY_BACKUPS,
   PLAN_SECTIONS,
   PLANS as PRICING_PLANS,
 } from "@/components/sections/pricing-plans";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
-import { DIRECT_CONNECTIONS_NOTE, PITR_NOTE } from "@/components/sections/pricing-spec-table";
+import {
+  DIRECT_CONNECTIONS_NOTE,
+  NO_QUERY_CACHE_NOTE,
+  PITR_NOTE,
+} from "@/components/sections/pricing-spec-table";
 import { renderCompareLinksMarkdown } from "./compare-links";
 import { renderTestimonialsMarkdown } from "./testimonials";
 
@@ -97,7 +102,7 @@ function planBlocks(): string[] {
         "Storage included",
         "Extra storage",
         "Databases",
-        "Backups",
+        "Daily backups",
         "Point-in-time recovery",
       ],
       PRICING_PLANS.map((plan) => [
@@ -107,7 +112,7 @@ function planBlocks(): string[] {
         plan.storage,
         plan.storageRate ?? "No usage billing",
         plan.databases,
-        plan.backups ?? "Not available",
+        plan.backups ?? NO_DAILY_BACKUPS,
         plan.pitr ?? "—",
       ]),
     ),
@@ -249,8 +254,10 @@ const SPEC_GROUPS: {
     ],
   },
   {
-    label: "Accelerate cache (Prisma Postgres only)",
+    label: "Accelerate cache (existing hosted Accelerate connections only)",
     note: { label: "How to switch", href: "/docs/accelerate#retirement-options" },
+    // The first row's footnote in the HTML table.
+    footnote: NO_QUERY_CACHE_NOTE,
     rows: [
       ["Operations included", "60,000", "60,000", "60,000", "60,000"],
       [
@@ -286,8 +293,8 @@ const SPEC_GROUPS: {
       ["Query insights", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
       ["View and edit your data", INCLUDED, INCLUDED, INCLUDED, INCLUDED],
       [
-        "Backups",
-        "Not available",
+        "Daily backups",
+        NO_DAILY_BACKUPS,
         "Daily, 7-day retention",
         "Daily, 7-day retention",
         "Daily, 30-day retention",

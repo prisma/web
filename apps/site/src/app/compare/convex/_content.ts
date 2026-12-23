@@ -58,7 +58,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "TypeScript query and mutation functions. The overview says there is no SQL to write and no ORM is required. A mutation runs as a transaction.",
     prisma:
-      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is a release candidate. Models live in contract.prisma.",
+      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is the current version. Models live in contract.prisma.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/orm",
@@ -131,7 +131,7 @@ export const APART = [
   {
     id: "optional-orm",
     title: "A contract-based ORM, when you want one",
-    body: "Prisma ORM 8 is a release candidate. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
+    body: "Prisma ORM 8 is the current version. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
   },
   {
     id: "http-hosting",

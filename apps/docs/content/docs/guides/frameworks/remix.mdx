@@ -38,11 +38,24 @@ Add Prisma ORM to the existing project with [`orm init`](/cli/orm-init), using `
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
+
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target postgres --authoring psl`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target postgres --authoring psl`.
+
+npm and Bun need no change.
+
+:::
+
 The command selects PostgreSQL and writes your schema in Prisma Schema Language (`psl`). It installs Prisma ORM and creates `src/prisma/contract.prisma` for your schema, `src/prisma/db.ts` for the database client, and `prisma.config.ts` for the CLI.
 
 The `capabilities` block in `src/prisma/contract.prisma` lists the [database and connection features your schema requires](/orm/contract-authoring/capabilities), from the oldest PostgreSQL version it must run on. `orm init` includes those of PostgreSQL 18, `+postgres18`. The database you deploy to in step 7 is Prisma Postgres, which runs PostgreSQL 17, so the schema in the next step includes `+postgres17` instead. If your local database is older, include its version's list, such as `+postgres16`.
 
-Create a `.env` file at the project root with your PostgreSQL connection string. If you used `create-db`, copy the connection string it prints, and open its separate claim URL in your browser to save the database in your Prisma account before it expires after 72 hours:
+Create a `.env` file at the project root with your PostgreSQL connection string. If you used `create-db`, copy the string it prints under `Connection String:`, which is the one migrations use, and open its separate claim URL in your browser to save the database in your Prisma account before it expires after 72 hours:
 
 ```bash title=".env"
 DATABASE_URL="postgres://user:password@localhost:5432/mydb"
@@ -223,6 +236,19 @@ Run the following commands and create all deployment files in the project root. 
 npm install @prisma/composer @prisma/composer-prisma-cloud
 npm install -D esbuild
 ```
+
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
+
+- **pnpm:** add the exact version, as in `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. If you add `prisma` too, write `prisma@8.0.1`.
+- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`.
+
+npm and Bun need no change.
+
+:::
 
 Create `data-contract.ts` so your deployment configuration can use the schema you generated. `dataContract()` returns an object describing your PostgreSQL schema for Composer; export it as `userData` so the server and database configuration use the same schema:
 

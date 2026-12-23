@@ -11,7 +11,7 @@ This guide discusses the concepts behind using Prisma ORM and MongoDB, explains 
 
 :::warning[MongoDB support for Prisma ORM v7]
 
-**MongoDB support for Prisma ORM v7 is coming in the near future.** In the meantime, please use **Prisma ORM v6.19** (the latest v6 release) when working with MongoDB.
+**Prisma ORM 7 has no MongoDB support.** Use [Prisma ORM 8](/prisma-orm/quickstart/mongodb) for a new MongoDB project, where MongoDB is at [Early Access](/versioning-and-support#maturity-levels). To move an app from Prisma ORM 6, follow [Upgrade from Prisma ORM 6 to 8 on MongoDB](/guides/upgrade-prisma-orm/mongodb). This page describes Prisma ORM 6.19, which [gets no more updates](/orm/release-status#prisma-orm-6-is-no-longer-supported).
 
 For getting started guides using Prisma ORM v6.19 with MongoDB, see:
 
@@ -48,7 +48,7 @@ MongoDB's document-based structure and flexible schema means that using Prisma O
 
 - **Filtering for `null` and missing fields**: MongoDB makes a distinction between setting a field to `null` and not setting it at all, which is not present in relational databases. Prisma ORM currently does not express this distinction, which means that you need to be careful when filtering for `null` and missing fields. For more information, see [How to filter for `null` and missing fields](#how-to-filter-for-null-and-missing-fields)
 
-- **Enabling replication**: Prisma ORM uses [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions/) internally to avoid partial writes on nested queries. When using transactions, MongoDB requires replication of your data set to be enabled. To do this, you will need to configure a [replica set](https://www.mongodb.com/docs/manual/replication/) — this is a group of MongoDB processes that maintain the same data set. Note that it is still possible to use a single database, by creating a replica set with only one node in it. If you use MongoDB's [Atlas](https://www.mongodb.com/atlas/database) hosting service, the replica set is configured for you, but if you are running MongoDB locally you will need to set up a replica set yourself. For more information, see MongoDB's [guide to deploying a replica set](https://www.mongodb.com/docs/manual/tutorial/deploy-replica-set/).
+- **Enabling replication**: Prisma ORM uses [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions/) internally to avoid partial writes on nested queries. When using transactions, MongoDB requires replication of your data set to be enabled. To do this, you will need to configure a [replica set](https://www.mongodb.com/docs/manual/replication/), which is a group of MongoDB processes that maintain the same data set. Note that it is still possible to use a single database, by creating a replica set with only one node in it. If you use MongoDB's [Atlas](https://www.mongodb.com/atlas/database) hosting service, the replica set is configured for you, but if you are running MongoDB locally you will need to set up a replica set yourself. For more information, see MongoDB's [guide to deploying a replica set](https://www.mongodb.com/docs/manual/tutorial/deploy-replica-set/).
 
 ### Performance considerations for large collections
 
@@ -70,7 +70,7 @@ This section provides instructions for how to carry out tasks that require steps
 
 ### How to migrate existing data to match your Prisma schema
 
-Migrating your database over time is an important part of the development cycle. During development, you will need to update your Prisma schema (for example, to add new fields), then update the data in your development environment’s database, and eventually push both the updated schema and the new data to the production database.
+Migrating your database over time is an important part of the development cycle. During development, you will need to update your Prisma schema (for example, to add new fields), then update the data in your development environment's database, and eventually push both the updated schema and the new data to the production database.
 
 These iterative tasks of updating the schema and the database can result in inconsistencies between your schema and the actual data in the database. The following scenario shows one way this can happen, followed by several strategies you and your team can use to handle these inconsistencies.
 
@@ -240,7 +240,7 @@ Prisma ORM still returns `name: null`, but if you look in the database directly 
 }
 ```
 
-Prisma ORM returns the same result in both cases, because we currently don't have a way to specify this difference in MongoDB between fields that are `null` in the underlying database, and fields that are not defined at all — see [this Github issue](https://github.com/prisma/orm/issues/12555) for more information.
+Prisma ORM returns the same result in both cases, because we currently don't have a way to specify this difference in MongoDB between fields that are `null` in the underlying database, and fields that are not defined at all. See [this Github issue](https://github.com/prisma/orm/issues/12555) for more information.
 
 This means that you currently have to be careful when filtering for `null` and missing fields. Filtering for records with `name: null` will only return the first record, with the `name` explicitly set to `null`:
 
