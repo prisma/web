@@ -4,7 +4,7 @@ import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions
 import { byDownloads, isNewListing, PARTNER_SLUGS, pickFeatured } from "./featured-picks";
 
 const entry = (slug: string, addedAt = "2026-01-01", name = slug) =>
-  ({ slug, name, package: `pkg-${slug}`, level: "ga", addedAt }) as ExtensionEntry;
+  ({ slug, name, package: `pkg-${slug}`, addedAt }) as ExtensionEntry;
 
 const slugs = (entries: ExtensionEntry[]) => entries.map((e) => e.slug);
 const OLD = ["a", "b", "c", "d", "e"].map((slug) => entry(slug));
@@ -55,28 +55,6 @@ test("fewer extensions than slots features all of them once", () => {
   ]);
 });
 
-test("only Generally Available extensions are featured, even when others are newer", () => {
-  const levels = ["release-candidate", "preview", "early-access"] as const;
-  const others = levels.map((level, index) => ({ ...entry(`x${index}`, "2026-12-20"), level }));
-  const now = new Date("2026-12-21T12:00:00Z");
-
-  const full = pickFeatured([...others, ...OLD], now);
-  assert.equal(full.length, 3);
-  assert.ok(full.every(({ level }) => level === "ga"));
-
-  assert.deepEqual(slugs(pickFeatured([...others, entry("a")], now)), ["a"]);
-  assert.deepEqual(pickFeatured(others, now), []);
-});
-
-test("the real directory features our partners, and otherwise only Generally Available extensions, all year", () => {
-  for (let week = 0; week < 52; week++) {
-    const picks = pickFeatured(extensions, new Date(Date.UTC(2026, 11, 23 + week * 7)));
-    assert.deepEqual(slugs(picks.slice(0, PARTNER_SLUGS.length)), PARTNER_SLUGS);
-    assert.equal(picks.length, 3);
-    assert.ok(picks.slice(PARTNER_SLUGS.length).every(({ level }) => level === "ga"));
-  }
-});
-
 test("extensions that share a package take one featured place at a time", () => {
   const shared = (slug: string, addedAt?: string) => ({
     ...entry(slug, addedAt),
@@ -115,13 +93,18 @@ test("listings sort by downloads, unknown counts last, then by name", () => {
   assert.deepEqual(slugs(sorted), ["high", "low", "none"]);
 });
 
-test("our partners' extensions come first, whatever their level, and leave the rest of the row to others", () => {
-  const partners = ["paradedb", "cipherstash"].map((slug) => ({
-    ...entry(slug),
-    level: "early-access" as const,
-  }));
+test("our partners' extensions come first and leave the rest of the row to others", () => {
+  const partners = ["paradedb", "cipherstash"].map((slug) => entry(slug));
   const picks = slugs(pickFeatured([...OLD, ...partners], new Date("2027-01-04")));
   assert.deepEqual(picks.slice(0, 2), ["cipherstash", "paradedb"]);
   assert.equal(picks.length, 3);
   assert.ok(OLD.some(({ slug }) => slug === picks[2]));
+});
+
+test("the real directory features our partners first, all year", () => {
+  for (let week = 0; week < 52; week++) {
+    const picks = slugs(pickFeatured(extensions, new Date(Date.UTC(2026, 11, 23 + week * 7))));
+    assert.deepEqual(picks.slice(0, PARTNER_SLUGS.length), PARTNER_SLUGS);
+    assert.equal(new Set(picks).size, 3);
+  }
 });

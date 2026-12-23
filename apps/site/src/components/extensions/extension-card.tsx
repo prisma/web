@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Check, TestTubeDiagonal } from "lucide-react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import {
-  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVELS_URL,
+  getCardMaturity,
   getDatabaseLabel,
   getImportPath,
 } from "@prisma-docs/ui/data/extensions";
@@ -35,15 +36,12 @@ export function ExtensionCard({
   showKind = false,
   downloads = null,
   downloadsPlaceholder = false,
-  heading: Heading = "h3",
 }: {
   entry: ExtensionEntry;
   showKind?: boolean;
   downloads?: number | null;
   /** For the submit form's preview: show where the count goes before npm has one. */
   downloadsPlaceholder?: boolean;
-  /** "h4" under a subheading, so the page's heading levels stay in order. */
-  heading?: "h3" | "h4";
 }) {
   return (
     <li className="group/card relative flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground">
@@ -56,14 +54,14 @@ export function ExtensionCard({
           <CardDownloads downloads={downloads} placeholder={downloadsPlaceholder} />
         </div>
       </div>
-      <Heading className="mt-4 font-heading text-base font-semibold text-foreground">
+      <h3 className="mt-4 font-heading text-base font-semibold text-foreground">
         <Link
           href={`/extensions/${entry.slug}`}
           className="after:absolute after:inset-0 after:content-['']"
         >
           {entry.name}
         </Link>
-      </Heading>
+      </h3>
       <PackageLine entry={entry} className="mt-0.5" />
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
       <MaturityLine entry={entry} className="mt-2" />
@@ -72,20 +70,43 @@ export function ExtensionCard({
   );
 }
 
-/** A test tube and the maturity level under the summary. */
+/** A test tube and the maturity level under the summary, when getCardMaturity has one to show. */
 export function MaturityLine({ entry, className }: { entry: ExtensionEntry; className?: string }) {
+  const maturity = getCardMaturity(entry);
+  if (!maturity) return null;
   return (
-    <p className={cn("flex items-start gap-1.5 text-xs text-muted-foreground", className)}>
-      {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
-      <TestTubeDiagonal
-        aria-hidden
-        className="mt-px size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
-      />
-      <span>
-        Maturity level:{" "}
-        <span className="text-foreground">{MATURITY_LEVEL_LABELS[entry.level]}</span>
-      </span>
-    </p>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* Above the card's stretched link, so it opens its own page and tooltip. */}
+          <a
+            href={MATURITY_LEVELS_URL}
+            className={cn(
+              "group/maturity relative z-10 flex w-fit items-center gap-1.5 text-xs text-muted-foreground",
+              className,
+            )}
+          >
+            {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
+            <TestTubeDiagonal
+              aria-hidden
+              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
+            />
+            <span>
+              Maturity level:{" "}
+              <span
+                className={cn("text-foreground group-hover/maturity:underline", LINK_UNDERLINE)}
+              >
+                {maturity.label}
+              </span>
+              <span className="sr-only">. {maturity.summary}</span>
+            </span>
+          </a>
+        </TooltipTrigger>
+        <TooltipContent side="top" sideOffset={6} aria-hidden>
+          {maturity.summary}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -183,7 +204,7 @@ export function CardDownloads({
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="relative z-10 inline-flex cursor-default items-center gap-1 tabular-nums">
-                {/* npm red while the card is hovered. */}
+                {/* npm red while the card is hovered, like the extension logos. */}
                 <NpmOutlineMark className="size-3.5 transition-colors group-hover/card:text-[#cb3837]" />
                 <span aria-hidden>{formatDownloadsCompact(downloads)}/mo</span>
                 <span className="sr-only">{fullDownloads}</span>

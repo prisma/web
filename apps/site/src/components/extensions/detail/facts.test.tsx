@@ -67,7 +67,7 @@ test("getFacts leaves out npm downloads when they are unknown", () => {
   ]);
 });
 
-test("getFacts links a maturity level to its meaning", () => {
+test("getFacts links a maturity level to its meaning, and says when there is none", () => {
   const level = (overrides: Partial<ExtensionEntry>) =>
     renderToStaticMarkup(
       <>
@@ -76,6 +76,8 @@ test("getFacts links a maturity level to its meaning", () => {
     );
   const early = level({ level: "early-access" });
   assert.match(early, /href="\/docs\/versioning-and-support#maturity-levels"/);
-  assert.match(early, />Early Access</);
-  assert.match(level({ level: "ga" }), />Generally Available</);
+  assert.match(early, />Early Access, according to its author</);
+  assert.match(level({ level: "ga" }), />Generally Available, according to its author</);
+  assert.match(level({ level: "ga", source: "official" }), />Generally Available</);
+  assert.equal(level({ level: null }), "Not given by its author");
 });

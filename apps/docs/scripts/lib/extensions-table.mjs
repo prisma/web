@@ -27,6 +27,9 @@ const LEVEL_LABELS = {
 
 function maturityNote(entry) {
   if (entry.level === "ga") return "";
+  if (entry.level === null) {
+    return entry.source === "community" ? " (maturity level not given)" : "";
+  }
   if (!Object.hasOwn(LEVEL_LABELS, entry.level)) {
     throw new Error(`No label for a maturity level of ${JSON.stringify(entry.slug)}`);
   }

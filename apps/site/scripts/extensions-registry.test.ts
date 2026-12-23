@@ -14,6 +14,7 @@ import {
   communityExtensions,
   extensions,
   getExtensionBySlug,
+  getCardMaturity,
   hiddenExtensions,
   loadRegistry,
   officialExtensions,
@@ -115,23 +116,21 @@ test("validateExtensionEntry rejects malformed entries", () => {
   assert.deepEqual(validateExtensionEntry(null), ["entry must be an object"]);
 });
 
-test("every entry carries a maturity level, and no status", () => {
+test("every entry carries a maturity level or null, and no status", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
   const problem = (base: object, patch: Record<string, unknown>) =>
     validateExtensionEntry({ ...base, ...patch }).join("; ");
-  assert.match(problem(official, { level: null }), /^level/);
+  assert.deepEqual(validateExtensionEntry({ ...official, level: null }), []);
   assert.match(problem(official, { level: "experimental" }), /^level/);
   assert.match(problem(official, { level: undefined }), /^level/);
   assert.deepEqual(validateExtensionEntry(community), []);
   assert.match(problem(official, { status: "stable" }), /^status is no longer used/);
   assert.match(problem(community, { status: "experimental" }), /^status is no longer used/);
   assert.deepEqual(validateExtensionEntry({ ...community, level: "preview" }), []);
+  assert.deepEqual(validateExtensionEntry({ ...community, level: null }), []);
   assert.match(problem(community, { level: "experimental" }), /^level/);
-  assert.match(
-    problem(community, { level: undefined }),
-    /^level must be one of ga, .*"level": "early-access" if the author has not picked one/,
-  );
+  assert.match(problem(community, { level: undefined }), /^level/);
 });
 
 test("loadRegistry refuses an entry whose source does not match its file", () => {
@@ -177,6 +176,31 @@ test("no listing can take the address of another page under /extensions", () => 
     validateExtensionEntry({ ...communityExtensions[0]!, slug: "submit" }).join("; "),
     /another page's address/,
   );
+});
+
+test("cards show every level, and say when an author gave none or the level is theirs", () => {
+  const official = officialExtensions[0]!;
+  const community = communityExtensions[0]!;
+  assert.deepEqual(getCardMaturity({ ...official, level: "ga" }), {
+    label: "Generally Available",
+    summary: "Finished and safe to build production applications on.",
+  });
+  assert.deepEqual(getCardMaturity({ ...official, level: "early-access" }), {
+    label: "Early Access",
+    summary: "For trying out, and it may have known bugs. Any release may break it.",
+  });
+  assert.equal(getCardMaturity({ ...official, level: null }), null);
+  assert.deepEqual(getCardMaturity({ ...community, level: "preview" }), {
+    label: "Preview",
+    summary:
+      "It works for the features it supports. Any release may break it. This level comes from its author.",
+  });
+  assert.deepEqual(getCardMaturity({ ...community, level: "ga" }), {
+    label: "Generally Available",
+    summary:
+      "Finished and safe to build production applications on. This level comes from its author.",
+  });
+  assert.equal(getCardMaturity({ ...community, level: null })?.label, "not given by its author");
 });
 
 test("COMMUNITY_REGISTRY_PATH is the file the registry loads", () => {

@@ -1,7 +1,7 @@
 import {
-  MATURITY_LEVEL_LABELS,
   MATURITY_LEVELS_URL,
   getDatabaseLabel,
+  getMaturityLabel,
   getNpmUrl,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
@@ -51,11 +51,14 @@ export function getFacts(entry: ExtensionEntry, downloads: number | null): Fact[
     },
     {
       label: "Maturity level",
-      value: (
-        <a href={MATURITY_LEVELS_URL} className={cn("text-foreground underline", LINK_UNDERLINE)}>
-          {MATURITY_LEVEL_LABELS[entry.level]}
-        </a>
-      ),
+      value:
+        entry.level === null ? (
+          getMaturityLabel(entry)
+        ) : (
+          <a href={MATURITY_LEVELS_URL} className={cn("text-foreground underline", LINK_UNDERLINE)}>
+            {getMaturityLabel(entry)}
+          </a>
+        ),
     },
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
     ...(downloads === null

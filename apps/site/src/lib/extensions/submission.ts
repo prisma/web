@@ -591,14 +591,13 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
       ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`
       : `- The package doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`,
     "",
-    "Everything else in the entry comes from the form.",
+    "Everything else in the entry is what the submitter wrote.",
     "",
     "For the maintainer who adds it:",
     "",
-    "- [ ] Check the above on npm: this text can be edited before posting.",
+    "- [ ] Check the above on npm, because this text can be edited before it is posted.",
     "- [ ] The person posting this owns the package, or its owner wants it listed.",
-    "- [ ] Its dependencies and peer dependencies accept the current Prisma ORM release. Its README shows the setup.",
-    "- [ ] The level is Early Access, or the author's choice. The README fits it.",
+    "- [ ] The package's dependencies and peer dependencies on `@prisma/orm-*` accept the current Prisma ORM release, and its README shows how to register it.",
     ...(listed
       ? []
       : [

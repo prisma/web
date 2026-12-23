@@ -6,7 +6,9 @@ import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions
 import { extensionLevel, ormExtensions, type OrmExtension } from "@/components/product/content/orm";
 import { SiteLink } from "@/components/site-link";
 import { ExtensionTile } from "@/components/extensions/extension-tile";
+import { DARK_MARKS } from "@/components/extensions/kind-glass";
 import { observeAnimationActivity } from "@/lib/animation-activity";
+import { cn } from "@/lib/utils";
 
 const PIXELS_PER_SECOND = 32;
 /** Enough copies of the cards to fill a very wide screen when it wraps. */
@@ -33,7 +35,14 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
         draggable={false}
         className="group/card flex h-full min-h-[13.5rem] flex-col rounded-2xl bg-card p-6 shadow-[0_16px_36px_-20px_rgba(18,18,18,0.35)] ring-1 ring-contrast/[0.06] transition-shadow hover:shadow-[0_24px_48px_-20px_rgba(18,18,18,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prism-cyan-700"
       >
-        <ExtensionTile entry={entryFor(card)} className="origin-left scale-125" />
+        <ExtensionTile
+          entry={entryFor(card)}
+          className={cn(
+            "scale-125 origin-left [&_img]:grayscale-0",
+            DARK_MARKS.has(slug) &&
+              "dark:[&_img]:invert! dark:[&_img]:hue-rotate-180 dark:[&_img]:brightness-125!",
+          )}
+        />
         <span className="mt-5 text-xl font-semibold text-foreground">{name}</span>
         <span className="mt-2 text-base leading-snug text-muted-foreground">{does}</span>
         <span className="mt-auto pt-5 text-sm text-muted-foreground">
