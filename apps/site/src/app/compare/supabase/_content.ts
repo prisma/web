@@ -6,9 +6,9 @@ export const SUPABASE_TITLE =
   "Prisma Postgres vs Supabase: what's the difference and which should I pick?";
 
 export const SUPABASE_DESCRIPTION =
-  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM) and Prisma Compute in one project. Pick Supabase for Auth, Storage, Realtime, and Edge Functions. Checked November 2026.";
+  "Both are managed PostgreSQL. Pick Prisma Postgres for any Postgres client (pg, Drizzle, Kysely or Prisma ORM) and Prisma Compute in one project. Pick Supabase for Auth, Storage, Realtime, and Edge Functions. Checked December 2026.";
 
-export const CHECKED = "November 2026";
+export const CHECKED = "December 2026";
 
 /** The blog's author page and photo; `/blog` is rewritten to the blog app. */
 export const SUPABASE_AUTHOR = {
@@ -18,7 +18,7 @@ export const SUPABASE_AUTHOR = {
 } as const;
 
 export const SUPABASE_PUBLISHED = { iso: "2026-10-19", label: "October 2026" } as const;
-export const SUPABASE_UPDATED = { iso: "2026-11-30", label: "November 2026" } as const;
+export const SUPABASE_UPDATED = { iso: "2026-12-23", label: "December 2026" } as const;
 
 export const CHOOSE_PRISMA = [
   "You want managed Postgres that any Postgres client can use (pg, Drizzle, Kysely or [Prisma ORM](/docs/orm)), with a first-party ORM on the same platform if you want one.",
@@ -48,7 +48,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     supabase:
       "Managed PostgreSQL. A project can be used as a standalone Postgres database with any Postgres client. Auth, Storage, Realtime, and Edge Functions are included and optional.",
     prisma:
-      "[Prisma Postgres](/docs/postgres) is managed PostgreSQL that autoscales, with no instance to size or upgrade. Any Postgres client works with it, so Prisma ORM is optional.",
+      "[Prisma Postgres](/docs/postgres) is managed PostgreSQL that autoscales, with no instance to size or upgrade. Any Postgres client works with it, so Prisma ORM is optional. Connection pooling is included; there is no built-in query cache.",
     sources: {
       supabase: "https://supabase.com/pricing",
       prisma: "https://www.prisma.io/docs/postgres",
@@ -84,6 +84,17 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     sources: {
       supabase: "https://supabase.com/docs/guides/deployment/branching",
       prisma: "https://www.prisma.io/docs/compute/branching",
+    },
+  },
+  {
+    feature: "Backups and recovery",
+    supabase:
+      "Daily backups kept 7 days on Pro and 14 on Team, none on Free. Point-in-time recovery is a paid add-on at $100 a month per 7 days of retention.",
+    prisma:
+      "[Point-in-time recovery](/docs/postgres/database/point-in-time-recovery) on every plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business. Daily backups start on Starter.",
+    sources: {
+      supabase: "https://supabase.com/docs/guides/platform/backups",
+      prisma: "https://www.prisma.io/docs/postgres/database/point-in-time-recovery",
     },
   },
   {

@@ -12,6 +12,7 @@ import {
 } from "@/components/icons/forma";
 import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
+import { NO_DAILY_BACKUPS } from "./pricing-plans";
 
 // Detailed spec table — Shane (2026-07-29): "we'd need to bring back the
 // detailed spec tables further down the page, these tend to be quite
@@ -47,14 +48,19 @@ const YES = "yes";
 //    billing, so there is no overage price. (Postgres: queries stop at the
 //    Free allowance, docs postgres/faq.mdx. Compute: the docs don't say what
 //    happens at the limit, so the cell says only what they do say.)
-//  - NOT_AVAILABLE: the feature isn't on that plan (Free backups, cache tag
-//    invalidations on Free and Starter).
+//  - NOT_AVAILABLE: the feature isn't on that plan (cache tag invalidations on
+//    Free and Starter). Free's daily backups cell says NO_DAILY_BACKUPS instead.
 const HARD_LIMIT = "No usage billing";
 
 // Footnote on the point-in-time recovery row. Exported, like the
 // direct-connections note below, so the Markdown rendition prints it too.
 export const PITR_NOTE =
   "Restore to any moment in the plan's window, up to 10 minutes ago, into a new database.";
+
+// Footnote on the Accelerate cache group's first row. Those rows apply only to
+// hosted Accelerate connections, and readers took them for a cache built into
+// Prisma Postgres (docs postgres/faq "Caching" says there is none).
+export const NO_QUERY_CACHE_NOTE = "Prisma Postgres has no query cache of its own.";
 
 // Footnote on the direct-connections row. Exported so the Markdown rendition
 // (lib/markdown/pricing.ts) prints the same sentence.
@@ -251,7 +257,7 @@ export const GROUPS: Group[] = [
     // 30 days' notice before any cutoff) and bill as below, so the rows stay
     // and the label says so. The header links to
     // /docs/accelerate#retirement-options, which gives the switch path.
-    label: "Accelerate cache (Prisma Postgres only)",
+    label: "Accelerate cache (existing hosted Accelerate connections only)",
     icon: Layers,
     color: "text-prism-cyan-500",
     note: { text: "How to switch", href: "/docs/accelerate#retirement-options" },
@@ -259,6 +265,7 @@ export const GROUPS: Group[] = [
       {
         label: "Operations included",
         values: ["60,000", "60,000", "60,000", "60,000"],
+        note: NO_QUERY_CACHE_NOTE,
       },
       {
         label: "Operation overage",
@@ -299,12 +306,12 @@ export const GROUPS: Group[] = [
     rows: [
       { label: "Query insights", values: [YES, YES, YES, YES] },
       { label: "View and edit your data", values: [YES, YES, YES, YES] },
-      // Free has no backups: /postgres/database/backups says snapshots are a
-      // Starter, Pro, and Business feature, so the em dash is the right cell.
+      // Free has no daily backups: /postgres/database/backups says snapshots are
+      // a Starter, Pro, and Business feature.
       {
-        label: "Backups",
+        label: "Daily backups",
         values: [
-          "Not available",
+          NO_DAILY_BACKUPS,
           "Daily, 7-day retention",
           "Daily, 7-day retention",
           "Daily, 30-day retention",

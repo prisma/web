@@ -818,8 +818,8 @@ test("mongoose Markdown carries the database matrix and the task table as Markdo
     );
   }
   assert.ok(
-    markdown.includes("| MongoDB | Supported | Early access | Use 6.19 |"),
-    "MongoDB ORM 7 follows the migrate guide, not the v7 databases page",
+    markdown.includes("| MongoDB | Supported | Early Access | No |"),
+    "Prisma ORM 7 has no MongoDB support",
   );
   assert.ok(
     markdown.includes("](/compare/mongoose#databases)"),
@@ -946,8 +946,8 @@ test("mongoose JSON facts carry a source and dateChecked on every value", async 
     }
   }
   const mongo = facts.databases.find((row) => row.database === "MongoDB");
-  assert.equal(mongo?.orm7.value, "Use 6.19");
-  assert.match(mongo?.orm7.source ?? "", /guides\/v7\/switch-to-prisma-orm\/from-mongoose/);
+  assert.equal(mongo?.orm7.value, "No");
+  assert.match(mongo?.orm7.source ?? "", /docs\/orm\/release-status/);
   const response = getMongooseFactsResponse();
   assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
   assert.deepEqual(await response.json(), facts);
@@ -1240,8 +1240,14 @@ test("Supabase Markdown carries the byline, disclosure, and Sources on the share
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked November 2026."));
+  assert.ok(markdown.includes("Checked December 2026."));
   assert.ok(markdown.includes(`dateModified: ${supabase.SUPABASE_UPDATED.iso}`));
+  // The page used to list recovery for Supabase only (2026-12-23).
+  assert.match(
+    markdown,
+    /\| Backups and recovery \|.*every plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business/,
+  );
+  assert.ok(markdown.includes("there is no built-in query cache"));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
   assert.ok(markdown.includes("\n## When should I choose Supabase or Prisma Postgres?\n"));

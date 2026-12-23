@@ -1,4 +1,4 @@
-import { PLANS } from "./pricing-plans";
+import { NO_DAILY_BACKUPS, PLANS } from "./pricing-plans";
 
 // "Plans at a glance": one row per plan, one plain value per cell, so the
 // whole offer reads as a single table in the server-rendered HTML (and in the
@@ -22,7 +22,7 @@ export const PLANS_AT_A_GLANCE_HEADERS = [
   "Operations included each month",
   "Storage included",
   "Databases",
-  "Backups",
+  "Daily backups",
   "Point-in-time recovery",
 ] as const;
 
@@ -35,7 +35,7 @@ export const PLANS_AT_A_GLANCE_ROWS: string[][] = PLANS.map((plan) => [
   plan.ops,
   plan.storage,
   plan.databases,
-  plan.backups ?? NOT_AVAILABLE,
+  plan.backups ?? NO_DAILY_BACKUPS,
   plan.pitr ?? NOT_AVAILABLE,
 ]);
 
@@ -72,7 +72,7 @@ export function PricingAtAGlance() {
         <div className="mt-10 overflow-x-auto">
           <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
             <caption className="sr-only">
-              Price, credit card, included operations and storage, databases, backups and
+              Price, credit card, included operations and storage, databases, daily backups and
               point-in-time recovery for each plan
             </caption>
             <thead>

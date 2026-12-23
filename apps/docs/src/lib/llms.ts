@@ -80,7 +80,7 @@ export const commonQueries: LLMsLink[] = [
     title: "Use Prisma ORM 7",
     href: "/v7/getting-started",
     description:
-      "Prisma ORM 7 remains fully supported. Its quickstarts, Prisma Client, Migrate, and CLI docs live under /orm/v7.",
+      "Prisma ORM 7 is still supported. Its quickstarts, Prisma Client, Migrate, and CLI docs live under /orm/v7.",
   },
   {
     title: "Connect to Prisma Postgres",
@@ -182,7 +182,7 @@ export const llmsSections: LLMsSection[] = [
     slug: "orm",
     title: "Prisma ORM",
     description:
-      "Prisma ORM 8 (release candidate) docs: setup, contracts and data modeling, the ORM client, migrations, middleware, and references. A ground-up TypeScript rewrite that keeps the schema-first workflow while making it extensible, composable, and AI-agent friendly (excludes the Prisma ORM 7 and legacy v6 trees).",
+      "Prisma ORM 8 docs: setup, contracts and data modeling, the ORM client, migrations, middleware, and references. A ground-up TypeScript rewrite that keeps the schema-first workflow while making it extensible, composable, and AI-agent friendly (excludes the Prisma ORM 7 and legacy v6 trees).",
     prefixes: ["/orm", "/prisma-orm", "/getting-started", "/full-stack-tutorial"],
     excludePrefixes: ["/orm/v6", "/orm/v7"],
   },
@@ -190,7 +190,7 @@ export const llmsSections: LLMsSection[] = [
     slug: "orm-v7",
     title: "Prisma ORM v7",
     description:
-      "Prisma ORM 7 documentation: the schema.prisma workflow, Prisma Client, Prisma Migrate, the classic Prisma CLI, and the Prisma ORM 7 quickstarts and framework guides. Prisma ORM 7 remains fully supported; install the CLI as prisma@prev and the client as @prisma/client@7.",
+      "Prisma ORM 7 documentation: the schema.prisma workflow, Prisma Client, Prisma Migrate, the classic Prisma CLI, and the Prisma ORM 7 quickstarts and framework guides. Prisma ORM 7 is still supported; install the CLI as prisma@prev and the client as @prisma/client@7.",
     prefixes: ["/orm/v7", "/v7", "/guides/v7", "/cli/v7"],
   },
   {

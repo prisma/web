@@ -85,7 +85,7 @@ npx create-db@latest --env .env
 ```
 
 ```text no-copy
-Wrote DATABASE_URL and CLAIM_URL to .env
+Wrote DATABASE_URL, DATABASE_URL_POOLED, CLAIM_URL and DATABASE_EXPIRES_AT to .env
 ```
 
 The database is deleted after 72 hours unless you open the `CLAIM_URL` from `.env` and claim it with your Prisma account. To use a database you created in the [Prisma Console](https://console.prisma.io), or any empty PostgreSQL database, set `DATABASE_URL` in `.env` to its connection string instead. The Nitro scaffold already lists `.env` in `.gitignore`, so the password stays out of version control.
@@ -215,6 +215,19 @@ Prisma Compute runs the server that `npm run build` writes to `.output/server/in
 ```npm
 npm install @prisma/composer @prisma/composer-prisma-cloud
 ```
+
+{/* pnpm-launch-note */}
+
+:::note[With pnpm or Yarn, on the first day]
+
+pnpm 11 and later and recent versions of Yarn 4 install only versions that are at least a day old. Without saying so, they can give you older versions of the Prisma packages, or development builds, that do not work together. Until 23 December 2026, 20:15 UTC:
+
+- With pnpm, write the exact version: `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. The versions that belong together are `prisma@8.0.1`, `@prisma/orm-postgres@8.0.1`, `@prisma/composer@0.47.0` and `@prisma/composer-prisma-cloud@0.47.0`.
+- With Yarn, put `YARN_NPM_MINIMAL_AGE_GATE=0` in front of the command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`. This switches the check off for that one command only.
+
+npm and Bun are not affected.
+
+:::
 
 Wrap the emitted contract once, so the service and the database share the same schema:
 
