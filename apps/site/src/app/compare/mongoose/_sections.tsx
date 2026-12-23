@@ -137,10 +137,7 @@ const SOURCES = [
         label: "Migrate from Mongoose",
         href: "/docs/guides/switch-to-prisma-orm/from-mongoose",
       },
-      {
-        label: "Prisma ORM 7 migrate from Mongoose",
-        href: "/docs/guides/v7/switch-to-prisma-orm/from-mongoose",
-      },
+      { label: "Prisma ORM release status", href: "/docs/orm/release-status" },
       { label: "contract emit", href: "/docs/cli/contract-emit" },
       { label: "migration plan", href: "/docs/cli/migration-plan" },
       { label: "db migrate", href: "/docs/cli/db-migrate" },
@@ -307,8 +304,8 @@ function buildMongoosePage(minutes: number) {
           Which databases do Prisma ORM and Mongoose support?
         </AnchorHeading>
         <p>
-          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 7 is the
-          generally available release. No means no support. The{" "}
+          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 8 is the
+          current version, and Prisma ORM 7 is still supported. No means no support. The{" "}
           <Link href={PRISMA_MONGODB_PAGE} className={INLINE}>
             MongoDB product page
           </Link>{" "}
@@ -332,12 +329,11 @@ function buildMongoosePage(minutes: number) {
           }))}
         />
         <p className={QUIET_NOTE}>
-          MongoDB on Prisma ORM 7 is listed as supported on the ORM 7 databases page. The ORM 7{" "}
-          <Link href="/docs/guides/v7/switch-to-prisma-orm/from-mongoose" className={QUIET_LINK}>
-            migrate-from-Mongoose guide
+          Prisma ORM 7 has no MongoDB support, as{" "}
+          <Link href="/docs/orm/release-status" className={QUIET_LINK}>
+            Release status
           </Link>{" "}
-          says Prisma ORM 7 has no MongoDB connector yet, and to stay on 6.19 until it ships. This
-          table follows that guide for MongoDB. Sources:{" "}
+          says, so use Prisma ORM 8 on MongoDB. Sources:{" "}
           <a
             href="https://github.com/Automattic/mongoose/blob/master/README.md"
             className={QUIET_LINK}

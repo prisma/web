@@ -130,12 +130,13 @@ export const postgresContent: ProductPageContent = {
         name: "Production-ready from day one",
         // 2026-10-08: compliance claims rewritten to match pricing and the
         // page's own FAQ, which pin each certification to the plan it starts
-        // from. Daily backups are paid-plan only (Free has none).
+        // from. Daily backups are paid-plan only (Free has none);
+        // point-in-time recovery is on every plan (2026-12-23).
         // 2026-10-14: HIPAA (with signed BAA) moved to Business only; the
         // deep link points at /postgres/hipaa, which the card renders through
         // `renderInlineMarkup` (see product-features.tsx).
         description:
-          "Daily backups on paid plans, encryption at rest and in transit, full tenant isolation. GDPR on every plan. [HIPAA](/postgres/hipaa), SOC 2 Type II and ISO 27001 on Business.",
+          "Point-in-time recovery on every plan, daily backups on paid plans, encryption at rest and in transit, full tenant isolation. GDPR on every plan. [HIPAA](/postgres/hipaa), SOC 2 Type II and ISO 27001 on Business.",
         illustration: "compliance",
       },
       {
@@ -165,7 +166,7 @@ export const postgresContent: ProductPageContent = {
     intro:
       "How Prisma Postgres and Prisma Compute compare with Neon, Supabase and other places to run a TypeScript app and its database, including where another pick is better.",
   },
-  // 2026-12-07: grouped into four tabs (sections/faq.tsx) so 15 questions do
+  // 2026-12-07: grouped into four tabs (sections/faq.tsx) so 16 questions do
   // not read as one long column. Keep each group's items together: the
   // JSON-LD and the Markdown rendition read this array in order.
   //
@@ -216,6 +217,14 @@ export const postgresContent: ProductPageContent = {
         "No. Prisma Postgres is standard PostgreSQL 17 behind a connection string, so Drizzle, Kysely, `node-postgres`, `psql` and any other Postgres client connect to it the same way they connect to any other Postgres host, and the built-in connection pooling works for ordinary queries from all of them (a workload that needs session state, such as `LISTEN`, uses the [direct connection](/docs/postgres/database/connection-pooling)). Teams pick it for no cold starts, idle time that costs nothing extra, and a free plan with 2 GB and no credit card; Prisma ORM is an option, not a requirement.",
     },
     {
+      // 2026-12-23: the page never said whether queries are cached. Source:
+      // docs postgres/faq "Caching".
+      question: "Does Prisma Postgres cache queries?",
+      group: "Compatibility",
+      answer:
+        "No. It includes [connection pooling](/docs/postgres/database/connection-pooling) but has no query cache of its own.",
+    },
+    {
       question: "Does Prisma Postgres support pgvector?",
       group: "Compatibility",
       answer:
@@ -240,7 +249,7 @@ export const postgresContent: ProductPageContent = {
       question: "Is Prisma Postgres free to use?",
       group: "Pricing",
       answer:
-        "Yes, Prisma Postgres provides [free PostgreSQL hosting](/postgres/free-postgresql-hosting), needs no credit card and includes 200,000 operations a month across up to 50 databases in a workspace. An operation is one SQL statement, read or write, BEGIN and COMMIT included, and usage resets at the start of each calendar month. On the [Free plan](/pricing), idle databases cost nothing and you never wake one by hand: the next query does it. Backups and spend limits start on the Starter plan at $10 a month.",
+        "Yes, Prisma Postgres provides [free PostgreSQL hosting](/postgres/free-postgresql-hosting), needs no credit card and includes 200,000 operations a month across up to 50 databases in a workspace. An operation is one SQL statement, read or write, BEGIN and COMMIT included, and usage resets at the start of each calendar month. On the [Free plan](/pricing), idle databases cost nothing and you never wake one by hand: the next query does it. Free has no daily backups, but [point-in-time recovery](/docs/postgres/database/point-in-time-recovery) reaches back 12 hours. Daily backups and spend limits start on the Starter plan at $10 a month.",
     },
     {
       question: "What happens when I reach the Free plan limit?",

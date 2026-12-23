@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
-import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
-import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import {
+  KNOWN_DATABASES,
+  MATURITY_LEVELS,
+  MATURITY_LEVELS_URL,
+  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVEL_SUMMARIES,
+  getDatabaseLabel,
+} from "@prisma-docs/ui/data/extensions";
+import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +60,8 @@ type FormState = {
   authorName: string;
   /** What it adds: where the directory files it, and the label on its card. */
   kind: ExtensionKind;
-  experimental: boolean;
+  /** Null until the author picks one. */
+  level: MaturityLevel | null;
   website: string;
 };
 
@@ -66,11 +74,11 @@ const initialState: FormState = {
   otherDatabases: "",
   authorName: "",
   kind: "column-types",
-  experimental: false,
+  level: null,
   website: "",
 };
 
-type FieldKey = "package" | "repo" | "tldr" | "description" | "databases" | "authorName";
+type FieldKey = "package" | "repo" | "tldr" | "description" | "level" | "databases" | "authorName";
 
 /** Form order, so the first invalid field gets focus after a failed submit. */
 const FIELD_ORDER: FieldKey[] = [
@@ -78,6 +86,7 @@ const FIELD_ORDER: FieldKey[] = [
   "repo",
   "tldr",
   "description",
+  "level",
   "databases",
   "authorName",
 ];
@@ -288,7 +297,7 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     name: slug || "example",
     package: form.package.trim() || "prisma-orm-extension-example",
     source: "community",
-    status: form.experimental ? "experimental" : "release-candidate",
+    level: form.level,
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
     description: form.description,
     databases,
@@ -695,7 +704,7 @@ export function SubmitExtensionForm() {
     databases,
     authorName: form.authorName,
     kind: form.kind,
-    experimental: form.experimental,
+    level: form.level,
     website: form.website,
   });
 
@@ -722,7 +731,9 @@ export function SubmitExtensionForm() {
       const target =
         first === "databases"
           ? document.getElementById(`database-${KNOWN_DATABASES[0]}`)
-          : document.getElementById(first);
+          : first === "level"
+            ? document.getElementById(`level-${MATURITY_LEVELS[0]}`)
+            : document.getElementById(first);
       target?.focus();
     });
   };
@@ -1003,7 +1014,7 @@ export function SubmitExtensionForm() {
               </Group>
 
               <Group
-                legend="Category, databases and author"
+                legend="Category, maturity level, databases and author"
                 description="Shown on its card in the directory."
               >
                 <fieldset className="flex min-w-0 flex-col gap-2">
@@ -1034,6 +1045,56 @@ export function SubmitExtensionForm() {
                       </label>
                     ))}
                   </div>
+                </fieldset>
+                <fieldset
+                  className="flex min-w-0 flex-col gap-2"
+                  aria-describedby={issues.level ? "level-note" : undefined}
+                >
+                  <legend className="mb-2 text-sm font-semibold text-foreground">
+                    Maturity level
+                  </legend>
+                  <p className="-mt-1 mb-1 text-sm text-muted-foreground">
+                    How far people can rely on it. You choose it, and Prisma doesn&apos;t check it.
+                    Your version numbers stay your own. To change the level later, open a pull
+                    request that edits your entry in{" "}
+                    <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
+                      community.json
+                    </a>
+                    . The card shows any level below Generally Available.{" "}
+                    <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
+                      What each level means
+                    </a>
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {MATURITY_LEVELS.map((level) => (
+                      <label
+                        key={level}
+                        className="flex cursor-pointer items-start gap-2.5 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:border-foreground/40 has-[:checked]:border-foreground has-[:checked]:bg-secondary/60"
+                      >
+                        <input
+                          type="radio"
+                          id={`level-${level}`}
+                          name="level"
+                          value={level}
+                          checked={form.level === level}
+                          onChange={() => update("level", level)}
+                          required
+                          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">{MATURITY_LEVEL_LABELS[level]}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {MATURITY_LEVEL_SUMMARIES[level]}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {issues.level ? (
+                    <p id="level-note" className="text-sm text-destructive">
+                      {issues.level}
+                    </p>
+                  ) : null}
                 </fieldset>
                 <fieldset
                   className="flex min-w-0 flex-col gap-2"
@@ -1120,29 +1181,6 @@ export function SubmitExtensionForm() {
                     {...describe("authorName")}
                   />
                 </Field>
-
-                {/* Eclipse's horizontal field: checkbox, then title and description. */}
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="experimental"
-                    className={cn(CHECKBOX, "mt-0.5")}
-                    checked={form.experimental}
-                    onCheckedChange={(checked) => update("experimental", checked === true)}
-                    aria-describedby="experimental-note"
-                  />
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor="experimental"
-                      className="cursor-pointer text-sm font-semibold text-foreground"
-                    >
-                      Experimental
-                    </Label>
-                    <p id="experimental-note" className="text-sm text-muted-foreground">
-                      Tick this if its API may still change. Its card then says Status:
-                      Experimental.
-                    </p>
-                  </div>
-                </div>
               </Group>
 
               {/* Honeypot: hidden from people, filled by bots. */}

@@ -123,7 +123,8 @@ export function FreePostgresSubtitle() {
       statement each), and <strong className="font-semibold text-foreground">50 databases</strong>,
       with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting
       too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one
-      project, with no credit card.
+      project, with no credit card. To start with one command and no account, run{" "}
+      <code className="font-mono">npx create-db</code>, then claim the database to keep it.
     </>
   );
 }
