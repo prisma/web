@@ -303,6 +303,10 @@ export function isDatabase(entry: ExtensionEntry): boolean {
   return entry.tags.includes("database");
 }
 
+export function isIntegration(entry: ExtensionEntry): boolean {
+  return entry.tags.includes("integration");
+}
+
 export function getExtensionBySlug(slug: string): ExtensionEntry | undefined {
   return extensions.find((entry) => entry.slug === slug);
 }

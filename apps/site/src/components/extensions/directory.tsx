@@ -40,6 +40,7 @@ const KIND_SECTIONS: Record<ExtensionKind, { title: string; note: string }> = {
     note: "Column types for your schema, with their indexes and queries",
   },
   middleware: { title: "Middleware", note: "Code that runs around your queries, such as caching" },
+  integration: { title: "Integrations", note: "Connect other libraries to Prisma ORM" },
 };
 
 export function matchesQuery(entry: ExtensionEntry, query: string) {
@@ -120,7 +121,7 @@ const CONTROL =
 /**
  * The directory under the header: a toolbar (count, type, database, search),
  * then, unfiltered, the featured row and the newest listings over one grid per
- * kind (databases, column types, middleware). Within a kind, entries are
+ * kind (databases, column types, middleware, integrations). Within a kind, entries are
  * grouped by maturity level, most finished first, so that what is safe for
  * production is clear without reading each card, and each group is most
  * downloaded first. Who maintains an entry is shown on its card but does not

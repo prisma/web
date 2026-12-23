@@ -221,7 +221,7 @@ export const submissionSchema = z.object({
       .min(1, "Add your name or your organization's.")
       .max(80, "Keep it to 80 characters."),
   ),
-  /** What it adds, which files it under Databases, Column types, or Middleware. */
+  /** What it adds, which files it under Databases, Column types, Middleware or Integrations. */
   kind: z.enum(EXTENSION_KINDS).optional(),
   level: z.enum(MATURITY_LEVELS, { message: "Pick the level that fits your package." }),
 });
@@ -266,8 +266,8 @@ export function authorUrl(
 
 /**
  * The registry's tags for what an extension adds: the directory files an
- * entry tagged `database` or `middleware` under those, and anything else
- * under column types.
+ * entry tagged `database`, `middleware` or `integration` under those, and
+ * anything else under column types.
  */
 export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
   return kind === "column-types" ? [] : [kind];

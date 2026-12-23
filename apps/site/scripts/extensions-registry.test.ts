@@ -39,6 +39,11 @@ import {
   toRegistryEntry,
   withoutCode,
 } from "@/lib/extensions/submission";
+import {
+  EXTENSION_KINDS,
+  getExtensionKind,
+  type ExtensionKind,
+} from "@/components/extensions/kinds";
 import { prefillFromManifest } from "@/lib/extensions/npm-manifest";
 import { AGENT_PROMPT, ENTRY_TYPE_PATH, USAGE_SNIPPETS_PATH } from "@/lib/extensions/agent-prompt";
 import { BADGE_PATH, badgeMarkdown } from "@/lib/extensions/badge";
@@ -639,11 +644,10 @@ test("download counts read as 34.7K on cards and 34,716 in full", () => {
 
 test("a submission's kind files it under the right section", () => {
   const base = submissionSchema.parse(validInput);
-  const tags = (kind?: "middleware" | "database") =>
-    toRegistryEntry({ ...base, kind }, "2026-12-21", CONFIRMED).tags;
-  assert.deepEqual(tags(), []);
-  assert.deepEqual(tags("middleware"), ["middleware"]);
-  assert.deepEqual(tags("database"), ["database"]);
+  const kindOf = (kind?: ExtensionKind) =>
+    getExtensionKind(toRegistryEntry({ ...base, kind }, "2026-12-21", CONFIRMED));
+  assert.equal(kindOf(), "column-types");
+  for (const kind of EXTENSION_KINDS) assert.equal(kindOf(kind), kind);
   assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
 });
 

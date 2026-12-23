@@ -61,6 +61,7 @@ const KIND_PLURALS: Record<ExtensionKind, string> = {
   database: "Databases",
   "column-types": "Column types",
   middleware: "Middleware",
+  integration: "Integrations",
 };
 
 const PACKAGE_MANAGERS = [
