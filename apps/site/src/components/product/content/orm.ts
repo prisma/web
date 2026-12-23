@@ -395,6 +395,13 @@ model Post {
       href: "https://cipherstash.com/docs/integrations/prisma",
     },
     {
+      slug: "paradedb",
+      name: "ParadeDB",
+      does: "Search your text, with the best matches first.",
+      by: "ParadeDB",
+      href: "https://www.paradedb.com/docs/start/connect-your-app#prisma",
+    },
+    {
       slug: "pgvector",
       name: "pgvector",
       does: "Find content with a similar meaning.",
