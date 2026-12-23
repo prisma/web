@@ -98,7 +98,7 @@ export function CountUp({ value, className, active = true, duration = 1.1 }: Cou
 
   useEffect(() => {
     const step = countUpStep({
-      reduceMotion: Boolean(reduceMotion),
+      reduceMotion: reduceMotion,
       active,
       inView,
       progress: progress.get(),

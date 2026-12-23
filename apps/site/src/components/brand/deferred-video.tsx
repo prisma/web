@@ -11,7 +11,7 @@ export function DeferredVideo({ src, className }: { src: string; className?: str
   const near = useInView(ref, { once: true, margin: "300px" });
   const visible = useInView(ref);
   const reduce = useReducedMotion();
-  const loaded = near && reduce === false;
+  const loaded = near && !reduce;
   const active = visible && loaded;
   useEffect(() => {
     if (active) void ref.current?.play().catch(() => {});

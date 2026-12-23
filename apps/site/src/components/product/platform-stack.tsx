@@ -540,10 +540,10 @@ export function PlatformStack() {
       <div className="border-t border-contrast/[0.06] bg-muted/25 px-6 py-5 sm:px-8">
         <motion.p
           key={isGolden ? "golden" : note}
-          initial={reduce ? false : { opacity: 0, y: 4 }}
+          initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={reduce ? { duration: 0 } : { duration: 0.35, ease: "easeOut" }}
-          className="min-h-[2.75rem] text-[0.9375rem] leading-relaxed text-muted-foreground"
+          transition={{ duration: 0.35, ease: "easeOut" }}
+          className="min-h-[2.75rem] text-[0.9375rem] leading-relaxed text-muted-foreground motion-reduce:transform-none! motion-reduce:opacity-100!"
         >
           {isGolden ? GOLDEN_NOTE : note}
         </motion.p>
