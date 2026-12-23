@@ -116,7 +116,7 @@ test("a very long repository address leaves the link short enough", async () => 
   manifest = { repository: repo };
   const { body, entry } = await prepare({ repo });
   assert.equal(entry.repo, repo);
-  assert.match(body, /^- It lists the repository in the entry\.$/m);
+  assert.match(body, /^- It lists a repository for the package, but its address is too long/m);
 });
 
 test("a description can't end the entry's code block", async () => {

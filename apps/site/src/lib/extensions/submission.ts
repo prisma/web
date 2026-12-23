@@ -585,7 +585,7 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     listed
       ? encodeURIComponent(listed).length <= 300
         ? `- Its repository is \`${listed}\`.`
-        : "- It lists the repository in the entry."
+        : "- It lists a repository for the package, but its address is too long to show here."
       : "- It lists no repository that could be compared with the one in the entry, so the author link goes to npm.",
     npm.hasKeyword
       ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`

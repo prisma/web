@@ -5,7 +5,7 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
  *
  * A new listing is featured for its first two weeks. Slots new listings don't
  * fill go to the other extensions in turn: the turn moves on each Monday, and
- * each week starts three places further along a fixed order, so over enough
+ * each week goes on where the last one stopped in a fixed order, so over enough
  * weeks every package is featured as often as any other. A package that ships
  * several extensions takes one place at a time, and they share its turns.
  */
@@ -52,7 +52,7 @@ export function pickFeatured(entries: readonly ExtensionEntry[], now: Date): Ext
 
   const week = Math.floor((now.getTime() - ROTATION_START) / (7 * DAY));
   const turn = Array.from({ length: open }, (_, index) => {
-    const place = Math.max(0, week) * FEATURED_COUNT + index;
+    const place = Math.max(0, week) * open + index;
     const group = others[place % others.length];
     // Each time a package's turn comes round, its next extension takes it.
     return group[Math.floor(place / others.length) % group.length];

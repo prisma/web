@@ -117,6 +117,8 @@ test("text around an address appears as written, and its port stays in the link"
   }
   const { links } = await render({ ...base, tldr: "See https://example.com:3000/x for 3:1" });
   assert.equal(links[1], "https://example.com:3000/x");
+  const beforeTag = await render({ ...base, tldr: "https://example.com<a> and more" });
+  assert.equal(beforeTag.links[1], "https://example.com%3Ca");
 });
 
 test("line breaks in listing text become spaces", async () => {

@@ -78,6 +78,13 @@ test("extensions that share a package take one featured place at a time", () => 
     for (const pick of picks) featured.add(pick.slug);
   }
   assert.deepEqual([...featured].sort(), ["a1", "a2", "a3", "b", "c", "d"]);
+
+  const two = new Set<string>();
+  for (let week = 0; week < 6; week++) {
+    const now = new Date(Date.UTC(2027, 0, 4 + week * 7, 12));
+    for (const pick of pickFeatured(old.slice(0, 4), now)) two.add(pick.slug);
+  }
+  assert.deepEqual([...two].sort(), ["a1", "a2", "a3", "b"]);
 });
 
 test("listings sort by downloads, unknown counts last, then by name", () => {
