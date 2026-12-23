@@ -55,7 +55,7 @@ export function PricingAtAGlance() {
     <section
       id="plans-at-a-glance"
       aria-labelledby="plans-at-a-glance-heading"
-      className="scroll-mt-24 bg-white px-4 sm:px-8"
+      className="scroll-mt-24 bg-background px-4 sm:px-8"
     >
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <h2
@@ -76,7 +76,7 @@ export function PricingAtAGlance() {
               point-in-time recovery for each plan
             </caption>
             <thead>
-              <tr className="border-b border-black/[0.08]">
+              <tr className="border-b border-contrast/[0.08]">
                 {PLANS_AT_A_GLANCE_HEADERS.map((header) => (
                   <th
                     key={header}
@@ -90,7 +90,7 @@ export function PricingAtAGlance() {
             </thead>
             <tbody>
               {PLANS_AT_A_GLANCE_ROWS.map(([name, ...cells]) => (
-                <tr key={name} className="border-b border-black/[0.05]">
+                <tr key={name} className="border-b border-contrast/[0.05]">
                   <th scope="row" className="py-3.5 pr-3 align-top font-medium text-foreground">
                     {name}
                   </th>

@@ -61,7 +61,7 @@ export function FrameworkLogo({
 
 function FrameworkBadge({ framework }: { framework: FrameworkMeta }) {
   return (
-    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-black/[0.08] bg-white/95 px-2 py-1.5 text-xs font-semibold leading-none text-foreground shadow-[0_1px_2px_rgba(21,21,21,0.06)] backdrop-blur-sm">
+    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg border border-contrast/[0.08] bg-card/95 px-2 py-1.5 text-xs font-semibold leading-none text-foreground shadow-[0_1px_2px_rgba(21,21,21,0.06)] backdrop-blur-sm">
       <FrameworkLogo framework={framework} />
       {framework.label}
     </span>
@@ -72,7 +72,7 @@ function FrameworkBadge({ framework }: { framework: FrameworkMeta }) {
 // mark on a tile in the middle.
 function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-white grayscale">
+    <div className="absolute inset-0 flex items-center justify-center bg-card grayscale">
       <span
         aria-hidden
         className="absolute inset-0"
@@ -84,7 +84,7 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
           ].join(","),
         }}
       />
-      <span className="relative flex size-20 items-center justify-center rounded-2xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.14)]">
+      <span className="relative flex size-20 items-center justify-center rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.14)]">
         {framework.logo ? (
           <img
             src={framework.logo}

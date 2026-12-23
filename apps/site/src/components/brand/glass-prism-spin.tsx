@@ -13,10 +13,13 @@ const TILT_X = -0.32;
 const TILT_Z = 0.12;
 
 // White glass lives over saturated color (hero corner bloom); ink glass reads
-// on light washes where white would vanish. Ink rgb is the brand foreground.
+// on light washes where white would vanish. Ink is the brand foreground on
+// light, white on dark. On dark, white glass over a glow turns to fog, so the
+// whole solid is fainter.
 const TINTS = {
-  white: { rgb: "255,255,255", stroke: "rgba(255,255,255,0.6)", base: 0.14, range: 0.3 },
-  ink: { rgb: "58,59,60", stroke: "rgba(58,59,60,0.055)", base: 0.005, range: 0.015 },
+  // fixed-colour: glass over a colour wash
+  white: { color: "text-white dark:opacity-30", stroke: 0.6, base: 0.14, range: 0.3 },
+  ink: { color: "text-[#3a3b3c] dark:text-white", stroke: 0.055, base: 0.005, range: 0.015 },
 } as const;
 
 // The shape outline centered on its centroid and extruded along z into the
@@ -119,7 +122,7 @@ export function GlassPrismSpin({
   tint = "white",
   className,
 }: GlassPrismSpinProps) {
-  const { rgb, stroke, base, range } = TINTS[tint];
+  const { color, stroke, base, range } = TINTS[tint];
   const faces = useMemo(() => makeSolid(shape), [shape]);
   const first = useMemo(() => pose(faces, initialAngle), [faces, initialAngle]);
   const groupRef = useRef<SVGGElement>(null);
@@ -143,7 +146,7 @@ export function GlassPrismSpin({
       const posed = pose(faces, theta);
       posed.forEach(({ points, facing }, i) => {
         polys[i].setAttribute("points", points);
-        polys[i].setAttribute("fill", `rgba(${rgb},${(base + range * facing).toFixed(3)})`);
+        polys[i].setAttribute("fill-opacity", (base + range * facing).toFixed(3));
       });
       // painter's order: farthest faces first
       const order = posed.map(({ depth }, i) => [depth, i] as const).sort((a, b) => b[0] - a[0]);
@@ -160,13 +163,13 @@ export function GlassPrismSpin({
       previous = null;
       if (active) raf = requestAnimationFrame(tick);
     });
-  }, [faces, period, initialAngle, rgb, base, range]);
+  }, [faces, period, initialAngle, base, range]);
 
   return (
     <svg
       aria-hidden
       viewBox="-90 -90 180 180"
-      className={cn("pointer-events-none absolute", className)}
+      className={cn("pointer-events-none absolute", color, className)}
     >
       <g ref={groupRef}>
         {first
@@ -177,8 +180,10 @@ export function GlassPrismSpin({
               key={i}
               data-i={i}
               points={f.points}
-              fill={`rgba(${rgb},${(base + range * f.facing).toFixed(3)})`}
-              stroke={stroke}
+              fill="currentColor"
+              fillOpacity={(base + range * f.facing).toFixed(3)}
+              stroke="currentColor"
+              strokeOpacity={stroke}
               strokeWidth={1}
               vectorEffect="non-scaling-stroke"
               strokeLinejoin="round"

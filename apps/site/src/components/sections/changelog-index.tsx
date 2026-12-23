@@ -287,7 +287,7 @@ export function ChangelogIndex({ entries: allEntries }: Props) {
     id ? `/changelog?product=${id}` : "/changelog";
 
   return (
-    <section className="bg-white pb-24 pt-8 sm:pb-32 lg:pt-12">
+    <section className="bg-background pb-24 pt-8 sm:pb-32 lg:pt-12">
       <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:px-10">
         {/* Tablet and mobile: the filter as one scrollable row of chips, and
             the year archive as a quiet line of links under it. */}

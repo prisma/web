@@ -33,7 +33,7 @@ export default async function UnsubscribePage({ searchParams }: UnsubscribePageP
   const isInvalid = !isSuccess && !canConfirm;
 
   return (
-    <main className="flex min-h-[70vh] items-center bg-white px-4 py-32 sm:px-8">
+    <main className="flex min-h-[70vh] items-center bg-background px-4 py-32 sm:px-8">
       <section className="mx-auto flex w-full max-w-xl flex-col items-start gap-5">
         <RoleKicker color="bg-prism-yellow-300">Prisma newsletter</RoleKicker>
         <h1 className="text-balance text-3xl leading-[1.1] sm:text-4xl">
@@ -61,7 +61,7 @@ export default async function UnsubscribePage({ searchParams }: UnsubscribePageP
               service messages.
             </p>
             {isError ? (
-              <p className="text-sm text-prism-red-600">
+              <p className="text-sm text-prism-red-600 dark:text-prism-red-400">
                 We could not update your subscription. Please try again.
               </p>
             ) : null}
@@ -73,7 +73,7 @@ export default async function UnsubscribePage({ searchParams }: UnsubscribePageP
 
         <Link
           href="/"
-          className="text-sm font-semibold text-prism-cyan-700 transition-colors hover:text-prism-cyan-600"
+          className="text-sm font-semibold text-prism-cyan-700 dark:text-prism-cyan-400 transition-colors hover:text-prism-cyan-600 dark:hover:text-prism-cyan-300"
         >
           Return to Prisma
         </Link>

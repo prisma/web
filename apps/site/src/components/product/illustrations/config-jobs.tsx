@@ -5,7 +5,7 @@ import { Bar, CardChrome, SurfaceCard } from "./parts";
 // keys, and cron syntax. Abstracted: the handler paths.
 
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="text-prism-cyan-600">{children}</span>;
+  return <span className="text-prism-cyan-ink">{children}</span>;
 }
 
 export function ConfigJobs() {
@@ -14,7 +14,8 @@ export function ConfigJobs() {
       <CardChrome file="prisma.config.ts" />
       <div className="flex flex-1 flex-col justify-center gap-[0.3rem] px-4 py-3 font-mono text-[0.625rem] leading-none text-foreground">
         <p>
-          <span className="text-prism-yellow-600">export default</span> {"{"}
+          <span className="text-prism-yellow-600 dark:text-prism-yellow-400">export default</span>{" "}
+          {"{"}
         </p>
         <p className="flex items-center gap-1.5 pl-3">
           <Key>crons</Key>: [

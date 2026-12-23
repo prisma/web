@@ -37,9 +37,11 @@ export function CopyButton({
       aria-label={label}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
+        // fixed-colour-begin: for a surface that is dark in both themes
         onDark
           ? "text-white/80 hover:bg-white/10 hover:text-white"
-          : "text-muted-foreground hover:bg-black/[0.04] hover:text-foreground",
+          : "text-muted-foreground hover:bg-contrast/[0.04] hover:text-foreground",
+        // fixed-colour-end
         className,
       )}
     >

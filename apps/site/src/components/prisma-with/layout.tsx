@@ -96,7 +96,7 @@ export async function PrismaWithLayout({
   codeExamples: Record<string, string>;
 }) {
   return (
-    <main className="overflow-hidden bg-white">
+    <main className="overflow-hidden bg-background">
       <Hero data={data.hero} />
       <WhySection data={data.why} />
       <HowSection data={data.how} codeExamples={codeExamples} />

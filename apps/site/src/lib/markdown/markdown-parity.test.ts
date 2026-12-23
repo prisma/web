@@ -425,6 +425,7 @@ test("/studio inherits its copy from the page's own content module", async () =>
   for (const [name, list] of Object.entries({
     columnLinks: STUDIO_COMPARISON.columnLinks,
     columnLogos: STUDIO_COMPARISON.columnLogos,
+    columnLogosDarkMark: STUDIO_COMPARISON.columnLogosDarkMark,
     columnLogosColor: STUDIO_COMPARISON.columnLogosColor,
   })) {
     assert.equal(list.length, columnCount, `/studio: ${name} must have one entry per column`);

@@ -111,7 +111,7 @@ export function ProductTour({
               className={cn(
                 "relative overflow-hidden rounded-lg px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors duration-300 cursor-pointer",
                 isActive
-                  ? "bg-card text-foreground shadow-[0_1px_2px_rgba(21,21,21,0.07)]"
+                  ? "bg-selected text-foreground shadow-[0_1px_2px_rgba(21,21,21,0.07)]"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

@@ -72,7 +72,7 @@ export function PriceCompare({
   body?: string;
 }) {
   return (
-    <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section className="bg-background px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <Reveal className="max-w-3xl">
           <h2 className="text-balance text-[clamp(1.875rem,3vw,2.5rem)] leading-[1.1]">
@@ -84,10 +84,10 @@ export function PriceCompare({
         </Reveal>
 
         <Reveal delay={0.1} className="mt-10">
-          <div className="overflow-x-auto rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.16)]">
+          <div className="overflow-x-auto rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.16)]">
             <table className="w-full min-w-[40rem] border-collapse text-left text-[0.9375rem]">
               <thead>
-                <tr className="border-b border-black/[0.08] bg-muted/40 text-sm">
+                <tr className="border-b border-contrast/[0.08] bg-muted/40 text-sm">
                   <th scope="col" className="px-5 py-3.5 font-semibold text-muted-foreground">
                     Meter
                   </th>
@@ -104,7 +104,7 @@ export function PriceCompare({
               </thead>
               <tbody>
                 {ROWS.map((row) => (
-                  <tr key={row.meter} className="border-b border-black/[0.06] last:border-b-0">
+                  <tr key={row.meter} className="border-b border-contrast/[0.06] last:border-b-0">
                     <th
                       scope="row"
                       className="px-5 py-3.5 align-top text-sm font-semibold text-foreground/80"
@@ -140,7 +140,7 @@ export function PriceCompare({
 
         {/* the proof in one number: the worked month from the pricing post */}
         <Reveal delay={0.15} className="mt-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-2xl border border-prism-cyan-300 bg-prism-cyan-50/40 px-6 py-5">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-2xl border border-prism-cyan-300 dark:border-prism-cyan-700 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 px-6 py-5">
             <p className="text-sm font-semibold text-foreground/70">
               The same 20M-request month, priced line by line
             </p>

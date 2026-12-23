@@ -275,7 +275,7 @@ export function comparisonClosingCta(
             href={CREATE_DB_WEB}
             target={CREATE_DB_NEW_TAB.target}
             rel={CREATE_DB_NEW_TAB.rel}
-            className="underline underline-offset-4 decoration-black/35 transition-colors hover:text-foreground hover:decoration-black/50"
+            className="underline underline-offset-4 decoration-contrast/35 transition-colors hover:text-foreground hover:decoration-contrast/50"
           >
             Create an instant database
           </a>

@@ -120,7 +120,7 @@ export default async function ExtensionsPage() {
         </a>
       </UtilityPageHeader>
 
-      <section className="bg-white pb-16 pt-8 lg:pt-12">
+      <section className="bg-background pb-16 pt-8 lg:pt-12">
         <div className="mx-auto flex max-w-[88rem] flex-col gap-16 px-4 sm:px-6 lg:px-10">
           <ExtensionsDirectory
             entries={extensions}

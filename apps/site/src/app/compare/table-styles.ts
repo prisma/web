@@ -21,6 +21,7 @@ export const TABLE_ROW = "border-t border-border";
  */
 export const SCROLL_HINT = {
   background:
+    // fixed-colour: a shadow
     "linear-gradient(to right, transparent, var(--background) 70%) 100% 0 / 2.5rem 100% no-repeat local, radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.12), transparent) 100% 0 / 0.875rem 100% no-repeat scroll, var(--background)",
 };
 
@@ -30,4 +31,4 @@ export const STICKY =
 
 export const QUIET_NOTE = "max-w-[32rem] !text-sm !leading-6 !text-muted-foreground";
 export const QUIET_LINK =
-  "underline underline-offset-4 decoration-black/35 transition-colors hover:text-foreground hover:decoration-black/50";
+  "underline underline-offset-4 decoration-contrast/35 transition-colors hover:text-foreground hover:decoration-contrast/50";

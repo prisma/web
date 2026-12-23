@@ -17,7 +17,7 @@ export function SupportSearch() {
           event.preventDefault();
           open();
         }}
-        className="spectrum-border-focus spectrum-border flex w-full items-center gap-2 rounded-2xl border border-black/[0.09] bg-white p-2 pl-4 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_16px_40px_-24px_rgba(21,21,21,0.22)] transition-colors"
+        className="spectrum-border-focus spectrum-border flex w-full items-center gap-2 rounded-2xl border border-contrast/[0.09] bg-card p-2 pl-4 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_16px_40px_-24px_rgba(21,21,21,0.22)] transition-colors"
       >
         <SearchGlass className="size-5 shrink-0 text-muted-foreground" />
         <label htmlFor="support-search" className="sr-only">
@@ -57,9 +57,9 @@ export function SupportSearch() {
           </span>
           <button
             type="submit"
-            className="relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black px-6 py-3 text-[16px]"
+            className="relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full bg-black dark:bg-primary px-6 py-3 text-[16px]"
           >
-            <span className="relative z-10 whitespace-nowrap font-semibold leading-[1.5] text-white">
+            <span className="relative z-10 whitespace-nowrap font-semibold leading-[1.5] text-white dark:text-primary-foreground">
               Search
             </span>
           </button>

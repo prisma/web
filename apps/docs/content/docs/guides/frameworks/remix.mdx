@@ -38,6 +38,19 @@ Add Prisma ORM to the existing project with [`orm init`](/cli/orm-init), using `
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
+
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target postgres --authoring psl`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target postgres --authoring psl`.
+
+npm and Bun need no change.
+
+:::
+
 The command selects PostgreSQL and writes your schema in Prisma Schema Language (`psl`). It installs Prisma ORM and creates `src/prisma/contract.prisma` for your schema, `src/prisma/db.ts` for the database client, and `prisma.config.ts` for the CLI.
 
 The `capabilities` block in `src/prisma/contract.prisma` lists the [database and connection features your schema requires](/orm/contract-authoring/capabilities), from the oldest PostgreSQL version it must run on. `orm init` includes those of PostgreSQL 18, `+postgres18`. The database you deploy to in step 7 is Prisma Postgres, which runs PostgreSQL 17, so the schema in the next step includes `+postgres17` instead. If your local database is older, include its version's list, such as `+postgres16`.
@@ -226,14 +239,14 @@ npm install -D esbuild
 
 {/* pnpm-launch-note */}
 
-:::note[With pnpm or Yarn, on the first day]
+:::note[Using pnpm or Yarn today?]
 
-pnpm 11 and later and recent versions of Yarn 4 install only versions that are at least a day old. Without saying so, they can give you older versions of the Prisma packages, or development builds, that do not work together. Until 23 December 2026, 20:15 UTC:
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
 
-- With pnpm, write the exact version: `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. The versions that belong together are `prisma@8.0.1`, `@prisma/orm-postgres@8.0.1`, `@prisma/composer@0.47.0` and `@prisma/composer-prisma-cloud@0.47.0`.
-- With Yarn, put `YARN_NPM_MINIMAL_AGE_GATE=0` in front of the command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`. This switches the check off for that one command only.
+- **pnpm:** add the exact version, as in `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. If you add `prisma` too, write `prisma@8.0.1`.
+- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`.
 
-npm and Bun are not affected.
+npm and Bun need no change.
 
 :::
 

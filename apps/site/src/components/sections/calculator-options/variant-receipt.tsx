@@ -16,7 +16,7 @@ export function VariantReceipt() {
   const { best } = rec;
 
   return (
-    <section className="bg-white">
+    <section className="bg-background">
       <div className="mx-auto grid max-w-6xl items-start gap-12 px-4 py-20 sm:px-8 md:grid-cols-[1fr_400px] lg:gap-20">
         <div>
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -34,7 +34,7 @@ export function VariantReceipt() {
                 key={p.id}
                 type="button"
                 onClick={() => setPreset(p.ops, p.gb)}
-                className="rounded-xl border border-black/[0.06] bg-card p-4 text-left transition-colors hover:border-black/[0.14]"
+                className="rounded-xl border border-contrast/[0.06] bg-card p-4 text-left transition-colors hover:border-contrast/[0.14]"
               >
                 <span className="block text-sm font-semibold text-foreground">{p.label}</span>
                 <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
@@ -80,13 +80,13 @@ export function VariantReceipt() {
         </div>
 
         {/* the receipt */}
-        <div className="relative mx-auto w-full max-w-[400px] rotate-[0.4deg]">
-          <div className="bg-primary-foreground px-7 pb-8 pt-7 shadow-[0_1px_2px_rgba(21,21,21,0.06),0_32px_64px_-32px_rgba(21,21,21,0.35)]">
+        <div className="relative mx-auto w-full max-w-[400px] rotate-[0.4deg] [--receipt:var(--primary-foreground)] dark:[--receipt:var(--card)]">
+          <div className="bg-(--receipt) px-7 pb-8 pt-7 shadow-[0_1px_2px_rgba(21,21,21,0.06),0_32px_64px_-32px_rgba(21,21,21,0.35)]">
             <p className="text-center font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">
               Prisma · Estimate
             </p>
 
-            <div className="mt-6 border-t border-dashed border-black/20 pt-5">
+            <div className="mt-6 border-t border-dashed border-contrast/20 pt-5">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
                 Recommended plan
               </p>
@@ -101,7 +101,7 @@ export function VariantReceipt() {
               </div>
             </div>
 
-            <dl className="mt-5 space-y-2.5 border-t border-dashed border-black/20 pt-5 font-mono text-[13px] tabular-nums">
+            <dl className="mt-5 space-y-2.5 border-t border-dashed border-contrast/20 pt-5 font-mono text-[13px] tabular-nums">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">Base plan</dt>
                 <dd className="text-foreground">{fmtUSD(best.plan.base)}</dd>
@@ -130,8 +130,11 @@ export function VariantReceipt() {
               </div>
             </dl>
 
-            <div className="mt-5 flex items-center gap-2.5 border-t border-dashed border-black/20 pt-5">
-              <Shield className="size-4 shrink-0 text-prism-red-500" aria-hidden />
+            <div className="mt-5 flex items-center gap-2.5 border-t border-dashed border-contrast/20 pt-5">
+              <Shield
+                className="size-4 shrink-0 text-prism-red-500 dark:text-prism-red-400"
+                aria-hidden
+              />
               <p className="font-mono text-xs leading-relaxed text-foreground">
                 Spend limit you set — counts usage charges, not the plan fee.
               </p>
@@ -158,7 +161,7 @@ export function VariantReceipt() {
             className="h-3 w-full"
             style={{
               backgroundImage:
-                "linear-gradient(45deg, var(--primary-foreground) 25%, transparent 25%), linear-gradient(-45deg, var(--primary-foreground) 25%, transparent 25%)",
+                "linear-gradient(45deg, var(--receipt) 25%, transparent 25%), linear-gradient(-45deg, var(--receipt) 25%, transparent 25%)",
               backgroundSize: "14px 14px",
               backgroundRepeat: "repeat-x",
             }}

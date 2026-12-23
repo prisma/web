@@ -64,7 +64,7 @@ export function CopyCommand({
         MONO,
         ink
           ? "border-primary bg-primary px-4 py-3 text-sm text-primary-foreground hover:border-prism-cyan-400 sm:text-[15px]"
-          : "border-black/[0.12] bg-paper px-3 py-2 text-[13px] text-primary hover:border-black/[0.4]",
+          : "border-contrast/[0.12] bg-paper px-3 py-2 text-[13px] text-primary hover:border-contrast/[0.4]",
         className,
       )}
     >

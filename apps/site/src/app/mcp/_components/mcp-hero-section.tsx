@@ -18,8 +18,8 @@ export function McpHeroSection({
   features: readonly McpHeroFeature[];
 }) {
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[16rem] overflow-hidden"
@@ -31,7 +31,7 @@ export function McpHeroSection({
                 "radial-gradient(52% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 18%, transparent), transparent 70%)",
             }}
           />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
 
@@ -57,7 +57,10 @@ export function McpHeroSection({
                   key={feature.text}
                   className="flex items-center gap-2 text-sm text-muted-foreground"
                 >
-                  <CheckBold className="size-3.5 shrink-0 text-prism-cyan-700" aria-hidden />
+                  <CheckBold
+                    className="size-3.5 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400"
+                    aria-hidden
+                  />
                   {feature.text}
                 </li>
               ))}
