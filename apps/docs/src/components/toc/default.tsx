@@ -41,12 +41,13 @@ export function TOCItems({ ref, className, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** Styled by `.toc-link` in global.css: long pages have over 500 of these. */
 function TOCItem({ item }: { item: Primitive.TOCItemType }) {
   return (
     <Primitive.TOCItem
       href={item.url}
       className={cn(
-        "prose py-1.5 text-sm text-fd-muted-foreground transition-colors duration-[120ms] ease-out hover:text-fd-foreground hover:duration-0 data-[active=true]:text-fd-foreground wrap-anywhere first:pt-0 last:pb-0",
+        "prose toc-link",
         item.depth <= 2 && "ps-3",
         item.depth === 3 && "ps-6",
         item.depth >= 4 && "ps-8",
