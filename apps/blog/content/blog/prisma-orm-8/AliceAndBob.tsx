@@ -31,16 +31,16 @@ function SkipButton({ back, onClick }: { back?: boolean; onClick: () => void }) 
 
 function Film({ shape }: { shape: "wide" | "tall" }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const resume = useRef(false);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     let started = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let resume = false;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) {
-          resume = !video.paused;
+          if (!video.paused) resume.current = true;
           video.pause();
           return;
         }
@@ -51,9 +51,9 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
               (rootBounds !== null && intersectionRect.height >= rootBounds.height * 0.8)),
         );
         if (!inView) return;
-        if (resume || (!started && video.currentTime === 0)) video.play().catch(() => {});
+        if (resume.current || (!started && video.currentTime === 0)) video.play().catch(() => {});
         started = true;
-        resume = false;
+        resume.current = false;
       },
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     );
@@ -62,11 +62,13 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
   }, []);
   const file = withBlogBasePathForImageSrc(`/prisma-orm-8/imgs/alice-and-bob-${shape}`);
   const toggle = () => {
+    resume.current = false;
     const video = ref.current;
     if (video?.paused) video.play().catch(() => {});
     else video?.pause();
   };
   const skip = (back: boolean) => {
+    resume.current = false;
     const video = ref.current;
     if (!video) return;
     const now = video.currentTime;
