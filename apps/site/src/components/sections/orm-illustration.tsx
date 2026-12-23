@@ -3,7 +3,8 @@
 import cards3DImage from "@prisma-docs/ui/assets/brand/cards-3d.webp";
 
 import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 // Skeleton line — matches stack-bento's Bar.
@@ -16,8 +17,10 @@ function Cursor({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="none">
       <path
         d="M5 3 L5 19 L9 15 L11.5 20.5 L14 19.3 L11.5 14 L17.5 14 Z"
+        // fixed-colour-begin: a mouse pointer
         fill="white"
         stroke="#151515"
+        // fixed-colour-end
         strokeWidth="1.3"
         strokeLinejoin="round"
       />
@@ -48,26 +51,24 @@ export function OrmIllustration() {
     >
       {/* ray backdrop — saturation boosted (bold pass) on its own layer so the
           filter doesn't touch the card content */}
-      <div
-        aria-hidden
-        className="absolute inset-0 brand-orm bg-cover bg-[position:0%_65%] [filter:saturate(1.45)_contrast(1.04)]"
-      />
+      <div aria-hidden className="absolute inset-0 brand-photo brand-orm bg-[position:0%_65%]" />
+      <div aria-hidden className="night-sky-light absolute inset-0 hidden dark:block" />
       <div className="relative flex h-full w-full flex-col rounded-xl border border-border bg-card shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)]">
         <div className="flex items-center gap-2 border-b border-border/70 px-4 py-3">
           <span className="size-2 rounded-full bg-border" />
           <span className="size-2 rounded-full bg-border" />
-          <span className="ml-1.5 font-mono text-xs text-black">app.ts</span>
+          <span className="ml-1.5 font-mono text-xs text-contrast">app.ts</span>
         </div>
-        <div className="flex flex-1 flex-col justify-between px-4 py-4 font-mono text-xs leading-none text-black">
+        <div className="flex flex-1 flex-col justify-between px-4 py-4 font-mono text-xs leading-none text-contrast">
           <div>
             <p className="flex items-center gap-2">
-              <span className="text-prism-cyan-600">import</span> <Bar className="w-16" />{" "}
-              <span className="text-prism-cyan-600">from</span>{" "}
-              <Bar className="w-24 bg-prism-cyan-100" />
+              <span className="text-prism-cyan-ink">import</span> <Bar className="w-16" />{" "}
+              <span className="text-prism-cyan-ink">from</span>{" "}
+              <Bar className="w-24 bg-prism-cyan-100 dark:bg-prism-cyan-950" />
             </p>
             <p className="mt-4 flex items-center gap-2">
-              <span className="text-prism-cyan-600">const</span> users ={" "}
-              <span className="text-prism-cyan-600">await</span>
+              <span className="text-prism-cyan-ink">const</span> users ={" "}
+              <span className="text-prism-cyan-ink">await</span>
             </p>
             <p className="mt-3">db.user.findMany(</p>
 
@@ -93,7 +94,7 @@ export function OrmIllustration() {
                 {/* selection highlight — follows the cursor to the hovered row */}
                 <motion.span
                   aria-hidden
-                  className="absolute inset-x-1 top-1.5 h-6 rounded bg-prism-cyan-50"
+                  className="absolute inset-x-1 top-1.5 h-6 rounded bg-prism-cyan-50 dark:bg-prism-cyan-950"
                   initial={false}
                   animate={run ? { y: [0, 0, 24, 24, 0] } : { y: 0 }}
                   transition={
@@ -136,11 +137,12 @@ export function OrmIllustration() {
             <p className="mt-3">)</p>
             <div className="mt-4 flex flex-col gap-2.5">
               <p className="flex items-center gap-2">
-                <span className="text-prism-cyan-600">for</span> <Bar className="w-8" />{" "}
-                <span className="text-prism-cyan-600">of</span> users {"{"}
+                <span className="text-prism-cyan-ink">for</span> <Bar className="w-8" />{" "}
+                <span className="text-prism-cyan-ink">of</span> users {"{"}
               </p>
               <p className="flex items-center gap-2 pl-4">
-                <Bar className="w-20" /> <Bar className="w-12 bg-prism-red-100" />
+                <Bar className="w-20" />{" "}
+                <Bar className="w-12 bg-prism-red-100 dark:bg-prism-red-950" />
               </p>
               <p className="flex items-center gap-2 pl-4">
                 <Bar className="w-14" /> <Bar className="w-24" />
@@ -148,7 +150,7 @@ export function OrmIllustration() {
               <p>{"}"}</p>
             </div>
           </div>
-          <p className="flex items-center gap-2 border-t border-border/60 pt-3 text-[0.6875rem] text-black">
+          <p className="flex items-center gap-2 border-t border-border/60 pt-3 text-[0.6875rem] text-contrast">
             <span className="size-1.5 rounded-full bg-prism-cyan-400" />
             users: User[]
             <Bar className="ml-auto w-14" />

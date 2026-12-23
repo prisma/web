@@ -19,6 +19,8 @@ type PageMetadataOptions = {
    * platforms that read it. The default text card is skipped.
    */
   ogImage?: { path: string; alt: string };
+  /** What a shared link says, for a page whose title and description are written for search. */
+  social?: { title: string; description: string };
 };
 
 /**
@@ -63,13 +65,17 @@ export function createPageMetadata({
   ogKicker,
   ogAccent,
   ogImage,
+  social,
 }: PageMetadataOptions): Metadata {
   const title = withSiteName(rawTitle);
+  const rawSocialTitle = social?.title ?? rawTitle;
+  const socialTitle = withSiteName(rawSocialTitle);
+  const socialDescription = social?.description ?? description;
   const ogImagePath =
     ogImage?.path ??
     getOgCardUrl({
-      title: ogCardHeadline(rawTitle, ogKicker ?? SITE_NAME),
-      description,
+      title: ogCardHeadline(rawSocialTitle, ogKicker ?? SITE_NAME),
+      description: socialDescription,
       kicker: ogKicker,
       accent: ogAccent,
     });
@@ -96,8 +102,8 @@ export function createPageMetadata({
       ...(markdownUrl && { types: { "text/markdown": markdownUrl } }),
     },
     openGraph: {
-      title,
-      description,
+      title: socialTitle,
+      description: socialDescription,
       url,
       siteName: "Prisma",
       locale: "en_US",
@@ -112,8 +118,8 @@ export function createPageMetadata({
       card: "summary_large_image",
       site: "@prisma",
       creator: "@prisma",
-      title,
-      description,
+      title: socialTitle,
+      description: socialDescription,
       images: [ogImageUrl],
     },
   };

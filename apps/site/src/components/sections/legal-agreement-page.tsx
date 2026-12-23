@@ -25,13 +25,13 @@ export type AgreementKeyTerm = {
 };
 
 export const INLINE_LINK =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60";
 
 // Numbered step for the closing panel.
 export function AgreementStep({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-black text-xs font-semibold text-white">
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-contrast text-xs font-semibold text-background">
         {n}
       </span>
       <span>{children}</span>
@@ -85,13 +85,13 @@ function TocLinks({
           apps/docs/src/components/ai-elements/shimmer.tsx, adapted here to a
           static gradient from the --color-prism-*-700 tokens that
           packages/eclipse/src/styles/globals.css defines. */}
-      <div className="mt-5 border-t border-black/[0.07] pt-5">
+      <div className="mt-5 border-t border-contrast/[0.07] pt-5">
         <a
           href={`#${closingId}`}
-          className="bg-clip-text text-transparent"
+          className="bg-clip-text text-transparent [--closing-cyan:var(--color-prism-cyan-700)] [--closing-red:var(--color-prism-red-700)] [--closing-yellow:var(--color-prism-yellow-700)] dark:[--closing-cyan:var(--color-prism-cyan-400)] dark:[--closing-red:var(--color-prism-red-400)] dark:[--closing-yellow:var(--color-prism-yellow-400)]"
           style={{
             backgroundImage:
-              "linear-gradient(90deg, var(--color-prism-cyan-700) 0%, var(--color-prism-red-700) 50%, var(--color-prism-yellow-700) 100%)",
+              "linear-gradient(90deg, var(--closing-cyan) 0%, var(--closing-red) 50%, var(--closing-yellow) 100%)",
           }}
         >
           {closingLabel}
@@ -117,7 +117,7 @@ function Toc(props: TocProps) {
 // and no client JS. Only one of the two "Contents" navs is ever displayed.
 function MobileToc(props: TocProps) {
   return (
-    <details className="group mt-8 rounded-2xl border border-black/[0.08] md:hidden">
+    <details className="group mt-8 rounded-2xl border border-contrast/[0.08] dark:bg-card md:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[0.75rem] font-semibold uppercase tracking-[0.08em] text-foreground [&::-webkit-details-marker]:hidden">
         Contents
         <ChevronRight
@@ -125,7 +125,7 @@ function MobileToc(props: TocProps) {
           aria-hidden
         />
       </summary>
-      <nav aria-label="Contents" className="border-t border-black/[0.07] px-5 pb-5 pt-4 text-sm">
+      <nav aria-label="Contents" className="border-t border-contrast/[0.07] px-5 pb-5 pt-4 text-sm">
         <TocLinks {...props} listClassName="[&_a]:py-2" />
       </nav>
     </details>
@@ -137,7 +137,7 @@ function KeyTerms({ items }: { items: AgreementKeyTerm[] }) {
     <section
       id="key-terms"
       aria-labelledby="key-terms-heading"
-      className="scroll-mt-28 rounded-2xl border border-black/[0.08] p-6 sm:p-7"
+      className="scroll-mt-28 rounded-2xl border border-contrast/[0.08] dark:bg-card p-6 sm:p-7"
     >
       <div className="flex items-center gap-3">
         <Shield className="size-5 text-foreground/80" aria-hidden />
@@ -169,7 +169,7 @@ function PlainEnglish({ note }: { note?: ReactNode }) {
   return (
     <aside
       aria-label="Plain English summary"
-      className="mt-5 rounded-xl border border-black/[0.08] p-5"
+      className="mt-5 rounded-xl border border-contrast/[0.08] dark:bg-card p-5"
     >
       <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         In plain English
@@ -211,7 +211,7 @@ export function LegalAgreementPage({
   closing: ReactNode;
 }) {
   return (
-    <article className="bg-white px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
+    <article className="bg-background px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
       <div className="mx-auto max-w-6xl md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-12 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
         {/* Sticky TOC on desktop. Hidden on small screens; sections remain
             anchor-navigable from in-page links. */}
@@ -222,7 +222,7 @@ export function LegalAgreementPage({
         </aside>
 
         <div className="min-w-0">
-          <header className="border-b border-black/[0.07] pb-10">
+          <header className="border-b border-contrast/[0.07] pb-10">
             <RoleKicker color="bg-prism-cyan-400">Legal</RoleKicker>
             <h1 className="mt-4 text-balance text-3xl leading-[1.1] sm:text-4xl md:text-5xl">
               {title}
@@ -250,7 +250,7 @@ export function LegalAgreementPage({
               <section
                 key={section.slug}
                 id={section.slug}
-                className="scroll-mt-28 border-b border-black/[0.05] py-8 last:border-b-0"
+                className="scroll-mt-28 border-b border-contrast/[0.05] py-8 last:border-b-0"
               >
                 <h2 className="group text-xl leading-snug sm:text-2xl">
                   <span className="mr-2 font-mono text-sm font-medium text-muted-foreground">
@@ -263,7 +263,7 @@ export function LegalAgreementPage({
                 {/* The legal body is pre-rendered from a committed template
                     file. No user input flows into this HTML. */}
                 <div
-                  className="prose mt-6 max-w-none text-[0.9375rem] leading-relaxed prose-p:my-3 prose-a:text-prism-cyan-700"
+                  className="prose mt-6 max-w-none text-[0.9375rem] leading-relaxed prose-p:my-3 prose-a:text-prism-cyan-700 dark:prose-a:text-prism-cyan-400"
                   dangerouslySetInnerHTML={{ __html: section.html }}
                 />
               </section>
@@ -271,7 +271,7 @@ export function LegalAgreementPage({
 
             <section
               id={closingId}
-              className="scroll-mt-28 mt-8 rounded-2xl border border-black/[0.06] bg-white p-6 sm:p-8"
+              className="scroll-mt-28 mt-8 rounded-2xl border border-contrast/[0.06] bg-card p-6 sm:p-8"
             >
               {closing}
             </section>

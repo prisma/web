@@ -1,5 +1,6 @@
 "use client";
 
+import { NightSky } from "@/components/brand/night-sky";
 import { trackCTA } from "@prisma-docs/ui/lib/analytics";
 import { DeferredVideo } from "@/components/brand/deferred-video";
 import { GlassPrismSpin } from "@/components/brand/glass-prism-spin";
@@ -11,7 +12,7 @@ const CTA_LOCATION = "answer-page";
 // Spectrum bloom behind the glass prisms (same as the blog's BlogCTA and the
 // site's closing CTA).
 const SPECTRUM =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 type AnswerCtaProps = {
   title: string;
@@ -34,11 +35,12 @@ export function AnswerCta({ title, description, label, href, command }: AnswerCt
   return (
     <section
       aria-labelledby="answer-cta-heading"
-      className="brand-agent-loop @container relative mt-16 overflow-hidden rounded-[1.25rem] border border-black/[0.06] bg-cover bg-center p-2 sm:p-3"
+      className="brand-agent-loop @container relative mt-16 overflow-hidden rounded-[1.25rem] border border-contrast/[0.06] bg-cover bg-center p-2 sm:p-3 dark:bg-none!"
     >
+      <NightSky className="bg-cover bg-center" />
       <DeferredVideo
         src="/brand/cta-clouds-loop.mp4"
-        className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden"
+        className="pointer-events-none absolute inset-0 size-full object-cover motion-reduce:hidden dark:mix-blend-screen dark:opacity-10"
       />
       {/* translucent over the clouds: the video ghosts through the glass */}
       <div className="relative isolate overflow-hidden rounded-xl border border-border bg-card/70 shadow-[0_12px_32px_-14px_rgba(21,21,21,0.18)] backdrop-blur-lg">
@@ -49,15 +51,15 @@ export function AnswerCta({ title, description, label, href, command }: AnswerCt
             style={{
               background: [
                 "radial-gradient(64% 52% at 26% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 72%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 22%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 22%, transparent), transparent 66%)",
                 "radial-gradient(60% 48% at 76% 100%, color-mix(in srgb, var(--color-prism-red-400) 30%, transparent), transparent 72%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-24rem] left-[16%] h-[60rem] w-52 origin-bottom rotate-[-24deg] bg-prism-cyan-300/50 blur-[96px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-40 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/50 blur-[72px]" />
-          <div className="absolute bottom-[-28rem] right-[14%] h-[60rem] w-52 origin-bottom rotate-[24deg] bg-prism-red-300/50 blur-[96px]" />
-          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-white/30 to-white/50" />
+          <div className="absolute bottom-[-24rem] left-[16%] h-[60rem] w-52 origin-bottom rotate-[-24deg] bg-prism-cyan-300/50 blur-[96px] dark:bg-prism-cyan-500/30" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-40 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/50 blur-[72px] dark:bg-glow-yellow/15" />
+          <div className="absolute bottom-[-28rem] right-[14%] h-[60rem] w-52 origin-bottom rotate-[24deg] bg-prism-red-300/50 blur-[96px] dark:bg-prism-red-500/30" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/30 to-card/50" />
 
           {/* glass prisms breaking opposite corners, light behind them */}
           <div
@@ -116,7 +118,7 @@ export function AnswerCta({ title, description, label, href, command }: AnswerCt
             {command ? (
               <CommandPill
                 command={command}
-                className="h-10 border-foreground/30 bg-transparent pr-3.5 pl-4 text-[0.8125rem] hover:border-foreground/60 hover:bg-white/60"
+                className="h-10 border-foreground/30 bg-transparent pr-3.5 pl-4 text-[0.8125rem] hover:border-foreground/60 hover:bg-card/60"
               />
             ) : null}
           </div>

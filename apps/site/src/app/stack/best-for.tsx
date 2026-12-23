@@ -7,9 +7,18 @@ const HEADING = "text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1
 // One hue per audience, in the brand's order, then ink. Tints the image frame
 // (so a transparent Prismo cut-out sits on colour) and the dot beside the name.
 const HUES = [
-  { dot: "bg-prism-cyan-400", wash: "from-prism-cyan-50 to-prism-cyan-100/70" },
-  { dot: "bg-prism-yellow-400", wash: "from-prism-yellow-50 to-prism-yellow-100/70" },
-  { dot: "bg-prism-red-500", wash: "from-prism-red-50 to-prism-red-100/70" },
+  {
+    dot: "bg-prism-cyan-400",
+    wash: "from-prism-cyan-50 dark:from-prism-cyan-900/50 to-prism-cyan-100/70 dark:to-prism-cyan-950/50",
+  },
+  {
+    dot: "bg-prism-yellow-400",
+    wash: "from-prism-yellow-50 dark:from-prism-yellow-900/50 to-prism-yellow-100/70 dark:to-prism-yellow-950/50",
+  },
+  {
+    dot: "bg-prism-red-500",
+    wash: "from-prism-red-50 dark:from-prism-red-900/50 to-prism-red-100/70 dark:to-prism-red-950/50",
+  },
   { dot: "bg-foreground/70", wash: "from-muted/60 to-muted" },
 ];
 
@@ -32,7 +41,7 @@ export type BestForContent = {
 // right as ruled rows, each led by its Prismo image.
 export function BestFor({ bestFor }: { bestFor: BestForContent }) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:gap-20">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <Reveal>
@@ -45,18 +54,18 @@ export function BestFor({ bestFor }: { bestFor: BestForContent }) {
           </Reveal>
         </div>
 
-        <div role="list" className="border-b border-black/[0.08]">
+        <div role="list" className="border-b border-contrast/[0.08]">
           {bestFor.items.map(({ title, body, image, imageScale = 1.2 }, i) => {
             const hue = HUES[i % HUES.length];
             return (
               <Reveal key={title} delay={i * 0.06}>
                 <div
                   role="listitem"
-                  className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 border-t border-black/[0.08] py-6 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8"
+                  className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 border-t border-contrast/[0.08] py-6 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8"
                 >
                   <div
                     className={cn(
-                      "relative aspect-[4/3] overflow-hidden rounded-xl border border-black/[0.06] bg-gradient-to-br",
+                      "relative aspect-[4/3] overflow-hidden rounded-xl border border-contrast/[0.06] bg-gradient-to-br",
                       hue.wash,
                     )}
                   >
@@ -70,7 +79,7 @@ export function BestFor({ bestFor }: { bestFor: BestForContent }) {
                         style={{ transform: `scale(${imageScale})` }}
                       />
                     ) : (
-                      <span className="absolute inset-2 flex items-center justify-center rounded-lg border border-dashed border-black/15 text-center text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-[0.6875rem]">
+                      <span className="absolute inset-2 flex items-center justify-center rounded-lg border border-dashed border-contrast/15 text-center text-[0.5625rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:text-[0.6875rem]">
                         [Prismo image]
                       </span>
                     )}

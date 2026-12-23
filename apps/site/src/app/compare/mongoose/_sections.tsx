@@ -58,7 +58,7 @@ import {
 } from "./_content";
 
 const INLINE =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/35 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline underline-offset-4 decoration-contrast/35 transition-colors hover:decoration-contrast/60";
 
 /**
  * One rhythm for the whole body: 56px between sections and 20px under every h2.
@@ -67,9 +67,9 @@ const INLINE =
  * `renderFaqAnswer` share one treatment, and a span that wraps keeps its padding on both lines.
  */
 const BODY =
-  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-black/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
+  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-contrast/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
 const SECTION = "flex flex-col gap-5";
-const LIST = "list-disc space-y-2 pl-5 marker:text-black/25";
+const LIST = "list-disc space-y-2 pl-5 marker:text-contrast/25";
 const STEPS = "list-decimal space-y-2 pl-5 marker:text-muted-foreground";
 
 /**
@@ -92,11 +92,11 @@ function databaseStatus(status: DatabaseStatus) {
  * (`rounded-square`, `border-stroke-neutral`, `type-text-sm-strong`, the active
  * tab bar), so the same values are set with site utilities.
  */
-const CODE_TABS = "my-0 overflow-hidden rounded-[0.625rem] border border-border bg-white";
+const CODE_TABS = "my-0 overflow-hidden rounded-[0.625rem] border border-border bg-card";
 const CODE_TAB_LIST = "flex min-w-0 flex-1 flex-row overflow-x-auto px-2";
 const CODE_TAB =
   "relative inline-flex min-h-11 items-center px-2 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:text-primary data-[state=active]:[&>div]:bg-primary";
-const CODE_BLOCK = "not-fumadocs-codeblock my-0 rounded-none border-0 bg-white [&>div]:py-3.5";
+const CODE_BLOCK = "not-fumadocs-codeblock my-0 rounded-none border-0 bg-card [&>div]:py-3.5";
 const CODE_BLOCK_WITH_COPY = `${CODE_BLOCK} rounded-[0.625rem] border border-border [&>[role=region]]:mr-11 [&_button]:relative [&_button]:text-muted-foreground [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']`;
 
 const PROOF = TESTIMONIALS.filter(
@@ -137,10 +137,7 @@ const SOURCES = [
         label: "Migrate from Mongoose",
         href: "/docs/guides/switch-to-prisma-orm/from-mongoose",
       },
-      {
-        label: "Prisma ORM 7 migrate from Mongoose",
-        href: "/docs/guides/v7/switch-to-prisma-orm/from-mongoose",
-      },
+      { label: "Prisma ORM release status", href: "/docs/orm/release-status" },
       { label: "contract emit", href: "/docs/cli/contract-emit" },
       { label: "migration plan", href: "/docs/cli/migration-plan" },
       { label: "db migrate", href: "/docs/cli/db-migrate" },
@@ -263,14 +260,14 @@ function buildMongoosePage(minutes: number) {
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6 text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="size-2.5 rounded-sm bg-prism-cyan-100 ring-1 ring-prism-cyan-400"
+                className="size-2.5 rounded-sm bg-prism-cyan-100 dark:bg-prism-cyan-950 ring-1 ring-prism-cyan-400"
                 aria-hidden
               />
               author include
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span
-                className="size-2.5 rounded-sm bg-prism-yellow-100 ring-1 ring-prism-yellow-400"
+                className="size-2.5 rounded-sm bg-prism-yellow-100 dark:bg-prism-yellow-950 ring-1 ring-prism-yellow-400"
                 aria-hidden
               />
               published filter
@@ -307,8 +304,8 @@ function buildMongoosePage(minutes: number) {
           Which databases do Prisma ORM and Mongoose support?
         </AnchorHeading>
         <p>
-          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 7 is the
-          generally available release. No means no support. The{" "}
+          Mongoose&apos;s MongoDB support next to the two Prisma ORM lines. Prisma ORM 8 is the
+          current version, and Prisma ORM 7 is still supported. No means no support. The{" "}
           <Link href={PRISMA_MONGODB_PAGE} className={INLINE}>
             MongoDB product page
           </Link>{" "}
@@ -332,12 +329,11 @@ function buildMongoosePage(minutes: number) {
           }))}
         />
         <p className={QUIET_NOTE}>
-          MongoDB on Prisma ORM 7 is listed as supported on the ORM 7 databases page. The ORM 7{" "}
-          <Link href="/docs/guides/v7/switch-to-prisma-orm/from-mongoose" className={QUIET_LINK}>
-            migrate-from-Mongoose guide
+          Prisma ORM 7 has no MongoDB support, as{" "}
+          <Link href="/docs/orm/release-status" className={QUIET_LINK}>
+            Release status
           </Link>{" "}
-          says Prisma ORM 7 has no MongoDB connector yet, and to stay on 6.19 until it ships. This
-          table follows that guide for MongoDB. Sources:{" "}
+          says, so use Prisma ORM 8 on MongoDB. Sources:{" "}
           <a
             href="https://github.com/Automattic/mongoose/blob/master/README.md"
             className={QUIET_LINK}

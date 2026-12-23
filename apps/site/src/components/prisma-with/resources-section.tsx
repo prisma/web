@@ -20,7 +20,7 @@ type ResourcesSectionData = {
 // read-on arrow), replacing the old PostCard dependency.
 export function ResourcesSection({ data }: { data: ResourcesSectionData }) {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-site">
         <h2 className="mx-auto max-w-[26ch] text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
           {data.title}
@@ -30,9 +30,9 @@ export function ResourcesSection({ data }: { data: ResourcesSectionData }) {
             <a
               key={card.url}
               href={card.url}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-black/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
             >
-              <div className="relative aspect-video w-full overflow-hidden bg-[#eef4f3]">
+              <div className="relative aspect-video w-full overflow-hidden bg-legacy-panel">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={card.image}
@@ -43,7 +43,7 @@ export function ResourcesSection({ data }: { data: ResourcesSectionData }) {
               </div>
               <div className="flex flex-1 flex-col gap-2 p-6">
                 {card.badge && (
-                  <span className="w-fit rounded-full bg-[#dcfdff] px-2.5 py-0.5 text-xs font-semibold text-prism-cyan-700">
+                  <span className="w-fit rounded-full bg-[#dcfdff] dark:bg-prism-cyan-950 px-2.5 py-0.5 text-xs font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
                     {card.badge}
                   </span>
                 )}

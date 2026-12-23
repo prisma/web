@@ -113,7 +113,7 @@ export function PricingBill({
   }, [shown.plan.id]);
 
   return (
-    <div className="relative flex flex-col rounded-2xl border border-black/[0.08] bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_48px_-24px_rgba(21,21,21,0.18)] sm:p-8">
+    <div className="relative flex flex-col rounded-2xl border border-contrast/[0.08] bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_48px_-24px_rgba(21,21,21,0.18)] sm:p-8">
       {/* The plans as plain-text tabs: the top of the bill and its title in
           one. The plan on show is ink with an underline; the rest are grey.
           Switching moves the underline where the eye already is. No boxes —
@@ -129,7 +129,7 @@ export function PricingBill({
       <div
         role="group"
         aria-label="Plan"
-        className="-mx-1 grid grid-cols-4 border-b border-black/[0.08]"
+        className="-mx-1 grid grid-cols-4 border-b border-contrast/[0.08]"
       >
         {estimates.map((e) => {
           const on = e.plan.id === shown.plan.id;
@@ -191,7 +191,7 @@ export function PricingBill({
         )}
       </div>
 
-      <div className="mt-7 border-t border-black/[0.06]">
+      <div className="mt-7 border-t border-contrast/[0.06]">
         <SummaryRow
           label="Plan"
           hint={free ? "Free forever" : "Monthly fee"}
@@ -213,7 +213,7 @@ export function PricingBill({
               {/* /docs is another zone: a plain anchor, not next/link. */}
               <a
                 href="/docs/compute/pricing"
-                className="rounded-sm underline decoration-black/20 underline-offset-2 outline-none hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="rounded-sm underline decoration-contrast/20 underline-offset-2 outline-none hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 Compute pricing docs
               </a>
@@ -306,7 +306,7 @@ function SummaryRow({
   muted?: boolean;
 }) {
   return (
-    <div className={cn(ROW, "border-b border-black/[0.06]")}>
+    <div className={cn(ROW, "border-b border-contrast/[0.06]")}>
       <span aria-hidden />
       <RowText label={label} hint={hint} />
       <span
@@ -332,11 +332,11 @@ function DetailRow({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group border-b border-black/[0.06]">
+    <details className="group border-b border-contrast/[0.06]">
       <summary
         className={cn(
           ROW,
-          "cursor-pointer list-none rounded-md outline-none transition-colors hover:bg-black/[0.015] focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden",
+          "cursor-pointer list-none rounded-md outline-none transition-colors hover:bg-contrast/[0.015] focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden",
         )}
       >
         <ChevronRight
@@ -348,7 +348,7 @@ function DetailRow({
         <span
           className={cn(
             "pl-2 tabular-nums",
-            warn ? "font-medium text-prism-red-600" : amountTone(amount),
+            warn ? "font-medium text-prism-red-600 dark:text-prism-red-400" : amountTone(amount),
           )}
         >
           {amount}
@@ -380,7 +380,7 @@ function MeterRow({ line, free }: { line: BillLine; free: boolean }) {
         className={cn(
           "pl-2 tabular-nums",
           line.status === "over-limit"
-            ? "font-medium text-prism-red-600"
+            ? "font-medium text-prism-red-600 dark:text-prism-red-400"
             : line.status === "charged"
               ? "text-foreground"
               : "text-muted-foreground",

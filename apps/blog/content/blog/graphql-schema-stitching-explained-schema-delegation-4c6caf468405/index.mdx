@@ -223,7 +223,7 @@ This is exactly where _schema delegation_ comes into play! We saw before that Gi
 
 ### Delegating to other schemas
 
-So, rather than trying to construct a whole new query, we simply take the incoming query and _delegate_ its execution to another schema. The API we’re going to use for that is called [`delegateToSchema`](https://github.com/apollographql/graphql-tools/blob/master/src/stitching/delegateToSchema.ts#L31) provided by [`graphql-tools`](https://www.apollographql.com/docs/graphql-tools/).
+So, rather than trying to construct a whole new query, we simply take the incoming query and _delegate_ its execution to another schema. The API we’re going to use for that is called [`delegateToSchema`](https://github.com/apollographql/graphql-tools/blob/v2.14.1/src/stitching/delegateToSchema.ts#L31) provided by [`graphql-tools`](https://www.apollographql.com/docs/graphql-tools/).
 
 `delegateToSchema` receives seven arguments (in the following order):
 
@@ -302,9 +302,9 @@ This is it! We have now implemented all three resolvers for our custom GraphQL A
 
 ## Schema delegation with `graphql-tools`
 
-In the above example of building a custom GraphQL API on top of GitHub, we saw how [`delegateToSchema`](https://github.com/apollographql/graphql-tools/blob/master/src/stitching/delegateToSchema.ts) can save us from writing boilerplate code for query execution. Instead of constructing a new query from scratch and sending it over with fetch, [`graphql-request`](https://github.com/graphcool/graphql-request) or some other HTTP tool, we can use the API provided by `graphql-tools` to delegate the execution of the query to another (executable) instance of `GraphQLSchema`. Conveniently, this instance can be created as a [remote schema](/how-do-graphql-remote-schemas-work-7118237c89d7).
+In the above example of building a custom GraphQL API on top of GitHub, we saw how [`delegateToSchema`](https://github.com/apollographql/graphql-tools/blob/v2.14.1/src/stitching/delegateToSchema.ts) can save us from writing boilerplate code for query execution. Instead of constructing a new query from scratch and sending it over with fetch, [`graphql-request`](https://github.com/graphcool/graphql-request) or some other HTTP tool, we can use the API provided by `graphql-tools` to delegate the execution of the query to another (executable) instance of `GraphQLSchema`. Conveniently, this instance can be created as a [remote schema](/how-do-graphql-remote-schemas-work-7118237c89d7).
 
-At a high-level, `delegateToSchema` simply acts as a “proxy” for the [`execute`](http://graphql.org/graphql-js/execution/#execute) function from [GraphQL.js](http://graphql.org/graphql-js). This means that under the hood it will reassemble a GraphQL query (or mutation) based on the information passed as arguments. Once the query has been constructed, all it does is [invoke `execute` with the schema and the query](https://github.com/apollographql/graphql-tools/blob/master/src/stitching/delegateToSchema.ts#L84).
+At a high-level, `delegateToSchema` simply acts as a “proxy” for the [`execute`](http://graphql.org/graphql-js/execution/#execute) function from [GraphQL.js](http://graphql.org/graphql-js). This means that under the hood it will reassemble a GraphQL query (or mutation) based on the information passed as arguments. Once the query has been constructed, all it does is [invoke `execute` with the schema and the query](https://github.com/apollographql/graphql-tools/blob/v2.14.1/src/stitching/delegateToSchema.ts#L84).
 
 Consequently, schema delegation doesn’t necessarily require the target schema to be a remote schema, it can also be done with local schemas. In that regard, schema delegation is a very flexible tool— you might even want to delegate inside the _same_ schema. This is basically the approach taken in [`mergeSchemas`](https://www.apollographql.com/docs/graphql-tools/schema-stitching.html#mergeSchemas) from `graphql-tools`, where multiple schemas are first merged into a single one, then the resolvers are rewired.
 

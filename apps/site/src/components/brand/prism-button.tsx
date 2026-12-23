@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useEffect, useRef, useState } from "react";
 import { trackCTA } from "@prisma-docs/ui/lib/analytics";
 import { BurstFill } from "@/components/brand/burst-fill";
@@ -69,7 +70,21 @@ type PrismButtonProps = {
    * the page's action — client review flagged exactly that.
    */
   size?: "default" | "lg" | "sm";
+  /**
+   * Allow the label to wrap onto a second line when it can't fit on one.
+   * The label defaults to one line (`whitespace-nowrap`) — the right shape
+   * for most CTAs. Opt in on an ad page's long branded label (/hipaa's
+   * "Sign Up for Business (HIPAA)") so a 320px viewport can wrap it rather
+   * than clipping it with the pill's rounded corners.
+   */
+  wrapLabel?: boolean;
 };
+
+// The label row inside a pill. `whitespace-nowrap` by default so a label icon
+// stays on the label's line; `wrapLabel` lets a long label break onto two
+// lines and centres both for the wrapping viewport.
+const LABEL_WRAP = "text-center [&]:whitespace-normal";
+const LABEL_NOWRAP = "flex-nowrap whitespace-nowrap";
 
 // `sm` is for dense layouts where the button sits among data, like the
 // pricing table's plan columns: a 36px pill that doesn't outweigh the numbers.
@@ -101,6 +116,7 @@ export function PrismButton({
   size = "default",
   target,
   rel,
+  wrapLabel = false,
   still = false,
 }: PrismButtonProps & {
   /**
@@ -180,7 +196,8 @@ export function PrismButton({
         className={cn(
           // Depth: a hairline of light along the top inside edge and a soft
           // shadow beneath, so the pill reads as an object, not a flat shape.
-          "relative flex items-center justify-center overflow-hidden rounded-full bg-black cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.18),0_8px_20px_-10px_rgba(0,0,0,0.45)]",
+          // fixed-colour: light on the pill's edge
+          "relative flex items-center justify-center overflow-hidden rounded-full bg-black dark:bg-primary cursor-pointer dark:focus-visible:outline-2 dark:focus-visible:outline-offset-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.18),0_8px_20px_-10px_rgba(0,0,0,0.45)]",
           SIZES[size],
           fullWidth && "w-full",
         )}
@@ -199,7 +216,12 @@ export function PrismButton({
             to an inline-block that cannot grow the pill past its size.
             relative z-10 keeps the label above the absolutely positioned
             burst and glow layers, so hover never tints the text. */}
-        <span className="relative z-10 inline-flex items-center gap-2 flex-nowrap whitespace-nowrap font-semibold leading-[1.5] text-white [&_svg]:inline-block [&_svg]:shrink-0">
+        <span
+          className={cn(
+            "relative z-10 inline-flex items-center gap-2 font-semibold leading-[1.5] text-white dark:text-primary-foreground [&_svg]:inline-block [&_svg]:shrink-0",
+            wrapLabel ? LABEL_WRAP : LABEL_NOWRAP,
+          )}
+        >
           {children}
         </span>
       </MotionComp>
@@ -219,6 +241,7 @@ export function PrismButtonOutline({
   size = "default",
   target,
   rel,
+  wrapLabel = false,
 }: PrismButtonProps) {
   const Comp = href ? "a" : "button";
   return (
@@ -234,13 +257,18 @@ export function PrismButtonOutline({
       className={cn(
         // Effects arrive fast and leave a little slower (150ms in, 250ms
         // out), and the pill presses in on click.
-        "spectrum-border flex items-center justify-center rounded-full border border-[#646567] cursor-pointer transition-[border-color,transform] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-transparent hover:duration-150 active:scale-[0.98] active:duration-75 motion-reduce:active:scale-100",
+        "spectrum-border flex items-center justify-center rounded-full border border-control-edge cursor-pointer transition-[border-color,transform] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-transparent hover:duration-150 active:scale-[0.98] active:duration-75 motion-reduce:active:scale-100",
         OUTLINE_SIZES[size],
         className,
       )}
     >
       {/* Same row treatment as the filled pill's label. */}
-      <span className="inline-flex items-center gap-2 flex-nowrap whitespace-nowrap font-semibold leading-[1.5] text-foreground [&_svg]:inline-block [&_svg]:shrink-0">
+      <span
+        className={cn(
+          "inline-flex items-center gap-2 font-semibold leading-[1.5] text-foreground [&_svg]:inline-block [&_svg]:shrink-0",
+          wrapLabel ? LABEL_WRAP : LABEL_NOWRAP,
+        )}
+      >
         {children}
       </span>
     </Comp>
@@ -279,8 +307,8 @@ export function PrismButtonPlain({
       className={cn(
         "flex items-center justify-center rounded-full border cursor-pointer outline-none transition-[background-color,border-color,transform] duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98] active:duration-75 motion-reduce:active:scale-100",
         variant === "solid"
-          ? "border-foreground bg-foreground text-white hover:border-foreground/85 hover:bg-foreground/85"
-          : "border-black/[0.14] bg-white text-foreground hover:border-black/[0.3] hover:bg-black/[0.02]",
+          ? "border-foreground bg-foreground text-background hover:border-foreground/85 hover:bg-foreground/85"
+          : "border-contrast/[0.14] bg-card text-foreground hover:border-contrast/[0.3] hover:bg-contrast/[0.02]",
         OUTLINE_SIZES[size],
         fullWidth && "w-full",
         className,

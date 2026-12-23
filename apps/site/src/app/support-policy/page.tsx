@@ -21,7 +21,10 @@ export const metadata = createPageMetadata({
 
 function Check({ enabled }: { enabled: boolean }) {
   return enabled ? (
-    <span aria-label="Included" className="font-semibold text-prism-cyan-700">
+    <span
+      aria-label="Included"
+      className="font-semibold text-prism-cyan-700 dark:text-prism-cyan-400"
+    >
       Yes
     </span>
   ) : (
@@ -33,10 +36,10 @@ function Check({ enabled }: { enabled: boolean }) {
 
 function PolicyTable({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-black/[0.06]">
+    <div className="overflow-x-auto rounded-2xl border border-contrast/[0.06] dark:bg-card">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         <thead>
-          <tr className="bg-[#eef4f3]">
+          <tr className="bg-legacy-panel">
             {head.map((h) => (
               <th key={h} className="px-4 py-3 font-semibold text-foreground">
                 {h}
@@ -44,7 +47,7 @@ function PolicyTable({ head, children }: { head: string[]; children: ReactNode }
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-t [&_tr]:border-black/[0.05]">
+        <tbody className="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-t [&_tr]:border-contrast/[0.05]">
           {children}
         </tbody>
       </table>
@@ -54,9 +57,9 @@ function PolicyTable({ head, children }: { head: string[]; children: ReactNode }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-b border-black/[0.05] py-8 last:border-b-0">
+    <section className="border-b border-contrast/[0.05] py-8 last:border-b-0">
       <h2 className="text-xl leading-snug sm:text-2xl">{title}</h2>
-      <div className="mt-4 flex flex-col gap-4 text-[0.9375rem] leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700">
+      <div className="mt-4 flex flex-col gap-4 text-[0.9375rem] leading-relaxed text-muted-foreground [&_a]:font-semibold [&_a]:text-prism-cyan-700 dark:[&_a]:text-prism-cyan-400">
         {children}
       </div>
     </section>
@@ -65,9 +68,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function SupportPolicyPage() {
   return (
-    <article className="bg-white px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
+    <article className="bg-background px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
       <div className="mx-auto max-w-4xl">
-        <header className="border-b border-black/[0.07] pb-10">
+        <header className="border-b border-contrast/[0.07] pb-10">
           <RoleKicker color="bg-prism-cyan-400">Support</RoleKicker>
           <h1 className="mt-4 text-balance text-3xl leading-[1.1] sm:text-4xl md:text-5xl">
             Prisma Support Policy

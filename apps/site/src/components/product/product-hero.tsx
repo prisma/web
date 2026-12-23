@@ -16,7 +16,7 @@ import type { ProductPageContent } from "./types";
 
 // Spectral bloom behind the copy-only hero's glass prism (as on the homepage).
 const PRISM_SPECTRUM =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 const CHECK_COLORS = ["text-prism-cyan-500", "text-prism-yellow-400", "text-prism-red-500"];
 
@@ -65,7 +65,7 @@ function HeroMicroline({
       {before}
       <Link
         href={href}
-        className="underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+        className="underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
       >
         {link}
       </Link>
@@ -96,8 +96,11 @@ export function ProductHero({
   headlineMeasure = "max-w-[min(16ch,100%)]",
   columns = "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]",
   belowBenefits,
+  title,
   subheadline,
   checks,
+  actions,
+  compact = false,
   hideKicker = false,
   hideVisual = false,
   fullHeight = false,
@@ -106,9 +109,22 @@ export function ProductHero({
   bleed = false,
   textureOpacity = 0.06,
   bloomOpacity = 1,
+  bloom,
+  hideRay = false,
   primaryStill = false,
   ctaSize = "lg",
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
+  /**
+   * Drawn over the coloured CSS bloom, such as /orm's MeshBloom. It's passed
+   * in so that only the page that uses it loads its code.
+   */
+  bloom?: ReactNode;
+  /** Replaces the row of CTA buttons (/orm, which has a command to copy). */
+  actions?: ReactNode;
+  /** Less space under the fixed header, so the actions stay on a short laptop screen (/orm). */
+  compact?: boolean;
+  /** Leave out the striped prism ray that crosses behind the visual (/orm). */
+  hideRay?: boolean;
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
   hideKicker?: boolean;
   /** Copy only: no visual column; the ray and glass prism still cross the empty right side. */
@@ -123,7 +139,8 @@ export function ProductHero({
   fillFold?: boolean;
   /**
    * Show the secondary CTA as a plain text link with an arrow instead of an
-   * outlined button; on hover it fades to ink at 55% (/studio).
+   * outlined button. On hover the text keeps its colour and the arrow moves
+   * right (/studio, /orm; it faded to ink at 55% until 2026-12-20).
    */
   secondaryAsLink?: boolean;
   /** No card: the textured background runs the full width of the page (/studio). */
@@ -153,6 +170,8 @@ export function ProductHero({
    * pass a wider copy track so the phrase clears the visual.
    */
   columns?: string;
+  /** The product's name, in bold on its own line above the headline (/orm). */
+  title?: string;
   /**
    * Extra hero content under the benefit list. It cannot sit above the CTA:
    * the CTA follows the subheadline so it clears the fold at 1440x800.
@@ -174,7 +193,7 @@ export function ProductHero({
   return (
     <section
       className={cn(
-        "bg-white",
+        "bg-background",
         !bleed && "px-3 pt-3 sm:px-4 sm:pt-4",
         fillFold && "lg:flex lg:flex-1 lg:flex-col",
       )}
@@ -186,8 +205,8 @@ export function ProductHero({
           fold only when the content is taller than the screen. */}
       <div
         className={cn(
-          "relative overflow-hidden bg-white",
-          !bleed && "mx-auto max-w-[96rem] rounded-[1.5rem] border border-black/[0.06]",
+          "relative overflow-hidden bg-background",
+          !bleed && "mx-auto max-w-[96rem] rounded-[1.5rem] border border-contrast/[0.06]",
           fullHeight &&
             "flex min-h-[min(calc(100svh-1.5rem),56rem)] flex-col justify-center sm:min-h-[min(calc(100svh-2rem),56rem)]",
           fillFold && "lg:flex lg:w-full lg:flex-1 lg:flex-col lg:justify-center",
@@ -205,16 +224,31 @@ export function ProductHero({
             style={{
               background: [
                 "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                 "radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
-          <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
+          <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
+        {/* The mesh bloom covers the CSS one once it paints, and dissolves
+            into white towards the top of the hero rather than ending on a
+            line. */}
+        {bloom ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[22rem]"
+            style={{
+              maskImage: "linear-gradient(to top, #000 35%, transparent)",
+              WebkitMaskImage: "linear-gradient(to top, #000 35%, transparent)",
+            }}
+          >
+            {bloom}
+          </div>
+        ) : null}
         {/* copy-only heroes keep the ray, crossing the empty right side
             where the demo would sit (lg up, so it never runs behind the copy) */}
         {hideVisual ? (
@@ -258,7 +292,7 @@ export function ProductHero({
         {bleed ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent"
           />
         ) : null}
 
@@ -269,9 +303,11 @@ export function ProductHero({
               now that an even split left it stranded beside a tall panel */}
           <div
             className={cn(
-              "mx-auto grid max-w-site items-center gap-12 lg:gap-16",
+              "mx-auto grid max-w-site grid-cols-[minmax(0,1fr)] items-center gap-12 lg:gap-16",
               // full height: clear the fixed header, then let centring set the rest
-              fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
+              fullHeight
+                ? "pb-12 pt-28 md:pb-16 md:pt-32"
+                : cn("pb-20 pt-36 md:pb-28", !compact && "md:pt-48"),
               // fill the fold: clear the fixed header and no more
               fillFold && "lg:w-full lg:pb-8 lg:pt-24",
               hideVisual ? undefined : columns,
@@ -298,29 +334,37 @@ export function ProductHero({
                   headlineMeasure,
                 )}
               >
+                {title ? <strong className="block font-bold">{title} </strong> : null}
                 <Headline headline={hero.headline} emphasis={hero.headlineEmphasis} />
               </h1>
               <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-relaxed text-muted-foreground">
                 {subheadline ?? hero.subheadline}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <PrismButton href={hero.primaryCta.href} size={ctaSize} still={primaryStill}>
-                  {hero.primaryCta.label}
-                </PrismButton>
-                {secondaryAsLink ? (
-                  <a
-                    href={hero.secondaryCta.href}
-                    className="inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground transition-colors duration-[120ms] hover:text-foreground/55 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
-                  >
-                    {hero.secondaryCta.label}
-                    <ArrowRight className="size-4" aria-hidden />
-                  </a>
-                ) : (
-                  <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
-                    {hero.secondaryCta.label}
-                  </PrismButtonOutline>
-                )}
-              </div>
+              {actions ? (
+                <div className="mt-8 max-sm:w-full">{actions}</div>
+              ) : (
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <PrismButton href={hero.primaryCta.href} size={ctaSize} still={primaryStill}>
+                    {hero.primaryCta.label}
+                  </PrismButton>
+                  {secondaryAsLink ? (
+                    <a
+                      href={hero.secondaryCta.href}
+                      className="group/secondary inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+                    >
+                      {hero.secondaryCta.label}
+                      <ArrowRight
+                        className="size-4 transition-transform duration-200 ease-out group-hover/secondary:translate-x-1 group-focus-visible/secondary:translate-x-1 motion-reduce:transition-none"
+                        aria-hidden
+                      />
+                    </a>
+                  ) : (
+                    <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
+                      {hero.secondaryCta.label}
+                    </PrismButtonOutline>
+                  )}
+                </div>
+              )}
               {checks && checks.length > 0 ? (
                 <HeroChecks labels={checks} className="mt-8 flex flex-col gap-2.5" />
               ) : null}
@@ -341,7 +385,7 @@ export function ProductHero({
                 <p className="mt-2 text-sm text-muted-foreground">
                   <Link
                     href={hero.related.href}
-                    className="font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+                    className="font-medium text-foreground underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
                   >
                     {hero.related.label}
                   </Link>
@@ -355,7 +399,7 @@ export function ProductHero({
               {hero.benefits ? (
                 <HeroChecks
                   labels={hero.benefits}
-                  className="mt-8 flex flex-col gap-2.5 border-t border-black/[0.07] pt-7"
+                  className="mt-8 flex flex-col gap-2.5 border-t border-contrast/[0.07] pt-7"
                 />
               ) : null}
               {belowBenefits ? <div className="mt-8 w-full">{belowBenefits}</div> : null}
@@ -369,12 +413,14 @@ export function ProductHero({
                 {/* Full-bleed heroes have no card edge to hide the ray's far
                     end, so it fades out sooner and is gone before the edge of
                     the screen. */}
-                <PrismRay
-                  className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
-                  mask={bleed ? "short-end" : "both"}
-                  angle={-50}
-                  intensity="hero"
-                />
+                {hideRay ? null : (
+                  <PrismRay
+                    className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
+                    mask={bleed ? "short-end" : "both"}
+                    angle={-50}
+                    intensity="hero"
+                  />
+                )}
                 <div className="relative md:h-full">
                   {/* length, not truthiness: `tour: []` is a plausible
                     intermediate state while editing content, and it is truthy —
@@ -391,7 +437,7 @@ export function ProductHero({
                       <Illustration />
                     </div>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white/70 backdrop-blur-sm max-md:aspect-[4/3]">
+                    <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-contrast/20 bg-card/70 backdrop-blur-sm max-md:aspect-[4/3]">
                       <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                         [Product abstraction]
                       </p>

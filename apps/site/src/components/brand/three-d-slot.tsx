@@ -3,7 +3,8 @@ import database3DImage from "@prisma-docs/ui/assets/brand/database-3d.webp";
 import cpu3DImage from "@prisma-docs/ui/assets/brand/cpu-3d.webp";
 import cards3DImage from "@prisma-docs/ui/assets/brand/cards-3d.webp";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 // Reserved footprint for a 3D render. The homepage abstractions each float one
@@ -67,8 +68,8 @@ export function ThreeDSlot({
       animate={animate}
       transition={transition}
     >
-      <div className="flex size-full items-center justify-center rounded-2xl border border-dashed border-foreground/15 bg-white/50 backdrop-blur-[2px]">
-        <span className="px-2 text-center text-[0.5625rem] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground/60">
+      <div className="flex size-full items-center justify-center rounded-2xl border border-dashed border-foreground/15 bg-card/50 backdrop-blur-[2px]">
+        <span className="px-2 text-center text-[0.5625rem] font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground/60 dark:text-muted-foreground">
           {label}
         </span>
       </div>

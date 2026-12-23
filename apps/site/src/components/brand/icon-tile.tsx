@@ -14,7 +14,7 @@ export function IconTile({
     <span
       aria-hidden
       className={cn(
-        "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-8px_rgba(21,21,21,0.1)]",
+        "relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-8px_rgba(21,21,21,0.1)]",
         className,
       )}
     >

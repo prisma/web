@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Slot } from "radix-ui";
 
 import { BurstFill } from "@/components/brand/burst-fill";
@@ -16,9 +16,10 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground hover:scale-[1.04] motion-reduce:hover:scale-100",
         destructive:
+          // fixed-colour: on red
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
-          "spectrum-border border border-[#646567] bg-background duration-150 ease-out hover:border-transparent dark:bg-input/30 dark:border-input",
+          "spectrum-border border border-control-edge bg-background duration-150 ease-out hover:border-transparent",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "spectrum-ink",
         link: "text-primary",

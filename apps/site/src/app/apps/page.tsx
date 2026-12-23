@@ -18,8 +18,8 @@ export default async function AppsPage() {
 
   return (
     <>
-      <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+      <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
           {/* compute-red wash — these apps deploy to Prisma Compute, so the
               hero carries its accent (same treatment as /ecosystem's cyan) */}
           <div
@@ -33,7 +33,7 @@ export default async function AppsPage() {
                   "radial-gradient(52% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-red-400) 14%, transparent), transparent 70%)",
               }}
             />
-            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-background" />
           </div>
           <Texture opacity={0.06} blend="multiply" />
           {/* Compact on purpose: the gallery is the page, so the hero states
@@ -64,8 +64,8 @@ export default async function AppsPage() {
       {templates.length > 0 ? (
         <TemplateGallery templates={templates} />
       ) : (
-        <section className="bg-white px-4 py-16 pb-24 sm:px-8 sm:pb-32">
-          <div className="mx-auto flex max-w-[36rem] flex-col items-center gap-3 rounded-2xl border border-dashed border-black/[0.12] bg-white px-6 py-14 text-center">
+        <section className="bg-background px-4 py-16 pb-24 sm:px-8 sm:pb-32">
+          <div className="mx-auto flex max-w-[36rem] flex-col items-center gap-3 rounded-2xl border border-dashed border-contrast/[0.12] bg-card px-6 py-14 text-center">
             <h2 className="text-[clamp(1.375rem,2vw,1.75rem)] leading-[1.15]">
               Apps are unavailable
             </h2>

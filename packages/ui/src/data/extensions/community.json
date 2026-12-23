@@ -4,7 +4,7 @@
     "name": "typed-json",
     "package": "prisma-orm-extension-typed-json",
     "source": "community",
-    "status": "release-candidate",
+    "level": "early-access",
     "tldr": "Typed JSON and text columns with no validator dependency.",
     "description": "Gives JSON and text columns a TypeScript type without pulling in a schema library. The prisma-json-types-generator idea, rebuilt as a Prisma 8 extension.",
     "databases": ["postgresql"],
@@ -14,6 +14,7 @@
       "name": "Omar Dulaimi",
       "url": "https://github.com/omar-dulaimi"
     },
+    "hidden": true,
     "addedAt": "2026-09-09"
   },
   {
@@ -21,7 +22,7 @@
     "name": "zod-json",
     "package": "prisma-orm-extension-zod-json",
     "source": "community",
-    "status": "release-candidate",
+    "level": "early-access",
     "tldr": "Typed JSON columns described and enforced by a zod schema.",
     "description": "Declare a JSON column from a zod schema. The column's TypeScript type follows the schema and values are validated against it at runtime. Implements the `zod/json@1` codec.",
     "databases": ["postgresql"],
@@ -31,6 +32,7 @@
       "name": "Omar Dulaimi",
       "url": "https://github.com/omar-dulaimi"
     },
+    "hidden": true,
     "addedAt": "2026-09-09"
   },
   {
@@ -38,7 +40,7 @@
     "name": "IndexedDB",
     "package": "@prisma-idb/client-idb",
     "source": "community",
-    "status": "experimental",
+    "level": "early-access",
     "tldr": "Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations.",
     "description": "Adds IndexedDB as a Prisma 8 database family for browser code. Write a `.prisma` schema, emit the contract, and `createAutoMigratingIdbClient` opens the database and applies pending migrations before it resolves. Ships typed `db.orm` model accessors, transactions, an optional bidirectional sync extension, and `@idb.exclude` attributes that keep server-only fields out of the client contract.",
     "databases": ["indexeddb"],
@@ -49,6 +51,7 @@
       "name": "Yash Kolekar",
       "url": "https://whyash5114.com"
     },
+    "hidden": true,
     "addedAt": "2026-09-14"
   },
   {
@@ -56,7 +59,7 @@
     "name": "citext",
     "package": "prisma-orm-extension-citext",
     "source": "community",
-    "status": "experimental",
+    "level": "early-access",
     "tldr": "Case-insensitive text columns backed by PostgreSQL citext, with the CREATE EXTENSION migration included.",
     "description": "Adds a `citext.Citext()` column type for PSL and a `citext()` helper for the TypeScript builder. Values are plain strings that read back exactly as written, while equality, `in`, `like`, `@unique`, foreign keys, ordering, `include` and `distinctOn` all ignore case. Ships a migration that runs `CREATE EXTENSION IF NOT EXISTS citext` before your tables, so there is no manual setup. Built against 8.0.0-rc.14. `citext[]` arrays are not supported yet.",
     "databases": ["postgresql"],
@@ -66,6 +69,7 @@
       "name": "Myles Carrick",
       "url": "https://github.com/mylescarrick"
     },
+    "hidden": true,
     "addedAt": "2026-10-01"
   },
   {
@@ -73,7 +77,7 @@
     "name": "multitenancy",
     "package": "@modelhub-solutions/prisma-orm-multitenancy",
     "source": "community",
-    "status": "experimental",
+    "level": "early-access",
     "tldr": "Claim-based multi-tenancy middleware: scopes reads and writes on the models you list to the signed-in user's tenant.",
     "description": "Middleware that rewrites each statement in `beforeCompile`. Only the models you list are scoped: reads, updates and deletes on them get a tenant filter, including rows loaded with `.include(...)`, and creates are stamped with the current tenant. Writes that name another tenant, upserts on tenant-owned models and raw SQL from non-admins throw. Platform admins see every tenant unless impersonating one. Supports sub-tenants (such as branches). The tenant comes from the user's token via `@modelhub-solutions/multitenancy`. Built against 8.0.0-rc.28.",
     "databases": ["postgresql"],
@@ -84,14 +88,85 @@
       "name": "ModelHub Solutions",
       "url": "https://github.com/modelhub-solutions"
     },
+    "hidden": true,
     "addedAt": "2026-12-15"
+  },
+  {
+    "slug": "sentry",
+    "name": "Sentry",
+    "package": "prisma-orm-sentry",
+    "source": "community",
+    "level": "early-access",
+    "tldr": "Sentry spans for transactions, ORM calls and SQL statements, with filtering and your own attributes.",
+    "description": "Records each transaction, ORM call and SQL statement as a Sentry span, nested the way Prisma ORM ran them. Use `shouldTrace` to skip activities you don't want to trace, and `customAttributes` to add your own data to a span.\n\n- Statement spans contain the SQL text, with placeholders in place of query parameters. Values written directly into raw SQL are sent to Sentry as part of that text.\n- Failed queries and rolled-back transactions are marked as errors. The exception itself is not captured, so capture it in your own code.\n- You set up Sentry itself, with `Sentry.init`. Needs `@sentry/node` 11.8 or later.",
+    "databases": ["postgresql"],
+    "tags": ["middleware", "sentry", "observability", "tracing"],
+    "repo": "https://github.com/Ritwikcp-ctrl/sentry-prisma-middleware",
+    "author": {
+      "name": "Ritwikcp-ctrl",
+      "url": "https://github.com/Ritwikcp-ctrl"
+    },
+    "addedAt": "2026-12-23"
+  },
+  {
+    "slug": "opentelemetry",
+    "name": "OpenTelemetry",
+    "package": "prisma-orm-extension-opentelemetry",
+    "source": "community",
+    "level": "early-access",
+    "tldr": "OpenTelemetry spans for transactions, ORM calls and statements, nested under your active trace.",
+    "description": "Records each transaction, ORM call and statement as an OpenTelemetry span, nested the way Prisma ORM ran them and under the span that is active in your app. Works with any OpenTelemetry backend. Statement spans include the duration and the number of rows.\n\n- Query parameters are never added to spans.\n- Spans for ORM and query builder statements don't include the SQL text.\n- Failed queries are marked as errors, but the error itself is not recorded.\n- A transaction that you roll back is shown as successful.\n- An error thrown in your `shouldTrace` or `customAttributes` function makes the query fail.\n- You set up the OpenTelemetry SDK and exporter yourself.",
+    "databases": ["postgresql"],
+    "tags": ["middleware", "opentelemetry", "observability", "tracing", "monitoring"],
+    "repo": "https://github.com/Ritwikcp-ctrl/prisma-OpenTel-middleware",
+    "author": {
+      "name": "Ritwikcp-ctrl",
+      "url": "https://github.com/Ritwikcp-ctrl"
+    },
+    "addedAt": "2026-12-23"
+  },
+  {
+    "slug": "cipherstash",
+    "name": "CipherStash",
+    "package": "@cipherstash/stack-prisma",
+    "source": "community",
+    "level": "early-access",
+    "tldr": "Encrypt sensitive fields, and still search them.",
+    "description": "Adds encrypted column types to your contract, such as `cipherstash.TextSearch()`. Values are encrypted in your app before they reach PostgreSQL, and you can still query them with operators for equality, ranges, ordering and text search. The extension includes the migration that sets up your database.\n\nYou need a CipherStash account.",
+    "databases": ["postgresql"],
+    "tags": ["encryption", "security", "search"],
+    "repo": "https://github.com/cipherstash/stack",
+    "docs": "https://cipherstash.com/docs/integrations/prisma",
+    "author": {
+      "name": "CipherStash",
+      "url": "https://github.com/cipherstash"
+    },
+    "addedAt": "2026-12-23"
+  },
+  {
+    "slug": "paradedb",
+    "name": "ParadeDB",
+    "package": "@paradedb/prisma-paradedb",
+    "source": "community",
+    "level": "early-access",
+    "tldr": "Search your text, with the best matches first.",
+    "description": "Adds ParadeDB's full-text search to PostgreSQL. Add a search index to your contract, then match words in your query and sort the results by how well they match. It also supports fuzzy matching, for words with typos.\n\nYour database needs ParadeDB's `pg_search` extension.\n\nVersion 0.6.0 works with Prisma ORM `8.0.0-rc.29`. [ParadeDB's setup guide](https://www.paradedb.com/docs/start/connect-your-app#prisma) shows which versions to install together. Support for the current release of Prisma ORM is on its way.",
+    "databases": ["postgresql"],
+    "tags": ["full-text search", "search"],
+    "repo": "https://github.com/paradedb/prisma-paradedb",
+    "docs": "https://www.paradedb.com/docs/start/connect-your-app#prisma",
+    "author": {
+      "name": "ParadeDB",
+      "url": "https://github.com/paradedb"
+    },
+    "addedAt": "2026-12-23"
   },
   {
     "slug": "zod",
     "name": "Zod",
     "package": "prisma-orm-extension-zod",
     "source": "community",
-    "status": "release-candidate",
+    "level": "release-candidate",
     "tldr": "Zod 4 validation, separate write/read types, and Date/Temporal hydration for PostgreSQL jsonb columns.",
     "description": "Adds Zod 4 validation and separate write/read TypeScript types for PostgreSQL `jsonb` columns via the `zod/json@1` codec.\n\nPlain `jsonb` columns lose static typing and accept arbitrary JSON at runtime. `createZodExtension` binds named Zod schemas (Zod Classic or Zod Mini via `zod/v4/core`'s `$ZodType`) to `jsonb` columns with no process-global registry. Each registered key is exposed as `zod.<Key>` in `.prisma` contracts (including optional fields and `types {}` aliases) and through `zodExtension.column(\"<Key>\")` in TypeScript contracts. Emitted `contract.d.ts` files resolve each column through `CodecTypes<typeof schemas>` to `z.input<S>` on writes and `z.output<S>` on reads, preserving unions, literals, brands, recursive schemas, transforms, and codecs.\n\n- **Native `jsonb` storage:** Writes validate the schema input and delegate to Prisma's built-in `pg/jsonb` codec without type tags, wrapper objects, or reserved keys. NUL characters (`\\u0000`) in strings and object keys are replaced with `U+FFFD` so PostgreSQL `jsonb` accepts the write. Reads parse the stored input and return the schema output; transforms and Zod codecs are never inverted.\n- **Schema-driven hydration:** On reads, the extension walks the registered Zod schema (objects, arrays, tuples, records, unions, intersections, wrappers, lazy schemas, and pipeline inputs) to revive strings into `Date` instances (`z.date()` / `z.instanceof(Date)`) and all eight `ponyfill-temporal` `Temporal` types, including `temporal-zod` instance schemas. `z.any()` and `z.unknown()` are not altered.\n- **Query and hook support:** Declares the `equality` codec trait and casts JSON projections to `text` so `.include(...)` reads match `pg/jsonb`. Query-time `toWire`/`fromWire` support async schemas, while Prisma's synchronous `toDataTypeValue`/`fromDataTypeValue` hooks (used for contract defaults) require synchronous schemas.\n- **Database requirements and limits:** Uses PostgreSQL's built-in `jsonb` type and needs no `CREATE EXTENSION` or database-side setup. Targets `@prisma/orm-postgres@^8.0.1` and requires a driver that returns parsed JSONB values on reads. Native JSON rules apply (`bigint`, `Map`, `Set`, and cycles need an explicit Zod codec or transform), and schema edits do not change the contract hash.",
     "databases": ["postgresql"],

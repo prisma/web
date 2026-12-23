@@ -98,7 +98,7 @@ function KeyHint({ direction }: { direction: "left" | "right" }) {
       />
       <kbd
         aria-hidden
-        className="hidden h-5 min-w-5 items-center justify-center rounded border border-border bg-white px-1 font-sans text-xs font-medium text-muted-foreground transition-colors group-hover:border-muted-foreground group-hover:text-foreground [@media(hover:hover)]:inline-flex"
+        className="hidden h-5 min-w-5 items-center justify-center rounded border border-border bg-card px-1 font-sans text-xs font-medium text-muted-foreground transition-colors group-hover:border-muted-foreground group-hover:text-foreground [@media(hover:hover)]:inline-flex"
       >
         {direction === "left" ? "←" : "→"}
       </kbd>
@@ -152,7 +152,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
   const url = new URL(`/changelog/${slug}`, getBaseUrl()).toString();
 
   return (
-    <article className="bg-white">
+    <article className="bg-background">
       <ChangelogKeyboardNav
         olderHref={older ? `/changelog/${older.slug}` : undefined}
         newerHref={newer ? `/changelog/${newer.slug}` : undefined}
@@ -215,7 +215,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
             quieter h3s for the per-product groups under Fixes, and inline code
             toned down from the preset's chip (see globals.css) so bullets full
             of identifiers do not shout. */}
-          <div className="changelog-prose prose max-w-none prose-headings:scroll-mt-28 prose-headings:text-balance prose-headings:font-heading prose-h2:mt-16 prose-h2:border-t prose-h2:border-border prose-h2:pt-10 prose-h2:text-2xl prose-h2:leading-snug prose-h3:mt-10 prose-h3:text-lg prose-h3:leading-snug prose-p:text-pretty prose-a:text-prism-cyan-700 prose-a:decoration-prism-cyan-700/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-prism-cyan-700 prose-strong:font-semibold prose-strong:text-foreground prose-li:text-pretty prose-img:rounded-xl prose-img:border prose-img:border-border prose-hr:border-border [&>p:first-of-type]:text-lg [&>p:first-of-type]:leading-[1.65] [&>p:first-of-type]:text-foreground [&>p:first-of-type>strong]:font-medium">
+          <div className="changelog-prose prose max-w-none prose-headings:scroll-mt-28 prose-headings:text-balance prose-headings:font-heading prose-h2:mt-16 prose-h2:border-t prose-h2:border-border prose-h2:pt-10 prose-h2:text-2xl prose-h2:leading-snug prose-h3:mt-10 prose-h3:text-lg prose-h3:leading-snug prose-p:text-pretty prose-a:text-prism-cyan-700 dark:prose-a:text-prism-cyan-400 prose-a:decoration-prism-cyan-700/40 dark:prose-a:decoration-prism-cyan-400/40 prose-a:underline-offset-[3px] hover:prose-a:decoration-prism-cyan-700 dark:hover:prose-a:decoration-prism-cyan-400 prose-strong:font-semibold prose-strong:text-foreground prose-li:text-pretty prose-img:rounded-xl prose-img:border prose-img:border-border dark:prose-img:brightness-[0.82] prose-hr:border-border [&>p:first-of-type]:text-lg [&>p:first-of-type]:leading-[1.65] [&>p:first-of-type]:text-foreground [&>p:first-of-type>strong]:font-medium">
             <MDXRemote
               source={rewriteChangelogAssets(entry.content)}
               components={components}

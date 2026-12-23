@@ -11,8 +11,12 @@ import {
   WIDEST,
 } from "@/components/sections/pricing-comparison";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
-import { FREE_COMPUTE_ALLOWANCES, PLANS } from "@/components/sections/pricing-plans";
-import { GROUPS } from "@/components/sections/pricing-spec-table";
+import {
+  FREE_COMPUTE_ALLOWANCES,
+  NO_DAILY_BACKUPS,
+  PLANS,
+} from "@/components/sections/pricing-plans";
+import { GROUPS, NO_QUERY_CACHE_NOTE } from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
 
@@ -202,6 +206,32 @@ test("point-in-time recovery agrees across the plan table, the comparison row, t
   assert.ok(
     faq.answer.includes("(https://www.prisma.io/docs/postgres/database/point-in-time-recovery)"),
   );
+});
+
+test("the Free cell for daily backups names its point-in-time recovery window", () => {
+  const free = PLANS[0];
+  assert.equal(free.backups, null);
+  assert.equal(
+    NO_DAILY_BACKUPS,
+    `None (${(free.pitr ?? "").replace(" hours", "-hour")} point-in-time recovery)`,
+  );
+  assert.equal(specRow("Data", "Daily backups")?.values[0], NO_DAILY_BACKUPS);
+
+  const markdown = renderPricingMarkdown();
+  assert.doesNotMatch(markdown, /\| Backups \|/);
+  assert.match(
+    markdown,
+    /\| Daily backups \| None \(12-hour point-in-time recovery\) \| Daily, 7-day retention \|/,
+  );
+});
+
+test("the Accelerate cache rows say Prisma Postgres has no query cache of its own", () => {
+  const group = GROUPS.find((item) => item.label.startsWith("Accelerate cache"));
+  assert.ok(group);
+  assert.equal(group.rows[0].note, NO_QUERY_CACHE_NOTE);
+  const markdown = renderPricingMarkdown();
+  assert.ok(markdown.includes(`### ${group.label}`));
+  assert.ok(markdown.includes(NO_QUERY_CACHE_NOTE));
 });
 
 test("Prisma's spend limit is one you set, never described as on by default", () => {

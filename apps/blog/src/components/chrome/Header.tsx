@@ -7,9 +7,8 @@
 // property transitioned over 500ms on cubic-bezier(0.22,1,0.36,1) so the change
 // is smooth in both directions, and `motion-reduce:transition-none` throughout.
 //
-// Adapted for the blog: CF hardcodes light-only values (`bg-white/85`,
-// `border-black/[0.06]`); here those are eclipse tokens
-// (`bg-background-default-075`, `border-stroke-neutral`) so dark mode works,
+// Adapted for the blog: the colours are eclipse tokens
+// (`bg-background-default-075`, `border-stroke-neutral`) instead of the site's,
 // with the drop shadow duplicated under `dark:` because a black-on-black shadow
 // reads as nothing. Destinations are the blog's real ones (Products, Pricing,
 // Resources, Docs, Blog + the console CTA pair), passed in from
@@ -21,6 +20,7 @@ import { useScrollThreshold } from "@prisma-docs/ui/hooks/use-scroll-threshold";
 import { cn } from "@prisma-docs/ui/lib/cn";
 import { ArrowRight, Menu, Search } from "lucide-react";
 import { preloadSearch } from "@/components/search";
+import { getSiteOrigin } from "@/lib/site-url";
 import { useState } from "react";
 import {
   PLATFORM_GLYPHS,
@@ -149,7 +149,7 @@ export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) 
         >
           {/* Right-clicking the logo opens the shared brand menu (the same one
               the site and docs headers use). */}
-          <PrismaLogoMenu section="blog">
+          <PrismaLogoMenu section="blog" siteUrl={getSiteOrigin()}>
             <Logo href={logoHref} />
           </PrismaLogoMenu>
 
@@ -258,7 +258,7 @@ export function Header({ links, logoHref, loginHref, signupHref }: HeaderProps) 
                   {links.map((link) =>
                     link.sub?.length ? (
                       <div key={link.text} className="flex flex-col gap-3">
-                        <p className="text-foreground-neutral-weaker text-xs font-semibold tracking-wide uppercase">
+                        <p className="text-foreground-neutral-weaker dark:text-foreground-neutral-weak text-xs font-semibold tracking-wide uppercase">
                           {link.text}
                         </p>
                         {link.sub.map((item) => (

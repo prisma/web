@@ -1,6 +1,7 @@
+import { ORM_SUBHEADLINE, renderOrmMarkdown } from "./markdown/orm";
 import { getComparisonMarkdownPages } from "./markdown/comparisons";
 import { computeContent } from "@/components/product/content/compute";
-import { ormContent, ormFeedback, ormMigrations } from "@/components/product/content/orm";
+import { ORM_PAGE_DESCRIPTION, ORM_PAGE_TITLE, ormHero } from "@/components/product/content/orm";
 import { postgresContent } from "@/components/product/content/postgres";
 import {
   AGENT_MARKDOWN_PATHS,
@@ -74,30 +75,11 @@ export const markdownPages: Record<AgentMarkdownPath, MarkdownPage> = {
   },
   "/orm": {
     path: "/orm",
-    title: "Prisma ORM | Type-Safe ORM for TypeScript and Node.js",
-    description:
-      "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with access your agent can't get wrong.",
-    h1: productH1(ormContent),
-    subheadline: productSubheadline(ormContent),
-    // /orm composes the template's sections itself and adds two of its own
-    // between the features and the platform section — see app/orm/page.tsx.
-    renderBody: () =>
-      renderProductMarkdown({
-        content: ormContent,
-        afterFeatures: [
-          {
-            kind: "narrative",
-            headline: ormMigrations.headline,
-            paragraphs: ormMigrations.paragraphs,
-          },
-          {
-            kind: "detail-blocks",
-            headline: ormFeedback.headline,
-            bridge: ormFeedback.bridge,
-            blocks: ormFeedback.blocks,
-          },
-        ],
-      }),
+    title: ORM_PAGE_TITLE,
+    description: ORM_PAGE_DESCRIPTION,
+    h1: `${ormHero.name}: ${ormHero.headline}`,
+    subheadline: ORM_SUBHEADLINE,
+    renderBody: renderOrmMarkdown,
   },
   "/postgres": {
     path: "/postgres",

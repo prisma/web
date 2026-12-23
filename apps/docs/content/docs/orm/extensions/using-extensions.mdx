@@ -105,7 +105,7 @@ model Post {
 Getting the new column from your contract into your database takes these commands, in this order:
 
 1. `npx prisma contract emit`, so that `contract.json` and `contract.d.ts` pick up the new column. Run it again after every later change to `contract.prisma`, and after you upgrade the extension package.
-2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables, which [Applying a migration](/orm/migrations/applying-a-migration) covers. This makes the database match your contract: it creates the `vector` extension, and then the `Post` table, or the `embedding` column when the `Post` table already exists.
+2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables. [Applying a migration](/orm/migrations/applying-a-migration) covers both. The command makes the database match your contract: it creates the `vector` extension, and then the `Post` table, or the `embedding` column when the `Post` table already exists.
 
 In a project that keeps migrations, run `npx prisma migration plan --name add-embedding` and `npx prisma db migrate` in place of the second command. The planned migration creates the extension before the table or column that uses it:
 
@@ -202,6 +202,8 @@ If the schema is `prisma`, the extension has to move to `public` first, as [Upgr
 
 As of `8.0.0-rc.29`, the pgvector, PostGIS and citext packages still created their PostgreSQL extension themselves, with migrations in a folder such as `migrations/pgvector/`. If your project was set up with that release or an earlier one, declare the extension after you upgrade the packages.
 
+This section covers only one of the changes in an upgrade. Start with [If your app is on an `8.0.0-rc` version](/orm/release-status#if-your-app-is-on-an-800-rc-version), which leads to the instructions for all of them, and come back here when they tell you to declare the extension. Before you change a version, apply every pending migration to every database, with your old version still installed. That includes the migrations of the extension packages, because the new packages no longer carry them.
+
 If you come from a release before `8.0.0-rc.29`, first deploy [that release's upgrade](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md) to every database: `npx prisma db sign --no-advance-ref`, and then `npx prisma db migrate`, as its instructions describe. Without it, Prisma ORM cannot recognize what the old package recorded in the database, and `db init` and `db update` refuse to run.
 
 1. Find out which schema the extension is in, by running this query on each existing database:
@@ -226,8 +228,6 @@ If you come from a release before `8.0.0-rc.29`, first deploy [that release's up
 If another tool changes your databases and you only sign them with Prisma ORM, run [`npx prisma db sign`](/cli/db-sign) on each one in place of steps 3 and 4. If step 1 found `vector` or `citext` in the schema `prisma`, first move it with that tool, with `ALTER EXTENSION vector SET SCHEMA public` or `ALTER EXTENSION citext SET SCHEMA public`, because `db sign` refuses a database whose extension is in another schema than the contract says. That includes a database that Prisma ORM 7 still migrates: never run `db update` on it. If your contract is a Prisma ORM 7 schema that you read with `prisma7Schema(...)`, and its `extensions` list names the extension, leave out the declaration in step 1, because the list already makes it. Still run the query, to see whether the extension has to move.
 
 A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there.
-
-This section covers only one of the changes in an upgrade, and the `prisma-8` [agent skill](/cli/skills) has the instructions for all of them: after you upgrade the packages, run `npx prisma skills sync` and ask your coding agent to upgrade the project.
 
 ### Use another schema [#upgrade-to-a-named-schema]
 
@@ -291,30 +291,35 @@ When your contract uses an extension and `db.ts` does not list it in `extensions
 
 ## Available extensions
 
-Every extension, whether Prisma wrote it or someone in the community did, is listed in the [extension directory](https://www.prisma.io/extensions) with its install command and the registration snippets to copy.
+The [extension directory](https://www.prisma.io/extensions) lists extensions by Prisma and by the community, with the install command and the registration snippets to copy. A package with no level beside its name is [Generally Available](/versioning-and-support#maturity-levels).
 
 {/* extensions-catalog:start not-tag=middleware */}
 | Name | What it adds | Package | Databases | By |
 | --- | --- | --- | --- | --- |
 | [arktype-json](https://www.prisma.io/extensions/arktype-json) | JSON columns validated by an arktype schema and typed end to end. | `@prisma/orm-extension-arktype-json` | PostgreSQL | Prisma |
-| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [citext](https://www.prisma.io/extensions/postgres-citext) | Text columns that compare, sort and match without regard to case, such as email addresses. | `@prisma/orm-postgres-contrib/citext` | PostgreSQL | Prisma |
+| [fuzzystrmatch](https://www.prisma.io/extensions/fuzzystrmatch) | Find text that is spelled almost alike or sounds alike, such as Smyth and Smith. | `@prisma/orm-postgres-contrib/fuzzystrmatch` | PostgreSQL | Prisma |
+| [ltree](https://www.prisma.io/extensions/postgres-ltree) | Tree paths in one column, with fast queries for ancestors, descendants and patterns. | `@prisma/orm-postgres-contrib/ltree` | PostgreSQL | Prisma |
+| [MariaDB](https://www.prisma.io/extensions/mariadb) ([Early Access](/versioning-and-support#maturity-levels)) | MariaDB support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mariadb` | MariaDB | Prisma |
+| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels)) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [MySQL](https://www.prisma.io/extensions/mysql) ([Early Access](/versioning-and-support#maturity-levels)) | MySQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mysql` | MySQL | Prisma |
+| [pg\_trgm](https://www.prisma.io/extensions/pg-trgm) | Fuzzy text search that finds misspelled words, with trigram indexes that also make ilike fast. | `@prisma/orm-postgres-contrib/pg_trgm` | PostgreSQL | Prisma |
 | [pgvector](https://www.prisma.io/extensions/pgvector) | Vector columns and similarity search for embeddings. | `@prisma/orm-extension-pgvector` | PostgreSQL | Prisma |
 | [PostGIS](https://www.prisma.io/extensions/postgis) | Geometry columns and geospatial queries such as distance and containment. | `@prisma/orm-extension-postgis` | PostgreSQL | Prisma |
 | [PostgreSQL](https://www.prisma.io/extensions/postgresql) | PostgreSQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-postgres` | PostgreSQL | Prisma |
-| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
-| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
-| [citext](https://www.prisma.io/extensions/citext) (experimental) | Case-insensitive text columns backed by PostgreSQL citext, with the CREATE EXTENSION migration included. | `prisma-orm-extension-citext` | PostgreSQL | [Myles Carrick](https://github.com/mylescarrick) |
-| [IndexedDB](https://www.prisma.io/extensions/indexeddb) (experimental) | Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations. | `@prisma-idb/client-idb` | IndexedDB | [Yash Kolekar](https://whyash5114.com) |
-| [typed-json](https://www.prisma.io/extensions/typed-json) | Typed JSON and text columns with no validator dependency. | `prisma-orm-extension-typed-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
-| [Zod](https://www.prisma.io/extensions/zod) | Zod 4 validation, separate write/read types, and Date/Temporal hydration for PostgreSQL jsonb columns. | `prisma-orm-extension-zod` | PostgreSQL | [Ryan Garber](https://github.com/ryangarber) |
-| [zod-json](https://www.prisma.io/extensions/zod-json) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
+| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels)) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
+| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels)) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
+| [unaccent](https://www.prisma.io/extensions/unaccent) | Search text without regard to accents, so jose finds José. | `@prisma/orm-postgres-contrib/unaccent` | PostgreSQL | Prisma |
+| [CipherStash](https://www.prisma.io/extensions/cipherstash) ([Early Access](/versioning-and-support#maturity-levels)) | Encrypt sensitive fields, and still search them. | `@cipherstash/stack-prisma` | PostgreSQL | [CipherStash](https://github.com/cipherstash) |
+| [ParadeDB](https://www.prisma.io/extensions/paradedb) ([Early Access](/versioning-and-support#maturity-levels)) | Search your text, with the best matches first. | `@paradedb/prisma-paradedb` | PostgreSQL | [ParadeDB](https://github.com/paradedb) |
+| [Zod](https://www.prisma.io/extensions/zod) ([Release Candidate](/versioning-and-support#maturity-levels)) | Zod 4 validation, separate write/read types, and Date/Temporal hydration for PostgreSQL jsonb columns. | `prisma-orm-extension-zod` | PostgreSQL | [Ryan Garber](https://github.com/ryangarber) |
 {/* extensions-catalog:end */}
 
-The `citext` entry in the table is a community package. Prisma's own citext package is `@prisma/orm-postgres-contrib/citext`, which [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs) sets up.
+To set up [citext](https://www.prisma.io/extensions/postgres-citext), which is part of `@prisma/orm-postgres-contrib`, follow [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs).
 
 Besides extensions, the table lists the packages that add a whole database to Prisma ORM, such as `@prisma/orm-postgres`.
 
-The entries marked experimental work today, but their methods and options are still changing between releases. Each name in the table links to that extension's directory page, and from there to the package README. Middleware wraps queries rather than adding a database feature, so it is listed on [How middleware works](/orm/middleware/how-middleware-works) instead.
+Each name in the table links to that extension's directory page, and from there to the package README. Middleware wraps queries rather than adding a database feature, so it is listed on [How middleware works](/orm/middleware/how-middleware-works) instead.
 
 :::note[Supabase does not follow the recipe above]
 
@@ -392,7 +397,7 @@ Some updates to `@prisma/orm-extension-supabase` change the extension's contract
 
 :::
 
-If the extension you need does not exist yet, you can build it. An extension is an npm package with a documented layout, and the [call for extension authors](https://www.prisma.io/blog/prisma-next-call-for-extension-authors) explains how to write and publish one. Once yours is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit), where the form validates your entry and opens the pull request for you.
+If the extension you need does not exist yet, you can build it. An extension is an npm package with a documented layout, and the [call for extension authors](https://www.prisma.io/blog/prisma-next-call-for-extension-authors) explains how to write and publish one. Once yours is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit), where the form checks your listing and prepares the GitHub issue for you to post.
 
 ## See also
 

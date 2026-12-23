@@ -150,7 +150,7 @@ With the ability to introspect the schema of an existing GraphQL API, we can now
 - A _schema definition_ (which you can obtain using an introspection query seen above). Note that it’s considered best practice to download the schema definition already at development time and upload it to your server as a `.graphql`-file rather than sending an introspection query at runtime (which results in a big performance overhead).
 - A [_Link_](https://www.apollographql.com/docs/link/) that is connected to the GraphQL API to be proxied. In essence, this Link is a component that can forward queries and mutations to the existing GraphQL API — so it needs to know its (HTTP) endpoint.
 
-The [implementation](https://github.com/apollographql/graphql-tools/blob/master/src/stitching/makeRemoteExecutableSchema.ts#L39) of `makeRemoteExecutableSchema` is fairly straightforward from here. The schema definition is used as the foundation for the new schema. But what about the resolvers, where do they come from?
+The [implementation](https://github.com/apollographql/graphql-tools/blob/v2.8.0/src/stitching/makeRemoteExecutableSchema.ts#L39) of `makeRemoteExecutableSchema` is fairly straightforward from here. The schema definition is used as the foundation for the new schema. But what about the resolvers, where do they come from?
 
 Obviously, we can’t _download_ the resolvers in the same way we download the schema definition — there is no introspection query for resolvers. However, we can create _new_ resolvers that are using the mentioned Link component to simply _forward_ any incoming queries or mutations to the underlying GraphQL API.
 

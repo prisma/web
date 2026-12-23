@@ -26,8 +26,8 @@ export default function ComparePage() {
           })),
         })}
       />
-      <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+      <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[16rem] overflow-hidden"
@@ -37,12 +37,12 @@ export default function ComparePage() {
               style={{
                 background: [
                   "radial-gradient(42% 60% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 14%, transparent), transparent 70%)",
-                  "radial-gradient(42% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 12%, transparent), transparent 70%)",
+                  "radial-gradient(42% 60% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 12%, transparent), transparent 70%)",
                   "radial-gradient(42% 60% at 72% 100%, color-mix(in srgb, var(--color-prism-red-400) 14%, transparent), transparent 70%)",
                 ].join(","),
               }}
             />
-            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-background" />
           </div>
           <Texture opacity={0.06} blend="multiply" />
 
@@ -65,7 +65,7 @@ export default function ComparePage() {
 
       <CompareState>
         <section
-          className="bg-white px-4 pb-24 pt-10 sm:px-8 sm:pb-32 sm:pt-14"
+          className="bg-background px-4 pb-24 pt-10 sm:px-8 sm:pb-32 sm:pt-14"
           aria-label="Comparisons"
         >
           <div className="mx-auto max-w-site">

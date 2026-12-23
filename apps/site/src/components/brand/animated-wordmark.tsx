@@ -1,7 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 // Two halves of the designer's PrismaFooter.svg (identical 725×158 viewBox):
 // the solid-black letters, and the colour layer (prism stripes struck through
@@ -26,8 +27,8 @@ export function AnimatedWordmark() {
 
   return (
     <div className="relative w-full select-none" aria-hidden>
-      {/* black letters — always visible */}
-      <img src={BLACK} alt="" className="block w-full" draggable={false} />
+      {/* the letters, black on light and white on dark — always visible */}
+      <img src={BLACK} alt="" className="block w-full dark:invert" draggable={false} />
 
       {/* colour (stripes + rays), clipped in from the right, looping */}
       <motion.img

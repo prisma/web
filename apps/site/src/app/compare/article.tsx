@@ -17,7 +17,7 @@ import { QUIET_LINK } from "./table-styles";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 
 const PROSE =
-  "answer-prose prose max-w-none text-foreground selection:bg-prism-cyan-100 prose-headings:scroll-mt-28 prose-headings:font-heading prose-headings:font-medium prose-headings:text-balance prose-h2:mt-14 prose-h2:text-2xl prose-h3:mt-8 prose-h3:text-xl prose-p:text-pretty prose-p:leading-[1.8] prose-a:text-foreground prose-a:underline prose-a:underline-offset-4 prose-a:hover:text-prism-cyan-700 prose-strong:font-semibold prose-li:leading-[1.8] prose-code:break-words prose-th:text-left [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-foreground/70";
+  "answer-prose prose max-w-none text-foreground selection:bg-prism-cyan-100 dark:selection:bg-prism-cyan-900 prose-headings:scroll-mt-28 prose-headings:font-heading prose-headings:font-medium prose-headings:text-balance prose-h2:mt-14 prose-h2:text-2xl prose-h3:mt-8 prose-h3:text-xl prose-p:text-pretty prose-p:leading-[1.8] prose-a:text-foreground prose-a:underline prose-a:underline-offset-4 prose-a:hover:text-prism-cyan-700 dark:prose-a:hover:text-prism-cyan-400 prose-strong:font-semibold prose-li:leading-[1.8] prose-code:break-words prose-th:text-left [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-foreground/70";
 
 const SECTION_H2 = "font-heading text-2xl font-medium";
 
@@ -275,7 +275,7 @@ export function comparisonClosingCta(
             href={CREATE_DB_WEB}
             target={CREATE_DB_NEW_TAB.target}
             rel={CREATE_DB_NEW_TAB.rel}
-            className="underline underline-offset-4 decoration-black/35 transition-colors hover:text-foreground hover:decoration-black/50"
+            className="underline underline-offset-4 decoration-contrast/35 transition-colors hover:text-foreground hover:decoration-contrast/50"
           >
             Create an instant database
           </a>
@@ -359,7 +359,7 @@ export function CompareArticle({ slug, children }: { slug: ComparisonSlug; child
                   <li key={item.slug}>
                     <Link
                       href={`/compare/${item.slug}`}
-                      className="group flex min-h-11 items-center justify-between gap-4 py-4 text-sm hover:text-prism-cyan-700"
+                      className="group flex min-h-11 items-center justify-between gap-4 py-4 text-sm hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
                     >
                       {item.title}
                       <ArrowRight

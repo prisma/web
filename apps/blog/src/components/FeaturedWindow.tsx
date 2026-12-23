@@ -42,6 +42,20 @@ interface FeaturedWindowContent {
  * is not listed here shows the photo alone, so add one when you feature a post.
  */
 const WINDOWS: Record<string, FeaturedWindowContent> = {
+  "prisma-orm-8": {
+    icon: Rocket,
+    title: "Prisma ORM 8",
+    rows: [
+      { name: "Faster", value: "42%" },
+      { name: "Smaller", value: "80%" },
+      { name: "TypeScript", value: "100%" },
+    ].map(({ name, value }) => (
+      <Row key={name} value={<span className="font-mono tabular-nums">{value}</span>}>
+        <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
+        {name}
+      </Row>
+    )),
+  },
   "building-the-stack-for-the-next-million-products": {
     icon: Layers,
     title: "Your product",
@@ -60,7 +74,10 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
     icon: Database,
     title: "Production",
     rows: ["users", "orders", "payments"].map((table) => (
-      <Row key={table} value={<span className="text-destructive">Dropped</span>}>
+      <Row
+        key={table}
+        value={<span className="text-destructive dark:text-prism-red-300">Dropped</span>}
+      >
         <RowIcon icon={Table2} className="text-muted-foreground" />
         <span className="font-mono text-muted-foreground line-through decoration-destructive">
           {table}
@@ -79,7 +96,7 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
         </Row>
         {["api", "database"].map((service) => (
           <Row key={service} value="Live">
-            <RowIcon icon={Check} className="text-prism-cyan-600" />
+            <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
             <span className="font-mono">{service}</span>
           </Row>
         ))}
@@ -103,7 +120,7 @@ const WINDOWS: Record<string, FeaturedWindowContent> = {
           </>
         }
       >
-        <RowIcon icon={Check} className="text-prism-cyan-600" />
+        <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
         {name}
       </Row>
     )),

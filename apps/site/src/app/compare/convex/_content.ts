@@ -58,7 +58,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "TypeScript query and mutation functions. The overview says there is no SQL to write and no ORM is required. A mutation runs as a transaction.",
     prisma:
-      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is a release candidate. Models live in contract.prisma.",
+      "SQL against PostgreSQL, or [Prisma ORM](/docs/orm). Prisma ORM 8 is the current version. Models live in contract.prisma.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/orm",
@@ -69,7 +69,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
     convex:
       "A query reruns when the data it read changes. The client library receives the new result over a WebSocket.",
     prisma:
-      "No built-in reactive query sync. Your app can push updates from a [WebSocket server](/docs/compute/request-timeout#run-a-websocket-server) on Prisma Compute.",
+      "No built-in reactive query sync. Your app can push updates from a [WebSocket server](/docs/compute/websockets) on Prisma Compute.",
     sources: {
       convex: "https://docs.convex.dev/understanding/",
       prisma: "https://www.prisma.io/docs/compute/limitations",
@@ -131,7 +131,7 @@ export const APART = [
   {
     id: "optional-orm",
     title: "A contract-based ORM, when you want one",
-    body: "Prisma ORM 8 is a release candidate. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
+    body: "Prisma ORM 8 is the current version. Models live in contract.prisma, and contract emit writes the types. You can skip it and use SQL.",
   },
   {
     id: "http-hosting",
@@ -193,7 +193,7 @@ export const PRICING: readonly {
 ];
 
 export const WRONG_CHOICE = [
-  "You want queries to rerun automatically when their data changes. Convex subscriptions do this. Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app decides when to push an update over a [WebSocket](/docs/compute/request-timeout#run-a-websocket-server).",
+  "You want queries to rerun automatically when their data changes. Convex subscriptions do this. Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app decides when to push an update over a [WebSocket](/docs/compute/websockets).",
   "You want the database, server functions, file storage, and auth in one Convex deployment, and the application should not write SQL. The [Convex overview](https://docs.convex.dev/understanding/) describes that model.",
 ];
 
@@ -216,7 +216,7 @@ export const FAQ: readonly { question: string; answer: string }[] = [
   {
     question: "Does Prisma Postgres push live query updates?",
     answer:
-      "Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app can send updates over [WebSockets](/docs/compute/request-timeout#run-a-websocket-server) or stream them over HTTP. Convex reruns a query when its data changes and sends the result over a WebSocket. Source: [Convex overview](https://docs.convex.dev/understanding/), October 2026.",
+      "Prisma Postgres has no built-in reactive query sync. On Prisma Compute, your app can send updates over [WebSockets](/docs/compute/websockets) or stream them over HTTP. Convex reruns a query when its data changes and sends the result over a WebSocket. Source: [Convex overview](https://docs.convex.dev/understanding/), October 2026.",
   },
 ];
 

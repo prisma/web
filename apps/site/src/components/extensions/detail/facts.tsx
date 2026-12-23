@@ -1,5 +1,6 @@
 import {
-  EXTENSION_STATUS_LABELS,
+  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVELS_URL,
   getDatabaseLabel,
   getNpmUrl,
   type ExtensionEntry,
@@ -48,7 +49,14 @@ export function getFacts(entry: ExtensionEntry, downloads: number | null): Fact[
         </a>
       ),
     },
-    { label: "Status", value: EXTENSION_STATUS_LABELS[entry.status] },
+    {
+      label: "Maturity level",
+      value: (
+        <a href={MATURITY_LEVELS_URL} className={cn("text-foreground underline", LINK_UNDERLINE)}>
+          {MATURITY_LEVEL_LABELS[entry.level]}
+        </a>
+      ),
+    },
     { label: "Databases", value: entry.databases.map(getDatabaseLabel).join(", ") },
     ...(downloads === null
       ? []

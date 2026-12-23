@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/select";
 import {
   getDatabaseLabel,
+  getImportPath,
   getListedDatabases,
+  MATURITY_LEVELS_URL,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import { byDownloads } from "@/lib/extensions/featured-picks";
@@ -25,6 +27,7 @@ import {
   getExtensionKind,
   type ExtensionKind,
 } from "./kinds";
+import { groupByLevel, type LevelGroup } from "./level-groups";
 
 const ALL = "all";
 const RECENT_COUNT = 4;
@@ -39,11 +42,11 @@ const KIND_SECTIONS: Record<ExtensionKind, { title: string; note: string }> = {
   middleware: { title: "Middleware", note: "Code that runs around your queries, such as caching" },
 };
 
-function matchesQuery(entry: ExtensionEntry, query: string) {
+export function matchesQuery(entry: ExtensionEntry, query: string) {
   if (!query) return true;
   const haystack = [
     entry.name,
-    entry.package,
+    getImportPath(entry),
     entry.tldr,
     entry.description,
     entry.author.name,
@@ -77,6 +80,35 @@ function SectionTitle({ id, title, note }: { id: string; title: string; note: st
 
 const GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-4";
 
+/** One maturity level inside a kind's section: a subheading with a rule above it, then its cards. */
+function LevelSection({
+  id,
+  group,
+  downloads,
+}: {
+  id: string;
+  group: LevelGroup;
+  downloads: Record<string, number>;
+}) {
+  return (
+    <div className="border-t border-border pt-5">
+      <h3 id={id} className="mb-4 font-heading text-base font-semibold sm:text-lg">
+        {group.title}
+      </h3>
+      <ul aria-labelledby={id} className={GRID}>
+        {group.entries.map((entry) => (
+          <ExtensionCard
+            key={entry.slug}
+            entry={entry}
+            heading="h4"
+            downloads={downloads[entry.package] ?? null}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * Eclipse's Input and Select trigger share one box: 36px tall, rounded-md, the
  * input border, the page background, and text-sm. The site's own Select and
@@ -88,9 +120,11 @@ const CONTROL =
 /**
  * The directory under the header: a toolbar (count, type, database, search),
  * then, unfiltered, the featured row and the newest listings over one grid per
- * kind (databases, column types, middleware), each most downloaded first. Who
- * maintains an entry is shown on its card but does not order or group the
- * list. Any filter or query collapses it to the grids, so an entry is never
+ * kind (databases, column types, middleware). Within a kind, entries are
+ * grouped by maturity level, most finished first, so that what is safe for
+ * production is clear without reading each card, and each group is most
+ * downloaded first. Who maintains an entry is shown on its card but does not
+ * order or group the list. Any filter or query collapses it to the grids, so an entry is never
  * shown twice while someone is looking for it. The filters live in the query
  * string (`?type=`, `?database=`, `?q=`) so a filtered view can be shared; the
  * page itself stays static and reads them after hydration.
@@ -200,10 +234,10 @@ export function ExtensionsDirectory({
 
   const groups = EXTENSION_KINDS.map((value) => ({
     kind: value,
-    entries: filtered
-      .filter((entry) => getExtensionKind(entry) === value)
-      .sort(byDownloads(downloads)),
-  })).filter((group) => group.entries.length > 0);
+    levels: groupByLevel(
+      filtered.filter((entry) => getExtensionKind(entry) === value).sort(byDownloads(downloads)),
+    ),
+  })).filter((group) => group.levels.length > 0);
 
   const isFiltered = kind !== ALL || database !== ALL || deferredQuery.trim() !== "";
   const recent = useMemo(
@@ -225,25 +259,30 @@ export function ExtensionsDirectory({
         <UrlSearch onChange={setUrlSearch} />
       </Suspense>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
-          {isFiltered ? (
-            <>
-              Showing <span className="text-foreground">{filtered.length}</span> of {entries.length}{" "}
-              extensions.{" "}
-              <button
-                type="button"
-                onClick={clear}
-                className={`cursor-pointer font-semibold text-foreground underline ${LINK_UNDERLINE}`}
-              >
-                Clear filters
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="text-foreground">{entries.length}</span> extensions
-            </>
-          )}
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <p aria-live="polite">
+            {isFiltered ? (
+              <>
+                Showing <span className="text-foreground">{filtered.length}</span> of{" "}
+                {entries.length} extensions.{" "}
+                <button
+                  type="button"
+                  onClick={clear}
+                  className={`cursor-pointer font-semibold text-foreground underline ${LINK_UNDERLINE}`}
+                >
+                  Clear filters
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="text-foreground">{entries.length}</span> extensions
+              </>
+            )}
+          </p>
+          <a href={MATURITY_LEVELS_URL} className={`text-foreground underline ${LINK_UNDERLINE}`}>
+            What the maturity levels mean
+          </a>
+        </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap">
           <Select
             value={kind}
@@ -352,15 +391,16 @@ export function ExtensionsDirectory({
               title={KIND_SECTIONS[group.kind].title}
               note={KIND_SECTIONS[group.kind].note}
             />
-            <ul className={GRID}>
-              {group.entries.map((entry) => (
-                <ExtensionCard
-                  key={entry.slug}
-                  entry={entry}
-                  downloads={downloads[entry.package] ?? null}
+            <div className="flex flex-col gap-8">
+              {group.levels.map((levelGroup) => (
+                <LevelSection
+                  key={levelGroup.level}
+                  id={`kind-${group.kind}-${levelGroup.level}`}
+                  group={levelGroup}
+                  downloads={downloads}
                 />
               ))}
-            </ul>
+            </div>
           </section>
         ))
       )}

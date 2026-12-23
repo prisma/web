@@ -59,23 +59,23 @@ Remove the Prisma ORM 6 or 7 CLI and install the Prisma 8 CLI and its PostgreSQL
 
 ```npm
 npm uninstall prisma
-npm install --save-dev --save-exact prisma@8.0.0-rc.46
-npm install --save-exact @prisma/orm-postgres@8.0.0-rc.30 @prisma/orm-framework@8.0.0-rc.30 @prisma/orm-family-sql@8.0.0-rc.30 @prisma/orm-target-postgres@8.0.0-rc.30 @prisma/orm-toolchain@8.0.0-rc.30
+npm install --save-dev "prisma@^8.0.1"
+npm install "@prisma/orm-postgres@^8.0.1" "@prisma/orm-framework@^8.0.1" "@prisma/orm-family-sql@^8.0.1" "@prisma/orm-target-postgres@^8.0.1" "@prisma/orm-toolchain@^8.0.1"
 npm install pg @types/pg temporal-polyfill dotenv
 ```
 
-This guide is written for these versions. Every `@prisma/orm-*` package is at the same version, because `@prisma/orm-postgres` names its platform packages at its own exact version.
+This guide is written for these versions. Every `@prisma/orm-*` package is at the same version, because `@prisma/orm-postgres` accepts only the platform packages of its own release.
 
 What each package is for:
 
-- `prisma` is the Prisma 8 CLI. It has its own version numbers, so it will not match the `@prisma/orm-*` lines.
+- `prisma` is the Prisma 8 CLI. Its version starts with the same two numbers as the `@prisma/orm-*` lines, such as `8.0`, and its last number can differ.
 - `@prisma/orm-postgres` is the PostgreSQL library your code imports.
 - `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` are the packages `@prisma/orm-postgres` is built from, called the platform packages. Your code never imports them, but `@prisma/orm-postgres` names them as peer dependencies, packages it uses from your app, so your app has exactly one copy of each. Two copies do not work together, and under Yarn, which installs no peer dependencies, the app does not load without these lines. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains why.
 - `pg` 8.22 or newer is the PostgreSQL driver, which `@prisma/orm-postgres` does not include, and `@types/pg` 8.20 or newer gives TypeScript its types.
 - `temporal-polyfill` adds the `Temporal` date and time API to Node.js versions that lack it. Like `pg`, it is a peer dependency of `@prisma/orm-postgres`, a package the library expects your app to install.
 - `dotenv` loads your `.env` file in `prisma.config.ts` and `src/db.ts`, because the Prisma 8 CLI does not load it the way Prisma ORM 6 did. Install it even if `node_modules` already has a copy that another package brought in.
 
-To deploy on Prisma Compute afterwards, check the versions that [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app#prerequisites) requires first.
+To deploy on Prisma Compute afterwards, first check the versions listed in the prerequisites of [Deploy an existing app on Prisma Compute](/guides/compute/deploy-existing-app#prerequisites).
 
 Leave `@prisma/client`, a driver adapter such as `@prisma/adapter-pg`, and the generated client in place for now. Step 6 removes them.
 
@@ -108,7 +108,7 @@ The Prisma 8 CLI has no `generate` command. `npx prisma generate` now fails with
 
 Prisma 8 has no seed command. To seed, write a script that imports the client from step 5 and calls `.create(...)`, and run it with `tsx`.
 
-**Check:** `npx prisma --version` prints `8.0.0-rc.46`.
+**Check:** `npx prisma --version` prints `8.0.1` or a newer version.
 
 ## 2. Create the contract from your schema
 

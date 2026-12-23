@@ -17,9 +17,10 @@ import { isBlogPostPublished, PRISMA_ORM_8_POST } from "@/lib/blog-post-publishe
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createCollectionPageStructuredData } from "@/lib/structured-data";
 
+const PAGE_HEADING = "Extensions for Prisma ORM";
 const PAGE_TITLE = "Prisma 8 Extensions | Databases, column types, indexes, and middleware";
 const PAGE_DESCRIPTION =
-  "Every package that plugs into Prisma ORM 8: PostgreSQL, MongoDB, and SQLite support, pgvector, PostGIS, typed JSON, multi-tenancy, and caching, by Prisma and the community.";
+  "Packages that plug into Prisma ORM 8: PostgreSQL, MongoDB, MySQL, MariaDB, and SQLite support, pgvector, PostGIS, typed JSON, tracing, and caching, by Prisma and the community.";
 const DOCS_EXTENSIONS = "https://www.prisma.io/docs/orm/extensions/using-extensions";
 const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";
@@ -33,7 +34,7 @@ export const metadata = createPageMetadata({
 
 const structuredData = createCollectionPageStructuredData({
   path: "/extensions",
-  name: "Prisma 8 Extensions",
+  name: PAGE_HEADING,
   description: PAGE_DESCRIPTION,
   items: extensions.map((entry) => ({
     url: `/extensions/${entry.slug}`,
@@ -56,7 +57,7 @@ const BUILD_YOUR_OWN = [
     title: "Find more on npm",
     href: NPM_KEYWORD_SEARCH,
     icon: NpmMark,
-    // npm red, shown while the row is hovered, like the extension logos.
+    // npm red, shown while the row is hovered.
     hover: "group-hover/item:text-[#cb3837]",
     external: true,
     body: (
@@ -73,8 +74,8 @@ const BUILD_YOUR_OWN = [
     external: false,
     body: (
       <>
-        Fill in a short form, or hand a prompt to your coding agent. Either way, a pull request adds
-        your extension to this page.
+        Fill in a short form and post the GitHub issue it prepares, or hand a prompt to your coding
+        agent, which opens a pull request.
       </>
     ),
   },
@@ -93,10 +94,10 @@ export default async function ExtensionsPage() {
       <JsonLd id="extensions-collection" data={structuredData} />
 
       <UtilityPageHeader
-        title="Extensions"
+        title={PAGE_HEADING}
         lead={
           <>
-            Extensions add to{" "}
+            Add vector search, geospatial queries, fuzzy text search, caching and more to{" "}
             {launchPostLive ? (
               <a href={PRISMA_ORM_8_POST} className={`text-foreground underline ${LINK_UNDERLINE}`}>
                 Prisma ORM 8
@@ -104,9 +105,7 @@ export default async function ExtensionsPage() {
             ) : (
               "Prisma ORM 8"
             )}
-            : support for a database, new column types with their indexes and queries, and
-            middleware. Each one is an npm package. How extensions work shows how to install one and
-            add it to your project.
+            . You install them from npm, and they are built by Prisma or the community.
           </>
         }
       >
@@ -120,7 +119,7 @@ export default async function ExtensionsPage() {
         </a>
       </UtilityPageHeader>
 
-      <section className="bg-white pb-16 pt-8 lg:pt-12">
+      <section className="bg-background pb-16 pt-8 lg:pt-12">
         <div className="mx-auto flex max-w-[88rem] flex-col gap-16 px-4 sm:px-6 lg:px-10">
           <ExtensionsDirectory
             entries={extensions}
