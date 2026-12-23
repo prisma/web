@@ -66,7 +66,7 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 ## Constraints
 
-- Nothing merges before the Prisma ORM 8 launch (planned for 23 December 2026) is out.
+- Nothing merges before the Prisma ORM 8 launch is out. It is: 8.0.1 is released.
 - The site's light appearance is fixed.
 - Existing behaviour to keep: reduced motion, consent-gated scripts, server-rendered FAQ answers, comparison pages' pure content functions that also render Markdown.
 
@@ -74,4 +74,4 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 - **Riskiest:** that tokens cover most of the site and the rest is artwork. The first slice tests it on the homepage, which uses every kind of section, texture, illustration and logo.
 - 6% white reads as well on the dark page and card as 6% black does on white. It is tested on the homepage before about 300 borders are replaced; if it is too faint, borders get a token of their own.
-- #9217 can merge before or after the unlock. If it merges after, the site is unlocked with the old `/orm` page, which is readable in dark. If it merges first, the new page needs its dark version before the unlock or together with it.
+- #9217 merges after the unlock. The site is unlocked with the old `/orm` page, which is readable in dark, and the new page gets its dark version on #9217 before it merges.

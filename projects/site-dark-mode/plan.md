@@ -1,6 +1,6 @@
 # Plan: dark mode for the marketing site and the blog
 
-Each slice is one pull request, opened as a draft. None merges before the Prisma ORM 8 launch is out. Will approves each one. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
+Each slice is one pull request, opened as a draft. They merge now that Prisma ORM 8 is out (8.0.1), and before the new `/orm` page (#9217). Will approves each one. The site stays locked to light until the last slice, so slices 1 to 4 change nothing a visitor sees.
 
 The last slice's branch is opened early and stacks all the others. Its preview is the unlocked site with the switch, so Will can look at everything in dark in one place before anything merges.
 
@@ -11,8 +11,8 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 | 3 | Guides, comparisons and directories | #9236 | 1 | Merged |
 | 4 | Company, community, legal and support pages | #9235 | 1 | Merged |
 | 5 | The blog, and one theme system | #9232 | none | Merged |
-| 6 | The new `/orm` page | none yet | 1, #9217; before or with 7 if #9217 merges first, otherwise part of #9217 | Not started |
-| 7 | Unlock the site and add the switch | #9237 | 1 to 5; 6 if #9217 merges first | Merged |
+| 6 | The new `/orm` page | #9217 | 7 | Not started; made on #9217 before it merges |
+| 7 | Unlock the site and add the switch | #9237 | 1 to 5 | Merged |
 
 ## How every slice is checked
 
@@ -29,7 +29,7 @@ A slice that needs a change in a file another slice owns asks that slice for it.
 
 **Second stage:** white, black and the token pairs that invert wrongly are replaced across `apps/site/src` with a script that can be run again, plus a list of exceptions. Other people change these files every week (#9227 and #9230 are open now), so the script is run again on fresh `main` before the pull request is marked ready. Every page is then looked at once in dark, for layering only. The test in criterion 7 lands here.
 
-**Not touched:** the ten files #9217 deletes (`product-detail-blocks.tsx` and the illustrations `agent-errors`, `any-database`, `client-autocomplete`, `dense-schema`, `feedback-loop`, `migration-blocked`, `migration-graph`, `schema-file`, `typed-client`). `product-hero.tsx`, `copy-command.tsx` and `logo-cloud.tsx` also change in #9217, so whichever of the two merges second resolves those by hand.
+**Not touched:** the ten files #9217 deletes (`product-detail-blocks.tsx` and the illustrations `agent-errors`, `any-database`, `client-autocomplete`, `dense-schema`, `feedback-loop`, `migration-blocked`, `migration-graph`, `schema-file`, `typed-client`). `product-hero.tsx`, `copy-command.tsx` and `logo-cloud.tsx` also change in #9217, which merges after dark mode and resolves those by hand.
 
 **Criteria:** 4 for every page; 5, 6 and 10 for the homepage and shared parts; 7.
 
@@ -55,7 +55,7 @@ This slice changes what visitors see: the blog's front page turns dark for them 
 
 ## 6. The new `/orm` page
 
-If #9217 merges before the unlock, this slice follows it and lands before or with slice 7. If it merges after, the dark version is made on #9217 itself, before it merges. Its pictures are white sheets of paper over black ones, so dark needs a design decision, not only tokens. **Criteria:** 4, 5, 6, 10 for `/orm`.
+#9217 merges after the unlock, so its dark version is made on #9217 itself, before it merges. Until then the site has the old `/orm` page, which is readable in dark. The new page's pictures are white sheets of paper over black ones, so dark needs a design decision, not only tokens. **Criteria:** 4, 5, 6, 10 for `/orm`.
 
 ## 7. Unlock the site and add the switch
 
@@ -72,11 +72,12 @@ If #9217 merges before the unlock, this slice follows it and lands before or wit
 2. **Taking `main` in afterwards:** the squash merges hide from git that slice 7's branch already contains the slices, so a normal merge gives 15 conflicts. When only the five squashed slices are new on `main`, use `git merge -s ours origin/main`, which keeps the branch's files as they are. If `git log TIP..origin/main` lists anything else, cherry-pick that commit after the merge.
 3. **Proof that nothing was lost:** `git diff TIP HEAD` shows only the cherry-picked changes. `git diff --stat origin/main HEAD` lists only files slice 7 changes itself; any other file is a change on `main` that the merge dropped.
 4. **Then** run `apps/site/scripts/hard-coded-colours.test.ts` on the result, and the script that replaces white and black, which changes nothing when all is well. The script is not in the repository; it is in the slice 1 workspace, `wip/codemod.py`.
-5. **#9217, the new `/orm` page:** if it merges first, slice 6 lands before slice 7 or with it, and slice 7 takes its ten deletions. Don't mark its colours `fixed-colour` to make the test pass. If it merges second, it takes the deletions, and its dark version is made on #9217 itself before it merges.
+5. **#9217, the new `/orm` page:** it merges after slice 7. It brings `main` in, keeps its ten deletions, and gets its dark version before it merges. Don't mark its colours `fixed-colour` to make the test pass.
 6. **Open pull requests that change the site:** #9230 (a new `/hipaa` page), #9227 and #9215 were written without the colour test. Once slice 7 has merged, bring each up to date with `main` before it merges, and look at it in dark.
 
 ## Changes to this plan
 
-- While unlocking: the old `/orm` page is not kept light until #9217 merges. Its one unreadable section and its drawings needed only class changes, which is less than keeping one page light. #9217 deletes those files, so whichever merges second takes the deletion.
+- Before landing: dark mode merges before #9217, not after it. The old `/orm` page is readable in dark, so the unlock doesn't need the new one, and #9217 brings its own dark version.
+- While unlocking: the old `/orm` page is not kept light until #9217 merges. Its one unreadable section and its drawings needed only class changes, which is less than keeping one page light. #9217 deletes those files when it merges.
 - After slice 1's final reviews: the clean-up of temporary parts is written into slice 7. Slice 1 no longer waits for #9217, because the overlap is three files.
 - After its first review: checking dark uses the real theme system instead of a class added from outside; shared components moved into slice 1; #9217's files are named; the blog slice takes over the theme system; an unlocked preview is available from the start.
