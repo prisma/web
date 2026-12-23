@@ -828,11 +828,7 @@ test("ORM docs URLs without the /docs prefix reach their page", () => {
   for (const [from, to] of cases) {
     assert.ok(pages.has(to), `${to} is a docs page`);
     for (const suffix of ["", ".md"]) {
-      const first = redirectFor(from + suffix);
-      assert.deepEqual(first, { destination: `/docs${from}${suffix}`, permanent: true });
-      // An address from an older docs version takes one more redirect.
-      const second = redirectFor(first!.destination);
-      assert.equal(second?.destination ?? first!.destination, to + suffix);
+      assert.deepEqual(redirectFor(from + suffix), { destination: to + suffix, permanent: true });
       assert.equal(redirectFor(to + suffix), null);
     }
   }
