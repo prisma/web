@@ -75,11 +75,11 @@ test("title, meta and H1 match the brief", () => {
   assert.equal(FREE_POSTGRES_PATH, "/postgres/free-postgresql-hosting");
   assert.equal(
     FREE_POSTGRES_SUBHEADLINE,
-    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
+    "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card. To start with one command and no account, run npx create-db, then claim the database to keep it.",
   );
   assert.equal(
     FREE_POSTGRES_MARKDOWN_SUBHEADLINE,
-    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.",
+    "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card. To start with one command and no account, run `npx create-db`, then claim the database to keep it.",
   );
   assert.deepEqual(
     [...FREE_POSTGRES_HERO_CHECKS],

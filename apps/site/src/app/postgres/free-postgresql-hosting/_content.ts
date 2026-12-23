@@ -26,12 +26,14 @@ export const FREE_POSTGRES_DESCRIPTION =
 
 export const FREE_POSTGRES_H1 = "Free PostgreSQL hosting";
 
+// The last sentence names the command the hero window runs (23 Dec 2026). The
+// 72 hour deletion rule stays in the check lines under the buttons.
 export const FREE_POSTGRES_SUBHEADLINE =
-  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
+  "A free PostgreSQL database with 2 GB of storage, 200,000 operations a month (one SQL statement each), and 50 databases, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card. To start with one command and no account, run npx create-db, then claim the database to keep it.";
 
-/** Same copy as the hero subtitle, with the three allowances in bold. */
+/** Same copy as the hero subtitle, with the three allowances in bold and the command as code. */
 export const FREE_POSTGRES_MARKDOWN_SUBHEADLINE =
-  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card.";
+  "A **free PostgreSQL database** with **2 GB** of storage, **200,000 operations** a month (one SQL statement each), and **50 databases**, with no cold starts. Prisma Postgres works with any Postgres client. Free includes app hosting too: deploy a Node.js, Bun or Next.js app next to the database on Prisma Compute, in one project, with no credit card. To start with one command and no account, run `npx create-db`, then claim the database to keep it.";
 
 /** Check lines under the buttons. Cyan, then yellow. */
 export const FREE_POSTGRES_HERO_CHECKS = [
@@ -39,7 +41,7 @@ export const FREE_POSTGRES_HERO_CHECKS = [
   "With a free account: no time limit, for claimed databases and databases created in the Prisma Console.",
 ] as const;
 
-export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-10";
+export const FREE_POSTGRES_LAST_MODIFIED = "2026-12-23";
 
 export const CONSOLE_SIGN_UP_URL = "https://console.prisma.io/sign-up";
 export const CREATE_DB_WEB_URL = "https://create-db.prisma.io";
