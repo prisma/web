@@ -1,6 +1,6 @@
 import "./visuals.css";
 import {
-  EXTENSION_STATUS_LABELS,
+  getCardMaturity,
   getDatabaseLabel,
   getExtensionBySlug,
   getExtensionDirectoryUrl,
@@ -31,7 +31,7 @@ export function ExtensionCards() {
           <div>
             <strong>{entry.source === "official" ? "By Prisma" : entry.author.name}</strong>
             <span>{entry.databases.map(getDatabaseLabel).join(", ")}</span>
-            {entry.status === "experimental" && <em>{EXTENSION_STATUS_LABELS[entry.status]}</em>}
+            {entry.level && getCardMaturity(entry) ? <em>{getCardMaturity(entry)?.label}</em> : null}
           </div>
         </li>
       ))}
