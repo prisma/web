@@ -321,9 +321,9 @@ const AGENT_TASKS: { title: string; migration: string }[] = [
 
 export const ormAgents = {
   heading: "Work with many agents in parallel",
-  lead: "The more agents you have working at once, the more often their migrations conflict. With Prisma, your agents resolve those conflicts themselves. A skill shows them how, and the CLI generates the migration, so it's never a guess.",
+  lead: "The more agents you have working at once, the more their database changes collide. Prisma lets them sort it out themselves.",
   result:
-    "Each agent does what Bob did, every time another branch merges. The only conflicts left for you are the ones about what to build.",
+    "Their changes meet in your contract, so they merge a few lines of models, not a pile of SQL files. If one agent breaks another's queries, the code won't compile until it's fixed. And if their migrations don't add up, Prisma won't touch your production database. The only conflicts left for you are the ones about what to build.",
   picture:
     "Many agents each work on a feature, and merge whenever they finish. When a merge conflicts with another agent's branch, that agent plans a new migration and carries on. Production follows the history that they build together.",
   titles: { agents: "Agents", graph: "Migrations" },
