@@ -113,7 +113,7 @@ export type CodeToken = { content: string; light?: string; dark?: string; italic
 /** The language for a snippet, from its file name. */
 export function languageFor(file: string): CodeLanguage {
   if (file.endsWith(".prisma")) return "prisma";
-  if (file.endsWith(".sh") || file === "Terminal") return "bash";
+  if (file.endsWith(".sh") || file === ".env" || file === "Terminal") return "bash";
   return "typescript";
 }
 

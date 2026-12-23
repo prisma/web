@@ -536,6 +536,13 @@ export const db = postgres({
       code: `npm install better-auth@~1.7.22`,
     },
     {
+      title: "Set Better Auth's secret and your application's address",
+      file: ".env",
+      code: `# At least 32 random characters, such as the output of: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000`,
+    },
+    {
       title: "Pass your client to Better Auth",
       file: "src/lib/auth.ts",
       code: `import { prismaAdapter } from '@prisma/orm-better-auth';
@@ -550,7 +557,7 @@ export const auth = betterAuth({
     {
       title: "Add Better Auth's models to your contract, and create their tables",
       file: "Terminal",
-      code: `npx auth@latest generate
+      code: `npx auth@1.7 generate
 npx prisma contract emit
 npx prisma db update`,
     },

@@ -51,7 +51,7 @@ import { eclipseButton } from "./eclipse-button";
 import { ExtensionCard, LABEL, LINK_UNDERLINE } from "./extension-card";
 import { ExtensionMarkdown } from "./extension-markdown";
 import { MarkdownToolbar, markdownKeyDown } from "./markdown-toolbar";
-import type { ExtensionKind } from "./kinds";
+import { EXTENSION_KINDS, type ExtensionKind } from "./kinds";
 import { MONO } from "./mono";
 
 type FormState = {
@@ -418,15 +418,15 @@ function Requirements({ className }: { className?: string }) {
   );
 }
 
-const KIND_CHOICES: { value: ExtensionKind; label: string; hint: string }[] = [
-  { value: "database", label: "Database support", hint: "Lets Prisma ORM use a database" },
-  {
-    value: "column-types",
+const KIND_CHOICES: Record<ExtensionKind, { label: string; hint: string }> = {
+  database: { label: "Database support", hint: "Lets Prisma ORM use a database" },
+  "column-types": {
     label: "Column types",
     hint: "New column types, with their indexes and queries",
   },
-  { value: "middleware", label: "Middleware", hint: "Runs around your queries, like a cache" },
-];
+  middleware: { label: "Middleware", hint: "Runs around your queries, like a cache" },
+  integration: { label: "Integration", hint: "Connects another library to Prisma ORM" },
+};
 
 const NEXT_STEPS = [
   {
@@ -1152,23 +1152,25 @@ export function SubmitExtensionForm() {
                     and the label on its card.
                   </p>
                   {/* Eclipse's choice card, as for the databases, with one choice. */}
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {KIND_CHOICES.map((choice) => (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {EXTENSION_KINDS.map((kind) => (
                       <label
-                        key={choice.value}
+                        key={kind}
                         className="flex cursor-pointer items-start gap-2.5 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:border-foreground/40 has-[:checked]:border-foreground has-[:checked]:bg-secondary/60"
                       >
                         <input
                           type="radio"
                           name="kind"
-                          value={choice.value}
-                          checked={form.kind === choice.value}
-                          onChange={() => update("kind", choice.value)}
+                          value={kind}
+                          checked={form.kind === kind}
+                          onChange={() => update("kind", kind)}
                           className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
                         />
                         <span className="flex flex-col">
-                          <span className="font-medium">{choice.label}</span>
-                          <span className="text-xs text-muted-foreground">{choice.hint}</span>
+                          <span className="font-medium">{KIND_CHOICES[kind].label}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {KIND_CHOICES[kind].hint}
+                          </span>
                         </span>
                       </label>
                     ))}
