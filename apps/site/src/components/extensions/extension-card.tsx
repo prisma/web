@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { Check, TestTubeDiagonal } from "lucide-react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import {
-  MATURITY_LEVELS_URL,
-  getCardMaturity,
-  getDatabaseLabel,
-  getImportPath,
-} from "@prisma-docs/ui/data/extensions";
+import { getCardMaturity, getDatabaseLabel, getImportPath } from "@prisma-docs/ui/data/extensions";
 import { formatDownloadsCompact, formatDownloadsFull } from "@/lib/extensions/downloads";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -36,12 +31,15 @@ export function ExtensionCard({
   showKind = false,
   downloads = null,
   downloadsPlaceholder = false,
+  heading: Heading = "h3",
 }: {
   entry: ExtensionEntry;
   showKind?: boolean;
   downloads?: number | null;
   /** For the submit form's preview: show where the count goes before npm has one. */
   downloadsPlaceholder?: boolean;
+  /** "h4" under a subheading, so the page's heading levels stay in order. */
+  heading?: "h3" | "h4";
 }) {
   return (
     <li className="group/card relative flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground">
@@ -54,14 +52,14 @@ export function ExtensionCard({
           <CardDownloads downloads={downloads} placeholder={downloadsPlaceholder} />
         </div>
       </div>
-      <h3 className="mt-4 font-heading text-base font-semibold text-foreground">
+      <Heading className="mt-4 font-heading text-base font-semibold text-foreground">
         <Link
           href={`/extensions/${entry.slug}`}
           className="after:absolute after:inset-0 after:content-['']"
         >
           {entry.name}
         </Link>
-      </h3>
+      </Heading>
       <PackageLine entry={entry} className="mt-0.5" />
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
       <MaturityLine entry={entry} className="mt-2" />
@@ -75,38 +73,16 @@ export function MaturityLine({ entry, className }: { entry: ExtensionEntry; clas
   const maturity = getCardMaturity(entry);
   if (!maturity) return null;
   return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          {/* Above the card's stretched link, so it opens its own page and tooltip. */}
-          <a
-            href={MATURITY_LEVELS_URL}
-            className={cn(
-              "group/maturity relative z-10 flex w-fit items-center gap-1.5 text-xs text-muted-foreground",
-              className,
-            )}
-          >
-            {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
-            <TestTubeDiagonal
-              aria-hidden
-              className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
-            />
-            <span>
-              Maturity level:{" "}
-              <span
-                className={cn("text-foreground group-hover/maturity:underline", LINK_UNDERLINE)}
-              >
-                {maturity.label}
-              </span>
-              <span className="sr-only">. {maturity.summary}</span>
-            </span>
-          </a>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={6} aria-hidden>
-          {maturity.summary}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+      {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
+      <TestTubeDiagonal
+        aria-hidden
+        className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
+      />
+      <span>
+        Maturity level: <span className="text-foreground">{maturity}</span>
+      </span>
+    </p>
   );
 }
 

@@ -119,21 +119,9 @@ export function getMaturityLabel(entry: ExtensionEntry): string {
  * The maturity level a card shows under its summary. `null` only for an
  * official entry that has no level.
  */
-export function getCardMaturity(entry: ExtensionEntry): { label: string; summary: string } | null {
-  const isCommunity = entry.source === "community";
-  if (entry.level === null) {
-    return isCommunity
-      ? {
-          label: "not given by its author",
-          summary: "Its author has not said how far you can rely on it.",
-        }
-      : null;
-  }
-  const summary = MATURITY_LEVEL_SUMMARIES[entry.level];
-  return {
-    label: MATURITY_LEVEL_LABELS[entry.level],
-    summary: isCommunity ? `${summary} This level comes from its author.` : summary,
-  };
+export function getCardMaturity(entry: ExtensionEntry): string | null {
+  if (entry.level !== null) return getMaturityLabel(entry);
+  return entry.source === "community" ? "not given by its author" : null;
 }
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -181,26 +181,13 @@ test("no listing can take the address of another page under /extensions", () => 
 test("cards show every level, and say when an author gave none or the level is theirs", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
-  assert.deepEqual(getCardMaturity({ ...official, level: "ga" }), {
-    label: "Generally Available",
-    summary: "Finished and safe to build production applications on.",
-  });
-  assert.deepEqual(getCardMaturity({ ...official, level: "early-access" }), {
-    label: "Early Access",
-    summary: "For trying out, and it may have known bugs. Any release may break it.",
-  });
+  assert.equal(getCardMaturity({ ...official, level: "ga" }), "Generally Available");
   assert.equal(getCardMaturity({ ...official, level: null }), null);
-  assert.deepEqual(getCardMaturity({ ...community, level: "preview" }), {
-    label: "Preview",
-    summary:
-      "It works for the features it supports. Any release may break it. This level comes from its author.",
-  });
-  assert.deepEqual(getCardMaturity({ ...community, level: "ga" }), {
-    label: "Generally Available",
-    summary:
-      "Finished and safe to build production applications on. This level comes from its author.",
-  });
-  assert.equal(getCardMaturity({ ...community, level: null })?.label, "not given by its author");
+  assert.equal(
+    getCardMaturity({ ...community, level: "preview" }),
+    "Preview, according to its author",
+  );
+  assert.equal(getCardMaturity({ ...community, level: null }), "not given by its author");
 });
 
 test("COMMUNITY_REGISTRY_PATH is the file the registry loads", () => {

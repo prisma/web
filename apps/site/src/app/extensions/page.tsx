@@ -17,6 +17,7 @@ import { isBlogPostPublished, PRISMA_ORM_8_POST } from "@/lib/blog-post-publishe
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createCollectionPageStructuredData } from "@/lib/structured-data";
 
+const PAGE_HEADING = "Extensions for Prisma ORM";
 const PAGE_TITLE = "Prisma 8 Extensions | Databases, column types, indexes, and middleware";
 const PAGE_DESCRIPTION =
   "Every package that plugs into Prisma ORM 8: PostgreSQL, MongoDB, MySQL, MariaDB, and SQLite support, pgvector, PostGIS, typed JSON, multi-tenancy, and caching, by Prisma and the community.";
@@ -33,7 +34,7 @@ export const metadata = createPageMetadata({
 
 const structuredData = createCollectionPageStructuredData({
   path: "/extensions",
-  name: "Prisma 8 Extensions",
+  name: PAGE_HEADING,
   description: PAGE_DESCRIPTION,
   items: extensions.map((entry) => ({
     url: `/extensions/${entry.slug}`,
@@ -56,7 +57,7 @@ const BUILD_YOUR_OWN = [
     title: "Find more on npm",
     href: NPM_KEYWORD_SEARCH,
     icon: NpmMark,
-    // npm red, shown while the row is hovered, like the extension logos.
+    // npm red, shown while the row is hovered.
     hover: "group-hover/item:text-[#cb3837]",
     external: true,
     body: (
@@ -93,10 +94,10 @@ export default async function ExtensionsPage() {
       <JsonLd id="extensions-collection" data={structuredData} />
 
       <UtilityPageHeader
-        title="Extensions"
+        title={PAGE_HEADING}
         lead={
           <>
-            Extensions add to{" "}
+            Add vector search, geospatial queries, fuzzy text search, caching and more to{" "}
             {launchPostLive ? (
               <a href={PRISMA_ORM_8_POST} className={`text-foreground underline ${LINK_UNDERLINE}`}>
                 Prisma ORM 8
@@ -104,9 +105,7 @@ export default async function ExtensionsPage() {
             ) : (
               "Prisma ORM 8"
             )}
-            : support for a database, new column types with their indexes and queries, and
-            middleware. Each one is an npm package. How extensions work shows how to install one and
-            add it to your project.
+            . Each extension is an npm package, built by Prisma or the community.
           </>
         }
       >

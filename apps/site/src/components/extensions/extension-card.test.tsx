@@ -29,16 +29,16 @@ const card = (overrides: Overrides) =>
 
 const text = (html: string) => html.split(/<[^>]*>/).join("");
 
-test("an official card below GA shows its level, linked to the policy", () => {
+test("an official card below GA shows its level, without a link to the policy", () => {
   const html = card({ source: "official", level: "early-access" });
-  assert.match(html, /href="\/docs\/versioning-and-support#maturity-levels"/);
   assert.match(text(html), /Maturity level: Early Access/);
-  assert.doesNotMatch(text(html), /comes from its author/);
+  assert.doesNotMatch(text(html), /its author/);
+  assert.doesNotMatch(html, /maturity-levels/);
 });
 
 test("a community card says that its level comes from its author", () => {
   const html = card({ source: "community", level: "preview" });
-  assert.match(text(html), /Maturity level: Preview\..*This level comes from its author\./);
+  assert.match(text(html), /Maturity level: Preview, according to its author/);
 });
 
 test("a community card without a level says so", () => {
