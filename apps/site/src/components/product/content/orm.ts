@@ -179,7 +179,7 @@ LIMIT 10`,
     prompt: "Add a like button to every post",
     reply: "Sure. First I'll add a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
-    text: "When your app changes, just update your contract. The Prisma CLI deterministically generates the migration that brings your database up to date, and checks that it worked. So your agent can rely on Prisma to write the migrations, instead of using its own judgement.",
+    text: "To change your models, update your contract, and the Prisma CLI generates the migration that brings your database up to date. So your agent doesn't have to rely on its own judgement to write one.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -219,7 +219,7 @@ export const ormMerging = {
   lead: "Prisma does for your schema what git does for your code.",
   body: "When two developers work on separate branches, and each one changes your models, Prisma knows [which migrations to run](https://www.prisma.io/docs/orm/migrations/the-migration-graph) and which can be ignored.",
   story:
-    "Alice adds `Like` on her topic branch, merges it into main and deploys. Meanwhile, Bob adds `Message` on his own. Before he merges, he brings in Alice's change and asks Prisma for one more migration, `bob_merge`, which adds `Message` to a database that already has `Like`. Now main has both sets of changes, and three new migrations. When Bob deploys, Prisma runs only `bob_merge`, and ignores `add_message`, because production doesn't need it. Prisma navigates the shared history of your database the way git navigates the shared history of your code.",
+    "Alice's and Bob's migrations all end up in main, but production runs only the ones it needs and ignores the rest. Prisma navigates the shared history of your database the way git navigates the shared history of your code.",
   database: "Production",
   start: "Production is up to date with main.",
   /** What happens in the picture, in order. The title explains it, and the operation joins the list. */
