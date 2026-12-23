@@ -148,7 +148,7 @@ function ComputeAbstraction() {
       >
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-3 font-mono text-[0.6875rem] text-muted-foreground">
           <span>Deployments</span>
-          <span className="flex items-center gap-1.5 rounded-full bg-prism-red-50 dark:bg-prism-red-950 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
+          <span className="flex items-center gap-1.5 rounded-full bg-prism-red-50 dark:bg-prism-red-950/60 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
             <span className="size-1 rounded-full bg-prism-red-500" />
             12 instances
           </span>

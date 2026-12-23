@@ -33,7 +33,7 @@ How the theme is chosen, stored and switched is in `packages/ui/THEME.md`. Pages
 | Terminal | `bg-terminal` with `text-terminal-foreground`; it brings its own hairline in dark |
 | Text | `foreground`, `muted-foreground`, and `faint-foreground` for small labels |
 | Cyan text on a card or the page | `prism-cyan-ink` |
-| Accent colours, with a pale tint in light | in dark: text 400; the `50` ground of a chip `950/60`, of a faint panel (`50/40`) `950/40`; a `100` ground solid `950`; border 200 to 800, 300 to 700 |
+| Accent colours, with a pale tint in light | in dark: text 400; the `50` ground of a chip `950/60`, of a selected row solid `950`, of a faint panel (`50/40`) `950/40`; a `100` ground solid `950`; border 200 to 800, 300 to 700 |
 | Solid border | `border`; `border-strong` to close a section |
 | Edge of an outline button | `control-edge` |
 | Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |

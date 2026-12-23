@@ -87,7 +87,7 @@ export function AnyDatabase() {
                 className={cn(
                   "flex items-center gap-2 rounded-md border px-2 py-1.5",
                   active
-                    ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60"
+                    ? "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950"
                     : "border-border/70 bg-card",
                 )}
               >

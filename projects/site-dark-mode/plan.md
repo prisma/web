@@ -4,15 +4,15 @@ Each slice is one pull request, opened as a draft. None merges before the Prisma
 
 The last slice's branch is opened early and stacks all the others. Its preview is the unlocked site with the switch, so Will can look at everything in dark in one place before anything merges.
 
-| # | Slice | Depends on | State |
-| --- | --- | --- | --- |
-| 1 | Colour tokens, the homepage and shared parts in dark | none | Merged |
-| 2 | Product, pricing and campaign pages | 1 | Merged |
-| 3 | Guides, comparisons and directories | 1 | Merged |
-| 4 | Company, community, legal and support pages | 1 | Merged |
-| 5 | The blog, and one theme system | none | Merged |
-| 6 | The new `/orm` page | 1, #9217; before or with 7 if #9217 merges first | Not started |
-| 7 | Unlock the site and add the switch | 1 to 5; 6 if #9217 merges first | Merged |
+| # | Slice | Pull request | Depends on | State |
+| --- | --- | --- | --- | --- |
+| 1 | Colour tokens, the homepage and shared parts in dark | #9233 | none | Merged |
+| 2 | Product, pricing and campaign pages | #9234 | 1 | Merged |
+| 3 | Guides, comparisons and directories | #9236 | 1 | Merged |
+| 4 | Company, community, legal and support pages | #9235 | 1 | Merged |
+| 5 | The blog, and one theme system | #9232 | none | Merged |
+| 6 | The new `/orm` page | none yet | 1, #9217; before or with 7 if #9217 merges first, otherwise part of #9217 | Not started |
+| 7 | Unlock the site and add the switch | #9237 | 1 to 5; 6 if #9217 merges first | Merged |
 
 ## How every slice is checked
 
@@ -55,13 +55,13 @@ This slice changes what visitors see: the blog's front page turns dark for them 
 
 ## 6. The new `/orm` page
 
-Starts when #9217 has merged. Its pictures are white sheets of paper over black ones, so dark needs a design decision, not only tokens. **Criteria:** 4, 5, 6, 10 for `/orm`.
+If #9217 merges before the unlock, this slice follows it and lands before or with slice 7. If it merges after, the dark version is made on #9217 itself, before it merges. Its pictures are white sheets of paper over black ones, so dark needs a design decision, not only tokens. **Criteria:** 4, 5, 6, 10 for `/orm`.
 
 ## 7. Unlock the site and add the switch
 
 **Outcome:** the lock is removed; the switch is in the footer. The temporary parts are cleaned up: the colour test's per-file counts and their code are deleted, so every colour is either a token or marked with a reason; the `prism-glow` class goes; the `#eef4f3` panel (six places) and the outline button's `#646567`/`#7c7d80` edge (three files) each get one definition; `recharts`, no longer used by the site, is removed. **Criteria:** 1, 2, 3 across site, docs and blog behind one address, and a final pass of 4 to 6 over every page.
 
-**The way back:** put `forcedTheme="light"` back in `apps/site/src/components/theme-provider.tsx` and take `ThemeToggle` out of `apps/site/src/components/footer.tsx`. Two tests fail then and change with it: `src/components/theme-provider.test.tsx` and `src/app/layout.test.tsx`. Don't revert the squashed pull request, because that also removes colours other code uses by then. Only the site turns light; the docs and blog keep following the theme, and stored choices stay.
+**The way back:** put `forcedTheme="light"` back in `apps/site/src/components/theme-provider.tsx` and take `ThemeToggle` out of `apps/site/src/components/footer.tsx`. Tests in two files fail then and change with it: `src/components/theme-provider.test.tsx` and `src/app/layout.test.tsx`. Don't revert the squashed pull request, because that also removes colours other code uses by then. Only the site turns light; the docs and blog keep following the theme, and stored choices stay.
 
 ## Landing
 
@@ -69,7 +69,7 @@ Starts when #9217 has merged. Its pictures are white sheets of paper over black 
 2. **Taking `main` in afterwards:** the squash merges hide from git that slice 7's branch already contains the slices, so a normal merge gives 15 conflicts. When only the five squashed slices are new on `main`, use `git merge -s ours origin/main`, which keeps the branch's files as they are. If `git log TIP..origin/main` lists anything else, cherry-pick that commit after the merge.
 3. **Proof that nothing was lost:** `git diff TIP HEAD` shows only the cherry-picked changes. `git diff --stat origin/main HEAD` lists only files slice 7 changes itself; any other file is a change on `main` that the merge dropped.
 4. **Then** run `apps/site/scripts/hard-coded-colours.test.ts` on the result, and the script that replaces white and black, which changes nothing when all is well. The script is not in the repository; it is in the slice 1 workspace, `wip/codemod.py`.
-5. **#9217, the new `/orm` page:** if it merges first, slice 6 lands before slice 7 or with it, and slice 7 takes its ten deletions. Don't mark its colours `fixed-colour` to make the test pass. If it merges second, it takes the deletions, and gets its dark version before it merges.
+5. **#9217, the new `/orm` page:** if it merges first, slice 6 lands before slice 7 or with it, and slice 7 takes its ten deletions. Don't mark its colours `fixed-colour` to make the test pass. If it merges second, it takes the deletions, and its dark version is made on #9217 itself before it merges.
 6. **Open pull requests that change the site:** #9230 (a new `/hipaa` page), #9227 and #9215 were written without the colour test. Once slice 7 has merged, bring each up to date with `main` before it merges, and look at it in dark.
 
 ## Changes to this plan
