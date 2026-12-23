@@ -37,7 +37,7 @@ import { HipaaRegionFlip } from "./_region-flip";
 const BAA_MAILTO = baaComplianceMailto("/postgres/hipaa");
 
 const INLINE_LINK =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60";
 
 // Mirrors the hero shell from ProductHero: wrapped prismatic panel with the
 // spectral bottom wash, PrismRay crossing behind the right-hand visual, and
@@ -46,8 +46,8 @@ const INLINE_LINK =
 // ProductHero's content contract.
 export function HipaaHero() {
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         {/* Spectral bottom — matches hero-home.tsx / product-hero.tsx exactly. */}
         <div
           aria-hidden
@@ -66,7 +66,7 @@ export function HipaaHero() {
           <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
           <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
           <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
 
@@ -102,7 +102,7 @@ export function HipaaHero() {
                   Compare plans
                 </Link>
               </p>
-              <ul className="mt-6 flex flex-col gap-2.5 border-t border-black/[0.07] pt-6">
+              <ul className="mt-6 flex flex-col gap-2.5 border-t border-contrast/[0.07] pt-6">
                 {[
                   {
                     label: "One signed BAA for your database and your app",
@@ -194,7 +194,7 @@ function ComplianceCard() {
           the tall empty band Martin marked between the divider and footer. */}
       <div className="flex flex-col gap-4 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl border border-black/[0.06] bg-prism-cyan-50">
+          <span className="flex size-10 items-center justify-center rounded-xl border border-contrast/[0.06] bg-prism-cyan-50">
             <Shield className="size-5 text-prism-cyan-800" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -228,7 +228,7 @@ function ComplianceCard() {
         </div>
         {/* Cert marks: compact band — small pad under the hairline, flush to
             the footnote. HIPAA leads; companions quieter. No dark box. */}
-        <div className="border-t border-black/[0.06] pt-3">
+        <div className="border-t border-contrast/[0.06] pt-3">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 sm:gap-x-7 lg:gap-x-8">
             <HipaaCompliantMark className="h-10 sm:h-11" />
             <Soc2TypeIiMark className="h-8 opacity-[0.85] sm:h-9" />
@@ -375,7 +375,10 @@ export function HipaaGlance() {
   ];
 
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32" aria-labelledby="hipaa-at-a-glance">
+    <section
+      className="bg-background px-4 py-24 sm:px-8 sm:py-32"
+      aria-labelledby="hipaa-at-a-glance"
+    >
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
           <h2
@@ -394,7 +397,7 @@ export function HipaaGlance() {
           {cards.map(({ heading, body }) => (
             <div
               key={heading}
-              className="flex h-full flex-col gap-3 rounded-xl border border-black/[0.06] bg-white p-6 sm:p-7"
+              className="flex h-full flex-col gap-3 rounded-xl border border-contrast/[0.06] bg-card p-6 sm:p-7"
             >
               <h3 className="text-xl leading-snug">{heading}</h3>
               <p className="text-pretty leading-relaxed text-muted-foreground">{body}</p>
@@ -402,8 +405,8 @@ export function HipaaGlance() {
           ))}
         </div>
 
-        <div className="mx-auto mt-4 max-w-5xl overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.2)]">
-          <div className="flex items-center gap-4 border-b border-black/[0.06] px-5 py-4 sm:px-7">
+        <div className="mx-auto mt-4 max-w-5xl overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.2)]">
+          <div className="flex items-center gap-4 border-b border-contrast/[0.06] px-5 py-4 sm:px-7">
             <p className="text-[0.8125rem] font-semibold text-foreground">
               Prisma HIPAA facts{" "}
               <span className="font-normal text-muted-foreground">Updated November 2026</span>
@@ -412,7 +415,7 @@ export function HipaaGlance() {
           <table className="w-full border-collapse">
             <tbody>
               {facts.map(({ label, value }) => (
-                <tr key={label} className="border-b border-black/[0.06] last:border-b-0">
+                <tr key={label} className="border-b border-contrast/[0.06] last:border-b-0">
                   <th
                     scope="row"
                     className="w-[38%] px-5 py-3.5 text-left text-[0.9375rem] font-semibold text-foreground sm:px-7"
@@ -453,7 +456,7 @@ export function HipaaFoundations() {
   ];
 
   return (
-    <section className="bg-white px-4 pb-24 sm:px-8 sm:pb-32">
+    <section className="bg-background px-4 pb-24 sm:px-8 sm:pb-32">
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -475,7 +478,7 @@ export function HipaaFoundations() {
           {tiles.map(({ icon, label }) => (
             <div
               key={label}
-              className="flex h-full flex-col items-start gap-4 rounded-xl border border-black/[0.06] bg-white p-6"
+              className="flex h-full flex-col items-start gap-4 rounded-xl border border-contrast/[0.06] bg-card p-6"
             >
               <IconTile>{icon}</IconTile>
               <p className="font-semibold leading-snug text-foreground">{label}</p>
@@ -588,8 +591,8 @@ export function HipaaFeatures() {
   ];
 
   return (
-    <section className="bg-white px-3 py-3 sm:px-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 py-3 sm:px-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem] overflow-hidden"
@@ -607,7 +610,7 @@ export function HipaaFeatures() {
           <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
           <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
           <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
 
@@ -644,7 +647,7 @@ export function HipaaFeatures() {
           <div className="mt-14 grid gap-5 md:grid-cols-2">
             {items.map((item) => (
               <div key={item.title} className="h-full">
-                <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+                <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
                   <div className="relative flex h-64 select-none items-center justify-center overflow-hidden p-5">
                     <div
                       aria-hidden
@@ -735,7 +738,7 @@ export function HipaaResponsibility() {
 
   return (
     <section
-      className="bg-white px-4 py-24 sm:px-8 sm:py-32"
+      className="bg-background px-4 py-24 sm:px-8 sm:py-32"
       aria-labelledby="shared-responsibility"
     >
       <div className="mx-auto max-w-site">
@@ -765,7 +768,7 @@ export function HipaaResponsibility() {
             items={you}
           />
         </div>
-        <div className="mx-auto mt-4 max-w-5xl rounded-2xl border border-black/[0.06] bg-white p-7">
+        <div className="mx-auto mt-4 max-w-5xl rounded-2xl border border-contrast/[0.06] bg-card p-7">
           <p className="font-semibold text-foreground">Which products the BAA covers</p>
           <p className="mt-2 leading-relaxed text-muted-foreground">
             The BAA covers Prisma Postgres databases and apps hosted on Prisma Compute in a Business
@@ -798,7 +801,7 @@ function ResponsibilityCard({
   items: readonly string[];
 }) {
   return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-7">
+    <div className="rounded-2xl border border-contrast/[0.06] bg-card p-7">
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground/70">
         <span className={cn("size-2 rounded-full", dot)} />
         {heading}
@@ -875,7 +878,7 @@ export function HipaaStartups() {
   return (
     <section
       id={HIPAA_COMPARE_ANCHOR}
-      className="scroll-mt-28 bg-white px-4 pb-24 sm:px-8 sm:pb-32"
+      className="scroll-mt-28 bg-background px-4 pb-24 sm:px-8 sm:pb-32"
       aria-labelledby="compare-heading"
     >
       <div className="mx-auto max-w-site">
@@ -893,7 +896,7 @@ export function HipaaStartups() {
           </p>
         </div>
 
-        <div className="mx-auto mt-14 max-w-5xl overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.2)]">
+        <div className="mx-auto mt-14 max-w-5xl overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.2)]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse" style={{ minWidth: "40rem" }}>
               <thead>
@@ -954,7 +957,9 @@ export function HipaaStartups() {
                   <tr
                     key={row.label}
                     className={
-                      i === 0 ? "border-t border-black/[0.08]" : "border-t border-black/[0.06]"
+                      i === 0
+                        ? "border-t border-contrast/[0.08]"
+                        : "border-t border-contrast/[0.06]"
                     }
                   >
                     <th
@@ -985,7 +990,7 @@ export function HipaaStartups() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col items-start gap-4 border-t border-black/[0.08] bg-white px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <div className="flex flex-col items-start gap-4 border-t border-contrast/[0.08] bg-card px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
             <p className="max-w-xl text-[0.9375rem] leading-relaxed text-muted-foreground">
               Start on the Business plan, get your BAA and ship to patients, without an enterprise
               contract.
@@ -1055,11 +1060,8 @@ export function HipaaBaaSteps() {
   ];
 
   return (
-    <section id={HIPAA_BAA_ANCHOR} className="bg-white px-3 py-3 sm:px-4">
-      <div
-        className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06]"
-        style={{ background: "#F8F8F7" }}
-      >
+    <section id={HIPAA_BAA_ANCHOR} className="bg-background px-3 py-3 sm:px-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-[#F8F8F7] dark:bg-surface">
         <div className="relative mx-auto max-w-site px-4 py-20 sm:px-8 sm:py-24">
           <div className="mx-auto max-w-3xl text-center max-md:text-left">
             <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -1090,8 +1092,8 @@ export function HipaaBaaSteps() {
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, i) => (
               <div key={step.title} className="h-full">
-                <div className="flex h-full flex-col items-start gap-4 rounded-xl border border-black/[0.06] bg-white p-6">
-                  <span className="flex size-9 items-center justify-center rounded-full bg-black text-sm font-semibold text-white">
+                <div className="flex h-full flex-col items-start gap-4 rounded-xl border border-contrast/[0.06] bg-card p-6">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-contrast text-sm font-semibold text-background">
                     {i + 1}
                   </span>
                   <h3 className="text-lg leading-snug">{step.title}</h3>
@@ -1115,7 +1117,7 @@ export function HipaaBaaSteps() {
 
 export function HipaaResources() {
   return (
-    <section className="bg-white px-4 pt-24 sm:px-8 sm:pt-32">
+    <section className="bg-background px-4 pt-24 sm:px-8 sm:pt-32">
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -1131,9 +1133,9 @@ export function HipaaResources() {
             <Link
               key={r.href}
               href={r.href}
-              className="group flex items-center gap-4 rounded-xl border border-black/[0.06] bg-white p-5 transition-colors hover:border-black/20"
+              className="group flex items-center gap-4 rounded-xl border border-contrast/[0.06] bg-card p-5 transition-colors hover:border-contrast/20"
             >
-              <span className="rounded-full border border-black/[0.08] px-2.5 py-0.5 text-[0.75rem] font-semibold text-foreground/70">
+              <span className="rounded-full border border-contrast/[0.08] px-2.5 py-0.5 text-[0.75rem] font-semibold text-foreground/70">
                 {r.kind}
               </span>
               <span className="font-semibold leading-snug text-foreground">{r.title}</span>
@@ -1181,8 +1183,8 @@ export function HipaaFaq() {
 
 export function HipaaTrustStrip() {
   return (
-    <section className="bg-white px-4 pb-8 sm:px-8">
-      <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 rounded-2xl border border-black/[0.06] bg-white p-7 sm:flex-row sm:items-center sm:p-9">
+    <section className="bg-background px-4 pb-8 sm:px-8">
+      <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 rounded-2xl border border-contrast/[0.06] bg-card p-7 sm:flex-row sm:items-center sm:p-9">
         <IconTile>
           <Shield className="size-5 text-foreground" aria-hidden />
         </IconTile>

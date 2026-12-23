@@ -13,7 +13,7 @@ const BLOOMS = {
   centre: {
     wash: [
       "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-      "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+      "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
       "radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
     ],
     cyan: "left-[10%] rotate-[-28deg]",
@@ -23,7 +23,7 @@ const BLOOMS = {
   offset: {
     wash: [
       "radial-gradient(58% 42% at 42% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-      "radial-gradient(40% 34% at 64% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+      "radial-gradient(40% 34% at 64% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
       "radial-gradient(38% 28% at 84% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
     ],
     cyan: "left-[24%] rotate-[-36deg]",
@@ -48,15 +48,15 @@ export function SpectralHeaderBackdrop({ bloom = "centre" }: { bloom?: SpectralB
           style={{ background: b.wash.join(",") }}
         />
         <div
-          className={`absolute bottom-[-24rem] h-[60rem] w-36 origin-bottom bg-prism-cyan-300/50 blur-[64px] ${b.cyan}`}
+          className={`absolute bottom-[-24rem] h-[60rem] w-36 origin-bottom bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px] ${b.cyan}`}
         />
         <div
-          className={`absolute bottom-[-26rem] h-[62rem] w-44 origin-bottom bg-prism-yellow-200/60 blur-[72px] ${b.yellow}`}
+          className={`absolute bottom-[-26rem] h-[62rem] w-44 origin-bottom bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px] ${b.yellow}`}
         />
         <div
-          className={`absolute bottom-[-28rem] h-[60rem] w-36 origin-bottom bg-prism-red-300/50 blur-[64px] ${b.red}`}
+          className={`absolute bottom-[-28rem] h-[60rem] w-36 origin-bottom bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px] ${b.red}`}
         />
-        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+        <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
       </div>
       <Texture opacity={0.03} blend="multiply" />
     </>

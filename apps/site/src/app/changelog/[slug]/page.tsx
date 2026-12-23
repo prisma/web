@@ -98,7 +98,7 @@ function KeyHint({ direction }: { direction: "left" | "right" }) {
       />
       <kbd
         aria-hidden
-        className="hidden h-5 min-w-5 items-center justify-center rounded border border-border bg-white px-1 font-sans text-xs font-medium text-muted-foreground transition-colors group-hover:border-muted-foreground group-hover:text-foreground [@media(hover:hover)]:inline-flex"
+        className="hidden h-5 min-w-5 items-center justify-center rounded border border-border bg-card px-1 font-sans text-xs font-medium text-muted-foreground transition-colors group-hover:border-muted-foreground group-hover:text-foreground [@media(hover:hover)]:inline-flex"
       >
         {direction === "left" ? "←" : "→"}
       </kbd>
@@ -152,7 +152,7 @@ export default async function ChangelogEntryPage({ params }: Props) {
   const url = new URL(`/changelog/${slug}`, getBaseUrl()).toString();
 
   return (
-    <article className="bg-white">
+    <article className="bg-background">
       <ChangelogKeyboardNav
         olderHref={older ? `/changelog/${older.slug}` : undefined}
         newerHref={newer ? `/changelog/${newer.slug}` : undefined}

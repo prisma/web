@@ -126,18 +126,18 @@ export default function StudioPage() {
           started" anchor. */}
         <section
           aria-labelledby="quick-access"
-          className="border-b border-black/[0.08] bg-white px-4 sm:px-8"
+          className="border-b border-contrast/[0.08] bg-background px-4 sm:px-8"
         >
           <h2 id="quick-access" className="sr-only scroll-mt-28">
             {QUICK_ACCESS.title}
           </h2>
-          <div className="mx-auto grid max-w-site divide-y divide-black/[0.08] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="mx-auto grid max-w-site divide-y divide-contrast/[0.08] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
             <div className="flex min-w-0 flex-col items-start py-12 lg:py-10 lg:pr-12">
               <h3 className="text-lg leading-snug">{QUICK_ACCESS.local.title}</h3>
               <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
                 {QUICK_ACCESS.local.description}
               </p>
-              <div className="mt-6 flex w-full min-w-0 max-w-[32rem] items-center gap-3 border-b border-black/[0.12] pb-2 studio-mono text-sm text-foreground">
+              <div className="mt-6 flex w-full min-w-0 max-w-[32rem] items-center gap-3 border-b border-contrast/[0.12] pb-2 studio-mono text-sm text-foreground">
                 <span aria-hidden className="select-none text-muted-foreground">
                   $
                 </span>
@@ -171,7 +171,7 @@ export default function StudioPage() {
           section's full-width hairline; a plain stack below lg. */}
       <section
         aria-labelledby="studio-tour"
-        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32 lg:pb-0"
+        className="border-b border-contrast/[0.08] bg-background px-4 py-24 sm:px-8 sm:py-32 lg:pb-0"
       >
         <div className="mx-auto max-w-site">
           <StudioTour
@@ -191,7 +191,7 @@ export default function StudioPage() {
           whose last row is embedding. */}
       <section
         aria-labelledby="studio-embed"
-        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32"
+        className="border-b border-contrast/[0.08] bg-background px-4 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 xl:gap-20">
           <div className="flex flex-col items-start">
@@ -228,7 +228,7 @@ export default function StudioPage() {
               closes the list. From lg the rows share the left column's
               height, so the first lines up with the heading and the last
               with the links; numbers sit on their title's baseline. */}
-          <ol className="flex flex-col divide-y divide-black/[0.08] lg:self-stretch">
+          <ol className="flex flex-col divide-y divide-contrast/[0.08] lg:self-stretch">
             {STUDIO_EMBED.useCases.map((useCase, i) => (
               <li
                 key={useCase}
@@ -260,7 +260,7 @@ export default function StudioPage() {
           card stacking below 640px, same as the /compare pages. */}
       <section
         aria-labelledby="studio-compare"
-        className="border-b border-black/[0.08] bg-white px-4 py-24 sm:px-8 sm:py-32"
+        className="border-b border-contrast/[0.08] bg-background px-4 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-site">
           <h2
@@ -328,7 +328,7 @@ export default function StudioPage() {
                 {i > 0 ? ", " : null}
                 <a
                   href={source.href}
-                  className="underline decoration-black/25 underline-offset-4 transition-colors hover:text-foreground hover:decoration-black/50"
+                  className="underline decoration-contrast/25 underline-offset-4 transition-colors hover:text-foreground hover:decoration-contrast/50"
                 >
                   {source.label}
                 </a>
@@ -339,7 +339,7 @@ export default function StudioPage() {
         </div>
       </section>
 
-      <div className="bg-white">
+      <div className="bg-background">
         <Faq heading="Prisma Studio FAQ" items={STUDIO_FAQ} id="faq" />
       </div>
     </>

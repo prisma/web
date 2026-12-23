@@ -31,7 +31,7 @@ export async function HowSection({
   const hasTabs = Boolean(data.tabs && data.tabs.body.length > 0);
 
   return (
-    <section className="scroll-mt-20 bg-white px-4 py-20 sm:px-8" id={data.tabs?.id}>
+    <section className="scroll-mt-20 bg-background px-4 py-20 sm:px-8" id={data.tabs?.id}>
       <div className="mx-auto max-w-site">
         <h2 className="mx-auto max-w-[26ch] text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
           {data.title}
@@ -42,12 +42,12 @@ export async function HowSection({
         {hasTabs && (
           <div className="mx-auto mt-12 w-full max-w-5xl">
             <Tabs defaultValue={data.tabs!.defaultValue}>
-              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-[#eef4f3] p-1.5">
+              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-[#eef4f3] dark:bg-muted p-1.5">
                 {data.tabs!.head.map((tab) => (
                   <TabsTrigger
                     key={tab.value}
                     value={tab.value}
-                    className="rounded-xl px-4 py-2 text-sm data-[state=active]:bg-white data-[state=active]:shadow-[0_1px_2px_rgba(21,21,21,0.06)]"
+                    className="rounded-xl px-4 py-2 text-sm data-[state=active]:shadow-[0_1px_2px_rgba(21,21,21,0.06)]"
                   >
                     {tab.title}
                   </TabsTrigger>
@@ -56,10 +56,10 @@ export async function HowSection({
               {await Promise.all(
                 data.tabs!.body.map(async (body) => (
                   <TabsContent key={body.value} value={body.value} className="mt-4">
-                    <div className="flex flex-col gap-6 rounded-2xl border border-black/[0.06] bg-white p-6 text-[0.9375rem] leading-relaxed text-muted-foreground shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-8 [&_a]:font-semibold [&_a]:text-prism-cyan-700 [&>h4]:text-lg [&>h4]:leading-snug [&>h4]:text-foreground">
+                    <div className="flex flex-col gap-6 rounded-2xl border border-contrast/[0.06] bg-card p-6 text-[0.9375rem] leading-relaxed text-muted-foreground shadow-[0_1px_2px_rgba(21,21,21,0.04)] sm:p-8 [&_a]:font-semibold [&_a]:text-prism-cyan-700 [&>h4]:text-lg [&>h4]:leading-snug [&>h4]:text-foreground">
                       {parse(body.content)}
                       {codeExamples[body.value] && (
-                        <div className="overflow-x-auto rounded-xl bg-[#151515] p-5 text-sm [&_pre]:!bg-transparent [&_pre]:!p-0">
+                        <div className="overflow-x-auto rounded-xl bg-terminal p-5 text-sm [&_pre]:!bg-transparent [&_pre]:!p-0">
                           <div
                             dangerouslySetInnerHTML={{
                               __html: await (

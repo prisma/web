@@ -77,7 +77,7 @@ export function LandingPlans({
     4: "lg:grid-cols-4",
   }[Math.min(plans.length, 4) as 1 | 2 | 3 | 4];
   return (
-    <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section className="bg-background px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <Reveal className="max-w-3xl">
           <h2 className="text-balance text-[clamp(1.875rem,3vw,2.5rem)] leading-[1.1]">
@@ -97,10 +97,10 @@ export function LandingPlans({
                 key={plan.name}
                 delay={0.1}
                 className={cn(
-                  "relative flex flex-col overflow-hidden rounded-2xl border bg-white p-6",
+                  "relative flex flex-col overflow-hidden rounded-2xl border bg-card p-6",
                   lit
                     ? "border-prism-cyan-300 shadow-[0_0_0_4px_rgba(1,215,228,0.08),0_24px_64px_-32px_rgba(21,21,21,0.2)]"
-                    : "border-black/[0.08]",
+                    : "border-contrast/[0.08]",
                 )}
               >
                 {lit ? (
@@ -117,7 +117,7 @@ export function LandingPlans({
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-base font-semibold text-foreground">{plan.name}</p>
                     {popular ? (
-                      <span className="rounded-full border border-black/[0.08] px-2.5 py-0.5 text-xs font-semibold text-foreground/70">
+                      <span className="rounded-full border border-contrast/[0.08] px-2.5 py-0.5 text-xs font-semibold text-foreground/70">
                         Most popular
                       </span>
                     ) : null}
@@ -127,7 +127,7 @@ export function LandingPlans({
                     <span className="text-base text-muted-foreground"> / month</span>
                   </p>
                   <p className="mt-2 text-sm text-muted-foreground">{plan.tagline}</p>
-                  <dl className="mt-6 flex flex-col gap-4 border-t border-black/[0.07] pt-5">
+                  <dl className="mt-6 flex flex-col gap-4 border-t border-contrast/[0.07] pt-5">
                     {ROWS.map(({ key, label, dot }) => (
                       <div key={key}>
                         <dt className="flex items-center gap-2 text-xs font-semibold text-foreground/70">

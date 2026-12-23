@@ -86,7 +86,7 @@ export default async function AppPage({ params }: { params: Promise<Params> }) {
 
       <Hero template={template} tagline={page.tagline} demoUrl={page.demoUrl} />
 
-      <section className="bg-white px-4 py-12 pb-20 sm:px-8 sm:py-16 sm:pb-24">
+      <section className="bg-background px-4 py-12 pb-20 sm:px-8 sm:py-16 sm:pb-24">
         <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-16">
           <div className="flex min-w-0 flex-col gap-12">
             <div className="flex flex-col gap-5">
@@ -96,7 +96,7 @@ export default async function AppPage({ params }: { params: Promise<Params> }) {
                   {page.highlights.map((highlight, index) => (
                     <li
                       key={highlight.title}
-                      className="flex flex-col gap-2 rounded-2xl border border-black/[0.08] bg-card p-5 shadow-[0_1px_2px_rgba(21,21,21,0.04)]"
+                      className="flex flex-col gap-2 rounded-2xl border border-contrast/[0.08] bg-card p-5 shadow-[0_1px_2px_rgba(21,21,21,0.04)]"
                     >
                       <span
                         aria-hidden
@@ -147,7 +147,7 @@ export default async function AppPage({ params }: { params: Promise<Params> }) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-black/[0.08] pt-8">
+            <div className="flex flex-col gap-4 border-t border-contrast/[0.08] pt-8">
               <h2 className="text-base font-semibold text-foreground">Share this app</h2>
               <ShareRow url={pageUrl} title={page.ogTitle} />
             </div>
@@ -215,8 +215,8 @@ function Hero({
   demoUrl: string | null;
 }) {
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[18rem] overflow-hidden"
@@ -228,7 +228,7 @@ function Hero({
                 "radial-gradient(52% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-red-400) 16%, transparent), transparent 70%)",
             }}
           />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
+          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
 
@@ -304,8 +304,8 @@ function Hero({
             </div>
 
             <figure className="group/card relative min-w-0">
-              <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.05),0_24px_60px_-24px_rgba(21,21,21,0.3)]">
-                <div className="flex items-center gap-1.5 border-b border-black/[0.06] bg-paper px-4 py-2.5">
+              <div className="overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.05),0_24px_60px_-24px_rgba(21,21,21,0.3)]">
+                <div className="flex items-center gap-1.5 border-b border-contrast/[0.06] bg-paper px-4 py-2.5">
                   <span aria-hidden className="size-2.5 rounded-full bg-prism-red-500" />
                   <span aria-hidden className="size-2.5 rounded-full bg-prism-yellow-300" />
                   <span aria-hidden className="size-2.5 rounded-full bg-prism-cyan-400" />
@@ -396,7 +396,7 @@ function Facts({
 
   return (
     <aside className="flex flex-col gap-5 lg:sticky lg:top-28 lg:self-start">
-      <dl className="flex flex-col gap-4 rounded-2xl border border-black/[0.08] bg-paper p-5 text-sm">
+      <dl className="flex flex-col gap-4 rounded-2xl border border-contrast/[0.08] bg-paper p-5 text-sm">
         <Fact label="Stack">
           <StackList stack={template.stack} />
         </Fact>
@@ -462,7 +462,7 @@ function StackList({ stack }: { stack: StackMeta[] }) {
         <li key={item.id}>
           <a
             href={item.href}
-            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-xs font-medium leading-none text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-md border border-contrast/[0.08] bg-card px-2 py-1 text-xs font-medium leading-none text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
           >
             {item.logo ? (
               <img

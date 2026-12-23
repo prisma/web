@@ -22,12 +22,12 @@ import { TemplatePreview } from "./template-preview";
 
 export function TemplateCard({ template }: { template: GalleryTemplate }) {
   return (
-    <article className="group/card relative flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_10px_24px_-16px_rgba(21,21,21,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_1px_2px_rgba(21,21,21,0.05),0_18px_40px_-18px_rgba(21,21,21,0.22)] motion-reduce:transition-none">
+    <article className="group/card relative flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_10px_24px_-16px_rgba(21,21,21,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_1px_2px_rgba(21,21,21,0.05),0_18px_40px_-18px_rgba(21,21,21,0.22)] motion-reduce:transition-none">
       <a
         href={template.pagePath}
         tabIndex={-1}
         aria-hidden
-        className="block border-b border-black/[0.06]"
+        className="block border-b border-contrast/[0.06]"
       >
         <TemplatePreview template={template} />
       </a>
@@ -173,7 +173,7 @@ function StackChips({ stack }: { stack: StackMeta[] }) {
         <li key={item.id}>
           <a
             href={item.href}
-            className="inline-flex items-center gap-1.5 rounded-md border border-black/[0.08] bg-white px-2 py-1 text-xs font-medium leading-none text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-md border border-contrast/[0.08] bg-card px-2 py-1 text-xs font-medium leading-none text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
           >
             {item.logo ? (
               <img

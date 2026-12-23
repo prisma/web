@@ -33,7 +33,7 @@ export function AgentCard({ name, logo, alt, href, copyText }: McpAgent) {
   return (
     <Tag
       aria-label={alt}
-      className="group relative flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-black/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
+      className="group relative flex h-32 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-contrast/[0.06] bg-card p-4 shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
       {...linkProps}
     >
       {logo ? (
@@ -55,7 +55,7 @@ export function AgentCard({ name, logo, alt, href, copyText }: McpAgent) {
         {copied ? "Copied!" : name}
       </span>
       <span
-        className="absolute right-3 top-3 text-black/20 transition-colors duration-300 group-hover:text-black/50"
+        className="absolute right-3 top-3 text-contrast/20 transition-colors duration-300 group-hover:text-contrast/50"
         aria-hidden
       >
         {isCopyAction ? <Copy className="size-3.5" /> : <ArrowRight className="size-3.5" />}

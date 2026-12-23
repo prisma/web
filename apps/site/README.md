@@ -15,3 +15,34 @@ Runs on `http://localhost:3000`.
 
 - This app is the root host zone.
 - Content-specific routes are expected to be served by dedicated zones.
+
+## Colours and dark mode
+
+Pages follow the theme through tokens in `src/app/globals.css`. Several of them are the same colour in light, so choose by what the colour is for and look at the result in dark.
+
+| What it is | Token |
+| --- | --- |
+| Page or full-width section | `background` |
+| Band that differs slightly from the page | `surface`; `paper` for the warm one in light |
+| Tinted band, call-out panel or picture placeholder | `card-wash`: darker than a card in dark |
+| Raised panel, tile or mock-up window | `card` |
+| Floating menu or dialog | `popover` |
+| Strip, chip or hover ground | `muted` |
+| Selected item on a `muted` strip, such as a tab | `selected` |
+| Terminal | `bg-terminal` with `text-terminal-foreground`; it brings its own hairline in dark |
+| Text | `foreground`, `muted-foreground`, and `faint-foreground` for small labels |
+| Cyan text on a card or the page | `prism-cyan-ink` |
+| Solid border | `border`; `border-strong` to close a section |
+| Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |
+| Black mark that inverts, such as a step number | solid `bg-contrast` with `text-background` |
+| Button or pill that inverts | `primary` with `primary-foreground`, or `foreground` with `background`; never with `text-white` |
+| Yellow light in a wash or beam | `glow-yellow`: amber in dark. In a wash, `var(--glow-yellow) 26%`; on a beam, `dark:bg-glow-yellow/15` |
+| Product photo behind a mock-up | the class `brand-photo` |
+
+- A fade ends in the colour it sits on: `card` inside a card, not `background`.
+- `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
+- A shadow with no blur is a line. Mix its colour from `--contrast` where the light value is black, and from `--primary` where it is `#151515`, and keep the opacity: `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--contrast)_8%,transparent)]`. Soft shadows stay black.
+- A grey with no token keeps its value and gets a `dark:` one. In CSS, put it in a custom property and set that property again in a `.dark` rule in the same file.
+- A colour that must be the same in both themes, such as text on a photo, needs a comment on the line above it: `fixed-colour: on a photo`. For a block, use `fixed-colour-begin: <reason>` and `fixed-colour-end`.
+
+`scripts/hard-coded-colours.test.ts` fails on any other white, black or grey in `src`. It reads one line at a time, so it can miss a choice that is split over several lines.

@@ -56,7 +56,7 @@ function MeetupCard({ meetup }: { meetup: Meetup }) {
       href={meetup.link}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-black/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
     >
       <div className="relative aspect-video w-full overflow-hidden bg-card-wash">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -90,7 +90,7 @@ function SponsoredEventCard({ event }: { event: SponsoredEvent }) {
       href={event.link}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-black/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]"
     >
       <div className="relative aspect-square w-full overflow-hidden bg-card-wash">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -109,7 +109,7 @@ function SponsoredEventCard({ event }: { event: SponsoredEvent }) {
 }
 
 const pastEventCardClass =
-  "group flex flex-col gap-2 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-black/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]";
+  "group flex flex-col gap-2 rounded-2xl border border-contrast/[0.06] bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)] transition-[border-color,box-shadow] duration-300 hover:border-contrast/[0.12] hover:shadow-[0_6px_20px_rgba(21,21,21,0.07)]";
 
 function PastEventCard({ event }: { event: PastEvent }) {
   // Events whose page was retired render as a plain card: their old URLs all
@@ -152,8 +152,8 @@ export default function EventsPage() {
     <>
       <JsonLd id="events-structured-data" data={eventsStructuredData} />
 
-      <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+      <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[16rem] overflow-hidden"
@@ -165,7 +165,7 @@ export default function EventsPage() {
                   "radial-gradient(52% 60% at 50% 100%, color-mix(in srgb, var(--color-prism-red-400) 16%, transparent), transparent 70%)",
               }}
             />
-            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-white" />
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-t from-transparent to-background" />
           </div>
           <Texture opacity={0.06} blend="multiply" />
           <div className="relative px-4 sm:px-8">
@@ -185,7 +185,7 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-white px-4 pt-14 sm:px-8">
+      <section className="bg-background px-4 pt-14 sm:px-8">
         <div className="mx-auto max-w-site">
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Upcoming events</h2>
           <div className="mt-8 rounded-2xl bg-card-wash p-7 sm:p-9">
@@ -196,7 +196,7 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-white px-4 pt-16 sm:px-8">
+      <section className="bg-background px-4 pt-16 sm:px-8">
         <div className="mx-auto max-w-site">
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Prisma meetups</h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -207,7 +207,7 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-white px-4 pt-16 sm:px-8">
+      <section className="bg-background px-4 pt-16 sm:px-8">
         <div className="mx-auto max-w-site">
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Sponsored events</h2>
           <p className="mt-4 max-w-[52ch] text-[0.9375rem] leading-relaxed text-muted-foreground">
@@ -239,7 +239,7 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <section className="bg-white px-4 py-16 pb-24 sm:px-8 sm:pb-32">
+      <section className="bg-background px-4 py-16 pb-24 sm:px-8 sm:pb-32">
         <div className="mx-auto max-w-site">
           <h2 className="text-[clamp(1.5rem,2.25vw,2rem)] leading-[1.15]">Past events</h2>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

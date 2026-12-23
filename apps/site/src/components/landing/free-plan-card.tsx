@@ -55,7 +55,7 @@ export function FreePlanCard() {
             $0<span className="text-base text-muted-foreground"> / month</span>
           </p>
         </div>
-        <p className="rounded-full border border-black/[0.08] bg-white px-3 py-1 text-xs font-semibold text-foreground">
+        <p className="rounded-full border border-contrast/[0.08] bg-card px-3 py-1 text-xs font-semibold text-foreground">
           No credit card
         </p>
       </div>

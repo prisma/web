@@ -58,7 +58,8 @@ export function LogoList({ className, label }: { className?: string; label?: str
             // One shade for every mark: brightness(0) turns each file
             // into a solid silhouette whatever its brand colours, and 77%
             // of black over white lands on the body text colour (#3a3b3c).
-            className="h-[calc(var(--logo-h)*0.85)] w-auto opacity-[0.77] brightness-0 sm:h-[calc(var(--logo-h)*1.1)]"
+            // On dark the silhouettes are inverted to white.
+            className="h-[calc(var(--logo-h)*0.85)] w-auto opacity-[0.77] brightness-0 dark:invert sm:h-[calc(var(--logo-h)*1.1)]"
             style={{ "--logo-h": `${company.height}px` } as React.CSSProperties}
             decoding="async"
             draggable={false}

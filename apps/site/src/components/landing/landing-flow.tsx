@@ -75,8 +75,8 @@ const STEPS = [
 
 export function LandingFlow({ flow }: { flow: NonNullable<LandingContent["flow"]> }) {
   return (
-    <section className="bg-white px-3 py-4 sm:px-4 sm:py-6">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-card-wash">
+    <section className="bg-background px-3 py-4 sm:px-4 sm:py-6">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card-wash">
         <Texture opacity={0.05} blend="multiply" />
         <div className="relative mx-auto max-w-site px-4 py-16 sm:px-8 sm:py-20">
           <Reveal className="mx-auto max-w-3xl text-center max-md:text-left">

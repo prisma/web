@@ -72,7 +72,7 @@ export function PriceCompare({
   body?: string;
 }) {
   return (
-    <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section className="bg-background px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <Reveal className="max-w-3xl">
           <h2 className="text-balance text-[clamp(1.875rem,3vw,2.5rem)] leading-[1.1]">
@@ -84,10 +84,10 @@ export function PriceCompare({
         </Reveal>
 
         <Reveal delay={0.1} className="mt-10">
-          <div className="overflow-x-auto rounded-2xl border border-black/[0.08] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.16)]">
+          <div className="overflow-x-auto rounded-2xl border border-contrast/[0.08] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_64px_-32px_rgba(21,21,21,0.16)]">
             <table className="w-full min-w-[40rem] border-collapse text-left text-[0.9375rem]">
               <thead>
-                <tr className="border-b border-black/[0.08] bg-muted/40 text-sm">
+                <tr className="border-b border-contrast/[0.08] bg-muted/40 text-sm">
                   <th scope="col" className="px-5 py-3.5 font-semibold text-muted-foreground">
                     Meter
                   </th>
@@ -104,7 +104,7 @@ export function PriceCompare({
               </thead>
               <tbody>
                 {ROWS.map((row) => (
-                  <tr key={row.meter} className="border-b border-black/[0.06] last:border-b-0">
+                  <tr key={row.meter} className="border-b border-contrast/[0.06] last:border-b-0">
                     <th
                       scope="row"
                       className="px-5 py-3.5 align-top text-sm font-semibold text-foreground/80"

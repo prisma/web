@@ -26,11 +26,11 @@ export function DefineMock({ className }: { className?: string }) {
       </div>
       <div className="flex flex-col gap-2.5 px-3 py-3 font-mono text-[0.625rem] leading-none text-foreground/80">
         <p className="flex items-center gap-1.5">
-          <span className="text-prism-cyan-600">model</span> User {"{"}
+          <span className="text-prism-cyan-ink">model</span> User {"{"}
         </p>
         <p className="flex items-center gap-1.5 pl-3">
           <Bar className="w-12" />
-          <Bar className="w-8 bg-prism-red-200" />
+          <Bar className="w-8 bg-prism-red-200 dark:bg-prism-red-800" />
         </p>
         <p className="flex items-center gap-1.5 pl-3">
           <Bar className="w-16" />
@@ -49,7 +49,7 @@ export function DeployMock({ className }: { className?: string }) {
       <div className="flex items-center gap-1.5 border-b border-border/70 px-3 py-2">
         <Server className="size-3 text-muted-foreground" />
         <span className="font-mono text-[0.625rem] text-muted-foreground">us-west-1</span>
-        <span className="ml-auto flex items-center gap-1 rounded-full bg-prism-cyan-100 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+        <span className="ml-auto flex items-center gap-1 rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
           <span className="size-1 rounded-full bg-prism-cyan-400" />
           Deployed
         </span>
@@ -81,21 +81,21 @@ export function IterateMock({ className }: { className?: string }) {
       )}
     >
       <p className="flex items-center gap-1.5">
-        <span className="text-prism-cyan-600">$</span> npx prisma service logs web
+        <span className="text-prism-cyan-ink">$</span> npx prisma service logs web
       </p>
       <p className="flex items-center gap-1.5 pl-3">
-        <Bar className="w-24 bg-prism-red-200" />
+        <Bar className="w-24 bg-prism-red-200 dark:bg-prism-red-800" />
       </p>
       <p className="flex items-center gap-1.5 pl-3">
         <Bot className="size-3 shrink-0 text-foreground/60" />
         <Bar className="w-20" />
       </p>
       <p className="flex items-center gap-1.5">
-        <span className="text-prism-cyan-600">$</span> npx prisma deploy
+        <span className="text-prism-cyan-ink">$</span> npx prisma deploy
       </p>
       <p className="flex items-center gap-1.5 pl-3">
         <Check className="size-3 shrink-0 text-prism-cyan-500" strokeWidth={3} />
-        <Bar className="w-10 bg-prism-cyan-200" />
+        <Bar className="w-10 bg-prism-cyan-200 dark:bg-prism-cyan-800" />
       </p>
     </div>
   );

@@ -62,8 +62,8 @@ export function ProductFeatures({
   leadLayout?: "prose" | "wide";
 }) {
   return (
-    <section className="bg-white px-3 py-3 sm:px-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 py-3 sm:px-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         {/* the wrapped panels' spectral bottom — wash + beam fan dispersing
             to white above, same values as hero-home.tsx */}
         <div
@@ -83,7 +83,7 @@ export function ProductFeatures({
           <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
           <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
           <div className="absolute bottom-[-28rem] right-[18%] h-[60rem] w-44 origin-bottom rotate-[22deg] bg-prism-red-300/60 blur-[64px]" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         {/* the glass prism rising out of the corner where the red
             concentrates behind it (stack-bento idiom) */}
@@ -152,7 +152,7 @@ export function ProductFeatures({
                     delay={(i % 3) * 0.1}
                     className={cn("h-full", centreLastPair(features.items.length, i))}
                   >
-                    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+                    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
                       {/* illustration and content split the card roughly in half */}
                       <div className="relative flex h-64 select-none items-center justify-center overflow-hidden p-5">
                         <div
@@ -169,7 +169,7 @@ export function ProductFeatures({
                         ) : (
                           <div
                             aria-hidden
-                            className="relative flex h-full w-full items-center justify-center rounded-xl border border-dashed border-black/20 bg-white/70 backdrop-blur-sm"
+                            className="relative flex h-full w-full items-center justify-center rounded-xl border border-dashed border-contrast/20 bg-card/70 backdrop-blur-sm"
                           >
                             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                               [Feature abstraction]
