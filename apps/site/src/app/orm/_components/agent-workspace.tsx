@@ -18,7 +18,7 @@ const STILL = 73.8;
 const TASKS_DONE = 500;
 
 const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];
-const SYNCED = "#4ade80";
+const SYNCED = "#7be7f0";
 
 /** A finished task. Its migration leads to a new contract. */
 type Task = { at: number; row: number; mistake: boolean; contract: number };
@@ -222,8 +222,8 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
       className={cn(
         "flex h-full items-center gap-3 rounded-xl px-3 ring-1 ring-transparent",
         !done && !wrong && "bg-white shadow-[0_1px_2px_rgba(18,18,18,0.06)] ring-black/[0.05]",
-        wrong && "bg-prism-red-50 ring-prism-red-200",
-        done && "bg-[#e6f7ed] ring-[#b9e6cb]",
+        wrong && "bg-prism-red-50 ring-prism-red-100",
+        done && "bg-prism-cyan-50 ring-prism-cyan-200",
       )}
     >
       {status === "working" || status === "fixing" ? (
@@ -234,7 +234,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
             cy={12}
             r={9}
             fill="none"
-            stroke={wrong ? "#d02344" : "#00a5b4"}
+            stroke={wrong ? "#ff7682" : "#00bbcb"}
             strokeWidth={3}
             strokeLinecap="round"
             strokeDasharray={`${RING * progress} ${RING}`}
@@ -244,7 +244,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
         <span
           className={cn(
             "flex size-6 shrink-0 items-center justify-center rounded-full text-white",
-            wrong ? "bg-prism-red-600" : "bg-[#12894a]",
+            wrong ? "bg-prism-red-500" : "bg-prism-cyan-600",
           )}
         >
           <Icon className="size-4" />
@@ -257,7 +257,11 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
         <span
           className={cn(
             "block text-[0.8125rem] leading-snug",
-            wrong ? "font-medium text-prism-red-700" : done ? "text-[#0b6b34]" : "text-[#646567]",
+            wrong
+              ? "font-medium text-prism-red-600"
+              : done
+                ? "text-prism-cyan-800"
+                : "text-[#646567]",
           )}
         >
           {status === "mistake" ? mistakeIn(index) : statuses[status]}
