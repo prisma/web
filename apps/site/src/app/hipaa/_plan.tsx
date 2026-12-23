@@ -49,7 +49,11 @@ function HipaaBusinessCard({ card }: { card: HipaaPlanCard }) {
         ))}
       </ul>
       <div className="mt-8 flex flex-1 items-end">
-        <PrismButton href={card.href} fullWidth ctaLocation="hipaa_plan">
+        {/* `wrapLabel` for the same reason the hero, header and closer CTAs
+            opt in: the long branded label ("Sign Up for Business (HIPAA)")
+            is wider than the card column at 320px, so without it the pill's
+            `overflow-hidden` clips the end. */}
+        <PrismButton href={card.href} fullWidth ctaLocation="hipaa_plan" wrapLabel>
           {card.cta}
         </PrismButton>
       </div>

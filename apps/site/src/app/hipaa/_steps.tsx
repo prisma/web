@@ -61,7 +61,11 @@ export function HipaaSteps() {
         <div className="min-w-0 lg:sticky lg:top-32 lg:self-start">
           <Intro />
           <Reveal delay={0.1} className="mt-8 flex">
-            <PrismButton href={steps.cta.href} ctaLocation="hipaa_steps">
+            {/* `wrapLabel` for the same reason the hero, header, plan and
+                closer CTAs opt in: the long branded label
+                ("Sign Up for Business (HIPAA)") is wider than the sticky
+                column at 320px, so without it the pill clips the end. */}
+            <PrismButton href={steps.cta.href} ctaLocation="hipaa_steps" wrapLabel>
               {steps.cta.label}
             </PrismButton>
           </Reveal>

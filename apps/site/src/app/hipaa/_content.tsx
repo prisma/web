@@ -10,12 +10,17 @@ import type { FaqItem } from "@/components/sections/faq";
 // replaced by the date those prices were checked.
 
 // Destinations. Sign-up follows the site-wide convention (every "Get started"
-// goes to the Console).
+// goes to the Console). The BAA, BAA PDF and Security & Compliance pages are
+// all served by this same app, so they are root-relative — the ad landing
+// then works on preview deployments and any non-canonical host, and the root
+// layout's UTM persistence and conversion tracking stay attached across the
+// mid-funnel click. Only genuinely external destinations (Console, Trust
+// Center) carry an absolute origin.
 export const LINKS = {
   signUp: "https://console.prisma.io",
-  baa: "https://www.prisma.io/legal/baa",
-  baaPdf: "https://www.prisma.io/legal/prisma-hipaa-baa-sample.pdf",
-  security: "https://www.prisma.io/legal/security-and-compliance",
+  baa: "/legal/baa",
+  baaPdf: "/legal/prisma-hipaa-baa-sample.pdf",
+  security: "/legal/security-and-compliance",
   trustCenter: "https://trust.prisma.io/",
   compliance: "mailto:compliance@prisma.io",
   privacy: "/legal/privacy",
