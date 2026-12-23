@@ -54,15 +54,26 @@ export function ExtensionTile({ entry, className }: { entry: ExtensionEntry; cla
     width: size,
     height: size,
     loading: "lazy",
-    onError: () => setFailed(image.src),
   } as const;
+  // A dark-theme file that fails to load leaves the logo itself in both themes.
+  const onDark = failed === image.onDark ? undefined : image.onDark;
   const fit = image.kind === "avatar" ? "size-full object-cover" : "size-6.75 object-contain";
   return (
     <span aria-hidden className={cn(TILE, className)}>
       {/* A plain img: avatars are remote and redirect, and both kinds are tiny. */}
-      <img {...img} src={image.src} className={cn(fit, image.onDark && "dark:hidden")} />
-      {image.onDark ? (
-        <img {...img} src={image.onDark} className={cn(fit, "hidden dark:block")} />
+      <img
+        {...img}
+        src={image.src}
+        onError={() => setFailed(image.src)}
+        className={cn(fit, onDark && "dark:hidden")}
+      />
+      {onDark ? (
+        <img
+          {...img}
+          src={onDark}
+          onError={() => setFailed(onDark)}
+          className={cn(fit, "hidden dark:block")}
+        />
       ) : null}
     </span>
   );
