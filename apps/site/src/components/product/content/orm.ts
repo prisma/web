@@ -17,10 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  paragraphs: [
-    "The declarative Prisma language turns your application's models and relationships into type-safe queries and migrations.",
-    "Prisma and your agents handle the database. You build your app.",
-  ],
+  text: "Prisma lets you write your app with models and relations, such as users and their posts. It handles the database, so you and your agents can focus on your app.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
@@ -29,6 +26,11 @@ export const ormHero = {
     text: "Free and open source.",
     label: "More than 780,000 public projects on GitHub use Prisma",
     href: "https://github.com/prisma/orm/network/dependents",
+  },
+  databases: {
+    text: "Ready for production on PostgreSQL. MySQL, MariaDB, SQLite and MongoDB are in",
+    label: "Early Access",
+    href: "#support",
   },
   usedBefore: { label: "Used Prisma before? See what's new", href: "#whats-new" },
 };
@@ -112,7 +114,7 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `Your app's language is its models: users, posts, and how they relate. In Prisma, you write them once, in a central [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), in the declarative Prisma language.`,
+    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries the same way, with models and relations: a \`User\` has posts, and a \`Post\` has an author. They live in one place, called the [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract).`,
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -141,7 +143,8 @@ model Comment {
   },
   query: {
     file: "posts.ts",
-    text: "Then you query those same models in TypeScript, with full autocomplete and type checking, instead of writing SQL. Of course, if you need it, you can still reach for SQL directly, with the type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder).",
+    prompt: "Show the ten newest posts, with their authors and comment counts",
+    text: "Your agents write their queries this way too. Ask one for the ten newest posts, with their authors and comment counts, and the query you review says just that. Prisma writes the SQL, and writes the same SQL for the same query every time, so you don't have to review it.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -181,7 +184,8 @@ LIMIT 10`,
   },
   change: {
     file: "contract.prisma",
-    text: "Keeping your database up to date is as easy as changing your contract. Rename a field, add a model or change a relationship, and Prisma migrates your database to match. If it can't tell whether you renamed a field or removed it, it asks.",
+    prompt: "Let readers like a post",
+    text: "Ask for likes, and your agent adds a `Like` model. Prisma works out the table, the foreign keys and the indexes, and plans the change to your database.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -211,20 +215,20 @@ REFERENCES "public"."User" ("id");`,
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "With Prisma ORM, your team, and your agents in their worktrees, can merge quickly and reliably. Every migration records which version of your contract it starts from, so the [migration graph](https://www.prisma.io/docs/orm/migrations/the-migration-graph) can work out which ones your database needs, and in what order. If two branches don't fit together, Prisma catches it and gives you the tools to reconcile them, before anything reaches production.",
+    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and when you deploy, [Prisma runs the migrations your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph), in the right order.",
   ],
   database: "Production",
   /** The caption of each step of the picture. */
   steps: [
     "Production is up to date with main.",
-    "Two branches change your models. One adds Like, and the other adds Message.",
-    "The first branch merges into main, and production moves with it.",
-    "Both branches have merged, and production is up to date again.",
+    "You add Like on one branch. Your agent adds Message on another.",
+    "Your branch merges into main, and main is deployed to production.",
+    "Your agent's branch merges too, and production is up to date again.",
   ],
   promise: {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",
-    instead: "You merge your changes, and Prisma figures out what your database needs next.",
+    instead: "Merge your branches in any order, and Prisma works out which migrations to run.",
     files: [
       "0014_add_like.sql",
       "0012_add_tag.sql",
@@ -239,62 +243,59 @@ export const ormMerging = {
   },
 };
 
-/** What the agents are asked for, in turn, the migration that each makes, and what Prisma may catch. */
-const AGENT_TASKS: { title: string; migration: string; mistake: "field" | "type" | "loss" }[] = [
-  { title: "Let readers like a post", migration: "add_like", mistake: "type" },
-  { title: "Tag posts by topic", migration: "add_tag", mistake: "field" },
-  { title: "Stop duplicate likes", migration: "unique_like", mistake: "loss" },
-  { title: "Follow an author", migration: "add_follow", mistake: "type" },
-  { title: "Reply to a comment", migration: "add_reply", mistake: "field" },
-  { title: "Speed up search", migration: "index_title", mistake: "field" },
-  { title: "Add author bios", migration: "add_bio", mistake: "type" },
-  { title: "Pin a post", migration: "add_pin", mistake: "field" },
-  { title: "Report a comment", migration: "add_report", mistake: "type" },
-  { title: "Save posts for later", migration: "add_bookmark", mistake: "field" },
-  { title: "Fix missing authors", migration: "fix_author", mistake: "loss" },
-  { title: "Count views", migration: "add_views", mistake: "type" },
-  { title: "Write a draft", migration: "add_draft", mistake: "type" },
-  { title: "Speed up the feed", migration: "index_feed", mistake: "field" },
-  { title: "Invite an editor", migration: "add_editor", mistake: "field" },
-  { title: "Mention a reader", migration: "add_mention", mistake: "type" },
+/** What the agents are asked for, in turn, the migration that each makes, and a mistake that Prisma may catch. */
+const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
+  { title: "Let readers like a post", migration: "add_like", mistake: "postId must be a number" },
+  { title: "Tag posts by topic", migration: "add_tag", mistake: "Post has no field tag" },
+  { title: "Stop duplicate likes", migration: "unique_like", mistake: "12 likes are duplicates" },
+  { title: "Follow an author", migration: "add_follow", mistake: "authorId must be a number" },
+  { title: "Reply to a comment", migration: "add_reply", mistake: "Comment has no field reply" },
+  { title: "Speed up search", migration: "index_title", mistake: "Post has no field titel" },
+  { title: "Add author bios", migration: "add_bio", mistake: "bio must be text" },
+  { title: "Pin a post", migration: "add_pin", mistake: "Post has no field pin" },
+  { title: "Report a comment", migration: "add_report", mistake: "reason must be text" },
+  {
+    title: "Save posts for later",
+    migration: "add_bookmark",
+    mistake: "Post has no field savedBy",
+  },
+  { title: "Fix missing authors", migration: "fix_author", mistake: "3 posts have no author" },
+  { title: "Count views", migration: "add_views", mistake: "views must be a number" },
+  { title: "Write a draft", migration: "add_draft", mistake: "publishedAt must be a date" },
+  { title: "Speed up the feed", migration: "index_feed", mistake: "Post has no field date" },
+  { title: "Invite an editor", migration: "add_editor", mistake: "User has no field role" },
+  { title: "Mention a reader", migration: "add_mention", mistake: "userId must be a number" },
 ];
 
 export const ormAgents = {
-  heading: "Leave the database to your agents, and build your app",
-  lead: "Put as many agents to work as you like. Prisma brings their work together, and catches their mistakes before they reach your database.",
+  heading: "Work with many agents in parallel, while Prisma handles the database",
+  lead: "Prisma lets you build many features at once. One agent adds likes, another adds search, and a third adds author bios, all at the same time. When one gets something wrong, Prisma tells it how to fix it, so you don't have to step in.",
   points: [
     {
-      id: "parallel",
-      title: "They work in parallel",
-      body: "The CLI plans and runs every migration, with the same result every time. The migration graph joins up their work, and gives each database what it needs.",
+      id: "skills",
+      title: "They know Prisma",
+      body: "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that teach your agents how to use it.",
     },
     {
       id: "caught",
-      title: "Every query and migration is verified",
-      body: "TypeScript checks each query against your contract. The migration system checks your database before and after every change.",
+      title: "Prisma stops broken queries and migrations",
+      body: "A query for a field that doesn't exist won't compile, and a migration that doesn't fit your database won't run.",
     },
     {
       id: "fixed",
-      title: "They fix their own mistakes",
-      body: "When a check fails, the agent knows within seconds. A structured error tells it what's wrong, and how to fix it.",
+      title: "Errors say how to fix them",
+      body: "The agent corrects its query or its migration within seconds, and carries on.",
     },
   ],
-  skills:
-    "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8), so your agents are Prisma experts from day one.",
   picture:
-    "Many agents work at the same time, each on its own task, and merge whenever they finish. When Prisma catches a mistake, the agent fixes it. Every migration joins one graph. Staging and production each find their own way through it, and they're in sync when they reach the same contract.",
-  titles: { agents: "Agents", graph: "Migration graph" },
+    "Many agents work at the same time, each on its own feature, and merge whenever they finish. When Prisma catches a mistake, the agent fixes it while the others carry on. Prisma runs the migrations that staging and production are missing.",
+  titles: { agents: "Agents", graph: "Migrations" },
   databases: { production: "Production", staging: "Staging", synced: "In sync" },
   statuses: {
     working: "Working",
     fixing: "Fixing it",
     ready: "Ready to merge",
     merged: "Merged",
-  },
-  mistakes: {
-    field: "Prisma caught a wrong field",
-    type: "Prisma caught a wrong type",
-    loss: "Prisma prevented data loss",
   },
   tasks: AGENT_TASKS,
 };
@@ -486,7 +487,8 @@ export const ormHosting = {
 
 export const ormWhatsNew = {
   heading: "New in Prisma ORM\u00a08: the features you've always wanted",
-  intro: "The migration graph and extensions are both new in this version. So are these.",
+  intro:
+    "Branching your schema and installing extensions are both new in this version. So are these.",
   wanted: {
     title: "You asked for",
     items: [
@@ -536,7 +538,7 @@ export const ormQuestions = {
     {
       question: "How is it different from a query builder?",
       answer:
-        "With a query builder, you write SQL in TypeScript. With Prisma ORM, you query your models, and Prisma writes the SQL. And a query builder's checks stop at your code. Prisma checks the whole way, from your query to your production database. [See the comparisons](/compare)",
+        "With a query builder, you write SQL in TypeScript. With Prisma ORM, you query your models, and Prisma writes the SQL. And a query builder's checks stop at your code. Prisma checks the whole way, from your query to your production database. And when you want to write SQL, Prisma has a type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder) too. [See the comparisons](/compare)",
     },
     {
       question: "Is moving from Prisma 7 hard?",
@@ -548,7 +550,7 @@ export const ormQuestions = {
 
 export const ormStart = {
   heading: { first: "Go build", second: "your app" },
-  body: "Prisma and your agents will handle the database.",
+  body: "Prisma handles the database, so you and your agents can focus on your app.",
   command: ORM_START_COMMAND,
   prompt: {
     label: "Copy a prompt for your agent",

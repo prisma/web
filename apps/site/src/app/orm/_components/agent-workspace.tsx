@@ -122,7 +122,7 @@ function plan(rows: number, seed: number): Schedule {
       done.push({
         at: time,
         row: nextRow(),
-        mistake: random(0, 1) < 0.28,
+        mistake: random(0, 1) < 0.4,
         contract: contracts.length,
       });
       contracts.push({ x, y, at: time, from: [from], task: done.length - 1 });
@@ -169,7 +169,7 @@ const WIDE = plan(8, 49);
 const NARROW = plan(4, 49);
 const END = WIDE.tasks[TASKS_DONE - 40].at;
 
-const { tasks, statuses, mistakes, databases } = ormAgents;
+const { tasks, statuses, databases } = ormAgents;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -178,7 +178,7 @@ const ease = (value: number) => {
 };
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 const taskAt = (index: number) => tasks[mod(index, tasks.length)];
-const mistakeIn = (index: number) => mistakes[taskAt(index).mistake];
+const mistakeIn = (index: number) => taskAt(index).mistake;
 const colourOf = (index: number) => COLOURS[mod(index, COLOURS.length)];
 
 /** How far along the picture is. It drifts after the newest contract, without jumping. */

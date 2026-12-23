@@ -37,24 +37,27 @@ export default function OrmPage() {
         accent="orm"
         hero={{
           headline: ormHero.headline,
-          subheadline: ormHero.paragraphs.join(" "),
+          subheadline: ormHero.text,
           primaryCta: ormStart.primary,
           secondaryCta: ormHero.addToApp,
         }}
-        subheadline={
-          <>
-            {ormHero.paragraphs[0]}
-            <span className="mt-4 block font-medium text-foreground">{ormHero.paragraphs[1]}</span>
-          </>
-        }
         belowBenefits={
-          <p className="text-sm text-muted-foreground">
-            {ormHero.proof.text}{" "}
-            <SiteLink href={ormHero.proof.href} className="underline underline-offset-4">
-              {ormHero.proof.label}
-            </SiteLink>
-            .
-          </p>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>
+              {ormHero.proof.text}{" "}
+              <SiteLink href={ormHero.proof.href} className="underline underline-offset-4">
+                {ormHero.proof.label}
+              </SiteLink>
+              .
+            </p>
+            <p>
+              {ormHero.databases.text}{" "}
+              <a href={ormHero.databases.href} className="underline underline-offset-4">
+                {ormHero.databases.label}
+              </a>
+              .
+            </p>
+          </div>
         }
         bleed
         textureOpacity={0.03}

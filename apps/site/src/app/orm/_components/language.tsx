@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
+import { Sparkles } from "lucide-react";
 import { ormLanguage } from "@/components/product/content/orm";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { ContractLinks } from "./contract-links";
@@ -42,6 +43,16 @@ function Autocomplete() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** What someone asks an agent for, above the code that answers it. */
+function Prompt({ children }: { children: string }) {
+  return (
+    <p className="mt-6 flex items-start gap-3 rounded-2xl bg-[#eceef1] px-4 py-3 text-base font-medium leading-snug text-[#121212]">
+      <Sparkles aria-hidden className="mt-0.5 size-4 shrink-0 text-prism-cyan-700" />
+      {children}
+    </p>
   );
 }
 
@@ -101,7 +112,8 @@ export function LanguageOfYourApp() {
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
           <div>
             <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
-            <div className="mt-8">
+            <Prompt>{query.prompt}</Prompt>
+            <div className="mt-3">
               <TurningPage
                 className="h-[15.25rem] sm:h-[18.5rem] min-[56rem]:h-[16rem] xl:h-[17.5rem]"
                 onTurn={setQueryTurned}
@@ -117,8 +129,9 @@ export function LanguageOfYourApp() {
             </div>
           </div>
           <div>
-            <p className={TEXT}>{change.text}</p>
-            <div className="mt-8">
+            <p className={TEXT}>{renderFaqAnswer(change.text)}</p>
+            <Prompt>{change.prompt}</Prompt>
+            <div className="mt-3">
               <TurningPage
                 className="h-[17rem] sm:h-[20.5rem] min-[56rem]:h-[17rem] xl:h-[19.5rem]"
                 onTurn={setChangeTurned}

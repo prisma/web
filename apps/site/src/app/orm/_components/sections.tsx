@@ -3,7 +3,6 @@ import {
   Check,
   Code,
   GraduationCap,
-  Layers,
   MessageSquareWarning,
   PackagePlus,
   Rocket,
@@ -139,14 +138,14 @@ export function Merging() {
 }
 
 const POINT_ICONS: Record<string, LucideIcon> = {
-  parallel: Layers,
+  skills: GraduationCap,
   caught: ShieldCheck,
   fixed: Wrench,
 };
 
 export function Agents() {
   return (
-    <Section id="agents" heading={ormAgents.heading}>
+    <Section id="agents" heading={ormAgents.heading} headingWidth="max-w-[26ch]">
       <p className={cn("mt-6", LEAD)}>{ormAgents.lead}</p>
       <div className="mt-12">
         <AgentWorkspace />
@@ -160,7 +159,9 @@ export function Agents() {
                 <Icon aria-hidden className="size-5" />
               </IconTile>
               <h3 className="mt-5 text-xl font-semibold leading-snug text-foreground">{title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-muted-foreground">{body}</p>
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+                {renderFaqAnswer(body)}
+              </p>
             </li>
           );
         })}
@@ -169,7 +170,6 @@ export function Agents() {
         <PrismButton href={ormStart.primary.href} still>
           {ormStart.primary.label}
         </PrismButton>
-        <p className={BODY}>{renderFaqAnswer(ormAgents.skills)}</p>
       </div>
     </Section>
   );

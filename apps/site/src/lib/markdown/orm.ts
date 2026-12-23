@@ -17,24 +17,26 @@ import { bulletList, ctaList, heading, joinBlocks, link, paragraphs, table } fro
 
 const fence = (language: string, code: string) => ["```" + language, code, "```"].join("\n");
 
-export const ORM_SUBHEADLINE = ormHero.paragraphs[0];
+export const ORM_SUBHEADLINE = ormHero.text;
 
 /** /orm as Markdown, from the content the page renders. */
 export function renderOrmMarkdown(): string {
   const { contract, query, change } = ormLanguage;
   return joinBlocks([
-    paragraphs(ormHero.paragraphs.slice(1)),
     ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
-    paragraphs(`${ormHero.proof.text} ${link(ormHero.proof)}`),
+    paragraphs([
+      `${ormHero.proof.text} ${link(ormHero.proof)}`,
+      `${ormHero.databases.text} ${ormHero.databases.label}.`,
+    ]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),
 
     heading(2, ormLanguage.heading),
     paragraphs(contract.text),
     fence("prisma", contract.code),
-    paragraphs(query.text),
+    paragraphs([query.text, `Prompt: ${query.prompt}.`]),
     fence("ts", query.code),
-    paragraphs(change.text),
+    paragraphs([change.text, `Prompt: ${change.prompt}.`]),
     fence("prisma", change.code),
 
     heading(2, ormMerging.heading),
@@ -47,7 +49,7 @@ export function renderOrmMarkdown(): string {
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),
     bulletList(ormAgents.points.map(({ title, body }) => `**${title}.** ${body}`)),
-    paragraphs([ormAgents.skills, ormAgents.picture]),
+    paragraphs(ormAgents.picture),
 
     heading(2, ormExtensions.heading),
     paragraphs([ormExtensions.body, ormExtensions.independence]),
