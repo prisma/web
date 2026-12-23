@@ -55,12 +55,12 @@ export function PricingAtAGlance() {
     <section
       id="plans-at-a-glance"
       aria-labelledby="plans-at-a-glance-heading"
-      className="scroll-mt-24 bg-white px-4 sm:px-8"
+      className="scroll-mt-28 bg-white px-4 sm:px-8"
     >
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <h2
           id="plans-at-a-glance-heading"
-          className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"
+          className="scroll-mt-28 text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]"
         >
           {PLANS_AT_A_GLANCE_HEADING}
         </h2>

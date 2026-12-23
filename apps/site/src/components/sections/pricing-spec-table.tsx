@@ -490,7 +490,7 @@ function DesktopRow({ row }: { row: Row }) {
 // sideways. `clip` rather than `hidden` so it doesn't become a scroll container.
 export function PricingSpecTable() {
   return (
-    <section id="compare-plans" className="scroll-mt-24 overflow-x-clip bg-white px-4 sm:px-8">
+    <section id="compare-plans" className="scroll-mt-28 overflow-x-clip bg-white px-4 sm:px-8">
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <Reveal>
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -542,12 +542,12 @@ export function PricingSpecTable() {
                 {/* No white band above it (it had one, to hide rows sliding
                     behind the nav once stuck): at rest the band covered the
                     Pro and Business prices in the row above.
-                    Sticky just under the floating nav (its pill ends at 68px on
-                    phones), so seven screens in you still
-                    know which group a row belongs to. A heading, so screen
+                    Sticky just under the docked navbar (it ends at 85px on
+                    phones, 101px from sm, tucked 1px under its hairline), so
+                    seven screens in you still know which group a row belongs to. A heading, so screen
                     readers can jump between groups. Opaque paper rather than
                     the old 3% wash, which showed rows through it once stuck. */}
-                <h3 className="sticky top-[4.5rem] z-10 flex items-center gap-2.5 border-b border-black/[0.06] bg-white py-3 text-sm font-semibold text-foreground">
+                <h3 className="sticky top-[5.25rem] z-10 sm:top-[6.25rem] flex items-center gap-2.5 border-b border-black/[0.06] bg-white py-3 text-sm font-semibold text-foreground">
                   <group.icon aria-hidden className={cn("size-4 shrink-0", group.color)} />
                   {group.label}
                   {group.note && (
@@ -605,13 +605,13 @@ export function PricingSpecTable() {
                 <col />
               </colgroup>
               <thead>
-                {/* Sticky under the floating nav (its pill ends at 100px), so
+                {/* Sticky under the docked navbar (it ends at 101px), so
                     the plan names and prices stay in view for the whole
                     2,000px of rows. Each cell is opaque so rows scroll under
                     it cleanly; the inset shadow is the header's bottom rule.
                     The ::before band whites out the strip above the stuck
-                    header, where rows otherwise show around the floating nav
-                    pill; overflow-clip on the wrapper hides it until the
+                    header, where rows otherwise show through the translucent
+                    navbar; overflow-clip on the wrapper hides it until the
                     header is actually stuck. */}
                 <tr>
                   <th

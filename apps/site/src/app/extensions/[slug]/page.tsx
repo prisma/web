@@ -197,7 +197,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
           {/* The submit page's sidebar: label headings over plain text, no
               cards. On mobile the install block comes before the content and
               the details after it. */}
-          <aside className="contents lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-10 lg:self-start">
+          <aside className="contents lg:sticky lg:top-28 lg:flex lg:flex-col lg:gap-10 lg:self-start">
             <div className="max-lg:-order-1">
               <h2 className={cn(LABEL, "mb-3")}>Install</h2>
               <InstallTabs commands={installCommands} />

@@ -15,7 +15,7 @@ export const CLOSER_CTA_ID = "lp-closer-cta";
 // next one is a long scroll away. This bar keeps the same action one tap away
 // once the hero CTA is out of view, and hides again when it comes back or when
 // the closer's CTA is on screen, so there is never a second button on top of
-// one. Hidden from md up, where the floating header already carries the CTA.
+// one. Hidden from md up, where the docked header already carries the CTA.
 // It sits below the consent banner's z-index on purpose.
 export function LandingStickyCta({ label }: { label?: string }) {
   const [visible, setVisible] = useState(false);

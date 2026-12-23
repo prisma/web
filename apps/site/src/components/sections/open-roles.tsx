@@ -69,7 +69,7 @@ export function OpenRoles() {
   const depts = jobs ? Object.keys(jobs) : [];
 
   return (
-    <section id="open-positions" className="scroll-m-24 bg-white px-4 pb-24 sm:px-8 sm:pb-32">
+    <section id="open-positions" className="scroll-m-28 bg-white px-4 pb-24 sm:px-8 sm:pb-32">
       <div className="mx-auto max-w-4xl">
         <h2 className="mx-auto max-w-[24ch] text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
           Open roles

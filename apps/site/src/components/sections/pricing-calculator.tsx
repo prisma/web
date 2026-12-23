@@ -196,7 +196,7 @@ export function PricingCalculator() {
   }, []);
 
   return (
-    <section id="estimate" className="scroll-mt-24 bg-white px-4 sm:px-8">
+    <section id="estimate" className="scroll-mt-28 bg-white px-4 sm:px-8">
       <div className="mx-auto max-w-site pb-16 pt-32 sm:pb-24 sm:pt-40">
         <Reveal>
           <Link
@@ -372,8 +372,8 @@ export function PricingCalculator() {
             />
           </div>
 
-          <Reveal delay={0.3} className="lg:sticky lg:top-24 lg:col-span-2">
-            <div ref={billRef} tabIndex={-1} className="scroll-mt-24 outline-none">
+          <Reveal delay={0.3} className="lg:sticky lg:top-28 lg:col-span-2">
+            <div ref={billRef} tabIndex={-1} className="scroll-mt-28 outline-none">
               {/* The note is the legend for the cyan dot on the bill's tabs, and
                   says what "recommended" means: the cheapest plan that covers the
                   usage (priceAllPlans). Dot first, like a key. (Client review,
