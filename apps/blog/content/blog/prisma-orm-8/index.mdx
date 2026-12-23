@@ -93,7 +93,7 @@ model Post {
 
 You write your models, and the relationships between them, in the Prisma schema language you know and love. That's your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma compiles it to [JSON](https://www.prisma.io/docs/orm/contract-authoring/the-contract-artifact) that lists every table, column, index and constraint your app needs. It even holds your [row-level security](https://www.prisma.io/docs/orm/contract-authoring/advanced-postgresql#rows-that-belong-to-a-user) rules, which say who can see which rows. Prefer TypeScript? You can [write your contract with a TypeScript builder](https://www.prisma.io/docs/orm/contract-authoring/typescript-schema-builder) instead.
 
-That JSON is bundled into your app's code, and it tells Prisma exactly what you can query. When the contract changes, TypeScript shows you and your agent every query that has to change with it.
+The JSON is bundled into your app's code, and it tells Prisma exactly what you can query. When the contract changes, TypeScript shows you and your agent every query that has to change with it.
 
 To change your database, change your contract. The Prisma CLI [generates the migration](https://www.prisma.io/docs/orm/migrations/generating-a-migration), so you're not relying on your agent's judgement to get it right. Here's a new `Comment` model:
 
@@ -348,7 +348,7 @@ class PostCollection extends Collection<Contract, 'Post'> {
 await Post.where({ authorId: 1 }).newestFirst().limit(10).all();
 ```
 
-Reusable [query fragments](https://www.prisma.io/docs/orm/reference/orm-client#query-fragments) work on any model that has the right fields, and on its relations. This one leaves out deleted users, and their deleted posts:
+Reusable [query fragments](https://www.prisma.io/docs/orm/reference/orm-client#query-fragments) work on any model that has the right fields, and on its relations. This one leaves out deleted rows, both users and their posts:
 
 ```typescript
 const notDeleted = db.fragment(
