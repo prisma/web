@@ -53,10 +53,3 @@ export function Heading({
     </As>
   );
 }
-
-export const headings = Object.fromEntries(
-  (["h1", "h2", "h3", "h4", "h5", "h6"] as const).map((level) => [
-    level,
-    (props: ComponentProps<"h2">) => <Heading as={level} {...props} />,
-  ]),
-);
