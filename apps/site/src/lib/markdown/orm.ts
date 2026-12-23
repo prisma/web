@@ -8,6 +8,7 @@ import {
   ormLanguage,
   ormMerging,
   ormQuestions,
+  ormSpeed,
   ormStart,
   ormSupport,
   ormWhatsNew,
@@ -86,6 +87,14 @@ export function renderOrmMarkdown(): string {
       heading(3, question),
       paragraphs(answer),
     ]),
+
+    heading(2, ormSpeed.heading),
+    ...ormSpeed.charts.flatMap(({ title, bars }) => [
+      heading(3, title),
+      bulletList(bars.map(({ name, label }) => `${name}: ${label}`)),
+    ]),
+    paragraphs(ormSpeed.note),
+    link(ormSpeed.link),
 
     heading(2, ormSupport.heading),
     table(

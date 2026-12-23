@@ -430,6 +430,34 @@ export const ormSupport = {
   ] as { name: string; icon: string; status: OrmSupportStatus }[],
 };
 
+/** The launch post's figures. */
+export const ormSpeed = {
+  heading: "Speed and size",
+  ours: "Prisma ORM\u00a08",
+  charts: [
+    {
+      title: "Requests per second",
+      bars: [
+        { name: "PostgreSQL driver", value: 14579, label: "14,579" },
+        { name: "Prisma ORM\u00a08", value: 13336, label: "13,336" },
+        { name: "Prisma\u00a07", value: 9393, label: "9,393" },
+      ],
+    },
+    {
+      title: "Size, compressed",
+      bars: [
+        { name: "Prisma ORM\u00a08", value: 270, label: "270 KB" },
+        { name: "Prisma\u00a07", value: 1300, label: "1.3 MB" },
+      ],
+    },
+  ],
+  note: "One query on PostgreSQL. Prisma ORM\u00a08 ran it with its SQL query builder, and Prisma\u00a07 with findMany.",
+  link: {
+    label: "How we measured it",
+    href: "/blog/prisma-orm-8#42-faster-80-smaller-100-typescript",
+  },
+};
+
 export const ormHosting = {
   heading: "When you're ready, deploy to Prisma Compute and Prisma Postgres",
   body: "Your app needs a database and somewhere to run. [Prisma Postgres](/postgres) and [Prisma Compute](/compute) give you both. Start on the [free tier](/pricing), without a credit card.",

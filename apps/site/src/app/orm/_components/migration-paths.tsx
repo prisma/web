@@ -2,7 +2,7 @@
 
 import { animate } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw } from "lucide-react";
 import { ormMerging } from "@/components/product/content/orm";
 import { cn } from "@/lib/utils";
 import { NoMoreFiles } from "./no-more-files";
@@ -70,8 +70,8 @@ const LAYOUTS: Layout[] = [
       },
     },
     pills: [
-      { x: 98, y: 290 },
-      { x: 262, y: 290 },
+      { x: 98, y: 245 },
+      { x: 262, y: 245 },
       { x: 90, y: 545 },
       { x: 270, y: 545 },
     ],
@@ -131,15 +131,25 @@ function legPath({ id, cards }: Layout, from: CardId, to: CardId) {
   return `M${a.x} ${a.y}C${middle} ${a.y} ${middle} ${b.y} ${b.x} ${b.y}`;
 }
 
-/** Marks the contract that main is on, and moves when a branch merges. */
-function MainTag({ layout, step }: { layout: Layout; step: number }) {
-  const card = MAIN_AT[step];
+/** Marks the contract that main is on. */
+function MainTag({
+  layout,
+  card,
+  className,
+  opacity,
+}: {
+  layout: Layout;
+  card: CardId;
+  className: string;
+  opacity?: number;
+}) {
   const { width, height } = cardSize(layout, card);
   const { x, y } = layout.cards[card];
   const side = layout.id === "tall" ? -(width / 2 - 34) : width / 2 - 34;
   return (
     <g
-      className="transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+      className={className}
+      opacity={opacity}
       style={{ transform: `translate(${x + side}px, ${y + height / 2 + 4}px)` }}
     >
       <rect
@@ -263,6 +273,46 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
   if (trip > 1.9) changes.push("cyan");
   const label = 104 + changes.length * 16;
   const labelY = -layout.database / 2 - 28;
+  const tall = id === "tall";
+  const production = (
+    <g ref={database} transform={`translate(${rest.x} ${rest.y})`}>
+      <image
+        href="/illustrations/orm/database.webp"
+        x={-layout.database / 2}
+        y={-layout.database / 2}
+        width={layout.database}
+        height={layout.database}
+      />
+      <g
+        transform={`translate(0 ${labelY})`}
+        opacity={tall && trip % 1 !== 0 ? 0 : 1}
+        className="transition-opacity duration-200 motion-reduce:transition-none"
+      >
+        <rect
+          x={-label / 2}
+          width={label}
+          height={30}
+          rx={15}
+          fill="#fff"
+          filter={`url(#orm-lift-${id})`}
+        />
+        <text x={-label / 2 + 14} y={20.5} fontSize={15} fontWeight={600} fill="#151515">
+          {ormMerging.database}
+        </text>
+        {changes.map((accent, index) => (
+          <rect
+            key={accent}
+            x={-label / 2 + 98 + index * 16}
+            y={10}
+            width={10}
+            height={10}
+            rx={3.5}
+            fill={COLOUR[accent].line}
+          />
+        ))}
+      </g>
+    </g>
+  );
 
   return (
     <svg viewBox={`0 0 ${size.x} ${size.y}`} aria-hidden className={cn("h-auto w-full", className)}>
@@ -323,6 +373,8 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           />
         </g>
       ))}
+      {/* On phones its way leads past the cards and the names, so it goes behind them. */}
+      {tall ? production : null}
       <ContractCard layout={layout} id="start" opacity={1} />
       <ContractCard layout={layout} id="like" opacity={opacityOf(BRANCHED)} />
       <ContractCard layout={layout} id="message" opacity={opacityOf(BRANCHED)} />
@@ -361,40 +413,24 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           </g>
         );
       })}
-      <MainTag layout={layout} step={step} />
-      <g ref={database} transform={`translate(${rest.x} ${rest.y})`}>
-        <image
-          href="/illustrations/orm/database.webp"
-          x={-layout.database / 2}
-          y={-layout.database / 2}
-          width={layout.database}
-          height={layout.database}
-        />
-        <g transform={`translate(0 ${labelY})`}>
-          <rect
-            x={-label / 2}
-            width={label}
-            height={30}
-            rx={15}
-            fill="#fff"
-            filter={`url(#orm-lift-${id})`}
+      {tall ? (
+        [...new Set(MAIN_AT)].map((card) => (
+          <MainTag
+            key={card}
+            layout={layout}
+            card={card}
+            opacity={MAIN_AT[step] === card ? 1 : 0}
+            className={FADE}
           />
-          <text x={-label / 2 + 14} y={20.5} fontSize={15} fontWeight={600} fill="#151515">
-            {ormMerging.database}
-          </text>
-          {changes.map((accent, index) => (
-            <rect
-              key={accent}
-              x={-label / 2 + 98 + index * 16}
-              y={10}
-              width={10}
-              height={10}
-              rx={3.5}
-              fill={COLOUR[accent].line}
-            />
-          ))}
-        </g>
-      </g>
+        ))
+      ) : (
+        <MainTag
+          layout={layout}
+          card={MAIN_AT[step]}
+          className="transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+        />
+      )}
+      {tall ? null : production}
     </svg>
   );
 }
@@ -421,6 +457,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
   const finished = useRef(false);
   const [step, setStep] = useState(BOTH_MERGED);
   const [trip, setTrip] = useState(TRIP_AT[BOTH_MERGED]);
+  const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
 
   const halt = useCallback(() => {
     clearTimeout(timer.current);
@@ -428,18 +466,25 @@ function Film({ onFinished }: { onFinished: () => void }) {
   }, []);
 
   const show = useCallback(
-    (next: number, playOn: boolean) => {
+    (next: number, playOn: boolean, from = TRIP_AT[Math.max(0, next - 1)]) => {
+      const end = () => {
+        setPlaying(false);
+        setEnded(true);
+      };
       halt();
       setStep(next);
+      setPlaying(playOn);
+      if (playOn) setEnded(false);
       if (playOn && next < BOTH_MERGED) {
         timer.current = setTimeout(() => show(next + 1, true), HOLD_MS[next]);
       }
       if (next < FIRST_MERGED || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setTrip(TRIP_AT[next]);
+        if (playOn && next === BOTH_MERGED) end();
         return;
       }
-      setTrip(TRIP_AT[next - 1]);
-      travelling.current = animate(TRIP_AT[next - 1], TRIP_AT[next], {
+      setTrip(from);
+      travelling.current = animate(from, TRIP_AT[next], {
         delay: 1.6,
         duration: 2.2,
         ease: [0.5, 0, 0.2, 1],
@@ -447,7 +492,11 @@ function Film({ onFinished }: { onFinished: () => void }) {
         onComplete: () => {
           if (next < BOTH_MERGED) return;
           finished.current = true;
-          if (playOn) timer.current = setTimeout(onFinished, LAST_HOLD_MS);
+          if (!playOn) return;
+          timer.current = setTimeout(() => {
+            end();
+            onFinished();
+          }, LAST_HOLD_MS);
         },
       });
     },
@@ -457,10 +506,11 @@ function Film({ onFinished }: { onFinished: () => void }) {
   useEffect(() => {
     const element = root.current;
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let playing = false;
+    let started = false;
     const rewind = () => {
       halt();
-      playing = false;
+      started = false;
+      setPlaying(false);
       setStep(0);
       setTrip(0);
     };
@@ -475,8 +525,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
         const inView =
           intersectionRatio >= MOSTLY ||
           (rootBounds !== null && intersectionRect.height >= rootBounds.height * MOSTLY);
-        if (!inView || playing) return;
-        playing = true;
+        if (!inView || started) return;
+        started = true;
         show(0, true);
       },
       { threshold: Array.from({ length: 21 }, (_, index) => index / 20) },
@@ -488,10 +538,26 @@ function Film({ onFinished }: { onFinished: () => void }) {
     };
   }, [halt, show]);
 
-  const choose = (next: number, playOn = false) => {
+  const choose = (next: number) => {
     used.current = true;
-    show(next, playOn);
+    show(next, false);
   };
+  const press = () => {
+    used.current = true;
+    if (playing) {
+      halt();
+      setPlaying(false);
+    } else if (ended || (step === BOTH_MERGED && trip === TRIP_AT[BOTH_MERGED])) {
+      show(0, true);
+    } else {
+      show(step, true, trip);
+    }
+  };
+  const [Icon, action] = playing
+    ? ([Pause, "Pause"] as const)
+    : ended
+      ? ([RotateCcw, "Replay"] as const)
+      : ([Play, "Play"] as const);
 
   const focus =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#121212]";
@@ -529,14 +595,14 @@ function Film({ onFinished }: { onFinished: () => void }) {
           </div>
           <button
             type="button"
-            onClick={() => choose(0, true)}
+            onClick={press}
             className={cn(
-              "flex h-9 cursor-pointer items-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c]",
+              "flex h-9 w-[6.75rem] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c]",
               focus,
             )}
           >
-            <RotateCcw aria-hidden className="size-4" />
-            Replay
+            <Icon aria-hidden className="size-4" />
+            {action}
           </button>
         </div>
       </div>

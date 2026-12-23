@@ -1,7 +1,15 @@
 "use client";
 
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
@@ -11,6 +19,9 @@ import { PaperCode, TickingSql } from "./paper-code";
 type Point = { x: number; y: number };
 
 const RADIUS = 16;
+/** How far the resting corner is folded in, and by when a turning page has lost its curl. */
+const RESTING_DEPTH = 34;
+const CURLED_UNTIL = 0.2;
 const RESTING = 0;
 const LIFTED = 0.045;
 /** Once turned, this much of the page stays in sight at the left. */
@@ -31,21 +42,60 @@ function foldAt(progress: number, w: number, h: number) {
   const angle = mix(1.02, 0.03, Math.min(1, progress * 1.4));
   const normal = { x: Math.cos(angle), y: Math.sin(angle) };
   const across = w * normal.x + h * normal.y;
-  const resting = Math.min(44, w * 0.12);
+  const resting = Math.min(RESTING_DEPTH, w * 0.1);
   const along = across - mix(resting, across - FURLED - (h * normal.y) / 2, progress);
-  return { normal, along, bow: mix(4, 46, Math.sin(Math.PI * progress)) };
+  return {
+    normal,
+    along,
+    bow: mix(4, 46, Math.sin(Math.PI * progress)),
+    curl: 1 - Math.min(1, progress / CURLED_UNTIL),
+  };
+}
+
+/**
+ * The resting corner: the page's edges sweep into the fold, and the flap's sides
+ * are hollow, so that it hooks up to a point instead of lying there as a triangle.
+ */
+function curledOutline(
+  w: number,
+  h: number,
+  { normal, along, bow, curl }: ReturnType<typeof foldAt>,
+  part: "flat" | "turned",
+) {
+  const right = { x: w, y: (along - w * normal.x) / normal.y };
+  const bottom = { x: (along - h * normal.y) / normal.x, y: h };
+  const tip = { x: w, y: h };
+  const between = (from: Point, to: Point, t: number) => ({
+    x: mix(from.x, to.x, t),
+    y: mix(from.y, to.y, t),
+  });
+  const at = ({ x, y }: Point) => `${x} ${y}`;
+  const sweep = 0.24 * curl;
+  const rightEnd = between(right, bottom, sweep);
+  const bottomEnd = between(bottom, right, sweep * 0.7);
+  const middle = between(rightEnd, bottomEnd, 0.5);
+  const fold = { x: middle.x + normal.x * bow, y: middle.y + normal.y * bow };
+
+  if (part === "flat") {
+    const above = { x: w, y: right.y - (h - right.y) * 0.55 * curl };
+    const before = { x: bottom.x - (w - bottom.x) * 0.3 * curl, y: h };
+    return `M0 ${RADIUS}A${RADIUS} ${RADIUS} 0 0 1 ${RADIUS} 0L${w - RADIUS} 0A${RADIUS} ${RADIUS} 0 0 1 ${w} ${RADIUS}L${at(above)}Q${at(right)} ${at(rightEnd)}Q${at(fold)} ${at(bottomEnd)}Q${at(bottom)} ${at(before)}L${RADIUS} ${h}A${RADIUS} ${RADIUS} 0 0 1 0 ${h - RADIUS}Z`;
+  }
+  const blunt = mix(0.3, 0.07, curl);
+  const hollow = (end: Point, depth: number) =>
+    between(between(end, tip, 0.5), middle, depth * curl);
+  const fromRight = between(tip, rightEnd, blunt);
+  const fromBottom = between(tip, bottomEnd, blunt);
+  return `M${at(rightEnd)}Q${at(hollow(rightEnd, 0.5))} ${at(fromRight)}Q${at(tip)} ${at(fromBottom)}Q${at(hollow(bottomEnd, 0.22))} ${at(bottomEnd)}Q${at({ x: middle.x - normal.x * bow, y: middle.y - normal.y * bow })} ${at(rightEnd)}Z`;
 }
 
 /**
  * The outline of one side of the fold. The fold itself bows, as bent paper
  * does, and the page's own corners stay round.
  */
-function outline(
-  w: number,
-  h: number,
-  { normal, along, bow }: ReturnType<typeof foldAt>,
-  part: "flat" | "turned",
-) {
+function outline(w: number, h: number, fold: ReturnType<typeof foldAt>, part: "flat" | "turned") {
+  if (fold.curl > 0) return curledOutline(w, h, fold, part);
+  const { normal, along, bow } = fold;
   const depth = ({ x, y }: Point) => x * normal.x + y * normal.y - along;
   const kept = (point: Point) => (part === "flat" ? depth(point) <= 0 : depth(point) >= 0);
   const corners: Point[] = [
@@ -126,6 +176,7 @@ export function TurningPage({
   back,
   className,
   demo = false,
+  turnsOnClick = false,
   withSwitch = false,
   through = front,
   turned: wanted,
@@ -137,6 +188,8 @@ export function TurningPage({
   /** Sets the height. */
   className: string;
   demo?: boolean;
+  /** Turns the page on a click anywhere on it, not only on the corner. */
+  turnsOnClick?: boolean;
   withSwitch?: boolean;
   /** What shows faintly through the back of the paper. */
   through?: ReactNode;
@@ -152,10 +205,14 @@ export function TurningPage({
   const flatShade = useRef<SVGLinearGradientElement>(null);
   const turned = useRef<HTMLDivElement>(null);
   const turnedShade = useRef<SVGLinearGradientElement>(null);
+  const restingShade = useRef<SVGLinearGradientElement>(null);
+  const turnedPaper = useRef<SVGRectElement>(null);
+  const restingPaper = useRef<SVGRectElement>(null);
   const sql = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLButtonElement>(null);
   const progress = useMotionValue<number>(RESTING);
   const used = useRef(false);
+  const hadSelection = useRef(false);
   const [showsSql, setShowsSql] = useState(false);
 
   const draw = useCallback((value: number) => {
@@ -181,6 +238,9 @@ export function TurningPage({
       turnedShade.current,
       value > 0.8 ? mix(260, 44, (value - 0.8) / 0.2) : mix(52, 260, Math.min(1, value * 4)),
     );
+    place(restingShade.current, RESTING_DEPTH * 1.5);
+    turnedPaper.current?.setAttribute("opacity", String(1 - fold.curl));
+    restingPaper.current?.setAttribute("opacity", String(fold.curl));
     sql.current.style.setProperty("--shift", `${mix(w * 0.56, 0, Math.min(1, value * 1.15))}px`);
   }, []);
   useMotionValueEvent(progress, "change", draw);
@@ -245,6 +305,12 @@ export function TurningPage({
   const keep = () => {
     used.current = true;
   };
+  const selecting = () => window.getSelection()?.isCollapsed === false;
+  const turnOnClick = ({ target }: MouseEvent<HTMLDivElement>) => {
+    if (hadSelection.current || selecting()) return;
+    if (target instanceof Element && target.closest("a, button")) return;
+    choose(!showsSql);
+  };
   const lift = (up: boolean) => {
     if (still) return;
     const now = progress.get();
@@ -266,7 +332,12 @@ export function TurningPage({
       ) : null}
       <div
         ref={root}
+        onPointerDownCapture={() => {
+          hadSelection.current = selecting();
+        }}
+        onClick={turnsOnClick ? turnOnClick : undefined}
         className={cn(
+          turnsOnClick && "cursor-pointer",
           "relative rounded-2xl shadow-[0_40px_80px_-32px_rgba(0,0,0,0.45)]",
           className,
         )}
@@ -325,7 +396,27 @@ export function TurningPage({
                   <stop offset="0.7" stopColor="#2b3340" stopOpacity="0.1" />
                   <stop offset="1" stopColor="#2b3340" stopOpacity="0.13" />
                 </linearGradient>
-                <rect width="100%" height="100%" fill={`url(#${gradient}-turned)`} />
+                <linearGradient
+                  ref={restingShade}
+                  id={`${gradient}-resting`}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0" stopColor="#2b3340" stopOpacity="0.24" />
+                  <stop offset="0.45" stopColor="#2b3340" stopOpacity="0.11" />
+                  <stop offset="1" stopColor="#2b3340" stopOpacity="0.05" />
+                </linearGradient>
+                <rect
+                  ref={turnedPaper}
+                  width="100%"
+                  height="100%"
+                  fill={`url(#${gradient}-turned)`}
+                />
+                <rect
+                  ref={restingPaper}
+                  width="100%"
+                  height="100%"
+                  fill={`url(#${gradient}-resting)`}
+                />
               </svg>
             </div>
           </div>
@@ -356,6 +447,7 @@ export function PageTurn() {
   return (
     <TurningPage
       demo
+      turnsOnClick
       withSwitch
       className="h-[31.5rem] sm:h-[37.75rem]"
       front={

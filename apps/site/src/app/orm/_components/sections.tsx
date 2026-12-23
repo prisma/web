@@ -16,6 +16,7 @@ import {
 import { ArrowRight } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
 import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
+import { IconTile } from "@/components/brand/icon-tile";
 import { CopyCommand } from "@/components/extensions/copy-command";
 import {
   ORM_SUPPORT_LABELS,
@@ -26,6 +27,7 @@ import {
   ormLanguage,
   ormMerging,
   ormQuestions,
+  ormSpeed,
   ormStart,
   ormSupport,
   ormWhatsNew,
@@ -154,9 +156,9 @@ export function Agents() {
           const Icon = POINT_ICONS[id];
           return (
             <li key={id}>
-              <span className="flex size-11 items-center justify-center rounded-xl bg-[#121212] text-prism-cyan-300">
+              <IconTile>
                 <Icon aria-hidden className="size-5" />
-              </span>
+              </IconTile>
               <h3 className="mt-5 text-xl font-semibold leading-snug text-foreground">{title}</h3>
               <p className="mt-2 text-base leading-relaxed text-muted-foreground">{body}</p>
             </li>
@@ -412,7 +414,7 @@ export function Questions() {
       <dl className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
         {ormQuestions.items.map(({ question, answer }) => (
           <div key={question}>
-            <dt className="text-xl font-semibold leading-snug text-foreground">{question}</dt>
+            <dt className="font-heading text-xl font-medium leading-snug">{question}</dt>
             <dd className="mt-3 text-base leading-relaxed text-muted-foreground">
               {renderFaqAnswer(answer)}
             </dd>
@@ -424,6 +426,45 @@ export function Questions() {
 }
 
 const LEVELS = ["ready", "early-access"] as const;
+
+/** Bars for people who check: longer is faster, shorter is smaller. */
+export function Speed() {
+  return (
+    <Section id="speed" heading={ormSpeed.heading} small>
+      <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
+        {ormSpeed.charts.map(({ title, bars }) => {
+          const most = Math.max(...bars.map(({ value }) => value));
+          return (
+            <div key={title}>
+              <h3 className="text-base font-medium">{title}</h3>
+              <ul className="mt-4 space-y-3">
+                {bars.map(({ name, value, label }) => (
+                  <li
+                    key={name}
+                    className="grid grid-cols-[8.5rem_minmax(0,1fr)_4rem] items-center gap-x-3 text-sm text-foreground"
+                  >
+                    <span className={cn(name === ormSpeed.ours && "font-semibold")}>{name}</span>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "h-3 rounded-full",
+                        name === ormSpeed.ours ? "bg-prism-cyan-700" : "bg-black/15",
+                      )}
+                      style={{ width: `${(value / most) * 100}%` }}
+                    />
+                    <span className="text-right tabular-nums">{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-8 text-sm text-muted-foreground">{ormSpeed.note}</p>
+      <TextLink link={ormSpeed.link} className="mt-4" />
+    </Section>
+  );
+}
 
 export function Support() {
   const cell = "border-t border-black/[0.08] px-3 py-3.5 sm:px-6";
@@ -465,7 +506,7 @@ export function Support() {
                         className={cn(
                           "inline-flex size-7 items-center justify-center rounded-full",
                           level === "ready"
-                            ? "bg-[#12894a] text-white"
+                            ? "bg-prism-cyan-700 text-white"
                             : "bg-[#eceef1] text-[#3a3b3c]",
                         )}
                       >
@@ -484,7 +525,7 @@ export function Support() {
   );
 }
 
-/** The page ends where it began: the hero's paper, turned over, with the visitor's next step on the back. */
+/** The page ends on the hero's promise, with the visitor's next step. */
 export function Start() {
   const { heading, body, command, prompt } = ormStart;
   return (
@@ -492,13 +533,7 @@ export function Start() {
       aria-labelledby="start-heading"
       className="relative overflow-hidden bg-[#121212] bg-[radial-gradient(45%_80%_at_100%_0%,rgba(1,215,228,0.28),transparent),radial-gradient(40%_70%_at_70%_120%,rgba(243,195,6,0.2),transparent),radial-gradient(45%_70%_at_15%_115%,rgba(243,74,96,0.28),transparent)] px-4 py-28 sm:px-8 sm:py-40"
     >
-      <div
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-3 [filter:drop-shadow(6px_0_14px_rgba(0,0,0,0.8))] sm:w-8 xl:w-12"
-      >
-        <div className="size-full bg-[linear-gradient(to_right,#fff_35%,#d9dce0_72%,#f6f7f8_86%,#c4c8ce)] [clip-path:polygon(0_0,100%_0,62%_100%,0_100%)]" />
-      </div>
-      <div className="relative mx-auto max-w-site max-sm:pl-4 sm:pl-10 xl:pl-14">
+      <div className="relative mx-auto max-w-site">
         <h2
           id="start-heading"
           className="text-balance font-heading text-[clamp(3rem,9vw,8rem)] font-semibold leading-[0.98] text-white"

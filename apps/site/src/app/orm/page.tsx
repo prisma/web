@@ -12,6 +12,7 @@ import {
   Language,
   Merging,
   Questions,
+  Speed,
   Start,
   Support,
   TextLink,
@@ -74,9 +75,6 @@ export default function OrmPage() {
         className="border-y border-black/[0.08] bg-white px-4 py-10 sm:px-8"
       >
         <div className="mx-auto max-w-site">
-          <p className="mb-7 text-center text-sm text-muted-foreground">
-            Teams building with Prisma
-          </p>
           <LogoList logos={ormCompanies} lineFrom="xl" label="Teams building with Prisma" />
           <p className="mt-10 text-center">
             <TextLink link={ormHero.usedBefore} />
@@ -90,6 +88,7 @@ export default function OrmPage() {
       <WhatsNew />
       <Hosting />
       <Questions />
+      <Speed />
       <Support />
       <Start />
     </>
