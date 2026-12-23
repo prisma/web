@@ -316,7 +316,8 @@ model Person {
       file: "src/prisma/search-people.ts",
       code: `import { db } from './db';
 
-// searchPeople('jose') finds 'José Álvarez'.
+// searchPeople('jose') finds 'José Álvarez'. It reads every row of the table:
+// the package README shows how to index it, in "Using unaccent".
 export async function searchPeople(term: string) {
   return db.orm.public.Person
     .where((p, { fns }) => fns.ilike(fns.unaccent(p.name), fns.unaccent(\`%\${term}%\`)))
@@ -341,7 +342,7 @@ model Person {
       code: `import { db } from './db';
 
 // Names at most one edit away: spelledLike('Smith') finds 'Smyth'.
-// PostgreSQL refuses to compare a text longer than 255 characters.
+// If any name in the table is longer than 255 characters, the whole query fails.
 export async function spelledLike(name: string) {
   return db.orm.public.Person
     .where((p) => p.name.fuzzyLevenshtein(name).lte(1))
