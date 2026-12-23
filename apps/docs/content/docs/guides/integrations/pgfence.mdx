@@ -41,6 +41,8 @@ Add pgfence as a development dependency in your project:
 npm install -D @flvmnt/pgfence
 ```
 
+pgfence sends anonymous usage data by default. Set `PGFENCE_TELEMETRY=0` to turn it off.
+
 ## 2. Analyze your migrations locally
 
 Run pgfence against your Prisma migration files:
@@ -59,7 +61,7 @@ pgfence assigns a risk level to each statement based on the PostgreSQL lock it a
 |------------|---------|
 | **LOW** | Safe operations with minimal locking (e.g., `ADD COLUMN` with a constant default on PG 11+) |
 | **MEDIUM** | Operations that block writes but not reads (e.g., `CREATE INDEX` without `CONCURRENTLY`) |
-| **HIGH** | Operations that block writes and competing DDL, but not plain reads (e.g., `ADD FOREIGN KEY` without `NOT VALID`) |
+| **HIGH** | Operations that block writes for longer, and in some cases reads too (e.g., `ADD FOREIGN KEY` without `NOT VALID` blocks writes; `ALTER COLUMN TYPE` also blocks reads) |
 | **CRITICAL** | Operations that take `ACCESS EXCLUSIVE` locks on large tables (e.g., `DROP TABLE`, `TRUNCATE`) |
 
 Here is an example of pgfence analyzing a migration that adds an index without `CONCURRENTLY`:
@@ -76,7 +78,7 @@ npx @flvmnt/pgfence analyze prisma/migrations/20240115_add_index/migration.sql
 pgfence will flag this as a `MEDIUM` risk because `CREATE INDEX` takes a `SHARE` lock, which blocks all writes to the table for the duration of the index build. It will suggest using `CREATE INDEX CONCURRENTLY` instead.
 
 :::warning
-Prisma Migrate does not generate `CONCURRENTLY` variants automatically. If pgfence flags an index creation, you should manually edit the generated migration SQL file to add `CONCURRENTLY` before applying it. Note that `CREATE INDEX CONCURRENTLY` cannot run inside a transaction, so you will also need to ensure the migration runs outside a transaction block.
+Prisma Migrate does not generate `CONCURRENTLY` variants automatically. If pgfence flags an index creation, you should manually edit the generated migration SQL file to add `CONCURRENTLY` before applying it. PostgreSQL rejects `CREATE INDEX CONCURRENTLY` inside a transaction, so keep it as the only statement in its migration file.
 :::
 
 ## 3. Use JSON output for programmatic checks
@@ -134,6 +136,16 @@ This workflow only triggers when migration files change. If pgfence detects any 
 You can adjust the `--max-risk` threshold to match your team's risk tolerance. Options are `low`, `medium`, `high`, and `critical`.
 :::
 
+### Start with an existing project
+
+These commands check every migration in the folder, so older files can fail the first run. Record the current findings once and commit the file:
+
+```npm
+npx @flvmnt/pgfence analyze --write-baseline pgfence-baseline.json prisma/migrations/**/migration.sql
+```
+
+Then add `--baseline pgfence-baseline.json` to the `analyze` commands in your workflows. Only new findings fail the check.
+
 ### Combining pgfence with deploy
 
 If you have an existing deployment workflow, add pgfence as a step before `prisma migrate deploy`:
@@ -154,13 +166,13 @@ If you have an existing deployment workflow, add pgfence as a step before `prism
 
 pgfence can adjust risk levels based on actual table sizes. A `CREATE INDEX` on a 100-row table is very different from the same operation on a 10-million-row table.
 
-To use size-aware scoring without giving pgfence direct database access, export a stats snapshot from your database and pass it to pgfence:
+To use size-aware scoring, pass a connection string for a read-only user:
 
 ```npm
-npx @flvmnt/pgfence analyze --stats-file pgfence-stats.json prisma/migrations/**/migration.sql
+npx @flvmnt/pgfence analyze --db-url <connection-string> prisma/migrations/**/migration.sql
 ```
 
-The stats file contains row counts and table sizes from `pg_stat_user_tables`. Run `npx @flvmnt/pgfence extract-stats --db-url <connection-string>` to generate this file, or see the [pgfence README](https://github.com/flvmnt/pgfence#db-size-aware-risk-scoring) for details.
+pgfence reads row counts from `pg_stat_user_tables` and raises the risk level for larger tables. See the [pgfence README](https://github.com/flvmnt/pgfence#db-size-aware-risk-scoring) for the thresholds.
 
 ## Next steps
 
