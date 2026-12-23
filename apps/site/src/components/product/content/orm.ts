@@ -489,11 +489,30 @@ export const ormWhatsNew = {
   added: {
     title: "And some you never thought to ask for",
     items: [
-      { id: "graph", name: "Migrations that branch and merge like git" },
-      { id: "checks", name: "Checks before and after each migration step" },
-      { id: "errors", name: "Errors that say which command to run next" },
-      { id: "skills", name: "Skills that teach your agent Prisma" },
-      { id: "mismatch", name: "A warning when your app and database don't match" },
+      {
+        id: "methods",
+        name: "Your own query methods, like scopes in ActiveRecord",
+        code: "Post.newestFirst().limit(10)",
+        href: `${DOCS}/orm/reference/orm-client#custom-collection-subclass`,
+      },
+      {
+        id: "fragments",
+        name: "A “not deleted” filter you write once and use on any model",
+        code: "User.with(notDeleted)",
+        href: `${DOCS}/orm/reference/orm-client#query-fragments`,
+      },
+      {
+        id: "combine",
+        name: "An author's newest posts, most viewed posts and post count, in one query",
+        code: "posts.combine({ newest, mostViewed, total })",
+        href: `${DOCS}/orm/reference/orm-client#refinements-aggregates-and-combine`,
+      },
+      {
+        id: "skills",
+        name: "Skills that teach your agent Prisma",
+        code: "prisma skills sync",
+        href: `${DOCS}/ai/tools/skills#available-skills-for-prisma-8`,
+      },
     ],
   },
   upgrade: { label: "Upgrade to Prisma ORM 8", href: `${DOCS}/guides/upgrade-prisma-orm` },

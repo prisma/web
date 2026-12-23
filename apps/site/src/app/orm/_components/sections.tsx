@@ -1,18 +1,18 @@
 import type { ReactNode } from "react";
 import {
   Check,
-  GitMerge,
   GraduationCap,
-  MessageSquareWarning,
-  ShieldCheck,
+  Layers,
+  ListFilterPlus,
+  Recycle,
   ThumbsUp,
-  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { ArrowRight } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
 import { SpectralHeaderBackdrop } from "@/components/brand/spectral-header-backdrop";
 import { CopyCommand } from "@/components/extensions/copy-command";
+import { MONO } from "@/components/extensions/mono";
 import {
   ORM_SUPPORT_LABELS,
   ormAgents,
@@ -289,11 +289,10 @@ export function Hosting() {
 }
 
 const NEW_ICONS: Record<string, LucideIcon> = {
-  graph: GitMerge,
-  checks: ShieldCheck,
-  errors: MessageSquareWarning,
+  methods: ListFilterPlus,
+  fragments: Recycle,
+  combine: Layers,
   skills: GraduationCap,
-  mismatch: TriangleAlert,
 };
 const BARS = ["#7be7f0", "#f8da85", "#ffb3b8"];
 
@@ -311,7 +310,6 @@ export function WhatsNew() {
   const most = Math.max(...wanted.items.map(({ votes }) => votes));
   const panel = "group/panel relative overflow-hidden rounded-2xl p-6 sm:p-8";
   const title = "text-xl font-semibold";
-  const row = "flex h-14 items-center text-[1.0625rem] font-medium";
   return (
     <Section id="whats-new" heading={ormWhatsNew.heading}>
       <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -354,15 +352,32 @@ export function WhatsNew() {
           className={cn(panel, "flex flex-col bg-terminal dark:ring-1 dark:ring-contrast/[0.1]")}
         >
           <h3 className={cn(title, "text-terminal-foreground")}>{added.title}</h3>
-          <ul className="mt-5 space-y-2">
-            {added.items.map(({ id, name }) => {
+          <ul className="mt-7 space-y-8">
+            {added.items.map(({ id, name, code, href }) => {
               const Icon = NEW_ICONS[id];
               return (
-                <li key={id} className={cn(row, "gap-4 text-terminal-foreground")}>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terminal-foreground/10 text-prism-cyan-300">
-                    <Icon aria-hidden className="size-5" />
-                  </span>
-                  <span className="leading-snug">{name}</span>
+                <li key={id}>
+                  <a
+                    href={href}
+                    className="group/new flex items-start gap-4 rounded-lg text-terminal-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-prism-cyan-300"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-terminal-foreground/10 text-prism-cyan-300">
+                      <Icon aria-hidden className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-pretty text-[1.0625rem] font-medium leading-snug group-hover/new:underline">
+                        {name}
+                      </span>
+                      <code
+                        className={cn(
+                          MONO,
+                          "mt-2 block text-sm text-prism-cyan-300 max-sm:text-[0.8125rem]",
+                        )}
+                      >
+                        {code}
+                      </code>
+                    </span>
+                  </a>
                 </li>
               );
             })}

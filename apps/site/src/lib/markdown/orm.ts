@@ -78,7 +78,9 @@ export function renderOrmMarkdown(): string {
       ormWhatsNew.wanted.items.map(({ name, votes, href }) => `${name}: [${votes} votes](${href})`),
     ),
     heading(3, ormWhatsNew.added.title),
-    bulletList(ormWhatsNew.added.items.map(({ name }) => name)),
+    bulletList(
+      ormWhatsNew.added.items.map(({ name, code, href }) => `[${name}](${href}): \`${code}\``),
+    ),
     ctaList([ormWhatsNew.upgrade, ormWhatsNew.allNew, ormWhatsNew.allWanted]),
 
     heading(2, ormHosting.heading),
