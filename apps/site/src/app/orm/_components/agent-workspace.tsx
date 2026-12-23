@@ -13,6 +13,8 @@ const GROW = 0.45;
 /** How long a database takes to reach its next contract, and the picture to catch up. */
 const GLIDE = 1.8;
 const FOLLOW = 7;
+/** With less room than this for the graph, there are fewer agents, or production would drift out of view. */
+const WIDE_ENOUGH = 760;
 /** The average time between two finished tasks. Longer than a flight, so only one flies at a time. */
 const SPACING = 1.55;
 /** A full frame, for the server and for people who've turned off motion. */
@@ -206,18 +208,23 @@ const RING = 2 * Math.PI * 9;
 
 function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>) {
   const done = status === "ready" || status === "merged";
-  const inConflict = status === "conflict" || status === "planning";
+  const inConflict = status === "conflict";
+  const planning = status === "planning";
   const Icon = status === "merged" ? GitMerge : status === "conflict" ? X : Check;
   return (
     <div
       className={cn(
         "flex h-full items-center gap-3 rounded-xl px-3 ring-1 ring-transparent",
-        !done && !inConflict && "bg-white shadow-[0_1px_2px_rgba(18,18,18,0.06)] ring-black/[0.05]",
+        !done &&
+          !inConflict &&
+          !planning &&
+          "bg-white shadow-[0_1px_2px_rgba(18,18,18,0.06)] ring-black/[0.05]",
         inConflict && "bg-prism-red-50 ring-prism-red-100",
+        planning && "bg-prism-yellow-50 ring-prism-yellow-100",
         done && "bg-[#edfdf5] ring-[#b9f0d6]",
       )}
     >
-      {status === "working" || status === "planning" ? (
+      {status === "working" || planning ? (
         <svg viewBox="0 0 24 24" className="size-6 shrink-0 -rotate-90">
           <circle cx={12} cy={12} r={9} fill="none" stroke="#e4e6e9" strokeWidth={3} />
           <circle
@@ -225,7 +232,7 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
             cy={12}
             r={9}
             fill="none"
-            stroke={inConflict ? "#ff7682" : "#00bbcb"}
+            stroke={planning ? "#eaa700" : "#00bbcb"}
             strokeWidth={3}
             strokeLinecap="round"
             strokeDasharray={`${RING * progress} ${RING}`}
@@ -250,9 +257,11 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
             "block text-[0.8125rem] leading-snug",
             inConflict
               ? "font-medium text-prism-red-600"
-              : done
-                ? "text-[#0d6b50]"
-                : "text-[#646567]",
+              : planning
+                ? "font-medium text-prism-yellow-700"
+                : done
+                  ? "text-[#0d6b50]"
+                  : "text-[#646567]",
           )}
         >
           {statuses[status]}
@@ -365,18 +374,21 @@ const DATABASE = 54;
 /** It grows to the left, because the names of the next migrations are on the right. */
 function Label({
   text,
+  left,
   right,
   y,
   fill = "#fff",
 }: {
   text: string;
+  /** It never starts further left than this. */
+  left: number;
   right: number;
   y: number;
   fill?: string;
 }) {
   const width = text.length * 7.1 + 24;
   return (
-    <g transform={`translate(${right - width / 2} ${y})`}>
+    <g transform={`translate(${Math.max(left + width, right) - width / 2} ${y})`}>
       <rect x={-width / 2} y={-12} width={width} height={24} rx={12} fill={fill} />
       <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
         {text}
@@ -538,6 +550,7 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
         </g>
         <Label
           text={upToDate ? database.upToDate : database.name}
+          left={graph.x + 8}
           right={production.x + 36}
           y={production.y - labelLift}
           fill={upToDate ? UP_TO_DATE : undefined}
@@ -604,7 +617,7 @@ export function AgentWorkspace() {
     const measure = () => {
       const origin = element.getBoundingClientRect();
       const graph = element.querySelector("[data-graph]")!.getBoundingClientRect();
-      setNarrow(origin.width < 720);
+      setNarrow(graph.width < WIDE_ENOUGH);
       setLayout({
         width: origin.width,
         height: origin.height,
