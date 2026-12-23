@@ -43,7 +43,7 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 ## Non-goals
 
 - Redesigning anything in light mode.
-- The current `/orm` page. prisma/web#9217 replaces it; the new one gets its dark version after that merges, and before the lock is removed.
+- The current `/orm` page. prisma/web#9217 replaces it; the new one gets its dark version in, or right after, that pull request.
 - The docs, Eclipse showcase and handbook. `/dataguide`, which is not in this repository.
 - Redrawing covers and pictures in old blog posts.
 - Social share images, emails, RSS and other output that has no theme.
@@ -66,7 +66,6 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 ## Constraints
 
-- Nothing merges before the Prisma ORM 8 launch (planned for 23 December 2026) is out.
 - The site's light appearance is fixed.
 - Existing behaviour to keep: reduced motion, consent-gated scripts, server-rendered FAQ answers, comparison pages' pure content functions that also render Markdown.
 
@@ -74,4 +73,4 @@ The site's footer gets the light/dark/system switch the blog's footer already ha
 
 - **Riskiest:** that tokens cover most of the site and the rest is artwork. The first slice tests it on the homepage, which uses every kind of section, texture, illustration and logo.
 - 6% white reads as well on the dark page and card as 6% black does on white. It is tested on the homepage before about 300 borders are replaced; if it is too faint, borders get a token of their own.
-- #9217 merges soon after the launch. If it has not merged within a week of everything else being ready, the site is unlocked with `/orm` alone kept light.
+- #9217 merges after the site is unlocked. Until then the current `/orm` page is shown in dark as it is: readable, but not polished.
