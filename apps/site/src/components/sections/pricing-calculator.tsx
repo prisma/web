@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Check, ChevronDown, Link2 } from "lucide-react";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle } from "@/components/icons/forma";
 import { Reveal } from "@/components/motion/reveal";

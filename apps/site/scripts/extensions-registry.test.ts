@@ -350,6 +350,27 @@ test("submissionSchema turns away filler in the summary and description", () => 
   );
 });
 
+test("the summary, author name, and databases are one line without markup characters", () => {
+  const messages = (patch: object) =>
+    submissionSchema
+      .safeParse({ ...validInput, ...patch })
+      .error?.issues.map((issue) => issue.message) ?? [];
+  for (const character of ["{", "}", "<", ">"]) {
+    const message = ["Leave out the characters { } < and >."];
+    const tldr = `Adds typed ${character} columns to PostgreSQL tables.`;
+    assert.deepEqual(messages({ tldr }), message);
+    assert.deepEqual(messages({ authorName: `Some${character}one` }), message);
+    assert.equal(messages({ databases: [`post${character}gres`] }).length, 1);
+  }
+  for (const lineBreak of ["\n", "\r", "\u2028"]) {
+    const tldr = `Adds typed columns${lineBreak}to PostgreSQL tables.`;
+    assert.deepEqual(messages({ tldr }), ["Write it on one line."]);
+    assert.deepEqual(messages({ authorName: `Some${lineBreak}one` }), ["Write it on one line."]);
+    assert.equal(messages({ databases: [`post${lineBreak}gres`] }).length, 1);
+  }
+  assert.deepEqual(messages({ tldr: "Adds `JSONB` & [array] columns (typed), 100% checked." }), []);
+});
+
 test("repositoryKey reads every repository form npm accepts", () => {
   const key = "github.com/someone/my-thing";
   for (const reference of [

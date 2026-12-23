@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useEffect, useRef, useState } from "react";
 import { trackCTA } from "@prisma-docs/ui/lib/analytics";
 import { BurstFill } from "@/components/brand/burst-fill";
