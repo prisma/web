@@ -438,6 +438,11 @@ export const db = await supabase({
   ),
   zod: [
     {
+      title: "Install Zod, which your schemas import",
+      file: "Terminal",
+      code: `npm install zod`,
+    },
+    {
       title: "Define schemas and create the extension",
       file: "src/prisma/zod-extension.ts",
       code: `import { z } from 'zod';
