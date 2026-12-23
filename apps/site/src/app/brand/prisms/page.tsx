@@ -32,7 +32,7 @@ const PROOF = [
 // layer. Everything except `motif` matches hero-home.tsx.
 function HeroShell({ motif }: { motif?: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] border border-black/[0.06] bg-white sm:rounded-[2.25rem]">
+    <div className="relative overflow-hidden rounded-[1.75rem] border border-contrast/[0.06] bg-background sm:rounded-[2.25rem]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[46rem] overflow-hidden"
@@ -42,15 +42,15 @@ function HeroShell({ motif }: { motif?: React.ReactNode }) {
           style={{
             background: [
               "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-              "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+              "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
               "radial-gradient(48% 38% at 72% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
             ].join(","),
           }}
         />
-        <div className="absolute bottom-[-22rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
-        <div className="absolute bottom-[-24rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
-        <div className="absolute bottom-[-22rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-        <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-t from-transparent via-white/60 to-white" />
+        <div className="absolute bottom-[-22rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
+        <div className="absolute bottom-[-24rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
+        <div className="absolute bottom-[-22rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
+        <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-t from-transparent via-background/60 to-background" />
       </div>
 
       {motif}
@@ -168,14 +168,14 @@ function MonumentMotif() {
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* the prism concentrates the light — local spectrum bloom behind the glass */}
       <div
-        className="absolute bottom-[-8rem] right-[-10rem] h-[42rem] w-[52rem] rounded-full opacity-35 blur-[90px]"
+        className="absolute bottom-[-8rem] right-[-10rem] h-[42rem] w-[52rem] rounded-full opacity-35 blur-[90px] dark:opacity-25"
         style={{ backgroundImage: SPECTRUM }}
       />
       <GlassPrism
         shape="pentagon"
         tint="white"
         backFace={false}
-        className="bottom-[-18rem] right-[-12rem] w-[46rem] max-md:bottom-[-8rem] max-md:right-[-8rem] max-md:w-[24rem]"
+        className="bottom-[-18rem] right-[-12rem] w-[46rem] dark:opacity-30 max-md:bottom-[-8rem] max-md:right-[-8rem] max-md:w-[24rem]"
       />
     </div>
   );
@@ -207,7 +207,7 @@ const OPTIONS = [
 
 export default function PrismLabPage() {
   return (
-    <div className="bg-white pb-32 pt-36">
+    <div className="bg-background pb-32 pt-36">
       <style>{`
         @keyframes prism-float { from { translate: 0 0; } to { translate: 0 -14px; } }
         .prism-float { animation: prism-float 14s ease-in-out infinite alternate; }
@@ -217,7 +217,7 @@ export default function PrismLabPage() {
       `}</style>
 
       <div className="container mx-auto max-w-[96rem] px-4">
-        <p className="text-sm text-muted-foreground/60">Brand lab</p>
+        <p className="text-sm text-muted-foreground/60 dark:text-muted-foreground">Brand lab</p>
         <h1 className="mt-2 text-4xl">Any shape is a Prisma</h1>
         <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
           Three ways to put the extruded-glass prism motif behind the homepage hero. Same hero, same
@@ -227,7 +227,9 @@ export default function PrismLabPage() {
         {OPTIONS.map(({ n, title, blurb, motif }) => (
           <section key={n} className="mt-20">
             <div className="flex items-baseline gap-3">
-              <span className="text-sm text-muted-foreground/60">{n}</span>
+              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">
+                {n}
+              </span>
               <h2 className="text-2xl">{title}</h2>
             </div>
             <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">

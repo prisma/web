@@ -2,6 +2,11 @@
 // real copy — there are no `TBC` placeholders left on this page or on pricing,
 // so don't add one back: fill the real words in, or leave the entry out.
 
+// fixed-colour-begin: samples show the brand on white and on ink in both themes
+export const ON_WHITE = "bg-white";
+export const ON_INK = "bg-[#121212]";
+// fixed-colour-end
+
 export type LogoFormat = "svg" | "png" | "transparent" | "jpg";
 
 export type LogoVariant = {
@@ -81,8 +86,6 @@ export const LOGO_VARIANTS: LogoVariant[] = [
   },
 ];
 
-// The primary lockup path, reused by the hero and logo sections.
-export const PRIMARY_LOCKUP = "/brand-kit/full-color/full-color.svg";
 export const MASTER_ZIP = "/brand-kit/prisma-brand-kit.zip";
 
 export const FORMAT_LABELS: Record<LogoFormat, string> = {
@@ -115,10 +118,12 @@ export const BRAND_COLORS: Swatch[] = [
   { name: "Prism Red", hex: "#F34A60", rgb: "243, 74, 96", className: "bg-prism-red-500" },
 ];
 
+// fixed-colour-begin: the values the swatches name
 export const NEUTRAL_COLORS: Swatch[] = [
-  { name: "Ink", hex: "#121212", rgb: "18, 18, 18", className: "bg-[#121212]" },
-  { name: "Paper", hex: "#FFFFFF", rgb: "255, 255, 255", className: "bg-white" },
+  { name: "Ink", hex: "#121212", rgb: "18, 18, 18", className: ON_INK },
+  { name: "Paper", hex: "#FFFFFF", rgb: "255, 255, 255", className: ON_WHITE },
 ];
+// fixed-colour-end
 
 // Misuse copy is not here: each don't ships with a visual of the exact
 // mistake, so the strings live next to the CSS that produces them in
