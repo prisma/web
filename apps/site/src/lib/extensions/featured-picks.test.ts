@@ -56,7 +56,7 @@ test("fewer extensions than slots features all of them once", () => {
 });
 
 test("only Generally Available extensions are featured, even when others are newer", () => {
-  const levels = ["release-candidate", "preview", "early-access", null] as const;
+  const levels = ["release-candidate", "preview", "early-access"] as const;
   const others = levels.map((level, index) => ({ ...entry(`x${index}`, "2026-12-20"), level }));
   const now = new Date("2026-12-21T12:00:00Z");
 

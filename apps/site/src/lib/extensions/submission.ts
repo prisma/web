@@ -595,10 +595,10 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     "",
     "For the maintainer who adds it:",
     "",
-    "- [ ] Check the above on npm, because this text can be edited before it is posted.",
+    "- [ ] Check the above on npm: this text can be edited before posting.",
     "- [ ] The person posting this owns the package, or its owner wants it listed.",
-    "- [ ] The package's dependencies and peer dependencies on `@prisma/orm-*` accept the current Prisma ORM release, and its README shows how to register it.",
-    "- [ ] If the level is Generally Available, the README and version number don't contradict it, because the directory may feature it.",
+    "- [ ] Its dependencies and peer dependencies accept the current Prisma ORM release. Its README shows the setup.",
+    "- [ ] The level is Early Access, or the author's choice. The README fits it.",
     ...(listed
       ? []
       : [

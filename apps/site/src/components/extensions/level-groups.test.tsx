@@ -5,7 +5,7 @@ import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensi
 import { ExtensionCard } from "./extension-card";
 import { groupByLevel } from "./level-groups";
 
-const entry = (slug: string, level: MaturityLevel | null) =>
+const entry = (slug: string, level: MaturityLevel) =>
   ({
     slug,
     name: slug,
@@ -17,9 +17,8 @@ const entry = (slug: string, level: MaturityLevel | null) =>
     author: { name: "Someone", url: "https://github.com/someone" },
   }) as unknown as ExtensionEntry;
 
-test("levels go from most to least finished, with no level last, and keep the order given", () => {
+test("levels go from most to least finished, and keep the order given", () => {
   const groups = groupByLevel([
-    entry("none", null),
     entry("early-2", "early-access"),
     entry("preview", "preview"),
     entry("ga", "ga"),
@@ -33,7 +32,6 @@ test("levels go from most to least finished, with no level last, and keep the or
       ["Release Candidate", ["candidate"]],
       ["Preview", ["preview"]],
       ["Early Access", ["early-2", "early-1"]],
-      ["No level given", ["none"]],
     ],
   );
 });
@@ -41,7 +39,7 @@ test("levels go from most to least finished, with no level last, and keep the or
 test("empty levels are left out", () => {
   const groups = groupByLevel([entry("a", "early-access")]);
   assert.deepEqual(
-    groups.map(({ key }) => key),
+    groups.map(({ level }) => level),
     ["early-access"],
   );
   assert.deepEqual(groupByLevel([]), []);

@@ -32,18 +32,12 @@ const text = (html: string) => html.split(/<[^>]*>/).join("");
 test("an official card below GA shows its level, without a link to the policy", () => {
   const html = card({ source: "official", level: "early-access" });
   assert.match(text(html), /Maturity level: Early Access/);
-  assert.doesNotMatch(text(html), /its author/);
   assert.doesNotMatch(html, /maturity-levels/);
 });
 
-test("a community card says that its level comes from its author", () => {
+test("a community card shows its level like any other", () => {
   const html = card({ source: "community", level: "preview" });
-  assert.match(text(html), /Maturity level: Preview, according to its author/);
-});
-
-test("a community card without a level says so", () => {
-  const html = card({ source: "community", level: null });
-  assert.match(text(html), /Maturity level: not given by its author/);
+  assert.match(text(html), /Maturity level: Preview/);
 });
 
 test("a Generally Available card says so", () => {
@@ -57,7 +51,7 @@ test("a card shows the repository owner's avatar only when the author link isn't
     renderToStaticMarkup(
       <ExtensionCard
         entry={{
-          ...entry({ source: "community", level: null }),
+          ...entry({ source: "community", level: "early-access" }),
           author: { name: "Someone", url },
         }}
       />,

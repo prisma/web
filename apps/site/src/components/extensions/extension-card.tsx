@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { Check, TestTubeDiagonal } from "lucide-react";
 import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
-import { getCardMaturity, getDatabaseLabel, getImportPath } from "@prisma-docs/ui/data/extensions";
+import {
+  MATURITY_LEVEL_LABELS,
+  getDatabaseLabel,
+  getImportPath,
+} from "@prisma-docs/ui/data/extensions";
 import { formatDownloadsCompact, formatDownloadsFull } from "@/lib/extensions/downloads";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -68,10 +72,8 @@ export function ExtensionCard({
   );
 }
 
-/** A test tube and the maturity level under the summary, when getCardMaturity has one to show. */
+/** A test tube and the maturity level under the summary. */
 export function MaturityLine({ entry, className }: { entry: ExtensionEntry; className?: string }) {
-  const maturity = getCardMaturity(entry);
-  if (!maturity) return null;
   return (
     <p className={cn("flex items-start gap-1.5 text-xs text-muted-foreground", className)}>
       {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
@@ -80,7 +82,8 @@ export function MaturityLine({ entry, className }: { entry: ExtensionEntry; clas
         className="mt-px size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
       />
       <span>
-        Maturity level: <span className="text-foreground">{maturity}</span>
+        Maturity level:{" "}
+        <span className="text-foreground">{MATURITY_LEVEL_LABELS[entry.level]}</span>
       </span>
     </p>
   );

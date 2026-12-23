@@ -392,11 +392,11 @@ export function ExtensionsDirectory({
               note={KIND_SECTIONS[group.kind].note}
             />
             <div className="flex flex-col gap-8">
-              {group.levels.map((level) => (
+              {group.levels.map((levelGroup) => (
                 <LevelSection
-                  key={level.key}
-                  id={`kind-${group.kind}-${level.key}`}
-                  group={level}
+                  key={levelGroup.level}
+                  id={`kind-${group.kind}-${levelGroup.level}`}
+                  group={levelGroup}
                   downloads={downloads}
                 />
               ))}
