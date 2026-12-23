@@ -3,6 +3,10 @@
 import { CodeBlock as EclipseCodeBlock, type CodeBlockProps } from "@prisma/eclipse";
 import { useEffect, useRef, useState } from "react";
 
+/**
+ * How long the check mark shows, as in Eclipse's own copy button. fumadocs'
+ * `useCopyButton` is not used here because its time is fixed at 1.5 seconds.
+ */
 const CHECKED_MS = 2000;
 
 /** The text of a code block as it is copied: as shown, minus parts marked `nd-copy-ignore`. */
