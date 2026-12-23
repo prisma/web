@@ -26,7 +26,7 @@ export function renderOrmMarkdown(): string {
     ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
     paragraphs([
       `${ormHero.proof.text} ${link(ormHero.proof)}`,
-      `${ormHero.databases.text} ${ormHero.databases.label}.`,
+      `${ormHero.databases.text} ${link(ormHero.databases)}.`,
     ]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),
