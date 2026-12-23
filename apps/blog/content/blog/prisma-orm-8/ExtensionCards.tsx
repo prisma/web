@@ -8,14 +8,14 @@ import {
 
 const SHOWN = [
   "postgis",
-  "citext",
   "pgvector",
-  "multitenancy",
-  "supabase",
-  "typed-json",
-  "postgresql",
-  "sqlite",
-  "indexeddb",
+  "middleware-cache",
+  "pg-trgm",
+  "arktype-json",
+  "postgres-citext",
+  "postgres-ltree",
+  "fuzzystrmatch",
+  "unaccent",
 ];
 
 /** A few listings from the extensions directory, read from the same data as the directory itself. */
