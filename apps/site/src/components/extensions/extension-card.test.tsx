@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getInstallCommand, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { ExtensionCard } from "./extension-card";
 import { matchesQuery } from "./directory";
 import { FeaturedExtensions } from "./featured";
+import { EXTENSION_LOGOS } from "./kind-glass";
 
 type Overrides = Pick<ExtensionEntry, "source" | "level">;
 
@@ -27,21 +29,15 @@ const card = (overrides: Overrides) =>
 
 const text = (html: string) => html.split(/<[^>]*>/).join("");
 
-test("an official card below GA shows its level, linked to the policy", () => {
+test("an official card below GA shows its level, without a link to the policy", () => {
   const html = card({ source: "official", level: "early-access" });
-  assert.match(html, /href="\/docs\/versioning-and-support#maturity-levels"/);
   assert.match(text(html), /Maturity level: Early Access/);
-  assert.doesNotMatch(text(html), /comes from its author/);
+  assert.doesNotMatch(html, /maturity-levels/);
 });
 
-test("a community card says that its level comes from its author", () => {
+test("a community card shows its level like any other", () => {
   const html = card({ source: "community", level: "preview" });
-  assert.match(text(html), /Maturity level: Preview\..*This level comes from its author\./);
-});
-
-test("a community card without a level says so", () => {
-  const html = card({ source: "community", level: null });
-  assert.match(text(html), /Maturity level: not given by its author/);
+  assert.match(text(html), /Maturity level: Preview/);
 });
 
 test("a Generally Available card says so", () => {
@@ -55,7 +51,7 @@ test("a card shows the repository owner's avatar only when the author link isn't
     renderToStaticMarkup(
       <ExtensionCard
         entry={{
-          ...entry({ source: "community", level: null }),
+          ...entry({ source: "community", level: "early-access" }),
           author: { name: "Someone", url },
         }}
       />,
@@ -79,9 +75,24 @@ test("a module of a shared package is on its card and in the search, not in the 
 test("a featured card shows the level too", () => {
   const html = renderToStaticMarkup(
     <FeaturedExtensions
-      entries={[entry({ source: "official", level: "early-access" })]}
+      entries={[entry({ source: "official", level: "ga" })]}
       now={new Date("2026-09-10")}
     />,
   );
-  assert.match(text(html), /Maturity level: Early Access/);
+  assert.match(text(html), /Maturity level: Generally Available/);
+});
+
+test("a logo that is too dark for the dark theme has a second file for it, and both exist", () => {
+  const html = renderToStaticMarkup(
+    <ExtensionCard
+      entry={{ ...entry({ source: "official", level: "early-access" }), slug: "mariadb" }}
+    />,
+  );
+  assert.match(html, /<img[^>]*mariadb\.svg"[^>]*dark:hidden/);
+  assert.match(html, /<img[^>]*mariadb-on-dark\.svg"[^>]*hidden dark:block/);
+  for (const { src, onDark } of Object.values(EXTENSION_LOGOS)) {
+    for (const file of [src, onDark]) {
+      if (file) assert.ok(existsSync(new URL(`../../../public${file}`, import.meta.url)), file);
+    }
+  }
 });

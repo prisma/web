@@ -3,10 +3,11 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 /**
  * Which extensions the directory features, and the order listings follow.
  *
- * A new listing is featured for its first two weeks. Slots new listings don't
- * fill go to the other extensions in turn: the turn moves on each Monday, and
+ * Being featured reads as a recommendation, so only Generally Available
+ * extensions are. A new one is featured for its first two weeks. Slots new
+ * listings don't fill go to the others in turn: the turn moves on each Monday, and
  * each week goes on where the last one stopped in a fixed order, so over enough
- * weeks every package is featured as often as any other. A package that ships
+ * weeks every such package is featured as often as any other. A package that ships
  * several extensions takes one place at a time, and they share its turns.
  */
 export const FEATURED_COUNT = 3;
@@ -34,7 +35,8 @@ function byPackage(entries: readonly ExtensionEntry[]): ExtensionEntry[][] {
   return [...groups.values()];
 }
 
-export function pickFeatured(entries: readonly ExtensionEntry[], now: Date): ExtensionEntry[] {
+export function pickFeatured(listed: readonly ExtensionEntry[], now: Date): ExtensionEntry[] {
+  const entries = listed.filter((entry) => entry.level === "ga");
   // Newest first; if more than three are new, the three newest are featured.
   const newest = entries
     .filter((entry) => isNewListing(entry, now))

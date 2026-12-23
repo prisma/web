@@ -45,7 +45,7 @@ How the theme is chosen, stored and switched is in `packages/ui/THEME.md`. Pages
 - A bordered box that has no ground in light gets `dark:bg-card`, not `bg-card`: white under a translucent border changes its corners in light.
 - A fade ends in the colour it sits on: `card` inside a card, not `background`.
 - `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
-- A logo in a single dark colour is marked `darkMark` where it is listed and gets `dark:brightness-0 dark:invert`, which turns it white. A dark logo with shades or a light detail inside needs its own treatment, because that would flatten it.
+- A logo in a single dark colour is marked `darkMark` where it is listed and gets `dark:brightness-0 dark:invert`, which turns it white. A dark logo with shades or a light detail inside needs its own treatment, because that would flatten it. Usually that is a second file named `-on-dark`, with only the dark parts lightened, shown with `hidden dark:block` while the original gets `dark:hidden`.
 - A shadow with no blur is a line. Mix its colour from `--contrast` where the light value is black, and from `--primary` where it is `#151515`, and keep the opacity: `shadow-[inset_0_-1px_0_color-mix(in_srgb,var(--contrast)_8%,transparent)]`. Soft shadows stay black.
 - A grey with no token keeps its value and gets a `dark:` one. In CSS, put it in a custom property and set that property again in a `.dark` rule in the same file.
 - A colour that must be the same in both themes, such as text on a photo, needs a comment on the line above it: `fixed-colour: on a photo`. For a block, use `fixed-colour-begin: <reason>` and `fixed-colour-end`.

@@ -69,8 +69,7 @@ type FormState = {
   authorName: string;
   /** What it adds: where the directory files it, and the label on its card. */
   kind: ExtensionKind;
-  /** Null until the author picks one. */
-  level: MaturityLevel | null;
+  level: MaturityLevel;
 };
 
 const initialState: FormState = {
@@ -84,7 +83,7 @@ const initialState: FormState = {
   otherDatabases: "",
   authorName: "",
   kind: "column-types",
-  level: null,
+  level: "early-access",
 };
 
 type FieldKey =
@@ -1183,13 +1182,14 @@ export function SubmitExtensionForm() {
                     Maturity level
                   </legend>
                   <p className="-mt-1 mb-1 text-sm text-muted-foreground">
-                    How far people can rely on it. You choose it, and Prisma doesn&apos;t check it.
-                    Your version numbers stay your own. To change the level later, open a pull
-                    request that edits your entry in{" "}
+                    How far people can rely on it. We list a package as Early Access unless you pick
+                    another level, and we ask you about it if your README says otherwise. Your
+                    version numbers stay your own. To change the level later, open a pull request
+                    that edits your entry in{" "}
                     <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
                       community.json
                     </a>
-                    . The card shows the level you choose.{" "}
+                    . The directory shows it on the card and groups extensions by it.{" "}
                     <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
                       What each level means
                     </a>
