@@ -29,8 +29,9 @@ export function renderOrmMarkdown(): string {
     fence("ts", ormHeroCode.query),
 
     heading(2, ormLanguage.heading),
-    paragraphs([contract.text, `You: "${contract.prompt}"`, `Your agent: "${contract.reply}"`]),
+    paragraphs([contract.opening, `You: "${contract.prompt}"`, `Your agent: "${contract.reply}"`]),
     fence("prisma", contract.code),
+    paragraphs(contract.text),
     paragraphs([`You: "${query.prompt}"`, `Your agent: "${query.reply}"`]),
     fence("ts", query.code),
     paragraphs(query.text),

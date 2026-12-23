@@ -42,22 +42,28 @@ function Sql({
 
 /** You ask your agent for something, and it answers. The sheet that follows is its work. */
 function Conversation({ prompt, reply }: { prompt: string; reply: string }) {
+  const name = "mb-1.5 flex items-center gap-2 px-1 text-sm font-semibold text-muted-foreground";
+  const bubble = "w-fit rounded-2xl px-4 py-3 font-medium text-foreground";
   return (
     <div className="mt-6 text-base leading-snug">
       <div className="ml-auto w-fit max-w-[88%]">
-        <p className="mb-1.5 pr-1 text-right text-sm font-semibold text-muted-foreground">You</p>
-        <p className="rounded-2xl rounded-br-sm bg-contrast/[0.07] px-4 py-3 font-medium text-foreground dark:bg-contrast/[0.12]">
+        <p className={`${name} justify-end`}>You</p>
+        <p className={`${bubble} rounded-br-sm bg-contrast/[0.07] dark:bg-contrast/[0.12]`}>
           {prompt}
         </p>
       </div>
-      <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-        <Sparkles
-          aria-hidden
-          className="size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-300"
-        />
-        Your agent
-      </p>
-      <p className="mt-1.5 font-medium text-foreground">{reply}</p>
+      <div className="mt-4 max-w-[88%]">
+        <p className={name}>
+          <Sparkles
+            aria-hidden
+            className="size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-300"
+          />
+          Your agent
+        </p>
+        <p className={`${bubble} rounded-bl-sm bg-prism-cyan-400/20 dark:bg-prism-cyan-400/[0.16]`}>
+          {reply}
+        </p>
+      </div>
     </div>
   );
 }
@@ -104,10 +110,10 @@ export function LanguageOfYourApp() {
         className="relative mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-14 min-[56rem]:grid-cols-[minmax(0,1.43fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.16fr)_minmax(0,1fr)] xl:gap-x-24"
       >
         <div>
-          <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
+          <p className={TEXT}>{renderFaqAnswer(contract.opening)}</p>
           <Conversation prompt={contract.prompt} reply={contract.reply} />
           {/* fixed-colour: white paper */}
-          <div className="mt-3 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
+          <div className="mt-2 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
             <p className={FILE}>{contract.file}</p>
             <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
             <div
@@ -116,11 +122,12 @@ export function LanguageOfYourApp() {
               className="-mx-8 mt-3 h-[3px] bg-[#3fae6b] max-[56rem]:hidden"
             />
           </div>
+          <p className={`${TEXT} mt-8`}>{renderFaqAnswer(contract.text)}</p>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
           <div>
             <Conversation prompt={query.prompt} reply={query.reply} />
-            <div className="mt-3">
+            <div className="mt-2">
               <TurningPage
                 className="h-[15.25rem] sm:h-[18.5rem] min-[56rem]:h-[16rem] xl:h-[17.5rem]"
                 onTurn={setQueryTurned}
@@ -137,7 +144,7 @@ export function LanguageOfYourApp() {
           </div>
           <div>
             <Conversation prompt={change.prompt} reply={change.reply} />
-            <div className="mt-3">
+            <div className="mt-2">
               <TurningPage
                 className="h-[17rem] sm:h-[20.5rem] min-[56rem]:h-[17rem] xl:h-[19.5rem]"
                 onTurn={setChangeTurned}

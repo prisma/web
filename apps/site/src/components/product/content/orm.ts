@@ -105,9 +105,11 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `Prisma lets you write your code in the words you'd use to describe your app: users, posts and comments, not tables and joins. A \`User\` has posts, and a \`Post\` has an author. You define these models in one file, your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it, whether you wrote it or your agent did.`,
-    prompt: "Make me a blog, with posts and comments",
-    reply: "Let's start with the data: users, posts and comments.",
+    opening:
+      "Prisma lets you write your code the way you'd talk about your app: users, posts and comments, not tables and joins. A `User` has posts, and a `Post` has an author. So the code your agent writes isn't SQL. It's models and function calls that read a lot like what you asked for.",
+    prompt: "Make me a blog app",
+    reply: "Sure, here's a simple data contract with users, posts and comments.",
+    text: "Your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract) is where your models live. It's written in the Prisma schema language, which is easy for you and your agent to read and write.",
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -136,10 +138,10 @@ model Comment {
   },
   query: {
     file: "posts.ts",
-    prompt: "Show the ten newest posts on the home page, with their authors and comment counts",
-    reply: "Done. The home page runs this query.",
+    prompt: "Make the home page show the ten newest posts, with their authors and comment counts",
+    reply: "Done. The home page now runs this query.",
     sqlHeading: "Prisma writes the SQL",
-    text: "The query says what you asked for. Prisma writes the SQL, the same way every time, so the query is what you review.",
+    text: "Queries are type-checked against your data contract, so if your agent makes up a field, the code won't compile. Prisma turns them into SQL, the language of your database, so you and your agent can keep talking about models and their relations.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -175,7 +177,7 @@ LIMIT 10`,
   change: {
     file: "contract.prisma",
     prompt: "Add a like button to every post",
-    reply: "First, a model to store the likes.",
+    reply: "Sure. First I'll add a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
     text: "The model says that a like links a user to a post. From it, Prisma plans the migration: the table, its constraints and its indexes.",
     code: `model Like {
