@@ -14,25 +14,24 @@ export function useTimeline({ duration, still, loop = false }: Options) {
   const clock = useRef(0);
   const touched = useRef(false);
   const running = useRef(false);
+  const resume = useRef(false);
 
   useEffect(() => {
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let started = false;
-    let resume = false;
+    let started = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
         if (!visible) {
           if (running.current) {
-            resume = true;
+            resume.current = true;
             setPlaying(false);
           } else if (!started && !touched.current) setT(0);
           return;
         }
-        if (resume) {
-          resume = false;
+        if (resume.current) {
+          resume.current = false;
           setPlaying(true);
         } else if (!started && !touched.current) {
           clock.current = 0;
@@ -72,11 +71,13 @@ export function useTimeline({ duration, still, loop = false }: Options) {
 
   const toggle = useCallback(() => {
     touched.current = true;
+    resume.current = false;
     if (clock.current >= duration) clock.current = 0;
     setPlaying((value) => !value);
   }, [duration]);
   const seek = useCallback((value: number) => {
     touched.current = true;
+    resume.current = false;
     clock.current = value;
     setT(value);
     setPlaying(false);

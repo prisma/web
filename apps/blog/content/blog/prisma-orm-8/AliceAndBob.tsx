@@ -34,9 +34,16 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const video = ref.current;
-    if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!video) return;
+    let started = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let resume = false;
     const observer = new IntersectionObserver(
       (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) {
+          resume = !video.paused;
+          video.pause();
+          return;
+        }
         const inView = entries.some(
           ({ isIntersecting, intersectionRatio, intersectionRect, rootBounds }) =>
             isIntersecting &&
@@ -44,8 +51,9 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
               (rootBounds !== null && intersectionRect.height >= rootBounds.height * 0.8)),
         );
         if (!inView) return;
-        observer.disconnect();
-        if (video.currentTime === 0) video.play().catch(() => {});
+        if (resume || (!started && video.currentTime === 0)) video.play().catch(() => {});
+        started = true;
+        resume = false;
       },
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     );
