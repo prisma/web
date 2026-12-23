@@ -80,6 +80,16 @@ const INLINE = new Set([
 ]);
 
 /**
+ * One line without `{ } < >`. The summary and the author name are also
+ * listed in the docs, whose pages use those characters as markup.
+ */
+function singleLine<T extends z.ZodType<string>>(schema: T) {
+  return schema
+    .refine((value) => !/[\r\n\u2028\u2029]/.test(value), { message: "Write it on one line." })
+    .refine((value) => !/[{}<>]/.test(value), { message: "Leave out the characters { } < and >." });
+}
+
+/**
  * Text a person wrote about the extension: long enough to say something, and
  * free of the obvious filler (keyboard mashing, all capitals, the form's own
  * example). A maintainer still reads every submission; this keeps the junk
@@ -170,13 +180,15 @@ export const submissionSchema = z.object({
         "Start with a letter or digit, and use only letters, digits, spaces, and . , & + ( ) ' / : _ -",
     })
     .optional(),
-  tldr: prose({
-    min: 30,
-    max: 140,
-    minWords: 5,
-    placeholder: SUMMARY_PLACEHOLDER,
-    allowLinks: false,
-  }),
+  tldr: singleLine(
+    prose({
+      min: 30,
+      max: 140,
+      minWords: 5,
+      placeholder: SUMMARY_PLACEHOLDER,
+      allowLinks: false,
+    }),
+  ),
   description: prose({
     min: 80,
     max: DESCRIPTION_MAX,
@@ -195,11 +207,13 @@ export const submissionSchema = z.object({
     )
     .min(1, "Pick at least one database.")
     .max(6, "List at most six databases."),
-  authorName: z
-    .string()
-    .trim()
-    .min(1, "Add your name or your organization's.")
-    .max(80, "Keep it to 80 characters."),
+  authorName: singleLine(
+    z
+      .string()
+      .trim()
+      .min(1, "Add your name or your organization's.")
+      .max(80, "Keep it to 80 characters."),
+  ),
   /** What it adds, which files it under Databases, Column types, or Middleware. */
   kind: z.enum(EXTENSION_KINDS).optional(),
   level: z.enum(MATURITY_LEVELS, { message: "Pick the level that fits your package." }),

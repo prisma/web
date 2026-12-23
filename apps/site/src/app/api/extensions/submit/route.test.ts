@@ -95,7 +95,7 @@ test("a repository npm lists gets its owner the mention and the author link", as
 
 test("nothing typed as free text reaches the commit message, title, or description", async () => {
   manifest = { repository: "github:acme/widgets" };
-  const typed = "@torvalds fixes prisma/web#1 for\n\n@octocat and everyone else";
+  const typed = "@torvalds fixes prisma/web#1 for @octocat and everyone else";
   const { status } = await submit({
     repo: "https://github.com/acme/widgets/issues/1?x=@torvalds",
     name: "Widgets by torvalds",
