@@ -250,6 +250,149 @@ export async function placesNearby(lng: number, lat: number, metres: number) {
 }`,
     },
   ],
+  "postgres-citext": [
+    {
+      title: "Add a case-insensitive column to your contract",
+      file: "src/prisma/contract.prisma",
+      code: `extension citext {}
+
+model User {
+  id    String        @id @onCreate(uuid())
+  email citext.Citext @unique
+}`,
+    },
+    {
+      title: "Query without regard to case",
+      file: "src/prisma/find-user.ts",
+      code: `import { db } from './db';
+
+// findUserByEmail('Ada@Example.com') finds ada@example.com.
+export async function findUserByEmail(email: string) {
+  return db.orm.public.User.where((u) => u.email.eq(email)).first();
+}`,
+    },
+  ],
+  "pg-trgm": [
+    {
+      title: "Add a trigram index to your contract",
+      file: "src/prisma/contract.prisma",
+      code: `extension pg_trgm {}
+
+model Post {
+  id    String @id @onCreate(uuid())
+  title String
+
+  @@index(expression: sql\`"title" gin_trgm_ops\`, type: "gin", name: "post_title_trgm")
+}`,
+    },
+    {
+      title: "Search by similarity",
+      file: "src/prisma/search-posts.ts",
+      code: `import { db } from './db';
+
+// searchPosts('postgress') finds 'A guide to Postgres extensions'.
+export async function searchPosts(term: string) {
+  return db.orm.public.Post
+    .where((p) => p.title.trgmWordSimilar(term))
+    .orderBy((p) => p.title.trgmWordDistance(term).asc())
+    .limit(10)
+    .all();
+}`,
+    },
+  ],
+  unaccent: [
+    {
+      title: "Declare the PostgreSQL extension in your contract",
+      file: "src/prisma/contract.prisma",
+      code: `extension unaccent {}
+
+model Person {
+  id   String @id @onCreate(uuid())
+  name String
+}`,
+    },
+    {
+      title: "Search without regard to accents",
+      file: "src/prisma/search-people.ts",
+      code: `import { db } from './db';
+
+// searchPeople('jose') finds 'José Álvarez'.
+export async function searchPeople(term: string) {
+  return db.orm.public.Person
+    .where((p, { fns }) => fns.ilike(fns.unaccent(p.name), fns.unaccent(\`%\${term}%\`)))
+    .all();
+}`,
+    },
+  ],
+  fuzzystrmatch: [
+    {
+      title: "Declare the PostgreSQL extension in your contract",
+      file: "src/prisma/contract.prisma",
+      code: `extension fuzzystrmatch {}
+
+model Person {
+  id   String @id @onCreate(uuid())
+  name String
+}`,
+    },
+    {
+      title: "Match by spelling or by sound",
+      file: "src/prisma/match-people.ts",
+      code: `import { db } from './db';
+
+// Names at most one edit away: spelledLike('Smith') finds 'Smyth'.
+// PostgreSQL refuses to compare a text longer than 255 characters.
+export async function spelledLike(name: string) {
+  return db.orm.public.Person
+    .where((p) => p.name.fuzzyLevenshtein(name).lte(1))
+    .all();
+}
+
+// Names that sound the same: soundsLike('Smithe') finds 'Smith'.
+export async function soundsLike(name: string) {
+  return db.orm.public.Person
+    .where((p, { fns }) => fns.eq(fns.fuzzyDmetaphone(p.name), fns.fuzzyDmetaphone(name)))
+    .all();
+}`,
+    },
+  ],
+  "postgres-ltree": [
+    {
+      title: "Add a path column to your contract",
+      file: "src/prisma/contract.prisma",
+      code: `extension ltree {}
+
+model Category {
+  id   String      @id @onCreate(uuid())
+  name String
+  path ltree.Ltree @unique
+
+  @@index([path], type: "gist", name: "category_path")
+}`,
+    },
+    {
+      title: "Query the tree",
+      file: "src/prisma/categories.ts",
+      code: `import { db } from './db';
+
+// The category at the path and everything below it:
+// categoryTree('Top.Science') also finds 'Top.Science.Astronomy'.
+export async function categoryTree(path: string) {
+  return db.orm.public.Category
+    .where((c) => c.path.isDescendantOf(path))
+    .orderBy((c) => c.path.asc())
+    .all();
+}
+
+// From the root down to the category at the path.
+export async function breadcrumb(path: string) {
+  return db.orm.public.Category
+    .where((c) => c.path.isAncestorOf(path))
+    .orderBy((c) => c.path.nlevel().asc())
+    .all();
+}`,
+    },
+  ],
   supabase: [
     {
       title: "Register it in the config",
