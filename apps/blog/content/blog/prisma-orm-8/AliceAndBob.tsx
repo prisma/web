@@ -38,9 +38,10 @@ function Film({ shape }: { shape: "wide" | "tall" }) {
     const observer = new IntersectionObserver(
       (entries) => {
         const inView = entries.some(
-          ({ intersectionRatio, intersectionRect, rootBounds }) =>
-            intersectionRatio >= 0.85 ||
-            (rootBounds !== null && intersectionRect.height >= rootBounds.height * 0.8),
+          ({ isIntersecting, intersectionRatio, intersectionRect, rootBounds }) =>
+            isIntersecting &&
+            (intersectionRatio >= 0.85 ||
+              (rootBounds !== null && intersectionRect.height >= rootBounds.height * 0.8)),
         );
         if (!inView) return;
         observer.disconnect();
