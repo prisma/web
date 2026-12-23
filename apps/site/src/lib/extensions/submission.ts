@@ -591,7 +591,7 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
       ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`
       : `- The package doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`,
     "",
-    "Everything else in the entry is what the submitter wrote.",
+    "Everything else in the entry comes from the form.",
     "",
     "For the maintainer who adds it:",
     "",
