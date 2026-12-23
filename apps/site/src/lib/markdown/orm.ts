@@ -24,10 +24,6 @@ export function renderOrmMarkdown(): string {
   const { contract, query, change } = ormLanguage;
   return joinBlocks([
     ctaList([ormStart.primary, ormHero.addToApp, ormHero.usedBefore]),
-    paragraphs([
-      `${ormHero.proof.text} ${link(ormHero.proof)}`,
-      `${ormHero.databases.text} ${link(ormHero.databases)}.`,
-    ]),
     fence("prisma", ormHeroCode.models),
     fence("ts", ormHeroCode.query),
 

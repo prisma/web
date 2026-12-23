@@ -17,20 +17,10 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "The Prisma schema language lets you describe your app's data in a few lines that you and your agents can read at a glance. Prisma does the database work for you: it writes the SQL, plans every migration, and runs them in the right order, however many agents are changing your app.",
+  text: "The Prisma schema language lets you write models in the words you use for your app, like users and their posts, so you and your agents can read them at a glance. You query those models, and Prisma does the database work for you: the SQL behind every query, and a migration each time your models change. You focus on your app.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
-  },
-  proof: {
-    text: "Free and open source.",
-    label: "More than 780,000 public projects on GitHub use Prisma",
-    href: "https://github.com/prisma/orm/network/dependents",
-  },
-  databases: {
-    text: "Ready for production on PostgreSQL. MySQL, MariaDB, SQLite and MongoDB are in",
-    label: "Early Access",
-    href: "#support",
   },
   usedBefore: { label: "Used Prisma before? See what's new", href: "#whats-new" },
 };
@@ -114,7 +104,7 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define them once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract).`,
+    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define them once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it.`,
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -185,7 +175,7 @@ LIMIT 10`,
   change: {
     file: "contract.prisma",
     prompt: "Let readers like a post",
-    text: "Ask it to let readers like a post, and you'll see a `Like` model with a post and a user. Prisma plans the migration: the table, its foreign keys and its indexes.",
+    text: "Ask it to let readers like a post, and you review a `Like` model with a post and a user. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -215,7 +205,7 @@ REFERENCES "public"."User" ("id");`,
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them in either order, and when you deploy, [Prisma runs the migrations your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
+    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and when you deploy, Prisma checks which version of the schema your database is on, and [runs the migrations it's missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph). Nobody has to put migration files in order.",
   ],
   database: "Production",
   /** The caption of each step of the picture. */
@@ -269,7 +259,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
 
 export const ormAgents = {
   heading: "Work with many agents in parallel, while Prisma does the database work",
-  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios, all changing your schema at the same time. If one breaks a query or a migration, it gets an error that says how to fix it, and you keep working on something else.",
+  lead: "Your agents work in the same models you do, and Prisma does the database work for all of you. That lets one agent add likes while another adds search and a third adds author bios, and none of them waits for you to write SQL or fix a migration.",
   points: [
     {
       id: "skills",
@@ -284,7 +274,7 @@ export const ormAgents = {
     {
       id: "fixed",
       title: "Errors say how to fix them",
-      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next.",
+      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next, so it can fix most mistakes by itself.",
     },
   ],
   picture:
@@ -311,9 +301,9 @@ export type OrmExtension = {
 
 export const ormExtensions = {
   heading: "Install extensions for Prisma, or build your own",
-  body: "Extensions add what Prisma doesn't have built in, such as vector search with pgvector, geospatial queries with PostGIS, and caching. If the one you need doesn't exist yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
+  body: "When your app needs something that Prisma doesn't have, such as vector search or maps, install an extension. If nobody has built it yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
   independence:
-    "We build our own extensions with the same tools you get. And we've promised that Prisma ORM will [work the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+    "We build our own extensions with the same tools you get. Prisma ORM is free and open source, and we've promised that it will [work the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
     command: "npm install @prisma/orm-extension-postgis",
@@ -528,7 +518,7 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because Prisma checks what your agent writes. A query that doesn't match your models won't compile, and Prisma plans each migration, and checks your database before and after it runs. With plain SQL, your agent finds a mistake only when the query runs.",
+        "Because Prisma tells your agent when it's wrong. A query that doesn't match your models won't compile, and a migration that doesn't fit your database won't run. And you review a query about users and posts, not the SQL behind it.",
     },
     {
       question: "Can I trust my agent with my production database?",
@@ -550,7 +540,7 @@ export const ormQuestions = {
 
 export const ormStart = {
   heading: { first: "Go build", second: "your app" },
-  body: "Prisma does the database work, so you and your agents can focus on your app.",
+  body: "You and your agents speak your app's language. Prisma does the database work.",
   command: ORM_START_COMMAND,
   prompt: {
     label: "Copy a prompt for your agent",

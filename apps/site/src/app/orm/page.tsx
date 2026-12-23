@@ -1,4 +1,3 @@
-import { SiteLink } from "@/components/site-link";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { LogoList, ormCompanies } from "@/components/sections/logo-cloud";
 import { MeshBloom } from "@/components/brand/mesh-bloom";
@@ -41,24 +40,6 @@ export default function OrmPage() {
           primaryCta: ormStart.primary,
           secondaryCta: ormHero.addToApp,
         }}
-        belowBenefits={
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              {ormHero.proof.text}{" "}
-              <SiteLink href={ormHero.proof.href} className="underline underline-offset-4">
-                {ormHero.proof.label}
-              </SiteLink>
-              .
-            </p>
-            <p>
-              {ormHero.databases.text}{" "}
-              <a href={ormHero.databases.href} className="underline underline-offset-4">
-                {ormHero.databases.label}
-              </a>
-              .
-            </p>
-          </div>
-        }
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}
