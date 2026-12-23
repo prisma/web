@@ -20,7 +20,7 @@ import { createCollectionPageStructuredData } from "@/lib/structured-data";
 const PAGE_HEADING = "Extensions for Prisma ORM";
 const PAGE_TITLE = "Prisma 8 Extensions | Databases, column types, indexes, and middleware";
 const PAGE_DESCRIPTION =
-  "Every package that plugs into Prisma ORM 8: PostgreSQL, MongoDB, MySQL, MariaDB, and SQLite support, pgvector, PostGIS, typed JSON, multi-tenancy, and caching, by Prisma and the community.";
+  "Packages that plug into Prisma ORM 8: PostgreSQL, MongoDB, MySQL, MariaDB, and SQLite support, pgvector, PostGIS, typed JSON, tracing, and caching, by Prisma and the community.";
 const DOCS_EXTENSIONS = "https://www.prisma.io/docs/orm/extensions/using-extensions";
 const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 const NPM_KEYWORD_SEARCH = "https://www.npmjs.com/search?q=keywords:prisma-orm-extension";

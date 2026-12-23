@@ -436,6 +436,14 @@ export const db = await supabase({
     "import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';",
     "createCacheMiddleware()",
   ),
+  sentry: middlewareRegistration(
+    "import { sentryMiddleware } from 'prisma-orm-sentry';",
+    "sentryMiddleware()",
+  ),
+  opentelemetry: middlewareRegistration(
+    "import { createOtelMiddleware } from 'prisma-orm-extension-opentelemetry';",
+    "createOtelMiddleware({ serviceName: 'my-app' })",
+  ),
 };
 
 /**
@@ -443,7 +451,8 @@ export const db = await supabase({
  * extension packs share one layout (a `/control` and a `/runtime` entrypoint),
  * so those are generated. Middleware and database packages register
  * differently and use the hand-written snippets. Community packages document
- * their own layout, so the page links to their README instead.
+ * their own layout, so without a hand-written snippet the page links to their
+ * README instead.
  */
 export function getUsageSnippets(entry: ExtensionEntry): UsageSnippet[] {
   const handWritten = HAND_WRITTEN[entry.slug] ?? [];
