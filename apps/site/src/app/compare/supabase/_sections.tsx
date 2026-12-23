@@ -39,7 +39,7 @@ import {
 } from "./_content";
 
 const INLINE =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/35 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline underline-offset-4 decoration-contrast/35 transition-colors hover:decoration-contrast/60";
 
 /**
  * One rhythm for the whole body: 56px between sections and 20px under every h2.
@@ -48,9 +48,9 @@ const INLINE =
  * `renderFaqAnswer` share one treatment, and a span that wraps keeps its padding on both lines.
  */
 const BODY =
-  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-black/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
+  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-contrast/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
 const SECTION = "flex flex-col gap-5";
-const LIST = "list-disc space-y-2 pl-5 marker:text-black/25";
+const LIST = "list-disc space-y-2 pl-5 marker:text-contrast/25";
 const STEPS = "list-decimal space-y-2 pl-5 marker:text-muted-foreground";
 const CHOOSE_LABEL = "font-heading text-lg leading-snug font-medium";
 

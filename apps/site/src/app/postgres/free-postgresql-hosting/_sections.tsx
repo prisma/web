@@ -47,7 +47,7 @@ import { FreePostgresTerminal } from "./_terminal";
 
 function FreePostgresIncluded() {
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white text-left">
+    <div className="overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card text-left">
       <div className="grid grid-cols-1 sm:grid-cols-3">
         {FREE_POSTGRES_INCLUDED_CARDS.map((card, index) => (
           <Card
@@ -55,7 +55,7 @@ function FreePostgresIncluded() {
             className={cn(
               "h-full gap-0 rounded-none border-0 bg-transparent py-0 shadow-none",
               index < FREE_POSTGRES_INCLUDED_CARDS.length - 1 &&
-                "border-b border-black/[0.06] sm:border-r sm:border-b-0",
+                "border-b border-contrast/[0.06] sm:border-r sm:border-b-0",
             )}
           >
             <CardHeader className="gap-3 px-6 py-8 sm:px-8 sm:py-10">
@@ -74,10 +74,10 @@ function FreePostgresIncluded() {
           </Card>
         ))}
       </div>
-      <div className="border-t border-black/[0.06]">
+      <div className="border-t border-contrast/[0.06]">
         <Table>
           <TableHeader>
-            <TableRow className="border-black/[0.06] hover:bg-transparent">
+            <TableRow className="border-contrast/[0.06] hover:bg-transparent">
               <TableHead className="h-auto w-44 px-6 py-3 text-sm font-medium text-muted-foreground sm:px-8">
                 Feature
               </TableHead>
@@ -88,7 +88,7 @@ function FreePostgresIncluded() {
           </TableHeader>
           <TableBody>
             {FREE_POSTGRES_INCLUDED_ROWS.map((row) => (
-              <TableRow key={row.label} className="border-black/[0.06] hover:bg-transparent">
+              <TableRow key={row.label} className="border-contrast/[0.06] hover:bg-transparent">
                 <TableCell className="px-6 py-4 font-medium whitespace-normal text-foreground sm:px-8">
                   {row.label}
                 </TableCell>
@@ -102,7 +102,7 @@ function FreePostgresIncluded() {
       </div>
       <div
         id="free-postgres-notes"
-        className="flex flex-col gap-1.5 border-t border-black/[0.06] px-6 py-5 text-sm leading-relaxed text-muted-foreground sm:px-8"
+        className="flex flex-col gap-1.5 border-t border-contrast/[0.06] px-6 py-5 text-sm leading-relaxed text-muted-foreground sm:px-8"
       >
         {FREE_POSTGRES_INCLUDED_NOTES.map((note) => (
           <p key={note.n} id={`free-postgres-note-${note.n}`}>
@@ -146,7 +146,7 @@ function FreeLimit() {
   return (
     <section
       id="limits"
-      className="scroll-mt-28 bg-white px-4 pt-24 pb-8 sm:px-8 sm:pt-32 sm:pb-10"
+      className="scroll-mt-28 bg-background px-4 pt-24 pb-8 sm:px-8 sm:pt-32 sm:pb-10"
     >
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
@@ -155,10 +155,10 @@ function FreeLimit() {
           </h2>
         </div>
 
-        <div className="relative mt-8 overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+        <div className="relative mt-8 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card">
           <Texture opacity={0.05} blend="multiply" />
           <div className="relative grid lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
-            <div className="border-b border-black/[0.06] p-6 sm:p-8 lg:border-r lg:border-b-0">
+            <div className="border-b border-contrast/[0.06] p-6 sm:p-8 lg:border-r lg:border-b-0">
               <h3 className="text-xl">{FREE_POSTGRES_LIMIT.countsTitle}</h3>
               <p className="mt-2 max-w-[36ch] text-pretty text-lg leading-snug text-foreground">
                 {FREE_POSTGRES_LIMIT.countsLead}
@@ -214,7 +214,7 @@ function FreeLimit() {
             </div>
           </div>
 
-          <p className="relative border-t border-black/[0.06] px-6 py-4 text-pretty text-sm leading-relaxed text-muted-foreground sm:px-8">
+          <p className="relative border-t border-contrast/[0.06] px-6 py-4 text-pretty text-sm leading-relaxed text-muted-foreground sm:px-8">
             {renderFaqAnswer(FREE_POSTGRES_LIMIT.paid)}
           </p>
         </div>
@@ -225,16 +225,22 @@ function FreeLimit() {
 
 function FreeLimitCases() {
   return (
-    <section className="bg-white px-4 pb-24 sm:px-8 sm:pb-32">
+    <section className="bg-background px-4 pb-24 sm:px-8 sm:pb-32">
       <ul className="mx-auto grid max-w-site grid-cols-1 items-stretch gap-3 lg:grid-cols-3">
         {FREE_POSTGRES_CASES.map((item) => {
           const card = (
             <>
-              <div className="flex h-32 shrink-0 items-center justify-center bg-[#f3f3f3]">
+              <div className="flex h-32 shrink-0 items-center justify-center bg-[#f3f3f3] dark:bg-paper">
                 <img
                   src={item.image}
                   alt={item.imageAlt}
-                  className="h-full w-auto object-contain"
+                  className="h-full w-auto object-contain dark:hidden"
+                />
+                <img
+                  src={item.imageOnDark}
+                  loading="lazy"
+                  alt={item.imageAlt}
+                  className="hidden h-full w-auto object-contain dark:block"
                 />
               </div>
               <div className="flex flex-1 flex-col px-4 py-3">
@@ -244,7 +250,7 @@ function FreeLimitCases() {
                   <p className="text-sm font-semibold tabular-nums text-foreground">{item.count}</p>
                   <p className="mt-0.5 text-sm text-foreground">{item.plan}</p>
                   {item.linkLabel ? (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline decoration-black/25 underline-offset-4 group-hover:decoration-foreground">
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline decoration-contrast/25 underline-offset-4 group-hover:decoration-foreground">
                       {item.linkLabel}
                       <ArrowRightBold className="size-3.5 shrink-0" aria-hidden />
                     </p>
@@ -258,12 +264,12 @@ function FreeLimitCases() {
               {item.href ? (
                 <a
                   href={item.href}
-                  className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-black/[0.06] bg-white text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-contrast/[0.06] bg-card text-inherit no-underline outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {card}
                 </a>
               ) : (
-                <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-black/[0.06] bg-white">
+                <div className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-contrast/[0.06] bg-card">
                   {card}
                 </div>
               )}
@@ -294,7 +300,7 @@ export function FreePostgresPage() {
         subheadline={<FreePostgresSubtitle />}
         checks={FREE_POSTGRES_HERO_CHECKS}
       />
-      <section className="bg-white px-4 pt-16 pb-4 sm:px-8 sm:pt-24">
+      <section className="bg-background px-4 pt-16 pb-4 sm:px-8 sm:pt-24">
         <div className="mx-auto max-w-site">
           <div className="mx-auto max-w-3xl text-center max-md:text-left">
             <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">

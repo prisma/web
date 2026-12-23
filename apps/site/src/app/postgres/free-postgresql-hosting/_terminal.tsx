@@ -91,7 +91,7 @@ export function FreePostgresTerminal() {
                 onClick={() => select(name)}
                 className={
                   selected
-                    ? "shrink-0 whitespace-nowrap rounded-md bg-card px-2.5 py-1 text-sm font-medium text-foreground shadow-sm"
+                    ? "shrink-0 whitespace-nowrap rounded-md bg-selected px-2.5 py-1 text-sm font-medium text-foreground shadow-sm"
                     : "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-muted-foreground"
                 }
               >
@@ -232,8 +232,10 @@ function ClaudeMascot() {
         <rect x="7" y="6" width="1" height="2" />
         <rect x="9" y="6" width="1" height="2" />
       </g>
+      {/* fixed-colour-begin: the creature's eyes */}
       <rect x="3" y="1" width="1" height="1" fill="#111111" />
       <rect x="8" y="1" width="1" height="1" fill="#111111" />
+      {/* fixed-colour-end */}
     </svg>
   );
 }
@@ -376,7 +378,7 @@ function CursorMark() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.mark}>
       <path
-        fill="#111111"
+        fill="var(--ink)"
         d="M4.2 3.2 19.6 11c.9.5.8 1.8-.2 2.1l-6.4 1.9-2 6.3c-.3 1-1.6 1.1-2.1.2L3.2 5.4c-.5-.9.4-1.9 1-2.2Z"
       />
     </svg>
@@ -387,10 +389,10 @@ function CopilotMark() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.mark}>
       <path
-        fill="#24292f"
+        fill="var(--copilot)"
         d="M6 3.5h8.2c2.4 0 4.3 1.9 4.3 4.3v5.4c0 2.4-1.9 4.3-4.3 4.3H10l-3.6 2.6v-2.6H6c-2.4 0-4.3-1.9-4.3-4.3V7.8C1.7 5.4 3.6 3.5 6 3.5Z"
       />
-      <path fill="#ffffff" d="M6.2 9.2h2v2h-2zm3.6 0h2v2h-2zm3.6 0h2v2h-2z" />
+      <path fill="var(--copilot-eyes)" d="M6.2 9.2h2v2h-2zm3.6 0h2v2h-2zm3.6 0h2v2h-2z" />
     </svg>
   );
 }

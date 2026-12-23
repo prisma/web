@@ -32,16 +32,16 @@ const RAINBOW =
   "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 
 const HERO_GLOW =
-  "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%),radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%),radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)";
+  "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%),radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%),radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)";
 
 const PANEL_GLOW =
-  "radial-gradient(52% 44% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 32%, transparent), transparent 70%),radial-gradient(44% 38% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 66%),radial-gradient(48% 40% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 70%)";
+  "radial-gradient(52% 44% at 28% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 32%, transparent), transparent 70%),radial-gradient(44% 38% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 66%),radial-gradient(48% 40% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 70%)";
 
 const ICON_GLOW =
   "radial-gradient(80% 55% at 20% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 45%, transparent), transparent 70%),radial-gradient(70% 50% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 40%, transparent), transparent 68%),radial-gradient(75% 52% at 84% 100%, color-mix(in srgb, var(--color-prism-red-300) 42%, transparent), transparent 70%)";
 
 const outlineButton =
-  "spectrum-border flex items-center justify-center rounded-full border border-[#646567] cursor-pointer transition-colors duration-150 ease-out hover:border-transparent px-[22px] py-[11px] text-[16px]";
+  "spectrum-border flex items-center justify-center rounded-full border border-[#646567] dark:border-[#7c7d80] cursor-pointer transition-colors duration-150 ease-out hover:border-transparent px-[22px] py-[11px] text-[16px]";
 const outlineButtonLabel = "whitespace-nowrap font-semibold leading-[1.5] text-foreground";
 
 function GlowIcon({ className, children }: { className?: string; children: ReactNode }) {
@@ -49,7 +49,7 @@ function GlowIcon({ className, children }: { className?: string; children: React
     <span
       aria-hidden
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-8px_rgba(21,21,21,0.1)]",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-8px_rgba(21,21,21,0.1)]",
         className,
       )}
     >
@@ -68,9 +68,9 @@ function PrimaryButton({ href, children }: { href: string; children: ReactNode }
       </span>
       <a
         href={href}
-        className="relative flex items-center justify-center overflow-hidden rounded-full bg-black cursor-pointer px-6 py-3 text-[16px]"
+        className="relative flex items-center justify-center overflow-hidden rounded-full bg-black dark:bg-primary cursor-pointer px-6 py-3 text-[16px]"
       >
-        <span className="relative z-10 whitespace-nowrap font-semibold leading-[1.5] text-white">
+        <span className="relative z-10 whitespace-nowrap font-semibold leading-[1.5] text-white dark:text-primary-foreground">
           {children}
         </span>
       </a>
@@ -137,8 +137,8 @@ export default function SupportPage() {
   return (
     <div>
       {/* Hero */}
-      <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+      <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem] overflow-hidden"
@@ -147,10 +147,10 @@ export default function SupportPage() {
               className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
               style={{ background: HERO_GLOW }}
             />
-            <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
-            <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
-            <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-            <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+            <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
+            <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
+            <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
+            <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
           </div>
           <Texture opacity={0.06} blend="multiply" />
           <div className="relative px-4 sm:px-8">
@@ -163,8 +163,9 @@ export default function SupportPage() {
                     aria-hidden
                     className="pointer-events-none absolute inset-y-[-0.35em] -z-10 w-[42%] animate-glass-glide max-md:hidden motion-reduce:hidden"
                   >
+                    {/* fixed-colour: a shadow */}
                     <span className="absolute inset-x-[6%] inset-y-[18%] rounded-full bg-black/[0.07] blur-2xl" />
-                    <span className="absolute inset-0 rounded-full bg-white/80 blur-xl" />
+                    <span className="absolute inset-0 rounded-full bg-white/80 blur-xl dark:bg-white/10" />
                     <span
                       className="absolute inset-x-[8%] top-1/2 h-[60%] -translate-y-1/2 rounded-full opacity-40 blur-2xl"
                       style={{ background: RAINBOW }}
@@ -184,7 +185,7 @@ export default function SupportPage() {
       </section>
 
       {/* Ways to get support */}
-      <section className="bg-white px-4 pb-8 pt-24 sm:px-8 sm:pb-10 sm:pt-28">
+      <section className="bg-background px-4 pb-8 pt-24 sm:px-8 sm:pb-10 sm:pt-28">
         <div className="mx-auto max-w-site">
           <Reveal>
             <h2 className="text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1] max-md:text-left">
@@ -194,7 +195,7 @@ export default function SupportPage() {
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {SUPPORT_CARDS.map((card) => (
               <Reveal key={card.title} className="h-full">
-                <div className="flex h-full flex-col rounded-2xl border border-black/[0.06] bg-card p-7">
+                <div className="flex h-full flex-col rounded-2xl border border-contrast/[0.06] bg-card p-7">
                   <GlowIcon className="size-12">{card.icon}</GlowIcon>
                   <h3 className="mt-5 text-xl">{card.title}</h3>
                   <p className="mt-3 grow text-pretty leading-relaxed text-muted-foreground">
@@ -218,10 +219,10 @@ export default function SupportPage() {
       </section>
 
       {/* Report an issue */}
-      <section className="bg-white px-4 py-10 sm:px-8">
+      <section className="bg-background px-4 py-10 sm:px-8">
         <div className="mx-auto max-w-site">
           <Reveal>
-            <div className="relative overflow-hidden rounded-3xl border border-black/[0.06] bg-white">
+            <div className="relative overflow-hidden rounded-3xl border border-contrast/[0.06] bg-card">
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[26rem] overflow-hidden"
@@ -230,10 +231,10 @@ export default function SupportPage() {
                   className="absolute -bottom-1/3 left-1/2 h-[120%] w-[160%] -translate-x-1/2"
                   style={{ background: PANEL_GLOW }}
                 />
-                <div className="absolute bottom-[-22rem] left-[14%] h-[52rem] w-40 origin-bottom rotate-[-26deg] bg-prism-cyan-300/50 blur-[80px]" />
-                <div className="absolute bottom-[-24rem] left-1/2 h-[54rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/55 blur-[80px]" />
-                <div className="absolute bottom-[-26rem] right-[12%] h-[52rem] w-40 origin-bottom rotate-[26deg] bg-prism-red-300/50 blur-[80px]" />
-                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-white/50 to-white" />
+                <div className="absolute bottom-[-22rem] left-[14%] h-[52rem] w-40 origin-bottom rotate-[-26deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[80px]" />
+                <div className="absolute bottom-[-24rem] left-1/2 h-[54rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/55 dark:bg-glow-yellow/15 blur-[80px]" />
+                <div className="absolute bottom-[-26rem] right-[12%] h-[52rem] w-40 origin-bottom rotate-[26deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[80px]" />
+                <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/50 to-card" />
               </div>
               <Texture opacity={0.06} blend="multiply" />
               <div className="relative flex flex-col items-center gap-6 px-6 py-16 text-center sm:px-12 sm:py-20">
@@ -271,7 +272,7 @@ export default function SupportPage() {
       </section>
 
       {/* Resources */}
-      <section className="bg-white px-4 pb-10 pt-14 sm:px-8">
+      <section className="bg-background px-4 pb-10 pt-14 sm:px-8">
         <div className="mx-auto max-w-3xl">
           <Reveal>
             <h2 className="text-balance text-center text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1] max-md:text-left">
@@ -279,12 +280,12 @@ export default function SupportPage() {
             </h2>
           </Reveal>
           <Reveal className="mt-10">
-            <div className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+            <div className="divide-y divide-contrast/[0.06] overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
               {RESOURCES.map((resource) => (
                 <a
                   key={resource.title}
                   href={resource.url}
-                  className="group flex items-center gap-4 px-5 py-5 transition-colors hover:bg-black/[0.02] sm:px-6"
+                  className="group flex items-center gap-4 px-5 py-5 transition-colors hover:bg-contrast/[0.02] sm:px-6"
                 >
                   <GlowIcon className="size-11">{resource.icon}</GlowIcon>
                   <div className="min-w-0 flex-1">
@@ -305,7 +306,7 @@ export default function SupportPage() {
       </section>
 
       {/* Still stuck */}
-      <section className="bg-white px-4 pb-28 pt-14 sm:px-8">
+      <section className="bg-background px-4 pb-28 pt-14 sm:px-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           <Reveal>
             <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">

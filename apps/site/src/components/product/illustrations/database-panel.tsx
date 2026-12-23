@@ -1,6 +1,15 @@
 import { CheckBold, Copy, Database, GitBranch, Swap } from "@/components/icons/forma";
 import { ThreeDSlot } from "@/components/brand/three-d-slot";
-import { Bar, CardChrome, HeroPanel, SectionLabel } from "./parts";
+import { cn } from "@/lib/utils";
+import {
+  ACCENT_CHIP,
+  ACCENT_PANEL,
+  Bar,
+  CardChrome,
+  HeroPanel,
+  LiveStatus,
+  SectionLabel,
+} from "./parts";
 
 // The /postgres hero abstraction: a managed database that is already wired to
 // something. Real: the postgres:// connection-string shape, the region, the
@@ -20,15 +29,7 @@ const BRANCHES = [
 export function DatabasePanel() {
   return (
     <HeroPanel label="Illustration of a Prisma Postgres database: the production database with its connection string and included connection pool, and a preview database for each feature branch beside it">
-      <CardChrome
-        file="database"
-        right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
-            <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            ready
-          </span>
-        }
-      />
+      <CardChrome file="database" right={<LiveStatus>ready</LiveStatus>} />
 
       <div className="flex flex-1 flex-col justify-between gap-5 px-5 py-5">
         <div className="flex flex-col gap-3">
@@ -48,12 +49,12 @@ export function DatabasePanel() {
               postgres://
               <span className="text-foreground">…</span>@db.prisma.io:5432
             </span>
-            <Copy className="ml-auto size-3 shrink-0 text-muted-foreground/60" />
+            <Copy className="ml-auto size-3 shrink-0 text-muted-foreground/60 dark:text-muted-foreground" />
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 px-3 py-2">
-            <Swap className="size-3 shrink-0 text-prism-cyan-700" />
-            <span className="text-[0.625rem] font-semibold text-prism-cyan-800">
+          <div className={cn(ACCENT_PANEL, "flex items-center gap-2 rounded-lg border px-3 py-2")}>
+            <Swap className="size-3 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400" />
+            <span className="text-[0.625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
               Connection pool included
             </span>
             <Bar className="ml-auto w-12" />
@@ -78,7 +79,12 @@ export function DatabasePanel() {
                   production
                 </span>
               ) : (
-                <span className="rounded border border-prism-cyan-200 bg-prism-cyan-50 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+                <span
+                  className={cn(
+                    ACCENT_CHIP,
+                    "rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
+                  )}
+                >
                   own db
                 </span>
               )}

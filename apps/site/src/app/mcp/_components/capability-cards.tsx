@@ -32,16 +32,16 @@ export function CapabilityCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)]",
+        "flex flex-col gap-3 rounded-2xl border border-contrast/[0.06] bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04)]",
         size === "wide" ? "xl:col-span-3" : "xl:col-span-2",
       )}
     >
       <div className="flex items-center gap-3">
         <span
           aria-hidden
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-prism-cyan-100"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-prism-cyan-100 dark:bg-prism-cyan-950"
         >
-          <Icon className="size-5 text-prism-cyan-700" />
+          <Icon className="size-5 text-prism-cyan-700 dark:text-prism-cyan-400" />
         </span>
         <h3 className="text-lg leading-snug">{title}</h3>
       </div>

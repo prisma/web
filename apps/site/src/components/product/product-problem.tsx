@@ -17,7 +17,10 @@ export function ProductProblem({
   afterBody?: React.ReactNode;
 }) {
   return (
-    <section id={id} className={`bg-white px-4 py-24 sm:px-8 sm:py-32${id ? " scroll-mt-28" : ""}`}>
+    <section
+      id={id}
+      className={`bg-background px-4 py-24 sm:px-8 sm:py-32${id ? " scroll-mt-28" : ""}`}
+    >
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center max-md:text-left">
           <Reveal>
@@ -41,7 +44,7 @@ export function ProductProblem({
             const Icon = PRODUCT_ICONS[icon];
             return (
               <Reveal key={i} delay={i * 0.1} className="h-full">
-                <div className="flex h-full flex-col items-start gap-4 rounded-xl border border-black/[0.06] bg-white p-6">
+                <div className="flex h-full flex-col items-start gap-4 rounded-xl border border-contrast/[0.06] bg-card p-6">
                   <IconTile>
                     <Icon className="size-5 text-foreground" aria-hidden />
                   </IconTile>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import test from "node:test";
 import { createElement } from "react";
@@ -208,6 +208,9 @@ test("user-visible content and FAQ schema have no em or en dashes", () => {
     const text = `${item.name} ${item.body} ${item.count} ${item.plan} ${item.linkLabel}`;
     assert.ok(!DASHES.test(text));
     assert.ok(!/\bapp\b/i.test(text));
+    for (const image of [item.image, item.imageOnDark]) {
+      assert.ok(existsSync(new URL(`../../../../public${image}`, import.meta.url)), image);
+    }
     assert.ok(item.count.startsWith("about "), `${item.name} is marked approximate`);
     assert.ok(item.plan === "Stays on Free" || item.plan.startsWith("Needs "));
   }
