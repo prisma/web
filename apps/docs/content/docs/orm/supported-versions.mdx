@@ -1,12 +1,12 @@
 ---
 title: Supported versions
-description: 'The versions of Node.js, Bun, PostgreSQL, MongoDB, and TypeScript that Prisma ORM 8 needs, and the tsconfig settings it expects.'
+description: 'The versions of Node.js, Bun, TypeScript, and each database that Prisma ORM 8 needs, and the tsconfig settings it expects.'
 url: /orm/supported-versions
 metaTitle: Versions supported by Prisma ORM 8
-metaDescription: 'Prisma ORM 8 needs Node.js 22.18, 24.11, or 26, PostgreSQL 15, MongoDB 8.0, and TypeScript 5.9. It ships ES modules only. The tsconfig settings it expects, the Temporal polyfill for PostgreSQL Temporal types on Node.js 22 and 24, and how to check your versions.'
+metaDescription: 'Prisma ORM 8 needs Node.js 22.18, 24.11, or 26, TypeScript 5.9, and PostgreSQL 15, MongoDB 8.0, MySQL 8.4, MariaDB 10.11, or SQLite 3.38. It ships ES modules only. The tsconfig settings it expects, the Temporal polyfill for PostgreSQL Temporal types on Node.js 22 and 24, and how to check your versions.'
 ---
 
-Prisma ORM 8 is a [release candidate](/orm/release-status). This page lists the oldest version of each runtime, database, and tool it runs on. Older versions are not supported.
+This page lists the oldest version of each runtime, database, and tool Prisma ORM 8 runs on. Older versions are not supported.
 
 ## Runtimes
 
@@ -33,12 +33,15 @@ Without it, reading such a field, or writing a row whose default generates the c
 
 ## Databases
 
-| Database | Minimum | Driver |
-| --- | --- | --- |
-| PostgreSQL | 15 | `pg` 8.22 or newer, a peer dependency of `@prisma/orm-postgres`. Add `pg`, and `@types/pg` 8.20 or newer for TypeScript, to your dependencies, as `npx prisma orm init` does. |
-| MongoDB | 8.0 | `mongodb` 7, a peer dependency of `@prisma/orm-mongo`. Add `mongodb` to your dependencies. |
+| Database | Minimum | [Level](/versioning-and-support#maturity-levels) | Driver |
+| --- | --- | --- | --- |
+| PostgreSQL | 15 | Generally Available | `pg` 8.22 or newer, a peer dependency of `@prisma/orm-postgres`. Add `pg`, and `@types/pg` 8.20 or newer for TypeScript, to your dependencies, as `npx prisma orm init` does. |
+| MongoDB | 8.0 | Early Access | `mongodb` 7, a peer dependency of `@prisma/orm-mongo`. Add `mongodb` to your dependencies. |
+| MySQL | 8.4 | Early Access | None to add: it comes with `@prisma/orm-target-mysql`. |
+| MariaDB | 10.11 | Early Access | None to add: it comes with `@prisma/orm-target-mysql`, which a MariaDB app lists too. |
+| SQLite | 3.38 | Early Access | None to add: Prisma ORM uses the `node:sqlite` module built into Node.js. |
 
-`@prisma/orm-postgres` and `@prisma/orm-mongo` are the libraries your app imports, in place of `@prisma/client`. Your app also lists the platform packages each library is built from, as [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains. SQL Server and CockroachDB have no Prisma ORM 8 library yet. MariaDB's library, `@prisma/orm-mariadb`, runs migrations and reads and writes data on MariaDB 10.11 and later, MySQL's, `@prisma/orm-mysql`, does the same on MySQL 8.4, and SQLite's, `@prisma/orm-sqlite`, needs SQLite 3.38 or later. These three, and MongoDB's, are at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. Every database library declares `temporal-polyfill` 1.0.8 or newer as a peer dependency, so add it to your dependencies. [Supported databases](/orm/supported-databases) has the list.
+Each database has its own library, such as `@prisma/orm-postgres`, which your app imports in place of `@prisma/client`. Your app also lists the platform packages the library is built from, and `temporal-polyfill` 1.0.8 or newer, as [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains. SQL Server and CockroachDB have no Prisma ORM 8 library yet. [Supported databases](/orm/supported-databases) says what works on each database.
 
 PostgreSQL 15 is the oldest version Prisma ORM 8 accepts: `prisma db sign`, `prisma db verify` and the migration commands refuse a server older than PostgreSQL 15, and they check that the database provides every capability your contract requires. See [Required capabilities](/orm/contract-authoring/capabilities#database-check). In the same way, every `prisma db` command refuses MySQL older than 8.4, MariaDB older than 10.11, and SQLite older than 3.38.
 
@@ -63,4 +66,4 @@ psql "$DATABASE_URL" -c "SELECT version();"
 
 `psql --version` on its own prints the version of the `psql` program, not the server. For MongoDB, run `db.version()` in `mongosh`. For Bun, run `bun --version`.
 
-`prisma` is the command-line tool, installed as a dev dependency beside the library, and the two are versioned separately. The versions on this page were last checked on 22 October 2026.
+`prisma` is the command-line tool, installed as a dev dependency beside the library. Its version starts with the same two numbers as the Prisma ORM release it includes. The versions on this page were last checked on 22 December 2026.

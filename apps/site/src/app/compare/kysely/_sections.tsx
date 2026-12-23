@@ -267,7 +267,7 @@ function buildKyselyPage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           Kysely is a SQL query builder. Prisma ORM is a contract-based ORM that also includes a SQL
-          query builder on PostgreSQL and SQLite. Columns are in alphabetical order.
+          query builder on PostgreSQL, SQLite, MySQL and MariaDB. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"
@@ -286,8 +286,8 @@ function buildKyselyPage(minutes: number) {
           Which databases do Prisma ORM and Kysely support?
         </AnchorHeading>
         <p>
-          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is the generally
-          available release, and it supports every database here except PGlite. No means no support.
+          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is still supported,
+          and it works with every database here except MongoDB and PGlite. No means no support.
         </p>
         <CompareTable
           labelledBy="databases"
