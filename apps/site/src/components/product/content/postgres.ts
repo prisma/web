@@ -166,7 +166,7 @@ export const postgresContent: ProductPageContent = {
     intro:
       "How Prisma Postgres and Prisma Compute compare with Neon, Supabase and other places to run a TypeScript app and its database, including where another pick is better.",
   },
-  // 2026-12-07: grouped into four tabs (sections/faq.tsx) so 15 questions do
+  // 2026-12-07: grouped into four tabs (sections/faq.tsx) so 16 questions do
   // not read as one long column. Keep each group's items together: the
   // JSON-LD and the Markdown rendition read this array in order.
   //
