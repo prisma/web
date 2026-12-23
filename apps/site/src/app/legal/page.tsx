@@ -130,7 +130,7 @@ function DocumentRow({ document: doc }: { document: Document }) {
       <Link
         href={doc.href}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        className="group flex w-full items-center justify-between gap-6 p-6 outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-500 focus-visible:ring-offset-2 min-[601px]:p-10 min-[961px]:p-12"
+        className="group flex w-full items-center justify-between gap-6 p-6 outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-500 focus-visible:ring-offset-2 ring-offset-background min-[601px]:p-10 min-[961px]:p-12"
       >
         <div className="flex min-w-0 flex-col gap-2">
           <h2 className="text-base font-semibold leading-snug text-foreground sm:text-[1.0625rem]">

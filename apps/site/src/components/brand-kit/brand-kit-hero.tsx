@@ -1,7 +1,8 @@
 import { PrismButton, PrismButtonOutline } from "@/components/brand/prism-button";
 import { PrismRay } from "@/components/brand/prism-ray";
+import { PrismaLockup } from "@/components/brand/prisma-lockup";
 import { Texture } from "@/components/brand/texture";
-import { MASTER_ZIP, PRIMARY_LOCKUP } from "@/components/brand-kit/content";
+import { MASTER_ZIP } from "@/components/brand-kit/content";
 
 // Brand-kit hero: the site's wrapped prismatic panel (same shell, spectral
 // bottom, and grain as the homepage and contact heroes), carrying the primary
@@ -9,8 +10,8 @@ import { MASTER_ZIP, PRIMARY_LOCKUP } from "@/components/brand-kit/content";
 // through the thing the page is about.
 export function BrandKitHero() {
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[30rem] overflow-hidden"
@@ -20,12 +21,12 @@ export function BrandKitHero() {
             style={{
               background: [
                 "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                 "radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
               ].join(","),
             }}
           />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
 
@@ -60,9 +61,8 @@ export function BrandKitHero() {
                 angle={-16}
                 intensity="hero"
               />
-              <div className="relative mx-auto flex aspect-[16/10] max-w-lg items-center justify-center rounded-2xl border border-black/[0.06] bg-white shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={PRIMARY_LOCKUP} alt="Prisma primary logo lockup" className="w-2/3" />
+              <div className="relative mx-auto flex aspect-[16/10] max-w-lg items-center justify-center rounded-2xl border border-contrast/[0.06] bg-card shadow-sm">
+                <PrismaLockup className="w-2/3" />
               </div>
             </div>
           </div>
