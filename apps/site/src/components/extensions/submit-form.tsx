@@ -430,7 +430,7 @@ const NEXT_STEPS = [
   },
   {
     title: "Review",
-    body: "A Prisma maintainer checks the listing, usually within 10 working days, and asks any questions on the issue.",
+    body: "A Prisma maintainer checks the listing and asks any questions on the issue.",
   },
   {
     title: "Listed",

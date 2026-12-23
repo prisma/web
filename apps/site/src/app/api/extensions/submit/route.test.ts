@@ -47,7 +47,7 @@ async function prepare(patch: object = {}) {
   assert.equal(status, 200, JSON.stringify(json));
   const url = new URL(json.issue.url);
   assert.equal(url.origin + url.pathname, "https://github.com/prisma/web/issues/new");
-  assert.ok(json.issue.url.length <= ISSUE_URL_MAX);
+  assert.ok(encodeURIComponent(json.issue.url).length <= ISSUE_URL_MAX);
   const body = url.searchParams.get("body")!;
   const paste: string | null = json.issue.paste;
   const block = (paste ?? body).match(/^```json\n(.*?)\n```$/ms)!;
@@ -62,7 +62,10 @@ test("a submission prepares an issue with the finished entry and what npm confir
   assert.equal(paste, null);
   assert.equal(entry.slug, "widgets");
   assert.equal(entry.author.url, "https://github.com/acme");
-  assert.match(body, /^- It lists this repository for the package\.$/m);
+  assert.match(body, /said about `@acme\/prisma-orm-extension-widgets` when/);
+  assert.match(body, /^- Its repository is `github\.com\/acme\/widgets`\.$/m);
+  assert.match(body, /^- \[ \] The person posting this owns the package/m);
+  assert.match(body, /set `addedAt` to today/);
   assert.match(body, /^- The package has the `prisma-orm-extension` keyword\.$/m);
 });
 
@@ -81,15 +84,19 @@ test("a repository npm doesn't list isn't credited, and the issue says so", asyn
 const SENTENCE = "Adds widget columns to a Prisma 8 project, with typed values and queries. ";
 const longest = (text: string) => text.repeat(100).slice(0, DESCRIPTION_MAX).trim();
 
-test("the longest plain description fits in the link", async () => {
-  const description = longest(SENTENCE);
+test("a plain description of 3,000 characters fits in the link", async () => {
+  const description = longest(SENTENCE).slice(0, 3000).trim();
   const { paste, entry } = await prepare({ description });
   assert.equal(paste, null);
   assert.equal(entry.description, description);
 });
 
 test("a listing too long for the link is given to paste, with nothing lost", async () => {
-  for (const text of [`${SENTENCE}\`{}<>"\\\`\n\n`, `${SENTENCE}日本語の説明とアクセント é. `]) {
+  for (const text of [
+    SENTENCE,
+    `${SENTENCE}\`{}<>"\\\`\n\n`,
+    `${SENTENCE}日本語の説明とアクセント é. `,
+  ]) {
     const description = longest(text);
     const { body, paste, entry } = await prepare({ description });
     assert.ok(paste);

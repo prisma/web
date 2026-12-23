@@ -151,10 +151,7 @@ export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0
 /** A listing's address is at most this long, as the registry check requires. */
 const SLUG_MAX = 64;
 
-/**
- * Plain text only: the title goes into a Markdown table in the docs, where
- * brackets, braces, and pipes have a meaning of their own.
- */
+/** Letters, digits, and simple punctuation, so that a title reads as a name and holds no markup. */
 const LISTING_TITLE = /^[\p{L}\p{N}][\p{L}\p{N} .,&+()'/:_-]*$/u;
 
 /**
@@ -495,10 +492,7 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
  * pointing inside the other (a view URL on a host that nests projects), or no
  * comparison because npm lists no repository we could read.
  */
-export type RepositoryCheck =
-  | { kind: "same" }
-  | { kind: "related"; listed: string }
-  | { kind: "unchecked" };
+export type RepositoryCheck = { kind: "same" } | { kind: "related" } | { kind: "unchecked" };
 
 /** What npm says about a submitted package, for the maintainer who reviews it. */
 export type NpmCheck = {
@@ -516,10 +510,9 @@ export function compareRepositories(
   const submittedKey = repositoryKey(submitted);
   if (!listedKey || !submittedKey) return { kind: "unchecked" };
   if (listedKey === submittedKey) return { kind: "same" };
-  return {
-    kind: repositoryContains(listedKey, submittedKey) ? "related" : "different",
-    listed: `https://${listedKey}`,
-  };
+  return repositoryContains(listedKey, submittedKey)
+    ? { kind: "related" }
+    : { kind: "different", listed: `https://${listedKey}` };
 }
 
 /**
@@ -549,9 +542,14 @@ export async function assertPublishedOnNpm(packageName: string, repo?: string): 
   return { repository, hasKeyword };
 }
 
-/** The repository the directory lives in, and the longest link GitHub opens a prefilled issue from. */
 const NEW_ISSUE_URL = "https://github.com/prisma/web/issues/new";
-export const ISSUE_URL_MAX = 6000;
+/**
+ * The longest link to a prefilled issue, encoded once more. GitHub sends an
+ * author who is signed out to a login page whose address holds the link in
+ * that form. GitHub kept 7,200 characters there and dropped 7,900, and then the
+ * author never comes back to the issue.
+ */
+export const ISSUE_URL_MAX = 7000;
 
 /**
  * The GitHub issue an author posts to have their extension listed. A
@@ -566,7 +564,7 @@ export function submissionIssue(
 ): { url: string; paste: string | null } {
   const listing = ["```json", JSON.stringify(entry, null, 2), "```"].join("\n");
   const url = issueUrl(entry, npm, listing);
-  if (url.length <= ISSUE_URL_MAX) return { url, paste: null };
+  if (encodeURIComponent(url).length <= ISSUE_URL_MAX) return { url, paste: null };
   return {
     url: issueUrl(entry, npm, "**Replace this line with the listing you copied from the form.**"),
     paste: listing,
@@ -581,31 +579,33 @@ function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string
     "",
     listing,
     "",
-    `What [npm](${npmPage}) said when the form was filled in:`,
+    `What [npm](${npmPage}) said about \`${entry.package}\` when the form was filled in:`,
     "",
     confirmed
-      ? "- It lists this repository for the package."
-      : "- It lists no repository that could be compared with this one, so the author link goes to npm.",
+      ? `- Its repository is \`${repositoryKey(entry.repo)}\`.`
+      : "- It lists no repository that could be compared with the one in the entry, so the author link goes to npm.",
     npm.hasKeyword
       ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`
       : `- The package doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`,
     "",
+    "Everything else in the entry is what the submitter wrote.",
+    "",
     "For the maintainer who adds it:",
     "",
     "- [ ] Check the above on npm, because this text can be edited before it is posted.",
+    "- [ ] The person posting this owns the package, or its owner wants it listed.",
     "- [ ] The package targets Prisma ORM 8, and its README shows how to register it.",
     ...(confirmed
       ? []
       : [
           "- [ ] The repository is the package's own. If so, set `author.url` to its owner's profile.",
         ]),
-    `- [ ] Copy the entry into \`${COMMUNITY_REGISTRY_PATH}\`.`,
+    `- [ ] Copy the entry into \`${COMMUNITY_REGISTRY_PATH}\`, and set \`addedAt\` to today.`,
     `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README.`,
   ].join("\n");
   const params = new URLSearchParams({
     title: `Extension submission: ${entry.slug}`,
     body,
-    labels: "extensions",
   });
   return `${NEW_ISSUE_URL}?${params}`;
 }

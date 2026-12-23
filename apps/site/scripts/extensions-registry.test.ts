@@ -445,7 +445,7 @@ test("assertPublishedOnNpm rejects a repository npm does not list for the packag
     // npm lists a view URL on a host that nests projects: accepted, as related.
     manifest({ repository: "https://gitlab.com/group/proj/tree/main" });
     assert.deepEqual(await assertPublishedOnNpm("my-thing", "https://gitlab.com/group/proj"), {
-      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
+      repository: { kind: "related" },
       hasKeyword: false,
     });
     manifest({ repository: "file:../somewhere" });
