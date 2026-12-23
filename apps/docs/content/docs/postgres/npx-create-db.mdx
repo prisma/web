@@ -116,11 +116,11 @@ DATABASE_URL="postgres://<username>:<password>@pooled.db.prisma.io:5432/postgres
 DIRECT_URL="postgres://<username>:<password>@db.prisma.io:5432/postgres?sslmode=require"
 ```
 
-`DATABASE_URL` holds the pooled connection string (host `pooled.db.prisma.io`), the second one in the output, for app traffic. `DIRECT_URL` holds the direct connection string (host `db.prisma.io`), the first one, for migrations, `pg_dump` and Prisma Studio. Point the Prisma CLI at `DIRECT_URL` as [Recommended setups](/postgres/database/connecting-to-your-database#recommended-setups) shows. Both strings work before you claim the database. If the app uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes, use the direct string for app traffic too. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
+`DATABASE_URL` holds the string printed under `Pooled (use in your app):`, the pooled connection string (host `pooled.db.prisma.io`), for app traffic. `DIRECT_URL` holds the string printed under `Connection String:`, the direct connection string (host `db.prisma.io`), for migrations, `pg_dump` and Prisma Studio. If the output shows only `Connection String:`, the service returned one endpoint: use that string in both variables. Point the Prisma CLI at `DIRECT_URL` as [Recommended setups](/postgres/database/connecting-to-your-database#recommended-setups) shows. Both strings work before you claim the database. If the app uses `LISTEN/NOTIFY`, session-level `SET`, or queries that can run longer than 10 minutes, use the direct string for app traffic too. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use).
 
-If the project reads one variable for both the app and the Prisma CLI, as the quickstart does, set `DATABASE_URL` to the direct string instead: migrations fail through the pooler, and the direct string carries app traffic at the low concurrency of development. Split the two before production load.
+If the project reads one variable for both the app and the Prisma CLI, as the quickstart does, set `DATABASE_URL` to the string under `Connection String:` instead: it is the one migrations use, and it carries app traffic at the low concurrency of development. Split the two before production load.
 
-`--env` names the keys differently: it writes the direct string as `DATABASE_URL` and the pooled string as `DATABASE_URL_POOLED`.
+`--env` names the keys differently: it writes the `Connection String:` value as `DATABASE_URL` and the pooled string as `DATABASE_URL_POOLED`.
 
 If the file already has a `DATABASE_URL` for a database you want to keep, leave that line as it is. Instead, set the new string on each command that should use the temporary database, in the variable your app or Prisma config reads. In bash or zsh:
 
