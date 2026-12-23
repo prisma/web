@@ -19,45 +19,46 @@ const PAGE = "h-full px-6 pt-5 sm:px-8";
 const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700 dark:text-prism-cyan-300";
 
 /** The SQL under a sheet. `parts` lead back to single lines of the contract, `all` to the new model. */
-function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "added" }) {
+function Sql({
+  heading,
+  code,
+  parts,
+  all,
+}: {
+  heading: string;
+  code: string;
+  parts?: SqlPart[];
+  all?: "added";
+}) {
   return (
-    <div data-sql-sheet data-sql={all} className="h-full pt-4">
-      <TickingSql code={code} parts={parts} dense className="px-6 sm:px-8" />
+    <div className="flex h-full flex-col pt-5">
+      <p className="mb-3 px-6 text-sm font-semibold text-prism-cyan-300 sm:px-8">{heading}</p>
+      <div data-sql-sheet data-sql={all} className="min-h-0 flex-1">
+        <TickingSql code={code} parts={parts} dense className="px-6 sm:px-8" />
+      </div>
     </div>
   );
 }
 
-/** What the editor offers next, straight from the contract. It opens beside its line. */
-// fixed-colour-begin: a menu on white paper
-function Autocomplete() {
+/** You ask your agent for something, and it answers. The sheet that follows is its work. */
+function Conversation({ prompt, reply }: { prompt: string; reply: string }) {
   return (
-    <div className="absolute left-8 top-[7.6rem] text-[0.9375rem] max-sm:hidden min-[56rem]:max-xl:hidden xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]">
-      <ul className="ml-[22em] w-[11.75rem] overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 dark:border-white/[0.14] dark:bg-[#31353c] shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)]">
-        {ormLanguage.query.autocomplete.map(({ name, type }, index) => (
-          <li
-            key={name}
-            className={`studio-mono flex justify-between px-3 py-1 text-[0.8125rem] ${index === 1 ? "bg-[#eceef1] text-[#121212] dark:bg-white/[0.12] dark:text-white" : "text-[#3a3b3c] dark:text-[#dfe2e6]"}`}
-          >
-            {name}
-            <span className="font-bold text-prism-red-700 dark:text-prism-red-300">{type}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="mt-6 text-base leading-snug">
+      <div className="ml-auto w-fit max-w-[88%]">
+        <p className="mb-1.5 pr-1 text-right text-sm font-semibold text-muted-foreground">You</p>
+        <p className="rounded-2xl rounded-br-sm bg-contrast/[0.07] px-4 py-3 font-medium text-foreground dark:bg-contrast/[0.12]">
+          {prompt}
+        </p>
+      </div>
+      <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+        <Sparkles
+          aria-hidden
+          className="size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-300"
+        />
+        Your agent
+      </p>
+      <p className="mt-1.5 font-medium text-foreground">{reply}</p>
     </div>
-  );
-}
-// fixed-colour-end
-
-/** What someone asks an agent for, above the code that answers it. */
-function Prompt({ children }: { children: string }) {
-  return (
-    <p className="mt-6 flex items-start gap-3 rounded-2xl bg-[#eceef1] px-4 py-3 text-base font-medium leading-snug text-[#121212] dark:bg-contrast/10 dark:text-foreground">
-      <Sparkles
-        aria-hidden
-        className="mt-0.5 size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-300"
-      />
-      {children}
-    </p>
   );
 }
 
@@ -118,7 +119,7 @@ export function LanguageOfYourApp() {
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
           <div>
             <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
-            <Prompt>{query.prompt}</Prompt>
+            <Conversation prompt={query.prompt} reply={query.reply} />
             <div className="mt-3">
               <TurningPage
                 className="h-[15.25rem] sm:h-[18.5rem] min-[56rem]:h-[16rem] xl:h-[17.5rem]"
@@ -127,16 +128,15 @@ export function LanguageOfYourApp() {
                   <div className={PAGE}>
                     <p className={FILE}>{query.file}</p>
                     <PaperCode code={query.code} kind="ts" dense marks={[...QUERY_MARKS]} />
-                    <Autocomplete />
                   </div>
                 }
-                back={<Sql code={query.sql} parts={QUERY_SQL} />}
+                back={<Sql heading={query.sqlHeading} code={query.sql} parts={QUERY_SQL} />}
               />
             </div>
           </div>
           <div>
             <p className={TEXT}>{renderFaqAnswer(change.text)}</p>
-            <Prompt>{change.prompt}</Prompt>
+            <Conversation prompt={change.prompt} reply={change.reply} />
             <div className="mt-3">
               <TurningPage
                 className="h-[17rem] sm:h-[20.5rem] min-[56rem]:h-[17rem] xl:h-[19.5rem]"
@@ -147,7 +147,7 @@ export function LanguageOfYourApp() {
                     <PaperCode code={change.code} kind="prisma" dense added className={CUT} />
                   </div>
                 }
-                back={<Sql code={change.sql} all="added" />}
+                back={<Sql heading={change.sqlHeading} code={change.sql} all="added" />}
               />
             </div>
           </div>

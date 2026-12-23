@@ -513,7 +513,7 @@ const NOTE_HOLD_MS = 5000;
 const ARRIVED_MS = 2200;
 const LAST_HOLD_MS = 3500;
 /** On narrow screens, only this many of the newest operations are listed. */
-const VISIBLE_BELOW_LG = 3;
+const VISIBLE_BELOW_LG = 2;
 /** How far production has got after each operation, in legs of its trip. */
 const TRIP_AT = [0, 0, 0, 0, 0, 0, 1, 1, 2];
 /** It waits until this much of it is on screen, or until it fills this much of the screen. */
@@ -630,11 +630,15 @@ function Film({ onFinished }: { onFinished: () => void }) {
     show(next, false);
   };
   const atEnd = step === LAST && trip === TRIP_AT[LAST];
+  const pause = () => {
+    used.current = true;
+    halt();
+    setPlaying(false);
+  };
   const press = () => {
     used.current = true;
     if (playing) {
-      halt();
-      setPlaying(false);
+      pause();
     } else if (atEnd) {
       show(0, true);
     } else {
@@ -669,6 +673,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
         {/* Below lg the newest operation is on top; beside the picture they read downwards. */}
         <ol
           aria-live="polite"
+          onFocus={pause}
           className="flex min-h-0 w-full flex-1 flex-col-reverse justify-end gap-1.5 max-lg:overflow-hidden max-lg:[mask-image:linear-gradient(#000_60%,transparent)] lg:flex-col lg:justify-start lg:gap-1 xl:gap-1.5"
         >
           {ormMerging.operations.slice(0, step).map(({ kind, does, name, into, note }, index) => {

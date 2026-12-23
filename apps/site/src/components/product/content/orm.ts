@@ -105,7 +105,7 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define them once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it.`,
+    text: `Say you're building a blog. You think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define your models once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it.`,
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -134,8 +134,10 @@ model Comment {
   },
   query: {
     file: "posts.ts",
-    prompt: "Show the ten newest posts, with their authors and comment counts",
-    text: "When your agent builds a page with your ten newest posts, their authors and their comment counts, the query it hands you says exactly that. The same query always becomes the same SQL, so the query is all you review.",
+    prompt: "Build a page with the ten newest posts, their authors and comment counts",
+    reply: "Here's the query for that page.",
+    sqlHeading: "Prisma writes the SQL",
+    text: "When your agent builds a page with the ten newest posts, their authors and their comment counts, the query it hands you says exactly that. Prisma writes the SQL, the same way every time, so the query is what you review.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -144,11 +146,6 @@ model Comment {
     comments.count(),
   )
   .all();`,
-    /** What the editor offers for .include(), from the contract. */
-    autocomplete: [
-      { name: "author", type: "User" },
-      { name: "comments", type: "Comment[]" },
-    ],
     sql: `SELECT
   "Post"."authorId" AS "authorId",
   "Post"."createdAt" AS "createdAt",
@@ -175,8 +172,10 @@ LIMIT 10`,
   },
   change: {
     file: "contract.prisma",
-    prompt: "Let readers like a post",
-    text: "When you want readers to like posts, your agent adds a `Like` model with a post and a user. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
+    prompt: "Add a like button to every post",
+    reply: "First, a model to store the likes.",
+    sqlHeading: "Prisma runs the SQL",
+    text: "When you want a like button, your agent starts with the data: a `Like` model that links a user to a post. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -230,14 +229,14 @@ export const ormMerging = {
       does: "Merge",
       name: "bob/add_messages",
       into: "into main",
-      note: "Prisma plans migrations to join both",
+      note: "You ask Prisma to plan how they join",
     },
     {
       kind: "deploy",
       does: "Deploy",
       name: "main",
       into: "to production",
-      note: "Runs one add_message, not both",
+      note: "Runs only add_message",
     },
   ] as MergingOperation[],
   promise: {
@@ -260,7 +259,7 @@ export const ormMerging = {
 
 /** What the agents are asked for, in turn, the migration that each makes, and a mistake that Prisma may catch. */
 const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
-  { title: "Let readers like a post", migration: "add_like", mistake: "postId must be a number" },
+  { title: "Add a like button", migration: "add_like", mistake: "postId must be a number" },
   { title: "Tag posts by topic", migration: "add_tag", mistake: "Post has no field tag" },
   { title: "Stop duplicate likes", migration: "unique_like", mistake: "12 likes are duplicates" },
   { title: "Follow an author", migration: "add_follow", mistake: "authorId must be a number" },
@@ -326,7 +325,7 @@ export type OrmExtension = {
 
 export const ormExtensions = {
   heading: "Install extensions for Prisma, or build your own",
-  body: "When your app needs something that Prisma doesn't have, such as vector search or maps, install an extension. If nobody has built it yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
+  body: "When your app needs something that Prisma doesn't have, such as vector search or finding what's nearby, install an extension. If nobody has built it yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
   independence: "We build our own extensions with the same tools you get.",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
@@ -519,7 +518,7 @@ export const ormQuestions = {
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover changes that your agent writes by hand, or an agent that's allowed to turn this off.",
+        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover SQL that your agent writes itself, or an agent that's allowed to turn this off.",
     },
     {
       question: "How is it different from a query builder?",

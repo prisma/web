@@ -31,9 +31,9 @@ export function renderOrmMarkdown(): string {
     heading(2, ormLanguage.heading),
     paragraphs(contract.text),
     fence("prisma", contract.code),
-    paragraphs([query.text, `Prompt: ${query.prompt}.`]),
+    paragraphs([query.text, `You: "${query.prompt}"`, `Your agent: "${query.reply}"`]),
     fence("ts", query.code),
-    paragraphs([change.text, `Prompt: ${change.prompt}.`]),
+    paragraphs([change.text, `You: "${change.prompt}"`, `Your agent: "${change.reply}"`]),
     fence("prisma", change.code),
 
     heading(2, ormMerging.heading),
