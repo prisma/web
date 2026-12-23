@@ -242,6 +242,226 @@ const config = {
         destination: "/docs/postgres/npx-create-db",
         permanent: true,
       },
+      // Prisma ORM 7 pages that moved to /docs/orm/v7. The general rule below would
+      // send them to the old docs URL, which redirects again. Each destination is
+      // the one the docs app gives that old URL; scripts/redirect-chains.test.ts
+      // fails when a moved page is missing here.
+      {
+        source: "/orm/prisma-client/queries/relation-queries:md([.]md|)",
+        destination: "/docs/orm/fundamentals/relations-and-joins:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/queries/transactions:md([.]md|)",
+        destination: "/docs/orm/fundamentals/transactions:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/type-safety:md([.]md|)",
+        destination: "/docs/orm/fundamentals/types:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/reference/supported-databases:md([.]md|)",
+        destination: "/docs/orm/supported-databases:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-schema:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-schema/overview:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-8:md([.]md|)",
+        destination: "/docs/guides/upgrade-prisma-orm:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/workflows/expand-and-contract:md([.]md|)",
+        destination: "/docs/guides/v7/database/data-migration:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/core-concepts/supported-databases/cockroachdb:md([.]md|)",
+        destination: "/docs/v7/prisma-orm/quickstart/cockroachdb:md",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/core-concepts/:page((?:api-patterns|data-modeling|supported-databases|supported-databases/(?:database-drivers|mongodb|mysql|postgresql|sql-server|sqlite))(?:[.]md)?)",
+        destination: "/docs/orm/v7/core-concepts/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/more/:page((?:best-practices|dev-environment|releases|comparisons/(?:prisma-and-drizzle|prisma-and-mongoose|prisma-and-sequelize|prisma-and-typeorm)|dev-environment/(?:editor-setup|environment-variables)|troubleshooting/(?:bundler-issues|check-constraints|graphql-autocompletion|many-to-many-relations|nextjs|nuxt|raw-sql-comparisons|typescript-performance))(?:[.]md)?)",
+        destination: "/docs/orm/v7/more/:page",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client:md",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-client/:page((?:client-extensions|special-fields-and-types|using-raw-sql|client-extensions/(?:client|extension-examples|model|query|result|shared-extensions|type-utilities)|client-extensions/shared-extensions/permit-rbac|debugging-and-troubleshooting/(?:debugging|handling-exceptions-and-errors)|deployment/(?:caveats-when-deploying-to-aws-platforms|deploy-database-changes-with-prisma-migrate|deploy-migrations-from-a-local-environment|deploy-prisma)|deployment/edge/(?:deploy-to-cloudflare|deploy-to-deno-deploy|deploy-to-vercel|overview)|deployment/serverless/(?:deploy-to-aws-lambda|deploy-to-azure-functions|deploy-to-netlify|deploy-to-vercel)|deployment/traditional/(?:deploy-to-flyio|deploy-to-heroku|deploy-to-koyeb|deploy-to-railway|deploy-to-render|deploy-to-sevalla)|observability-and-logging/(?:logging|opentelemetry-tracing|sql-comments)|queries/(?:aggregation-grouping-summarizing|crud|excluding-fields|filtering-and-sorting|full-text-search|pagination|select-fields)|queries/advanced/query-optimization-performance|setup-and-configuration/(?:custom-model-and-field-names|database-polyfills|databases-connections|error-formatting|generating-prisma-client|introduction|read-replicas)|setup-and-configuration/databases-connections/(?:connection-management|connection-pool|pgbouncer)|special-fields-and-types/(?:composite-types|null-and-undefined|working-with-composite-ids-and-constraints|working-with-json-fields|working-with-scalar-lists-arrays)|testing/(?:integration-testing|unit-testing)|type-safety/(?:operating-against-partial-structures-of-model-types|prisma-type-system)|using-raw-sql/(?:raw-queries|safeql|typedsql))(?:[.]md)?)",
+        destination: "/docs/orm/v7/prisma-client/:page",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-migrate:md",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-migrate/:page((?:getting-started|understanding-prisma-migrate/(?:limitations-and-known-issues|mental-model|migration-histories|shadow-database)|workflows/(?:baselining|customizing-migrations|development-and-production|generating-down-migrations|native-database-functions|native-database-types|patching-and-hotfixing|prototyping-your-schema|seeding|squashing-migrations|troubleshooting|unsupported-database-features))(?:[.]md)?)",
+        destination: "/docs/orm/v7/prisma-migrate/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-schema/:page((?:introspection|overview|postgresql-extensions|data-model/(?:database-mapping|externally-managed-tables|indexes|models|multi-schema|relations|table-inheritance|unsupported-database-features|views)|data-model/relations/(?:many-to-many-relations|one-to-many-relations|one-to-one-relations|referential-actions|relation-mode|self-relations|troubleshooting-relations)|overview/(?:data-sources|generators|location))(?:[.]md)?)",
+        destination: "/docs/orm/v7/prisma-schema/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/reference/:page((?:connection-urls|database-features|environment-variables-reference|errors|prisma-cli-reference|prisma-client-reference|prisma-config-reference|prisma-schema-reference|system-requirements|preview-features/(?:cli-preview-features|client-preview-features))(?:[.]md)?)",
+        destination: "/docs/orm/v7/reference/:page",
+        permanent: true,
+      },
+      // Prisma ORM 6 pages that were later moved, merged or kept under /docs/orm/v6.
+      {
+        source:
+          "/orm/prisma-client/:page((?:setup-and-configuration/no-rust-engine|deployment/traditional|debugging-and-troubleshooting/troubleshooting-binary-size-issues|queries/computed-fields|queries/custom-models|queries/custom-validation|queries/case-sensitivity)(?:[.]md)?)",
+        destination: "/docs/orm/v6/prisma-client/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/overview/:page((?:introduction/what-is-prisma|introduction/data-modeling|introduction/why-prisma|introduction/should-you-use-prisma|prisma-in-your-stack/graphql|prisma-in-your-stack/is-prisma-an-orm|prisma-in-your-stack/rest|prisma-in-your-stack/fullstack|databases/neon|databases/cloudflare-d1|databases/supabase|databases/cockroachdb|databases/planetscale|databases/sql-server/sql-server-docker|databases/sql-server/sql-server-local|beyond-prisma-orm)(?:[.]md)?)",
+        destination: "/docs/orm/v6/overview/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/more/ai-tools/:page((?:github-copilot|windsurf|cursor|tabnine|chatgpt)(?:[.]md)?)",
+        destination: "/docs/ai/tools/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/more/:page((?:upgrades/preview-features|upgrades/from-v1|upgrades/older-versions|internals/engines)(?:[.]md)?)",
+        destination: "/docs/orm/v7/more/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-migrate/:page((?:understanding-prisma-migrate/legacy-migrate)(?:[.]md)?)",
+        destination: "/docs/orm/v6/prisma-migrate/:page",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/overview/databases/:db((?:database-drivers|postgresql|mysql|mongodb|sqlite|sql-server)(?:[.]md)?)",
+        destination: "/docs/orm/v7/core-concepts/supported-databases/:db",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/setup-and-configuration/instantiate-prisma-client:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/setup-and-configuration/introduction:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/type-safety/prisma-validator:md([.]md|)",
+        destination: "/docs/orm/contract-authoring/the-data-contract:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/observability-and-logging/metrics:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/observability-and-logging/logging:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/deployment/edge:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/deployment/edge/overview:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/deployment/deploy-to-a-different-os:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/deployment/deploy-prisma:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/deployment/module-bundlers:md([.]md|)",
+        destination: "/docs/orm/v7/more/troubleshooting/bundler-issues:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/deployment/serverless:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/deployment/serverless/deploy-to-vercel:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/testing:md([.]md|)",
+        destination: "/docs/orm/v7/prisma-client/testing/unit-testing:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-client/queries/query-optimization-performance:md([.]md|)",
+        destination:
+          "/docs/orm/v7/prisma-client/queries/advanced/query-optimization-performance:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/overview/databases/turso:md([.]md|)",
+        destination: "/docs/orm/v7/core-concepts/supported-databases/sqlite:md",
+        permanent: true,
+      },
+      {
+        source:
+          "/orm/prisma-schema/data-model/relations/referential-actions/special-rules-for-referential-actions:md([.]md|)",
+        destination:
+          "/docs/orm/v7/prisma-schema/data-model/relations/referential-actions:md#special-rules-for-sql-server-and-mongodb",
+        permanent: true,
+      },
+      {
+        source: "/orm/more/upgrades/to-v7:md([.]md|)",
+        destination: "/docs/guides/upgrade-prisma-orm/v7:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/reference/preview-features:md([.]md|)",
+        destination: "/docs/orm/v7/reference/preview-features/client-preview-features:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/workflows/data-migration:md([.]md|)",
+        destination: "/docs/orm/migrations/editing-a-migration:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/workflows/team-development:md([.]md|)",
+        destination: "/docs/guides/database/schema-changes:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/prisma-migrate/understanding-prisma-migrate/overview:md([.]md|)",
+        destination: "/docs/orm/migrations/the-migration-graph:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/tools/prisma-studio:md([.]md|)",
+        destination: "/docs/studio/getting-started:md",
+        permanent: true,
+      },
+      {
+        source: "/orm/tools/prisma-cli:md([.]md|)",
+        destination: "/docs/orm/v7/reference/prisma-cli-reference:md",
+        permanent: true,
+      },
       // Every page below /orm lives in the docs. `:path+` leaves the /orm
       // product page alone, and a path the docs don't have still ends in a 404.
       { source: "/orm/:path+", destination: "/docs/orm/:path+", permanent: true },
@@ -579,6 +799,16 @@ const config = {
           "/dataguide/database-tools/top-nodejs-orms-query-builders-and-database-libraries-in-2020",
         destination:
           "/dataguide/database-tools/top-nodejs-orms-query-builders-and-database-libraries",
+      },
+      // These five moved again, so they skip the /data-platform step.
+      { source: "/dataplatform/accelerate", destination: "/docs/accelerate", permanent: true },
+      { source: "/dataplatform/optimize", destination: "/docs/query-insights", permanent: true },
+      { source: "/dataplatform/pulse", destination: "/postgres", permanent: true },
+      { source: "/dataplatform/proxy", destination: "/", permanent: true },
+      {
+        source: "/dataplatform/data-contracts",
+        destination: "/docs/orm/contract-authoring/the-data-contract",
+        permanent: true,
       },
       {
         source: "/dataplatform/:any*",
