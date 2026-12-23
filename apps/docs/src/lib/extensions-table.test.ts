@@ -3,9 +3,8 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 import { remarkGfm } from "fumadocs-core/mdx-plugins";
-import { createElement } from "react";
+import { isValidElement, type ReactNode } from "react";
 import * as runtime from "react/jsx-runtime";
-import { renderToStaticMarkup } from "react-dom/server";
 import remarkDirective from "remark-directive";
 import { renderTable } from "../../scripts/lib/extensions-table.mjs";
 
@@ -24,27 +23,32 @@ const base = {
   author: { name: "Someone", url: "https://github.com/someone" },
 };
 
+type Found = { cells: string[]; links: string[]; tags: Set<string> };
+
+/** The text of a rendered tree, noting its cells, links and elements on the way. */
+function read(node: ReactNode, found: Found): string {
+  if (Array.isArray(node)) return node.map((child) => read(child, found)).join("");
+  if (!isValidElement<{ children?: ReactNode; href?: string }>(node)) {
+    return typeof node === "string" ? node : "";
+  }
+  if (typeof node.type === "function") {
+    return read((node.type as (props: object) => ReactNode)(node.props), found);
+  }
+  if (typeof node.type === "string") found.tags.add(node.type);
+  if (node.props.href !== undefined) found.links.push(node.props.href);
+  const text = read(node.props.children, found);
+  if (node.type === "td") found.cells.push(text);
+  return text;
+}
+
 async function render(entry: typeof base) {
   const page = await evaluate(renderTable([entry]), {
     ...runtime,
     remarkPlugins: [remarkGfm, remarkDirective],
   });
-  const html = renderToStaticMarkup(createElement(page.default));
-  const row = html.slice(html.indexOf("<tbody>"));
-  const decode = (text: string) =>
-    text
-      .replaceAll("&lt;", "<")
-      .replaceAll("&gt;", ">")
-      .replaceAll("&quot;", '"')
-      .replaceAll("&#x27;", "'")
-      .replaceAll("&amp;", "&");
-  return {
-    cells: [...row.matchAll(/<td>(.*?)<\/td>/gs)].map(([, cell]) =>
-      decode(cell.replace(/<[^>]*>/g, "")),
-    ),
-    links: [...row.matchAll(/href="([^"]*)"/g)].map(([, href]) => decode(href)),
-    tags: [...new Set([...row.matchAll(/<([a-z0-9]+)/g)].map(([, tag]) => tag))].sort(),
-  };
+  const found: Found = { cells: [], links: [], tags: new Set() };
+  read(page.default({}), found);
+  return found;
 }
 
 const PUNCTUATION = [
@@ -53,6 +57,7 @@ const PUNCTUATION = [
   "[brackets](/page) and ![image](/a.png) and [label][name]",
   "`code` and ``more`` and `",
   "*stars* _lines_ ~~tildes~~ a | b",
+  "a\\|b a\\\\|{c}",
   "back\\slash \\{ \\\\< \\",
   "&amp; &#123; &lt; R&D",
   ":name[label]{key=value} ::name :::name",
@@ -71,9 +76,15 @@ for (const text of PUNCTUATION) {
     });
     assert.deepEqual(cells, [text, text, text, text.charAt(0).toUpperCase() + text.slice(1), text]);
     assert.deepEqual(links, ["https://www.prisma.io/extensions/example", base.author.url]);
-    assert.deepEqual(tags, ["a", "code", "tbody", "td", "tr"]);
+    assert.deepEqual([...tags].sort(), ["a", "table", "tbody", "td", "th", "thead", "tr"]);
   });
 }
+
+test("a package name is shown as code", async () => {
+  const { cells, tags } = await render({ ...base, package: "@scope/my_pkg.name~1" });
+  assert.equal(cells[2], "@scope/my_pkg.name~1");
+  assert.ok(tags.has("code"));
+});
 
 test("an address in listing text links to itself only", async () => {
   const tldr = "See https://example.com or www.example.com or me@example.com now";

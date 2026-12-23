@@ -76,7 +76,7 @@ const INLINE = new Set([
 ]);
 
 /**
- * One line without `{ } < >`. The summary, author name, and databases are also
+ * One line without `{ } < >`. The summary and the author name are also
  * listed in the docs, whose pages use those characters as markup.
  */
 function singleLine<T extends z.ZodType<string>>(schema: T) {

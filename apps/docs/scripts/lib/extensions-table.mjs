@@ -52,13 +52,9 @@ function plainText(text) {
   );
 }
 
-function codeSpan(text) {
-  const code = oneLine(text);
-  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(longest + 1);
-  const padding = /^`|`$/.test(code) ? " " : "";
-  return `${fence}${padding}${code.replace(/\|/g, "\\|")}${padding}${fence}`;
-}
+// A valid package name needs no escaping inside a code span. Anything else is
+// shown as plain text, because a table cell can't hold every text as code.
+const packageCell = (name) => (/^[\w@/.~-]+$/.test(name) ? `\`${name}\`` : plainText(name));
 
 function link(label, address) {
   let protocol;
@@ -87,7 +83,7 @@ export function renderTable(entries) {
     const name = link(entry.name, page);
     const databases = plainText(entry.databases.map(databaseLabel).join(", "));
     const by = entry.source === "official" ? "Prisma" : link(entry.author.name, entry.author.url);
-    return `| ${name}${maturityNote(entry)} | ${plainText(entry.tldr)} | ${codeSpan(entry.package)} | ${databases} | ${by} |`;
+    return `| ${name}${maturityNote(entry)} | ${plainText(entry.tldr)} | ${packageCell(entry.package)} | ${databases} | ${by} |`;
   });
   return [...header, ...body].join("\n");
 }
