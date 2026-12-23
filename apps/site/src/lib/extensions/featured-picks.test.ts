@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { extensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { byDownloads, isNewListing, pickFeatured } from "./featured-picks";
 
 const entry = (slug: string, addedAt = "2026-01-01", name = slug) =>
-  ({ slug, name, package: `pkg-${slug}`, addedAt }) as ExtensionEntry;
+  ({ slug, name, package: `pkg-${slug}`, level: "ga", addedAt }) as ExtensionEntry;
 
 const slugs = (entries: ExtensionEntry[]) => entries.map((e) => e.slug);
 const OLD = ["a", "b", "c", "d", "e"].map((slug) => entry(slug));
@@ -53,6 +53,27 @@ test("fewer extensions than slots features all of them once", () => {
     "a",
     "b",
   ]);
+});
+
+test("only Generally Available extensions are featured, even when others are newer", () => {
+  const levels = ["release-candidate", "preview", "early-access", null] as const;
+  const others = levels.map((level, index) => ({ ...entry(`x${index}`, "2026-12-20"), level }));
+  const now = new Date("2026-12-21T12:00:00Z");
+
+  const full = pickFeatured([...others, ...OLD], now);
+  assert.equal(full.length, 3);
+  assert.ok(full.every(({ level }) => level === "ga"));
+
+  assert.deepEqual(slugs(pickFeatured([...others, entry("a")], now)), ["a"]);
+  assert.deepEqual(pickFeatured(others, now), []);
+});
+
+test("the real directory features only Generally Available extensions, all year", () => {
+  for (let week = 0; week < 52; week++) {
+    const picks = pickFeatured(extensions, new Date(Date.UTC(2026, 11, 23 + week * 7)));
+    assert.ok(picks.length > 0);
+    assert.ok(picks.every(({ level }) => level === "ga"));
+  }
 });
 
 test("extensions that share a package take one featured place at a time", () => {

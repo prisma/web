@@ -12,8 +12,8 @@ import { pickFeatured } from "@/lib/extensions/featured-picks";
 
 /**
  * The featured row at the top of the directory. Which extensions it shows is
- * decided by pickFeatured: new listings for their first two weeks, otherwise
- * each extension in turn.
+ * decided by pickFeatured: only Generally Available ones, new listings for
+ * their first two weeks, otherwise each in turn.
  *
  * Each panel shows one line of code. The extensions below have a line taken
  * from their usage snippet (usage-snippets.ts) that shows what they add, so

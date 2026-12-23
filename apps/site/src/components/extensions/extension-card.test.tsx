@@ -81,11 +81,11 @@ test("a module of a shared package is on its card and in the search, not in the 
 test("a featured card shows the level too", () => {
   const html = renderToStaticMarkup(
     <FeaturedExtensions
-      entries={[entry({ source: "official", level: "early-access" })]}
+      entries={[entry({ source: "official", level: "ga" })]}
       now={new Date("2026-09-10")}
     />,
   );
-  assert.match(text(html), /Maturity level: Early Access/);
+  assert.match(text(html), /Maturity level: Generally Available/);
 });
 
 test("a logo that is too dark for the dark theme has a second file for it, and both exist", () => {
