@@ -10,7 +10,7 @@ metaDescription: 'The commands a coding agent runs on Prisma Compute to deploy a
 On [Prisma Compute](/compute), a coding agent such as Claude Code, Codex or Cursor can deploy your app, read its deployment logs, fix the error and redeploy from the command line. The `prisma` CLI has a command for each of those steps, with no interactive picker to answer, and prints JSON with `--json`. This guide lists the loop as commands the agent can run, then the same loop through the [Prisma MCP server](/ai/tools/mcp-server), and ends with the limits to plan for.
 
 ```bash
-npx prisma deploy                               # 1. deploy; the build output prints here
+npx prisma deploy                               # 1. deploy; a failed install or build prints its output here
 npx prisma build list --state failed            # 2. find a failed build
 npx prisma build logs <build-id> --errors       #    its log, for a build that ran in GitHub Actions
 npx prisma service logs <service> --tail 200    # 3. runtime logs of the live version
@@ -42,7 +42,7 @@ Where the build output is depends on what ran the build:
 
 | What ran the build | Where its output is |
 | --- | --- |
-| `npx prisma deploy` on the agent's machine | In the terminal the command ran in. The install and build commands run on that machine, and a failing one stops the deploy with its output |
+| `npx prisma deploy` on the agent's machine | In the terminal the command ran in. The install and build commands run on that machine, and a failing one stops the deploy and prints the end of its output |
 | GitHub Actions, with [prisma/cloud-deploy-action](/compute/deploy-on-push#build-in-your-own-github-actions-instead) | `npx prisma build logs` |
 | Prisma Builds, for a push to a connected repository | In the [Console](https://pris.ly/pdp), on the build |
 
@@ -53,7 +53,7 @@ npx prisma build list --state failed --json
 npx prisma build logs bld_123 --errors
 ```
 
-`build list` lists the project's builds, newest first, with each build's id, state, source, branch and commit. A build whose source is `ci` ran in GitHub Actions. With `--json`, a failed build also has `failingStep` and `errorMessage` when the platform reports them. `build logs` prints the newest build's log when you give it no id, `--errors` keeps only the lines the build reported as errors, and `--tail <n>` keeps the last lines.
+`build list` lists the project's builds, newest first, with each build's id, state, source, branch and commit. A build whose source is `ci` ran in GitHub Actions. With `--json`, the source is each item's `trigger` field, and a failed build also has `failingStep` and `errorMessage` when the platform reports them. `build logs` prints the newest build's log when you give it no id, `--errors` keeps only the lines the build reported as errors, and `--tail <n>` keeps the last lines.
 
 A Prisma Builds build installs from the lockfile at the repository root and runs the `build` script, so the agent can run the same two steps in its checkout to see the output. When such a build is the newest on its branch and failed, its page in the Console also offers the [setup agent](/compute/setup-agent), which changes the code in a sandbox and opens a pull request for you to review.
 
@@ -113,7 +113,7 @@ These limits matter for this loop; [Known limitations](/compute/limitations) has
 - **Request timeout.** A service has 60 seconds to start responding to a request. After that the client gets `504 Gateway Time-out`, and no timeout error is written to the service's logs; see [Request timeout](/compute/request-timeout).
 - **Build time.** A Prisma Builds build that has not deployed after 18 minutes is stopped and marked failed.
 - **Scheduled jobs.** Compute has no built-in cron scheduler. Scheduled jobs come from Composer's [`cron` building block](/composer/building-blocks#cron) or from an external scheduler that calls your service.
-- **Command maturity.** The `deploy`, `build` and `service` commands are at [Preview](/versioning-and-support#maturity-levels) maturity, so a release may change them.
+- **Command maturity.** The `deploy`, `build` and `service` CLI commands are at [Preview](/versioning-and-support#maturity-levels) maturity, so a release may change them.
 
 ## Next steps
 
