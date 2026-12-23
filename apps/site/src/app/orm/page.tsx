@@ -43,7 +43,7 @@ export default function OrmPage() {
         bleed
         textureOpacity={0.03}
         bloomOpacity={0.5}
-        bloom={<MeshBloom opacity={0.5} />}
+        bloom={<MeshBloom className="dark:hidden" opacity={0.5} />}
         hideRay
         hideKicker
         ctaSize="default"
