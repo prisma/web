@@ -179,7 +179,7 @@ If the messages come from database writes, PostgreSQL's [`LISTEN` and `NOTIFY`](
 
 ## Where does Prisma Compute fit?
 
-[Prisma Compute runs WebSocket servers](/docs/compute/websockets). The `ws` example in step 1 accepts upgrades on `/ws` on the same port as HTTP. Set your start script to `node server.mjs`. After you [deploy the service](/docs/cli/deploy#deploy-one-service-without-composer), connect to `wss://<your-service-host>/ws` and look for `101 Switching Protocols`. The server pings each client every 25 seconds to avoid the 60-second idle timeout. Open sockets keep the instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Reconnect after a redeploy and fetch missed updates as in step 2.
+[Prisma Compute runs WebSocket servers](/docs/compute/websockets) on the same port as HTTP. The guide uses Bun 1.5's built-in WebSocket support. Set `websocket.idleTimeout` to `30` so Bun pings quiet clients before Compute's 60-second idle timeout. After you [deploy the service](/docs/cli/deploy#deploy-one-service-without-composer), connect to `wss://<your-service-host>/ws` and look for `101 Switching Protocols`. Open sockets keep the instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Reconnect after a redeploy and fetch missed updates as in step 2.
 
 For one-way updates, such as a progress feed, you can also use [server-sent events](/docs/compute/request-timeout#streaming-responses) over HTTP.
 

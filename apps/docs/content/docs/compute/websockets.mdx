@@ -1,94 +1,91 @@
 ---
 title: WebSockets
-description: Deploy a WebSocket server on Prisma Compute, keep idle connections open, and reconnect clients after a deployment.
+description: Deploy a WebSocket server with Bun on Prisma Compute, keep idle connections open, and reconnect clients after a deployment.
 url: /compute/websockets
 metaTitle: WebSockets | Prisma Compute
-metaDescription: Run a Node.js WebSocket server on Prisma Compute. Prevent idle disconnects, share state between clients, and see how the Aurelia multiplayer game works.
+metaDescription: Use Bun's built-in WebSocket server on Prisma Compute. Configure automatic pings, share state between clients, and see how the Aurelia multiplayer game works.
 ---
 
-A WebSocket lets your server send updates to a browser as soon as something changes. The browser can send messages back over the same connection. In [Aurelia](#play-aurelia), players send orders this way and the server sends everyone an updated view of the battle ten times a second.
+A WebSocket lets your server send updates to a browser as soon as something changes. The browser can send messages back over the same connection. In the multiplayer game [Aurelia](#play-aurelia), players send orders this way and the server sends everyone an updated view of the battle ten times a second.
 
-Prisma Compute accepts HTTP and WebSocket connections on the same port. The browser starts with an HTTP request asking to switch to WebSocket. Once the server accepts this *upgrade*, the [HTTP request timeout](/compute/request-timeout) no longer applies.
-
-Compute closes an upgraded connection after **60 seconds without traffic**. The server below sends a built-in WebSocket message called a *ping* every 25 seconds. The browser replies automatically with a *pong*. This periodic exchange, called a *heartbeat*, counts as traffic.
+Prisma Compute accepts HTTP and WebSocket connections on the same port. The browser starts with an HTTP request asking to switch to WebSocket. Once the server accepts this *upgrade*, the [HTTP request timeout](/compute/request-timeout) no longer applies. Compute closes the connection after **60 seconds without traffic**.
 
 ## Run a WebSocket server
 
-This Node.js server echoes each message back to the browser that sent it. Anyone can connect, so use test data. For a private app, [authenticate clients](#authenticate-clients) first.
+This example uses [Bun 1.5](https://bun.com/docs/installation), the same version Prisma Compute runs. Check your local version with `bun --version`.
 
-This example uses Node.js 24.x, version 24.11 or later. See [prerequisites](/compute/getting-started#prerequisites) for other supported versions. In an empty folder, create a `package.json` file so Compute knows how to start the server.
+[Bun's built-in WebSocket server](https://bun.com/docs/runtime/http/websockets) needs no extra packages. The example echoes each message back to the browser that sent it. Anyone can connect, so use test data. For a private app, [authenticate clients](#authenticate-clients) first.
+
+In an empty folder, create a `package.json` file so Compute knows how to start the server.
 
 ```json title="package.json"
 {
   "name": "compute-echo",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "bun server.ts"
   }
 }
 ```
 
-Install the [`ws` npm package](https://github.com/websockets/ws) to handle WebSocket connections in Node.js.
+Save this code as `server.ts` next to `package.json`. The server listens on `0.0.0.0` using the port Compute supplies in `PORT`. Locally it defaults to port `3000`.
 
-```npm title="Terminal"
-npm install ws
-```
+```ts title="server.ts"
+Bun.serve({
+  hostname: "0.0.0.0",
+  port: Number(Bun.env.PORT ?? 3000),
+  fetch(request, server) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") return new Response("OK");
+    if (path !== "/ws") return new Response("Not found", { status: 404 });
 
-Save the following code as `server.mjs` next to `package.json`. The server listens on `0.0.0.0` using the port Compute supplies in `PORT`. Locally it defaults to port `3000`.
-
-```js title="server.mjs"
-import { createServer } from "node:http";
-import { WebSocketServer } from "ws";
-
-const server = createServer((req, res) => res.end("OK"));
-const sockets = new WebSocketServer({ server, path: "/ws" });
-
-sockets.on("connection", (socket) => {
-  socket.on("error", console.error);
-  socket.on("message", (data, isBinary) => socket.send(data, { binary: isBinary }));
-
-  let alive = true;
-  socket.on("pong", () => {
-    alive = true;
-  });
-  const heartbeat = setInterval(() => {
-    if (!alive) return socket.terminate();
-    alive = false;
-    socket.ping();
-  }, 25_000);
-  socket.on("close", () => clearInterval(heartbeat));
+    if (server.upgrade(request)) return;
+    return new Response("Expected a WebSocket upgrade", { status: 400 });
+  },
+  websocket: {
+    idleTimeout: 30,
+    sendPings: true,
+    message(socket, message) {
+      socket.send(message);
+    },
+  },
 });
-
-server.listen(Number(process.env.PORT ?? 3000), "0.0.0.0");
 ```
+
+Run `bun run start` and open `http://localhost:3000` to check that the server responds with `OK`. You can [test the connection](#verify-the-connection) locally before deploying, then stop the server with **Ctrl+C**.
+
+On `/ws`, `server.upgrade(request)` returns `true` when Bun accepts the WebSocket connection. Return immediately so Bun can send the upgrade response. From then on, Bun calls `message` whenever the client sends text or binary data.
 
 ### Heartbeats and the idle timeout
 
-The heartbeat leaves time for a reply before Compute's 60-second idle timeout. If the browser stops answering, the server closes its connection at the next check, 25 seconds after the unanswered ping.
+Bun and Compute each have an idle timeout. [Bun's default is 120 seconds](https://bun.com/docs/runtime/http/websockets#timeouts-and-limits), so Compute's 60-second limit can close a quiet connection before Bun sends its first ping.
+
+Set `idleTimeout: 30` inside `websocket` and leave `sendPings` enabled. When the connection goes quiet, Bun sends a *ping* shortly before its own timeout. The browser replies with a *pong* automatically. This exchange, called a *heartbeat*, counts as traffic and keeps the connection open. If the browser stops answering, Bun closes the connection.
 
 ## Deploy to Compute
 
-From the same folder, [sign in](https://pris.ly/pdp) with the Prisma CLI. A workspace groups your Prisma projects. Check which workspace the CLI will use and list its projects.
-
-```npm title="Terminal"
-npx prisma auth login
-npx prisma auth whoami
-npx prisma project list
-```
-
-To [switch workspaces](/cli/auth), run `npx prisma auth workspace use`, select a workspace and run `npx prisma project list` again. For the first deployment, choose an unused [project name](/cli/project). If `compute-echo` already exists in that workspace, change `name` in `package.json` before continuing.
-
-A project can contain several services. This [deploy command](/cli/deploy#deploy-one-service-without-composer) creates a project with one service, your running Node.js app. Both take their name from `package.json`. The command sets the [region](/compute/limitations#runtime) to the eastern US (`us-east-1`). Later deployments with the same name in the same workspace update that service.
+From the same folder, [sign in](https://pris.ly/pdp) with the Prisma CLI, then check which workspace you're using and list its projects. These commands use [`bunx --bun`](https://bun.com/docs/pm/bunx) to run the CLI with Bun.
 
 ```bash title="Terminal"
-PRISMA_REGION=us-east-1 npx prisma deploy
+bunx --bun prisma auth login
+bunx --bun prisma auth whoami
+bunx --bun prisma project list
+```
+
+To [switch workspaces](/cli/auth), run `bunx --bun prisma auth workspace use`, select a workspace and run `bunx --bun prisma project list` again. For the first deployment, choose an unused [project name](/cli/project). If `compute-echo` already exists in that workspace, change `name` in `package.json` before continuing.
+
+A project groups services that you can deploy separately. This [deploy command](/cli/deploy#deploy-one-service-without-composer) creates a project with one service, your Bun app. Both take their name from `package.json`. The [region](/compute/limitations#runtime) sets where Compute runs the app, in this case the eastern US (`us-east-1`). Later deployments with the same name in the same workspace update that service.
+
+```bash title="Terminal"
+PRISMA_REGION=us-east-1 bunx --bun prisma deploy
 ```
 
 Open the HTTPS URL the CLI prints. If you see `OK`, the HTTP server is running and you can test the WebSocket connection.
 
 ## Verify the connection
 
-In the browser console on that page, run the following code. The browser uses the page's host and opens a secure WebSocket connection to `wss://<your-service-host>/ws`.
+Open the browser console on your deployed page or at `http://localhost:3000` if you're testing locally. The browser opens `/ws` on the same host and port as the page. On Compute, it uses `wss://<your-service-host>/ws`, the secure form of WebSocket.
 
 ```js title="Browser console"
 const socket = new WebSocket("/ws");
@@ -104,13 +101,11 @@ Wait 65 seconds without typing anything in the console. The server keeps pinging
 socket.send("still here");
 ```
 
-If the console prints `still here`, the connection stayed open past the idle timeout. Run `socket.close()` to disconnect.
-
-To try the echo server locally, run `npm start` and repeat the test at `http://localhost:3000`. Stop the local server with **Ctrl+C**. Only the deployed version tests Compute's idle timeout.
+If the console prints `still here`, the same connection stayed open for 65 seconds without you sending a message. On the deployed page this also confirms that Bun's heartbeat kept the connection open beyond Compute's 60-second limit. Run `socket.close()` to disconnect.
 
 ## Reconnect after a deployment
 
-Each running copy of your server is called an *instance*. When a deployment replaces an instance, its WebSocket connections close. To reconnect, your browser app needs to create a new `WebSocket` in response to the `close` event.
+Each running copy of your server is called an *instance*. During a deployment, the new instance can start serving HTTP requests while existing WebSockets stay connected to the old one. When Compute stops the old instance, those connections close. To reconnect, your browser app needs to create a new `WebSocket` in response to the `close` event.
 
 Open the **deployed HTTPS URL** in a fresh tab and run this code in its browser console. Each time it connects, the browser sends a numbered message that the server echoes back.
 
@@ -155,114 +150,196 @@ connect();
 
 When the console prints `connection 1`, leave that tab open and deploy a visible change.
 
-1. In `server.mjs`, change `res.end("OK")` to `res.end("OK v2")` and save the file.
-2. Keep the same project name and run `PRISMA_REGION=us-east-1 npx prisma deploy` again from the same folder.
+1. In `server.ts`, change `new Response("OK")` to `new Response("OK v2")` and save the file.
+2. Keep the same project name and run `PRISMA_REGION=us-east-1 bunx --bun prisma deploy` again from the same folder.
 3. When the command finishes, open the HTTPS URL in a second tab. The response `OK v2` confirms that the new version is serving HTTP requests.
-4. Check the first tab's console for `connection 2` without a page reload. The browser reconnects when the old instance closes its WebSocket. Seeing `OK v2` confirms the new deployment, but it doesn't tell you when the old connection closes.
+4. Check the first tab's console. If it prints `connection 2`, the browser reconnected without a page reload. The number counts connections and doesn't identify which version accepted them.
 
-If the first tab still shows `connection 1`, you can test the browser code immediately. Run `activeSocket.close()` in its console to trigger a reconnect yourself and look for the next connection number. Run `disconnect()` when you're done to stop retries and close the connection.
+If you see `OK v2` and the first tab still shows `connection 1`, you can test the browser code immediately. Run `activeSocket.close()` in the first tab to simulate a disconnect. Look for `connection 2` in the console. This tests the retry logic independently of when Compute stops the old instance. Run `disconnect()` when you're done to stop retries and close the connection.
 
-The `onclose` handler retries up to six times. It varies the delay between attempts, up to 30 seconds, so clients don't all reconnect at once. The custom close code `4001` stops retries when a [user signs out](#authenticate-clients).
+The `onclose` handler retries up to six times, with a fresh set of retries after a connection has stayed open for five seconds. It varies the delay between attempts, up to 30 seconds, so clients don't all reconnect at once. The custom close code `4001` stops retries when a [user signs out](#authenticate-clients).
 
 If your app lets users choose which updates to receive, send those choices again when the connection opens. For example, a chat app could send the server a list of rooms to rejoin and the last message ID received in each room. The server can then return any missed messages.
 
-## Share state between connections
+## Broadcast messages to connected browsers
 
-In `server.mjs`, `sockets.clients` lists everyone connected to that server. To try a public chat locally, replace the `socket.on("message", ...)` line in the echo server with this loop. The loop broadcasts each new message to everyone, including the sender. A new tab only sees messages sent after it connects.
+One instance can keep shared state, such as a game's current score, in memory and send updates to all its connected browsers. Bun groups connections by *topic*, a name you choose. To try a public chat, replace the entire `websocket` block in `server.ts` with this one. Each new tab subscribes to the `chat` topic when it connects.
 
-```js title="server.mjs"
-socket.on("message", (data, isBinary) => {
-  for (const client of sockets.clients) {
-    if (client.readyState === client.OPEN) {
-      client.send(data, { binary: isBinary });
-    }
-  }
-});
+```ts title="server.ts"
+websocket: {
+  idleTimeout: 30,
+  sendPings: true,
+  publishToSelf: true,
+  open(socket) {
+    socket.subscribe("chat");
+  },
+  message(socket, message) {
+    socket.publish("chat", message);
+  },
+},
 ```
 
-If the local server is running, stop it with **Ctrl+C**. Run `npm start`, then open `http://localhost:3000` in two tabs and run the [first browser snippet](#verify-the-connection) in each. When you run `socket.send("hello from tab one")` in the first tab, both consoles should print `hello from tab one`. Close both tabs when you're done.
+`socket.publish()` sends the message to the other subscribers on this instance. [`publishToSelf: true`](https://bun.com/reference/bun/WebSocketHandler/publishToSelf) includes the sender too. A new tab only sees messages sent after it connects.
 
-How many clients one instance can serve depends on how often you send messages, how large they are and how much work the server does per message. Test with the traffic you expect, including how many clients receive each update.
+If the local server is running, stop it with **Ctrl+C**. Run `bun run start`, then open `http://localhost:3000` in two tabs and run the [first browser snippet](#verify-the-connection) in each. When you run `socket.send("hello from tab one")` in the first tab, both consoles should print `hello from tab one`. Close both tabs when you're done.
 
-To spot a slow client, set `socket.id = crypto.randomUUID()` once in the `connection` handler. In the loop above, add `console.log(client.id, client.bufferedAmount)` after `client.send()`. If the [number of unsent bytes](https://github.com/websockets/ws/blob/master/doc/ws.md#websocketbufferedamount) keeps growing for the same ID, the server is sending faster than that client can receive.
+How many clients one instance can serve depends on how often you send messages, how large they are and how much work the server does per message. For example, publishing a message to a topic with 100 subscribers sends 100 copies.
+
+When a client can't keep up with the server, Bun queues unsent messages for that connection. This is called *backpressure*. Bun's [default queue limit](https://bun.com/reference/bun/WebSocketHandler/backpressureLimit) is 16 MiB per connection. To lower it to 1 MiB, set `backpressureLimit: 1024 * 1024` inside `websocket`. When the queue exceeds the limit, Bun [drops new messages](https://bun.com/docs/runtime/http/websockets#backpressure) for that client. Set `closeOnBackpressureLimit: true` to disconnect the client when this happens.
 
 ### Across instances
 
-`sockets.clients` exists only in the memory of one instance. If people in the same chat room connect to different instances, store the room's member list and messages in a database all the instances can read, such as [Prisma Postgres](/postgres).
+Bun's topics only reach clients on the same instance. To try a public chat across two instances, use [Bun's built-in PostgreSQL client](https://bun.com/docs/runtime/sql#listen-notify-postgresql) with a test database such as [Prisma Postgres](/postgres).
 
-For live updates, have each server run [`LISTEN chat`](https://www.postgresql.org/docs/current/sql-listen.html). This tells PostgreSQL to send it notifications named `chat`. The channel name needs no separate setup. When a server saves a message, it can announce the ID with [`NOTIFY chat, '42'`](https://www.postgresql.org/docs/current/sql-notify.html), replacing `42` with the new ID. Each server fetches the message. To decide which connections should receive it, compare the signed-in user's ID on each connection with the room's member list.
+Each instance sends messages to PostgreSQL with `sql.notify()`. The PostgreSQL channel `public_chat` carries the text to every listening instance, including the one that sent it. Each instance calls `server.publish()` once to forward the text to browsers subscribed to its local `chat` topic. Use only public messages because [any user of that database can listen](https://www.postgresql.org/docs/current/sql-notify.html).
 
-The [node-postgres example](https://node-postgres.com/apis/client#notification) uses the `pg` npm package to run both commands and receive the ID in JavaScript. A connection pool can switch connections between queries, but `LISTEN` needs the same one to stay open. In Prisma Console, select your database, choose **Connect** and copy the [direct connection URL](/postgres/database/connecting-to-your-database#get-your-connection-strings) from **Quick connect** with **Connection pooling** off. If the database client loses its connection, run `LISTEN chat` again when that client reconnects.
+Replace `server.ts` with the following code. To stay within PostgreSQL's notification size limit, the server accepts plain text messages up to 1,024 bytes.
+
+```ts title="server.ts"
+import { sql } from "bun";
+
+const server = Bun.serve({
+  hostname: "0.0.0.0",
+  port: Number(Bun.env.PORT ?? 3000),
+  fetch(request, server) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") return new Response("OK");
+    if (path !== "/ws") return new Response("Not found", { status: 404 });
+
+    if (server.upgrade(request)) return;
+    return new Response("Expected a WebSocket upgrade", { status: 400 });
+  },
+  websocket: {
+    idleTimeout: 30,
+    sendPings: true,
+    maxPayloadLength: 1024,
+    open(socket) {
+      socket.subscribe("chat");
+    },
+    async message(socket, message) {
+      if (typeof message !== "string" || message.includes("\0")) {
+        return socket.close(1003, "Plain text only");
+      }
+      try {
+        await sql.notify("public_chat", message);
+      } catch {
+        socket.close(1011, "Could not send message");
+      }
+    },
+  },
+});
+
+await sql.listen("public_chat", (text) => {
+  server.publish("chat", text);
+});
+console.log("Chat ready");
+```
+
+1. In Prisma Console, select your test database, choose **Connect** and copy the [direct connection URL](/postgres/database/connecting-to-your-database#get-your-connection-strings) from **Quick connect** with **Connection pooling** off. A pool can assign different connections to successive queries, but PostgreSQL needs the same connection to stay open to deliver notifications.
+2. Stop the previous server with **Ctrl+C**. Open two Bash terminals in the project folder. In each, run `IFS= read -rs DATABASE_URL && export DATABASE_URL`, paste the URL and press **Enter**. The terminal hides what you paste and keeps the URL out of your shell history.
+3. Run `PORT=3000 bun run start` in one terminal and `PORT=3001 bun run start` in the other. Wait for both to print `Chat ready`.
+4. Open `http://localhost:3000` and `http://localhost:3001` in separate tabs. Run the [first browser snippet](#verify-the-connection) in each, then send `socket.send("hello from tab one")` from the first tab. Both tabs should print the message once.
+5. Stop both servers with **Ctrl+C** and run `unset DATABASE_URL` in each terminal.
+
+Using different ports guarantees that the two tabs connect to different instances locally. Two tabs on the same Compute URL can reach the same instance, so opening two tabs there alone can't verify delivery across instances.
+
+To deploy the PostgreSQL chat to your existing Compute service, open its **Variables** page. Set `DATABASE_URL` under [**Service variables**](/compute/environment-variables#set-a-service-variable) and choose **Save and deploy** to apply it to the code already on Compute. Then run `PRISMA_REGION=us-east-1 bunx --bun prisma deploy` from the folder containing your updated `server.ts`.
+
+PostgreSQL delivers notifications only to connected listeners. If users need message history, save messages in the database and notify instances of each new ID. When a browser reconnects, have it request the messages saved since the last ID it received.
 
 ## Authenticate clients
 
-The echo server accepts upgrades automatically. In a private app, check the user's session before accepting each connection, including retries. Check the browser's [`Origin` header](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html#origin-header-validation) too, so another site can't open a connection using the user's cookies.
+In a private app, check the user's session before accepting each upgrade, including retries. Check the browser's [`Origin` header](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html#origin-header-validation) too, so another site can't open a connection using the user's cookies.
 
-This example assumes your app already has sign-in. Supply a `getSession(request)` function that checks the session cookie and returns `null` for an invalid or expired session. For a valid session, return `{ id, expiresAt }`. Use the session ID for `id` and a timestamp in milliseconds since the Unix epoch for `expiresAt`. Replace `https://app.example.com` with your site's origin.
+This version of `server.ts` assumes your app already has sign-in. Replace `https://app.example.com` with the origin of the page that opens the socket. Use its scheme, host and port without a path or trailing slash, for example `http://localhost:3000`.
 
-In the original echo server, replace the `const sockets = ...` line with this code. With `noServer: true`, `ws` waits for your HTTP server to [accept the upgrade](https://github.com/websockets/ws#client-authentication). Node supplies the network connection (`stream`) and the first bytes received after the HTTP headers (`head`).
+If the page runs on another host, use `new WebSocket("wss://<your-service-host>/ws")` in the browser. The browser must send your session cookie to the WebSocket host for this example to work.
 
-```js title="server.mjs"
-const sockets = new WebSocketServer({ noServer: true, path: "/ws" });
+In `sessions.ts`, provide two functions that use your app's session store.
 
-server.on("upgrade", async (request, stream, head) => {
-  stream.on("error", console.error);
-  if (request.headers.origin !== "https://app.example.com") {
-    return stream.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
-  }
+- `getSession(request)` checks the session cookie. Return `null` for an invalid or expired session. For a valid session, return its ID and expiration time as `{ id, expiresAt }`. Use milliseconds since the Unix epoch for `expiresAt`.
+- `isSessionActive(id)` returns `true` only if that session is still valid. The server calls it before handling a message to check whether the user has signed out since connecting.
 
-  try {
+```ts title="server.ts"
+import type { ServerWebSocket } from "bun";
+import { getSession, isSessionActive } from "./sessions";
+
+type Session = { id: string; expiresAt: number };
+const clients = new Set<ServerWebSocket<Session>>();
+
+Bun.serve({
+  hostname: "0.0.0.0",
+  port: Number(Bun.env.PORT ?? 3000),
+  async fetch(request, server) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") return new Response("OK");
+    if (path !== "/ws") return new Response("Not found", { status: 404 });
+    if (request.headers.get("Origin") !== "https://app.example.com") {
+      return new Response("Forbidden", { status: 403 });
+    }
+
     const session = await getSession(request);
-    if (!session) {
-      return stream.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
-    }
-    stream.off("error", console.error);
-    sockets.handleUpgrade(request, stream, head, (socket) => {
-      sockets.emit("connection", socket, request, session);
-    });
-  } catch {
-    stream.destroy();
-  }
+    if (!session) return new Response("Unauthorized", { status: 401 });
+
+    if (server.upgrade(request, { data: session })) return;
+    return new Response("Expected a WebSocket upgrade", { status: 400 });
+  },
+  websocket: {
+    data: {} as Session, // Type for socket.data. The upgrade supplies the session.
+    idleTimeout: 30,
+    sendPings: true,
+    open(socket) {
+      clients.add(socket);
+    },
+    async message(socket, message) {
+      if (await checkSession(socket)) socket.send(message);
+    },
+    close(socket) {
+      clients.delete(socket);
+    },
+  },
 });
-```
 
-Change the opening line of the `connection` handler to `sockets.on("connection", (socket, request, session) => {` and add `socket.sessionId = session.id;` inside it. Replace the original `message` handler with this one to check the session again before each echo.
-
-```js title="server.mjs"
-socket.on("message", async (data, isBinary) => {
+async function checkSession(socket: ServerWebSocket<Session>) {
   try {
-    const current = await getSession(request);
-    if (!current || current.id !== socket.sessionId) {
-      return socket.close(4001, "Session ended");
-    }
-    socket.send(data, { binary: isBinary });
+    if (await isSessionActive(socket.data.id)) return true;
+    socket.close(4001, "Session ended");
   } catch {
     socket.close(1011, "Session check failed");
   }
-});
-```
+  return false;
+}
 
-For messages that affect other users, check permissions before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
+setInterval(() => {
+  for (const socket of clients) {
+    if (socket.data.expiresAt <= Date.now()) socket.close(4001, "Session expired");
+  }
+}, 10_000);
 
-To catch sessions that expire while the browser is quiet, add this check at the start of the heartbeat timer.
-
-```js title="server.mjs"
-if (Date.now() >= session.expiresAt) return socket.close(4001, "Session expired");
-```
-
-When a user signs out, call `closeSession(sessionId)` from your sign-out handler. It closes every connection on this instance that uses that session.
-
-```js title="server.mjs"
-function closeSession(sessionId) {
-  for (const socket of sockets.clients) {
-    if (socket.sessionId === sessionId) socket.close(4001, "Session ended");
+export function closeSession(id: string) {
+  for (const socket of clients) {
+    if (socket.data.id === id) socket.close(4001, "Session ended");
   }
 }
 ```
 
-If you run multiple instances, your app can use [PostgreSQL notifications](#across-instances) to signal a sign-out. Each server then checks the sessions of its connected clients against your session store and calls `closeSession` for revoked sessions.
+The server checks the session before each echo. If a message affects other users, check what the sender is allowed to do before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
 
-The [browser reconnect example](#reconnect-after-a-deployment) uses `4001` as a [custom close code](https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code) for a session that ended. In your browser app, call `connect()` after the user signs in again.
+Every 10 seconds, the server closes any WebSocket whose session has expired, even if the browser hasn't sent a message. When a user signs out, first mark the session invalid in your session store. If sign-out runs in the WebSocket server, call `closeSession(id)` to disconnect every tab using that session on this instance.
+
+If tabs can connect to different instances or a separate service handles sign-out, use PostgreSQL to notify every WebSocket server. Keep the authenticated server above, set `DATABASE_URL` to the [direct PostgreSQL connection URL](#across-instances) and append this listener to `server.ts`.
+
+After updating the shared session store, have the sign-out handler call `await sql.notify("signed_out")` on the same database. The notification contains no session ID. Each instance checks every connected client against the session store.
+
+```ts title="server.ts"
+import { sql } from "bun";
+
+await sql.listen("signed_out", async () => {
+  for (const socket of clients) await checkSession(socket);
+});
+```
+
+The [browser reconnect example](#reconnect-after-a-deployment) uses `4001` as a [custom close code](https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code) for a session that ended. If the session expires while disconnected, the next upgrade fails with HTTP `401`. The browser can't receive a WebSocket close code during a failed upgrade, so the example stops after six retries. Once the user signs in again, call `disconnect()` to cancel any pending retry, then call `connect()`.
 
 ## What an open connection costs
 
@@ -274,7 +351,7 @@ The initial upgrade uses an HTTP request. After that, messages travel over the s
 
 ## Play Aurelia
 
-[Aurelia](https://github.com/prisma/aurelia) is a multiplayer strategy game that runs one battle per region on Prisma Compute. Play in one browser tab and watch the same battle in another.
+[Aurelia](https://github.com/prisma/aurelia) is a multiplayer strategy game that runs one battle per region on Prisma Compute. Its [Bun server](https://github.com/prisma/aurelia/blob/main/src/server.ts) uses the same `server.upgrade` method as the echo server. Play in one browser tab and watch the same battle in another.
 
 1. Open the [list of games by region](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) and choose **Join** for the location closest to you. If you're alone, choose **Add computer player**. When the countdown begins, choose **Start now** or wait for the battle to start.
 2. Open the [list of games](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) in a second tab and choose **Watch** in the same region.
