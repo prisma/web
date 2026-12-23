@@ -392,7 +392,12 @@ const REQUIREMENTS: React.ReactNode[] = [
     Add the keyword <code className={CODE_CHIP}>prisma-orm-extension</code> to its package.json, so
     people can also find it by searching npm.
   </>,
-  "Build it for Prisma ORM 8. The directory lists Prisma ORM 8 extensions only.",
+  <>
+    Build it for Prisma ORM 8, and let it accept the current release. An exact version of an{" "}
+    <code className={CODE_CHIP}>@prisma/orm-*</code> package in its dependencies shuts out every
+    later release, so use a range such as <code className={CODE_CHIP}>^8.0.1</code>. We hide a
+    listing that doesn&apos;t accept the current release until a new version does.
+  </>,
   "Show in its README the code a project adds to use it. That setup example goes on its page.",
 ];
 
@@ -723,7 +728,17 @@ export function SubmitExtensionForm() {
       : null;
   const listedNote = listed ? (
     listed.hidden ? (
-      "Already in the directory's registry."
+      <>
+        Already in the registry, but not shown at the moment. If its latest version accepts the
+        current Prisma ORM release,{" "}
+        <a
+          href="https://github.com/prisma/web/issues/new"
+          className="font-medium underline underline-offset-4"
+        >
+          tell us on GitHub
+        </a>
+        .
+      </>
     ) : (
       <>
         Already listed.{" "}
