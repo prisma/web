@@ -7,7 +7,7 @@ import { renderTestimonialsMarkdown } from "./testimonials";
 /**
  * Markdown rendition of the product page template (src/components/product/*).
  *
- * /orm, /postgres and /compute are all instances of `ProductPageContent`, so
+ * /postgres and /compute are both instances of `ProductPageContent`, so
  * their Markdown is generated from the exact object the React page renders
  * from — there is no second copy of the marketing text to drift. Only the
  * template's own framing headings ("Built to work with the rest of Prisma",
@@ -20,44 +20,16 @@ import { renderTestimonialsMarkdown } from "./testimonials";
 export const PRODUCT_PLATFORM_HEADING = "Built to work with the rest of Prisma";
 /** product-platform.tsx: SWAP_LINE, the bolded line under `platform.body`. */
 export const PRODUCT_PLATFORM_SWAP_LINE = "Best together. Swappable when needed.";
-/** product-page.tsx / app/orm/page.tsx pass this to <TestimonialsReveal />. */
+/** product-page.tsx passes this to <TestimonialsReveal />. */
 export const PRODUCT_TESTIMONIALS_HEADING = "Trusted by 500K+ TypeScript developers";
 /** sections/faq.tsx's default heading, which product-page.tsx renders `content.faq` under. */
 export const PRODUCT_FAQ_HEADING = "FAQ";
 
-/** A section rendered between the template's own sections, in page order. */
-export type ProductExtraSection =
-  | {
-      kind: "narrative";
-      headline: string;
-      paragraphs: string[];
-    }
-  | {
-      kind: "detail-blocks";
-      headline: string;
-      bridge: string;
-      blocks: { name: string; description: string }[];
-    };
-
 export type ProductMarkdownOptions = {
   content: ProductPageContent;
-  /** Sections the page composes between features and platform, in render order. */
-  afterFeatures?: ProductExtraSection[];
   /** Whether the page renders <TestimonialsReveal />. /compute does not. */
   testimonials?: boolean;
 };
-
-function renderExtraSection(section: ProductExtraSection): string {
-  if (section.kind === "narrative") {
-    return joinBlocks([heading(2, section.headline), paragraphs(section.paragraphs)]);
-  }
-
-  return joinBlocks([
-    heading(2, section.headline),
-    paragraphs(section.bridge),
-    definitionList(section.blocks),
-  ]);
-}
 
 /** The page's `<h1>`: product-hero.tsx renders `hero.headline` into it. */
 export function productH1(content: ProductPageContent): string {
@@ -77,7 +49,6 @@ function productMicrolineMarkdown(microline: string, href?: string, linkText?: s
 
 export function renderProductMarkdown({
   content,
-  afterFeatures = [],
   testimonials = true,
 }: ProductMarkdownOptions): string {
   const { hero, problem, features, platform, cta } = content;
@@ -111,8 +82,6 @@ export function renderProductMarkdown({
     heading(2, features.headline),
     paragraphs(features.bridge),
     definitionList(features.items),
-
-    ...afterFeatures.map(renderExtraSection),
 
     // product-platform.tsx
     heading(2, PRODUCT_PLATFORM_HEADING),

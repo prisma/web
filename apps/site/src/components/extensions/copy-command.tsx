@@ -24,7 +24,16 @@ function useCopiedFlag(timeout: number) {
 }
 
 /** A monospace install command that copies itself on click. */
-export function CopyCommand({ command, className }: { command: string; className?: string }) {
+export function CopyCommand({
+  command,
+  className,
+  wrap = false,
+}: {
+  command: string;
+  className?: string;
+  /** Show a long command on several lines, instead of cutting it off. */
+  wrap?: boolean;
+}) {
   const [copied, flash] = useCopiedFlag(1800);
 
   const copy = async (event: React.MouseEvent) => {
@@ -53,7 +62,16 @@ export function CopyCommand({ command, className }: { command: string; className
       <span className="select-none text-muted-foreground" aria-hidden>
         $
       </span>
-      <span className="min-w-0 flex-1 truncate">{command}</span>
+      <span className={cn("min-w-0 flex-1", !wrap && "truncate")}>
+        {wrap
+          ? command.split(" ").map((word, index) => (
+              <span key={index}>
+                {index > 0 ? " " : null}
+                <span className="whitespace-nowrap">{word}</span>
+              </span>
+            ))
+          : command}
+      </span>
       {copied ? (
         <Check
           className="size-4 shrink-0 text-prism-cyan-700 dark:text-prism-cyan-400"
