@@ -1,6 +1,7 @@
 "use client";
 
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { animate, useMotionValue, useMotionValueEvent } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type CountUpProps = {
@@ -97,7 +98,7 @@ export function CountUp({ value, className, active = true, duration = 1.1 }: Cou
 
   useEffect(() => {
     const step = countUpStep({
-      reduceMotion: Boolean(reduceMotion),
+      reduceMotion: reduceMotion,
       active,
       inView,
       progress: progress.get(),

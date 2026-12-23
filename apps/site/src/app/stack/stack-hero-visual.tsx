@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Marker } from "@/components/brand/marker";
 import { CheckBold } from "@/components/icons/forma";
 import { Bar } from "@/components/product/illustrations/parts";
@@ -137,8 +137,6 @@ function Panel({
   );
 }
 
-const noopSubscribe = () => () => {};
-
 // Bring your own agent: the ask's avatar rotates through the agents a
 // visitor might already use, independent of the run below.
 const AGENTS = [
@@ -156,14 +154,6 @@ export function StackHeroVisual() {
   const [phase, setPhase] = useState(0);
   const [agent, setAgent] = useState(0);
 
-  // False during SSR and hydration, true after — so the first render is the
-  // same on server and client, and reduced motion only takes over once mounted.
-  const mounted = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-
   useEffect(() => {
     if (reduce) return;
     const id = setTimeout(() => setPhase((p) => (p + 1) % PHASES.length), PHASES[phase]);
@@ -176,7 +166,7 @@ export function StackHeroVisual() {
     return () => clearInterval(id);
   }, [reduce]);
 
-  const at = reduce && mounted ? DONE : phase;
+  const at = reduce ? DONE : phase;
   const working = at < DONE;
 
   return (

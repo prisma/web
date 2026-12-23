@@ -10,7 +10,6 @@ type HeroData = {
   eyebrow?: string;
   icon?: string;
   imageUrl: string;
-  imageUrlLight?: string;
   /** The logo is a single dark colour, so it turns white on dark pages. */
   darkMark?: boolean;
   title: string;
@@ -24,10 +23,9 @@ type HeroData = {
 
 // Prisma-with hero, restyled to the 2026 brand: wrapped paper panel, kicker
 // dot, Sora headline, tech mark on the right. One logo file serves both
-// themes: imageUrlLight when it is set, otherwise imageUrl.
+// themes; darkMark turns a black one white on dark pages.
 export function Hero({ data }: { data: HeroData }) {
   const secondaryButton = data.btns[1];
-  const image = data.imageUrlLight ?? data.imageUrl;
 
   return (
     <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
@@ -54,7 +52,7 @@ export function Hero({ data }: { data: HeroData }) {
             </div>
             <div className="relative mx-auto hidden aspect-square w-full max-w-[16rem] md:block">
               <Image
-                src={image}
+                src={data.imageUrl}
                 alt={data.tech}
                 fill
                 className={cn("object-contain", data.darkMark && "dark:brightness-0 dark:invert")}

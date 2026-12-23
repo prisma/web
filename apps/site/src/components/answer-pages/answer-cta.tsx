@@ -12,7 +12,7 @@ const CTA_LOCATION = "answer-page";
 // Spectrum bloom behind the glass prisms (same as the blog's BlogCTA and the
 // site's closing CTA).
 const SPECTRUM =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 type AnswerCtaProps = {
   title: string;

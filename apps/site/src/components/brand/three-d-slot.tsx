@@ -3,7 +3,8 @@ import database3DImage from "@prisma-docs/ui/assets/brand/database-3d.webp";
 import cpu3DImage from "@prisma-docs/ui/assets/brand/cpu-3d.webp";
 import cards3DImage from "@prisma-docs/ui/assets/brand/cards-3d.webp";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
 // Reserved footprint for a 3D render. The homepage abstractions each float one
