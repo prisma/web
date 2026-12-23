@@ -21,9 +21,9 @@ export const PAGE_SIZE = 12;
 export const SHOW_ALL = "show-all";
 
 export interface ListingSlice<T> {
-  /** The lead card, rendered full width above the grid. Page 1 of `/blog` only. */
-  featured: T | undefined;
-  /** The cards for the 3-up grid. */
+  /** The featured cards above the list. Page 1 of `/blog` only. */
+  featured: T[];
+  /** The rows of the list. */
   posts: T[];
 }
 
@@ -35,22 +35,20 @@ export function getTotalPages(count: number): number {
 /**
  * The slice of `items` shown on `page`.
  *
- * With `includeFeatured`, page 1 spends its first slot on the lead card and
- * puts the next `PAGE_SIZE - 1` in the grid — exactly what the client did with
- * `items[0]` plus `slice(1, PAGE_SIZE)` — so page 2 still starts at index
- * `PAGE_SIZE` and no post falls between the two pages.
+ * `featuredCount` is how many items at the front of the feed are featured. Page
+ * 1 gives them the cards and lists the rest of its `PAGE_SIZE`, so page 2 still
+ * starts at index `PAGE_SIZE` and no post falls between the two pages.
  */
-export function getPageSlice<T>(
-  items: T[],
-  page: number,
-  includeFeatured = false,
-): ListingSlice<T> {
-  if (includeFeatured && page === 1) {
-    return { featured: items[0], posts: items.slice(1, PAGE_SIZE) };
+export function getPageSlice<T>(items: T[], page: number, featuredCount = 0): ListingSlice<T> {
+  if (page === 1) {
+    return {
+      featured: items.slice(0, featuredCount),
+      posts: items.slice(featuredCount, PAGE_SIZE),
+    };
   }
 
   const start = (page - 1) * PAGE_SIZE;
-  return { featured: undefined, posts: items.slice(start, start + PAGE_SIZE) };
+  return { featured: [], posts: items.slice(start, start + PAGE_SIZE) };
 }
 
 /**
@@ -132,4 +130,15 @@ export function getPaginationSequence(
  */
 export function isRoutableTag(tag: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag);
+}
+
+const COMPARISON = /\bvs\b|\balternatives?\b|\bcompar(?:ed|es|ing|ison)\b|^best\b/i;
+
+/**
+ * Whether a post compares Prisma with other products ("Prisma vs Vercel",
+ * "Railway alternatives", "... compared"). These answer a search, so they are
+ * listed like any post but never featured (client, 2026-12-22).
+ */
+export function isComparisonPost({ slug, title }: { slug: string; title: string }): boolean {
+  return COMPARISON.test(slug.replaceAll("-", " ")) || COMPARISON.test(title);
 }

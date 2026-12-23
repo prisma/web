@@ -122,7 +122,7 @@ capabilities {
 }
 ```
 
-Include the list of the oldest database version your contract must run on, such as `+postgres16`, and the driver's list. On MySQL the names are `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_38` and `+sqliteDriver`. A key the block gets twice is an error, so include one version list only. A MongoDB contract has no `capabilities` block. The [editor extension](/orm/contract-authoring/editor-support) completes the block, and [`npx prisma contract print`](/cli/contract-print) prints it with every key written out. The page on [how the contract lists the features it requires](/orm/contract-authoring/capabilities) explains each key, what the list controls, and how to leave a key out.
+Include the list of the oldest database version your contract must run on, such as `+postgres16`, and the driver's list. On MySQL the names are `+mysql8_4` and `+mysqlDriver`, on MariaDB `+mariadb10_11` and `+mariadbDriver`, and on SQLite `+sqlite3_39` and `+sqliteDriver`. A key the block gets twice is an error, so include one version list only. A MongoDB contract has no `capabilities` block. The [editor extension](/orm/contract-authoring/editor-support) completes the block, and [`npx prisma contract print`](/cli/contract-print) prints it with every key written out. The page on [how the contract lists the features it requires](/orm/contract-authoring/capabilities) explains each key, what the list controls, and how to leave a key out.
 
 ## Point the config at the schema
 
@@ -196,9 +196,9 @@ The new setting applies only to connections opened after the change, so restart 
 
 Under any other locale, reading a `Money` field fails with [`RUNTIME.LC_MONETARY_NOT_C`](/orm/reference/error-reference#RUNTIME.LC_MONETARY_NOT_C). So does a write that returns its row, such as `create()`, but only after PostgreSQL has run it, so a write that is a single statement outside a transaction is already stored. A `create()` with nested writes, or of a variant stored in its own table, runs in a transaction that Prisma ORM opens. In that transaction, or in one you open yourself, an error you do not catch rolls back the writes, so nothing is stored. Under a locale with no or three fraction digits, such as `ja_JP`, a write also stores a wrong amount.
 
-The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit` are deprecated. They still work and give the same contract, but `contract emit` and the editor report the warning `PSL_DEPRECATED_SCALAR_NAME` where one is written, and they will be removed. Write the convenience type that gives the same type instead. `VarBit` has no convenience type, so write the explicit type `Varbit`:
+The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit`, which earlier release candidates accepted, are removed on PostgreSQL. `contract emit` refuses a field that uses one with `PSL_UNRESOLVED_REFERENCE`. Write the convenience type that gives the same type instead. `VarBit` has no convenience type, so write the explicit type `Varbit`:
 
-| Deprecated | Write instead |
+| Removed | Write instead |
 | --- | --- |
 | `SmallInt` | `Int(storage: int2)` |
 | `BigIntNumber` | `BigInt(as: number)` |
@@ -208,7 +208,7 @@ The names `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarCha
 | `VarChar(12)` | `String(storage: varchar, length: 12)` |
 | `VarBit(16)` | `Varbit(16)` |
 
-On every SQL database, write a text column with a length as `sql.Varchar(n)`. `sql.String(n)` also works, but it is deprecated and reports `PSL_DEPRECATED_SCALAR_NAME`, because `String` is the convenience type for text.
+On every SQL database, write a text column with a length as `sql.Varchar(n)`. The earlier name for it, `sql.String(n)`, is removed.
 
 The same convenience types work on the other databases, each choosing that database's explicit type. On SQLite, `Int` is `IntegerNumber`, `BigInt` is `IntegerBigInt`, `Float` is `Real`, `Decimal` is `DecimalString`, which reads decimal text, `String` is `Text`, `Boolean` is `IntegerBoolean`, `Bytes` is `Blob` and `Json` is `PlainJson`. On MongoDB, `Int` is `Int32`, `BigInt` is `Int64BigInt`, `Float` is `Double`, `Decimal` is `Decimal128BigNumber`, which reads a `BigNumber`, and `Decimal(as: string)` is `Decimal128`, which reads decimal text, `Boolean` is `Bool`, `Bytes` is `Binary`, `String` is `BsonString` and `Json` is `PlainJson`. On MySQL and MariaDB every convenience type works too, and `Decimal` reads a `BigNumber`, imported from `@prisma/orm-mysql/runtime` or `@prisma/orm-mariadb/runtime`, unless it has `as: string`.
 
@@ -309,7 +309,7 @@ model Category {
 }
 ```
 
-Migrations create the column with that text, and [`db verify`](/cli/db-verify) compares it with the type the database reports, so write `integer`, not `int4`, and quote a name that needs it, as in ``Raw(sql`"MyType"`)``. Your code reads and writes the value as `unknown`, and a default is a `sql` tagged literal. `Raw("ltree")`, without the `sql` tag, is refused. `Raw` works on PostgreSQL and on SQLite, which is at [Early Access](/versioning-and-support#maturity-levels) from release 8.0.
+Migrations create the column with that text, and [`db verify`](/cli/db-verify) compares it with the type the database reports, so write `integer`, not `int4`, and quote a name that needs it, as in ``Raw(sql`"MyType"`)``. Your code reads and writes the value as `unknown`, and a default is a `sql` tagged literal. `Raw("ltree")`, without the `sql` tag, is refused. `Raw` works on PostgreSQL and on SQLite, which is at [Early Access](/versioning-and-support#maturity-levels).
 
 ### Default values
 
@@ -362,7 +362,7 @@ model User {
 - `where:` makes a partial index; it is the condition as SQL, without the `WHERE` keyword.
 - `unique:` makes a unique index. `@@unique([...])` is a unique constraint, which is the usual way to say a value must be unique; use `unique:` on `@@index` when you also need `expression:` or `where:`.
 - `type:` picks the index method, such as `"hash"` or `"gin"`.
-- A field in the list can be `sort(field, Desc)`, `sort(field, Asc, nulls: First)` or `sort(field, nulls: Last)`, to set its sort direction and where its nulls go, as in `@@index([authorId, sort(createdAt, Desc)])`. PostgreSQL creates the index that way, and `db verify` reports a difference in either. `sort(...)` works only in `@@index`, so write a unique ordered index as `@@index([...], unique: true)`. MySQL, MariaDB and SQLite refuse to plan an index with a `sort(...)` field.
+- A field in the list can be `sort(field, Desc)`, `sort(field, Asc, nulls: First)` or `sort(field, nulls: Last)`, to set its sort direction and where its nulls go, as in `@@index([authorId, sort(createdAt, Desc)])`. PostgreSQL creates the index that way, and `db verify` reports a difference in either. `sort(...)` works only in `@@index`, so write a unique ordered index as `@@index([...], unique: true)`. On MySQL, MariaDB and SQLite, `sort(...)` takes only a direction: `contract emit` refuses `nulls:` with `PSL_INDEX_NULLS_ORDER_UNSUPPORTED_TARGET`, because those databases cannot store it in an index.
 - `name:` names the index. The name in the database is not exactly what you typed: it gets an eight-character hash on the end, `user_name_active_000a85d8`, and if you change `name:` later, the next `migration plan` renames the index instead of dropping and recreating it. `map:` instead sets the exact name, for an index that already exists in the database, which is what [`contract infer`](/cli/contract-infer) writes for indexes it finds. Give one or the other, not both.
 
 [Advanced PostgreSQL](/orm/contract-authoring/advanced-postgresql) shows when each kind of index is the right one. `expression:` and `where:` take a `sql` tagged literal, as `@default` does; a quoted string there is refused with `PSL_VALUE_TYPE_INCOMPATIBLE`. Inside the literal no quote is escaped, and it may span lines. Prisma ORM stores the SQL with its shared indentation and the blank lines at its start and end removed. The SQL goes into the database as written, so it uses column names, not field names (they differ when a field has `@map`), and you quote the names yourself. Prisma ORM does not check the SQL until the migration runs. On MongoDB, `@@index` takes different arguments; see [MongoDB indexes](#mongodb-indexes).
@@ -684,7 +684,7 @@ namespace audit {
 }
 ```
 
-Models outside any block are in `public`, the same namespace as a `namespace public { }` block, so the top level and that block share one set of names: declaring `Account` in both is `PSL_DUPLICATE_DECLARATION`, and so is a top-level declaration named `public`. On SQLite and MongoDB the same holds for the name `unbound`. In queries, the block name is the segment after `db.orm`, so this model is `db.orm.audit.AuditLog`. To rename a namespace, move a model to another one, or remove one from a database that has it, see [Renames and data loss](/cli/migration-plan#renames-and-data-loss). Two `namespace` blocks with the same name in one file are one namespace, so you can open a block again further down the file. A relation can also point at a model that an [extension pack](#extension-types), an npm package you add to your config, declares in a different PostgreSQL schema. Write that model as the relation field's type, in the form `<pack>:<schema>.<Model>`, where `<schema>` is the PostgreSQL schema. For example, the Supabase pack declares `AuthUser` in the `auth` schema:
+Models outside any block are in `public`, the same namespace as a `namespace public { }` block, so the top level and that block share one set of names: declaring `Account` in both is `PSL_DUPLICATE_DECLARATION`, and so is a top-level declaration named `public`. On SQLite and MongoDB the same holds for the name `unbound`. In queries, the block name is the segment after `db.orm`, so this model is `db.orm.audit.AuditLog`. To rename a namespace, move a model to another one, or remove one from a database that has it, see [Renames and data loss](/cli/migration-plan#renames-and-data-loss). Two `namespace` blocks with the same name in one file are one namespace, so you can open a block again further down the file. A relation can also point at a model that an [extension package](#extension-types), an npm package you add to your config, declares in a different PostgreSQL schema. Write that model as the relation field's type, in the form `<package>:<schema>.<Model>`, where `<schema>` is the PostgreSQL schema. For example, the Supabase package declares `AuthUser` in the `auth` schema:
 
 ```prisma title="src/prisma/contract.prisma (excerpt)"
 model Profile {
@@ -806,15 +806,22 @@ A variant can be in a different `namespace` block from its base, on PostgreSQL a
 
 You query a variant through the base model: `db.orm.public.Task.variant('bug')` returns the `Bug` rows only, and `public` here is the PostgreSQL schema. `variant()` takes the discriminator value from `@@base`, not the model name. Writing a row of a variant starts with the same `variant('bug')` call. See [`variant()`](/orm/reference/orm-client#variant).
 
-On a variant, `@@map` does more than rename: on PostgreSQL it chooses between two storage layouts. Give the variant its own `@@map`, as `Bug` has here, and its fields are in a table of their own that shares the base model's primary key. Leave `@@map` out and they are nullable columns in the base table. [Relational data modeling](/orm/data-modeling/relational-databases#polymorphic-relations) covers choosing between the two.
+On a variant, `@@map` does more than rename: on PostgreSQL it chooses between two storage layouts. Give the variant its own `@@map`, as `Bug` has here, and its fields are in a table of their own that shares the base model's primary key. Leave `@@map` out and they are nullable columns in the base table. On PostgreSQL, when Prisma ORM manages that table, a check on it still stops a row of the variant from holding `NULL` in a field the variant requires. [Relational data modeling](/orm/data-modeling/relational-databases#polymorphic-relations) covers choosing between the two.
 
 A variant without its own `@@map` shares the base model's table, so a unique or an index on it would cover the other variants' rows too. `@unique`, `@@unique`, and most `@@index` without `where:` on such a variant are refused with `PSL_UNSCOPED_INDEX_ON_STI_VARIANT`, and the message gives the partial index to write instead, one whose `where:` keeps it to the variant's rows. A relation on such a variant stores its foreign key and backing index in the shared table.
+
+`contract emit` also refuses these variants on the SQL databases:
+
+- A field that repeats a base field with a different type, optionality, list shape, `@map` or default: `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`. Leave the field out, because the variant inherits it.
+- Two variants without `@@map` that store fields of different types in one column: `PSL_VARIANT_COLUMN_TYPE_CONFLICT`. Give one of the fields its own column with `@map`.
+- `@default(autoincrement())` on a field of a variant without `@@map`: `PSL_VARIANT_SHARED_AUTOINCREMENT`. Move the field to the base model, or give the variant its own `@@map`.
+- A variant with its own `@@map` whose base model has no `@id` or `@@id`: `PSL_VARIANT_TABLE_NEEDS_BASE_KEY`.
 
 On MongoDB, a variant adds its fields to documents in the base model's collection, so it declares `@@base` but no `@@map` of its own. Because the variant's fields share documents with the base model's, a variant field stored under a name a base field uses, such as the discriminator's, is refused with `PSL_DUPLICATE_STORED_NAME`. A variant field that restates a base field with a different stored name, type, optionality or list shape is refused with `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`: restate it exactly as the base declares it, or leave it out.
 
 ## Extension types
 
-An extension pack is an npm package that adds field types Prisma ORM does not ship, such as vectors. Install the pack, add the import and the `extensions` line to the config shown above, then call its types in the `types` block:
+An extension package is an npm package that adds field types Prisma ORM does not ship, such as vectors. Install the package, add the import and the `extensions` line to the config shown above, then call its types in the `types` block. When a package's types come from a PostgreSQL extension, as pgvector's come from `vector`, [declare that PostgreSQL extension](#postgresql-extensions) as well:
 
 ```bash
 npm install @prisma/orm-extension-pgvector
@@ -827,8 +834,8 @@ import pgvector from "@prisma/orm-extension-pgvector/control";
     extensions: [pgvector],
 ```
 
-```prisma title="src/prisma/contract.prisma"
-// use prisma-8
+```prisma title="src/prisma/contract.prisma (excerpt)"
+extension vector {}
 
 types {
   Embedding1536 = pgvector.Vector(1536)
@@ -840,25 +847,36 @@ model Post {
 }
 ```
 
-A field can also use the pack's type directly, with the argument named: `embedding pgvector.Vector(length: 1536)?`. The `pgvector` part of `pgvector.Vector(1536)` is a fixed name the pack declares, not the name you gave the import. List the pack before using its types, and run `npx prisma contract emit` again after changing the extension list. [Using extensions](/orm/extensions/using-extensions) covers installing a pack and names the packs you can add.
+A field can also use the package's type directly, with the argument named: `embedding pgvector.Vector(length: 1536)?`. The `pgvector` part of `pgvector.Vector(1536)` is a fixed name the package declares, not the name you gave the import. List the package before using its types, and run `npx prisma contract emit` again after changing the extension list. [Using extensions](/orm/extensions/using-extensions) covers installing an extension package and names the ones you can add.
 
 ## PostgreSQL extensions
 
-A PostgreSQL contract can declare an extension it needs, such as `pg_trgm`, at the top level, which installs it in the `public` schema, or inside a `namespace` block, which installs it in that schema:
+A PostgreSQL contract declares each extension it needs, such as `pg_trgm`, or `vector` for pgvector's types, at the top level, which installs it in the `public` schema, or inside a `namespace` block, which installs it in that schema. `namespace unbound` names no schema:
 
-```prisma title="src/prisma/contract.prisma"
-// use prisma-8
-
-extension pg_trgm {}
+```prisma title="src/prisma/contract.prisma (excerpt)"
+extension vector {}
 
 namespace extensions {
   extension postgis {}
 }
+
+namespace unbound {
+  extension pg_trgm {}
+}
 ```
 
-`migration plan` and `db update` create a declared extension that the database lacks, with `CREATE EXTENSION IF NOT EXISTS`, before the tables that use its types. Removing a declaration plans a `DROP EXTENSION`, which is destructive, so both commands ask first. `db verify` reports a declared extension that is not installed, and `db sign` accepts a database only when it has every declared extension. The contract records no extension version, because hosts offer different ones. `contract infer` writes an `extension` block for every installed extension except `plpgsql` and those a configured pack declares. An extension's name is unique across the database, so declaring one name in two namespaces is refused. An extension pack such as pgvector, PostGIS or citext declares its own extension, so a project that composes the pack does not declare it: `contract emit` refuses such a declaration with `PSL_ENTITY_DECLARED_BY_PACK`, and `migration plan` and `db update` refuse it as a conflict. A pack declares its extension outside any schema, so `db sign` and `db verify` accept the extension in any schema on the connection's search path, such as the `extensions` schema Supabase uses. A TypeScript contract declares an extension with `extension('pg_trgm')` in its `entities` list, as [the TypeScript builder](/orm/contract-authoring/typescript-schema-builder) shows.
+[Declare the PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) helps you choose between the three: use the top level, unless an existing database has the extension in another schema. These rules apply to each of them:
 
-{/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore "pgvector, PostGIS, ParadeDB or citext" in the paragraph above. */}
+- **Creating.** `migration plan` and `db update` create a declared extension that the database lacks, with `CREATE EXTENSION IF NOT EXISTS`, before the tables that use its types.
+- **Removing.** Removing a declaration plans a `DROP EXTENSION`, which is destructive, so both commands ask first.
+- **Checking.** `db verify` reports a declared extension that is not installed, and `db sign` accepts a database only when it has every declared extension. In `namespace unbound`, they accept the extension in any schema on the connection's search path except Prisma's own, `prisma`.
+- **Names.** An extension's name is unique across the database, so declaring one name in two namespaces is refused.
+- **Versions.** The contract records no extension version, because hosts offer different ones.
+- **Extension packages.** A package such as pgvector, PostGIS or citext brings column types, but does not declare or create its PostgreSQL extension.
+- **Existing databases.** `contract infer` writes an `extension` block for every installed extension except `plpgsql`.
+- **TypeScript.** A TypeScript contract declares an extension with `extension('pg_trgm')` in its `entities` list, as [the TypeScript builder](/orm/contract-authoring/typescript-schema-builder#extension-types) shows.
+
+{/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore "pgvector, PostGIS, ParadeDB or citext" in the list above. */}
 
 ## Starting from an existing database
 

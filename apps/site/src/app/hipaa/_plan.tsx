@@ -14,7 +14,7 @@ const HALO =
 
 function Section({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("overflow-x-clip bg-white px-4 py-24 sm:px-8 sm:py-32", className)}>
+    <section className={cn("overflow-x-clip bg-background px-4 py-24 sm:px-8 sm:py-32", className)}>
       <div className="mx-auto max-w-site">{children}</div>
     </section>
   );
@@ -28,10 +28,10 @@ function HipaaBusinessCard({ card }: { card: HipaaPlanCard }) {
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-2xl border bg-white p-6 sm:p-7",
+        "relative flex flex-col rounded-2xl border bg-card p-6 sm:p-7",
         card.popular
           ? "spectrum-border spectrum-border-on border-transparent shadow-[0_1px_2px_rgba(21,21,21,0.04),0_24px_48px_-24px_rgba(21,21,21,0.25)]"
-          : "border-black/[0.06]",
+          : "border-contrast/[0.06]",
       )}
     >
       <p className="text-sm font-semibold text-foreground">{card.name}</p>
@@ -40,7 +40,7 @@ function HipaaBusinessCard({ card }: { card: HipaaPlanCard }) {
         <span className="ml-1 text-base font-normal text-muted-foreground">/ month</span>
       </p>
       {card.note && <p className="mt-2.5 text-sm text-muted-foreground">{card.note}</p>}
-      <ul className="mt-6 space-y-3 border-t border-black/[0.06] pt-6">
+      <ul className="mt-6 space-y-3 border-t border-contrast/[0.06] pt-6">
         {card.features.map((feature) => (
           <li key={feature} className="flex gap-2.5 text-sm leading-relaxed text-foreground">
             <CheckBold className="mt-0.5 size-4 shrink-0 text-prism-cyan-500" aria-hidden />
@@ -107,12 +107,12 @@ function ProviderTable({
     <div className={cn("relative", className)}>
       <Halo />
 
-      <div className="relative overflow-hidden rounded-2xl border border-black/[0.06] bg-white md:hidden">
+      <div className="relative overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card md:hidden">
         {providers.rows.map((row) => (
-          <div key={row.label} className="border-t border-black/[0.06] p-5 first:border-t-0">
+          <div key={row.label} className="border-t border-contrast/[0.06] p-5 first:border-t-0">
             <p className="text-sm font-semibold text-foreground">{row.label}</p>
             <div className="mt-3 grid gap-2">
-              <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-black/[0.08]">
+              <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-contrast/[0.08]">
                 <SpectrumCap />
                 <p className="text-[0.6875rem] font-semibold text-foreground">{prisma}</p>
                 <p className="mt-1 text-sm font-semibold text-foreground">{row.values[0]}</p>
@@ -128,7 +128,7 @@ function ProviderTable({
         ))}
       </div>
 
-      <div className="relative hidden overflow-hidden rounded-2xl border border-black/[0.06] bg-white md:block">
+      <div className="relative hidden overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card md:block">
         <table className="w-full table-fixed border-collapse text-left">
           <caption className="sr-only">{providers.headline}</caption>
           <colgroup>
@@ -154,7 +154,7 @@ function ProviderTable({
           <tbody>
             {providers.rows.map((row) => {
               return (
-                <tr key={row.label} className="border-t border-black/[0.06]">
+                <tr key={row.label} className="border-t border-contrast/[0.06]">
                   <th
                     scope="row"
                     className={cn("align-top text-sm font-semibold text-foreground", cell)}
@@ -207,13 +207,13 @@ export function HipaaPlan() {
 
         <Reveal
           delay={0.15}
-          className="flex h-full flex-col rounded-[1.25rem] border border-black/[0.06] bg-paper p-6 sm:p-8"
+          className="flex h-full flex-col rounded-[1.25rem] border border-contrast/[0.06] bg-paper p-6 sm:p-8"
         >
           <h3 className={SUBHEADING}>{providers.headline}</h3>
           <ProviderTable compact className="mt-8" />
           <Footnote className="mt-5" />
           {/* the note closes the evidence panel, level with the card's CTA */}
-          <p className="mt-auto max-w-[70ch] border-t border-black/[0.06] pt-6 text-pretty text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-auto max-w-[70ch] border-t border-contrast/[0.06] pt-6 text-pretty text-sm leading-relaxed text-muted-foreground">
             {plan.note}
           </p>
         </Reveal>

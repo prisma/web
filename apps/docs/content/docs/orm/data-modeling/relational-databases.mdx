@@ -175,9 +175,9 @@ model Feature {
 }
 ```
 
-`@@discriminator(type)` marks the field that records the variant, and `@@base(Task, "bug")` declares that `Bug` is the `"bug"` variant of `Task`. Both take a field or model name without quotes, while the variant value is a string. The discriminator field is required, holds one value, and holds text: `String`, `Char(n)`, or `Varchar(n)` on PostgreSQL, and `String` or `sql.Varchar(n)` on SQLite. `sql.Varchar(n)` is SQLite's text type with a length, the counterpart of `Varchar(n)` on PostgreSQL. SQLite support is at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. A variant has every field of its base plus the ones it declares, and it needs no `@id` of its own because it uses the base model's primary key.
+`@@discriminator(type)` marks the field that records the variant, and `@@base(Task, "bug")` declares that `Bug` is the `"bug"` variant of `Task`. Both take a field or model name without quotes, while the variant value is a string. The discriminator field is required, holds one value, and holds text: `String`, `Char(n)`, or `Varchar(n)` on PostgreSQL, and `String` or `sql.Varchar(n)` on SQLite. `sql.Varchar(n)` is SQLite's text type with a length, the counterpart of `Varchar(n)` on PostgreSQL. SQLite support is at [Early Access](/versioning-and-support#maturity-levels). A variant has every field of its base plus the ones it declares, and it needs no `@id` of its own because it uses the base model's primary key.
 
-Read and write variants through the base model, where `.variant(...)` limits the query to one variant. It takes the discriminator value, `"bug"`, not the model name `"Bug"`, and a value the model does not declare throws. On a create, the discriminator value is filled in for you:
+Read and write variants through the base model, where `.variant(...)` limits the query to one variant. It takes the discriminator value, `"bug"`, not the model name `"Bug"`, and a value the model does not declare throws. `db.orm.public.Bug` is the same as `db.orm.public.Task.variant("bug")`. A create needs the variant, and the discriminator value is filled in for you:
 
 ```typescript
 await db.orm.public.Task.variant("bug").create({ title: "Crash on save", severity: "high" });
@@ -194,9 +194,9 @@ switch (task.type) {
 }
 ```
 
-`@@map` decides how a variant is stored, which is a new job for it: in Prisma ORM 7, `@@map` only renamed a table. A variant with no `@@map`, like `Bug`, is stored in the base model's table, and its extra columns are added there as nullable columns, because a `Feature` row has no severity. A variant with its own `@@map`, like `Feature`, is split into its own table, named by the string you pass, and its columns there can be `NOT NULL`, though reading a full variant then costs a join.
+`@@map` decides how a variant is stored, which is a new job for it: in Prisma ORM 7, `@@map` only renamed a table. A variant with no `@@map`, like `Bug`, is stored in the base model's table, and its extra columns are added there as nullable columns, because a `Feature` row has no severity. On PostgreSQL, a check on the table still makes every `Bug` row have one. A variant with its own `@@map`, like `Feature`, is split into its own table, named by the string you pass, and its columns there can be `NOT NULL`, though reading a full variant then costs a join.
 
-Start with the shared table, and give a variant its own table only when its columns have to be `NOT NULL` in the database or when the variant has many columns of its own. The pattern as a whole fits when you query the variants together (one feed of tasks, one stream of events) and each variant has real structure of its own. If you never query them together, separate models are simpler, and if the variants differ by one nullable field, a single model is simpler still.
+Start with the shared table, and give a variant its own table only when the variant has many columns of its own, or, on SQLite, when its columns have to be `NOT NULL` in the database. The pattern as a whole fits when you query the variants together (one feed of tasks, one stream of events) and each variant has real structure of its own. If you never query them together, separate models are simpler, and if the variants differ by one nullable field, a single model is simpler still.
 
 ## Use with your agent
 

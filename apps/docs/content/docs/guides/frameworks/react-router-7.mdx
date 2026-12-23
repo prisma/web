@@ -16,7 +16,7 @@ Every command, page, and response below was run end to end against a local Postg
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/frameworks/react-router-7](/guides/v7/frameworks/react-router-7).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still [supported](/orm/release-status); the Prisma ORM 7 version of this guide is at [/guides/v7/frameworks/react-router-7](/guides/v7/frameworks/react-router-7).
 
 :::
 
@@ -64,6 +64,19 @@ cd my-app
 npx prisma@latest orm init --yes --target postgres --authoring psl
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
+
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target postgres --authoring psl`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target postgres --authoring psl`.
+
+npm and Bun need no change.
+
+:::
+
 `--target postgres` selects PostgreSQL, `--authoring psl` keeps the schema in Prisma Schema Language, and `--yes` accepts the default contract path. Run [`orm init`](/cli/orm-init) without flags for the guided version that asks the same questions.
 
 ```prisma-output no-copy
@@ -83,16 +96,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.29
-├─ @prisma/orm-family-sql@8.0.0-rc.29
-├─ @prisma/orm-framework@8.0.0-rc.29
-├─ @prisma/orm-target-postgres@8.0.0-rc.29
-├─ @prisma/orm-toolchain@8.0.0-rc.29
+├─ @prisma/orm-postgres@^8.0.1
+├─ @prisma/orm-family-sql@^8.0.1
+├─ @prisma/orm-framework@^8.0.1
+├─ @prisma/orm-target-postgres@^8.0.1
+├─ @prisma/orm-toolchain@^8.0.1
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-└─ prisma@8.0.0-rc.45 (dev)
+└─ prisma@^8.0.1 (dev)
 
 ✔ Done. Open prisma-8.md to get started.
 ```
@@ -574,6 +587,19 @@ Install the Composer packages:
 npm install @prisma/composer @prisma/composer-prisma-cloud
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
+
+- **pnpm:** add the exact version, as in `pnpm add @prisma/composer@0.47.0 @prisma/composer-prisma-cloud@0.47.0`. If you add `prisma` too, write `prisma@8.0.1`.
+- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/composer @prisma/composer-prisma-cloud`.
+
+npm and Bun need no change.
+
+:::
+
 Compute starts one file, so the app also needs a server that serves both the React Router build and the browser assets. This guide uses Express with React Router's Express adapter:
 
 ```npm
@@ -714,7 +740,7 @@ for (const user of [
   await db.orm.public.User.upsert({
     create: user,
     update: { name: user.name },
-    conflictOn: { email: user.email },
+    conflictOn: ["email"],
   });
 }
 

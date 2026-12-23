@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bluesky, Github, Linkedin, Mail, XSocial, Youtube } from "@/components/icons/forma";
 import { AnimatedWordmark } from "@/components/brand/animated-wordmark";
+import { PrismaLockup } from "@/components/brand/prisma-lockup";
 import { SiteLink } from "@/components/site-link";
 import { siteConfig } from "@/lib/config";
 import { GooglePreferredSourceButton } from "@prisma-docs/ui/components/google-preferred-source";
@@ -33,16 +34,11 @@ const SOCIALS = [
 
 export function Footer() {
   return (
-    <footer className="overflow-hidden bg-white pt-16">
+    <footer className="overflow-hidden bg-background pt-16">
       <div className="mx-auto max-w-[96rem] px-6 sm:px-10">
         <div className="grid items-start gap-12 lg:grid-cols-[1.1fr_2.4fr] lg:gap-20">
           <div className="flex max-w-xs flex-col items-start">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo/full-color.svg"
-              alt={siteConfig.name}
-              className="h-7 w-auto self-start"
-            />
+            <PrismaLockup className="h-7 w-auto self-start" />
             <div className="mt-3 flex flex-col items-start gap-3">
               <a href="mailto:hello@prisma.io" className={contactLinkClass}>
                 <Mail className="size-4 shrink-0" aria-hidden />

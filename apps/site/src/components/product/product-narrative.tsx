@@ -28,7 +28,10 @@ export function ProductNarrative({
   footer?: React.ReactNode;
 }) {
   return (
-    <section id={id} className={cn("bg-white px-4 py-24 sm:px-8 sm:py-32", id && "scroll-mt-28")}>
+    <section
+      id={id}
+      className={cn("bg-background px-4 py-24 sm:px-8 sm:py-32", id && "scroll-mt-28")}
+    >
       {/* columns stretch rather than centre, so the graphic reads as a panel
           the height of the argument beside it instead of a card floating in it */}
       <div className="mx-auto grid max-w-site gap-12 lg:grid-cols-2 lg:gap-16">

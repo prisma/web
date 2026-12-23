@@ -10,7 +10,11 @@ import { LandingHero } from "./landing-hero";
 import { LandingPlans } from "./landing-plans";
 import { CLOSER_CTA_ID } from "./landing-sticky-cta";
 
-const CHECK_COLORS = ["text-prism-cyan-500", "text-prism-yellow-400", "text-prism-red-500"];
+const CHECK_COLORS = [
+  "text-prism-cyan-500",
+  "text-prism-yellow-400",
+  "text-prism-red-500 dark:text-prism-red-400",
+];
 
 /**
  * Metadata for a landing page: the site's standard card and canonical, plus

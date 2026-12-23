@@ -18,8 +18,14 @@ test("isLandingPath: /lp prefix", () => {
 });
 
 test("isLandingPath: standalone ad landing paths", () => {
-  // Every path registered as an ad landing — today just /hipaa — strips the
-  // site chrome and stays out of the sitemap.
+  // Assert /hipaa directly, not via the registry: if AD_LANDING_PATHS is ever
+  // emptied the loop below would quietly pass and SiteChrome would start
+  // rendering the site header and footer on /hipaa again. The explicit case
+  // catches that regression.
+  assert.equal(isLandingPath("/hipaa"), true);
+
+  // Every other path registered as an ad landing strips the chrome and stays
+  // out of the sitemap too.
   for (const path of AD_LANDING_PATHS) {
     assert.equal(isLandingPath(path), true, `${path} should be a landing path`);
   }

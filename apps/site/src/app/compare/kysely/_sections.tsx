@@ -55,7 +55,7 @@ import {
 } from "./_content";
 
 const INLINE =
-  "font-medium text-foreground underline underline-offset-4 decoration-black/35 transition-colors hover:decoration-black/60";
+  "font-medium text-foreground underline underline-offset-4 decoration-contrast/35 transition-colors hover:decoration-contrast/60";
 
 /**
  * One rhythm for the whole body: 56px between sections and 20px under every h2.
@@ -64,9 +64,9 @@ const INLINE =
  * `renderFaqAnswer` share one treatment, and a span that wraps keeps its padding on both lines.
  */
 const BODY =
-  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-black/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
+  "flex flex-col gap-14 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-primary [&_:is(p,ul,ol,li,table,figure,img)]:my-0 [&_:is(p,li)]:text-base [&_:is(p,li)]:leading-7 [&_:is(p,li)]:text-foreground [&_code]:box-decoration-clone [&_code]:rounded [&_code]:border-0 [&_code]:bg-contrast/[0.045] [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.875em] [&_code]:font-[family-name:var(--font-code)] [&_code]:font-medium [&_code]:text-primary [&_code]:before:content-none [&_code]:after:content-none [&_table_code]:text-[13px] [&_blockquote]:my-0 [&_blockquote]:border-0 [&_blockquote]:pl-0 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none";
 const SECTION = "flex flex-col gap-5";
-const LIST = "list-disc space-y-2 pl-5 marker:text-black/25";
+const LIST = "list-disc space-y-2 pl-5 marker:text-contrast/25";
 const STEPS = "list-decimal space-y-2 pl-5 marker:text-muted-foreground";
 
 /**
@@ -89,11 +89,11 @@ function databaseStatus(status: DatabaseStatus) {
  * (`rounded-square`, `border-stroke-neutral`, `type-text-sm-strong`, the active
  * tab bar), so the same values are set with site utilities.
  */
-const CODE_TABS = "my-0 overflow-hidden rounded-[0.625rem] border border-border bg-white";
+const CODE_TABS = "my-0 overflow-hidden rounded-[0.625rem] border border-border bg-card";
 const CODE_TAB_LIST = "flex min-w-0 flex-1 flex-row overflow-x-auto px-2";
 const CODE_TAB =
   "relative inline-flex min-h-11 items-center px-2 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:text-primary data-[state=active]:[&>div]:bg-primary";
-const CODE_BLOCK = "not-fumadocs-codeblock my-0 rounded-none border-0 bg-white [&>div]:py-3.5";
+const CODE_BLOCK = "not-fumadocs-codeblock my-0 rounded-none border-0 bg-card [&>div]:py-3.5";
 const CODE_BLOCK_WITH_COPY = `${CODE_BLOCK} rounded-[0.625rem] border border-border [&>[role=region]]:mr-11 [&_button]:relative [&_button]:text-muted-foreground [&_button]:after:absolute [&_button]:after:-inset-2.5 [&_button]:after:content-['']`;
 
 const PROOF = TESTIMONIALS.filter(
@@ -267,7 +267,7 @@ function buildKyselyPage(minutes: number) {
         </AnchorHeading>
         <p className="max-w-[68ch]">
           Kysely is a SQL query builder. Prisma ORM is a contract-based ORM that also includes a SQL
-          query builder on PostgreSQL and SQLite. Columns are in alphabetical order.
+          query builder on PostgreSQL, SQLite, MySQL and MariaDB. Columns are in alphabetical order.
         </p>
         <CompareTable
           labelledBy="feature-table"
@@ -286,8 +286,8 @@ function buildKyselyPage(minutes: number) {
           Which databases do Prisma ORM and Kysely support?
         </AnchorHeading>
         <p>
-          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is the generally
-          available release, and it supports every database here except PGlite. No means no support.
+          Kysely&apos;s dialects next to the two Prisma ORM lines. Prisma ORM 7 is still supported,
+          and it works with every database here except MongoDB and PGlite. No means no support.
         </p>
         <CompareTable
           labelledBy="databases"

@@ -12,9 +12,9 @@ Use this path when you want to see every file Prisma ORM needs, or when you are 
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
 
-For what release candidate means, when the final release is expected, and how to stay on version 7, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
+For how long Prisma ORM 7 is supported, and how to stay on it, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
 
 :::
 
@@ -43,11 +43,24 @@ npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @p
 npm install --save-dev prisma tsx typescript
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
+
+- **pnpm:** add the exact version, as in `pnpm add @prisma/orm-postgres@8.0.1`. Use `8.0.1` for `prisma` and every `@prisma/orm-*` package.
+- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/orm-postgres`.
+
+npm and Bun need no change.
+
+:::
+
 `@prisma/orm-postgres` is the library your code imports, and `prisma` is the command-line tool. `@prisma/orm-postgres` is built from four platform packages: `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`. Your code never imports them. `@prisma/orm-postgres` lists them as peer dependencies, packages it expects your app to install, so your app has exactly one copy of each. Because your app lists each one, the package manager installs one copy of each, which the library and every extension share. Two copies do not work together, so list them whichever package manager you use. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains it in full.
 
 `pg` is the PostgreSQL driver, another peer dependency of `@prisma/orm-postgres`, and `@types/pg` gives TypeScript its types. `temporal-polyfill` is a peer dependency too. It adds `Temporal`, the newer JavaScript date and time API, to runtimes such as Node.js 24 that do not have it built in. You import it yourself only when a field gives your code a `Temporal` value, which nothing on this page does; [Supported versions](/orm/supported-versions#runtimes) shows the import. `dotenv` loads `.env`, `tsx` runs `index.ts` without a build step, and `typescript` must be 5.9 or newer.
 
-The command-line tool has its own version numbers, so `prisma` and `@prisma/orm-postgres` show different versions in `package.json`, which is expected.
+The versions of `prisma` and `@prisma/orm-postgres` in `package.json` start with the same two numbers, such as `8.0`. The last number can differ, because the command-line tool also has releases of its own.
 
 ## 2. Create the config file and `.env`
 
@@ -155,6 +168,7 @@ Create `index.ts`, which passes the two files from step 4 to `contractFromJson`.
 ```typescript title="index.ts"
 import "dotenv/config";
 import postgres from "@prisma/orm-postgres/runtime";
+import { all } from "@prisma/orm-postgres/orm-client";
 import { contractFromJson } from "@prisma/orm-postgres/static";
 import type { Contract } from "./prisma/contract.d.js";
 import contractJson from "./prisma/contract.json" with { type: "json" };
@@ -168,7 +182,7 @@ const db = postgres({
 
 async function main() {
   // Start from an empty table so you can run this file more than once.
-  await db.orm.public.User.where({}).deleteAll();
+  await db.orm.public.User.where(all()).deleteAll();
 
   // Write: insert one row.
   const alice = await db.orm.public.User.create({
@@ -196,7 +210,7 @@ main().catch((error) => {
 });
 ```
 
-`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.updateFirst()` and `.deleteFirst()` need a `.where()` first, and `.where({})` matches every row. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
+`db.orm.public.User` is the model: `public` is the PostgreSQL schema, and every model in your contract appears under it. `.updateFirst()` and `.deleteFirst()` need a `.where()` with a condition first, and they change one row. `.updateAll()` and `.deleteAll()` change every row the filter matches, and `.where(all())` says that you mean every row in the table. [Reading data](/orm/fundamentals/reading-data) and [Writing data](/orm/fundamentals/writing-data) show the rest of the query API.
 
 Run it:
 

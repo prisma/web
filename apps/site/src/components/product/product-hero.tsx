@@ -65,7 +65,7 @@ function HeroMicroline({
       {before}
       <Link
         href={href}
-        className="underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+        className="underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
       >
         {link}
       </Link>
@@ -174,7 +174,7 @@ export function ProductHero({
   return (
     <section
       className={cn(
-        "bg-white",
+        "bg-background",
         !bleed && "px-3 pt-3 sm:px-4 sm:pt-4",
         fillFold && "lg:flex lg:flex-1 lg:flex-col",
       )}
@@ -186,8 +186,8 @@ export function ProductHero({
           fold only when the content is taller than the screen. */}
       <div
         className={cn(
-          "relative overflow-hidden bg-white",
-          !bleed && "mx-auto max-w-[96rem] rounded-[1.5rem] border border-black/[0.06]",
+          "relative overflow-hidden bg-background",
+          !bleed && "mx-auto max-w-[96rem] rounded-[1.5rem] border border-contrast/[0.06]",
           fullHeight &&
             "flex min-h-[min(calc(100svh-1.5rem),56rem)] flex-col justify-center sm:min-h-[min(calc(100svh-2rem),56rem)]",
           fillFold && "lg:flex lg:w-full lg:flex-1 lg:flex-col lg:justify-center",
@@ -205,15 +205,15 @@ export function ProductHero({
             style={{
               background: [
                 "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                 "radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
-          <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
+          <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         {/* copy-only heroes keep the ray, crossing the empty right side
             where the demo would sit (lg up, so it never runs behind the copy) */}
@@ -258,7 +258,7 @@ export function ProductHero({
         {bleed ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent"
           />
         ) : null}
 
@@ -341,7 +341,7 @@ export function ProductHero({
                 <p className="mt-2 text-sm text-muted-foreground">
                   <Link
                     href={hero.related.href}
-                    className="font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+                    className="font-medium text-foreground underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
                   >
                     {hero.related.label}
                   </Link>
@@ -355,7 +355,7 @@ export function ProductHero({
               {hero.benefits ? (
                 <HeroChecks
                   labels={hero.benefits}
-                  className="mt-8 flex flex-col gap-2.5 border-t border-black/[0.07] pt-7"
+                  className="mt-8 flex flex-col gap-2.5 border-t border-contrast/[0.07] pt-7"
                 />
               ) : null}
               {belowBenefits ? <div className="mt-8 w-full">{belowBenefits}</div> : null}
@@ -391,7 +391,7 @@ export function ProductHero({
                       <Illustration />
                     </div>
                   ) : (
-                    <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-black/20 bg-white/70 backdrop-blur-sm max-md:aspect-[4/3]">
+                    <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-contrast/20 bg-card/70 backdrop-blur-sm max-md:aspect-[4/3]">
                       <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                         [Product abstraction]
                       </p>

@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 
 import { getPageImage } from "@/lib/source";
-import { FeaturedSeriesShelf } from "@/components/SeriesShelf";
 import { BlogListing } from "@/components/BlogListing";
 import { BlogListingHero } from "@/components/BlogListingHero";
-import { BLOG_HOME_DESCRIPTION, BLOG_HOME_TITLE } from "@/lib/blog-metadata";
-import { getListingItems, getListingTags, getSeriesShelfItems } from "@/lib/blog-listing-data";
+import { BLOG_HOME_DESCRIPTION, BLOG_HOME_TITLE, BLOG_HOME_LEAD } from "@/lib/blog-metadata";
+import {
+  getListingItems,
+  getFeaturedCount,
+  getLatestDate,
+  getListingNav,
+} from "@/lib/blog-listing-data";
 import { getPageSlice, getTotalPages } from "@/lib/blog-listing";
 import { withBlogBasePath } from "@/lib/url";
 
@@ -49,19 +53,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function BlogHome() {
   const items = getListingItems();
-  const uniqueTags = getListingTags(items);
-  const { featured, posts } = getPageSlice(items, 1, true);
+  const { featured, posts } = getPageSlice(items, 1, getFeaturedCount());
 
   return (
-    <main className="z-1 mx-auto w-full max-w-[87.5rem] flex-1 px-4 sm:px-6 lg:px-8">
-      <BlogListingHero title="Blog" description={BLOG_HOME_DESCRIPTION} />
+    <main className="z-1 w-full flex-1">
+      <BlogListingHero title="Blog" description={BLOG_HOME_LEAD} latest={getLatestDate(items)} />
       <BlogListing
         items={posts}
-        featuredPost={featured}
-        uniqueTags={uniqueTags}
+        featuredPosts={featured}
+        {...getListingNav(items)}
         currentPage={1}
         totalPages={getTotalPages(items.length)}
-        seriesShelf={<FeaturedSeriesShelf series={getSeriesShelfItems()} />}
       />
     </main>
   );

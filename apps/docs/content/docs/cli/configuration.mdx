@@ -49,7 +49,7 @@ The CLI combines the files it finds one section at a time. Inside a section such
 
 The `deploy` section is not combined this way. The CLI takes it whole from the nearest file that declares a `deploy` section and ignores the `deploy` sections of files higher up. The section used to be named `composer`, and a config that still names it `composer` keeps working; a file that sets both fails with `CONFIG.SECTION_TWICE`.
 
-Extensions are the exception: if your project config has its own `orm` section, it never inherits `extensions` from a config higher up, even when it lists none. List the extensions your contract uses, as [Extension packs](#extension-packs) shows, in each project's own config.
+Extensions are the exception: if your project config has its own `orm` section, it never inherits `extensions` from a config higher up, even when it lists none. List the extensions your contract uses, as [Extension packages](#extension-packs) shows, in each project's own config.
 
 :::warning[More than one project in a repository]
 
@@ -157,7 +157,7 @@ When your code creates or updates a row, Prisma ORM fills each `@updatedAt` fiel
 
 A list such as `String[]` reads as a list whose elements may be `null`, because the database that Prisma ORM 7 built does not stop a list from holding `null` elements.
 
-A `@db.Citext` field reads as `citext.Citext`, from the citext pack in `@prisma/orm-postgres-contrib`. Add the pack to the config with `import citext from "@prisma/orm-postgres-contrib/citext/control"` and `extensions: [citext]`; without it, `contract emit` refuses the field with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, which names the import to add. The datasource's `extensions` list, such as `extensions = [vector, pg_trgm]`, is read too: an extension a configured pack provides, such as pgvector's `vector`, comes from the pack, and any other is declared in the contract, so `db sign` checks that the database has it.
+A `@db.Citext` field reads as `citext.Citext`, from the citext extension package in `@prisma/orm-postgres-contrib`. Add the package to the config with `import citext from "@prisma/orm-postgres-contrib/citext/control"` and `extensions: [citext]`; without it, `contract emit` refuses the field with `PSL.PRISMA7_EXTENSION_PACK_MISSING`, which names the import to add. The datasource's `extensions` list, such as `extensions = [vector, pg_trgm]`, is read too. The contract declares each PostgreSQL extension in it, so `db sign` checks that the database has it, and none of them needs an extension package. An entry with no `schema:` is accepted in any schema on the connection's search path. In a new database, PostgreSQL creates it in the first schema on that path, so if your database role is named `prisma`, give the entry a schema, as in `pg_trgm(schema: "public")`.
 
 Once the config is in place, run `npx prisma contract emit` and then [`npx prisma db sign`](/cli/db-sign). `db sign` checks that the database matches the contract and then records that in the database, without changing your tables. Run both commands again after each Prisma ORM 7 migration, whether you ran `npx prisma7 migrate dev` or `npx prisma7 migrate deploy`, so that the record names the new contract.
 
@@ -169,7 +169,7 @@ Prisma ORM 8 has no views, so for a `view` block the error suggests removing the
 
 `contract emit` also fails when a default function gets an argument it does not take, such as `uuid(5)` or `cuid(1)`. The error code is `PSL.PRISMA7_UNKNOWN_DEFAULT`, and the message names the values the function takes, for example `uuid: version must be 4 or 7, got 5`.
 
-The contract also keeps the columns and tables of `@ignore` fields and `@@ignore` models, as storage that no model maps, so adding or removing `@ignore` plans no migration. The ORM still leaves those fields and models out of its queries, and [`contract print`](/cli/contract-print) cannot write them. Because they are in the contract, they have to meet the same rules as the rest of the schema: every `@db.*` type Prisma ORM 7 accepts on PostgreSQL is read, and `@db.Citext` needs the citext pack even on an ignored model.
+The contract also keeps the columns and tables of `@ignore` fields and `@@ignore` models, as storage that no model maps, so adding or removing `@ignore` plans no migration. The ORM still leaves those fields and models out of its queries, and [`contract print`](/cli/contract-print) cannot write them. Because they are in the contract, they have to meet the same rules as the rest of the schema: every `@db.*` type Prisma ORM 7 accepts on PostgreSQL is read, and `@db.Citext` needs the citext package even on an ignored model.
 
 The contract keeps the constraint names Prisma ORM 7 gave the database. Where Prisma ORM 7's name for a primary key or foreign key differs from the name Prisma ORM 8 would derive, the contract states it: a `map` on `@id`, `@@id`, or `@relation`, the primary key of an implicit many-to-many table such as `_PostToTag_AB_pkey`, and a name Prisma ORM 7 cut to 63 bytes. A later migration that touches one of these constraints then targets the name the database has. A `map` longer than PostgreSQL keeps is refused, as Prisma ORM 7 refuses it.
 
@@ -225,7 +225,7 @@ export default definePrismaConfig({
 
 Add `db.connection` before running commands such as `db verify`, `db sign`, `db init`, `db update`, `db schema`, `contract infer`, or `db migrate`.
 
-## Extension packs
+## Extension packages [#extension-packs]
 
 Add extension control descriptors to the `orm` section when your contract uses extension-provided types:
 
@@ -245,7 +245,9 @@ export default definePrismaConfig({
 });
 ```
 
-Re-run `contract emit` after changing extension packs, then update the matching runtime client.
+When a package's types come from a PostgreSQL extension, as pgvector's do, [declare that PostgreSQL extension](/orm/extensions/using-extensions#declare-the-postgresql-extension) in your contract as well.
+
+Re-run `contract emit` after changing extension packages, then update the matching runtime client.
 
 ## Schema formatting [#schema-formatting]
 
@@ -366,4 +368,4 @@ Read it with `jq '.result'` or `JSON.parse(stdout).result`. The JSON Schema of e
 
 The other commands print the same single object, except a few that stream events, one JSON object per line: `deploy`, `auth login`, `git connect`, and the commands that run until you stop them, such as `dev`, `studio` and `service logs`. Their last line is `{"kind":"result","envelope":{…}}`, and the object in `envelope` has the fields above.
 
-Branch on `error.code`, not the message text: from release 8.0, a GA command's codes are a stable contract, while message wording can change between releases. Until then, a release candidate may still change a code, as the [versioning and support policy](/versioning-and-support#prisma-cli) describes. From release 8.0, `prisma <command> --help --json` names the file that holds the JSON Schema of the `result` of each command that prints one, in `result.commands[].outputSchema`.
+Branch on `error.code`, not the message text: a GA command's codes stay the same for all of version 8, while message wording can change in any release, as the [versioning and support policy](/versioning-and-support#prisma-cli) describes. `prisma <command> --help --json` names the file that holds the JSON Schema of the `result` of each command that prints one, in `result.commands[].outputSchema`.

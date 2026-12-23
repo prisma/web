@@ -51,7 +51,7 @@ const SPECTRUM =
 export function PricingCostControls() {
   const [idle, limit, never] = COST_CONTROLS;
   return (
-    <section aria-labelledby="cost-controls" className="bg-white px-4 sm:px-8">
+    <section aria-labelledby="cost-controls" className="bg-background px-4 sm:px-8">
       <div className="mx-auto max-w-site pb-4 sm:pb-8">
         {/* Literal, not COST_CONTROLS_HEADING: the Markdown parity test reads
             headings from the JSX and checks them against the Markdown. */}
@@ -104,7 +104,7 @@ function ControlCard({
 }) {
   const LinkTag: React.ElementType = link.href.startsWith("/docs") ? "a" : Link;
   return (
-    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-6 transition-[border-color,box-shadow] duration-150 ease-out hover:border-black/[0.2] hover:shadow-[0_12px_32px_-18px_rgba(21,21,21,0.2)] sm:p-8">
+    <article className="group relative isolate flex h-full flex-col overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card p-6 transition-[border-color,box-shadow] duration-150 ease-out hover:border-contrast/[0.2] hover:shadow-[0_12px_32px_-18px_rgba(21,21,21,0.2)] sm:p-8">
       {/* The corner prism: glow, glass, grain. Decorative. Faded well back
           (client, 2026-11-24: "fade the background much more"). */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -118,7 +118,7 @@ function ControlCard({
           // unnoticeable"): the prism shifts while you read, never spins.
           period={480}
           initialAngle={prism.initialAngle}
-          className="-bottom-8 -right-6 w-[8.5rem] max-sm:w-[6.5rem]"
+          className="-bottom-8 -right-6 w-[8.5rem] dark:opacity-[0.07] max-sm:w-[6.5rem]"
         />
         <Texture
           opacity={0.04}
@@ -136,7 +136,7 @@ function ControlCard({
           only for same-zone targets (review, 2026-11-24). */}
       <LinkTag
         href={link.href}
-        className="mt-auto self-start rounded-sm pt-4 text-sm font-medium text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors after:absolute after:inset-0 after:content-[''] group-hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="mt-auto self-start rounded-sm pt-4 text-sm font-medium text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors after:absolute after:inset-0 after:content-[''] group-hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         {link.label}{" "}
         <span
@@ -171,21 +171,21 @@ function IdleTimeline() {
             className={cn(
               "flex h-8 min-w-0 items-center justify-center",
               s.busy
-                ? "rounded-md border border-black/[0.1] bg-paper text-foreground/70"
-                : "relative text-muted-foreground/80",
+                ? "rounded-md border border-contrast/[0.1] bg-paper text-foreground/70"
+                : "relative text-muted-foreground/80 dark:text-muted-foreground",
               i > 2 && "max-lg:hidden",
             )}
           >
             {!s.busy && (
-              <span className="absolute inset-x-1 top-1/2 border-t border-dashed border-black/15" />
+              <span className="absolute inset-x-1 top-1/2 border-t border-dashed border-contrast/15" />
             )}
-            <span className={cn(mono, "relative truncate px-1.5", !s.busy && "bg-white")}>
+            <span className={cn(mono, "relative truncate px-1.5", !s.busy && "bg-card")}>
               {s.label}
             </span>
           </div>
         ))}
       </div>
-      <div className={cn(mono, "mt-3 flex justify-between text-muted-foreground/70")}>
+      <div className={cn(mono, "mt-3 flex justify-between text-faint-foreground")}>
         <span>Requests</span>
         <span>Scaled to zero</span>
       </div>
@@ -208,7 +208,7 @@ function LimitBars() {
         <span
           className={cn(
             mono,
-            "absolute -top-2.5 left-0 rounded border border-foreground/50 bg-white px-1.5 py-1 uppercase text-foreground/80",
+            "absolute -top-2.5 left-0 rounded border border-foreground/50 bg-card px-1.5 py-1 uppercase text-foreground/80",
           )}
         >
           Limit
@@ -216,10 +216,15 @@ function LimitBars() {
       </div>
       {/* 75%: everyone in the workspace is emailed */}
       <div
-        className="absolute inset-x-0 border-t border-dashed border-black/20"
+        className="absolute inset-x-0 border-t border-dashed border-contrast/20"
         style={{ bottom: `${LIMIT_AT * 0.75}%` }}
       >
-        <span className={cn(mono, "absolute left-0 top-1.5 text-muted-foreground/80")}>
+        <span
+          className={cn(
+            mono,
+            "absolute left-0 top-1.5 text-muted-foreground/80 dark:text-muted-foreground",
+          )}
+        >
           75% · email
         </span>
       </div>
@@ -230,7 +235,9 @@ function LimitBars() {
             style={{ height: `${h * LIMIT_AT}%` }}
             className={cn(
               "flex-1 rounded-t-md border border-b-0",
-              h >= 1 ? "border-foreground/25 bg-foreground/[0.08]" : "border-black/[0.08] bg-paper",
+              h >= 1
+                ? "border-foreground/25 bg-foreground/[0.08]"
+                : "border-contrast/[0.08] bg-paper",
             )}
           />
         ))}
@@ -247,13 +254,13 @@ function LimitBars() {
  *  every plan". Row icons drop out on phones, where the columns are narrow. */
 function FreeTiles() {
   return (
-    <ul className="grid h-full grid-flow-col grid-cols-2 grid-rows-4 gap-x-5 border-t border-black/[0.07]">
+    <ul className="grid h-full grid-flow-col grid-cols-2 grid-rows-4 gap-x-5 border-t border-contrast/[0.07]">
       {NEVER_BILLED.map((item) => {
         const Icon = FREE_ICONS[item.icon];
         return (
           <li
             key={item.short}
-            className="flex min-w-0 items-center gap-2 border-b border-black/[0.07] text-[13px] text-foreground/80 sm:text-sm"
+            className="flex min-w-0 items-center gap-2 border-b border-contrast/[0.07] text-[13px] text-foreground/80 sm:text-sm"
           >
             <Icon aria-hidden className="size-4 shrink-0 text-foreground/45 max-sm:hidden" />
             <span className="truncate">{item.short}</span>

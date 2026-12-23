@@ -74,7 +74,7 @@ const HOME_CONTENT: StackBentoContent = {
         Versioned deployments with preview URLs,{" "}
         <a
           href="/docs/compute/deploy-on-push"
-          className="underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60"
+          className="underline decoration-contrast/20 underline-offset-4 transition-colors hover:decoration-contrast/60"
         >
           deploy by git push
         </a>{" "}
@@ -127,7 +127,7 @@ export function StackBento({
 
       <div className="mx-auto mt-16 flex max-w-site flex-col">
         {/* Prisma ORM — the foundation, full width */}
-        <Reveal className="overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+        <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
           <div className="grid lg:grid-cols-2">
             <OrmIllustration />
             <div className="p-7 max-lg:order-last sm:p-9 lg:order-first">
@@ -153,7 +153,7 @@ export function StackBento({
         />
 
         {/* Prisma Postgres — full-width row, illustration left */}
-        <Reveal className="overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+        <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
           <div className="grid lg:grid-cols-2">
             <PostgresIllustration />
             <div className="p-7 sm:p-9">
@@ -179,7 +179,7 @@ export function StackBento({
         />
 
         {/* Prisma Compute — full-width row, illustration right */}
-        <Reveal className="overflow-hidden rounded-2xl border border-black/[0.06] bg-card">
+        <Reveal className="overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card">
           <div className="grid lg:grid-cols-2">
             <ComputeIllustration />
             <div className="flex flex-col p-7 max-lg:order-last sm:p-9 lg:order-first">
@@ -201,7 +201,7 @@ export function StackBento({
         {/* Working across the stack — half the connector-strip gap: close
             enough to read as part of the stack, distinct from the wired
             product rows */}
-        <Reveal className="relative mt-20 overflow-hidden rounded-2xl border border-black/[0.06] bg-card p-7 sm:p-9">
+        <Reveal className="relative mt-20 overflow-hidden rounded-2xl border border-contrast/[0.06] bg-card p-7 sm:p-9">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-[0.04] grayscale [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
@@ -239,12 +239,12 @@ export function StackBento({
   );
 
   if (!wrapped) {
-    return <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">{bento}</section>;
+    return <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">{bento}</section>;
   }
 
   return (
-    <section className="bg-white px-3 py-3 sm:px-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 py-3 sm:px-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         {/* prismatic backdrop — the hero's treatment with the wash spread
             wider across the panel: broad spectral blooms along the bottom
             edge, beam fan rising from below, dispersing to white above */}
@@ -257,21 +257,21 @@ export function StackBento({
             style={{
               background: [
                 "radial-gradient(72% 58% at 14% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 30%, transparent), transparent 72%)",
-                "radial-gradient(64% 52% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 70%)",
+                "radial-gradient(64% 52% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 70%)",
                 "radial-gradient(68% 54% at 88% 100%, color-mix(in srgb, var(--color-prism-red-400) 26%, transparent), transparent 72%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-24rem] left-[6%] h-[60rem] w-56 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[96px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-64 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[104px]" />
-          <div className="absolute bottom-[-28rem] right-[4%] h-[60rem] w-56 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[96px]" />
-          <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute bottom-[-24rem] left-[6%] h-[60rem] w-56 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[96px]" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-64 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/30 blur-[104px]" />
+          <div className="absolute bottom-[-28rem] right-[4%] h-[60rem] w-56 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[96px]" />
+          <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         {/* the glass triangle — the classic prism — rising out of the corner
             where the spectrum concentrates behind it */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
-            className="absolute bottom-[-14rem] right-[-10rem] h-[34rem] w-[52rem] rounded-full opacity-30 blur-[90px]"
+            className="absolute bottom-[-14rem] right-[-10rem] h-[34rem] w-[52rem] rounded-full opacity-30 blur-[90px] dark:opacity-10"
             style={{ backgroundImage: SPECTRUM }}
           />
           <GlassPrismSpin

@@ -46,7 +46,7 @@ export function IconCards({
   columns: "four" | "three" | "two";
 }) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 text-left md:text-center">
           <Reveal>
@@ -80,7 +80,7 @@ export function IconCards({
             const Icon = PRODUCT_ICONS[icon];
             return (
               <Reveal key={title} delay={(i % 4) * 0.08} className="h-full">
-                <div className="flex h-full flex-col rounded-2xl border border-black/[0.06] bg-card p-7">
+                <div className="flex h-full flex-col rounded-2xl border border-contrast/[0.06] bg-card p-7">
                   <IconTile>
                     <Icon className="size-5 text-foreground" aria-hidden />
                   </IconTile>
@@ -123,7 +123,7 @@ export function SegmentWhyChoose({
 // (wider, elevated, spectrum-edged), the honest caveat beside it, plain and muted.
 export function SegmentFit({ fit }: Pick<SegmentUseCaseContent, "fit">) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <Reveal>
           <h2 className={cn("mx-auto max-w-[26ch] text-center", HEADING)}>{fit.headline}</h2>
@@ -131,7 +131,7 @@ export function SegmentFit({ fit }: Pick<SegmentUseCaseContent, "fit">) {
 
         <div className="mt-12 grid gap-5 md:grid-cols-[1.15fr_0.85fr]">
           <Reveal delay={0.05} className="h-full">
-            <div className="spectrum-border spectrum-border-on relative flex h-full flex-col justify-center overflow-hidden rounded-[1.25rem] border border-transparent bg-white p-8 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_20px_40px_-16px_rgba(21,21,21,0.12)] sm:p-10">
+            <div className="spectrum-border spectrum-border-on relative flex h-full flex-col justify-center overflow-hidden rounded-[1.25rem] border border-transparent bg-card p-8 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_20px_40px_-16px_rgba(21,21,21,0.12)] sm:p-10">
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 opacity-[0.05] grayscale [mask-image:linear-gradient(to_bottom,black,transparent_60%)]"
@@ -145,7 +145,7 @@ export function SegmentFit({ fit }: Pick<SegmentUseCaseContent, "fit">) {
             </div>
           </Reveal>
           <Reveal delay={0.15} className="h-full">
-            <div className="flex h-full flex-col justify-center rounded-[1.25rem] border border-black/[0.08] bg-muted/40 p-8 sm:p-10">
+            <div className="flex h-full flex-col justify-center rounded-[1.25rem] border border-contrast/[0.08] bg-muted/40 p-8 sm:p-10">
               <X className="size-6 text-foreground/30" strokeWidth={3} aria-hidden />
               <p className="mt-5 text-pretty leading-relaxed text-muted-foreground">{fit.caveat}</p>
             </div>
@@ -160,7 +160,7 @@ export function SegmentFit({ fit }: Pick<SegmentUseCaseContent, "fit">) {
 // card, four-up.
 export function SegmentBuilds({ builds }: Pick<SegmentUseCaseContent, "builds">) {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         <div className="mx-auto max-w-3xl text-center">
           <Reveal>
@@ -180,7 +180,7 @@ export function SegmentBuilds({ builds }: Pick<SegmentUseCaseContent, "builds">)
             const Icon = PRODUCT_ICONS[icon];
             return (
               <Reveal key={title} delay={(i % 4) * 0.08} className="h-full">
-                <div className="flex h-full flex-col rounded-2xl border border-black/[0.06] bg-card p-7">
+                <div className="flex h-full flex-col rounded-2xl border border-contrast/[0.06] bg-card p-7">
                   <IconTile>
                     <Icon className="size-5 text-foreground" aria-hidden />
                   </IconTile>

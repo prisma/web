@@ -12,7 +12,7 @@ const LINKS = [
 
 export function LandingFooter() {
   return (
-    <footer className="bg-white px-6 py-10 max-md:pb-28 sm:px-10">
+    <footer className="bg-background px-6 py-10 max-md:pb-28 sm:px-10">
       <div className="mx-auto flex max-w-site flex-col items-start gap-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>
           &copy; {new Date().getFullYear()} {siteConfig.name}. All rights reserved.

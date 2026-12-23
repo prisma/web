@@ -3,8 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
-import { KNOWN_DATABASES, getDatabaseLabel } from "@prisma-docs/ui/data/extensions";
-import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import {
+  KNOWN_DATABASES,
+  MATURITY_LEVELS,
+  MATURITY_LEVELS_URL,
+  MATURITY_LEVEL_LABELS,
+  MATURITY_LEVEL_SUMMARIES,
+  getDatabaseLabel,
+} from "@prisma-docs/ui/data/extensions";
+import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +60,8 @@ type FormState = {
   authorName: string;
   /** What it adds: where the directory files it, and the label on its card. */
   kind: ExtensionKind;
-  experimental: boolean;
+  /** Null until the author picks one. */
+  level: MaturityLevel | null;
   website: string;
 };
 
@@ -66,11 +74,11 @@ const initialState: FormState = {
   otherDatabases: "",
   authorName: "",
   kind: "column-types",
-  experimental: false,
+  level: null,
   website: "",
 };
 
-type FieldKey = "package" | "repo" | "tldr" | "description" | "databases" | "authorName";
+type FieldKey = "package" | "repo" | "tldr" | "description" | "level" | "databases" | "authorName";
 
 /** Form order, so the first invalid field gets focus after a failed submit. */
 const FIELD_ORDER: FieldKey[] = [
@@ -78,6 +86,7 @@ const FIELD_ORDER: FieldKey[] = [
   "repo",
   "tldr",
   "description",
+  "level",
   "databases",
   "authorName",
 ];
@@ -153,11 +162,14 @@ const CONTROL =
   "h-9 border-input bg-background px-3 text-foreground shadow-none placeholder:text-muted-foreground md:text-sm";
 
 /** Code inside running text: a light chip, as on the extension pages, so it reads apart from the words. */
-const CODE_CHIP = cn("rounded bg-black/[0.06] px-1 py-px text-[0.8125rem] text-foreground", MONO);
+const CODE_CHIP = cn(
+  "rounded bg-contrast/[0.06] px-1 py-px text-[0.8125rem] text-foreground",
+  MONO,
+);
 
 /** Eclipse's checkbox: a white box with a dark tick, its border unchanged when checked. */
 const CHECKBOX =
-  "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
+  "size-4 rounded-[0.375rem] bg-background shadow-none data-[state=checked]:border-input data-[state=checked]:bg-background dark:data-[state=checked]:bg-background data-[state=checked]:text-foreground [&_svg]:size-3";
 
 /** Eclipse's character count badge: neutral, warning from 80%, error at the limit. */
 function CharCount({ value, max, id }: { value: string; max: number; id: string }) {
@@ -285,7 +297,7 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     name: slug || "example",
     package: form.package.trim() || "prisma-orm-extension-example",
     source: "community",
-    status: form.experimental ? "experimental" : "release-candidate",
+    level: form.level,
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
     description: form.description,
     databases,
@@ -692,7 +704,7 @@ export function SubmitExtensionForm() {
     databases,
     authorName: form.authorName,
     kind: form.kind,
-    experimental: form.experimental,
+    level: form.level,
     website: form.website,
   });
 
@@ -719,7 +731,9 @@ export function SubmitExtensionForm() {
       const target =
         first === "databases"
           ? document.getElementById(`database-${KNOWN_DATABASES[0]}`)
-          : document.getElementById(first);
+          : first === "level"
+            ? document.getElementById(`level-${MATURITY_LEVELS[0]}`)
+            : document.getElementById(first);
       target?.focus();
     });
   };
@@ -1000,7 +1014,7 @@ export function SubmitExtensionForm() {
               </Group>
 
               <Group
-                legend="Category, databases and author"
+                legend="Category, maturity level, databases and author"
                 description="Shown on its card in the directory."
               >
                 <fieldset className="flex min-w-0 flex-col gap-2">
@@ -1031,6 +1045,56 @@ export function SubmitExtensionForm() {
                       </label>
                     ))}
                   </div>
+                </fieldset>
+                <fieldset
+                  className="flex min-w-0 flex-col gap-2"
+                  aria-describedby={issues.level ? "level-note" : undefined}
+                >
+                  <legend className="mb-2 text-sm font-semibold text-foreground">
+                    Maturity level
+                  </legend>
+                  <p className="-mt-1 mb-1 text-sm text-muted-foreground">
+                    How far people can rely on it. You choose it, and Prisma doesn&apos;t check it.
+                    Your version numbers stay your own. To change the level later, open a pull
+                    request that edits your entry in{" "}
+                    <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
+                      community.json
+                    </a>
+                    . The card shows any level below Generally Available.{" "}
+                    <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
+                      What each level means
+                    </a>
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {MATURITY_LEVELS.map((level) => (
+                      <label
+                        key={level}
+                        className="flex cursor-pointer items-start gap-2.5 rounded-md border border-input bg-background px-3 py-2.5 text-sm text-foreground transition-colors hover:border-foreground/40 has-[:checked]:border-foreground has-[:checked]:bg-secondary/60"
+                      >
+                        <input
+                          type="radio"
+                          id={`level-${level}`}
+                          name="level"
+                          value={level}
+                          checked={form.level === level}
+                          onChange={() => update("level", level)}
+                          required
+                          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-foreground"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-medium">{MATURITY_LEVEL_LABELS[level]}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {MATURITY_LEVEL_SUMMARIES[level]}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {issues.level ? (
+                    <p id="level-note" className="text-sm text-destructive">
+                      {issues.level}
+                    </p>
+                  ) : null}
                 </fieldset>
                 <fieldset
                   className="flex min-w-0 flex-col gap-2"
@@ -1117,29 +1181,6 @@ export function SubmitExtensionForm() {
                     {...describe("authorName")}
                   />
                 </Field>
-
-                {/* Eclipse's horizontal field: checkbox, then title and description. */}
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="experimental"
-                    className={cn(CHECKBOX, "mt-0.5")}
-                    checked={form.experimental}
-                    onCheckedChange={(checked) => update("experimental", checked === true)}
-                    aria-describedby="experimental-note"
-                  />
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor="experimental"
-                      className="cursor-pointer text-sm font-semibold text-foreground"
-                    >
-                      Experimental
-                    </Label>
-                    <p id="experimental-note" className="text-sm text-muted-foreground">
-                      Tick this if its API may still change. Its card then says Status:
-                      Experimental.
-                    </p>
-                  </div>
-                </div>
               </Group>
 
               {/* Honeypot: hidden from people, filled by bots. */}
@@ -1167,7 +1208,7 @@ export function SubmitExtensionForm() {
                 (!result.aboutFields || Object.keys(issues).length > 0) ? (
                   <div
                     role="alert"
-                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700"
+                    className="rounded-md bg-prism-red-50 p-4 text-sm text-prism-red-700 dark:bg-prism-red-950/60 dark:text-prism-red-300"
                   >
                     {result.message}
                   </div>
@@ -1175,7 +1216,7 @@ export function SubmitExtensionForm() {
                 {result.kind === "fallback" ? (
                   <div
                     role="alert"
-                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700"
+                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-300"
                   >
                     <p>{result.message}</p>
                     <a

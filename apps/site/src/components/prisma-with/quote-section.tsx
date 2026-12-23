@@ -11,8 +11,8 @@ type QuoteSectionData = {
 // Pull-quote on the card-wash surface, matching the partners page quotes.
 export function QuoteSection({ data }: { data: QuoteSectionData }) {
   return (
-    <section className="bg-white px-4 py-16 sm:px-8">
-      <figure className="mx-auto flex max-w-3xl flex-col gap-5 rounded-2xl bg-[#eef4f3] p-8 sm:p-10">
+    <section className="bg-background px-4 py-16 sm:px-8">
+      <figure className="mx-auto flex max-w-3xl flex-col gap-5 rounded-2xl bg-[#eef4f3] dark:bg-muted p-8 sm:p-10">
         <blockquote className="text-pretty text-lg font-medium leading-relaxed text-foreground sm:text-xl">
           &ldquo;{data.text}&rdquo;
         </blockquote>
@@ -22,7 +22,7 @@ export function QuoteSection({ data }: { data: QuoteSectionData }) {
             src={data.author.imageUrl}
             alt=""
             loading="lazy"
-            className="size-11 shrink-0 rounded-full object-cover ring-1 ring-black/[0.08]"
+            className="size-11 shrink-0 rounded-full object-cover ring-1 ring-contrast/[0.08]"
           />
           <div>
             <p className="text-sm font-semibold text-foreground">{data.author.name}</p>

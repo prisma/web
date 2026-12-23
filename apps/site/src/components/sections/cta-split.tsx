@@ -123,7 +123,7 @@ function PostgresAbstraction() {
         </div>
 
         <div className="flex items-center gap-2 border-t border-border/70 px-5 py-3 font-mono text-[0.625rem] text-muted-foreground">
-          <span className="text-prism-yellow-600">$</span>
+          <span className="text-prism-yellow-600 dark:text-prism-yellow-400">$</span>
           prisma db pull
           <Bar className="ml-auto w-16" />
         </div>
@@ -148,7 +148,7 @@ function ComputeAbstraction() {
       >
         <div className="flex items-center justify-between border-b border-border/70 px-5 py-3 font-mono text-[0.6875rem] text-muted-foreground">
           <span>Deployments</span>
-          <span className="flex items-center gap-1.5 rounded-full bg-prism-red-50 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-red-700">
+          <span className="flex items-center gap-1.5 rounded-full bg-prism-red-50 dark:bg-prism-red-950 px-2 py-0.5 text-[0.625rem] font-semibold text-prism-red-700 dark:text-prism-red-400">
             <span className="size-1 rounded-full bg-prism-red-500" />
             12 instances
           </span>
@@ -160,7 +160,7 @@ function ComputeAbstraction() {
             <p className="flex items-center gap-2.5">
               v12
               <Bar className="w-20" />
-              <span className="ml-auto flex items-center gap-1.5 text-prism-red-600">
+              <span className="ml-auto flex items-center gap-1.5 text-prism-red-600 dark:text-prism-red-400">
                 <span className="size-1.5 rounded-full bg-prism-red-500" />
                 live
               </span>
@@ -168,19 +168,19 @@ function ComputeAbstraction() {
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v11
               <Bar className="w-24" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">2d</span>
+              <span className="ml-auto text-[0.625rem] text-faint-foreground">2d</span>
             </p>
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v10
               <Bar className="w-14" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">1w</span>
+              <span className="ml-auto text-[0.625rem] text-faint-foreground">1w</span>
             </p>
             <p className="flex items-center gap-2.5 text-muted-foreground">
               v9
               <Bar className="w-16" />
-              <span className="ml-auto text-[0.625rem] text-muted-foreground/70">3w</span>
+              <span className="ml-auto text-[0.625rem] text-faint-foreground">3w</span>
             </p>
-            <p className="flex items-center gap-3 text-[0.625rem] text-muted-foreground/80">
+            <p className="flex items-center gap-3 text-[0.625rem] text-muted-foreground/80 dark:text-muted-foreground">
               <span>
                 boot <span className="text-foreground/70">7ms</span>
               </span>
@@ -234,7 +234,7 @@ function ComputeAbstraction() {
         </div>
 
         <div className="flex items-center gap-2 border-t border-border/70 px-5 py-3 font-mono text-[0.625rem] text-muted-foreground">
-          <span className="text-prism-red-600">$</span>
+          <span className="text-prism-red-600 dark:text-prism-red-400">$</span>
           git push
           <Bar className="ml-auto w-14" />
         </div>
@@ -266,33 +266,33 @@ function OrmAbstraction() {
           {/* the schema, stretched to fill the column */}
           <div className="flex flex-1 flex-col justify-between font-mono text-xs leading-none text-foreground/80">
             <p className="text-muted-foreground">
-              <span className="text-prism-cyan-600">datasource</span> db {"{"} provider{" "}
+              <span className="text-prism-cyan-ink">datasource</span> db {"{"} provider{" "}
               <span className="text-foreground/70">&quot;postgresql&quot;</span> {"}"}
             </p>
             <p className="pt-1">
-              <span className="text-prism-cyan-600">model</span> User {"{"}
+              <span className="text-prism-cyan-ink">model</span> User {"{"}
             </p>
             <p className="ml-4 flex items-center gap-2">
-              id <span className="text-prism-cyan-600">Int</span> <Bar className="w-14" />
+              id <span className="text-prism-cyan-ink">Int</span> <Bar className="w-14" />
             </p>
             <p className="ml-4 flex items-center gap-2">
-              email <span className="text-prism-cyan-600">String</span> <Bar className="w-9" />
+              email <span className="text-prism-cyan-ink">String</span> <Bar className="w-9" />
             </p>
             <p className="ml-4 flex items-center gap-2">
-              posts <span className="text-prism-cyan-600">Post[]</span> <Bar className="w-11" />
+              posts <span className="text-prism-cyan-ink">Post[]</span> <Bar className="w-11" />
             </p>
             <p>{"}"}</p>
             <p className="pt-1">
-              <span className="text-prism-cyan-600">model</span> Post {"{"}
+              <span className="text-prism-cyan-ink">model</span> Post {"{"}
             </p>
             <p className="ml-4 flex items-center gap-2">
-              id <span className="text-prism-cyan-600">Int</span> <Bar className="w-12" />
+              id <span className="text-prism-cyan-ink">Int</span> <Bar className="w-12" />
             </p>
             <p className="ml-4 flex items-center gap-2">
-              title <span className="text-prism-cyan-600">String</span> <Bar className="w-10" />
+              title <span className="text-prism-cyan-ink">String</span> <Bar className="w-10" />
             </p>
             <p className="ml-4 flex items-center gap-2">
-              author <span className="text-prism-cyan-600">User</span> <Bar className="w-16" />
+              author <span className="text-prism-cyan-ink">User</span> <Bar className="w-16" />
             </p>
             <p>{"}"}</p>
           </div>
@@ -310,11 +310,11 @@ function OrmAbstraction() {
             </div>
             <div className="flex flex-col gap-2 font-mono text-[0.625rem] text-muted-foreground">
               <p className="flex items-center gap-2">
-                <span className="text-prism-cyan-600">type</span> User
+                <span className="text-prism-cyan-ink">type</span> User
                 <Bar className="ml-auto w-10" />
               </p>
               <p className="flex items-center gap-2">
-                <span className="text-prism-cyan-600">type</span> Post
+                <span className="text-prism-cyan-ink">type</span> Post
                 <Bar className="ml-auto w-8" />
               </p>
               <p className="flex items-center gap-2">
@@ -326,7 +326,7 @@ function OrmAbstraction() {
         </div>
 
         <div className="flex items-center gap-2 border-t border-border/70 px-5 py-3 font-mono text-[0.625rem] text-muted-foreground">
-          <span className="text-prism-cyan-600">$</span>
+          <span className="text-prism-cyan-ink">$</span>
           prisma generate
           <span className="text-foreground/70">· types in sync</span>
           <Bar className="ml-auto w-14" />
@@ -362,7 +362,7 @@ function ProductShowcase() {
   }, []);
 
   return (
-    <figure className="relative h-[24rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] sm:h-[28rem] lg:h-auto">
+    <figure className="relative h-[24rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] sm:h-[28rem] lg:h-auto">
       {PRODUCTS.map(({ key, Abstraction }, i) => (
         <div
           key={key}
@@ -383,12 +383,12 @@ function ProductShowcase() {
 
 export function CtaSplit() {
   return (
-    <section className="bg-white px-3 pb-3 pt-24 sm:px-4 sm:pt-32">
+    <section className="bg-background px-3 pb-3 pt-24 sm:px-4 sm:pt-32">
       <div className="mx-auto grid max-w-[96rem] gap-3 lg:h-[34rem] lg:grid-cols-[1.55fr_1fr]">
         <ProductShowcase />
 
         {/* the pitch on the wrapped prismatic panel */}
-        <div className="relative overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+        <div className="relative overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
           {/* prismatic backdrop — spectral wash + beam fan rising from below */}
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
             <div
@@ -396,15 +396,15 @@ export function CtaSplit() {
               style={{
                 background: [
                   "radial-gradient(56% 44% at 26% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                  "radial-gradient(48% 40% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                  "radial-gradient(48% 40% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                   "radial-gradient(46% 34% at 78% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
                 ].join(","),
               }}
             />
-            <div className="absolute bottom-[-18rem] left-[12%] h-[44rem] w-24 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[56px]" />
-            <div className="absolute bottom-[-20rem] left-1/2 h-[46rem] w-28 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[64px]" />
-            <div className="absolute bottom-[-21rem] right-[10%] h-[44rem] w-24 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[56px]" />
-            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-white/60 to-white" />
+            <div className="absolute bottom-[-18rem] left-[12%] h-[44rem] w-24 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[56px]" />
+            <div className="absolute bottom-[-20rem] left-1/2 h-[46rem] w-28 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/30 blur-[64px]" />
+            <div className="absolute bottom-[-21rem] right-[10%] h-[44rem] w-24 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[56px]" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-background/60 to-background" />
           </div>
           <Texture opacity={0.06} blend="multiply" />
 

@@ -105,7 +105,7 @@ export function CopyLinkButton({
             )}
           >
             {copied ? (
-              <Check aria-hidden className="size-4 text-prism-cyan-700" />
+              <Check aria-hidden className="size-4 text-prism-cyan-700 dark:text-prism-cyan-400" />
             ) : (
               <LinkIcon aria-hidden strokeWidth={1.5} className="size-4" />
             )}
@@ -136,7 +136,7 @@ export function ChangelogCodeBlock(props: ComponentProps<"pre">) {
           running through the icon. */}
       <div
         className={cn(
-          "absolute right-px top-px flex rounded-tr-[0.7rem] bg-linear-to-r from-white/0 via-white via-30% to-white py-2 pl-6 pr-2 transition-opacity motion-reduce:transition-none",
+          "absolute right-px top-px flex rounded-tr-[0.7rem] bg-linear-to-r from-card/0 via-card via-30% to-card py-2 pl-6 pr-2 transition-opacity motion-reduce:transition-none",
           "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 [@media(hover:hover)]:has-[:focus-visible]:opacity-100",
           status !== "idle" && "[@media(hover:hover)]:opacity-100",
         )}
@@ -145,10 +145,10 @@ export function ChangelogCodeBlock(props: ComponentProps<"pre">) {
           type="button"
           onClick={() => copy(ref.current?.textContent?.replace(/\n$/, "") ?? "")}
           aria-label="Copy code"
-          className="relative inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-white text-muted-foreground outline-none transition-colors hover:border-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="relative inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground outline-none transition-colors hover:border-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {copied ? (
-            <Check aria-hidden className="size-4 text-prism-cyan-700" />
+            <Check aria-hidden className="size-4 text-prism-cyan-700 dark:text-prism-cyan-400" />
           ) : (
             <Copy aria-hidden className="size-4" />
           )}

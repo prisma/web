@@ -55,7 +55,7 @@ type Plan = {
   storage: string;
   storageRate: string | null;
   databases: string;
-  /** null: Free has no daily backups (spec table: "Not available"). */
+  /** null: Free has no daily backups; the tables print NO_DAILY_BACKUPS. */
   backups: string | null;
   /** Point-in-time recovery window, on every plan: 12 hours on Free and 24 on
    *  Starter (Pro and up since 2026-12-02; Free and Starter since 2026-12-11).
@@ -88,7 +88,7 @@ export const PLANS: Plan[] = [
   {
     name: "Starter",
     price: "$10",
-    note: "For apps that need backups or outgrow Free.",
+    note: "For apps that need daily backups or outgrow Free.",
     cta: "Start on Starter",
     popular: true,
     creditCard: null,
@@ -170,7 +170,10 @@ export const PLAN_SECTIONS = {
   },
 };
 
-const NOT_AVAILABLE = "Not available";
+// Free's cell in every "Daily backups" row on /pricing. "Not available" read as
+// "no way to recover data", but point-in-time recovery is on every plan, so the
+// cell names it (2026-12-23). Keep the window in step with Free's `pitr` above.
+export const NO_DAILY_BACKUPS = "None (12-hour point-in-time recovery)";
 
 // Jump links under the plans: most visitors never scroll past them, so the
 // sections further down get a way in. Anchors live on each section.
@@ -183,8 +186,8 @@ const JUMP_LINKS = [
   { href: "#compare", label: "Prisma vs Netlify, Supabase and Railway" },
 ];
 
-const LINE = "border-black/[0.06]";
-const HAIR = "border-black/[0.045]";
+const LINE = "border-contrast/[0.06]";
+const HAIR = "border-contrast/[0.045]";
 const POPULAR_TINT = "bg-paper/60";
 
 // Desktop table lines, one class per side so they can't override each other
@@ -193,17 +196,17 @@ const POPULAR_TINT = "bg-paper/60";
 //  - COL: the line between plan columns, the same in every row
 //  - ROW: the faint rule between rows inside a section
 //  - SECTION: the rule where a section starts
-const COL = "border-l border-l-black/[0.07]";
-const ROW = "border-t border-t-black/[0.05]";
-const SECTION = "border-t border-t-black/[0.08]";
+const COL = "border-l border-l-contrast/[0.07]";
+const ROW = "border-t border-t-contrast/[0.05]";
+const SECTION = "border-t border-t-contrast/[0.08]";
 // The table's outer frame, drawn by its cells rather than a wrapper box, so
 // the empty top-left corner above the row labels stays open to the page
 // (client, 2026-11-24: an empty boxed corner read as a missing plan). The
 // table is border-separate, so each cell owns its edges and rounds its corner.
-const FRAME_L = "border-l border-l-black/[0.07]";
-const FRAME_R = "border-r border-r-black/[0.07]";
-const FRAME_T = "border-t border-t-black/[0.07]";
-const FRAME_B = "border-b border-b-black/[0.07]";
+const FRAME_L = "border-l border-l-contrast/[0.07]";
+const FRAME_R = "border-r border-r-contrast/[0.07]";
+const FRAME_T = "border-t border-t-contrast/[0.07]";
+const FRAME_B = "border-b border-b-contrast/[0.07]";
 const LAST = PLANS.length - 1;
 
 function Cta({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
@@ -317,7 +320,7 @@ function TableSection({
             FRAME_L,
             FRAME_R,
             // Opaque: the band now sits on the page's wash, not a white box.
-            "border-b border-b-black/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,white)] px-4 py-3.5 text-left font-normal xl:px-6",
+            "border-b border-b-contrast/[0.06] bg-[color-mix(in_srgb,var(--color-foreground)_2%,var(--color-card))] px-4 py-3.5 text-left font-normal xl:px-6",
             first && "rounded-tl-2xl",
           )}
         >
@@ -343,12 +346,12 @@ function PlanRow({
     <tr>
       <th
         scope="row"
-        className={cn(CELL, FRAME_L, "whitespace-nowrap bg-white text-muted-foreground", top)}
+        className={cn(CELL, FRAME_L, "whitespace-nowrap bg-card text-muted-foreground", top)}
       >
         {label}
       </th>
       {PLANS.map((plan, i) => (
-        <td key={plan.name} className={cn(PLAN_CELL, COL, "bg-white", i === LAST && FRAME_R, top)}>
+        <td key={plan.name} className={cn(PLAN_CELL, COL, "bg-card", i === LAST && FRAME_R, top)}>
           {cell(plan)}
         </td>
       ))}
@@ -381,7 +384,7 @@ function PlansTable() {
                 className={cn(
                   COL,
                   FRAME_T,
-                  "bg-white px-4 pb-7 pt-7 text-left align-top font-normal xl:px-6",
+                  "bg-card px-4 pb-7 pt-7 text-left align-top font-normal xl:px-6",
                   i === 0 && "rounded-tl-2xl",
                   i === LAST && cn(FRAME_R, "rounded-tr-2xl"),
                 )}
@@ -415,13 +418,13 @@ function PlansTable() {
           <tr>
             <th
               scope="row"
-              className={cn(CELL, ROW, FRAME_L, "text-balance bg-white text-muted-foreground")}
+              className={cn(CELL, ROW, FRAME_L, "text-balance bg-card text-muted-foreground")}
             >
               {/* Says what the merged cell shows: the rates every paid plan
                   pays. Free's cell beside it says it has none. */}
               Usage rates for paid plans
             </th>
-            <td className={cn(PLAN_CELL, COL, ROW, "bg-white text-muted-foreground")}>
+            <td className={cn(PLAN_CELL, COL, ROW, "bg-card text-muted-foreground")}>
               {/* Each allowance is unbreakable, so the line breaks only at a
                   dot, and balanced, so "10 GB" is never alone. */}
               <span className="block text-balance text-foreground">
@@ -436,7 +439,7 @@ function PlansTable() {
             </td>
             {/* One cell across the three paid plans: the rates are the same
                 on all of them, and the merged cell is what says so. */}
-            <td colSpan={3} className={cn(PLAN_CELL, COL, ROW, FRAME_R, "bg-white")}>
+            <td colSpan={3} className={cn(PLAN_CELL, COL, ROW, FRAME_R, "bg-card")}>
               {/* No visible note (client, 2026-11-24): the shaded cell spanning
                   the paid plans says "the same on all of them" on its own. */}
               <span className="sr-only">The same on Starter, Pro and Business: </span>
@@ -474,12 +477,7 @@ function PlansTable() {
           />
           <PlanRow label="Extra storage" cell={(plan) => <Value value={plan.storageRate} />} />
           <PlanRow label="Databases" cell={(plan) => <Value value={plan.databases} />} />
-          <PlanRow
-            label="Backups"
-            cell={(plan) =>
-              plan.backups ?? <span className="text-muted-foreground">{NOT_AVAILABLE}</span>
-            }
-          />
+          <PlanRow label="Daily backups" cell={(plan) => plan.backups ?? NO_DAILY_BACKUPS} />
           <PlanRow
             label="Point-in-time recovery"
             cell={(plan) => plan.pitr ?? <span className="text-muted-foreground">—</span>}
@@ -500,14 +498,14 @@ function PlansTable() {
             labels they made a ragged row. */}
         <tfoot>
           <tr>
-            <td className={cn(FRAME_L, FRAME_B, "rounded-bl-2xl bg-white")} />
+            <td className={cn(FRAME_L, FRAME_B, "rounded-bl-2xl bg-card")} />
             {PLANS.map((plan, i) => (
               <td
                 key={plan.name}
                 className={cn(
                   COL,
                   FRAME_B,
-                  "bg-white px-4 pb-7 pt-2 xl:px-6",
+                  "bg-card px-4 pb-7 pt-2 xl:px-6",
                   i === LAST && cn(FRAME_R, "rounded-br-2xl"),
                 )}
               >
@@ -531,7 +529,7 @@ function PlansTable() {
 
 function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn("rounded-2xl border border-black/[0.06] bg-white", className)}>
+    <div className={cn("rounded-2xl border border-contrast/[0.06] bg-card", className)}>
       {children}
     </div>
   );
@@ -723,9 +721,9 @@ function PlansStacked() {
           </tbody>
         </table>
         <MiniTable
-          caption="Prisma Postgres databases and backups per plan"
-          columns={["Databases", "Backups"]}
-          cells={(plan) => [plan.databases, plan.backups ?? NOT_AVAILABLE]}
+          caption="Prisma Postgres databases and daily backups per plan"
+          columns={["Databases", "Daily backups"]}
+          cells={(plan) => [plan.databases, plan.backups ?? NO_DAILY_BACKUPS]}
         />
         <MiniTable
           caption="Prisma Postgres point-in-time recovery per plan"
@@ -769,7 +767,7 @@ export function PricingPlans() {
               <li key={href}>
                 <a
                   href={href}
-                  className="rounded-sm text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="rounded-sm text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {label}
                 </a>
@@ -781,7 +779,7 @@ export function PricingPlans() {
           Need more? Custom pricing is available for high-volume teams.{" "}
           <a
             href="/contact"
-            className="whitespace-nowrap rounded-sm font-medium text-foreground underline decoration-black/20 underline-offset-4 outline-none transition-colors hover:decoration-black/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="whitespace-nowrap rounded-sm font-medium text-foreground underline decoration-contrast/20 underline-offset-4 outline-none transition-colors hover:decoration-contrast/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             Contact us
           </a>

@@ -149,8 +149,8 @@ export function StudioTour({
                   className={cn(
                     "cursor-pointer rounded-full border px-5 py-2 text-[0.9375rem] font-medium leading-snug transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
                     isActive
-                      ? "border-black bg-black text-white"
-                      : "border-black/[0.12] text-foreground/75 hover:border-black/25 hover:text-foreground",
+                      ? "border-contrast bg-contrast text-background"
+                      : "border-contrast/[0.12] text-foreground/75 hover:border-contrast/25 hover:text-foreground",
                   )}
                 >
                   {stop.label}

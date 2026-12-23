@@ -47,7 +47,7 @@ export default function SubmitExtensionPage() {
         </a>
       </UtilityPageHeader>
 
-      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+      <section className="bg-background pb-20 pt-8 lg:pb-24 lg:pt-12">
         <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
           <SubmitExtensionForm />
         </div>

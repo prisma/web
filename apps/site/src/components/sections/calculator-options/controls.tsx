@@ -108,7 +108,7 @@ export function RangeInput({
         className,
       )}
     >
-      <div className={cn("h-1.5 w-full rounded-full bg-black/[0.06]", trackClassName)} />
+      <div className={cn("h-1.5 w-full rounded-full bg-contrast/[0.06]", trackClassName)} />
       {fillClassName !== undefined && (
         <div
           aria-hidden
@@ -125,7 +125,7 @@ export function RangeInput({
         className={cn(
           // The real <input> is transparent, so its keyboard focus has to show
           // on the drawn thumb — otherwise tabbing to a slider is invisible.
-          "absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/[0.08] bg-white shadow-[0_1px_3px_rgba(21,21,21,0.25)] transition-transform group-active:scale-110",
+          "absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-contrast/[0.08] bg-card dark:bg-primary shadow-[0_1px_3px_rgba(21,21,21,0.25)] transition-transform group-active:scale-110",
           thumbClassName,
           keyboard && "group-has-[input:focus]:ring-[3px] group-has-[input:focus]:ring-ring/50",
         )}

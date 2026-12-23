@@ -28,9 +28,9 @@ export function LegalPage({
   intro?: ReactNode;
 }) {
   return (
-    <article className="bg-white px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
+    <article className="bg-background px-4 pb-24 pt-32 sm:px-8 sm:pb-32 md:pt-40">
       <div className="mx-auto max-w-3xl">
-        <header className="border-b border-black/[0.07] pb-10">
+        <header className="border-b border-contrast/[0.07] pb-10">
           <RoleKicker color="bg-prism-cyan-400">Legal</RoleKicker>
           <h1 className="mt-4 text-balance text-3xl leading-[1.1] sm:text-4xl md:text-5xl">
             {title}
@@ -51,10 +51,10 @@ export function LegalPage({
             <section
               key={section.title}
               id={sectionId(section.title)}
-              className="scroll-mt-28 border-b border-black/[0.05] py-8 last:border-b-0"
+              className="scroll-mt-28 border-b border-contrast/[0.05] py-8 last:border-b-0"
             >
               <h2 className="text-xl leading-snug sm:text-2xl">{section.title}</h2>
-              <div className="prose mt-4 max-w-none text-[0.9375rem] prose-a:text-prism-cyan-700 prose-p:leading-relaxed">
+              <div className="prose mt-4 max-w-none text-[0.9375rem] prose-a:text-prism-cyan-700 dark:prose-a:text-prism-cyan-400 prose-p:leading-relaxed">
                 {section.content}
               </div>
             </section>

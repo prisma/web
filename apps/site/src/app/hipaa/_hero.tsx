@@ -22,10 +22,10 @@ function HeroPanel({
   beams?: boolean;
 }) {
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
       <div
         className={cn(
-          "relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white",
+          "relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background",
           className,
         )}
       >
@@ -50,7 +50,7 @@ function HeroPanel({
               <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[64px]" />
             </>
           ) : null}
-          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         <Texture opacity={0.06} blend="multiply" />
         <div className="relative">{children}</div>
@@ -219,7 +219,7 @@ export function HipaaHero() {
             </p>
             <HeroCtas className="mt-8" />
             <p className="mt-3.5 max-w-[56ch] text-sm text-muted-foreground">{hero.microline}</p>
-            <HeroChecks inline className="mt-8 border-t border-black/[0.07] pt-7" />
+            <HeroChecks inline className="mt-8 border-t border-contrast/[0.07] pt-7" />
           </div>
           <div className="relative">
             <PrismRay

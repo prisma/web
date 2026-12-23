@@ -13,9 +13,9 @@ Use this page when you already have an app and its database has no tables yet. B
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a release candidate. Prisma ORM 7 remains fully supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still supported; its docs live at [/orm/v7](/orm/v7) and its setup paths at [/v7/getting-started](/v7/getting-started).
 
-For what release candidate means, when the final release is expected, and how to stay on version 7, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
+For how long Prisma ORM 7 is supported, and how to stay on it, see [Release status](/orm/release-status). For the Prisma ORM 8 name of every Prisma ORM 7 API, see [Coming from Prisma ORM 7](/orm/coming-from-prisma-orm-7).
 
 :::
 
@@ -35,9 +35,22 @@ From the root of your project, run:
 npx prisma@latest orm init --yes --target postgres --authoring psl --write-env
 ```
 
+{/* pnpm-launch-note */}
+
+:::note[Using pnpm or Yarn today?]
+
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
+
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target postgres --authoring psl --write-env`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target postgres --authoring psl --write-env`.
+
+npm and Bun need no change.
+
+:::
+
 `prisma@latest` runs Prisma ORM 8, and `--target postgres` picks PostgreSQL. `--authoring psl` picks PSL, the Prisma Schema Language, which is the `.prisma` file format you know from Prisma ORM 7. `--write-env` writes a `.env` file, unless you already have one. `--yes` accepts the default answer to every question, so the command asks nothing.
 
-The command installs the packages, writes the files, and ends with the summary below. In `package.json`, it adds the packages with their current version numbers, and a `contract:emit` script that runs `prisma contract emit`. If your project already has a `tsconfig.json` or a `.gitignore`, the command edits that file and keeps the rest of it.
+The command installs the packages, writes the files, and ends with the summary below. In `package.json`, it adds the packages with version ranges, and a `contract:emit` script that runs `prisma contract emit`. If your project already has a `tsconfig.json` or a `.gitignore`, the command edits that file and keeps the rest of it.
 
 ```prisma-output no-copy
 │  target:     postgres
@@ -56,16 +69,16 @@ written
 ├─ .gitattributes
 └─ package.json
 installed
-├─ @prisma/orm-postgres@8.0.0-rc.29
-├─ @prisma/orm-family-sql@8.0.0-rc.29
-├─ @prisma/orm-framework@8.0.0-rc.29
-├─ @prisma/orm-target-postgres@8.0.0-rc.29
-├─ @prisma/orm-toolchain@8.0.0-rc.29
+├─ @prisma/orm-postgres@^8.0.1
+├─ @prisma/orm-family-sql@^8.0.1
+├─ @prisma/orm-framework@^8.0.1
+├─ @prisma/orm-target-postgres@^8.0.1
+├─ @prisma/orm-toolchain@^8.0.1
 ├─ dotenv
 ├─ @types/pg@^8.20.0
 ├─ pg
 ├─ temporal-polyfill@^1.0.8
-├─ prisma@8.0.0-rc.45 (dev)
+├─ prisma@^8.0.1 (dev)
 └─ @types/node (dev)
 
 ✔ Done. Open prisma-8.md to get started.
@@ -122,6 +135,11 @@ If you have no database at all, [`npx create-db@latest`](/postgres/npx-create-db
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id    Int     @id @default(autoincrement())
@@ -233,6 +251,11 @@ Add a field to the model:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id    Int     @id @default(autoincrement())

@@ -6,7 +6,7 @@ metaTitle: Deploying | Prisma Composer
 metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deploy, use environments for staging and per-PR previews, wire CI, and tear environments down safely.
 ---
 
-{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.45.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
+{/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.47.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
 
 `deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
@@ -367,6 +367,72 @@ Behavior you will run into once the app is deployed, and what to do about it:
 - **Streaming responses stream, but the first bytes have a 60-second deadline.** Compute's ingress forwards your response as your service sends it; it does not hold it back until the response completes. What it bounds is the wait for the response to start: send nothing for 60 seconds and the client gets `504 Gateway Time-out` and the request is cancelled. Send the first bytes early, keep data flowing rather than letting a started stream sit idle, and have a long-lived client reconnect instead of holding one connection open. See [Request timeout](/compute/request-timeout).
 - **Next.js pages that call `service.load()` need `export const dynamic = 'force-dynamic'`.** The runtime environment does not exist at build time, and Next.js will not re-read it for prerendered routes.
 
+## Upgrading to Prisma ORM 8.0.1
+
+`8.0.1` is the first Generally Available release of Prisma ORM. Composer 0.47.0 and `prisma` `8.0.1` use it, and Composer 0.45.0 uses `8.0.0-rc.29`: go straight from one to the other with the steps below. If your app is on a Prisma ORM release older than `8.0.0-rc.29`, first follow [Upgrading to Composer 0.45.0](#upgrading-to-composer-0450).
+
+If you finished the upgrade to Composer 0.46.0, which uses the last release candidate, in every environment, signing included, only step 2 is left. Then run `npx prisma contract emit` and commit what it writes. The Prisma ORM code is the same, so nothing needs signing again.
+
+1. Before you upgrade, with Composer 0.45.0 still installed, point every environment's ref at your newest migration and deploy each environment. Run `npx prisma dev` once too. Every database then has every migration you have committed, those of the packages you use included. Do this first: the new Prisma ORM release removes the migrations that some packages carried, so afterwards you can no longer apply them.
+2. Install the new versions together. List each package at its exact version, with no `^` or `~`, and change them all in `package.json` before you install once. npm stops with `ERESOLVE` when they are installed one at a time, and `prisma deploy` stops with `CLI.SECOND_PACKAGE_COPY` when `prisma` uses another Composer version.
+
+   - `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli` if your app lists it, to `0.47.0`.
+   - `prisma` to `8.0.1`.
+   - The `@prisma/orm-*` packages to the `8.0.1` release. Most are numbered `8.0.1`, and one that is still Early Access, such as `@prisma/orm-extension-supabase`, is `8.0.1-ea.0`.
+   - `@prisma/cli-engine` to exactly `0.12.5`, if your `package.json` lists it, as a Yarn app made by `create-prisma` does, or if an override pins it.
+   - With Yarn, `@prisma/management-api-sdk` to `^1.126.0`, the range the new `prisma` lists, if your `package.json` lists it at an exact version, as an app made by `create-prisma` does (`1.119.0`). Otherwise Yarn installs `@prisma/orm-toolchain` twice, and every ORM command stops with `CLI.SECOND_PACKAGE_COPY`.
+
+   Also change every command that names a release candidate, such as `npx prisma@8.0.0-rc.45 deploy` in a CI workflow, a script or a Dockerfile, to the `prisma` your project installs: `npx prisma deploy`, after the step that installs dependencies. A separate copy of `prisma` stops with `CLI.SECOND_PACKAGE_COPY`.
+
+3. Follow the Prisma ORM upgrade instructions from `8.0.0-rc.29` to `8.0.1`, up to their section "Deploy and sign every database". Start from the [upgrade reference of `8.0.1`](https://github.com/prisma/orm/blob/v8.0.1/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `8.0.0-rc.29` to `8.0.1`. Steps 1 and 2 already did its "Before you upgrade" and "Install". Five things to know:
+
+   - **A model declared with `@@base` now has a collection of its own rows only.** For a model `Bug` that is `db.orm.public.Bug`. Without `@@map` on the model, the collection used to read, update and delete every row of the base model's table. With `@@map`, a delete now also removes the row in the base model's table. No error and no type check reports the change, so check each use before you deploy, as `variant-model-collection-is-its-base-narrowed` in the instructions says.
+   - **A PostgreSQL contract must list the capabilities it requires.** Without a list, `npx prisma contract emit` now stops. You need to do nothing if `prisma.config.ts` has `requiredCapabilities` beside the contract path, as [Databases](/composer/databases) shows, or if the schema has a `capabilities` block. Otherwise add this block to the schema, after its `// use prisma-8` line, or `requiredCapabilities: [...postgres17, ...postgresDriver]` to `defineContract` in a TypeScript contract. A Prisma ORM 7 schema read with `prisma7Schema(...)` takes the list in its second argument, `{ requiredCapabilities: [...postgres17, ...postgresDriver] }`. The error message and the Prisma ORM instructions show `postgres18`. Write `postgres17`, the version Prisma Postgres runs. Give the list in one place only: a block and a list in the config together are an error.
+
+     ```prisma
+     capabilities {
+       +postgres17
+       +postgresDriver
+     }
+     ```
+
+   - **An app that uses the auth module, or has migrations from before `8.0.0-rc.26`, needs the `format-version-0-refused` step.** Files from before that release have no format version, and every command that reads them now stops with `MIGRATION.FORMAT_VERSION_MISSING`. That includes the copy of the auth module's migrations under `migrations/auth/`. The script in that step adds the version and changes no hash.
+   - **An app that uses the pgvector, PostGIS or citext package has more to do.** Read [the notes for it](#an-app-that-uses-pgvector-postgis-or-citext) first.
+   - **`npx prisma contract emit` changes the profile hash of nearly every contract,** because Prisma ORM adds three capabilities to its PostgreSQL lists (`db.fullJoin`, `db.rightJoin` and `db.indexNullsOrder`). That needs no migration. If `storageHash` in `contract.json` changed too, plan one migration, as the "Emit and plan" section of the instructions says, and point each environment's ref at it with `npx prisma migration ref set <environment> <migration directory>`.
+4. Commit what the instructions changed and what emit wrote, including the snapshots under `migrations/snapshots/`. Merge, and let each environment deploy.
+5. Sign each database that existed before the upgrade, once, as [Sign each existing database](#sign-each-existing-database) describes.
+
+### Sign each existing database
+
+A database's signature records the profile hash of the contract it was signed with. A deploy writes a new signature only when it applies a migration, so after an upgrade without one an existing database keeps the old profile hash.
+
+If you skip this, deploys still succeed and your services keep working. But `npx prisma db verify` fails with `CONTRACT.SIGNATURE_MISMATCH`, "The database is signed for other capabilities", and a client for which you turned on `verifyContractSignature` through `clientWith` logs a warning with the same code. Both stop once a later deploy applies a migration of your app.
+
+After the upgrade has deployed, run this from the directory of each `prisma.config.ts`, from a checkout of the deployed commit, once per environment and once for the local dev database:
+
+```npm
+npx prisma db sign --no-advance-ref --db <url>
+```
+
+It changes only the signatures: your app's, and those of extensions with their own tables, such as the auth module's. Running it on a database that needs no signing does no harm.
+
+- Copy a deployed database's connection string from the Prisma Console. For the local one, use `"$(npx prisma dev url <database address>)"` while `npx prisma dev` is running.
+- If it refuses with "This database's change policy permits only migrations", add `--force`. That overrides only this refusal: `db sign` still checks that the database matches the contract.
+- `db sign` signs the newest contract in your checkout, so the database must be at it. If you planned a migration in step 3, check that this environment's ref names it and that its deploy has run.
+
+A database created after the upgrade needs no signing. Neither does one you change with `npx prisma db update` instead of migrations, as a `rawPostgres()` or `prismaPostgres()` database can be: run `npx prisma db update` on it once, which signs your app's contract. A `postgres()` database always has migrations, the local one too, because every deploy and every `prisma dev` migrates it.
+
+### An app that uses pgvector, PostGIS or citext
+
+These packages no longer create their PostgreSQL extension: your contract declares it. The steps are in the Prisma ORM instructions, under `declare-extension-for-pack`, and [Using extensions](/orm/extensions/using-extensions#upgrade-from-a-release-candidate) explains them. For a Composer app:
+
+- **Before step 2, find out which schema the extension is in.** Run `SELECT extname, extnamespace::regnamespace FROM pg_extension` on each environment's database.
+  - **In `public`:** declare it at the top level of the contract, such as `extension vector {}`. In the older migration you edit, write `this.createExtension({ extension: 'vector', schema: 'public' })`.
+  - **In `prisma`, on any environment:** do the same, and add `this.setExtensionSchema({ extension: 'vector', schema: 'public' })` to the end of the migration you plan, then run that `migration.ts` with `node`. The deploy moves the extension, and does nothing on a database that already has it in `public`. Moving an extension needs rights: the role that deploys must be a superuser, or own the extension and every object in it and be allowed to create objects in `public`. Having created the extension is not enough for one such as citext, whose types belong to a superuser. Without the rights the migration stops with `MIGRATION.EXECUTION_FAILED` and a message such as `must be owner of extension vector` or `permission denied for schema public`, and changes nothing. In that case, have a superuser run `ALTER EXTENSION vector SET SCHEMA public` on that database right before you deploy. Do not run `npx prisma db update` for this: it changes the database outside your migrations. PostgreSQL cannot move PostGIS. It has to be dropped with every column of its types and their data, so save those tables first and follow [Upgrade PostGIS](/orm/extensions/using-extensions#upgrade-postgis) before you merge, because the deploy runs the migration.
+  - **In another schema,** such as `extensions`: declare it there, with `namespace extensions { extension vector {} }`. In the older migration, write `this.createSchema({ schema: 'extensions' })` and then `this.createExtension({ extension: 'vector', schema: 'extensions' })`. That schema must be on the search path of the connections that use it.
+  - **In different schemas in different environments:** write `namespace unbound { extension vector {} }` and `this.createExtension({ extension: 'vector' })`, which accept any schema on the search path except `prisma`.
+- **Point each environment's ref at the migration you plan,** with `npx prisma migration ref set <environment> <migration directory>`. A deploy migrates a database only as far as its ref. `npx prisma dev` applies it to the local database on its next run.
+
 ## Upgrading to Composer 0.45.0
 
 Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These sections take an app from Composer 0.43.0, which uses Prisma ORM `8.0.0-rc.28` and `prisma` `8.0.0-rc.43`. No `prisma` release used Composer 0.44.0, so its changes are part of this upgrade too. An app on an older Prisma ORM release first follows [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes), which ends on Composer 0.43.0. No environment needs to be destroyed and deployed again.
@@ -377,7 +443,7 @@ Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These 
 
 ## Upgrading to Prisma ORM 8.0.0-rc.29
 
-1. Check whether any file in your project contains `__unbound__`. A PostgreSQL app usually has it only through an extension whose contract declares a database extension, such as pgvector. Prisma ORM `8.0.0-rc.29` renames that namespace to `unbound`, which changes your contract hashes, so every database the app already has must be signed once after the upgrade (step 5). If a file contains it, first deploy with the versions you are on, so every database has every migration you have committed, and make the upgrade a release of its own, with no new migration of yours in it.
+1. Check whether any file in your project contains `__unbound__`. A PostgreSQL app usually has it only through an extension package whose contract declared a database extension, as pgvector's did up to `8.0.0-rc.29`. Prisma ORM `8.0.0-rc.29` renames that namespace to `unbound`, which changes your contract hashes, so every database the app already has must be signed once after the upgrade (step 5). If a file contains it, first deploy with the versions you are on, so every database has every migration you have committed, and make the upgrade a release of its own, with no new migration of yours in it.
 2. Install the new versions together, each at its exact version, with no `^` or `~`. Composer 0.45.0 requires Prisma ORM `8.0.0-rc.29`, and `prisma` `8.0.0-rc.45` requires Composer 0.45.0, so `npm install` of one package at a time stops on the others' old versions (`ERESOLVE`), and a `prisma` that uses another Composer version makes `prisma deploy` stop with `CLI.SECOND_PACKAGE_COPY`. So change the versions in `package.json` first, then install once:
 
    - In the package that lists `@prisma/composer`, usually the root: `@prisma/composer`, `@prisma/composer-prisma-cloud`, and `@prisma/composer-cli` if it is listed, to `0.45.0`; `prisma`, in `devDependencies`, to `8.0.0-rc.45`.
@@ -391,6 +457,8 @@ Composer 0.45.0 uses Prisma ORM `8.0.0-rc.29` and `prisma` `8.0.0-rc.45`. These 
 3. Follow the Prisma ORM upgrade instructions from `rc.28` to `8.0.0-rc.29`, starting from the [upgrade reference of `8.0.0-rc.29`](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/references/upgrade-app.md), or ask your coding agent to do so, telling it the project upgrades from `rc.28` to `8.0.0-rc.29`. Step 2 already installed `8.0.0-rc.29`, so the reference's own bump and install steps are already done. The instructions end with `npx prisma contract emit`, which rewrites each `contract.d.ts` with the new types; commit what it changed. Without `__unbound__`, the snapshots under `migrations/snapshots/` need no change. With it, the instructions' `unbound-namespace-id` script rewrites the hashes in your contracts, snapshots (and their folder names), migrations and refs; commit those changes with the emitted files.
 4. Merge the upgrade and let it deploy. Without `__unbound__` (step 1), that is all.
 5. With `__unbound__`, each database's signature still names the old hashes, so each environment's deploy stops at the migration step, and the service already deployed keeps running. Sign each database once that deploy has stopped: run `npx prisma db sign --no-advance-ref --db <url>` from the directory of each `prisma.config.ts`, from a checkout of the deployed commit, once per environment that existed before the upgrade, and once for the local dev database. Copy each connection string, and add `--force` where the database's change policy permits only migrations, as step 7 of [Upgrading to Prisma ORM's new contract hashes](#upgrading-to-prisma-orms-new-contract-hashes) explains. Then run each environment's deploy again. A database created after the upgrade needs no signing.
+
+Then go on to [Upgrading to Prisma ORM 8.0.1](#upgrading-to-prisma-orm-801).
 
 ## Upgrading to variables stored on each service
 

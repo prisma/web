@@ -42,7 +42,7 @@ export function CostBar({ fraction, spectrum = false, delay = 0, className }: Co
     return (
       <div
         className={cn(
-          "h-[3px] w-full rounded-full border-t border-dashed border-black/15 bg-transparent",
+          "h-[3px] w-full rounded-full border-t border-dashed border-contrast/15 bg-transparent",
           className,
         )}
         aria-hidden

@@ -161,7 +161,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
         })}
       </UtilityPageHeader>
 
-      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+      <section className="bg-background pb-20 pt-8 lg:pb-24 lg:pt-12">
         {/* The submit page's grid, its main column widened from 44rem to 52rem so the
             setup examples fit without scrolling sideways. */}
         <div className="mx-auto grid max-w-[88rem] gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,52rem)_minmax(0,22rem)] lg:justify-between lg:px-10 xl:grid-cols-[minmax(0,52rem)_minmax(0,24rem)]">
@@ -180,9 +180,9 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
                   isPack ? (
                     <>
                       Then run <code className={MONO}>npx prisma@latest db init</code>, or{" "}
-                      <code className={MONO}>db update</code> on an existing database. The extension
-                      ships its own migration for anything the database needs installed. Full
-                      walkthrough in the{" "}
+                      <code className={MONO}>db update</code> on an existing database. If the
+                      extension needs a PostgreSQL extension, your contract declares it, and this
+                      command creates it. Full walkthrough in the{" "}
                       <a href={DOCS_EXTENSIONS} className={TEXT_LINK}>
                         extensions docs
                       </a>

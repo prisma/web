@@ -3,7 +3,7 @@ import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { cn } from "@/lib/utils";
 import type { SHAPES } from "@/components/brand/glass-prism";
 import { Texture } from "@/components/brand/texture";
-import { CardDownloads, CardMeta, LABEL, PackageLine, StatusLine } from "./extension-card";
+import { CardDownloads, CardMeta, LABEL, MaturityLine, PackageLine } from "./extension-card";
 import { ExtensionTile } from "./extension-tile";
 import { KindGlass } from "./kind-glass";
 import { EXTENSION_KIND_LABELS, getExtensionKind } from "./kinds";
@@ -21,8 +21,8 @@ import { pickFeatured } from "@/lib/extensions/featured-picks";
  */
 const CODE: Record<string, string> = {
   postgresql: "$ npm install @prisma/orm-postgres",
-  pgvector: "types {\n  Embedding1536 = pgvector.Vector(1536)\n}",
-  postgis: "types {\n  Point4326 = postgis.Geometry(4326)\n}",
+  pgvector: "extension vector {}\n\ntypes {\n  Embedding1536 = pgvector.Vector(1536)\n}",
+  postgis: "extension postgis {}\n\ntypes {\n  Point4326 = postgis.Geometry(4326)\n}",
 };
 
 /**
@@ -130,7 +130,7 @@ export function FeaturedExtensions({
                   </div>
                   <PackageLine entry={entry} className="mt-0.5" />
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.tldr}</p>
-                  <StatusLine entry={entry} className="mt-2" />
+                  <MaturityLine entry={entry} className="mt-2" />
                   <CardMeta entry={entry} className="mt-auto pt-4" />
                 </div>
               </div>

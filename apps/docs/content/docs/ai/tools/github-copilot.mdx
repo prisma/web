@@ -72,7 +72,7 @@ This project uses Prisma ORM 8. Do not use Prisma ORM 7 APIs: there is no `@pris
 
 ### 1. Data Modeling
 
-* **Contract file**: the contract is Prisma ORM 8's schema file. Models live in `src/prisma/contract.prisma`, which starts with the `// use prisma-8` line. Run `npx prisma contract emit` after every change; it writes `contract.json` and `contract.d.ts`, which the client and TypeScript read.
+* **Contract file**: the contract is Prisma ORM 8's schema file. Models live in `src/prisma/contract.prisma`, which starts with the `// use prisma-8` line, followed by a `capabilities` block that lists the database features the contract requires. Keep both. Run `npx prisma contract emit` after every change; it writes `contract.json` and `contract.d.ts`, which the client and TypeScript read.
 * **Domain-driven model names**: keep them singular (e.g. `User`, `OrderItem`).
 * **Field naming**: use `camelCase` for fields (e.g. `createdAt`, `deletedAt`).
 * **IDs & keys**:
@@ -207,7 +207,7 @@ This project uses Prisma ORM 8. Do not use Prisma ORM 7 APIs: there is no `@pris
 
 * **Centralize `DATABASE_URL`**: `prisma.config.ts` reads it for the CLI, and `db.ts` reads it at runtime.
 * **No database yet**: If the project needs a database and has none, and the user names no provider, offer `npx create-db@latest`: a Prisma Postgres database in one command, with no account. Give the user the claim URL and the deletion time it prints; claiming with a free Prisma account keeps the database.
-* **Version pinning**: keep every `@prisma/orm-*` package in `package.json` on the same version.
+* **Version pinning**: keep `prisma` and every `@prisma/orm-*` package in `package.json` on the same release.
 
 ````
 

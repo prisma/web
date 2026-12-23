@@ -49,7 +49,7 @@ export function ShareRow({ url, title }: { url: string; title: string }) {
 }
 
 const SHARE_BUTTON =
-  "inline-flex items-center gap-2 rounded-md border border-black/[0.12] bg-white px-3 py-2 text-sm font-semibold leading-none text-foreground transition-colors hover:border-foreground/40 hover:text-prism-cyan-700";
+  "inline-flex items-center gap-2 rounded-md border border-contrast/[0.12] bg-card px-3 py-2 text-sm font-semibold leading-none text-foreground transition-colors hover:border-foreground/40 hover:text-prism-cyan-700";
 
 function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);

@@ -33,7 +33,7 @@ export function VariantDial() {
   }, [gb]);
 
   return (
-    <section className="bg-white">
+    <section className="bg-background">
       <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Pricing calculator
@@ -53,7 +53,7 @@ export function VariantDial() {
           </p>
           <div className="text-left">
             <p className="text-lg text-muted-foreground">/month</p>
-            <p className="mt-0.5 inline-flex rounded-full border border-black/[0.08] bg-card px-3 py-0.5 text-sm font-semibold text-foreground">
+            <p className="mt-0.5 inline-flex rounded-full border border-contrast/[0.08] bg-card px-3 py-0.5 text-sm font-semibold text-foreground">
               {rec.custom ? "Talk to us" : `${best.plan.name} plan`}
             </p>
           </div>
@@ -63,7 +63,10 @@ export function VariantDial() {
           {best.opsOverage > 0 && ` + ${fmtUSD(best.opsOverage)} operations`}
           {best.storageOverage > 0 && ` + ${fmtUSD(best.storageOverage)} storage`}
           {" · "}
-          <Shield className="inline size-3.5 -translate-y-px text-prism-red-500" aria-hidden />{" "}
+          <Shield
+            className="inline size-3.5 -translate-y-px text-prism-red-500 dark:text-prism-red-400"
+            aria-hidden
+          />{" "}
           spend limit you set
         </p>
 
@@ -79,7 +82,7 @@ export function VariantDial() {
               {/* veil over the not-yet-reached side */}
               <div
                 aria-hidden
-                className="absolute inset-y-[10px] right-0 rounded-r-full bg-white/75"
+                className="absolute inset-y-[10px] right-0 rounded-r-full bg-card/75"
                 style={{ width: `${(1 - opsT) * 100}%` }}
               />
               {/* plan boundaries */}
@@ -99,7 +102,7 @@ export function VariantDial() {
               ))}
               <div
                 aria-hidden
-                className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-white shadow-[0_2px_8px_rgba(21,21,21,0.35)]"
+                className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground bg-card shadow-[0_2px_8px_rgba(21,21,21,0.35)]"
                 style={{ left: `${opsT * 100}%` }}
               />
               <input
@@ -136,7 +139,7 @@ export function VariantDial() {
               key={p.id}
               type="button"
               onClick={() => setPreset(p.ops, p.gb)}
-              className="rounded-full border border-black/[0.08] bg-white px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-card"
+              className="rounded-full border border-contrast/[0.08] bg-card px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-card"
             >
               {p.label}
               <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">

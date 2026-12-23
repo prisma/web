@@ -59,7 +59,7 @@ export function queryLogger(): SqlMiddleware {
 }
 ```
 
-The built-in middleware and the `SqlMiddleware` type are imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. Typing the object you return as `SqlMiddleware` is what gives `plan` and `result` their types in your editor.
+The `SqlMiddleware` type is imported from `@prisma/orm-postgres/family-runtime`, which works with any SQL database. Typing the object you return as `SqlMiddleware` is what gives `plan` and `result` their types in your editor.
 
 The `name` is the label Prisma ORM uses when it talks about your middleware, so it turns up in messages such as `RUNTIME.MIDDLEWARE_FAMILY_MISMATCH` ("Middleware 'query-logger' requires family 'sql' ..."). Nothing checks that names are unique, so pick a name that will mean something to you when you read it in a message.
 
@@ -181,15 +181,15 @@ Run the script again and the logger goes quiet, because both queries finish in u
 Prisma ORM calls your hooks in the order you listed the middleware in the array, and that order decides what each middleware sees and whether it runs at all:
 
 - Prisma ORM waits for each hook to finish before the statement moves on, so a slow `activityEnded` delays the `await` in your own code.
-- If a middleware throws from `beforeEncode`, the ones listed after it do not run that hook, and the statement fails before it reaches the database. It still ends, so every middleware's `activityEnded` sees it with `result.outcome` `'failed'` and a `latencyMs` of `0`. A statement that `budgets` rejects, such as a `SELECT` with no `LIMIT`, reaches the logger that way wherever you list it. The logger has its SQL text only when it is listed before `budgets`, because only then has its own `beforeEncode` already run. A throw from a later middleware's `activityEnded`, as the `budgets` time check does, does not stop the logger's own `activityEnded` from running.
+- If a middleware throws from `beforeEncode`, the ones listed after it do not run that hook, and the statement fails before it reaches the database. It still ends, so every middleware's `activityEnded` sees it with `result.outcome` `'failed'` and a `latencyMs` of `0`. A statement that another middleware blocks from its `beforeEncode`, as [`noDeleteAll`](/orm/middleware/how-middleware-works#the-two-lifecycles) blocks a `DELETE` with no `WHERE`, reaches the logger that way wherever you list it. The logger has its SQL text only when it is listed before the middleware that blocks, because only then has its own `beforeEncode` already run. A throw from a later middleware's `activityEnded` does not stop the logger's own `activityEnded` from running.
 - When a middleware changes the query, the middleware listed after it sees the changed version.
 
-A built-in middleware goes into the same array, imported from the same package as `SqlMiddleware`. To run the logger ahead of [budgets](/orm/middleware/built-in-budgets), add the import to the top of `src/prisma/db.ts` and replace its `middleware:` line:
+The [cache](/orm/middleware/built-in-cache), the middleware Prisma ships, goes into the same array. To run the logger ahead of it, install `@prisma/orm-extension-middleware-cache`, add the import to the top of `src/prisma/db.ts` and replace its `middleware:` line:
 
 ```ts title="src/prisma/db.ts (excerpt)"
-import { budgets } from '@prisma/orm-postgres/family-runtime';
+import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';
 
-middleware: [queryLogger({ thresholdMs: 250 }), budgets()],
+middleware: [queryLogger({ thresholdMs: 250 }), createCacheMiddleware()],
 ```
 
 ## 5. Know which family to declare
@@ -203,7 +203,7 @@ Leave `familyId` out when your middleware stays away from everything specific to
 - Use any hook except `beforeCompile`, which only SQL databases have.
 - Read what your hook is handed on `activity` and `result` rather than `plan.sql` or `plan.ast`, which a SQL query has and a MongoDB query does not. `result` gives you `outcome`, `latencyMs`, `rowCount` or `stats.affectedRows`, and `source`, which is `'driver'` when the database answered the statement and `'middleware'` when a middleware answered it instead.
 
-A middleware written that way runs on PostgreSQL and on MongoDB, which is how the built-in [cache](/orm/middleware/built-in-cache) works.
+A middleware written that way runs on PostgreSQL and on MongoDB, which is how the [cache](/orm/middleware/built-in-cache) works.
 
 If the middleware only ever goes into a `postgres(...)` client, keep `SqlMiddleware`. If you want one object you can put in both a `postgres(...)` client and a `mongo(...)` client, type it as `CrossFamilyMiddleware` instead:
 
@@ -436,7 +436,7 @@ Every hook receives a context object called `ctx`. All the hooks of one activity
 | `ctx.inTransaction()` | `true` when the activity runs inside a transaction |
 | `ctx.now()` | The current time in milliseconds, the same value `Date.now()` gives |
 | `ctx.scope` | Where the statement is running: `'runtime'`, `'connection'`, or `'transaction'` |
-| `ctx.mode` | The [`mode` option](/orm/reference/transactions-and-runtime#mode) of `postgres(...)`: `'strict'`, the default, or `'permissive'`. The budgets middleware reads it to decide whether a statement over budget throws or is only logged |
+| `ctx.mode` | The [`mode` option](/orm/reference/transactions-and-runtime#mode) of `postgres(...)`: `'strict'`, the default, or `'permissive'`. Prisma ORM does not act on it: your middleware can read it to decide whether to block a statement or only log a warning |
 | `ctx.contentHash(plan)` | A promise of a string that is the same for the same statement and parameters, so `await` it |
 | `ctx.contract` | Your contract, for when a hook needs to know what your database looks like |
 | `ctx.signal` | The `AbortSignal` the caller passed, if any |
@@ -493,7 +493,7 @@ A statement that failed before `beforeEncode` ran, for example because another m
 
 :::warning
 
-- If you throw from `activityEnded` after a statement has succeeded, the call fails even though the database has already done the work, so keep that for cases where failing loudly is the point, the way the [budgets](/orm/middleware/built-in-budgets) latency check does.
+- If you throw from `activityEnded` after a statement has succeeded, the call fails even though the database has already done the work, so keep that for cases where failing loudly is the point, such as a time limit your tests enforce.
 - `activityEnded` also runs when the database driver fails, when a statement fails before it reaches the database, and when your code stops reading rows part way through, with `result.outcome` set to `'failed'` or `'stopped'`. A middleware that counts statements or measures latency checks `result.outcome`. A failed write has no `result.stats`.
 - If your hook throws while it is handling a failure like that, Prisma ORM passes your error to the client's log and your caller still sees the failure the driver reported.
 - `activityEnded` and `activityFinalized` run for transactions and ORM calls too. Check `activity.kind` or `result.kind` when you only care about statements.
@@ -505,11 +505,11 @@ A statement that failed before `beforeEncode` ran, for example because another m
 
 Projects created with `npm create prisma@latest` install [Prisma ORM skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent, so you can ask it for the middleware built in the steps above:
 
-- "Write a Prisma ORM middleware that logs every query slower than 250ms, and register it before budgets."
+- "Write a Prisma ORM middleware that logs every query slower than 250ms, and register it on our client."
 - "Add a beforeCompile middleware that adds an `orgId` condition, read per request from an AsyncLocalStorage, to every SELECT that reads the User table in its FROM clause."
 - "Write a middleware whose intercept.onQuery returns fixture rows for the products table in tests."
 
 ## Next steps
 
 - [How middleware works](/orm/middleware/how-middleware-works): the order Prisma ORM runs your hooks in
-- [Built-in: budgets](/orm/middleware/built-in-budgets), [Built-in: lints](/orm/middleware/built-in-lints), and [Built-in: cache](/orm/middleware/built-in-cache): middleware Prisma ORM ships, as production examples of these hooks
+- [Cache middleware](/orm/middleware/built-in-cache): the middleware Prisma ships, as a production example of these hooks

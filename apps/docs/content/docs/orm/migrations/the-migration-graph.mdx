@@ -44,7 +44,7 @@ In development, that command also updates the `db` ref, a file in your repositor
 | **Ref** | A name for a contract state, like `prod`, stored as a file in `migrations/app/refs/`. |
 | **Contract reference** | The text a command accepts to name a contract state, such as a hash prefix or a ref name. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists the forms. |
 | **`<dir>^`** | A migration directory name followed by `^`. It names the contract state before that migration, while the directory name alone names the state after it. |
-| **Contract space** | A separate migration history with its own directory in `migrations/`. Your app's is `migrations/app/`. Each [Prisma ORM extension package](/orm/extensions/using-extensions) that ships migrations, such as pgvector support, has its own, and one `db migrate` run applies all of them, as [Extension spaces](/orm/migrations/applying-a-migration#extension-spaces) shows. |
+| **Contract space** | A separate migration history with its own directory in `migrations/`. Your app's is `migrations/app/`. Each [Prisma ORM extension package](/orm/extensions/using-extensions) that has a contract of its own, such as Supabase, has its own, and one `db migrate` run applies all of them, as [Extension spaces](/orm/migrations/applying-a-migration#extension-spaces) shows. |
 
 ## How it works
 
@@ -145,7 +145,7 @@ Some states you only need to refer to once, so Prisma ORM reserves a few tokens 
 
 Not every command accepts every form. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) lists what each one takes.
 
-For example, to see the path from the contract you have now to the state `prod` names, without changing anything, run `npx prisma db migrate --dry-run --from @contract --to prod`.
+For example, to see which migrations would take a database to the state `prod` names, without changing anything, run `npx prisma db migrate --dry-run --to prod --db <url>`.
 
 ## What the graph gives you
 
@@ -209,7 +209,7 @@ A script that drops Prisma's tables to reset a database drops the schema `prisma
 
 The `--from` of `migration new` takes what the `--from` of `migration plan` takes, as long as it names a contract some migration records: a hash, the first 6 or more characters of one, such as the 7 that `migration graph` shows, a ref name, a migration directory name, `<dir>^`, or `@empty`. [Contract references each command accepts](/cli/migration-ref#contract-reference-forms) says how each command reads a reference. So to start from `e377d00` in the drawing above, run `npx prisma migration new --name backfill --from e377d00`. Because `e377d00` is also the `@contract` state, that migration starts and ends at the same state, which is what a data-only migration does.
 
-## Release-candidate limitations
+## What is not available yet
 
 The graph itself, the way `db migrate` chooses which migrations to run, refs, the contract signature, and the ledger all work today. These are not built yet:
 

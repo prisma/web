@@ -29,7 +29,7 @@ const STAGES: Stage[] = [
     label: "Define",
     Mock: DefineMock,
     gradient: "from-prism-cyan-50 to-prism-cyan-100",
-    chip: "text-prism-cyan-800",
+    chip: "text-prism-cyan-800 dark:text-prism-cyan-400",
     dot: "bg-prism-cyan-400",
   },
   {
@@ -37,7 +37,7 @@ const STAGES: Stage[] = [
     label: "Deploy",
     Mock: DeployMock,
     gradient: "from-prism-yellow-50 to-prism-yellow-100",
-    chip: "text-prism-yellow-700",
+    chip: "text-prism-yellow-700 dark:text-prism-yellow-400",
     dot: "bg-prism-yellow-400",
   },
   {
@@ -45,7 +45,7 @@ const STAGES: Stage[] = [
     label: "Iterate",
     Mock: IterateMock,
     gradient: "from-prism-red-50 to-prism-red-100",
-    chip: "text-prism-red-700",
+    chip: "text-prism-red-700 dark:text-prism-red-400",
     dot: "bg-prism-red-500",
   },
 ];
@@ -69,7 +69,7 @@ export function AbstractionShowcase() {
 
   return (
     <figure className="flex w-full flex-col items-center">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-black/[0.06] shadow-lg">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-contrast/[0.06] shadow-lg">
         {/* Background tint — crossfades to the active stage's color */}
         {STAGES.map((stage, i) => (
           <div
@@ -129,7 +129,7 @@ export function AbstractionShowcase() {
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-5 py-4">
           <span
             className={cn(
-              "rounded-full bg-white/70 px-3 py-1 text-xs font-semibold backdrop-blur-sm transition-colors duration-700",
+              "rounded-full bg-card/70 px-3 py-1 text-xs font-semibold backdrop-blur-sm transition-colors duration-700",
               STAGES[active].chip,
             )}
           >

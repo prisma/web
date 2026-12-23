@@ -25,11 +25,15 @@ For full-text search ranked by relevance, Prisma Postgres includes ParadeDB's `p
 
 ## Using extensions with Prisma ORM
 
-Prisma ORM doesn't natively support all extension types yet. For extensions that introduce custom types (like `vector` from pgvector), you can use [customized migrations](/orm/v7/prisma-migrate/workflows/customizing-migrations) and [raw SQL](/orm/v7/prisma-client/using-raw-sql) or [TypedSQL](/orm/v7/prisma-client/using-raw-sql/typedsql) to work with them.
+On Prisma ORM 8, declare the PostgreSQL extension in your contract, and your migrations create it. For `vector`, `postgis` and `citext`, an extension package also gives you typed columns and queries. [Using extensions](/orm/extensions/using-extensions) walks through pgvector.
 
-The following walkthrough uses pgvector as an example.
+### Prisma ORM 7
 
-### 1. Create an empty migration
+Prisma ORM 7 has no column type for extensions that introduce custom types, such as `vector` from pgvector. Use [customized migrations](/orm/v7/prisma-migrate/workflows/customizing-migrations) and [raw SQL](/orm/v7/prisma-client/using-raw-sql) or [TypedSQL](/orm/v7/prisma-client/using-raw-sql/typedsql) to work with them.
+
+The following walkthrough uses Prisma ORM 7 and pgvector.
+
+#### 1. Create an empty migration
 
 ```npm
 npx prisma migrate dev --name add-pgvector --create-only
@@ -37,7 +41,7 @@ npx prisma migrate dev --name add-pgvector --create-only
 
 The `--create-only` flag creates the migration file without applying it, so you can add custom SQL first.
 
-### 2. Add the extension and table to your migration
+#### 2. Add the extension and table to your migration
 
 Edit the generated migration file to enable the extension and create your table:
 
@@ -52,13 +56,13 @@ CREATE TABLE "Document" (
 );
 ```
 
-### 3. Apply the migration
+#### 3. Apply the migration
 
 ```npm
 npx prisma migrate deploy
 ```
 
-### 4. Pull the table into your Prisma schema
+#### 4. Pull the table into your Prisma schema
 
 Introspect your database to update your Prisma schema with the new table:
 
@@ -66,7 +70,7 @@ Introspect your database to update your Prisma schema with the new table:
 npx prisma db pull
 ```
 
-Because Prisma ORM doesn't natively support the `VECTOR` type, it will be represented as [`Unsupported`](/orm/v7/prisma-schema/data-model/models#unsupported-types):
+Because Prisma ORM 7 doesn't natively support the `VECTOR` type, it will be represented as [`Unsupported`](/orm/v7/prisma-schema/data-model/models#unsupported-types):
 
 ```prisma
 model Document {
@@ -76,7 +80,7 @@ model Document {
 }
 ```
 
-### 5. Query with raw SQL
+#### 5. Query with raw SQL
 
 Use `$executeRaw` or `$queryRaw` to interact with extension-specific types:
 
@@ -149,4 +153,4 @@ If you need an extension that is not listed, [request an extension](https://pris
 ## Limitations
 
 - **Prisma Studio** does not support tables that use custom types from extensions (e.g., `VECTOR`). Queries against those tables will return a deserialization error.
-- **Prisma ORM** does not natively support all extension types. Custom types are represented as [`Unsupported`](/orm/v7/prisma-schema/data-model/models#unsupported-types) in your schema and must be queried with [raw SQL](/orm/v7/prisma-client/using-raw-sql).
+- **Prisma ORM 7** does not natively support extension types. Custom types are represented as [`Unsupported`](/orm/v7/prisma-schema/data-model/models#unsupported-types) in your schema and must be queried with [raw SQL](/orm/v7/prisma-client/using-raw-sql).
