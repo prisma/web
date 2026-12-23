@@ -73,11 +73,11 @@ export function MaturityLine({ entry, className }: { entry: ExtensionEntry; clas
   const maturity = getCardMaturity(entry);
   if (!maturity) return null;
   return (
-    <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+    <p className={cn("flex items-start gap-1.5 text-xs text-muted-foreground", className)}>
       {/* Yellow while the card is hovered, like the npm mark turning npm red. */}
       <TestTubeDiagonal
         aria-hidden
-        className="size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
+        className="mt-px size-3.5 shrink-0 transition-colors group-hover/card:text-prism-yellow-700 dark:group-hover/card:text-prism-yellow-400"
       />
       <span>
         Maturity level: <span className="text-foreground">{maturity}</span>

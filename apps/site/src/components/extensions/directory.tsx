@@ -27,7 +27,7 @@ import {
   getExtensionKind,
   type ExtensionKind,
 } from "./kinds";
-import { groupByLevel, needsLevelTitles, type LevelGroup } from "./level-groups";
+import { groupByLevel, type LevelGroup } from "./level-groups";
 
 const ALL = "all";
 const RECENT_COUNT = 4;
@@ -391,30 +391,16 @@ export function ExtensionsDirectory({
               title={KIND_SECTIONS[group.kind].title}
               note={KIND_SECTIONS[group.kind].note}
             />
-            {needsLevelTitles(group.levels) ? (
-              <div className="flex flex-col gap-8">
-                {group.levels.map((level) => (
-                  <LevelSection
-                    key={level.key}
-                    id={`kind-${group.kind}-${level.key}`}
-                    group={level}
-                    downloads={downloads}
-                  />
-                ))}
-              </div>
-            ) : (
-              <ul className={GRID}>
-                {group.levels
-                  .flatMap(({ entries }) => entries)
-                  .map((entry) => (
-                    <ExtensionCard
-                      key={entry.slug}
-                      entry={entry}
-                      downloads={downloads[entry.package] ?? null}
-                    />
-                  ))}
-              </ul>
-            )}
+            <div className="flex flex-col gap-8">
+              {group.levels.map((level) => (
+                <LevelSection
+                  key={level.key}
+                  id={`kind-${group.kind}-${level.key}`}
+                  group={level}
+                  downloads={downloads}
+                />
+              ))}
+            </div>
           </section>
         ))
       )}

@@ -21,8 +21,3 @@ export function groupByLevel(entries: readonly ExtensionEntry[]): LevelGroup[] {
     entries: entries.filter((entry) => entry.level === level),
   })).filter((group) => group.entries.length > 0);
 }
-
-/** A section where everything is Generally Available needs no subheading. */
-export function needsLevelTitles(groups: readonly LevelGroup[]): boolean {
-  return groups.some(({ key }) => key !== "ga");
-}

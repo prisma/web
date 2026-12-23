@@ -3,7 +3,7 @@ import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensions";
 import { ExtensionCard } from "./extension-card";
-import { groupByLevel, needsLevelTitles } from "./level-groups";
+import { groupByLevel } from "./level-groups";
 
 const entry = (slug: string, level: MaturityLevel | null) =>
   ({
@@ -45,12 +45,6 @@ test("empty levels are left out", () => {
     ["early-access"],
   );
   assert.deepEqual(groupByLevel([]), []);
-});
-
-test("only a section where everything is Generally Available goes without subheadings", () => {
-  assert.equal(needsLevelTitles(groupByLevel([entry("a", "ga"), entry("b", "ga")])), false);
-  assert.equal(needsLevelTitles(groupByLevel([entry("a", "ga"), entry("b", null)])), true);
-  assert.equal(needsLevelTitles(groupByLevel([entry("a", "early-access")])), true);
 });
 
 test("a card under a level's subheading has a heading one level lower", () => {

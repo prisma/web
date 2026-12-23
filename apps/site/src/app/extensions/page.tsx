@@ -105,7 +105,7 @@ export default async function ExtensionsPage() {
             ) : (
               "Prisma ORM 8"
             )}
-            . Each extension is an npm package, built by Prisma or the community.
+            . You install them from npm, and they are built by Prisma or the community.
           </>
         }
       >
