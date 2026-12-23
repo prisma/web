@@ -7,7 +7,11 @@ import { ThemeProvider } from "./theme-provider";
 /** Runs the script that sets the theme before the first paint, and returns what it set. */
 function firstPaint({ stored, system }: { stored?: string; system: "light" | "dark" }) {
   const html = renderToStaticMarkup(<ThemeProvider>page</ThemeProvider>);
-  const script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  const script = html
+    .split("<script")
+    .slice(1)
+    .map((tag) => tag.slice(tag.indexOf(">") + 1, tag.indexOf("</script>")))
+    .find((source) => source.includes("prefers-color-scheme"));
   assert.ok(script, "the provider renders its script");
 
   const classes = new Set<string>();
