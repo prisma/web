@@ -497,13 +497,13 @@ export const ormWhatsNew = {
       },
       {
         id: "fragments",
-        name: "A “not deleted” filter you write once and use on any model",
+        name: "Reusable query fragments that work on any model",
         code: "User.with(notDeleted)",
         href: `${DOCS}/orm/reference/orm-client#query-fragments`,
       },
       {
         id: "combine",
-        name: "An author's newest posts, most viewed posts and post count, in one query",
+        name: "The same relation loaded several ways in one query",
         code: "posts.combine({ newest, mostViewed, total })",
         href: `${DOCS}/orm/reference/orm-client#refinements-aggregates-and-combine`,
       },
