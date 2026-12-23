@@ -17,7 +17,7 @@ import type { FaqItem } from "@/components/sections/faq";
 // mid-funnel click. Only genuinely external destinations (Console, Trust
 // Center) carry an absolute origin.
 export const LINKS = {
-  signUp: "https://console.prisma.io",
+  signUp: "https://console.prisma.io/sign-up",
   baa: "/legal/baa",
   baaPdf: "/legal/prisma-hipaa-baa-sample.pdf",
   security: "/legal/security-and-compliance",
