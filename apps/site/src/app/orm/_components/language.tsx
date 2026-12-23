@@ -1,13 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { ormLanguage } from "@/components/product/content/orm";
 import { renderFaqAnswer } from "@/lib/faq-answer";
 import { ContractLinks } from "./contract-links";
 import { TurningPage } from "./page-turn";
 import { PaperCode, TickingSql, type SqlPart } from "./paper-code";
 
-const TEXT = "text-pretty text-lg leading-relaxed text-muted-foreground";
+const TEXT =
+  "text-pretty text-lg leading-relaxed text-muted-foreground min-[56rem]:max-xl:text-base min-[56rem]:max-xl:leading-relaxed";
+/** The contract's longest line sets the size of the code, once the query sits beside it. */
+const FIT_SIZE = {
+  "--fit": "min(0.875rem, calc(((100cqw - 2.5rem) * 0.588 - 2.75rem) / 41.4))",
+} as CSSProperties;
+const CUT = "min-[56rem]:max-xl:[mask-image:linear-gradient(to_right,#000_82%,transparent)]";
 const PAGE = "h-full px-6 pt-5 sm:px-8";
 const FILE = "mb-3 text-sm font-semibold text-prism-cyan-700";
 
@@ -23,7 +29,7 @@ function Sql({ code, parts, all }: { code: string; parts?: SqlPart[]; all?: "add
 /** What the editor offers next, straight from the contract. It opens beside its line. */
 function Autocomplete() {
   return (
-    <div className="absolute left-8 top-[7.6rem] text-[0.9375rem] max-sm:hidden xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]">
+    <div className="absolute left-8 top-[7.6rem] text-[0.9375rem] max-sm:hidden min-[56rem]:max-xl:hidden xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]">
       <ul className="ml-[22em] w-[11.75rem] overflow-hidden rounded-lg border border-black/[0.1] bg-white py-1 shadow-[0_12px_28px_-10px_rgba(18,18,18,0.3)]">
         {ormLanguage.query.autocomplete.map(({ name, type }, index) => (
           <li
@@ -75,61 +81,63 @@ export function LanguageOfYourApp() {
   const [queryTurned, setQueryTurned] = useState(false);
   const [changeTurned, setChangeTurned] = useState(false);
   return (
-    <div
-      ref={container}
-      className="relative mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-24 gap-y-14 xl:grid-cols-[minmax(0,1.16fr)_minmax(0,1fr)]"
-    >
-      <div>
-        <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
-        <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
-          <p className={FILE}>{contract.file}</p>
-          <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
-          <div
-            aria-hidden
-            data-from="added"
-            className="-mx-8 mt-3 h-[3px] bg-[#3fae6b] max-xl:hidden"
-          />
-        </div>
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
+    <div className="[container-type:inline-size]" style={FIT_SIZE}>
+      <div
+        ref={container}
+        className="relative mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-14 min-[56rem]:grid-cols-[minmax(0,1.43fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.16fr)_minmax(0,1fr)] xl:gap-x-24"
+      >
         <div>
-          <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
-          <div className="mt-8">
-            <TurningPage
-              className="h-[15.25rem] sm:h-[18.5rem] xl:h-[17.5rem]"
-              onTurn={setQueryTurned}
-              front={
-                <div className={PAGE}>
-                  <p className={FILE}>{query.file}</p>
-                  <PaperCode code={query.code} kind="ts" dense marks={[...QUERY_MARKS]} />
-                  <Autocomplete />
-                </div>
-              }
-              back={<Sql code={query.sql} parts={QUERY_SQL} />}
+          <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
+          <div className="mt-8 rounded-2xl bg-white px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] sm:px-8">
+            <p className={FILE}>{contract.file}</p>
+            <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
+            <div
+              aria-hidden
+              data-from="added"
+              className="-mx-8 mt-3 h-[3px] bg-[#3fae6b] max-[56rem]:hidden"
             />
           </div>
         </div>
-        <div>
-          <p className={TEXT}>{change.text}</p>
-          <div className="mt-8">
-            <TurningPage
-              className="h-[17rem] sm:h-[20.5rem] xl:h-[19.5rem]"
-              onTurn={setChangeTurned}
-              front={
-                <div className={PAGE}>
-                  <p className={FILE}>{change.file}</p>
-                  <PaperCode code={change.code} kind="prisma" dense added />
-                </div>
-              }
-              back={<Sql code={change.sql} all="added" />}
-            />
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
+          <div>
+            <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
+            <div className="mt-8">
+              <TurningPage
+                className="h-[15.25rem] sm:h-[18.5rem] min-[56rem]:h-[16rem] xl:h-[17.5rem]"
+                onTurn={setQueryTurned}
+                front={
+                  <div className={PAGE}>
+                    <p className={FILE}>{query.file}</p>
+                    <PaperCode code={query.code} kind="ts" dense marks={[...QUERY_MARKS]} />
+                    <Autocomplete />
+                  </div>
+                }
+                back={<Sql code={query.sql} parts={QUERY_SQL} />}
+              />
+            </div>
+          </div>
+          <div>
+            <p className={TEXT}>{change.text}</p>
+            <div className="mt-8">
+              <TurningPage
+                className="h-[17rem] sm:h-[20.5rem] min-[56rem]:h-[17rem] xl:h-[19.5rem]"
+                onTurn={setChangeTurned}
+                front={
+                  <div className={PAGE}>
+                    <p className={FILE}>{change.file}</p>
+                    <PaperCode code={change.code} kind="prisma" dense added className={CUT} />
+                  </div>
+                }
+                back={<Sql code={change.sql} all="added" />}
+              />
+            </div>
           </div>
         </div>
+        <ContractLinks
+          container={container}
+          turned={{ author: queryTurned, comments: queryTurned, added: changeTurned }}
+        />
       </div>
-      <ContractLinks
-        container={container}
-        turned={{ author: queryTurned, comments: queryTurned, added: changeTurned }}
-      />
     </div>
   );
 }

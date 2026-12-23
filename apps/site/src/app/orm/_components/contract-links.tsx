@@ -88,7 +88,7 @@ export function ContractLinks({
 
   useEffect(() => {
     const element = container.current;
-    const ribbons = window.matchMedia("(min-width: 80rem)");
+    const ribbons = window.matchMedia("(min-width: 56rem)");
     if (!element || !following) return;
     let frame = 0;
     const follow = () => {
@@ -107,7 +107,10 @@ export function ContractLinks({
   }, [container, following]);
 
   return (
-    <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full max-xl:hidden">
+    <svg
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-10 size-full max-[56rem]:hidden"
+    >
       {drawn.map(({ id, code, sql }) => {
         const { fill, line } = LINKS.find((link) => link.id === id)!;
         const side = (ribbons: Ribbon[], shown: boolean, key: string) => (

@@ -65,7 +65,7 @@ export default function OrmPage() {
         ctaSize="default"
         primaryStill
         secondaryAsLink
-        columns="xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
+        columns="min-[56rem]:grid-cols-[19rem_minmax(0,1fr)] min-[56rem]:gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] xl:gap-16"
         headlineMeasure="max-w-[12ch]"
         visualAspect={false}
         visual={<PageTurn />}

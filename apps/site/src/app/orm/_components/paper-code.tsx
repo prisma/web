@@ -6,7 +6,8 @@ import { SqlLine } from "./sql-line";
 
 export const CODE = "text-[0.75rem] leading-[1.7] sm:text-[0.9375rem]";
 
-const DENSE = "xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]";
+const DENSE =
+  "min-[56rem]:text-[length:var(--fit)] xl:text-[0.8125rem] min-[86rem]:text-[0.875rem]";
 
 const QUIET = "text-[#6b6c6e]";
 const NAME = "font-bold text-[#121212]";
