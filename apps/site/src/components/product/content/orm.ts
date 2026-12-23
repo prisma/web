@@ -523,7 +523,7 @@ export const ormQuestions = {
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "Yes, once you've told Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). Prisma can't judge SQL that your agent writes by hand, and an agent with full access could turn that policy off.",
+        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it refuses, whatever your agent decides. That doesn't cover SQL that your agent writes by hand, or an agent that has the access to turn the policy off.",
     },
     {
       question: "How is it different from a query builder?",
