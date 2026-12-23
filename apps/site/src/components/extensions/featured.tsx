@@ -15,9 +15,10 @@ import { pickFeatured } from "@/lib/extensions/featured-picks";
  * decided by pickFeatured: our partners' first, then Generally Available
  * ones, new listings for their first two weeks, otherwise each in turn.
  *
- * Each panel shows one line of code. The extensions below have a line taken
- * from their usage snippet (usage-snippets.ts) that shows what they add, so
- * keep them in step; any other extension shows its install command.
+ * Each panel shows one line of code. The extensions below have a line that
+ * shows what they add. A partner's is from its own documentation, and the rest are
+ * from their usage snippets (usage-snippets.ts), so keep them in step. Any other
+ * extension shows its install command.
  */
 const CODE: Record<string, string> = {
   cipherstash: "model User {\n  email cipherstash.TextSearch()\n}",
