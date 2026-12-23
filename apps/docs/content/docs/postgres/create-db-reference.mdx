@@ -6,15 +6,15 @@ metaTitle: create-db CLI reference for Prisma Postgres
 metaDescription: Find commands and options to create a Prisma Postgres database, list regions, check its status and recover the claim link with a project ID.
 ---
 
-Run `npx create-db@latest` to create a temporary Prisma Postgres database. If you already have a project ID, use [`status` or `claim`](/postgres/npx-create-db#recover-a-claim-link) to check the existing database or recover its claim link.
+Run `npx create-db@latest` to create a temporary Prisma Postgres database. To check an existing database or recover its claim link, use [`status` or `claim`](/postgres/npx-create-db#recover-a-claim-link). `status` finds the database from the `.env` file that `--env` wrote, and both commands accept a project ID.
 
 ## Commands
 
 | Command | Result | Options |
 | --- | --- | --- |
-| `create` (default) | Creates a new database and prints the connection string, claim URL and deletion time. | [Creation options](#creation-options) |
+| `create` (default) | Creates a new database and prints its [direct and pooled connection strings](#connection-strings), claim URL and deletion time. | [Creation options](#creation-options) |
 | `regions` | Lists available AWS regions. | `--json` (`-j`) |
-| `status <projectId>` | Returns `unclaimed` or `claimed_or_deleted`. The result includes a claim URL only for an unclaimed database. | `--json` (`-j`) |
+| `status [projectId]` | Returns `unclaimed` or `claimed_or_deleted`. For an unclaimed database, the result includes the claim URL and the deletion time. Without a project ID, it reads `CLAIM_URL` from `.env` in the current folder, or from the file you pass with `--env`. | `--env <file>` (`-e`), `--json` (`-j`) |
 | `claim <projectId>` | Prints a claim URL. Use `--open` to open it in a browser. Complete the claim by signing in. | `--open` (`-o`), `--json` (`-j`) |
 
 Use `--help` (`-h`) with any command to see its options. For JSON failures, see [create-db error codes](/postgres/error-reference#create-db-json-errors).
@@ -26,13 +26,26 @@ Use `--help` (`-h`) with any command to see its options. For JSON failures, see 
 | `--region <region>` | `-r` | Choose an [AWS region](#regions). By default, `create-db` picks the closest region and falls back to `us-east-1` if the lookup fails. |
 | `--interactive` | `-i` | Run in interactive mode to select a region. |
 | `--json` | `-j` | Output machine-readable JSON. |
-| `--env <file>` | `-e` | Write `DATABASE_URL` and `CLAIM_URL` to the specified `.env` file and print the claim URL and deletion time. The CLI replaces existing values and appends missing keys. |
+| `--env <file>` | `-e` | Write `DATABASE_URL`, `DATABASE_URL_POOLED`, `CLAIM_URL` and `DATABASE_EXPIRES_AT` to the specified `.env` file and print the claim URL and deletion time. The CLI replaces existing values and appends missing keys. |
 | `--ttl <duration>` | `-t` | Auto-delete after `30m`, or `1h` to `72h`. The default and maximum is `72h`. |
-| `--copy` | `-c` | Copy the connection string to your clipboard. |
-| `--quiet` | `-q` | Print only the connection string to stdout. The claim URL and deletion time go to stderr. |
+| `--copy` | `-c` | Copy the direct connection string to your clipboard. |
+| `--quiet` | `-q` | Print only the direct connection string to stdout. The claim URL and deletion time go to stderr. |
 | `--open` | `-o` | Open the claim URL in your browser. |
 | `--user-agent <name/version>` | `-u` | Identify the calling tool. The value appears in the claim URL as `utm_source`. Omit personal data and secrets. |
 | `--help` | `-h` | Display help for the command. |
+
+## Connection strings
+
+A Prisma Postgres database has two connection strings, and `create-db` returns both.
+
+| Connection | Use it for | Terminal output | `--json` | `--env` |
+| --- | --- | --- | --- | --- |
+| Pooled | Your app at runtime, such as API handlers and serverless functions | `Pooled (use in your app):` | `pooledConnectionString` | `DATABASE_URL_POOLED` |
+| Direct | Migrations, Prisma Studio and `pg_dump` | `Connection String:` | `connectionString` | `DATABASE_URL` |
+
+Both work before you claim the database. If the service returns no direct endpoint, `connectionString` and `DATABASE_URL` hold the pooled string. If it returns no pooled string next to the direct one, the pooled line, field and key are absent. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
+
+`--env` also writes `DATABASE_EXPIRES_AT`, the UTC time the database is deleted unless you claim it. It is the same value as `deletionDate` in the JSON output.
 
 ## Regions
 

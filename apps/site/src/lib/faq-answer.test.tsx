@@ -38,9 +38,10 @@ test("every /postgres FAQ answer strips cleanly to plain text", () => {
   // v2 plus the cloud Postgres entry added 2026-11-13 and the managed
   // Postgres hosting entry added 2026-11-17, the PostgreSQL online entry
   // added 2026-11-24, the Vercel entry added 2026-11-25 and the "Do I need
-  // Prisma ORM" entry added 2026-12-02, and the "How much does Prisma
-  // Postgres cost?" entry added 2026-12-07.
-  assert.equal(faq.length, 15, "expected the 15-item FAQ");
+  // Prisma ORM" entry added 2026-12-02, the "How much does Prisma
+  // Postgres cost?" entry added 2026-12-07, and the "Does Prisma Postgres
+  // cache queries?" entry added 2026-12-23.
+  assert.equal(faq.length, 16, "expected the 16-item FAQ");
 
   for (const item of faq) {
     const plain = stripFaqAnswerMarkup(item.answer);
@@ -159,7 +160,7 @@ test("groupFaqItems keeps first-appearance order and returns null without groups
     groups.map((group) => [group.value, group.items.length]),
     [
       ["getting-started", 5],
-      ["compatibility", 4],
+      ["compatibility", 5],
       ["pricing", 3],
       ["data-compliance", 3],
     ],

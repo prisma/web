@@ -1240,8 +1240,14 @@ test("Supabase Markdown carries the byline, disclosure, and Sources on the share
       `missing ${social.label} profile`,
     );
   }
-  assert.ok(markdown.includes("Checked November 2026."));
+  assert.ok(markdown.includes("Checked December 2026."));
   assert.ok(markdown.includes(`dateModified: ${supabase.SUPABASE_UPDATED.iso}`));
+  // The page used to list recovery for Supabase only (2026-12-23).
+  assert.match(
+    markdown,
+    /\| Backups and recovery \|.*every plan: 12 hours on Free, 24 hours on Starter, 7 days on Pro, and 30 days on Business/,
+  );
+  assert.ok(markdown.includes("there is no built-in query cache"));
   assert.ok(markdown.includes("Prisma makes Prisma Postgres"));
   assert.ok(markdown.includes("\n## Sources\n"));
   assert.ok(markdown.includes("\n## When should I choose Supabase or Prisma Postgres?\n"));
