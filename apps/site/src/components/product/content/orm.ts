@@ -17,7 +17,7 @@ export const ORM_START_COMMAND = "npm create prisma@latest";
 export const ormHero = {
   name: "Prisma ORM",
   headline: "Write models, not SQL",
-  text: "Prisma lets you write your app with models and relations, such as users and their posts. It handles the database, so you and your agents can focus on your app.",
+  text: "Prisma lets you write your app's queries with models and relations, such as a user and their posts. It handles the database, writing the SQL and planning the migrations, so you and your agents can focus on your app.",
   addToApp: {
     label: "Add it to your app",
     href: `${DOCS}/prisma-orm/add-to-existing-project/postgresql`,
@@ -114,7 +114,7 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries the same way, with models and relations: a \`User\` has posts, and a \`Post\` has an author. They live in one place, called the [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract).`,
+    text: `When you write your app, you think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define them once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract).`,
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -144,7 +144,7 @@ model Comment {
   query: {
     file: "posts.ts",
     prompt: "Show the ten newest posts, with their authors and comment counts",
-    text: "Your agents write their queries this way too. Ask one for the ten newest posts, with their authors and comment counts, and the query you review says just that. Prisma writes the SQL, and writes the same SQL for the same query every time, so you don't have to review it.",
+    text: "Ask your agent for the ten newest posts, with their authors and comment counts, and you can read the query and see that's what you got. The same query always becomes the same SQL, so you only review the query.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -185,7 +185,7 @@ LIMIT 10`,
   change: {
     file: "contract.prisma",
     prompt: "Let readers like a post",
-    text: "Ask for likes, and your agent adds a `Like` model. Prisma works out the table, the foreign keys and the indexes, and plans the change to your database.",
+    text: "Ask it to let readers like a post, and you'll see a `Like` model with a post and a user. Prisma plans the migration: the table, its foreign keys and its indexes.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -215,7 +215,7 @@ REFERENCES "public"."User" ("id");`,
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and when you deploy, [Prisma runs the migrations your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph), in the right order.",
+    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them in either order, and when you deploy, [Prisma runs the migrations your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
   ],
   database: "Production",
   /** The caption of each step of the picture. */
@@ -228,7 +228,7 @@ export const ormMerging = {
   promise: {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",
-    instead: "Merge your branches in any order, and Prisma works out which migrations to run.",
+    instead: "Prisma plans your migrations from your models, and writes them in TypeScript.",
     files: [
       "0014_add_like.sql",
       "0012_add_tag.sql",
@@ -269,26 +269,26 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
 
 export const ormAgents = {
   heading: "Work with many agents in parallel, while Prisma handles the database",
-  lead: "Prisma lets you build many features at once. One agent adds likes, another adds search, and a third adds author bios, all at the same time. When one gets something wrong, Prisma tells it how to fix it, so you don't have to step in.",
+  lead: "Prisma lets one agent add likes while another adds search and a third adds author bios, all changing your schema at the same time. If one breaks a query or a migration, it gets an error that says how to fix it, and you keep working on something else.",
   points: [
     {
       id: "skills",
-      title: "They know Prisma",
-      body: "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that teach your agents how to use it.",
+      title: "Skills for your agents",
+      body: "New projects come with [skills](https://www.prisma.io/docs/ai/tools/skills#available-skills-for-prisma-8) that teach your agents to use Prisma.",
     },
     {
       id: "caught",
-      title: "Prisma stops broken queries and migrations",
+      title: "Checks on every query and migration",
       body: "A query for a field that doesn't exist won't compile, and a migration that doesn't fit your database won't run.",
     },
     {
       id: "fixed",
       title: "Errors say how to fix them",
-      body: "The agent corrects its query or its migration within seconds, and carries on.",
+      body: "The Prisma CLI tells your agent what's wrong, why, and often which command to run next.",
     },
   ],
   picture:
-    "Many agents work at the same time, each on its own feature, and merge whenever they finish. When Prisma catches a mistake, the agent fixes it while the others carry on. Prisma runs the migrations that staging and production are missing.",
+    "Many agents each work on a feature, and merge whenever they finish. If Prisma stops one agent's query or migration, that agent fixes it, and the others keep working.",
   titles: { agents: "Agents", graph: "Migrations" },
   databases: { production: "Production", staging: "Staging", synced: "In sync" },
   statuses: {
@@ -452,7 +452,7 @@ export const ormSpeed = {
       ],
     },
   ],
-  note: "A mix of requests on PostgreSQL. Prisma ORM\u00a08 ran prepared queries built with its SQL query builder, and Prisma\u00a07 used client methods such as findMany.",
+  note: "Single records, records with their relations, and paged lists, on PostgreSQL. Prisma ORM\u00a08 ran prepared queries built with its SQL query builder, and Prisma\u00a07 used client methods such as findMany.",
   link: {
     label: "How we measured it",
     href: "/blog/prisma-orm-8#42-faster-80-smaller-100-typescript",
@@ -461,7 +461,7 @@ export const ormSpeed = {
 
 export const ormHosting = {
   heading: "When you're ready, deploy to Prisma Compute and Prisma Postgres",
-  body: "Your app needs a database and somewhere to run. [Prisma Postgres](/postgres) and [Prisma Compute](/compute) give you both. Start on the [free tier](/pricing), without a credit card.",
+  body: "[Prisma Compute](/compute) runs your app, and [Prisma Postgres](/postgres) hosts its database. Start on the [free tier](/pricing), without a credit card.",
   start: { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   elsewhere: `Already have a host? [Prisma ORM works with it too.](https://www.prisma.io/docs/guides)`,
   products: [
@@ -488,7 +488,7 @@ export const ormHosting = {
 export const ormWhatsNew = {
   heading: "New in Prisma ORM\u00a08: the features you've always wanted",
   intro:
-    "Branching your schema and installing extensions are both new in this version. So are these.",
+    "Branching your schema and installing extensions are new in this version, and so are these.",
   wanted: {
     title: "You asked for",
     items: [
@@ -504,13 +504,13 @@ export const ormWhatsNew = {
   added: {
     title: "And some you never thought to ask for",
     items: [
-      { id: "query", name: "Everything a page needs, in one query" },
+      { id: "query", name: "A post, its author and its comments in one query" },
       { id: "sql", name: "A type-safe SQL query builder" },
-      { id: "skills", name: "Skills that make your agent an expert" },
-      { id: "policy", name: "Protection for your production data" },
+      { id: "skills", name: "Skills that teach your agent Prisma" },
+      { id: "policy", name: "A policy that blocks migrations that lose data" },
       { id: "create", name: "Tools to create your own extensions" },
-      { id: "middleware", name: "Middleware that changes how queries run" },
-      { id: "errors", name: "Errors your agent can act on" },
+      { id: "middleware", name: "Middleware to cache or log your queries" },
+      { id: "errors", name: "Errors that say which command to run next" },
     ],
   },
   upgrade: { label: "Upgrade to Prisma ORM 8", href: `${DOCS}/guides/upgrade-prisma-orm` },
@@ -528,22 +528,22 @@ export const ormQuestions = {
     {
       question: "Why use an ORM if my agent can write SQL?",
       answer:
-        "Because your agent needs to know when it's wrong. Prisma checks its queries against your contract before they run, and plans and checks its migrations, so it doesn't have to invent its own checks every time.",
+        "Because Prisma checks what your agent writes. A query that doesn't match your models won't compile, and Prisma plans each migration, and checks your database before and after it runs. With plain SQL, your agent finds a mistake only when the query runs.",
     },
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "Yes, once you've told Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). It can't judge SQL that your agent writes itself, and an agent with full access could change the setting.",
+        "Yes, once you've told Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). Prisma can't judge SQL that your agent writes by hand, and an agent with full access could turn that policy off.",
     },
     {
       question: "How is it different from a query builder?",
       answer:
-        "With a query builder, you write SQL in TypeScript. With Prisma ORM, you query your models, and Prisma writes the SQL. And a query builder's checks stop at your code. Prisma checks the whole way, from your query to your production database. And when you want to write SQL, Prisma has a type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder) too. [See the comparisons](/compare)",
+        "With a query builder, you write SQL in TypeScript. With Prisma ORM, you query your models, and Prisma writes the SQL. Prisma also checks that your database matches those models after every migration. And when you want to write SQL, Prisma has a type-safe [SQL query builder](https://www.prisma.io/docs/orm/reference/sql-query-builder) too. [See the comparisons](/compare)",
     },
     {
       question: "Is moving from Prisma 7 hard?",
       answer:
-        "You can take it a piece at a time. On PostgreSQL, both versions run side by side in the same app. Your queries do change, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
+        "You can move one query at a time. On PostgreSQL, both versions run side by side in the same app. You do rewrite your queries, and the [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm) shows you how.",
     },
   ],
 };
