@@ -42,7 +42,7 @@ export function CommandPill({ command, className }: { command: string; className
       <span className="select-all">{command}</span>
       <span
         aria-hidden
-        className="text-[#6B6B6B] dark:text-muted-foreground transition-colors group-hover:text-foreground"
+        className="text-[#6B6B6B] dark:text-muted-foreground transition-colors group-hover:text-foreground dark:group-hover:text-foreground"
       >
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
       </span>
