@@ -329,7 +329,8 @@ export const ormAgents = {
   picture:
     "Many agents each work on a feature, and merge whenever they finish. When a merge conflicts with another agent's branch, that agent plans a new migration and carries on. Production follows the history that they build together.",
   titles: { agents: "Agents", graph: "Migrations" },
-  database: { name: "Production", upToDate: "Production up to date" },
+  database: "Production",
+  feed: { merged: "Merged", deployed: "Deployed to production" },
   statuses: {
     working: "Working",
     conflict: "Conflicts with main",

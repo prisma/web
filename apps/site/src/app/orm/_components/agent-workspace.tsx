@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, GitMerge, Pause, Play, X } from "lucide-react";
+import { Check, Database, GitMerge, Pause, Play, X } from "lucide-react";
 import { ormAgents } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,6 @@ const STILL = 136.4;
 const TASKS_DONE = 500;
 
 const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];
-const UP_TO_DATE = "#8ff0c8";
 
 /** A finished task. Its migration leads to a new contract. */
 type Task = { at: number; row: number; conflicts: boolean; contract: number };
@@ -155,7 +154,7 @@ const WIDE = plan(8, 49);
 const NARROW = plan(4, 49);
 const END = WIDE.tasks[TASKS_DONE - 40].at;
 
-const { tasks, statuses, database } = ormAgents;
+const { tasks, statuses, database, feed } = ormAgents;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const ease = (value: number) => {
@@ -271,6 +270,50 @@ function Agent({ index, status, progress, arrived }: ReturnType<typeof agentAt>)
   );
 }
 
+/** How many merges and deployments the feed shows. */
+const FEED = 4;
+
+/** What has just been merged and deployed, with the newest at the end. */
+function Feed({ time, schedule }: { time: number; schedule: Schedule }) {
+  const merges = schedule.tasks
+    .filter(({ at }) => at <= time)
+    .slice(-FEED)
+    .map(({ at, contract }) => ({ at, task: schedule.contracts[contract].task }));
+  const deployments = schedule.production
+    .filter(({ end, to }) => end <= time && schedule.contracts[to].task === undefined)
+    .slice(-FEED)
+    .map(({ end }) => ({ at: end, task: undefined }));
+  const latest = [...merges, ...deployments].sort((a, b) => a.at - b.at).slice(-FEED);
+  return (
+    <ul className="pointer-events-none absolute right-5 top-4 z-10 flex w-60 flex-col gap-1.5">
+      {latest.map(({ at, task }, place) => {
+        const Icon = task === undefined ? Database : GitMerge;
+        return (
+          <li
+            key={at}
+            className={cn(
+              "flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-[0.8125rem] text-[#121212] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.6)]",
+              task === undefined && "bg-prism-cyan-100 font-semibold",
+            )}
+            style={{ opacity: clamp((time - at) / 0.3) * (1 - (latest.length - 1 - place) * 0.22) }}
+          >
+            <Icon className="size-3.5 shrink-0" />
+            <span className="truncate">
+              {task === undefined ? (
+                feed.deployed
+              ) : (
+                <>
+                  {feed.merged} <strong className="font-semibold">{taskAt(task).migration}</strong>
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 type Box = { x: number; y: number; width: number; height: number };
 type Layout = { graph: Box; rows: { x: number; y: number }[]; width: number; height: number };
 
@@ -377,19 +420,17 @@ function Label({
   left,
   right,
   y,
-  fill = "#fff",
 }: {
   text: string;
   /** It never starts further left than this. */
   left: number;
   right: number;
   y: number;
-  fill?: string;
 }) {
   const width = text.length * 7.1 + 24;
   return (
     <g transform={`translate(${Math.max(left + width, right) - width / 2} ${y})`}>
-      <rect x={-width / 2} y={-12} width={width} height={24} rx={12} fill={fill} />
+      <rect x={-width / 2} y={-12} width={width} height={24} rx={12} fill="#fff" />
       <text y={4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill="#121212">
         {text}
       </text>
@@ -436,13 +477,8 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
     const moves = schedule.production;
     const move = moves.findLast(({ start }) => start <= time) ?? moves[0];
     const hop = (1 - Math.cos(Math.PI * clamp((time - move.start) / (move.end - move.start)))) / 2;
-    return {
-      ...alongEdge(pointOf(move.from), pointOf(move.to), hop),
-      contract: hop >= 1 ? move.to : hop <= 0 ? move.from : null,
-    };
+    return alongEdge(pointOf(move.from), pointOf(move.to), hop);
   })();
-  const upToDate =
-    production.contract !== null && contracts[production.contract].task === undefined;
   const databaseLift = DATABASE / 2 + 5;
   const labelLift = DATABASE + 20;
 
@@ -527,17 +563,6 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
             return task === undefined ? null : <Pill key={index} index={task} {...pillOf(index)} />;
           })}
         </g>
-        {upToDate ? (
-          <circle
-            cx={production.x}
-            cy={production.y}
-            r={12}
-            fill={UP_TO_DATE}
-            fillOpacity={0.35}
-            stroke={UP_TO_DATE}
-            strokeWidth={4}
-          />
-        ) : null}
         <g transform={`translate(${production.x} ${production.y - databaseLift})`}>
           <circle r={42} fill="url(#orm-agents-halo)" />
           <image
@@ -549,11 +574,10 @@ function Graph({ time, layout, schedule }: { time: number; layout: Layout; sched
           />
         </g>
         <Label
-          text={upToDate ? database.upToDate : database.name}
+          text={database}
           left={graph.x + 8}
           right={production.x + 36}
           y={production.y - labelLift}
-          fill={upToDate ? UP_TO_DATE : undefined}
         />
       </g>
       {flying.map((index) => {
@@ -689,6 +713,7 @@ export function AgentWorkspace() {
           <p className={cn(title, "px-5 pt-[1.125rem] text-white")}>{ormAgents.titles.graph}</p>
           <div data-graph className="min-h-0 flex-1" />
         </div>
+        {narrow ? null : <Feed time={time} schedule={schedule} />}
         {layout ? <Graph time={time} layout={layout} schedule={schedule} /> : null}
       </div>
       <button

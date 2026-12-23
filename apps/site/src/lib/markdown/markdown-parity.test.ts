@@ -359,6 +359,7 @@ test("/orm inherits its copy from the page's own content module", async () => {
     content.ormStart.prompt.copied,
     content.ormAgents.tasks,
     content.ormAgents.database,
+    content.ormAgents.feed,
     content.ORM_SUPPORT_LABELS,
   ]);
   const IDENTIFIERS = new Set(["id", "status", "slug", "icon", "account"]);
