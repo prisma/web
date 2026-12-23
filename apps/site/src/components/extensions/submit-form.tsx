@@ -10,6 +10,7 @@ import {
   MATURITY_LEVEL_LABELS,
   MATURITY_LEVEL_SUMMARIES,
   getDatabaseLabel,
+  getExtensionBySlug,
 } from "@prisma-docs/ui/data/extensions";
 import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,10 +34,14 @@ import {
   DESCRIPTION_MAX,
   DESCRIPTION_PLACEHOLDER,
   SUMMARY_PLACEHOLDER,
-  authorUrlFromRepo,
+  authorUrl,
+  compareRepositories,
   findListed,
+  listingSlug,
   slugFromPackage,
+  slugProblem,
   submissionSchema,
+  suggestSlug,
   tagsForKind,
 } from "@/lib/extensions/submission";
 import { cn } from "@/lib/utils";
@@ -52,6 +57,10 @@ import { MONO } from "./mono";
 type FormState = {
   package: string;
   repo: string;
+  /** The title, empty to use the address. */
+  name: string;
+  /** The listing's address, empty to use the one from the package name. */
+  slug: string;
   tldr: string;
   description: string;
   databases: string[];
@@ -68,6 +77,8 @@ type FormState = {
 const initialState: FormState = {
   package: "",
   repo: "",
+  name: "",
+  slug: "",
   tldr: "",
   description: "",
   databases: ["postgresql"],
@@ -78,12 +89,23 @@ const initialState: FormState = {
   website: "",
 };
 
-type FieldKey = "package" | "repo" | "tldr" | "description" | "level" | "databases" | "authorName";
+type FieldKey =
+  | "package"
+  | "repo"
+  | "name"
+  | "slug"
+  | "tldr"
+  | "description"
+  | "level"
+  | "databases"
+  | "authorName";
 
 /** Form order, so the first invalid field gets focus after a failed submit. */
 const FIELD_ORDER: FieldKey[] = [
   "package",
   "repo",
+  "name",
+  "slug",
   "tldr",
   "description",
   "level",
@@ -116,6 +138,8 @@ type Lookup =
       state: "found";
       version: string | null;
       hasKeyword: boolean;
+      /** The repository npm lists, if it lists one. */
+      repo: string | null;
       downloads: number | null;
     }
   | { name: string; state: "missing" }
@@ -147,10 +171,11 @@ function FromNpm() {
 }
 
 /** Text fields checked on their own when focus leaves them. */
-type TextFieldKey = "package" | "repo" | "tldr" | "description" | "authorName";
+type TextFieldKey = "package" | "repo" | "name" | "slug" | "tldr" | "description" | "authorName";
 
 const COMMUNITY_JSON =
   "https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json";
+const DISCORD = "https://pris.ly/discord";
 const TEXT_LINK = `font-medium text-foreground underline ${LINK_UNDERLINE}`;
 
 /**
@@ -193,6 +218,8 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
  */
 const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set([
   "package",
+  "name",
+  "slug",
   "tldr",
   "description",
   "authorName",
@@ -283,19 +310,19 @@ function Group({
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The entry the directory card is drawn from, with stand-ins for empty fields. */
-function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
-  const slug = slugFromPackage(form.package);
+function previewEntry(
+  form: FormState,
+  databases: string[],
+  npmRepo: string | null,
+): ExtensionEntry {
+  const slug = listingSlug(form);
   const repo = form.repo.trim();
-  let authorUrl = "";
-  try {
-    if (repo.startsWith("https://")) authorUrl = authorUrlFromRepo(repo);
-  } catch {
-    // Not a URL yet: no avatar until it is.
-  }
+  const packageName = form.package.trim() || "prisma-orm-extension-example";
+  const comparison = compareRepositories(npmRepo, repo.startsWith("https://") ? repo : "");
   return {
     slug: slug || "example",
-    name: slug || "example",
-    package: form.package.trim() || "prisma-orm-extension-example",
+    name: form.name.trim() || slug || "example",
+    package: packageName,
     source: "community",
     level: form.level,
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
@@ -303,7 +330,13 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     databases,
     tags: tagsForKind(form.kind),
     repo,
-    author: { name: form.authorName.trim() || "Your name", url: authorUrl },
+    author: {
+      name: form.authorName.trim() || "Your name",
+      url: authorUrl(
+        { package: packageName, repo },
+        comparison.kind === "different" ? { kind: "unchecked" } : comparison,
+      ),
+    },
     addedAt: today(),
   };
 }
@@ -438,6 +471,14 @@ function NextSteps() {
         </a>{" "}
         modelled on the ones already there, and open the pull request yourself.
       </p>
+      <p className="mt-5 text-sm text-muted-foreground">
+        No GitHub account? You can still read the pull request and the reviewer&apos;s questions.
+        Keep the link the form gives you, and answer on{" "}
+        <a href={DISCORD} className={TEXT_LINK} rel="noopener noreferrer">
+          Discord
+        </a>
+        .
+      </p>
     </div>
   );
 }
@@ -497,7 +538,7 @@ export function SubmitExtensionForm() {
   const [showOther, setShowOther] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  /** The registry entry the package would collide with, found when focus leaves the field. */
+  /** The registry entry that already lists the package, found when focus leaves the field. */
   const [listed, setListed] = useState<ReturnType<typeof findListed>>(null);
   /** Fields filled from npm and not edited since, and those still in their wash. */
   const [filledKeys, setFilledKeys] = useState<FillKey[]>([]);
@@ -536,6 +577,7 @@ export function SubmitExtensionForm() {
     // Editing a field clears its error until focus leaves it or the next submit.
     clearIssue(key === "otherDatabases" ? "databases" : key);
     if (key === "package") {
+      clearIssue("slug");
       // The filled values stay, but they no longer vouch for this package.
       lookupRun.current += 1;
       lookupRef.current = null;
@@ -623,6 +665,7 @@ export function SubmitExtensionForm() {
       state: "found",
       version: prefill.version,
       hasKeyword: prefill.hasKeyword,
+      repo: prefill.repo,
       downloads: typeof body.downloads === "number" ? body.downloads : null,
     });
   };
@@ -634,17 +677,29 @@ export function SubmitExtensionForm() {
    */
   const check = (key: TextFieldKey) => {
     const value = form[key];
+    if (key === "slug") checkSlug();
     if (!value.trim()) return;
     const parsed = submissionSchema.shape[key].safeParse(value);
-    if (parsed.success) clearIssue(key);
-    else setIssues((previous) => ({ ...previous, [key]: parsed.error.issues[0].message }));
+    if (parsed.success) {
+      if (key !== "slug") clearIssue(key);
+    } else setIssues((previous) => ({ ...previous, [key]: parsed.error.issues[0].message }));
     if (key === "package" && parsed.success) {
       // Already listed: say so and skip the npm lookup, which would only fill
       // the form for a submission the server will refuse.
-      const hit = findListed(parsed.data);
+      const hit = findListed(value);
       setListed(hit);
-      if (!hit) void lookUp(parsed.data);
+      if (!hit) {
+        checkSlug();
+        void lookUp(value.trim());
+      }
     }
+  };
+
+  /** Say so as soon as the address, chosen or from the package name, can't be used. */
+  const checkSlug = () => {
+    const problem = form.package.trim() ? slugProblem(listingSlug(form)) : null;
+    if (problem) setIssues((previous) => ({ ...previous, slug: problem }));
+    else clearIssue("slug");
   };
 
   const packageHint =
@@ -684,7 +739,24 @@ export function SubmitExtensionForm() {
       </>
     )
   ) : null;
-  const slug = slugFromPackage(form.package);
+  const slug = listingSlug(form);
+  const slugOwner = issues.slug ? getExtensionBySlug(slug) : undefined;
+  const suggestedSlug = slugOwner ? suggestSlug(form.package) : null;
+  const slugError = slugOwner ? (
+    <>
+      Another package,{" "}
+      <Link
+        href={`/extensions/${slugOwner.slug}`}
+        className="font-medium underline underline-offset-4"
+      >
+        {slugOwner.package}
+      </Link>
+      , already uses the address {slug}. Choose a different one
+      {suggestedSlug ? `, such as ${suggestedSlug}` : ""}.
+    </>
+  ) : (
+    issues.slug
+  );
 
   const databases = [
     ...new Set([
@@ -699,6 +771,8 @@ export function SubmitExtensionForm() {
   const payload = () => ({
     package: form.package,
     repo: form.repo,
+    name: form.name,
+    slug: form.slug,
     tldr: form.tldr,
     description: form.description,
     databases,
@@ -750,12 +824,14 @@ export function SubmitExtensionForm() {
     }
 
     const local = submissionSchema.safeParse(data);
-    if (!local.success) {
+    const badSlug = data.package.trim() ? slugProblem(listingSlug(data)) : null;
+    if (!local.success || badSlug) {
       const collected: Record<string, string> = {};
-      for (const issue of local.error.issues) {
+      for (const issue of local.error?.issues ?? []) {
         const key = String(issue.path[0] ?? "form");
         if (!collected[key]) collected[key] = issue.message;
       }
+      if (badSlug && !collected.slug) collected.slug = badSlug;
       fail("Some fields need attention.", collected);
       return;
     }
@@ -779,7 +855,7 @@ export function SubmitExtensionForm() {
         setResult({
           kind: "success",
           prUrl: json.prUrl ?? null,
-          slug: json.slug ?? slugFromPackage(data.package),
+          slug: json.slug ?? listingSlug(data),
         });
         return;
       }
@@ -803,9 +879,9 @@ export function SubmitExtensionForm() {
     }
   };
 
-  const entry = previewEntry(form, databases);
-  const previewDownloads =
-    lookup?.state === "found" && lookup.name === form.package.trim() ? lookup.downloads : null;
+  const found = lookup?.state === "found" && lookup.name === form.package.trim() ? lookup : null;
+  const entry = previewEntry(form, databases, found?.repo ?? null);
+  const previewDownloads = found?.downloads ?? null;
   const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
   return (
@@ -826,7 +902,15 @@ export function SubmitExtensionForm() {
             </h2>
             <p className="mt-2 max-w-[56ch] text-muted-foreground">
               A maintainer reviews it, and the listing goes live on the next deploy after the merge.
-              You can follow the review on GitHub.
+            </p>
+            <p className="mt-3 max-w-[56ch] text-muted-foreground">
+              The reviewer asks any questions on the pull request. To get them by email, sign in to
+              GitHub and choose Subscribe there. Without a GitHub account, keep the link and check
+              it from time to time: anyone can read it, and you can answer on{" "}
+              <a href={DISCORD} className={TEXT_LINK} rel="noopener noreferrer">
+                Discord
+              </a>
+              .
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
               {result.prUrl ? (
@@ -937,6 +1021,45 @@ export function SubmitExtensionForm() {
                       onBlur={() => check("repo")}
                       required
                       {...describe("repo")}
+                    />
+                  </Field>
+                  <Field
+                    label="Title (optional)"
+                    htmlFor="name"
+                    hint="The name on its card, such as Case-insensitive text."
+                    error={issues.name}
+                  >
+                    <Input
+                      id="name"
+                      className={CONTROL}
+                      value={form.name}
+                      maxLength={50}
+                      placeholder={slug || "example"}
+                      autoComplete="off"
+                      onChange={(event) => update("name", event.target.value)}
+                      onBlur={() => check("name")}
+                      {...describe("name")}
+                    />
+                  </Field>
+                  <Field
+                    label="Address (optional)"
+                    htmlFor="slug"
+                    hint={`Its page will be prisma.io/extensions/${slug || "example"}.`}
+                    error={slugError}
+                    live
+                  >
+                    <Input
+                      id="slug"
+                      className={cn(CONTROL, MONO)}
+                      value={form.slug}
+                      maxLength={64}
+                      placeholder={slugFromPackage(form.package) || "example"}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(event) => update("slug", event.target.value)}
+                      onBlur={() => check("slug")}
+                      {...describe("slug")}
                     />
                   </Field>
                 </div>
@@ -1063,7 +1186,7 @@ export function SubmitExtensionForm() {
                     <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
                       community.json
                     </a>
-                    . The card shows any level below Generally Available.{" "}
+                    . The card shows the level you choose.{" "}
                     <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
                       What each level means
                     </a>
@@ -1252,7 +1375,8 @@ export function SubmitExtensionForm() {
                     >
                       prisma/web
                     </a>{" "}
-                    for you and show you the link, so you don&apos;t need a GitHub account.
+                    for you and show you the link, so you don&apos;t need a GitHub account. The
+                    review happens there, in public.
                   </p>
                 </div>
               </div>

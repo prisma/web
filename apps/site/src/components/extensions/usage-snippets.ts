@@ -112,6 +112,66 @@ export const db = sqlite({
 });`,
     },
   ],
+  mysql: [
+    {
+      title: "Configure the database",
+      file: "prisma.config.ts",
+      code: `import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig } from '@prisma/orm-mysql/config';
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: './src/prisma/contract.prisma',
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+});`,
+    },
+    {
+      title: "Create the client",
+      file: "src/prisma/db.ts",
+      code: `import mysql from '@prisma/orm-mysql/runtime';
+import { contractFromJson } from '@prisma/orm-mysql/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+
+export const db = mysql({
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env['DATABASE_URL']!,
+});`,
+    },
+  ],
+  mariadb: [
+    {
+      title: "Configure the database",
+      file: "prisma.config.ts",
+      code: `import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig } from '@prisma/orm-mariadb/config';
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: './src/prisma/contract.prisma',
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+});`,
+    },
+    {
+      title: "Create the client",
+      file: "src/prisma/db.ts",
+      code: `import mariadb from '@prisma/orm-mariadb/runtime';
+import { contractFromJson } from '@prisma/orm-mariadb/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+
+export const db = mariadb({
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env['DATABASE_URL']!,
+});`,
+    },
+  ],
   pgvector: [
     {
       title: "Add a vector column to your contract",
@@ -131,14 +191,20 @@ model Post {
     {
       title: "Query by similarity",
       file: "src/prisma/similarity-search.ts",
-      code: `const plan = db.sql.public.Post
-  .select('id', 'title')
-  .select('distance', (f, fns) => fns.cosineDistance(f.embedding, queryVector))
-  .orderBy((f, fns) => fns.cosineDistance(f.embedding, queryVector), { direction: 'asc' })
-  .limit(10)
-  .build();
+      code: `import { db } from './db';
 
-const similar = await db.query(plan);`,
+// queryVector is the search text's embedding: 1536 numbers from
+// the same model that made the embeddings you stored.
+export async function similaritySearch(queryVector: number[]) {
+  const plan = db.sql.public.Post
+    .select('id', 'title')
+    .select('distance', (f, fns) => fns.cosineDistance(f.embedding, queryVector))
+    .orderBy((f, fns) => fns.cosineDistance(f.embedding, queryVector), { direction: 'asc' })
+    .limit(10)
+    .build();
+
+  return db.query(plan);
+}`,
     },
   ],
   postgis: [
@@ -155,6 +221,21 @@ model Place {
   id       String    @id @onCreate(uuid())
   name     String
   location Point4326
+}`,
+    },
+    {
+      title: "Query by distance",
+      file: "src/prisma/places-nearby.ts",
+      code: `import { point } from '@prisma/orm-extension-postgis/geojson';
+import { db } from './db';
+
+export async function placesNearby(lng: number, lat: number, metres: number) {
+  const here = point(lng, lat, 4326);
+
+  return db.orm.public.Place
+    .where((p) => p.location.stDwithinMeters(here, metres))
+    .orderBy((p) => p.location.stDistanceMeters(here).asc())
+    .all();
 }`,
     },
   ],
@@ -201,6 +282,13 @@ export const db = await supabase({
   ),
 };
 
+/** Whether the config step registers the entry, so the migration commands apply what it declares. */
+export function registersInConfig(snippets: readonly UsageSnippet[]): boolean {
+  return snippets.some(
+    ({ file, code }) => file === "prisma.config.ts" && code.includes("extensions: ["),
+  );
+}
+
 /**
  * Registration snippets shown on an extension's detail page. Official
  * extension packs share one layout (a `/control` and a `/runtime` entrypoint),
@@ -211,18 +299,20 @@ export const db = await supabase({
 export function getUsageSnippets(entry: ExtensionEntry): UsageSnippet[] {
   const handWritten = HAND_WRITTEN[entry.slug] ?? [];
   if (entry.source !== "official") return handWritten;
+  // Supabase, a database here, ships a `/pack` entrypoint and its own client
+  // factory instead of the `/control` + `/runtime` pair.
   if (isMiddleware(entry) || isDatabase(entry)) return handWritten;
-  // Supabase ships a `/pack` entrypoint and its own client factory instead of
-  // the `/control` + `/runtime` pair, so its snippets are hand-written above.
-  if (entry.slug === "supabase") return handWritten;
 
-  const identifier = entry.slug.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+  const importPath = entry.module ? `${entry.package}/${entry.module}` : entry.package;
+  const identifier = (entry.module ?? entry.slug).replace(/[-_]([a-z0-9])/g, (_, char: string) =>
+    char.toUpperCase(),
+  );
   return [
     {
       title: "Register it in the config",
       file: "prisma.config.ts",
       code: `import { definePrismaConfig } from 'prisma/config';
-import ${identifier} from '${entry.package}/control';
+import ${identifier} from '${importPath}/control';
 import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
 
 export default definePrismaConfig({
@@ -238,7 +328,7 @@ export default definePrismaConfig({
     {
       title: "Register it on the client",
       file: "src/prisma/db.ts",
-      code: `import ${identifier} from '${entry.package}/runtime';
+      code: `import ${identifier} from '${importPath}/runtime';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';

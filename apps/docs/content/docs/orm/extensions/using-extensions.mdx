@@ -105,7 +105,7 @@ model Post {
 Getting the new column from your contract into your database takes these commands, in this order:
 
 1. `npx prisma contract emit`, so that `contract.json` and `contract.d.ts` pick up the new column. Run it again after every later change to `contract.prisma`, and after you upgrade the extension package.
-2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables, which [Applying a migration](/orm/migrations/applying-a-migration) covers. This makes the database match your contract: it creates the `vector` extension, and then the `Post` table, or the `embedding` column when the `Post` table already exists.
+2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables. [Applying a migration](/orm/migrations/applying-a-migration) covers both. The command makes the database match your contract: it creates the `vector` extension, and then the `Post` table, or the `embedding` column when the `Post` table already exists.
 
 In a project that keeps migrations, run `npx prisma migration plan --name add-embedding` and `npx prisma db migrate` in place of the second command. The planned migration creates the extension before the table or column that uses it:
 
@@ -297,7 +297,9 @@ Every extension, whether Prisma wrote it or someone in the community did, is lis
 | Name | What it adds | Package | Databases | By |
 | --- | --- | --- | --- | --- |
 | [arktype-json](https://www.prisma.io/extensions/arktype-json) | JSON columns validated by an arktype schema and typed end to end. | `@prisma/orm-extension-arktype-json` | PostgreSQL | Prisma |
+| [MariaDB](https://www.prisma.io/extensions/mariadb) ([Early Access](/versioning-and-support#maturity-levels)) | MariaDB support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mariadb` | MariaDB | Prisma |
 | [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels)) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [MySQL](https://www.prisma.io/extensions/mysql) ([Early Access](/versioning-and-support#maturity-levels)) | MySQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mysql` | MySQL | Prisma |
 | [pgvector](https://www.prisma.io/extensions/pgvector) | Vector columns and similarity search for embeddings. | `@prisma/orm-extension-pgvector` | PostgreSQL | Prisma |
 | [PostGIS](https://www.prisma.io/extensions/postgis) | Geometry columns and geospatial queries such as distance and containment. | `@prisma/orm-extension-postgis` | PostgreSQL | Prisma |
 | [PostgreSQL](https://www.prisma.io/extensions/postgresql) | PostgreSQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-postgres` | PostgreSQL | Prisma |
@@ -309,7 +311,7 @@ Every extension, whether Prisma wrote it or someone in the community did, is lis
 | [zod-json](https://www.prisma.io/extensions/zod-json) (maturity level not given) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
 {/* extensions-catalog:end */}
 
-The `citext` entry in the table is a community package. Prisma's own citext package is `@prisma/orm-postgres-contrib/citext`, which [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs) sets up.
+The `citext` entry in the table is a community package. Prisma's own citext support is in the package `@prisma/orm-postgres-contrib`, under `@prisma/orm-postgres-contrib/citext`. To set it up, follow [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs).
 
 Besides extensions, the table lists the packages that add a whole database to Prisma ORM, such as `@prisma/orm-postgres`.
 

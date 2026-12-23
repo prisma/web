@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
   extensions,
+  getNpmUrl,
   hiddenExtensions,
   MATURITY_LEVELS,
   MATURITY_LEVEL_LABELS,
+  RESERVED_SLUGS,
+  SLUG_PATTERN,
   validateExtensionEntry,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
@@ -21,7 +24,8 @@ const httpsUrl = z
   .trim()
   .min(1, "Add the repository URL.")
   .url("Use a full URL, such as https://github.com/you/example.")
-  .refine((value) => value.startsWith("https://"), "Use an https URL.");
+  .refine((value) => value.startsWith("https://"), "Use an https URL.")
+  .refine((value) => !/\s/.test(value), "Remove the spaces from the URL.");
 
 /** The form's example text, rejected if it comes back unchanged. */
 export const SUMMARY_PLACEHOLDER = "Typed JSON columns described and enforced by a zod schema.";
@@ -124,10 +128,20 @@ function prose(options: {
 /** A valid npm package name: lowercase, with an optional `@scope/`. */
 export const NPM_PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
+/** A listing's address is at most this long, as the registry check requires. */
+const SLUG_MAX = 64;
+
+/**
+ * Plain text only: the title goes into a Markdown table in the docs, where
+ * brackets, braces, and pipes have a meaning of their own.
+ */
+const LISTING_TITLE = /^[\p{L}\p{N}][\p{L}\p{N} .,&+()'/:_-]*$/u;
+
 /**
  * Shape of the submission form. Shared by the client form and the API route.
- * The form asks for what only the author knows; slug, display name, and the
- * author link are derived from the package name and repository.
+ * The form asks for what only the author knows. The listing's address and
+ * title come from the package name unless the author chooses them, and the
+ * author link from the repository, once npm confirms it.
  */
 export const submissionSchema = z.object({
   package: z
@@ -137,6 +151,25 @@ export const submissionSchema = z.object({
     .max(214, "npm package names are at most 214 characters.")
     .regex(NPM_PACKAGE_NAME, "Use the name as npm lists it: lowercase, with an optional @scope/."),
   repo: httpsUrl,
+  /** The listing's address, prisma.io/extensions/<slug>. Empty means the one from the package name. */
+  slug: z
+    .string()
+    .trim()
+    .max(SLUG_MAX, `Keep it to ${SLUG_MAX} characters.`)
+    .refine((value) => value === "" || SLUG_PATTERN.test(value), {
+      message: "Use lowercase letters and digits, with single dashes between them.",
+    })
+    .optional(),
+  /** The title on its card and page. Empty means the slug. */
+  name: z
+    .string()
+    .trim()
+    .max(50, "Keep it to 50 characters.")
+    .refine((value) => value === "" || LISTING_TITLE.test(value), {
+      message:
+        "Start with a letter or digit, and use only letters, digits, spaces, and . , & + ( ) ' / : _ -",
+    })
+    .optional(),
   tldr: prose({
     min: 30,
     max: 140,
@@ -176,6 +209,11 @@ export const submissionSchema = z.object({
 
 export type SubmissionInput = z.infer<typeof submissionSchema>;
 
+/** The listing's address: the one the author chose, or the one from the package name. */
+export function listingSlug(input: { package: string; slug?: string }): string {
+  return input.slug?.trim() || slugFromPackage(input.package);
+}
+
 /** Derive a directory slug (and display name) from an npm package name. */
 export function slugFromPackage(packageName: string): string {
   return packageName
@@ -189,14 +227,18 @@ export function slugFromPackage(packageName: string): string {
 }
 
 /**
- * The author's profile link: the owner of a GitHub or GitLab repository, or
- * the repository itself for any other host.
+ * The author's link: the owner of a GitHub or GitLab repository, or the
+ * repository itself for any other host. Anyone can type any repository, so
+ * unless npm lists it for the package the link is the package's npm page.
  */
-export function authorUrlFromRepo(repo: string): string {
+export function authorUrl(input: { package: string; repo: string }, check: RepositoryCheck) {
+  if (check.kind === "unchecked") return getNpmUrl(input);
+  const { repo } = input;
   const url = new URL(repo);
   const owner = url.pathname.split("/").filter(Boolean)[0];
-  if (owner && (url.hostname === "github.com" || url.hostname === "gitlab.com")) {
-    return `${url.origin}/${owner}`;
+  const host = url.hostname.replace(/^www\./, "");
+  if (owner && (host === "github.com" || host === "gitlab.com")) {
+    return `https://${host}/${owner}`;
   }
   return repo;
 }
@@ -210,11 +252,15 @@ export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
   return kind === "column-types" ? [] : [kind];
 }
 
-export function toRegistryEntry(input: SubmissionInput, addedAt: string): ExtensionEntry {
-  const slug = slugFromPackage(input.package);
+export function toRegistryEntry(
+  input: SubmissionInput,
+  addedAt: string,
+  repository: RepositoryCheck,
+): ExtensionEntry {
+  const slug = listingSlug(input);
   const entry: ExtensionEntry = {
     slug,
-    name: slug,
+    name: input.name || slug,
     package: input.package,
     source: "community",
     level: input.level,
@@ -224,7 +270,7 @@ export function toRegistryEntry(input: SubmissionInput, addedAt: string): Extens
     databases: [...new Set(input.databases)],
     tags: tagsForKind(input.kind),
     repo: input.repo,
-    author: { name: input.authorName, url: authorUrlFromRepo(input.repo) },
+    author: { name: input.authorName, url: authorUrl(input, repository) },
     addedAt,
   };
   const problems = validateExtensionEntry(entry);
@@ -238,37 +284,58 @@ export class SubmissionError extends Error {
     message: string,
     public fallbackUrl?: string,
     /** The form field the error belongs to, so the form can show it there. */
-    public field?: "package" | "repo",
+    public field?: "package" | "repo" | "slug",
   ) {
     super(message);
   }
 }
 
-/**
- * The registry entry a package would collide with, by package name or by the
- * slug derived from it, including hidden entries: the same rules
- * `assertNotListed` applies on the server, so the form can say so at once.
- */
+/** The registry entry that already lists this package, hidden entries included. */
 export function findListed(packageName: string): { entry: ExtensionEntry; hidden: boolean } | null {
   const name = packageName.trim().toLowerCase();
-  const slug = slugFromPackage(name);
-  const matches = (entry: ExtensionEntry) =>
-    entry.package.toLowerCase() === name || (slug !== "" && entry.slug === slug);
+  const matches = (entry: ExtensionEntry) => entry.package.toLowerCase() === name;
   const shown = extensions.find(matches);
   if (shown) return { entry: shown, hidden: false };
   const hidden = hiddenExtensions.find(matches);
   return hidden ? { entry: hidden, hidden: true } : null;
 }
 
-/** Reject entries that collide with anything already listed. */
-export function assertNotListed(entry: ExtensionEntry, current: ExtensionEntry[]) {
+/** Why a listing can't have this address, or null when it can. */
+export function slugProblem(
+  slug: string,
+  current: readonly Pick<ExtensionEntry, "slug">[] = [],
+): string | null {
+  if (slug.length > SLUG_MAX || !SLUG_PATTERN.test(slug)) {
+    return `Choose an address of at most ${SLUG_MAX} lowercase letters, digits, and dashes.`;
+  }
+  if (
+    RESERVED_SLUGS.includes(slug) ||
+    [...extensions, ...hiddenExtensions, ...current].some((listed) => listed.slug === slug)
+  ) {
+    return `The address "${slug}" is taken. Choose another one.`;
+  }
+  return null;
+}
+
+/** An address that is free for a package whose short name is taken: its npm scope, then the name. */
+export function suggestSlug(packageName: string): string | null {
+  const scope = packageName.trim().match(/^@([^/]+)\//)?.[1];
+  if (!scope) return null;
+  const slug = `${slugFromPackage(scope)}-${slugFromPackage(packageName)}`;
+  return slugProblem(slug) === null ? slug : null;
+}
+
+/** Reject a package that is already listed, or an address that is taken. */
+export function assertNotListed(
+  listing: Pick<ExtensionEntry, "slug" | "package">,
+  current: readonly ExtensionEntry[],
+) {
   const all = [...extensions, ...hiddenExtensions, ...current];
-  if (all.some((listed) => listed.slug === entry.slug)) {
-    throw new SubmissionError(409, `An extension with the slug "${entry.slug}" is already listed.`);
+  if (all.some((listed) => listed.package === listing.package)) {
+    throw new SubmissionError(409, `${listing.package} is already listed.`, undefined, "package");
   }
-  if (all.some((listed) => listed.package === entry.package)) {
-    throw new SubmissionError(409, `${entry.package} is already listed.`);
-  }
+  const problem = slugProblem(listing.slug, current);
+  if (problem) throw new SubmissionError(409, problem, undefined, "slug");
 }
 
 const UPSTREAM_TIMEOUT_MS = 10_000;
@@ -410,13 +477,6 @@ export async function fetchNpmManifest(packageName: string): Promise<unknown> {
 }
 
 /**
- * Confirm the package is published before we open a pull request for it, and,
- * given the submitted repository, that it is the one the package's latest
- * release names in `package.json`. That catches a mistyped URL and a listing
- * for someone else's package. A package that names no repository, or one we
- * cannot read, passes: the reviewer still sees both links in the pull request.
- */
-/**
  * What the repository comparison established: the same project, one link
  * pointing inside the other (a view URL on a host that nests projects), or no
  * comparison because npm lists no repository we could read.
@@ -426,6 +486,29 @@ export type RepositoryCheck =
   | { kind: "related"; listed: string }
   | { kind: "unchecked" };
 
+/** Compare the repository npm lists for a package with the one submitted for it. */
+export function compareRepositories(
+  listed: string | null,
+  submitted: string,
+): RepositoryCheck | { kind: "different"; listed: string } {
+  const listedKey = listed ? repositoryKey(listed) : null;
+  const submittedKey = repositoryKey(submitted);
+  if (!listedKey || !submittedKey) return { kind: "unchecked" };
+  if (listedKey === submittedKey) return { kind: "same" };
+  return {
+    kind: repositoryContains(listedKey, submittedKey) ? "related" : "different",
+    listed: `https://${listedKey}`,
+  };
+}
+
+/**
+ * Confirm the package is published before we open a pull request for it, and,
+ * given the submitted repository, that it is the one the package's latest
+ * release names in `package.json`. That catches a mistyped URL and a listing
+ * for someone else's package. A package that names no repository, or one we
+ * cannot read, passes as unchecked: the pull request then credits and mentions
+ * nobody, and asks the reviewer to check the repository.
+ */
 export async function assertPublishedOnNpm(
   packageName: string,
   repo?: string,
@@ -436,21 +519,16 @@ export async function assertPublishedOnNpm(
   }
 
   if (!repo) return { repository: { kind: "unchecked" } };
-  const listed = manifestRepository(manifest);
-  const listedKey = listed ? repositoryKey(listed) : null;
-  const submittedKey = repositoryKey(repo);
-  if (listedKey && submittedKey && !repositoryContains(listedKey, submittedKey)) {
+  const repository = compareRepositories(manifestRepository(manifest), repo);
+  if (repository.kind === "different") {
     throw new SubmissionError(
       400,
-      `npm lists https://${listedKey} for ${packageName}. Use that repository, or fix the repository field in package.json and publish again.`,
+      `npm lists ${repository.listed} for ${packageName}. Use that repository, or fix the repository field in package.json and publish again.`,
       undefined,
       "repo",
     );
   }
-  // Say exactly what was established, so the pull request claims no more.
-  if (!listedKey || !submittedKey) return { repository: { kind: "unchecked" } };
-  if (listedKey === submittedKey) return { repository: { kind: "same" } };
-  return { repository: { kind: "related", listed: `https://${listedKey}` } };
+  return { repository };
 }
 
 const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
@@ -498,7 +576,7 @@ export function isTrustedOrigin(headers: Headers): boolean {
 
 /** A prefilled GitHub issue for when automatic pull requests are unavailable. */
 export function buildFallbackIssueUrl(repo: string, entry: ExtensionEntry): string {
-  const title = `Extension submission: ${entry.name}`;
+  const title = `Extension submission: ${entry.slug}`;
   const body = [
     `Please add this extension to \`${COMMUNITY_REGISTRY_PATH}\`.`,
     "",
@@ -582,34 +660,33 @@ export function githubOwner(repo: string): string | null {
 }
 
 /**
- * The description of a submission's pull request. The pull request is opened
- * by the site's token, not the submitter, so it mentions the repository's
- * owner: GitHub then notifies them and they can answer review questions. A
- * form submission carries no usage example, so the checklist asks the
- * reviewer to add one from the README before merging.
+ * The description of a submission's pull request. The site's token opens it,
+ * not the submitter, so GitHub would act on any @mention, "fixes #1" or link
+ * that someone typed in the form. That is why it contains only values with a
+ * fixed format, never the title, summary, author name, or repository URL: the
+ * reviewer reads those in the diff.
+ *
+ * It mentions the repository's owner, so that they hear about review
+ * questions, only when npm lists that repository for the package. A form
+ * submission carries no usage example, so the checklist asks the reviewer to
+ * add one from the README before merging.
  */
-export function pullRequestBody(
-  entry: ExtensionEntry,
-  { repository = { kind: "unchecked" } }: { repository?: RepositoryCheck } = {},
-): string {
-  const owner = githubOwner(entry.repo);
+export function pullRequestBody(entry: ExtensionEntry, repository: RepositoryCheck): string {
+  const confirmed = repository.kind !== "unchecked";
+  const owner = confirmed ? githubOwner(entry.repo) : null;
+  const npmPage = getNpmUrl(entry);
   return [
-    `Adds **${entry.name}** (\`${entry.package}\`) to the community extension directory.`,
-    "",
-    `> ${entry.tldr}`,
+    `Adds [\`${entry.package}\`](${npmPage}) to the community extension directory, at \`/extensions/${entry.slug}\`.`,
     "",
     `- Maturity level: ${entry.level === null ? "none" : MATURITY_LEVEL_LABELS[entry.level]}`,
     `- Databases: ${entry.databases.join(", ")}`,
-    `- Source: ${entry.repo}`,
-    `- Author: [${entry.author.name}](${entry.author.url})`,
+    "- Title, summary, description, author, and repository: in the diff",
     "",
     "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
     "validation and the package resolves on npm.",
-    repository.kind === "same"
-      ? "npm lists this repository for it."
-      : repository.kind === "related"
-        ? `npm lists ${repository.listed}, a page in the same repository.`
-        : "npm lists no repository we could compare.",
+    confirmed
+      ? "npm lists the submitted repository for it."
+      : "npm lists no repository we could compare with the submitted one, so nobody is mentioned here and the author link goes to npm.",
     ...(owner
       ? ["", `@${owner}: this pull request lists your extension. Review questions will come here.`]
       : []),
@@ -617,7 +694,10 @@ export function pullRequestBody(
     "Before merging:",
     "",
     "- [ ] It targets Prisma ORM 8, and its README shows how to register it.",
-    `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README's registration code: ${entry.repo}#readme`,
+    ...(confirmed
+      ? []
+      : ["- [ ] The repository in the entry is the package's own, and its owner wants it listed."]),
+    `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README's registration code: ${npmPage}#readme`,
     "",
     "The docs catalog table regenerates on push.",
   ].join("\n");
@@ -628,7 +708,7 @@ export async function openPullRequest(
   config: GitHubConfig,
   entry: ExtensionEntry,
   current: { entries: ExtensionEntry[]; sha: string },
-  checks: { repository?: RepositoryCheck } = {},
+  repository: RepositoryCheck,
 ): Promise<{ url: string; number: number }> {
   const base = await github<{ object: { sha: string } }>(
     config,
@@ -644,14 +724,14 @@ export async function openPullRequest(
   await github(config, `/repos/${config.repo}/contents/${COMMUNITY_REGISTRY_PATH}`, {
     method: "PUT",
     body: {
-      message: `feat(extensions): list ${entry.name}`,
+      message: `feat(extensions): list ${entry.slug}`,
       content: Buffer.from(formatRegistry(next), "utf8").toString("base64"),
       sha: current.sha,
       branch,
     },
   });
 
-  const body = pullRequestBody(entry, checks);
+  const body = pullRequestBody(entry, repository);
 
   const pull = await github<{ html_url: string; number: number }>(
     config,
@@ -659,7 +739,7 @@ export async function openPullRequest(
     {
       method: "POST",
       body: {
-        title: `feat(extensions): list ${entry.name}`,
+        title: `feat(extensions): list ${entry.slug}`,
         head: branch,
         base: config.baseBranch,
         body,

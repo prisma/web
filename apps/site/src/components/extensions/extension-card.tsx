@@ -28,8 +28,7 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * `showKind` adds the type label, for the mixed "Recently added" row and the
  * submit form's preview. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
- * corner when known; an extension below GA, or with no level
- * from its author, says so under its summary.
+ * corner when known; its maturity level is under the summary.
  */
 export function ExtensionCard({
   entry,

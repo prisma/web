@@ -6,6 +6,7 @@ import {
   fetchCurrentRegistry,
   getGitHubConfig,
   isTrustedOrigin,
+  listingSlug,
   openPullRequest,
   submissionSchema,
   SubmissionError,
@@ -87,11 +88,13 @@ export async function POST(request: Request) {
   const repo = config?.repo ?? process.env.EXTENSIONS_REPO ?? "prisma/web";
 
   try {
-    const entry = toRegistryEntry(parsed.data, new Date().toISOString().slice(0, 10));
+    const listing = { package: parsed.data.package, slug: listingSlug(parsed.data) };
     // Against the registry this deployment shipped with, so duplicates are
     // rejected even before the GitHub-backed check below.
-    assertNotListed(entry, []);
-    const npm = await assertPublishedOnNpm(entry.package, entry.repo);
+    assertNotListed(listing, []);
+    const { repository } = await assertPublishedOnNpm(listing.package, parsed.data.repo);
+    const addedAt = new Date().toISOString().slice(0, 10);
+    const entry = toRegistryEntry(parsed.data, addedAt, repository);
 
     if (!config) {
       throw new SubmissionError(
@@ -103,7 +106,7 @@ export async function POST(request: Request) {
 
     const current = await fetchCurrentRegistry(config);
     assertNotListed(entry, current.entries);
-    const pull = await openPullRequest(config, entry, current, npm);
+    const pull = await openPullRequest(config, entry, current, repository);
     return NextResponse.json({
       ok: true,
       prUrl: pull.url,

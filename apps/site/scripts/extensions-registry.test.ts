@@ -6,11 +6,12 @@
  */
 
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  assertDistinct,
   communityExtensions,
   extensions,
   getExtensionBySlug,
@@ -18,7 +19,9 @@ import {
   hiddenExtensions,
   loadRegistry,
   officialExtensions,
+  RESERVED_SLUGS,
   validateExtensionEntry,
+  type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
 import {
   assertNotListed,
@@ -34,6 +37,8 @@ import {
   isTrustedOrigin,
   repositoryKey,
   slugFromPackage,
+  slugProblem,
+  suggestSlug,
   SUMMARY_PLACEHOLDER,
   SubmissionError,
   submissionSchema,
@@ -137,10 +142,50 @@ test("loadRegistry refuses an entry whose source does not match its file", () =>
   assert.throws(() => loadRegistry([official], "community"), /in community\.json must have source/);
 });
 
-test("cards show a level below GA, and say when an author gave none or the level is theirs", () => {
+test("entries may share a package only when each names a different module", () => {
+  const contrib = (slug: string, module?: string): ExtensionEntry => ({
+    ...officialExtensions[0]!,
+    slug,
+    package: "@prisma/orm-postgres-contrib",
+    ...(module ? { module } : {}),
+  });
+  assertDistinct([contrib("pg-trgm", "pg_trgm"), contrib("ltree", "ltree")]);
+  assert.deepEqual(validateExtensionEntry(contrib("pg-trgm", "pg_trgm")), []);
+  assert.match(validateExtensionEntry(contrib("x", "../x")).join("; "), /^module/);
+  for (const clash of [
+    [contrib("a", "ltree"), contrib("b", "ltree")],
+    [contrib("a"), contrib("b", "ltree")],
+    [contrib("a", "ltree"), contrib("b")],
+    [contrib("a"), contrib("b")],
+  ]) {
+    assert.throws(() => assertDistinct(clash), /must each name a different module/);
+  }
+  assert.throws(
+    () => assertDistinct([contrib("a", "ltree"), contrib("a", "citext")]),
+    /Duplicate extension slug "a"/,
+  );
+});
+
+test("no listing can take the address of another page under /extensions", () => {
+  const pages = readdirSync(path.join(REPO_ROOT, "apps/site/src/app/extensions"), {
+    withFileTypes: true,
+  })
+    .filter((item) => item.isDirectory() && !item.name.startsWith("["))
+    .map((item) => item.name);
+  assert.deepEqual(pages.sort(), [...RESERVED_SLUGS].sort());
+  assert.match(
+    validateExtensionEntry({ ...communityExtensions[0]!, slug: "submit" }).join("; "),
+    /another page's address/,
+  );
+});
+
+test("cards show every level, and say when an author gave none or the level is theirs", () => {
   const official = officialExtensions[0]!;
   const community = communityExtensions[0]!;
-  assert.equal(getCardMaturity({ ...official, level: "ga" }), null);
+  assert.deepEqual(getCardMaturity({ ...official, level: "ga" }), {
+    label: "Generally Available",
+    summary: "Finished and safe to build production applications on.",
+  });
   assert.deepEqual(getCardMaturity({ ...official, level: "early-access" }), {
     label: "Early Access",
     summary: "For trying out, and it may have known bugs. Any release may break it.",
@@ -151,7 +196,11 @@ test("cards show a level below GA, and say when an author gave none or the level
     summary:
       "It works for the features it supports. Any release may break it. This level comes from its author.",
   });
-  assert.equal(getCardMaturity({ ...community, level: "ga" }), null);
+  assert.deepEqual(getCardMaturity({ ...community, level: "ga" }), {
+    label: "Generally Available",
+    summary:
+      "Finished and safe to build production applications on. This level comes from its author.",
+  });
   assert.equal(getCardMaturity({ ...community, level: null })?.label, "not given by its author");
 });
 
@@ -172,7 +221,7 @@ test("toRegistryEntry derives slug, name, and author link and drops repeated dat
     ...validInput,
     databases: ["postgresql", "PostgreSQL ", "cockroachdb"],
   });
-  const entry = toRegistryEntry(parsed, "2026-09-09");
+  const entry = toRegistryEntry(parsed, "2026-09-09", { kind: "same" });
   assert.equal(entry.source, "community");
   assert.equal(entry.slug, "my-thing");
   assert.equal(entry.name, "my-thing");
@@ -508,11 +557,12 @@ test("prefillFromManifest takes the summary, repository, and author from package
   });
 });
 
-test("findListed matches by package or derived slug, hidden entries included", () => {
+test("findListed matches the same package only, hidden entries included", () => {
   const listed = extensions[0];
   assert.equal(findListed(listed.package)?.entry.slug, listed.slug);
   assert.equal(findListed(listed.package.toUpperCase())?.hidden, false);
-  assert.equal(findListed(`prisma-orm-extension-${listed.slug}`)?.entry.slug, listed.slug);
+  assert.equal(findListed("prisma-orm-extension-citext")?.entry.slug, "citext");
+  assert.equal(findListed("@acme/prisma-orm-extension-citext"), null);
 
   const hidden = hiddenExtensions[0];
   if (hidden) assert.equal(findListed(hidden.package)?.hidden, true);
@@ -549,30 +599,71 @@ test("githubOwner reads the owner of github.com repositories only", () => {
   assert.equal(githubOwner("not a url"), null);
 });
 
-test("the pull request mentions the repository owner and asks for a usage example", () => {
-  const entry = toRegistryEntry(validInput, "2026-12-19");
-  const body = pullRequestBody(entry);
-  const owner = githubOwner(entry.repo);
-  if (owner) assert.match(body, new RegExp(`@${owner}: this pull request lists your extension`));
-  assert.match(body, new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``));
-  assert.ok(body.includes(`${entry.repo}#readme`));
-  assert.match(body, /^- Maturity level: Early Access$/m);
-  assert.doesNotMatch(body, /\u2014/, "no em dashes");
-  // The repository match is claimed only when the server established it.
-  assert.match(body, /npm lists no repository we could compare/);
+test("the pull request mentions the repository's owner only when npm lists the repository", () => {
+  const entry = toRegistryEntry(validInput, "2026-12-19", { kind: "same" });
+  const confirmed = pullRequestBody(entry, { kind: "same" });
+  assert.match(confirmed, /^@someone: this pull request lists your extension/m);
+  assert.match(confirmed, /npm lists the submitted repository for it/);
   assert.match(
-    pullRequestBody(entry, { repository: { kind: "same" } }),
-    /npm lists this repository for it/,
+    confirmed,
+    new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``),
   );
-  assert.match(
-    pullRequestBody(entry, {
-      repository: { kind: "related", listed: "https://gitlab.com/group/proj/tree/main" },
-    }),
-    /npm lists https:\/\/gitlab\.com\/group\/proj\/tree\/main, a page in the same repository\./,
-  );
+  assert.match(confirmed, /^- Maturity level: Early Access$/m);
+  assert.doesNotMatch(confirmed, /\u2014/, "no em dashes");
 
-  const elsewhere = pullRequestBody({ ...entry, repo: "https://gitlab.com/someone/thing" });
-  assert.doesNotMatch(elsewhere, /@\S+: this pull request/);
+  const unconfirmed = pullRequestBody(entry, { kind: "unchecked" });
+  assert.doesNotMatch(unconfirmed, /@/);
+  assert.match(unconfirmed, /npm lists no repository we could compare/);
+  assert.match(unconfirmed, /^- \[ \] The repository in the entry is the package's own/m);
+
+  const elsewhere = { ...entry, repo: "https://gitlab.com/someone/thing" };
+  assert.doesNotMatch(pullRequestBody(elsewhere, { kind: "same" }), /@/);
+});
+
+test("the author link is the repository's owner when npm lists it, else the npm page", () => {
+  const link = (repo: string, kind: "same" | "unchecked") =>
+    toRegistryEntry({ ...validInput, repo }, "2026-12-23", { kind }).author.url;
+  assert.equal(link("https://github.com/torvalds/linux", "same"), "https://github.com/torvalds");
+  assert.equal(
+    link("https://www.github.com/torvalds/linux", "same"),
+    "https://github.com/torvalds",
+  );
+  assert.equal(
+    link("https://github.com/torvalds/linux", "unchecked"),
+    "https://www.npmjs.com/package/prisma-orm-extension-my-thing",
+  );
+});
+
+test("an author can choose the listing's address and title", () => {
+  const entry = (patch: object) =>
+    toRegistryEntry(submissionSchema.parse({ ...validInput, ...patch }), "2026-12-23", {
+      kind: "same",
+    });
+  const chosen = entry({ slug: "acme-citext", name: "Case-insensitive text (Acme)" });
+  assert.equal(chosen.slug, "acme-citext");
+  assert.equal(chosen.name, "Case-insensitive text (Acme)");
+  assert.equal(entry({ slug: "", name: "" }).slug, "my-thing");
+  assert.equal(entry({ slug: "", name: "" }).name, "my-thing");
+
+  const accepts = (patch: object) =>
+    submissionSchema.safeParse({ ...validInput, ...patch }).success;
+  for (const slug of ["Acme", "a--b", "-a", "a/b", "../submit", "a b", "a".repeat(65)]) {
+    assert.equal(accepts({ slug }), false, slug);
+  }
+  for (const name of ["@torvalds", "x [y](z)", "<b>x</b>", "{x}", "a | b", "a\nb", "x #1"]) {
+    assert.equal(accepts({ name }), false, name);
+  }
+});
+
+test("an address is refused when another listing or page has it, with a free one suggested", () => {
+  assert.match(slugProblem("citext")!, /taken/);
+  assert.match(slugProblem("submit")!, /taken/);
+  assert.match(slugProblem(hiddenExtensions[0]!.slug)!, /taken/);
+  assert.match(slugProblem("fresh", [{ slug: "fresh" }])!, /taken/);
+  assert.match(slugProblem("")!, /^Choose an address/);
+  assert.equal(slugProblem("acme-citext"), null);
+  assert.equal(suggestSlug("@acme/prisma-orm-extension-citext"), "acme-citext");
+  assert.equal(suggestSlug("prisma-orm-extension-citext"), null);
 });
 
 test("the description takes up to 4000 characters, in the form and in the registry check", () => {
@@ -587,7 +678,9 @@ test("the description takes up to 4000 characters, in the form and in the regist
     submissionSchema.safeParse({ ...validInput, description: `${fits}x` }).success,
     false,
   );
-  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21");
+  const entry = toRegistryEntry(submissionSchema.parse(validInput), "2026-12-21", {
+    kind: "same",
+  });
   assert.deepEqual(validateExtensionEntry({ ...entry, description: fits }), []);
   assert.notDeepEqual(validateExtensionEntry({ ...entry, description: `${fits}x` }), []);
 });
@@ -616,6 +709,9 @@ test("monthly downloads come from npm's last-month count, and a failure gives nu
     assert.deepEqual(await getMonthlyDownloadsFor(["a", "@scope/broken", "offline"]), {
       a: 34716,
     });
+    asked.length = 0;
+    await getMonthlyDownloadsFor(["shared", "shared"]);
+    assert.equal(asked.length, 1);
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -630,11 +726,11 @@ test("download counts read as 34.7K on cards and 34,716 in full", () => {
 
 test("a submission's kind files it under the right section", () => {
   const base = submissionSchema.parse(validInput);
-  assert.deepEqual(toRegistryEntry(base, "2026-12-21").tags, []);
-  assert.deepEqual(toRegistryEntry({ ...base, kind: "middleware" }, "2026-12-21").tags, [
-    "middleware",
-  ]);
-  assert.deepEqual(toRegistryEntry({ ...base, kind: "database" }, "2026-12-21").tags, ["database"]);
+  const tags = (kind?: "middleware" | "database") =>
+    toRegistryEntry({ ...base, kind }, "2026-12-21", { kind: "same" }).tags;
+  assert.deepEqual(tags(), []);
+  assert.deepEqual(tags("middleware"), ["middleware"]);
+  assert.deepEqual(tags("database"), ["database"]);
   assert.equal(submissionSchema.safeParse({ ...validInput, kind: "plugin" }).success, false);
 });
 

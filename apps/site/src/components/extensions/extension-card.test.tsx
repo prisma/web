@@ -43,10 +43,24 @@ test("a community card without a level says so", () => {
   assert.match(text(html), /Maturity level: not given by its author/);
 });
 
-test("a Generally Available card shows no level", () => {
+test("a Generally Available card says so", () => {
   for (const source of ["official", "community"] as const) {
-    assert.doesNotMatch(card({ source, level: "ga" }), /maturity/i);
+    assert.match(text(card({ source, level: "ga" })), /Maturity level: Generally Available/);
   }
+});
+
+test("a card shows the repository owner's avatar only when the author link isn't npm", () => {
+  const avatar = (url: string) =>
+    renderToStaticMarkup(
+      <ExtensionCard
+        entry={{
+          ...entry({ source: "community", level: null }),
+          author: { name: "Someone", url },
+        }}
+      />,
+    ).includes("https://github.com/someone.png");
+  assert.equal(avatar("https://someone.dev"), true);
+  assert.equal(avatar("https://www.npmjs.com/package/prisma-orm-extension-example"), false);
 });
 
 test("a featured card shows the level too", () => {

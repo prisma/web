@@ -35,19 +35,20 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 
 | Field         | Required | Notes                                                                            |
 | ------------- | -------- | -------------------------------------------------------------------------------- |
-| `slug`        | yes      | URL segment. Lowercase letters, digits, dashes. Unique across both files.        |
-| `name`        | yes      | Display name.                                                                    |
+| `slug`        | yes      | URL segment. Lowercase letters, digits, dashes. Unique across both files, and not the address of another page under `/extensions`, such as `submit`. |
+| `name`        | yes      | Display name. Two entries may have the same one.                                 |
 | `package`     | yes      | npm package name. Must be published.                                             |
+| `module`      | no       | For a package that ships several extensions, the folder this one is imported from: `pg_trgm` for `@prisma/orm-postgres-contrib/pg_trgm/control`. Entries that share a package must each name a different module. |
 | `source`      | yes      | `official` or `community`.                                                       |
 | `level`       | yes      | The package's [maturity level](https://www.prisma.io/docs/versioning-and-support#maturity-levels): `ga`, `release-candidate`, `preview`, or `early-access`, or `null` for none. For an official entry, take it from prisma/orm's `packages/0-shared/publish-surface/src/levels.ts`, which writes `ga`, `rc`, `preview` and `ea` for `ga`, `release-candidate`, `preview` and `early-access`; `null` is for a package that keeps its own version numbers, such as ParadeDB, which is maintained in its own repository. For a community entry, the author picks it, on the submission form or in the entry they add by hand; `null` if they have not. |
 | `tldr`        | yes      | One sentence, max 140 characters. Shown on cards and in the docs table.          |
 | `description` | yes      | Markdown like a short README, max 4,000 characters, no images or HTML. Shown on the detail page. |
 | `databases`   | yes      | Lowercase slugs the extension works with (`postgresql`, `mongodb`, ...). An extension that adds a database names the database it adds. |
-| `tags`        | yes      | Up to 8 lowercase keywords. `middleware` and `database` place the entry in the matching docs tables. |
+| `tags`        | yes      | Up to 8 lowercase keywords. `middleware` and `database` place the entry in the matching section of the directory and in the matching docs tables. Use `database` for a hosted database platform, such as Supabase, too. |
 | `repo`        | yes      | https URL of the source repository.                                              |
 | `docs`        | no       | https URL of the documentation.                                                  |
 | `example`     | no       | https URL of a runnable example.                                                 |
-| `author`      | yes      | `{ name, url }`.                                                                 |
+| `author`      | yes      | `{ name, url }`. A submission from the form links to the owner of the repository when npm lists that repository for the package, and to the package's npm page when it doesn't, so that nobody is credited with a package that isn't theirs. |
 | `addedAt`     | yes      | ISO date the entry was added.                                                    |
 | `hidden`      | no       | `true` keeps the entry in the file but off the directory, its detail page, the sitemap, and the docs tables. Delete the field to list it again. |
 
@@ -55,7 +56,8 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 
 Use the form at [prisma.io/extensions/submit](https://www.prisma.io/extensions/submit).
 It validates the entry, checks that the package exists on npm, and opens a pull
-request against this repository that appends the entry to `community.json`.
+request against this repository that appends the entry to `community.json`. The
+slug and name come from the package name unless the author chooses others.
 
 To submit by hand, add an entry to `community.json` and open a pull request. Run
 `pnpm --filter docs run generate:extensions-catalog` to refresh the docs table.
