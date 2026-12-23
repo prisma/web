@@ -1,6 +1,6 @@
 # Prisma ORM extension registry
 
-Everything that plugs into Prisma ORM is an extension: database packages, column types and query operations, indexes, and middleware. This folder is the single source of truth for the extension directory at
+Everything that plugs into Prisma ORM is an extension: database packages, column types and query operations, indexes, middleware, and integrations with other libraries. This folder is the single source of truth for the extension directory at
 [prisma.io/extensions](https://www.prisma.io/extensions) and the catalog table in
 the [Prisma ORM extensions docs](https://www.prisma.io/docs/orm/extensions).
 
@@ -44,7 +44,7 @@ A listed package must accept the current Prisma ORM release: its dependencies an
 | `tldr`        | yes      | One sentence, max 140 characters. Shown on cards and in the docs table.          |
 | `description` | yes      | Markdown like a short README, max 4,000 characters, no images or HTML. Shown on the detail page. |
 | `databases`   | yes      | Lowercase slugs the extension works with (`postgresql`, `mongodb`, ...). An extension that adds a database names the database it adds. |
-| `tags`        | yes      | Up to 8 lowercase keywords. `middleware` and `database` place the entry in the matching section of the directory and in the matching docs tables. Use `database` for a hosted database platform, such as Supabase, too. |
+| `tags`        | yes      | Up to 8 lowercase keywords. `middleware`, `database` and `integration` place the entry in the matching section of the directory and in the matching docs tables. Use `database` for a hosted database platform, such as Supabase, too. Use `integration` for a package that connects another library to Prisma ORM, such as Better Auth. |
 | `repo`        | yes      | https URL of the source repository.                                              |
 | `docs`        | no       | https URL of the documentation.                                                  |
 | `example`     | no       | https URL of a runnable example.                                                 |

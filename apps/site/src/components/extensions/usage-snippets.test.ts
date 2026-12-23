@@ -34,3 +34,9 @@ test("Supabase keeps the migration step as a database, and database packages hav
   assert.equal(registers("pgvector"), true);
   assert.equal(registers("mysql"), false);
 });
+
+test("an integration has its own setup, not a pack's config and client registration", () => {
+  const example = code(bySlug("better-auth"));
+  assert.match(example, /prismaAdapter\(db\)/);
+  assert.doesNotMatch(example, /orm-better-auth\/(control|runtime)/);
+});

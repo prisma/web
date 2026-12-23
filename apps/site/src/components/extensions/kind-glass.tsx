@@ -6,13 +6,14 @@ import type { ExtensionKind } from "./kinds";
 /**
  * Each kind of extension gets one of the brand's glass shapes ("any shape can
  * be a Prisma"): a hexagon for a database, the store everything sits in; a
- * rectangle for column types, a column or a cell; and a triangle for
- * middleware, the prism every query passes through.
+ * rectangle for column types, a column or a cell; a triangle for middleware,
+ * the prism every query passes through; and a pentagon for an integration.
  */
 export const EXTENSION_KIND_SHAPES: Record<ExtensionKind, keyof typeof SHAPES> = {
   database: "hexagon",
   "column-types": "rect",
   middleware: "triangle",
+  integration: "pentagon",
 };
 
 /**
@@ -87,6 +88,7 @@ export const EXTENSION_LOGOS: Record<string, { src: string; onDark?: string }> =
   postgis: { src: "/logos/extensions/postgis.svg" },
   supabase: { src: "/icons/companies/supabase.svg" },
   "arktype-json": { src: "/logos/extensions/arktype.svg" },
+  "better-auth": { src: "/icons/technologies/betterauth.png" },
   "zod-json": {
     src: "/logos/extensions/zod.svg",
     onDark: "/logos/extensions/zod-on-dark.svg",

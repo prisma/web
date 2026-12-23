@@ -1,6 +1,7 @@
 import {
   getImportPath,
   isDatabase,
+  isIntegration,
   isMiddleware,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
@@ -517,6 +518,43 @@ export const db = postgres({
 });`,
     },
   ],
+  "better-auth": [
+    {
+      title: "With npm, let Better Auth accept Prisma 8",
+      file: "package.json",
+      code: `{
+  "overrides": {
+    "better-auth": {
+      "prisma": "$prisma"
+    }
+  }
+}`,
+    },
+    {
+      title: "Install Better Auth",
+      file: "Terminal",
+      code: `npm install better-auth@~1.7.22`,
+    },
+    {
+      title: "Pass your client to Better Auth",
+      file: "src/lib/auth.ts",
+      code: `import { prismaAdapter } from '@prisma/orm-better-auth';
+import { betterAuth } from 'better-auth';
+import { db } from '../prisma/db';
+
+export const auth = betterAuth({
+  database: prismaAdapter(db),
+  emailAndPassword: { enabled: true },
+});`,
+    },
+    {
+      title: "Add Better Auth's models to your contract, and create their tables",
+      file: "Terminal",
+      code: `npx auth@latest generate
+npx prisma contract emit
+npx prisma db update`,
+    },
+  ],
   sentry: middlewareRegistration(
     "import { sentryMiddleware } from 'prisma-orm-sentry';",
     "sentryMiddleware()",
@@ -530,7 +568,7 @@ export const db = postgres({
 /**
  * Registration snippets shown on an extension's detail page. Official
  * extension packs share one layout (a `/control` and a `/runtime` entrypoint),
- * so those are generated. Middleware and database packages register
+ * so those are generated. Middleware, database and integration packages register
  * differently and use the hand-written snippets. Community packages document
  * their own layout, so without a hand-written snippet the page links to their
  * README instead.
@@ -540,7 +578,7 @@ export function getUsageSnippets(entry: ExtensionEntry): UsageSnippet[] {
   if (entry.source !== "official") return handWritten;
   // Supabase, a database here, ships a `/pack` entrypoint and its own client
   // factory instead of the `/control` + `/runtime` pair.
-  if (isMiddleware(entry) || isDatabase(entry)) return handWritten;
+  if (isMiddleware(entry) || isDatabase(entry) || isIntegration(entry)) return handWritten;
 
   const importPath = getImportPath(entry);
   const identifier = (entry.module ?? entry.slug).replace(/[-_]([a-z0-9])/g, (_, char: string) =>
