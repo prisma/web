@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import {
   getDatabaseLabel,
+  getImportPath,
   getListedDatabases,
   type ExtensionEntry,
 } from "@prisma-docs/ui/data/extensions";
@@ -39,11 +40,11 @@ const KIND_SECTIONS: Record<ExtensionKind, { title: string; note: string }> = {
   middleware: { title: "Middleware", note: "Code that runs around your queries, such as caching" },
 };
 
-function matchesQuery(entry: ExtensionEntry, query: string) {
+export function matchesQuery(entry: ExtensionEntry, query: string) {
   if (!query) return true;
   const haystack = [
     entry.name,
-    entry.package,
+    getImportPath(entry),
     entry.tldr,
     entry.description,
     entry.author.name,

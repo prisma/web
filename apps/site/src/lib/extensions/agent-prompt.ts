@@ -9,7 +9,7 @@ export const ENTRY_TYPE_PATH = "packages/ui/src/data/extensions.ts";
  * The prompt the submit page offers for a coding agent working in the
  * extension's own repository. The agent can read the code, so it writes the
  * listing from what the extension actually does and adds the usage example
- * the form cannot collect, then opens the pull request the form would have.
+ * the form cannot collect, then opens a pull request.
  * The page shows the intro and steps as formatted text, with backticked spans
  * as code; copying gives the plain text in `AGENT_PROMPT`. The repository
  * paths are checked against the repo in scripts/extensions-registry.test.ts.

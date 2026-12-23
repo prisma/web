@@ -55,6 +55,38 @@ test("fewer extensions than slots features all of them once", () => {
   ]);
 });
 
+test("extensions that share a package take one featured place at a time", () => {
+  const shared = (slug: string, addedAt?: string) => ({
+    ...entry(slug, addedAt),
+    package: "contrib",
+  });
+  const now = new Date("2026-12-21T12:00:00Z");
+  const fresh = ["s1", "s2", "s3"].map((slug) => shared(slug, "2026-12-20"));
+  const picks = pickFeatured([...fresh, entry("new", "2026-12-15"), ...OLD], now);
+  assert.deepEqual(slugs(picks).slice(0, 2), ["s1", "new"]);
+  assert.equal(picks.filter((pick) => pick.package === "contrib").length, 1);
+  assert.equal(picks.length, 3);
+
+  const old = [
+    ...["a1", "a2", "a3"].map((slug) => shared(slug)),
+    ...["b", "c", "d"].map((slug) => entry(slug)),
+  ];
+  const featured = new Set<string>();
+  for (let week = 0; week < 12; week++) {
+    const picks = pickFeatured(old, new Date(Date.UTC(2027, 0, 4 + week * 7, 12)));
+    assert.equal(new Set(picks.map((pick) => pick.package)).size, 3);
+    for (const pick of picks) featured.add(pick.slug);
+  }
+  assert.deepEqual([...featured].sort(), ["a1", "a2", "a3", "b", "c", "d"]);
+
+  const two = new Set<string>();
+  for (let week = 0; week < 6; week++) {
+    const now = new Date(Date.UTC(2027, 0, 4 + week * 7, 12));
+    for (const pick of pickFeatured(old.slice(0, 4), now)) two.add(pick.slug);
+  }
+  assert.deepEqual([...two].sort(), ["a1", "a2", "a3", "b"]);
+});
+
 test("listings sort by downloads, unknown counts last, then by name", () => {
   const list = [entry("low", undefined, "Low"), entry("none", undefined, "Alpha"), entry("high")];
   const sorted = [...list].sort(byDownloads({ "pkg-low": 10, "pkg-high": 500 }));

@@ -1,6 +1,6 @@
 // The same Compute claims feed comparison tables, Markdown and JSON facts.
 export const COMPUTE_HOSTING_SUMMARY =
-  "[Prisma Compute](/docs/compute) runs TypeScript HTTP services and [WebSocket servers](/docs/compute/request-timeout#run-a-websocket-server) next to Prisma Postgres in the same project. " +
+  "[Prisma Compute](/docs/compute) runs TypeScript HTTP services and [WebSocket servers](/docs/compute/websockets) next to Prisma Postgres in the same project. " +
   "Native cron is planned for early 2027.";
 
 export const COMPUTE_HOSTING_DETAILS =

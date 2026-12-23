@@ -27,7 +27,7 @@ In this tutorial, we explain how to build a chat application where the users can
 
 _Subscriptions_ are a GraphQL feature that allow to get **realtime updates** from the database in a GraphQL backend. You set them up by _subscribing_ to changes that are caused by specific _mutations_ and then execute some code in your application to react to that change.
 
-Using the Apollo client, you can benefit from the full power of subscriptions. Apollo [implements subscriptions based on web sockets](https://dev-blog.apollodata.com/graphql-subscriptions-in-apollo-client-9a2457f015fb#.fapq8d7yc).
+Using the Apollo client, you can benefit from the full power of subscriptions. Apollo [implements subscriptions based on web sockets](https://www.apollographql.com/docs/react/v2/data/subscriptions).
 
 The simplest way to get started with a subscription is to specify a callback function where the modified data from the backend is provided as an argument. In a fully-fledged chat application where you’re interested in any changes on the Message type, which is either that a _new message has been sent_, that _an existing message was modified_ or an _existing message was deleted_ this could look as follows:
 
@@ -57,7 +57,7 @@ this.newMessageObserver = this.props.client.subscribe({
     },
 })
 ```
-> **Note**: This code assumes that you have configured and set up the `ApolloClient` and made it available in the props of your React component using [`withApollo`](http://dev.apollodata.com/react/higher-order-components.html#withApollo). We'll explain how to setup the `ApolloClient` in just a bit.
+> **Note**: This code assumes that you have configured and set up the `ApolloClient` and made it available in the props of your React component using [`withApollo`](https://www.apollographql.com/docs/react/v2/api/react-hoc). We'll explain how to setup the `ApolloClient` in just a bit.
 
 ### Figuring out the Mutation Type
 
@@ -191,7 +191,7 @@ class App extends Component {
 ```
 ## Building a Real-Time Chat with Subscriptions 💬
 
-Let’s now look at how we implemented the chat feature in our application. You can refer to the [actual implementation](https://github.com/graphcool-examples/react-graphql/blob/master/subscriptions-with-apollo-worldchat/src/Chat.js) whenever you like.
+Let’s now look at how we implemented the chat feature in our application. You can refer to the [actual implementation](https://github.com/graphcool-examples/react-graphql/blob/master/subscriptions-with-apollo-worldchat/src/components/Chat.js) whenever you like.
 
 All we need for the chat functionality is _one query_ to retrieve all messages from the database and _one mutation_ that allows us to create a new message:
 
@@ -223,7 +223,7 @@ const createMessage = gql`
   }
 `
 ```
-When exporting the component, we’re making these two operations available to our component by wrapping them around it using Apollo’s higher-order compoment [`graphql`](http://dev.apollodata.com/react/higher-order-components.html#graphql):
+When exporting the component, we’re making these two operations available to our component by wrapping them around it using Apollo’s higher-order compoment [`graphql`](https://www.apollographql.com/docs/react/v2/api/react-hoc):
 
 ```js
 export default graphql(createMessage, { name: 'createMessageMutation' })(
@@ -272,7 +272,7 @@ Fantastic, this is all we need in order for our chat to update in realtime! 🚀
 
 ## Adding Geo-Locations to the App 🗺
 
-Let’s now look at how to add a geo-location feature to the app so that we can display the chat participants on a map. The full implementation is located [here](https://github.com/graphcool-examples/react-graphql/blob/master/subscriptions-with-apollo-worldchat/src/WorldChat.js).
+Let’s now look at how to add a geo-location feature to the app so that we can display the chat participants on a map. The full implementation is located [here](https://github.com/graphcool-examples/react-graphql/blob/master/subscriptions-with-apollo-worldchat/src/components/WorldChat.js).
 
 At first, we need one query that we use to initially retrieve all locations and their associated travellers.
 

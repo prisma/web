@@ -3,8 +3,7 @@
  *
  * Two JSON files back the directory at prisma.io/extensions and the catalog
  * in the docs. `official.json` lists packages maintained by Prisma;
- * `community.json` lists packages maintained by everyone else and is the file
- * the submission form appends to. See ./extensions/README.md for the entry
+ * `community.json` lists packages maintained by everyone else. See ./extensions/README.md for the entry
  * shape and the submission flow.
  */
 import communityEntries from "./extensions/community.json";
@@ -14,11 +13,11 @@ export const EXTENSION_SOURCES = ["official", "community"] as const;
 /** Maturity levels of Prisma's versioning policy. A community author picks one for their own package. */
 export const MATURITY_LEVELS = ["ga", "release-candidate", "preview", "early-access"] as const;
 /**
- * Databases Prisma 8 ships or plans today. `databases` on an entry is not
+ * Databases Prisma 8 ships. `databases` on an entry is not
  * limited to this list: an extension that adds a new database names it here
  * with its own lowercase slug (for example `cockroachdb`).
  */
-export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql"] as const;
+export const KNOWN_DATABASES = ["postgresql", "mongodb", "sqlite", "mysql", "mariadb"] as const;
 
 export type ExtensionSource = (typeof EXTENSION_SOURCES)[number];
 export type MaturityLevel = (typeof MATURITY_LEVELS)[number];
@@ -36,6 +35,12 @@ export type ExtensionEntry = {
   name: string;
   /** npm package name. */
   package: string;
+  /**
+   * The extension's folder inside a package that ships several, such as
+   * `pg_trgm` for `@prisma/orm-postgres-contrib/pg_trgm/control`. Entries may
+   * share a package only when each names a different module.
+   */
+  module?: string;
   /** One sentence, shown on cards and in the docs table. */
   tldr: string;
   /** Markdown like a short README, shown as "What it does" on the detail page. Raw HTML and images are not rendered. */
@@ -111,9 +116,8 @@ export function getMaturityLabel(entry: ExtensionEntry): string {
 }
 
 /**
- * The maturity level a card shows under its summary, or `null` for none.
- * A level below GA is shown, and so is a community entry whose author gave none,
- * so a card without the line is Generally Available.
+ * The maturity level a card shows under its summary. `null` only for an
+ * official entry that has no level.
  */
 export function getCardMaturity(entry: ExtensionEntry): { label: string; summary: string } | null {
   const isCommunity = entry.source === "community";
@@ -125,7 +129,6 @@ export function getCardMaturity(entry: ExtensionEntry): { label: string; summary
         }
       : null;
   }
-  if (entry.level === "ga") return null;
   const summary = MATURITY_LEVEL_SUMMARIES[entry.level];
   return {
     label: MATURITY_LEVEL_LABELS[entry.level],
@@ -133,7 +136,10 @@ export function getCardMaturity(entry: ExtensionEntry): { label: string; summary
   };
 }
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Paths under /extensions that are pages of their own, so no listing can use them. */
+export const RESERVED_SLUGS: readonly string[] = ["submit"];
+const MODULE_PATTERN = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 const DATABASE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const NPM_PACKAGE_PATTERN = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -165,7 +171,7 @@ function isOneOf<T extends readonly string[]>(values: T, value: unknown): value 
 /**
  * Validate one registry entry. Returns a list of problems; an empty list means
  * the entry is valid. Used at module load (so a bad JSON edit fails the build)
- * and by the submission API before it opens a pull request.
+ * and by the submission API before it prepares an issue.
  */
 export function validateExtensionEntry(input: unknown): string[] {
   const problems: string[] = [];
@@ -174,10 +180,18 @@ export function validateExtensionEntry(input: unknown): string[] {
 
   if (!isNonEmptyString(entry.slug, 64) || !SLUG_PATTERN.test(entry.slug)) {
     problems.push("slug must be lowercase letters, digits, and dashes");
+  } else if (RESERVED_SLUGS.includes(entry.slug)) {
+    problems.push(`slug "${entry.slug}" is another page's address`);
   }
   if (!isNonEmptyString(entry.name, 80)) problems.push("name is required (max 80 characters)");
   if (!isNonEmptyString(entry.package, 214) || !NPM_PACKAGE_PATTERN.test(entry.package)) {
     problems.push("package must be a valid npm package name");
+  }
+  if (
+    entry.module !== undefined &&
+    (!isNonEmptyString(entry.module, 64) || !MODULE_PATTERN.test(entry.module))
+  ) {
+    problems.push("module must be lowercase letters, digits, dashes, and underscores when set");
   }
   if (entry.status !== undefined) problems.push("status is no longer used; remove it");
   if (!isOneOf(EXTENSION_SOURCES, entry.source)) {
@@ -239,8 +253,7 @@ export function validateExtensionEntry(input: unknown): string[] {
 /** Validates one registry file. Exported for its tests. */
 export function loadRegistry(entries: unknown[], source: ExtensionSource): ExtensionEntry[] {
   const file = `${source}.json`;
-  const seen = new Set<string>();
-  return entries.map((entry, index) => {
+  const loaded = entries.map((entry, index) => {
     const problems = validateExtensionEntry(entry);
     if (problems.length > 0) {
       throw new Error(`Invalid extension entry #${index + 1} in ${file}: ${problems.join("; ")}`);
@@ -249,16 +262,35 @@ export function loadRegistry(entries: unknown[], source: ExtensionSource): Exten
     if (valid.source !== source) {
       throw new Error(`Extension "${valid.slug}" in ${file} must have source "${source}"`);
     }
-    if (seen.has(valid.slug)) {
-      throw new Error(`Duplicate extension slug "${valid.slug}" in ${file}`);
-    }
-    seen.add(valid.slug);
     return valid;
   });
+  assertDistinct(loaded);
+  return loaded;
+}
+
+/**
+ * Every listing needs its own slug, and its own package or its own module of a
+ * shared package.
+ */
+export function assertDistinct(entries: readonly ExtensionEntry[]): void {
+  const slugs = new Set<string>();
+  const modulesByPackage = new Map<string, Set<string | undefined>>();
+  for (const { slug, package: name, module } of entries) {
+    if (slugs.has(slug)) throw new Error(`Duplicate extension slug "${slug}"`);
+    slugs.add(slug);
+    const modules = modulesByPackage.get(name) ?? new Set();
+    if (modules.has(module) || (modules.size > 0 && (!module || modules.has(undefined)))) {
+      throw new Error(
+        `Extension "${slug}" lists ${name} again: entries that share a package must each name a different module`,
+      );
+    }
+    modulesByPackage.set(name, modules.add(module));
+  }
 }
 
 const registeredOfficial = loadRegistry(officialEntries, "official");
 const registeredCommunity = loadRegistry(communityEntries, "community");
+assertDistinct([...registeredOfficial, ...registeredCommunity]);
 
 /**
  * Entries marked `hidden: true`. They are left out of every list below, so
@@ -281,14 +313,6 @@ export const extensions: ExtensionEntry[] = [
   ...[...officialExtensions].sort((a, b) => a.name.localeCompare(b.name)),
   ...[...communityExtensions].sort((a, b) => a.name.localeCompare(b.name)),
 ];
-
-for (const entry of registeredCommunity) {
-  if (registeredOfficial.some((official) => official.slug === entry.slug)) {
-    throw new Error(
-      `Extension slug "${entry.slug}" exists in both official.json and community.json`,
-    );
-  }
-}
 
 /** Every database slug any entry mentions, known ones first. */
 export function getListedDatabases(entries: ExtensionEntry[] = extensions): string[] {
@@ -317,7 +341,12 @@ export function getInstallCommand(entry: ExtensionEntry): string {
   return `npm install ${entry.package}`;
 }
 
-export function getNpmUrl(entry: ExtensionEntry): string {
+/** What a project imports from: the package, and the module's folder in one that ships several. */
+export function getImportPath(entry: Pick<ExtensionEntry, "package" | "module">): string {
+  return entry.module ? `${entry.package}/${entry.module}` : entry.package;
+}
+
+export function getNpmUrl(entry: Pick<ExtensionEntry, "package">): string {
   return `https://www.npmjs.com/package/${entry.package}`;
 }
 

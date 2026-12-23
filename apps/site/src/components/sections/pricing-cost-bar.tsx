@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +57,7 @@ export function CostBar({ fraction, spectrum = false, delay = 0, className }: Co
 
   if (reduceMotion) {
     return (
-      <div className={cn(TRACK, className)} aria-hidden>
+      <div ref={trackRef} className={cn(TRACK, className)} aria-hidden>
         <div
           className="h-full rounded-full"
           style={{ ...fill, width: `${Math.round(fraction * 100)}%` }}

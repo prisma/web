@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
   ArrowRightBold,
   Bot,
@@ -204,15 +205,7 @@ function PrismaMark({ className }: { className?: string }) {
  * both sides are still Prisma — so breaking the path dims exactly the reach it
  * affects, rather than the whole diagram.
  */
-function Pipe({
-  live,
-  gradient,
-  reduce,
-}: {
-  live: boolean;
-  gradient: string;
-  reduce: boolean | null;
-}) {
+function Pipe({ live, gradient, reduce }: { live: boolean; gradient: string; reduce: boolean }) {
   return (
     <div
       aria-hidden
@@ -547,10 +540,10 @@ export function PlatformStack() {
       <div className="border-t border-contrast/[0.06] bg-muted/25 px-6 py-5 sm:px-8">
         <motion.p
           key={isGolden ? "golden" : note}
-          initial={reduce ? undefined : { opacity: 0, y: 4 }}
-          animate={reduce ? undefined : { opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="min-h-[2.75rem] text-[0.9375rem] leading-relaxed text-muted-foreground"
+          className="min-h-[2.75rem] text-[0.9375rem] leading-relaxed text-muted-foreground motion-reduce:transform-none! motion-reduce:opacity-100!"
         >
           {isGolden ? GOLDEN_NOTE : note}
         </motion.p>

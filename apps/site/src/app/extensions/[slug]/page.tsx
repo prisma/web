@@ -2,12 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
-import {
-  extensions,
-  getExtensionBySlug,
-  isDatabase,
-  isMiddleware,
-} from "@prisma-docs/ui/data/extensions";
+import { extensions, getExtensionBySlug } from "@prisma-docs/ui/data/extensions";
 import {
   UTILITY_HEADER_ACTION,
   UTILITY_HEADER_ARROW,
@@ -97,7 +92,8 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   const downloads = await getMonthlyDownloads(entry.package);
   const facts = getFacts(entry, downloads);
   const kind = getExtensionKind(entry);
-  const isPack = entry.source === "official" && !isMiddleware(entry) && !isDatabase(entry);
+  const isPack =
+    entry.source === "official" && snippets.some((snippet) => snippet.registersExtension);
 
   const structuredData = createSoftwareApplicationStructuredData({
     path: `/extensions/${entry.slug}`,
@@ -179,10 +175,12 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
                 after={
                   isPack ? (
                     <>
-                      Then run <code className={MONO}>npx prisma@latest db init</code>, or{" "}
+                      Then run <code className={MONO}>npx prisma@latest contract emit</code> and{" "}
+                      <code className={MONO}>npx prisma@latest db init</code>, or{" "}
                       <code className={MONO}>db update</code> on an existing database. If the
-                      extension needs a PostgreSQL extension, your contract declares it, and this
-                      command creates it. Full walkthrough in the{" "}
+                      extension needs a PostgreSQL extension, your contract declares it, and{" "}
+                      <code className={MONO}>db init</code> or{" "}
+                      <code className={MONO}>db update</code> creates it. Full walkthrough in the{" "}
                       <a href={DOCS_EXTENSIONS} className={TEXT_LINK}>
                         extensions docs
                       </a>
