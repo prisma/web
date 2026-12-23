@@ -28,7 +28,7 @@ This example uses Node.js 24.x, version 24.11 or later. See [prerequisites](/com
 }
 ```
 
-Install [`ws`](https://github.com/websockets/ws) to handle WebSocket connections.
+Install the [`ws` npm package](https://github.com/websockets/ws) to handle WebSocket connections in Node.js.
 
 ```npm title="Terminal"
 npm install ws
@@ -76,9 +76,9 @@ npx prisma auth whoami
 npx prisma project list
 ```
 
-If you need to [switch workspaces](/cli/auth), run `npx prisma auth workspace use` and select a workspace. If your chosen workspace already has a [project](/cli/project) named `compute-echo`, change the `name` field in `package.json` to an unused name.
+To [switch workspaces](/cli/auth), run `npx prisma auth workspace use`, select a workspace and run `npx prisma project list` again. For the first deployment, choose an unused [project name](/cli/project). If `compute-echo` already exists in that workspace, change `name` in `package.json` before continuing.
 
-The [deploy command](/cli/deploy#deploy-one-service-without-composer) creates a project with that name. Your server runs inside it as a service with its own HTTPS URL. This command selects the eastern US (`us-east-1`) as the [region](/compute/limitations#runtime).
+A project can contain several services. This [deploy command](/cli/deploy#deploy-one-service-without-composer) creates a project with one service, your running Node.js app. Both take their name from `package.json`. The command sets the [region](/compute/limitations#runtime) to the eastern US (`us-east-1`). Later deployments with the same name in the same workspace update that service.
 
 ```bash title="Terminal"
 PRISMA_REGION=us-east-1 npx prisma deploy
@@ -134,7 +134,8 @@ function connect() {
     if (event.code === 4001) return; // Used by the sign-out example below.
     if (openedAt && Date.now() - openedAt >= 5000) retries = 0;
     if (retries >= 6) {
-      console.log("Could not reconnect. Reload the page to try again.");
+      retries = 0;
+      console.log("Could not reconnect. Run connect() to try again.");
       return;
     }
     const delay = Math.min(1000 * 2 ** retries, 30_000);
@@ -152,15 +153,22 @@ function disconnect() {
 connect();
 ```
 
-When the console prints `connection 1`, leave the tab open and repeat the [deploy command](#deploy-to-compute) in the same folder. Once Compute replaces the instance, you should see `connection 2` without reloading the page. Run `disconnect()` to stop retries and close the connection.
+When the console prints `connection 1`, leave that tab open and deploy a visible change.
 
-The `onclose` handler schedules up to six retries and varies the delay so clients don't all reconnect at once. The wait can reach 30 seconds. A connection that stays open for five seconds resets the retry count. This example uses the custom close code `4001` to stop retries when a [user signs out](#authenticate-clients).
+1. In `server.mjs`, change `res.end("OK")` to `res.end("OK v2")` and save the file.
+2. Keep the same project name and run `PRISMA_REGION=us-east-1 npx prisma deploy` again from the same folder.
+3. When the command finishes, open the HTTPS URL in a second tab. The response `OK v2` confirms that the new version is serving HTTP requests.
+4. Check the first tab's console for `connection 2` without a page reload. The browser reconnects when the old instance closes its WebSocket. Seeing `OK v2` confirms the new deployment, but it doesn't tell you when the old connection closes.
 
-If users subscribe to updates, have the browser subscribe again after reconnecting. For example, a chat app could send the server a list of rooms to rejoin and the last message ID received in each room. The server can then return any missed messages.
+If the first tab still shows `connection 1`, you can test the browser code immediately. Run `activeSocket.close()` in its console to trigger a reconnect yourself and look for the next connection number. Run `disconnect()` when you're done to stop retries and close the connection.
+
+The `onclose` handler retries up to six times. It varies the delay between attempts, up to 30 seconds, so clients don't all reconnect at once. The custom close code `4001` stops retries when a [user signs out](#authenticate-clients).
+
+If your app lets users choose which updates to receive, send those choices again when the connection opens. For example, a chat app could send the server a list of rooms to rejoin and the last message ID received in each room. The server can then return any missed messages.
 
 ## Share state between connections
 
-In `server.mjs`, `sockets.clients` lists everyone connected to that server. To try a public chat locally, replace the `socket.on("message", ...)` line in the echo server with this loop. It sends new messages to everyone, including the sender. A new tab only sees messages sent after it connects.
+In `server.mjs`, `sockets.clients` lists everyone connected to that server. To try a public chat locally, replace the `socket.on("message", ...)` line in the echo server with this loop. The loop broadcasts each new message to everyone, including the sender. A new tab only sees messages sent after it connects.
 
 ```js title="server.mjs"
 socket.on("message", (data, isBinary) => {
@@ -174,25 +182,25 @@ socket.on("message", (data, isBinary) => {
 
 If the local server is running, stop it with **Ctrl+C**. Run `npm start`, then open `http://localhost:3000` in two tabs and run the [first browser snippet](#verify-the-connection) in each. When you run `socket.send("hello from tab one")` in the first tab, both consoles should print `hello from tab one`. Close both tabs when you're done.
 
-The number of clients one instance can serve depends on how often you send messages, their size and the work each one takes. Test with the traffic you expect, including how many clients receive each update.
+How many clients one instance can serve depends on how often you send messages, how large they are and how much work the server does per message. Test with the traffic you expect, including how many clients receive each update.
 
-During a load test, watch [`client.bufferedAmount`](https://github.com/websockets/ws/blob/master/doc/ws.md#websocketbufferedamount) in the server's broadcast loop. It reports how many bytes are waiting to go out to that client. If the number keeps growing, you're sending faster than the client can receive.
+To spot a slow client, set `socket.id = crypto.randomUUID()` once in the `connection` handler. In the loop above, add `console.log(client.id, client.bufferedAmount)` after `client.send()`. If the [number of unsent bytes](https://github.com/websockets/ws/blob/master/doc/ws.md#websocketbufferedamount) keeps growing for the same ID, the server is sending faster than that client can receive.
 
 ### Across instances
 
-A list like `sockets.clients` exists only in the memory of one instance. A replacement instance starts with an empty list. If a chat room spans several instances, keep room membership and message history in a shared database such as [Prisma Postgres](/postgres).
+`sockets.clients` exists only in the memory of one instance. If people in the same chat room connect to different instances, store the room's member list and messages in a database all the instances can read, such as [Prisma Postgres](/postgres).
 
-For live updates, have each server run [`LISTEN chat`](https://www.postgresql.org/docs/current/sql-listen.html). This tells PostgreSQL to send it notifications named `chat`. The channel name needs no separate setup. When a server saves a message, it can announce the ID with [`NOTIFY chat, '42'`](https://www.postgresql.org/docs/current/sql-notify.html), replacing `42` with the new ID. Each server fetches the message and uses the room membership list to decide which of its connected users should receive it.
+For live updates, have each server run [`LISTEN chat`](https://www.postgresql.org/docs/current/sql-listen.html). This tells PostgreSQL to send it notifications named `chat`. The channel name needs no separate setup. When a server saves a message, it can announce the ID with [`NOTIFY chat, '42'`](https://www.postgresql.org/docs/current/sql-notify.html), replacing `42` with the new ID. Each server fetches the message. To decide which connections should receive it, compare the signed-in user's ID on each connection with the room's member list.
 
-The [node-postgres example](https://node-postgres.com/apis/client#notification) shows both commands and the JavaScript that receives the ID. Use a [direct database connection](/postgres/database/connecting-to-your-database#get-your-connection-strings) for the client that runs `LISTEN`. In Prisma Console, select your database, choose **Connect** and copy the URL from **Quick connect** with **Connection pooling** off. Pooling can assign a different database connection to each query, but a listener needs to keep the same connection open. If it disconnects, run `LISTEN chat` again when it reconnects.
+The [node-postgres example](https://node-postgres.com/apis/client#notification) uses the `pg` npm package to run both commands and receive the ID in JavaScript. A connection pool can switch connections between queries, but `LISTEN` needs the same one to stay open. In Prisma Console, select your database, choose **Connect** and copy the [direct connection URL](/postgres/database/connecting-to-your-database#get-your-connection-strings) from **Quick connect** with **Connection pooling** off. If the database client loses its connection, run `LISTEN chat` again when that client reconnects.
 
 ## Authenticate clients
 
 The echo server accepts upgrades automatically. In a private app, check the user's session before accepting each connection, including retries. Check the browser's [`Origin` header](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html#origin-header-validation) too, so another site can't open a connection using the user's cookies.
 
-This example assumes your app already has sign-in. Supply a `getSession(request)` function that checks the session cookie and returns `null` for an invalid or expired session. For a valid session, return its `id` and its expiration time, `expiresAt`, in milliseconds since the Unix epoch. Replace `https://app.example.com` with your site's origin.
+This example assumes your app already has sign-in. Supply a `getSession(request)` function that checks the session cookie and returns `null` for an invalid or expired session. For a valid session, return `{ id, expiresAt }`. Use the session ID for `id` and a timestamp in milliseconds since the Unix epoch for `expiresAt`. Replace `https://app.example.com` with your site's origin.
 
-In the original echo server, replace the `const sockets = ...` line with this code. With `noServer: true`, `ws` waits for your HTTP server to [accept the upgrade](https://github.com/websockets/ws#client-authentication).
+In the original echo server, replace the `const sockets = ...` line with this code. With `noServer: true`, `ws` waits for your HTTP server to [accept the upgrade](https://github.com/websockets/ws#client-authentication). Node supplies the network connection (`stream`) and the first bytes received after the HTTP headers (`head`).
 
 ```js title="server.mjs"
 const sockets = new WebSocketServer({ noServer: true, path: "/ws" });
@@ -218,7 +226,23 @@ server.on("upgrade", async (request, stream, head) => {
 });
 ```
 
-Change the start of your `connection` handler to `sockets.on("connection", (socket, request, session) => {` and add `socket.sessionId = session.id;` inside it. Before handling each message, check the session in your app's session store. If it has ended, call `socket.close(4001, "Session ended")` and return. Check permissions too. For example, reject a post if the sender no longer belongs to that room.
+Change the opening line of the `connection` handler to `sockets.on("connection", (socket, request, session) => {` and add `socket.sessionId = session.id;` inside it. Replace the original `message` handler with this one to check the session again before each echo.
+
+```js title="server.mjs"
+socket.on("message", async (data, isBinary) => {
+  try {
+    const current = await getSession(request);
+    if (!current || current.id !== socket.sessionId) {
+      return socket.close(4001, "Session ended");
+    }
+    socket.send(data, { binary: isBinary });
+  } catch {
+    socket.close(1011, "Session check failed");
+  }
+});
+```
+
+For messages that affect other users, check permissions before acting. In a chat app, verify that the sender belongs to the room before forwarding a post.
 
 To catch sessions that expire while the browser is quiet, add this check at the start of the heartbeat timer.
 
@@ -238,11 +262,11 @@ function closeSession(sessionId) {
 
 If you run multiple instances, your app can use [PostgreSQL notifications](#across-instances) to signal a sign-out. Each server then checks the sessions of its connected clients against your session store and calls `closeSession` for revoked sessions.
 
-The [browser reconnect example](#reconnect-after-a-deployment) treats `4001` as a [custom close code](https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code) for a session that ended. In your browser app, call `connect()` after the user signs in again.
+The [browser reconnect example](#reconnect-after-a-deployment) uses `4001` as a [custom close code](https://developer.mozilla.org/en-US/docs/Web/API/CloseEvent/code) for a session that ended. In your browser app, call `connect()` after the user signs in again.
 
 ## What an open connection costs
 
-Compute normally [puts idle instances to sleep](/compute/keeping-instances-awake). A single open WebSocket keeps the instance running between messages. If Compute allocates 1 GB of memory to an instance for an hour, that counts as 1 GB-hour whether the instance serves one connection or 100.
+Compute can [pause an idle instance](/compute/keeping-instances-awake) until the next request. A single open WebSocket keeps the instance running between messages. If Compute allocates 1 GB of memory to an instance for an hour, that counts as 1 GB-hour whether the instance serves one connection or 100.
 
 On the Free plan, that hour uses 1 GB-hour of the [monthly memory allowance](/compute/pricing#included-usage-by-plan). Paid plans charge the [price per GB-hour](/compute/pricing#usage-rates).
 
@@ -250,11 +274,11 @@ The initial upgrade uses an HTTP request. After that, messages travel over the s
 
 ## Play Aurelia
 
-[Aurelia](https://github.com/prisma/aurelia) is a multiplayer strategy game running on Prisma Compute. Play in one browser tab and watch the same battle in another.
+[Aurelia](https://github.com/prisma/aurelia) is a multiplayer strategy game that runs one battle per region on Prisma Compute. Play in one browser tab and watch the same battle in another.
 
-1. Open the [regional lobby](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) and **Join** a nearby region. If you're alone, choose **Add computer player**. When the countdown begins, choose **Start now** or wait for the battle to start.
-2. Open the lobby in a second tab and choose **Watch** in the same region.
+1. Open the [list of games by region](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) and choose **Join** for the location closest to you. If you're alone, choose **Add computer player**. When the countdown begins, choose **Start now** or wait for the battle to start.
+2. Open the [list of games](https://dkzii8clwuf89o6to882ramh.fra.prisma.build/regions) in a second tab and choose **Watch** in the same region.
 3. When the camera finishes its opening tour, press **5** in the first tab to select the cavalry, then **G** to attack. Watch the cavalry charge in both tabs.
-4. In the first tab, press **N**. **State updates** shows how often the server sends the battle state, about ten times a second. **Frame rate** shows how often the browser redraws the battle. At 60 frames per second, the browser draws roughly six frames per update.
+4. In the first tab, press **N**. **State updates** shows how often the server sends the battle state, about ten times a second. **Frame rate** shows how often the browser redraws the battle. The browser fills in the motion between updates, so it can draw the battle more often than it receives messages.
 
-The lobby uses HTTP to list games. When you join a region, your browser opens a WebSocket to the server running that battle. That server checks orders and sends the same battle state to players and spectators. [Follow an order through the source code](https://github.com/prisma/aurelia/blob/main/docs/websockets.md) to see how the game keeps both views in sync.
+The browser fetches the list of games over HTTP. When you join a region, your browser opens a WebSocket to the server running that battle. That server checks orders and sends the same battle state to players and spectators. [Follow an order through the source code](https://github.com/prisma/aurelia/blob/main/docs/websockets.md) to see how the game keeps both views in sync.
