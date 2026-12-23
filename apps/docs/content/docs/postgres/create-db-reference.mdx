@@ -43,7 +43,7 @@ A Prisma Postgres database has two connection strings, and `create-db` returns b
 | Pooled | Your app at runtime, such as API handlers and serverless functions | `Pooled (use in your app):` | `pooledConnectionString` | `DATABASE_URL_POOLED` |
 | Direct | Migrations, Prisma Studio and `pg_dump` | `Connection String:` | `connectionString` | `DATABASE_URL` |
 
-Both work before you claim the database. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
+Both work before you claim the database. If the service returns no direct endpoint, `connectionString` and `DATABASE_URL` hold the pooled string. If it returns no pooled string next to the direct one, the pooled line, field and key are absent. See [Which connection to use](/postgres/database/connecting-to-your-database#which-connection-to-use) for the cases that need the direct connection at runtime.
 
 `--env` also writes `DATABASE_EXPIRES_AT`, the UTC time the database is deleted unless you claim it. It is the same value as `deletionDate` in the JSON output.
 
