@@ -73,8 +73,8 @@ const BUILD_YOUR_OWN = [
     external: false,
     body: (
       <>
-        Fill in a short form, or hand a prompt to your coding agent. Either way, a pull request adds
-        your extension to this page.
+        Fill in a short form and post the GitHub issue it prepares, or hand a prompt to your coding
+        agent, which opens a pull request.
       </>
     ),
   },

@@ -3,8 +3,7 @@
  *
  * Two JSON files back the directory at prisma.io/extensions and the catalog
  * in the docs. `official.json` lists packages maintained by Prisma;
- * `community.json` lists packages maintained by everyone else and is the file
- * the submission form appends to. See ./extensions/README.md for the entry
+ * `community.json` lists packages maintained by everyone else. See ./extensions/README.md for the entry
  * shape and the submission flow.
  */
 import communityEntries from "./extensions/community.json";
@@ -172,7 +171,7 @@ function isOneOf<T extends readonly string[]>(values: T, value: unknown): value 
 /**
  * Validate one registry entry. Returns a list of problems; an empty list means
  * the entry is valid. Used at module load (so a bad JSON edit fails the build)
- * and by the submission API before it opens a pull request.
+ * and by the submission API before it prepares an issue.
  */
 export function validateExtensionEntry(input: unknown): string[] {
   const problems: string[] = [];

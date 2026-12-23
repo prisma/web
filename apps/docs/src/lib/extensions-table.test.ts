@@ -61,6 +61,7 @@ const PUNCTUATION = [
   "back\\slash \\{ \\\\< \\",
   "&amp; &#123; &lt; R&D",
   ":name[label]{key=value} ::name :::name",
+  "3:1 1:1 a:é :é :-) a: b ends:",
   "{/* extensions-catalog:end */}",
 ];
 
@@ -100,6 +101,14 @@ test("an address in listing text links to itself only", async () => {
     "http://www.example.com",
     "mailto:me@example.com",
   ]);
+});
+
+test("an address directly before a tag doesn't break the page", async () => {
+  for (const tldr of ["www.example.com<a>", "https://example.com<b>x</b>", "me@example.com<i"]) {
+    const { cells, tags } = await render({ ...base, tldr });
+    assert.equal(cells[1].replaceAll("\\", ""), tldr);
+    assert.ok(!tags.has("b") && !tags.has("i"));
+  }
 });
 
 test("line breaks in listing text become spaces", async () => {

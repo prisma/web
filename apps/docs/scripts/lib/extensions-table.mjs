@@ -40,15 +40,17 @@ function maturityNote(entry) {
 const oneLine = (text) => text.replace(/[\s\p{Cc}]+/gu, " ").trim();
 
 // A web or email address in the text still becomes a link to itself: remark-gfm
-// adds those after parsing, so escaping doesn't prevent it.
+// adds those after parsing, so escaping doesn't prevent it. Such an address
+// takes in a backslash that follows it, which is why `<` is written as `&lt;`.
 function plainText(text) {
   return (
     oneLine(text)
-      .replace(/[\\`*_~|{}<>[\]]/g, "\\$&")
+      .replace(/[\\`*_~|{}>[\]]/g, "\\$&")
       // Character references, such as &amp;
       .replace(/&(?=#|[a-z])/gi, "\\&")
-      // Directives, such as :name
-      .replace(/:(?=[a-z])/gi, "\\:")
+      .replace(/</g, "&lt;")
+      // Directives, such as :name or :1
+      .replace(/:(?![\s/]|$)/g, "\\:")
   );
 }
 

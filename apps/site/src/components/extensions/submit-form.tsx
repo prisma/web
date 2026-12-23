@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
 import {
   KNOWN_DATABASES,
   MATURITY_LEVELS,
@@ -71,7 +71,6 @@ type FormState = {
   kind: ExtensionKind;
   /** Null until the author picks one. */
   level: MaturityLevel | null;
-  website: string;
 };
 
 const initialState: FormState = {
@@ -86,7 +85,6 @@ const initialState: FormState = {
   authorName: "",
   kind: "column-types",
   level: null,
-  website: "",
 };
 
 type FieldKey =
@@ -117,12 +115,14 @@ type Result =
   | { kind: "idle" }
   | { kind: "submitting" }
   | {
-      kind: "success";
-      prUrl: string | null;
-      /** The slug the listing was submitted under, for the badge link. */
+      kind: "ready";
+      /** The link to the prefilled GitHub issue. */
+      url: string;
+      /** The listing to paste into the issue, when it is too long for the link. */
+      paste: string | null;
+      /** The address of the listing, for the badge link. */
       slug: string;
     }
-  | { kind: "fallback"; message: string; url: string }
   | {
       kind: "error";
       message: string;
@@ -312,15 +312,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 function previewEntry(
   form: FormState,
   databases: string[],
-  npm: { repo: string | null; hasKeyword: boolean } | null,
+  npmRepo: string | null,
 ): ExtensionEntry {
   const slug = listingSlug(form);
   const repo = form.repo.trim();
   const packageName = form.package.trim() || "prisma-orm-extension-example";
-  const comparison = compareRepositories(
-    npm?.repo ?? null,
-    repo.startsWith("https://") ? repo : "",
-  );
+  const comparison = compareRepositories(npmRepo, repo.startsWith("https://") ? repo : "");
   return {
     slug: slug || "example",
     name: form.name.trim() || slug || "example",
@@ -336,10 +333,7 @@ function previewEntry(
       name: form.authorName.trim() || "Your name",
       url: authorUrl(
         { package: packageName, repo },
-        {
-          repository: comparison.kind === "different" ? { kind: "unchecked" } : comparison,
-          hasKeyword: npm?.hasKeyword ?? false,
-        },
+        comparison.kind === "different" ? { kind: "unchecked" } : comparison,
       ),
     },
     addedAt: today(),
@@ -431,16 +425,16 @@ const KIND_CHOICES: { value: ExtensionKind; label: string; hint: string }[] = [
 
 const NEXT_STEPS = [
   {
-    title: "Pull request",
-    body: "Your agent or this form opens a pull request on GitHub that adds your extension to the directory.",
+    title: "Issue",
+    body: "The form checks your listing and prepares a GitHub issue. You post it from your own GitHub account.",
   },
   {
     title: "Review",
-    body: "A Prisma maintainer checks the listing, usually within 10 working days, and adds the setup example from your README if the pull request doesn't have one yet.",
+    body: "A Prisma maintainer checks the listing, usually within 10 working days, and asks any questions on the issue.",
   },
   {
     title: "Listed",
-    body: "Once it's merged, your extension appears at prisma.io/extensions with the next site update.",
+    body: "The maintainer adds the listing, with the setup example from your README. It appears at prisma.io/extensions with the next site update.",
   },
 ];
 
@@ -467,18 +461,15 @@ function NextSteps() {
         ))}
       </ol>
       <p className="mt-5 text-sm text-muted-foreground">
-        Rather edit the file yourself? Add an entry to{" "}
+        Rather open the pull request yourself? Use the prompt for coding agents on this page, or add
+        an entry to{" "}
         {/* The GitHub mark says where the link goes; the underline stays on the name. */}
         <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
           <Github aria-hidden className="mr-1 inline-block size-4 align-[-0.1875em]" />
           community.json
           <span className="sr-only"> on GitHub</span>
         </a>{" "}
-        modelled on the ones already there, and open the pull request yourself.
-      </p>
-      <p className="mt-5 text-sm text-muted-foreground">
-        No GitHub account? Keep the link the form gives you: anyone can read the pull request and
-        the reviewer&apos;s questions. To answer them, you need a free GitHub account.
+        modelled on the ones already there.
       </p>
     </div>
   );
@@ -557,13 +548,13 @@ export function SubmitExtensionForm() {
   useEffect(() => {
     latestForm.current = form;
   }, [form]);
-  /** The success panel's heading, focused when the form is replaced by it. */
-  const successHeading = useRef<HTMLHeadingElement>(null);
+  /** The heading of the panel that follows the form, focused when the form is replaced by it. */
+  const readyHeading = useRef<HTMLHeadingElement>(null);
 
   // The submit button disappears with the form, so move focus to the outcome;
   // focusing the heading also has screen readers announce it.
   useEffect(() => {
-    if (result.kind === "success") successHeading.current?.focus();
+    if (result.kind === "ready") readyHeading.current?.focus();
   }, [result.kind]);
 
   const clearIssue = (key: string) =>
@@ -721,7 +712,7 @@ export function SubmitExtensionForm() {
             <code className={cn("whitespace-nowrap text-[0.8125rem]", MONO)}>
               {EXTENSION_KEYWORD}
             </code>{" "}
-            keyword. Add it and publish again to have your profile linked.
+            keyword.
           </>
         )}
       </>
@@ -785,7 +776,6 @@ export function SubmitExtensionForm() {
     authorName: form.authorName,
     kind: form.kind,
     level: form.level,
-    website: form.website,
   });
 
   /**
@@ -850,27 +840,13 @@ export function SubmitExtensionForm() {
         body: JSON.stringify(data),
       });
       const json = (await response.json()) as {
-        ok?: boolean;
-        prUrl?: string | null;
         slug?: string;
+        issue?: { url: string; paste: string | null };
         error?: string;
-        fallbackUrl?: string;
         issues?: { path: string; message: string }[];
       };
-      if (response.ok && json.ok) {
-        setResult({
-          kind: "success",
-          prUrl: json.prUrl ?? null,
-          slug: json.slug ?? listingSlug(data),
-        });
-        return;
-      }
-      if (json.fallbackUrl) {
-        setResult({
-          kind: "fallback",
-          message: json.error ?? "Automatic submission is unavailable.",
-          url: json.fallbackUrl,
-        });
+      if (response.ok && json.issue) {
+        setResult({ kind: "ready", ...json.issue, slug: json.slug ?? listingSlug(data) });
         return;
       }
       const collected: Record<string, string> = {};
@@ -886,54 +862,62 @@ export function SubmitExtensionForm() {
   };
 
   const found = lookup?.state === "found" && lookup.name === form.package.trim() ? lookup : null;
-  const entry = previewEntry(form, databases, found);
+  const entry = previewEntry(form, databases, found?.repo ?? null);
   const previewDownloads = found?.downloads ?? null;
   const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,22rem)] lg:justify-between xl:grid-cols-[minmax(0,44rem)_minmax(0,24rem)]">
       <div className="min-w-0">
-        {result.kind === "success" ? (
+        {result.kind === "ready" ? (
           <div className="flex flex-col items-start rounded-xl border border-border bg-card p-6 sm:p-8">
             <CircleCheck
               aria-hidden
               className="size-6 text-prism-cyan-700 dark:text-prism-cyan-400"
             />
             <h2
-              ref={successHeading}
+              ref={readyHeading}
               tabIndex={-1}
               className="mt-4 font-heading text-xl font-semibold text-foreground outline-none sm:text-2xl"
             >
-              Pull request opened
+              Your listing is ready to post
             </h2>
             <p className="mt-2 max-w-[56ch] text-muted-foreground">
-              A maintainer reviews it, and the listing goes live on the next deploy after the merge.
+              Post it as an issue on GitHub, from your own account. A maintainer adds the listing,
+              and asks any questions on the issue, where GitHub notifies you.
             </p>
-            <p className="mt-3 max-w-[56ch] text-muted-foreground">
-              The reviewer asks any questions on the pull request. To get them by email, sign in to
-              GitHub and choose Subscribe there. Without a GitHub account, keep the link and check
-              it from time to time: anyone can read it. To answer, you need a free GitHub account.
-            </p>
+            {result.paste ? (
+              <>
+                <p className="mt-3 max-w-[56ch] text-muted-foreground">
+                  Your listing is too long to fill in for you. Copy it, open the issue, and paste it
+                  where the issue says so.
+                </p>
+                <CopyBlock
+                  className="mt-4 w-full [&_pre]:max-h-48 [&_pre]:overflow-y-auto"
+                  value={result.paste}
+                  copyLabel="Copy the listing"
+                />
+              </>
+            ) : null}
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {result.prUrl ? (
-                <a
-                  href={result.prUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(eclipseButton(), "h-9 px-5")}
-                >
-                  <Github aria-hidden className="size-4" />
-                  View the pull request
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : null}
-              <Link
-                href="/extensions"
-                className={`inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:underline ${LINK_UNDERLINE}`}
+              <a
+                href={result.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(eclipseButton(), "h-9 px-5")}
+              >
+                <Github aria-hidden className="size-4" />
+                Open the GitHub issue
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setResult({ kind: "idle" })}
+                className={`inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-foreground hover:underline ${LINK_UNDERLINE}`}
               >
                 <ArrowLeft aria-hidden className="size-4" />
-                All extensions
-              </Link>
+                Back to the form
+              </button>
             </div>
 
             {/* Something to take away: a README badge that links to the listing. */}
@@ -1312,24 +1296,6 @@ export function SubmitExtensionForm() {
                 </Field>
               </Group>
 
-              {/* Honeypot: hidden from people, filled by bots. */}
-              <div
-                className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
-                aria-hidden
-              >
-                <label>
-                  Website
-                  <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={form.website}
-                    onChange={(event) => update("website", event.target.value)}
-                  />
-                </label>
-              </div>
-
               <div className="lg:hidden">{preview}</div>
 
               <div className="flex flex-col gap-4 border-t border-border pt-8">
@@ -1342,24 +1308,6 @@ export function SubmitExtensionForm() {
                     {result.message}
                   </div>
                 ) : null}
-                {result.kind === "fallback" ? (
-                  <div
-                    role="alert"
-                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/40 dark:text-prism-yellow-400"
-                  >
-                    <p>{result.message}</p>
-                    <a
-                      href={result.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={eclipseButton({ variant: "outline" })}
-                    >
-                      Open the prefilled GitHub issue
-                      <ArrowUpRight aria-hidden className="size-4" />
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </div>
-                ) : null}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
                   <button
                     type="submit"
@@ -1367,19 +1315,18 @@ export function SubmitExtensionForm() {
                     className={cn(eclipseButton(), "h-9 w-full px-5 disabled:opacity-60 sm:w-auto")}
                   >
                     <Github aria-hidden className="size-4" />
-                    {result.kind === "submitting" ? "Opening pull request…" : "Open pull request"}
+                    {result.kind === "submitting" ? "Checking…" : "Continue to GitHub"}
                   </button>
                   <p className="text-sm text-muted-foreground">
-                    We open it on{" "}
+                    We check your listing and prepare an issue for{" "}
                     <a
                       href="https://github.com/prisma/web"
                       className={TEXT_LINK}
                       rel="noopener noreferrer"
                     >
                       prisma/web
-                    </a>{" "}
-                    for you and show you the link, so you don&apos;t need a GitHub account. The
-                    review happens there, in public.
+                    </a>
+                    . You post it, so you need a GitHub account.
                   </p>
                 </div>
               </div>

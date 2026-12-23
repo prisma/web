@@ -4,7 +4,6 @@ import {
   getNpmUrl,
   hiddenExtensions,
   MATURITY_LEVELS,
-  MATURITY_LEVEL_LABELS,
   RESERVED_SLUGS,
   SLUG_PATTERN,
   validateExtensionEntry,
@@ -228,8 +227,6 @@ export const submissionSchema = z.object({
   /** What it adds, which files it under Databases, Column types, or Middleware. */
   kind: z.enum(EXTENSION_KINDS).optional(),
   level: z.enum(MATURITY_LEVELS, { message: "Pick the level that fits your package." }),
-  /** Honeypot. Real users never fill it; the route drops anything that does. */
-  website: z.string().optional(),
 });
 
 export type SubmissionInput = z.infer<typeof submissionSchema>;
@@ -253,10 +250,13 @@ export function slugFromPackage(packageName: string): string {
 /**
  * The author's link: the owner of a GitHub or GitLab repository, or the
  * repository itself for any other host. Anyone can type any repository, so
- * without `confirmsOwner` the link is the package's npm page.
+ * unless npm lists it for the package the link is the package's npm page.
  */
-export function authorUrl(input: { package: string; repo: string }, npm: NpmCheck): string {
-  if (!confirmsOwner(npm)) return getNpmUrl(input);
+export function authorUrl(
+  input: { package: string; repo: string },
+  check: RepositoryCheck,
+): string {
+  if (check.kind === "unchecked") return getNpmUrl(input);
   const { repo } = input;
   const url = new URL(repo);
   const owner = url.pathname.split("/").filter(Boolean)[0];
@@ -279,7 +279,7 @@ export function tagsForKind(kind: ExtensionKind = "column-types"): string[] {
 export function toRegistryEntry(
   input: SubmissionInput,
   addedAt: string,
-  npm: NpmCheck,
+  repository: RepositoryCheck,
 ): ExtensionEntry {
   const slug = listingSlug(input);
   const entry: ExtensionEntry = {
@@ -294,7 +294,7 @@ export function toRegistryEntry(
     databases: [...new Set(input.databases)],
     tags: tagsForKind(input.kind),
     repo: input.repo,
-    author: { name: input.authorName, url: authorUrl(input, npm) },
+    author: { name: input.authorName, url: authorUrl(input, repository) },
     addedAt,
   };
   const problems = validateExtensionEntry(entry);
@@ -306,7 +306,6 @@ export class SubmissionError extends Error {
   constructor(
     public status: number,
     message: string,
-    public fallbackUrl?: string,
     /** The form field the error belongs to, so the form can show it there. */
     public field?: "package" | "repo" | "slug",
   ) {
@@ -325,20 +324,13 @@ export function findListed(packageName: string): { entry: ExtensionEntry; hidden
 }
 
 /** Why a listing can't have this address, or null when it can. */
-export function slugProblem(
-  slug: string,
-  current: readonly Pick<ExtensionEntry, "slug">[] = [],
-): string | null {
+export function slugProblem(slug: string): string | null {
   if (slug.length > SLUG_MAX || !SLUG_PATTERN.test(slug)) {
     return `Choose an address of at most ${SLUG_MAX} lowercase letters, digits, and dashes.`;
   }
-  if (/(^|-)gh-\d+(-|$)/.test(slug)) {
-    // GitHub reads gh-123 in the pull request's title as a link to issue 123.
-    return "Choose an address without gh- followed by a number.";
-  }
   if (
     RESERVED_SLUGS.includes(slug) ||
-    [...extensions, ...hiddenExtensions, ...current].some((listed) => listed.slug === slug)
+    [...extensions, ...hiddenExtensions].some((listed) => listed.slug === slug)
   ) {
     return `The address "${slug}" is taken. Choose another one.`;
   }
@@ -354,22 +346,18 @@ export function suggestSlug(packageName: string): string | null {
 }
 
 /** Reject a package that is already listed, or an address that is taken. */
-export function assertNotListed(
-  listing: Pick<ExtensionEntry, "slug" | "package">,
-  current: readonly ExtensionEntry[],
-) {
-  const all = [...extensions, ...hiddenExtensions, ...current];
-  if (all.some((listed) => listed.package === listing.package)) {
-    throw new SubmissionError(409, `${listing.package} is already listed.`, undefined, "package");
+export function assertNotListed(listing: Pick<ExtensionEntry, "slug" | "package">) {
+  if (findListed(listing.package)) {
+    throw new SubmissionError(409, `${listing.package} is already listed.`, "package");
   }
-  const problem = slugProblem(listing.slug, current);
-  if (problem) throw new SubmissionError(409, problem, undefined, "slug");
+  const problem = slugProblem(listing.slug);
+  if (problem) throw new SubmissionError(409, problem, "slug");
 }
 
 const UPSTREAM_TIMEOUT_MS = 10_000;
 
 /**
- * `fetch` with a deadline, so a stalled npm or GitHub request fails the
+ * `fetch` with a deadline, so a stalled npm request fails the
  * submission with a clear status instead of holding the route open until the
  * platform kills it. `read` runs inside the same guard because the deadline
  * also covers the body: once the signal fires, `response.json()` rejects with
@@ -378,7 +366,6 @@ const UPSTREAM_TIMEOUT_MS = 10_000;
  * through unchanged.
  */
 async function fetchUpstream<T>(
-  what: string,
   url: string,
   init: RequestInit,
   read: (response: Response) => Promise<T>,
@@ -394,7 +381,7 @@ async function fetchUpstream<T>(
     const timedOut = error instanceof Error && error.name === "TimeoutError";
     throw new SubmissionError(
       timedOut ? 504 : 502,
-      `Could not reach ${what}${timedOut ? " in time" : ""}. Try again in a minute.`,
+      `Could not reach the npm registry${timedOut ? " in time" : ""}. Try again in a minute.`,
     );
   }
 }
@@ -485,7 +472,6 @@ function manifestRepository(manifest: unknown): string | null {
  */
 export async function fetchNpmManifest(packageName: string): Promise<unknown> {
   return fetchUpstream(
-    "the npm registry",
     `https://registry.npmjs.org/${encodeURIComponent(packageName)}/latest`,
     { headers: { accept: "application/json" } },
     async (response) => {
@@ -514,21 +500,12 @@ export type RepositoryCheck =
   | { kind: "related"; listed: string }
   | { kind: "unchecked" };
 
-/** What npm says about a submitted package. */
+/** What npm says about a submitted package, for the maintainer who reviews it. */
 export type NpmCheck = {
   repository: RepositoryCheck;
-  /** Its package.json has the keyword that every community extension lists. */
+  /** Whether its package.json has the keyword that every community extension lists. */
   hasKeyword: boolean;
 };
-
-/**
- * Whether to credit and mention the repository's owner. npm has to list the
- * repository, and the package has to call itself an extension: otherwise
- * anyone could submit a well-known package to notify the person behind it.
- */
-export function confirmsOwner({ repository, hasKeyword }: NpmCheck): boolean {
-  return hasKeyword && repository.kind !== "unchecked";
-}
 
 /** Compare the repository npm lists for a package with the one submitted for it. */
 export function compareRepositories(
@@ -546,17 +523,17 @@ export function compareRepositories(
 }
 
 /**
- * Confirm the package is published before we open a pull request for it, and,
+ * Confirm the package is published, and,
  * given the submitted repository, that it is the one the package's latest
  * release names in `package.json`. That catches a mistyped URL and a listing
  * for someone else's package. A package that names no repository, or one we
- * cannot read, passes as unchecked: the pull request then credits and mentions
- * nobody, and asks the reviewer to check the repository.
+ * cannot read, passes as unchecked: the listing then credits nobody, and the
+ * issue asks the maintainer to check the repository.
  */
 export async function assertPublishedOnNpm(packageName: string, repo?: string): Promise<NpmCheck> {
   const manifest = await fetchNpmManifest(packageName);
   if (manifest === null) {
-    throw new SubmissionError(400, `${packageName} is not published on npm.`, undefined, "package");
+    throw new SubmissionError(400, `${packageName} is not published on npm.`, "package");
   }
 
   const { hasKeyword } = prefillFromManifest(manifest);
@@ -566,245 +543,69 @@ export async function assertPublishedOnNpm(packageName: string, repo?: string): 
     throw new SubmissionError(
       400,
       `npm lists ${repository.listed} for ${packageName}. Use that repository, or fix the repository field in package.json and publish again.`,
-      undefined,
       "repo",
     );
   }
   return { repository, hasKeyword };
 }
 
-const SCALAR = String.raw`(?:"[^"\n]*"|-?\d+(?:\.\d+)?|true|false|null)`;
-const SCALAR_ARRAY = new RegExp(String.raw`\[\n\s+(${SCALAR}(?:,\n\s+${SCALAR})*)\n\s+\]`, "g");
+/** The repository the directory lives in, and the longest link GitHub opens a prefilled issue from. */
+const NEW_ISSUE_URL = "https://github.com/prisma/web/issues/new";
+export const ISSUE_URL_MAX = 6000;
 
 /**
- * Print the registry the way the checked-in file is formatted: two-space JSON
- * with scalar arrays (`databases`, `tags`) on one line and objects expanded,
- * which is what `oxfmt` keeps the file as. Keeps the pull request diff to the
- * added entry only. `apps/site/scripts/extensions-registry.test.ts` checks it
- * reproduces both registry files byte for byte.
+ * The GitHub issue an author posts to have their extension listed. A
+ * maintainer adds it by copying the entry into the registry.
+ *
+ * A long description doesn't fit in the link. The issue then has a line to
+ * replace, and `paste` is what the author copies into it.
  */
-export function formatRegistry(entries: ExtensionEntry[]): string {
-  const json = JSON.stringify(entries, null, 2).replace(
-    SCALAR_ARRAY,
-    (_match, items: string) => `[${items.split(/,\n\s+/).join(", ")}]`,
-  );
-  return `${json}\n`;
-}
-
-/**
- * Only accept posts from our own pages. Browsers set `Origin` on cross-site
- * POSTs and a page cannot forge it, so matching it against the request host
- * (plus the production hosts and local development) keeps third-party sites
- * from submitting through a visitor's browser.
- */
-export function isTrustedOrigin(headers: Headers): boolean {
-  const origin = headers.get("origin");
-  if (!origin) return false;
-  const host = headers.get("x-forwarded-host") ?? headers.get("host");
-  let url: URL;
-  try {
-    url = new URL(origin);
-  } catch {
-    return false;
-  }
-  return (
-    (host !== null && url.host === host) ||
-    url.host === "prisma.io" ||
-    url.host === "www.prisma.io" ||
-    url.hostname === "localhost" ||
-    url.hostname === "127.0.0.1"
-  );
-}
-
-/** A prefilled GitHub issue for when automatic pull requests are unavailable. */
-export function buildFallbackIssueUrl(repo: string, entry: ExtensionEntry): string {
-  const title = `Extension submission: ${entry.slug}`;
-  const body = [
-    `Please add this extension to \`${COMMUNITY_REGISTRY_PATH}\`.`,
-    "",
-    "```json",
-    JSON.stringify(entry, null, 2),
-    "```",
-  ].join("\n");
-  const params = new URLSearchParams({ title, body, labels: "extensions" });
-  return `https://github.com/${repo}/issues/new?${params.toString()}`;
-}
-
-type GitHubConfig = { token: string; repo: string; baseBranch: string };
-
-export function getGitHubConfig(): GitHubConfig | null {
-  const token = process.env.GITHUB_EXTENSIONS_TOKEN;
-  if (!token) return null;
+export function submissionIssue(
+  entry: ExtensionEntry,
+  npm: NpmCheck,
+): { url: string; paste: string | null } {
+  const listing = ["```json", JSON.stringify(entry, null, 2), "```"].join("\n");
+  const url = issueUrl(entry, npm, listing);
+  if (url.length <= ISSUE_URL_MAX) return { url, paste: null };
   return {
-    token,
-    repo: process.env.EXTENSIONS_REPO ?? "prisma/web",
-    baseBranch: process.env.EXTENSIONS_BASE_BRANCH ?? "main",
+    url: issueUrl(entry, npm, "**Replace this line with the listing you copied from the form.**"),
+    paste: listing,
   };
 }
 
-async function github<T>(
-  config: GitHubConfig,
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-): Promise<T> {
-  const method = init.method ?? "GET";
-  return fetchUpstream(
-    "GitHub",
-    `https://api.github.com${path}`,
-    {
-      method,
-      headers: {
-        accept: "application/vnd.github+json",
-        authorization: `Bearer ${config.token}`,
-        "x-github-api-version": "2022-11-28",
-        ...(init.body !== undefined ? { "content-type": "application/json" } : {}),
-      },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-    },
-    async (response) => {
-      if (!response.ok) {
-        const detail = await response.text().catch(() => "");
-        throw new SubmissionError(
-          502,
-          `GitHub returned ${response.status} for ${method} ${path}: ${detail.slice(0, 200)}`,
-        );
-      }
-      return (await response.json()) as T;
-    },
-  );
-}
-
-/** Read the community registry as it is on the base branch right now. */
-export async function fetchCurrentRegistry(
-  config: GitHubConfig,
-): Promise<{ entries: ExtensionEntry[]; sha: string }> {
-  const file = await github<{ content: string; sha: string }>(
-    config,
-    `/repos/${config.repo}/contents/${COMMUNITY_REGISTRY_PATH}?ref=${encodeURIComponent(config.baseBranch)}`,
-  );
-  const decoded = Buffer.from(file.content, "base64").toString("utf8");
-  return { entries: JSON.parse(decoded) as ExtensionEntry[], sha: file.sha };
-}
-
-/**
- * The GitHub user or organization that owns a github.com repository URL, or
- * null for other hosts and anything that is not a plain login.
- */
-export function githubOwner(repo: string): string | null {
-  try {
-    const url = new URL(repo);
-    if (url.hostname !== "github.com" && url.hostname !== "www.github.com") return null;
-    const owner = url.pathname.split("/").filter(Boolean)[0] ?? "";
-    return /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(owner) ? owner : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The description of a submission's pull request. The site's token opens it,
- * not the submitter, so GitHub would act on any @mention, "fixes #1" or link
- * that someone typed in the form. That is why it contains only values with a
- * fixed format, never the title, summary, author name, or repository URL: the
- * reviewer reads those in the diff.
- *
- * It mentions the repository's owner, so that they hear about review
- * questions, only when `confirmsOwner` holds. A form
- * submission carries no usage example, so the checklist asks the reviewer to
- * add one from the README before merging.
- */
-export function pullRequestBody(entry: ExtensionEntry, npm: NpmCheck): string {
-  const confirmed = confirmsOwner(npm);
-  const owner = confirmed ? githubOwner(entry.repo) : null;
+function issueUrl(entry: ExtensionEntry, npm: NpmCheck, listing: string): string {
+  const confirmed = npm.repository.kind !== "unchecked";
   const npmPage = getNpmUrl(entry);
-  return [
-    `Adds [\`${entry.package}\`](${npmPage}) to the community extension directory, at \`/extensions/${entry.slug}\`.`,
+  const body = [
+    "Please list this extension at https://www.prisma.io/extensions.",
     "",
-    `- Maturity level: ${entry.level === null ? "none" : MATURITY_LEVEL_LABELS[entry.level]}`,
-    `- Databases: ${entry.databases.map((database) => `\`${database}\``).join(", ")}`,
-    "- Title, summary, description, author, and repository: in the diff",
+    listing,
     "",
-    "Submitted through https://www.prisma.io/extensions/submit. The entry passed schema",
-    "validation and the package resolves on npm.",
-    npm.repository.kind === "unchecked"
-      ? "npm lists no repository we could compare with the submitted one."
-      : "npm lists the submitted repository for it.",
-    ...(npm.hasKeyword
-      ? []
-      : [`Its package.json doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`]),
-    ...(confirmed ? [] : ["So nobody is mentioned here, and the author link goes to npm."]),
-    ...(owner
-      ? [
-          "",
-          `@${owner}: npm lists your repository for this package. Review questions will come here. If the package isn't yours, please say so.`,
-        ]
-      : []),
+    `What [npm](${npmPage}) said when the form was filled in:`,
     "",
-    "Before merging:",
+    confirmed
+      ? "- It lists this repository for the package."
+      : "- It lists no repository that could be compared with this one, so the author link goes to npm.",
+    npm.hasKeyword
+      ? `- The package has the \`${EXTENSION_KEYWORD}\` keyword.`
+      : `- The package doesn't have the \`${EXTENSION_KEYWORD}\` keyword.`,
     "",
-    "- [ ] It targets Prisma ORM 8, and its README shows how to register it.",
+    "For the maintainer who adds it:",
+    "",
+    "- [ ] Check the above on npm, because this text can be edited before it is posted.",
+    "- [ ] The package targets Prisma ORM 8, and its README shows how to register it.",
     ...(confirmed
       ? []
       : [
-          "- [ ] The package is a Prisma ORM extension, the repository in the entry is its own, and its owner wants it listed. If so, set `author.url` to the owner's profile.",
+          "- [ ] The repository is the package's own. If so, set `author.url` to its owner's profile.",
         ]),
-    "- [ ] No other open submission uses this address, and the checks pass on current main.",
-    `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README's registration code: ${npmPage}#readme`,
-    "",
-    "The docs catalog table regenerates on push.",
+    `- [ ] Copy the entry into \`${COMMUNITY_REGISTRY_PATH}\`.`,
+    `- [ ] Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\` in \`${USAGE_SNIPPETS_PATH}\`, from the README.`,
   ].join("\n");
-}
-
-/** Create a branch, commit the updated registry, and open the pull request. */
-export async function openPullRequest(
-  config: GitHubConfig,
-  entry: ExtensionEntry,
-  current: { entries: ExtensionEntry[]; sha: string },
-  npm: NpmCheck,
-): Promise<{ url: string; number: number }> {
-  const base = await github<{ object: { sha: string } }>(
-    config,
-    `/repos/${config.repo}/git/ref/heads/${encodeURIComponent(config.baseBranch)}`,
-  );
-  const branch = `extensions/add-${entry.slug}-${Date.now().toString(36)}`;
-  await github(config, `/repos/${config.repo}/git/refs`, {
-    method: "POST",
-    body: { ref: `refs/heads/${branch}`, sha: base.object.sha },
+  const params = new URLSearchParams({
+    title: `Extension submission: ${entry.slug}`,
+    body,
+    labels: "extensions",
   });
-
-  const next = [...current.entries, entry].sort((a, b) => a.name.localeCompare(b.name));
-  await github(config, `/repos/${config.repo}/contents/${COMMUNITY_REGISTRY_PATH}`, {
-    method: "PUT",
-    body: {
-      message: `feat(extensions): list ${entry.slug}`,
-      content: Buffer.from(formatRegistry(next), "utf8").toString("base64"),
-      sha: current.sha,
-      branch,
-    },
-  });
-
-  const body = pullRequestBody(entry, npm);
-
-  const pull = await github<{ html_url: string; number: number }>(
-    config,
-    `/repos/${config.repo}/pulls`,
-    {
-      method: "POST",
-      body: {
-        title: `feat(extensions): list ${entry.slug}`,
-        head: branch,
-        base: config.baseBranch,
-        body,
-        maintainer_can_modify: true,
-      },
-    },
-  );
-
-  // Labels are best effort: a missing label must not fail the submission.
-  await github(config, `/repos/${config.repo}/issues/${pull.number}/labels`, {
-    method: "POST",
-    body: { labels: ["extensions"] },
-  }).catch(() => undefined);
-
-  return { url: pull.html_url, number: pull.number };
+  return `${NEW_ISSUE_URL}?${params}`;
 }

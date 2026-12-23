@@ -78,7 +78,7 @@ Production GitHub environment (`prisma-production`):
   environment setting is needed. Never use a personal/admin PostHog API key.
 - `COMPOSER_INTEGRATIONS`: must include `mixedbread`; optional groups bind only
   where consumed. Console must already contain `MIXEDBREAD_API_KEY`, optional
-  `BREVO_API_KEY`, `GITHUB_EXTENSIONS_TOKEN`, and for `linear` all of
+  `BREVO_API_KEY`, and for `linear` all of
   `GITHUB_WEBHOOK_SECRET`, `BOT_TOKEN_GITHUB_PR_LINEAR_WEBHOOK`, `LINEAR_API_KEY`,
   `LINEAR_TEAM_ID`. GitHub repository secrets do **not** provision Console
   `envSecret` values.

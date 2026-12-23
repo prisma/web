@@ -5,9 +5,7 @@ Everything that plugs into Prisma ORM is an extension: database packages, column
 the [Prisma ORM extensions docs](https://www.prisma.io/docs/orm/extensions).
 
 - `official.json`: packages maintained by Prisma.
-- `community.json`: packages maintained by the community. This is the file the
-  submission form at [prisma.io/extensions/submit](https://www.prisma.io/extensions/submit)
-  appends to when it opens a pull request.
+- `community.json`: packages maintained by the community.
 
 Both files are validated when the site or docs build, so a malformed entry fails
 the build instead of shipping. The validation lives in `../extensions.ts`.
@@ -48,16 +46,12 @@ the build instead of shipping. The validation lives in `../extensions.ts`.
 | `repo`        | yes      | https URL of the source repository.                                              |
 | `docs`        | no       | https URL of the documentation.                                                  |
 | `example`     | no       | https URL of a runnable example.                                                 |
-| `author`      | yes      | `{ name, url }`. A submission from the form links to the owner of the repository when npm lists that repository for the package and the package has the `prisma-orm-extension` keyword. Otherwise it links to the package's npm page, so that nobody is credited with a package that isn't theirs; once a reviewer has confirmed the owner, set it to their profile. |
+| `author`      | yes      | `{ name, url }`. A submission from the form links to the owner of the repository when npm lists that repository for the package. Otherwise it links to the package's npm page, so that nobody is credited with a package that isn't theirs; once a reviewer has confirmed the owner, set it to their profile. |
 | `addedAt`     | yes      | ISO date the entry was added.                                                    |
 | `hidden`      | no       | `true` keeps the entry in the file but off the directory, its detail page, the sitemap, and the docs tables. Delete the field to list it again. |
 
 ## Submitting an extension
 
-Use the form at [prisma.io/extensions/submit](https://www.prisma.io/extensions/submit).
-It validates the entry, checks that the package exists on npm, and opens a pull
-request against this repository that appends the entry to `community.json`. The
-slug and name come from the package name unless the author chooses others.
+Use the form at [prisma.io/extensions/submit](https://www.prisma.io/extensions/submit). It checks the listing against this registry and npm, and prepares a GitHub issue that the author posts from their own account. A maintainer copies the entry from the issue into `community.json` and works through the list in the issue. The slug and name come from the package name unless the author chooses others.
 
-To submit by hand, add an entry to `community.json` and open a pull request. Run
-`pnpm --filter docs run generate:extensions-catalog` to refresh the docs table.
+To submit by hand, add an entry to `community.json` and open a pull request. Run `pnpm --filter docs run generate:extensions-catalog` to refresh the docs table.

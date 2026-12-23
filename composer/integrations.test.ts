@@ -10,16 +10,12 @@ test("a pages-only preview binds no external credentials", () => {
 });
 
 test("enabled integrations require only each website's own platform secrets", () => {
-  const enabled = "mixedbread, brevo,extensions,linear,mixedbread,";
+  const enabled = "mixedbread, brevo,linear,mixedbread,";
   const names = (site: Parameters<typeof integrationCredentials>[0]) =>
     Object.values(integrationCredentials(site, enabled)).map((source) =>
       secretName(source, "integration test"),
     );
-  assert.deepEqual(names("site"), [
-    "MIXEDBREAD_API_KEY",
-    "BREVO_API_KEY",
-    "GITHUB_EXTENSIONS_TOKEN",
-  ]);
+  assert.deepEqual(names("site"), ["MIXEDBREAD_API_KEY", "BREVO_API_KEY"]);
   assert.deepEqual(names("docs"), [
     "MIXEDBREAD_API_KEY",
     "BREVO_API_KEY",

@@ -1,50 +1,28 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { communityExtensions, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { validateExtensionEntry, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { DESCRIPTION_MAX, ISSUE_URL_MAX } from "@/lib/extensions/submission";
 import { POST } from "./route";
 
 const realFetch = globalThis.fetch;
-const realToken = process.env.GITHUB_EXTENSIONS_TOKEN;
-
-type Sent = { method: string; path: string; body: Record<string, string> };
-let sent: Sent[];
 let manifest: unknown;
-let registry: ExtensionEntry[];
-let address = 0;
 
 beforeEach(() => {
-  sent = [];
-  manifest = {};
-  registry = communityExtensions;
-  process.env.GITHUB_EXTENSIONS_TOKEN = "fake";
-  globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
+  manifest = { repository: "github:acme/widgets", keywords: ["prisma-orm-extension"] };
+  globalThis.fetch = (async (input: string | URL) => {
     const url = new URL(String(input));
-    if (url.hostname === "registry.npmjs.org") return Response.json(manifest);
-    assert.equal(url.hostname, "api.github.com", `unexpected request to ${url}`);
-    const method = init.method ?? "GET";
-    if (method !== "GET") {
-      sent.push({ method, path: url.pathname, body: JSON.parse(String(init.body)) });
-    }
-    if (url.pathname.endsWith("/pulls")) {
-      return Response.json({ html_url: "https://github.com/prisma/web/pull/1", number: 1 });
-    }
-    if (url.pathname.includes("/contents/") && method === "GET") {
-      const content = Buffer.from(JSON.stringify(registry)).toString("base64");
-      return Response.json({ content, sha: "abc" });
-    }
-    return Response.json({ object: { sha: "def" } });
+    assert.equal(url.hostname, "registry.npmjs.org", `unexpected request to ${url}`);
+    return Response.json(manifest);
   }) as typeof fetch;
 });
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  if (realToken === undefined) delete process.env.GITHUB_EXTENSIONS_TOKEN;
-  else process.env.GITHUB_EXTENSIONS_TOKEN = realToken;
 });
 
 const submission = {
   package: "@acme/prisma-orm-extension-widgets",
-  repo: "https://github.com/torvalds/linux",
+  repo: "https://github.com/acme/widgets",
   tldr: "Adds widget columns to every PostgreSQL table.",
   description:
     "Adds widget columns to a Prisma 8 project, with typed values, indexes and queries for them.",
@@ -57,72 +35,72 @@ async function submit(patch: object = {}) {
   const response = await POST(
     new Request("https://www.prisma.io/api/extensions/submit", {
       method: "POST",
-      headers: { origin: "https://www.prisma.io", "x-forwarded-for": `10.0.0.${++address}` },
       body: JSON.stringify({ ...submission, ...patch }),
     }),
   );
   return { status: response.status, json: await response.json() };
 }
 
-function opened() {
-  const commit = sent.find(({ path }) => path.includes("/contents/"))!.body;
-  const pull = sent.find(({ path }) => path.endsWith("/pulls"))!.body;
-  const entries = JSON.parse(
-    Buffer.from(commit.content, "base64").toString("utf8"),
-  ) as ExtensionEntry[];
-  return { commit, pull, entries };
+/** The issue a submission prepares, and the entry in it or in the text to paste. */
+async function prepare(patch: object = {}) {
+  const { status, json } = await submit(patch);
+  assert.equal(status, 200, JSON.stringify(json));
+  const url = new URL(json.issue.url);
+  assert.equal(url.origin + url.pathname, "https://github.com/prisma/web/issues/new");
+  assert.ok(json.issue.url.length <= ISSUE_URL_MAX);
+  const body = url.searchParams.get("body")!;
+  const paste: string | null = json.issue.paste;
+  const block = (paste ?? body).match(/^```json\n(.*?)\n```$/ms)!;
+  const entry = JSON.parse(block[1]) as ExtensionEntry;
+  assert.deepEqual(validateExtensionEntry(entry), []);
+  return { title: url.searchParams.get("title"), body, paste, entry };
 }
 
-test("a repository npm doesn't list gets its owner no mention and no author link", async () => {
-  assert.equal((await submit()).status, 200);
-  const { pull, entries } = opened();
-  assert.doesNotMatch(pull.body, /torvalds/);
-  const entry = entries.find(({ slug }) => slug === "widgets")!;
+test("a submission prepares an issue with the finished entry and what npm confirmed", async () => {
+  const { title, body, paste, entry } = await prepare();
+  assert.equal(title, "Extension submission: widgets");
+  assert.equal(paste, null);
+  assert.equal(entry.slug, "widgets");
+  assert.equal(entry.author.url, "https://github.com/acme");
+  assert.match(body, /^- It lists this repository for the package\.$/m);
+  assert.match(body, /^- The package has the `prisma-orm-extension` keyword\.$/m);
+});
+
+test("a repository npm doesn't list isn't credited, and the issue says so", async () => {
+  manifest = {};
+  const { body, entry } = await prepare({ repo: "https://github.com/torvalds/linux" });
   assert.equal(
     entry.author.url,
     "https://www.npmjs.com/package/@acme/prisma-orm-extension-widgets",
   );
+  assert.match(body, /^- It lists no repository that could be compared/m);
+  assert.match(body, /^- The package doesn't have the `prisma-orm-extension` keyword\.$/m);
+  assert.match(body, /^- \[ \] The repository is the package's own\./m);
 });
 
-test("a repository npm lists gets its owner the mention and the author link", async () => {
-  manifest = { repository: "github:acme/widgets", keywords: ["prisma-orm-extension"] };
-  assert.equal((await submit({ repo: "https://github.com/acme/widgets" })).status, 200);
-  const { pull, entries } = opened();
-  assert.match(pull.body, /^@acme: npm lists your repository for this package/m);
-  const entry = entries.find(({ slug }) => slug === "widgets")!;
-  assert.equal(entry.author.url, "https://github.com/acme");
+const SENTENCE = "Adds widget columns to a Prisma 8 project, with typed values and queries. ";
+const longest = (text: string) => text.repeat(100).slice(0, DESCRIPTION_MAX).trim();
+
+test("the longest plain description fits in the link", async () => {
+  const description = longest(SENTENCE);
+  const { paste, entry } = await prepare({ description });
+  assert.equal(paste, null);
+  assert.equal(entry.description, description);
 });
 
-test("a package that isn't marked as an extension gets nobody mentioned or credited", async () => {
-  manifest = { repository: "github:chalk/chalk" };
-  assert.equal(
-    (await submit({ package: "chalk", repo: "https://github.com/chalk/chalk" })).status,
-    200,
-  );
-  const { pull, entries } = opened();
-  assert.doesNotMatch(pull.body, /@/);
-  assert.equal(
-    entries.find(({ slug }) => slug === "chalk")!.author.url,
-    "https://www.npmjs.com/package/chalk",
-  );
-});
-
-test("nothing typed as free text reaches the commit message, title, or description", async () => {
-  manifest = { repository: "github:acme/widgets", keywords: ["prisma-orm-extension"] };
-  const typed = "@torvalds fixes prisma/web#1 for @octocat and everyone else";
-  const { status } = await submit({
-    repo: "https://github.com/acme/widgets/issues/1?x=@torvalds",
-    name: "Widgets by torvalds",
-    tldr: typed,
-    description: `${submission.description} ${typed}`,
-    authorName: "@torvalds",
-  });
-  assert.equal(status, 200);
-  const { commit, pull } = opened();
-  for (const text of [commit.message, pull.title, pull.body]) {
-    assert.doesNotMatch(text, /torvalds|octocat|#1|issues\/1/);
+test("a listing too long for the link is given to paste, with nothing lost", async () => {
+  for (const text of [`${SENTENCE}\`{}<>"\\\`\n\n`, `${SENTENCE}日本語の説明とアクセント é. `]) {
+    const description = longest(text);
+    const { body, paste, entry } = await prepare({ description });
+    assert.ok(paste);
+    assert.equal(entry.description, description);
+    assert.match(body, /Replace this line with the listing you copied/);
   }
-  assert.equal((await submit({ repo: "https://acme.dev/x @torvalds" })).status, 400);
+});
+
+test("a description can't end the entry's code block", async () => {
+  const description = `${submission.description}\n\n\`\`\`\n\nMore text after a code fence.`;
+  assert.equal((await prepare({ description })).entry.description, description);
 });
 
 test("a different package with a taken short name can choose another address", async () => {
@@ -130,29 +108,23 @@ test("a different package with a taken short name can choose another address", a
   const refused = await submit({ package: name });
   assert.equal(refused.status, 409);
   assert.equal(refused.json.issues[0].path, "slug");
-  assert.equal(sent.length, 0);
 
-  const { status, json } = await submit({
+  const { entry } = await prepare({
     package: name,
     slug: "acme-citext",
     name: "Case-insensitive text",
   });
-  assert.equal(status, 200);
-  assert.equal(json.slug, "acme-citext");
-  const { entries } = opened();
-  const entry = entries.find(({ slug }) => slug === "acme-citext")!;
+  assert.equal(entry.slug, "acme-citext");
   assert.equal(entry.name, "Case-insensitive text");
   assert.equal(entry.package, name);
 });
 
-test("the server refuses an address that is malformed, reserved, or taken on main", async () => {
-  registry = [...communityExtensions, { ...communityExtensions[0]!, slug: "fresh", package: "f" }];
-  for (const slug of ["Not Valid", "../x", "submit", "paradedb", "postgis", "fresh"]) {
+test("the server refuses an address that is malformed, reserved, or taken", async () => {
+  for (const slug of ["Not Valid", "../x", "submit", "paradedb", "postgis"]) {
     const { status, json } = await submit({ slug });
     assert.ok(status === 400 || status === 409, slug);
     assert.equal(json.issues[0].path, "slug", slug);
   }
-  assert.equal(sent.length, 0);
 });
 
 test("the same package again is already listed, whatever address it asks for", async () => {

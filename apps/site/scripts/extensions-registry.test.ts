@@ -1,8 +1,7 @@
 /**
- * Pins the contracts the extension directory and its submission flow rely on:
- * the registry loader validates what the site and docs build from, and the
- * submission API writes `community.json` back in exactly the checked-in
- * format, so a submission pull request diffs as one added entry.
+ * Pins what the extension directory and its submission form rely on: the
+ * registry the site and docs build from is valid, and the form accepts only
+ * what the registry accepts.
  */
 
 import assert from "node:assert/strict";
@@ -28,20 +27,15 @@ import {
   assertPublishedOnNpm,
   COMMUNITY_REGISTRY_PATH,
   DESCRIPTION_MAX,
-  fetchCurrentRegistry,
   findListed,
-  githubOwner,
-  pullRequestBody,
   repositoryContains,
-  formatRegistry,
-  isTrustedOrigin,
   repositoryKey,
   slugFromPackage,
   slugProblem,
   suggestSlug,
   SUMMARY_PLACEHOLDER,
   SubmissionError,
-  type NpmCheck,
+  type RepositoryCheck,
   submissionSchema,
   toRegistryEntry,
   withoutCode,
@@ -66,13 +60,10 @@ const validInput = {
   description: "A long enough description of the thing this extension adds to a Prisma 8 project.",
   databases: ["postgresql"],
   authorName: "Someone",
-  website: "",
   level: "early-access" as const,
 };
 
-const CONFIRMED: NpmCheck = { repository: { kind: "same" }, hasKeyword: true };
-const NO_REPOSITORY: NpmCheck = { repository: { kind: "unchecked" }, hasKeyword: true };
-const NO_KEYWORD: NpmCheck = { repository: { kind: "same" }, hasKeyword: false };
+const CONFIRMED: RepositoryCheck = { kind: "same" };
 
 test("every checked-in registry entry validates and slugs are unique across files", () => {
   for (const entry of [...officialExtensions, ...communityExtensions]) {
@@ -97,7 +88,7 @@ test("hidden entries stay out of the public lists but keep their slug and packag
   }
   for (const entry of hiddenExtensions) {
     assert.equal(getExtensionBySlug(entry.slug), undefined, entry.slug);
-    assert.throws(() => assertNotListed(entry, []), SubmissionError, entry.slug);
+    assert.throws(() => assertNotListed(entry), SubmissionError, entry.slug);
   }
   const base = communityExtensions[0]!;
   assert.deepEqual(validateExtensionEntry({ ...base, hidden: true }), []);
@@ -209,13 +200,6 @@ test("cards show every level, and say when an author gave none or the level is t
   assert.equal(getCardMaturity({ ...community, level: null })?.label, "not given by its author");
 });
 
-test("formatRegistry reproduces both registry files byte for byte", () => {
-  for (const file of ["community.json", "official.json"]) {
-    const source = readFileSync(path.join(REGISTRY_DIR, file), "utf8");
-    assert.equal(formatRegistry(JSON.parse(source)), source, file);
-  }
-});
-
 test("COMMUNITY_REGISTRY_PATH is the file the registry loads", () => {
   assert.ok(existsSync(path.join(REPO_ROOT, COMMUNITY_REGISTRY_PATH)));
   assert.equal(path.basename(COMMUNITY_REGISTRY_PATH), "community.json");
@@ -292,39 +276,6 @@ test("assertPublishedOnNpm maps upstream failures to SubmissionError statuses", 
   }
 });
 
-test("GitHub calls map a body that stalls past the deadline to 504, not 500", async () => {
-  const realFetch = globalThis.fetch;
-  const config = { token: "t", repo: "prisma/web", baseBranch: "main" };
-  const rejectsWithStatus = (status: number) => (error: unknown) =>
-    error instanceof SubmissionError && error.status === status;
-  try {
-    // Headers arrived in time; the JSON body did not. undici rejects the body
-    // read with the same TimeoutError as the request would have.
-    globalThis.fetch = (async () => {
-      const response = new Response("{}", { status: 200 });
-      response.json = () => Promise.reject(new DOMException("timed out", "TimeoutError"));
-      return response;
-    }) as typeof fetch;
-    await assert.rejects(fetchCurrentRegistry(config), rejectsWithStatus(504));
-
-    globalThis.fetch = (async () => new Response("nope", { status: 401 })) as typeof fetch;
-    await assert.rejects(
-      fetchCurrentRegistry(config),
-      (error: unknown) =>
-        rejectsWithStatus(502)(error) && /GitHub returned 401/.test((error as Error).message),
-    );
-
-    const content = Buffer.from(formatRegistry(communityExtensions), "utf8").toString("base64");
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ content, sha: "abc" }), { status: 200 })) as typeof fetch;
-    const current = await fetchCurrentRegistry(config);
-    assert.equal(current.sha, "abc");
-    assert.deepEqual(current.entries, communityExtensions);
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-});
-
 test("slugFromPackage strips scopes and the conventional prefixes", () => {
   assert.equal(slugFromPackage("prisma-orm-extension-typed-json"), "typed-json");
   assert.equal(slugFromPackage("@scope/prisma-orm-extension-foo-bar"), "foo-bar");
@@ -336,34 +287,6 @@ test("slugFromPackage strips scopes and the conventional prefixes", () => {
   assert.equal(slugFromPackage("my.pkg_name"), "my-pkg-name");
   // The server trims the package before deriving the slug; the form must agree.
   assert.equal(slugFromPackage(" prisma-extension-foo "), "foo");
-});
-
-test("isTrustedOrigin accepts same-host, production, and local origins only", () => {
-  const headers = (origin: string | null, host = "www.prisma.io") =>
-    new Headers({ ...(origin === null ? {} : { origin }), host });
-  assert.equal(isTrustedOrigin(headers("https://www.prisma.io")), true);
-  assert.equal(isTrustedOrigin(headers("https://prisma.io")), true);
-  assert.equal(isTrustedOrigin(headers("http://localhost:3000", "localhost:3000")), true);
-  assert.equal(isTrustedOrigin(headers("http://127.0.0.1:3000", "127.0.0.1:3000")), true);
-  assert.equal(
-    isTrustedOrigin(headers("https://site-git-branch.vercel.app", "site-git-branch.vercel.app")),
-    true,
-  );
-  assert.equal(
-    isTrustedOrigin(
-      new Headers({
-        origin: "https://site-git-branch.vercel.app",
-        host: "internal",
-        "x-forwarded-host": "site-git-branch.vercel.app",
-      }),
-    ),
-    true,
-  );
-  assert.equal(isTrustedOrigin(headers("https://localhost.attacker.example")), false);
-  assert.equal(isTrustedOrigin(headers("https://evil.example")), false);
-  assert.equal(isTrustedOrigin(headers("https://evil.example", "evil.example")), true);
-  assert.equal(isTrustedOrigin(headers(null)), false);
-  assert.equal(isTrustedOrigin(headers("not a url")), false);
 });
 
 test("submissionSchema turns away filler in the summary and description", () => {
@@ -625,49 +548,16 @@ test("the agent prompt names files that exist in this repository", () => {
   assert.doesNotMatch(AGENT_PROMPT, /\u2014/, "no em dashes");
 });
 
-test("githubOwner reads the owner of github.com repositories only", () => {
-  assert.equal(githubOwner("https://github.com/abzr0o/prisma-extension-autozod"), "abzr0o");
-  assert.equal(githubOwner("https://github.com/prisma/orm/tree/HEAD/packages/x"), "prisma");
-  assert.equal(githubOwner("https://gitlab.com/someone/thing"), null);
-  assert.equal(githubOwner("not a url"), null);
-});
-
-test("the pull request mentions the repository's owner only when npm lists the repository", () => {
-  const entry = toRegistryEntry(validInput, "2026-12-19", CONFIRMED);
-  const confirmed = pullRequestBody(entry, CONFIRMED);
-  assert.match(confirmed, /^@someone: npm lists your repository for this package/m);
-  assert.match(confirmed, /npm lists the submitted repository for it/);
-  assert.match(
-    confirmed,
-    new RegExp(`Add a usage example for \`${entry.slug}\` to \`HAND_WRITTEN\``),
-  );
-  assert.match(confirmed, /^- Maturity level: Early Access$/m);
-  assert.doesNotMatch(confirmed, /\u2014/, "no em dashes");
-
-  assert.match(confirmed, /^- Databases: `postgresql`$/m);
-
-  const noKeyword = pullRequestBody(entry, NO_KEYWORD);
-  assert.doesNotMatch(noKeyword, /@/);
-  assert.match(noKeyword, /doesn't have the `prisma-orm-extension` keyword/);
-
-  const unconfirmed = pullRequestBody(entry, NO_REPOSITORY);
-  assert.doesNotMatch(unconfirmed, /@/);
-  assert.match(unconfirmed, /npm lists no repository we could compare/);
-  assert.match(unconfirmed, /^- \[ \] The package is a Prisma ORM extension/m);
-
-  const elsewhere = { ...entry, repo: "https://gitlab.com/someone/thing" };
-  assert.doesNotMatch(pullRequestBody(elsewhere, CONFIRMED), /@/);
-});
-
 test("the author link is the repository's owner when npm confirms them, else the npm page", () => {
-  const link = (repo: string, npm: NpmCheck) =>
-    toRegistryEntry({ ...validInput, repo }, "2026-12-23", npm).author.url;
+  const link = (repo: string, check: RepositoryCheck) =>
+    toRegistryEntry({ ...validInput, repo }, "2026-12-23", check).author.url;
   const repo = "https://github.com/acme/widgets";
   assert.equal(link(repo, CONFIRMED), "https://github.com/acme");
   assert.equal(link("https://www.github.com/acme/widgets", CONFIRMED), "https://github.com/acme");
-  for (const npm of [NO_REPOSITORY, NO_KEYWORD]) {
-    assert.equal(link(repo, npm), "https://www.npmjs.com/package/prisma-orm-extension-my-thing");
-  }
+  assert.equal(
+    link(repo, { kind: "unchecked" }),
+    "https://www.npmjs.com/package/prisma-orm-extension-my-thing",
+  );
 });
 
 test("a repository URL has no credentials or port, and loses its query and fragment", () => {
@@ -706,10 +596,6 @@ test("an address is refused when another listing or page has it, with a free one
   assert.match(slugProblem("citext")!, /taken/);
   assert.match(slugProblem("submit")!, /taken/);
   assert.match(slugProblem(hiddenExtensions[0]!.slug)!, /taken/);
-  assert.match(slugProblem("fresh", [{ slug: "fresh" }])!, /taken/);
-  assert.match(slugProblem("gh-123")!, /without gh-/);
-  assert.match(slugProblem("my-gh-123")!, /without gh-/);
-  assert.equal(slugProblem("gh-actions"), null);
   assert.match(slugProblem("")!, /^Choose an address/);
   assert.equal(slugProblem("acme-citext"), null);
   assert.equal(suggestSlug("@acme/prisma-orm-extension-citext"), "acme-citext");
