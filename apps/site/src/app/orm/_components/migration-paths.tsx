@@ -582,6 +582,7 @@ function StepButton({
         "flex size-9 items-center justify-center rounded-full text-[#121212]",
         disabled ? "cursor-default opacity-30" : "cursor-pointer hover:bg-black/[0.07]",
         FOCUS,
+        "focus-visible:-outline-offset-2",
       )}
     >
       {children}
@@ -619,7 +620,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
       halt();
       setStep(next);
       setPlaying(playOn);
-      if (playOn) setEnded(false);
+      setEnded(!playOn && next === LAST);
       const before = TRIP_AT[Math.max(0, next - 1)];
       const travels = TRIP_AT[next] !== before;
       const playNext = (after: number) => {
@@ -750,7 +751,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
                 ),
               )}
             </div>
-            <div className="flex items-center">
+            <div className="flex items-center gap-1">
               <StepButton
                 label="Back one step"
                 disabled={step === 0}
