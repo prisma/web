@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { getNavLinks } from "./nav-links";
+import { getSiteOrigin, toSiteUrl } from "./site-url";
+
+const KEYS = ["NEXT_PUBLIC_SITE_LINK_ORIGIN", "NODE_ENV"] as const;
+const env = process.env as Record<string, string | undefined>;
+const saved = KEYS.map((key) => [key, env[key]] as const);
+
+function restore() {
+  for (const [key, value] of saved) {
+    if (value === undefined) delete env[key];
+    else env[key] = value;
+  }
+}
+
+beforeEach(() => {
+  for (const key of KEYS) delete env[key];
+});
+afterEach(restore);
+
+test("production links go to www.prisma.io, because the blog also answers on blog.prisma.io", () => {
+  env.NODE_ENV = "production";
+  assert.equal(toSiteUrl("/pricing"), "https://www.prisma.io/pricing");
+  assert.equal(toSiteUrl("/"), "https://www.prisma.io/");
+});
+
+test("the configured origin wins, including an empty one", () => {
+  env.NODE_ENV = "production";
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "";
+  assert.equal(getSiteOrigin(), "");
+  assert.equal(toSiteUrl("/pricing"), "/pricing");
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "https://preview.example/";
+  assert.equal(toSiteUrl("/pricing"), "https://preview.example/pricing");
+});
+
+test("local development stays off production", () => {
+  env.NODE_ENV = "development";
+  assert.equal(toSiteUrl("/pricing"), "http://localhost:3000/pricing");
+});
+
+test("full URLs pass through unchanged", () => {
+  for (const url of ["https://console.prisma.io/login", "//cdn.example/x", "mailto:a@b.c"])
+    assert.equal(toSiteUrl(url), url);
+});
+
+test("no header link leaves the reader's address when the origin is empty", () => {
+  env.NEXT_PUBLIC_SITE_LINK_ORIGIN = "";
+  const urls = getNavLinks().flatMap((link) => [
+    link.url ?? "",
+    link.footer?.url ?? "",
+    ...(link.sub ?? []).map((item) => item.url),
+  ]);
+  assert.ok(urls.includes("/pricing"));
+  // The data guide is a separate site, linked in full from the shared nav data.
+  assert.deepEqual(
+    urls.filter((url) => URL.canParse(url) && new URL(url).hostname === "www.prisma.io"),
+    ["https://www.prisma.io/dataguide"],
+  );
+});
