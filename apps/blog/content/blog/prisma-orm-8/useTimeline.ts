@@ -55,6 +55,7 @@ export function useTimeline({ duration, still, loop = false }: Options) {
       last = now;
       if (clock.current >= duration) {
         if (!loop) {
+          running.current = false;
           clock.current = 0;
           setT(duration);
           setPlaying(false);
