@@ -14,6 +14,13 @@ const PARTNERS = [
     does: "Encrypt sensitive fields, and still search them.",
     databases: "PostgreSQL",
   },
+  {
+    name: "ParadeDB",
+    href: "https://www.paradedb.com/docs/start/connect-your-app#prisma",
+    package: "@paradedb/prisma-paradedb",
+    does: "Search your text, with the best matches first.",
+    databases: "PostgreSQL",
+  },
 ];
 
 const SHOWN = [
@@ -24,7 +31,6 @@ const SHOWN = [
   "arktype-json",
   "postgres-citext",
   "postgres-ltree",
-  "fuzzystrmatch",
 ];
 
 /** A few listings from the extensions directory, read from the same data as the directory itself. */

@@ -25,6 +25,7 @@ export const metadata = createPageMetadata({
   path: "/orm",
   ogKicker: "Prisma ORM",
   ogAccent: "cyan",
+  social: { title: `${ormHero.name} | ${ormHero.headline}`, description: ormHero.text },
 });
 
 export default function OrmPage() {
