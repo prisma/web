@@ -141,7 +141,7 @@ model Comment {
     prompt: "Make the home page show the ten newest posts, with their authors and comment counts",
     reply: "Done. The home page now runs this query.",
     sqlHeading: "Prisma writes the SQL",
-    text: "Queries are type-checked against your data contract, so if your agent makes up a field, the code won't compile. Prisma turns them into SQL, the language of your database, so you and your agent can keep talking about models and their relations.",
+    text: "Queries are type-checked against your data contract, so your agent can check its own work before you see it. Prisma turns them into SQL, the language of your database, so you and your agent can keep talking about models and their relations.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)

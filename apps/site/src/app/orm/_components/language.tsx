@@ -105,12 +105,12 @@ export function LanguageOfYourApp() {
   const [changeTurned, setChangeTurned] = useState(false);
   return (
     <div className="[container-type:inline-size]" style={FIT_SIZE}>
+      <p className={`${TEXT} mt-6 max-w-[66ch]`}>{renderFaqAnswer(contract.opening)}</p>
       <div
         ref={container}
-        className="relative mt-12 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-14 min-[56rem]:grid-cols-[minmax(0,1.43fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.16fr)_minmax(0,1fr)] xl:gap-x-24"
+        className="relative mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-14 min-[56rem]:grid-cols-[minmax(0,1.43fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.16fr)_minmax(0,1fr)] xl:gap-x-24"
       >
         <div>
-          <p className={TEXT}>{renderFaqAnswer(contract.opening)}</p>
           <Conversation prompt={contract.prompt} reply={contract.reply} />
           {/* fixed-colour: white paper */}
           <div className="mt-2 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
@@ -124,7 +124,8 @@ export function LanguageOfYourApp() {
           </div>
           <p className={`${TEXT} mt-8`}>{renderFaqAnswer(contract.text)}</p>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
+        {/* The conversation starts on the left, so this side starts lower. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14 min-[56rem]:pt-28">
           <div>
             <Conversation prompt={query.prompt} reply={query.reply} />
             <div className="mt-2">
