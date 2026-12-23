@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
 import {
   Check,
-  Code,
+  GitMerge,
   GraduationCap,
   MessageSquareWarning,
-  PackagePlus,
-  Rocket,
   ShieldCheck,
-  SlidersHorizontal,
   ThumbsUp,
+  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { ArrowRight } from "@/components/icons/forma";
@@ -291,33 +289,19 @@ export function Hosting() {
 }
 
 const NEW_ICONS: Record<string, LucideIcon> = {
-  query: Rocket,
-  sql: Code,
-  skills: GraduationCap,
-  policy: ShieldCheck,
-  create: PackagePlus,
-  middleware: SlidersHorizontal,
+  graph: GitMerge,
+  checks: ShieldCheck,
   errors: MessageSquareWarning,
+  skills: GraduationCap,
+  mismatch: TriangleAlert,
 };
 const BARS = ["#7be7f0", "#f8da85", "#ffb3b8"];
 
 /** The end of a list that goes on: it fades out, under a link to the rest. */
-function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
+function AndMore({ link }: { link: OrmLink }) {
   return (
-    <div
-      className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 group-has-[li_a:focus-visible]/panel:opacity-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-35% to-transparent pb-7",
-        dark ? "from-terminal" : "from-card",
-      )}
-    >
-      <TextLink
-        link={link}
-        className={cn(
-          "pointer-events-auto",
-          dark &&
-            "text-terminal-foreground decoration-terminal-foreground/40 hover:decoration-terminal-foreground",
-        )}
-      />
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 group-has-[li_a:focus-visible]/panel:opacity-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-card from-35% to-transparent pb-7">
+      <TextLink link={link} className="pointer-events-auto" />
     </div>
   );
 }
@@ -366,7 +350,9 @@ export function WhatsNew() {
           </ul>
           <AndMore link={allWanted} />
         </div>
-        <div className={cn(panel, "bg-terminal dark:ring-1 dark:ring-contrast/[0.1]")}>
+        <div
+          className={cn(panel, "flex flex-col bg-terminal dark:ring-1 dark:ring-contrast/[0.1]")}
+        >
           <h3 className={cn(title, "text-terminal-foreground")}>{added.title}</h3>
           <ul className="mt-5 space-y-2">
             {added.items.map(({ id, name }) => {
@@ -381,7 +367,10 @@ export function WhatsNew() {
               );
             })}
           </ul>
-          <AndMore link={allNew} dark />
+          <TextLink
+            link={allNew}
+            className="mt-auto self-center pt-6 text-terminal-foreground decoration-terminal-foreground/40 hover:decoration-terminal-foreground"
+          />
         </div>
       </div>
       <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-5">
