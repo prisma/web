@@ -32,7 +32,7 @@ function Card({ card, copy }: { card: OrmExtension; copy: boolean }) {
       >
         <ExtensionTile
           entry={entryFor(card)}
-          className="scale-125 origin-left [&_img]:grayscale-0"
+          className="scale-125 origin-left [&_img]:grayscale-0 dark:[&_img]:invert-0"
         />
         <span className="mt-5 text-xl font-semibold text-foreground">{name}</span>
         <span className="mt-2 text-base leading-snug text-muted-foreground">{does}</span>
