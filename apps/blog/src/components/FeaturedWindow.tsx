@@ -42,6 +42,20 @@ interface FeaturedWindowContent {
  * is not listed here shows the photo alone, so add one when you feature a post.
  */
 const WINDOWS: Record<string, FeaturedWindowContent> = {
+  "prisma-orm-8": {
+    icon: Rocket,
+    title: "Prisma ORM 8",
+    rows: [
+      { name: "Faster", value: "42%" },
+      { name: "Smaller", value: "80%" },
+      { name: "TypeScript", value: "100%" },
+    ].map(({ name, value }) => (
+      <Row key={name} value={<span className="font-mono tabular-nums">{value}</span>}>
+        <RowIcon icon={Check} className="text-prism-cyan-600 dark:text-prism-cyan-400" />
+        {name}
+      </Row>
+    )),
+  },
   "building-the-stack-for-the-next-million-products": {
     icon: Layers,
     title: "Your product",
