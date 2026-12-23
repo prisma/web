@@ -116,23 +116,33 @@ export function CompanyInvestors() {
         </h2>
 
         <div className="mt-12 flex flex-wrap items-center justify-center gap-x-12 gap-y-8">
-          {INVESTOR_FIRMS.map((firm) => (
-            <a
-              key={firm.name}
-              href={firm.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="opacity-60 transition-opacity hover:opacity-100"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+          {INVESTOR_FIRMS.map((firm) => {
+            const logo = (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={firm.logo}
                 alt={firm.name}
                 loading="lazy"
                 className="h-7 w-auto invert dark:invert-0"
               />
-            </a>
-          ))}
+            );
+            // Not every firm still has a website to link to.
+            return firm.url ? (
+              <a
+                key={firm.name}
+                href={firm.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="opacity-60 transition-opacity hover:opacity-100"
+              >
+                {logo}
+              </a>
+            ) : (
+              <span key={firm.name} className="opacity-60">
+                {logo}
+              </span>
+            );
+          })}
         </div>
 
         <div className="mt-14 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-contrast/[0.07] pt-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">

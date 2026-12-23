@@ -61,7 +61,7 @@ export function AuthorAvatarGroup({
               height={28}
               loading="lazy"
               className={
-                "size-7 rounded-full object-cover ring-2 ring-background-default" +
+                "size-7 shrink-0 rounded-full object-cover ring-2 ring-background-default" +
                 (index > 0 ? " -ml-2" : "")
               }
             />

@@ -34,7 +34,7 @@ Apollo and Relay have different focus areas. Where Apollo optimizes for flexibil
 
 > Relay Modern […] incorporates the learnings and best practices from classic Relay, our native mobile GraphQL clients, and the GraphQL community. Relay Modern retains the best parts of Relay — colocated data and view definitions, declarative data fetching — while also simplifying the API, adding features, improving performance, and reducing the size of the framework. [Relay Modern: Simpler, faster, more extensible](https://code.facebook.com/blog/posts/1362748677097871/relay-modern-simpler-faster-more-extensible/)
 
-If you want to take a deep-dive into Relay Modern, make sure to check out [this article](https://dev-blog.apollodata.com/exploring-relay-modern-276f5965f827) on the Apollo blog.
+If you want to take a deep-dive into Relay Modern, make sure to check out [this overview](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-NewInRelayModern.md) in the Relay docs.
 
 ## 1. Preparing the Project
 
@@ -109,7 +109,7 @@ All right, that’s it for the first step! Go ahead and move on to configure Bab
 
 ### 2. Eject from create-react-app to configure Babel
 
-`create-react-app` hides all the build tooling configurations from you and provides a comfortable spot for starting out. However, in your case you actually need to do some custom [Babel](https://babeljs.io/) configurations to get Relay to work. So you need to [_eject_](https://facebook.github.io/react/blog/2016/07/22/create-apps-with-no-configuration.html#no-lock-in) from `create-react-app`.
+`create-react-app` hides all the build tooling configurations from you and provides a comfortable spot for starting out. However, in your case you actually need to do some custom [Babel](https://babeljs.io/) configurations to get Relay to work. So you need to [_eject_](https://legacy.reactjs.org/blog/2016/07/22/create-apps-with-no-configuration.html#no-lock-in) from `create-react-app`.
 
 In the terminal, use the following command:
 
@@ -165,7 +165,7 @@ That’s it already for the Babel configuration. Set up the Relay Environmnent i
 
 ### 3. Configure the Relay Environment
 
-The [Relay Environment](https://relay.dev/docs/v10.1.3/relay-environment/) provides the core of the Relay functionality at runtime by “[bundling] together the configuration, cache storage, and network-handling that Relay needs in order to operate.”
+The [Relay Environment](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-RelayEnvironment.md) provides the core of the Relay functionality at runtime by “[bundling] together the configuration, cache storage, and network-handling that Relay needs in order to operate.”
 
 A Relay Environment needs to be instantiated with two major components:
 
@@ -204,7 +204,7 @@ const environment = new Environment({
 // 6
 export default environment
 ```
-This code has been taken from the example in the [docs](https://relay.dev/docs/v10.1.3/relay-environment#a-simple-example) and was only slightly customised.
+This code has been taken from the example in the [docs](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-RelayEnvironment.md#a-simple-example) and was only slightly customised.
 
 Let’s quickly discuss the commented sections to understand better what’s going on:
 
@@ -420,7 +420,7 @@ export default createFragmentContainer(
   `,
 )
 ```
-Similar to the `Post` component, you're passing the `ListPage` component along with its data requirements into `createFragmentContainer`. The `ListPage` needs access to a list of posts - here you're simply asking for the last 100 posts to display. In a more sophisticated app you could implement a proper [pagination](https://relay.dev/docs/v10.1.3/pagination-container/) approach.
+Similar to the `Post` component, you're passing the `ListPage` component along with its data requirements into `createFragmentContainer`. The `ListPage` needs access to a list of posts - here you're simply asking for the last 100 posts to display. In a more sophisticated app you could implement a proper [pagination](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-PaginationContainer.md) approach.
 
 Notice that you’re again following the same naming convention and name the fragment `ListPage_viewer`. `ListPage.js` is the name of the file and `viewer` is the prop that you expect in the component.
 
@@ -439,7 +439,7 @@ Finally, you also need to delete the mock data you used to render the posts befo
 
 Now it starts to get interesting! What happens with these fragments? When are they used and what’s the query Relay actually sends to the server?
 
-Meet the [`QueryRenderer`](https://relay.dev/docs/v10.1.3/query-renderer/): `QueryRenderer` is the root of a Relay tree. It takes a query, fetches the data and calls the `render` callback with the data.
+Meet the [`QueryRenderer`](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-QueryRenderer.md): `QueryRenderer` is the root of a Relay tree. It takes a query, fetches the data and calls the `render` callback with the data.
 
 So, here is where it all adds up. React components are wrapped with GraphQL fragments to become Relay containers. When doing so, they retain the same hierarchical structure as the pure React components and form a _tree_. At the root of that tree there’s the `QueryRenderer`, which also is a higher-order component that will take care of composing the actual query.
 
@@ -513,7 +513,7 @@ You can get access to the full GraphQL schema by using a command line utility ca
 npm install -g get-graphql-schema
 get-graphql-schema __RELAY_API_ENDPOINT__ > ./schema.graphql
 ```
-> **Note**: `get-graphql-schema` has been deprecated in favor of the `graphql get-schema` command from the [GraphQL CLI](https://oss.prisma.io/content/GraphQL-CLI/01-Overview.html).
+> **Note**: `get-graphql-schema` has been deprecated in favor of the `graphql get-schema` command from the [GraphQL CLI](https://github.com/Urigo/graphql-cli).
 
 Again, you need to replace the placeholder `__RELAY_API_ENDPOINT__` with the actual endpoint of your Relay API. This command then downloads the schema and saves it in a file called `schema.graphql`.
 
@@ -684,7 +684,7 @@ One thing you’ll have to figure out next is how to display that new page in th
 
 An interesting side-note is that Relay actually started out as a routing framework that eventually also got connected with data loading responsibilities. This was particularly visible in the design of Relay Classic, where `Relay.Route` was a core component. However with Relay Modern, the idea is to move away from having routing as an integral part of Relay and make it more flexible for different routing solutions.
 
-Since we’re in the early days of Relay Modern, there’s not really much advise or conventions to build upon. The FB team delivers a [few suggestions](https://relay.dev/docs/v10.1.3/routing/) how this can be handled. But it will certainly take some time until best practices and appropriate tools around this topic evolve!
+Since we’re in the early days of Relay Modern, there’s not really much advise or conventions to build upon. The FB team delivers a [few suggestions](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/Modern-Routing.md) how this can be handled. But it will certainly take some time until best practices and appropriate tools around this topic evolve!
 
 So, to keep it simple in this tutorial, we’ll use `react-router` which is a popular routing solution. The first thing you need to do is install the corresponding dependency:
 
@@ -1089,7 +1089,7 @@ In this tutorial you learned how to get off the ground with Relay Modern and bui
 
 Relay Modern is a great technology that is a tremendous help in building React applications at scale. Its major drawbacks right now are the still scarce documentation and unclear usage patterns and best practices, for example around routing.
 
-We hope you enjoyed learning about Relay Modern! If you have any questions, check out our documentation or join our [Slack](https://slack.graph.cool/).
+We hope you enjoyed learning about Relay Modern! If you have any questions, check out our documentation or join our [Discord](https://pris.ly/discord).
 
 To stay up-to-date about everything that happens in the GraphQL community, subscribe to [GraphQL Weekly](https://graphqlweekly.com/).
 

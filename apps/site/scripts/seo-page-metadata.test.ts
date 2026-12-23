@@ -44,9 +44,12 @@ type PageCopy = {
 const PAGES: PageCopy[] = [
   {
     path: "/orm",
+    // Changed on purpose on 2026-12-22: the description promised "access your
+    // agent can't get wrong", and the page itself says that Prisma can't judge
+    // SQL an agent writes. The title is unchanged.
     title: "Prisma ORM | Type-Safe ORM for TypeScript and Node.js",
     description:
-      "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with access your agent can't get wrong.",
+      "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with guardrails for your AI agents.",
     llmsBlock: true,
   },
   {

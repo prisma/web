@@ -96,8 +96,11 @@ export function ProductHero({
   headlineMeasure = "max-w-[min(16ch,100%)]",
   columns = "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]",
   belowBenefits,
+  title,
   subheadline,
   checks,
+  actions,
+  compact = false,
   hideKicker = false,
   hideVisual = false,
   fullHeight = false,
@@ -106,9 +109,22 @@ export function ProductHero({
   bleed = false,
   textureOpacity = 0.06,
   bloomOpacity = 1,
+  bloom,
+  hideRay = false,
   primaryStill = false,
   ctaSize = "lg",
 }: Pick<ProductPageContent, "name" | "accent" | "hero"> & {
+  /**
+   * Drawn over the coloured CSS bloom, such as /orm's MeshBloom. It's passed
+   * in so that only the page that uses it loads its code.
+   */
+  bloom?: ReactNode;
+  /** Replaces the row of CTA buttons (/orm, which has a command to copy). */
+  actions?: ReactNode;
+  /** Less space under the fixed header, so the actions stay on a short laptop screen (/orm). */
+  compact?: boolean;
+  /** Leave out the striped prism ray that crosses behind the visual (/orm). */
+  hideRay?: boolean;
   /** Leave out the tagline above the headline, for a page whose h1 is its name. */
   hideKicker?: boolean;
   /** Copy only: no visual column; the ray and glass prism still cross the empty right side. */
@@ -123,7 +139,8 @@ export function ProductHero({
   fillFold?: boolean;
   /**
    * Show the secondary CTA as a plain text link with an arrow instead of an
-   * outlined button; on hover it fades to ink at 55% (/studio).
+   * outlined button. On hover the text keeps its colour and the arrow moves
+   * right (/studio, /orm; it faded to ink at 55% until 2026-12-20).
    */
   secondaryAsLink?: boolean;
   /** No card: the textured background runs the full width of the page (/studio). */
@@ -153,6 +170,8 @@ export function ProductHero({
    * pass a wider copy track so the phrase clears the visual.
    */
   columns?: string;
+  /** The product's name, in bold on its own line above the headline (/orm). */
+  title?: string;
   /**
    * Extra hero content under the benefit list. It cannot sit above the CTA:
    * the CTA follows the subheadline so it clears the fold at 1440x800.
@@ -215,6 +234,21 @@ export function ProductHero({
           <div className="absolute bottom-[-28rem] right-[8%] h-[60rem] w-36 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[64px]" />
           <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
+        {/* The mesh bloom covers the CSS one once it paints, and dissolves
+            into white towards the top of the hero rather than ending on a
+            line. */}
+        {bloom ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[22rem]"
+            style={{
+              maskImage: "linear-gradient(to top, #000 35%, transparent)",
+              WebkitMaskImage: "linear-gradient(to top, #000 35%, transparent)",
+            }}
+          >
+            {bloom}
+          </div>
+        ) : null}
         {/* copy-only heroes keep the ray, crossing the empty right side
             where the demo would sit (lg up, so it never runs behind the copy) */}
         {hideVisual ? (
@@ -269,9 +303,11 @@ export function ProductHero({
               now that an even split left it stranded beside a tall panel */}
           <div
             className={cn(
-              "mx-auto grid max-w-site items-center gap-12 lg:gap-16",
+              "mx-auto grid max-w-site grid-cols-[minmax(0,1fr)] items-center gap-12 lg:gap-16",
               // full height: clear the fixed header, then let centring set the rest
-              fullHeight ? "pb-12 pt-28 md:pb-16 md:pt-32" : "pb-20 pt-36 md:pb-28 md:pt-48",
+              fullHeight
+                ? "pb-12 pt-28 md:pb-16 md:pt-32"
+                : cn("pb-20 pt-36 md:pb-28", !compact && "md:pt-48"),
               // fill the fold: clear the fixed header and no more
               fillFold && "lg:w-full lg:pb-8 lg:pt-24",
               hideVisual ? undefined : columns,
@@ -298,29 +334,37 @@ export function ProductHero({
                   headlineMeasure,
                 )}
               >
+                {title ? <strong className="block font-bold">{title} </strong> : null}
                 <Headline headline={hero.headline} emphasis={hero.headlineEmphasis} />
               </h1>
               <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-relaxed text-muted-foreground">
                 {subheadline ?? hero.subheadline}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <PrismButton href={hero.primaryCta.href} size={ctaSize} still={primaryStill}>
-                  {hero.primaryCta.label}
-                </PrismButton>
-                {secondaryAsLink ? (
-                  <a
-                    href={hero.secondaryCta.href}
-                    className="inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground transition-colors duration-[120ms] hover:text-foreground/55 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
-                  >
-                    {hero.secondaryCta.label}
-                    <ArrowRight className="size-4" aria-hidden />
-                  </a>
-                ) : (
-                  <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
-                    {hero.secondaryCta.label}
-                  </PrismButtonOutline>
-                )}
-              </div>
+              {actions ? (
+                <div className="mt-8 max-sm:w-full">{actions}</div>
+              ) : (
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <PrismButton href={hero.primaryCta.href} size={ctaSize} still={primaryStill}>
+                    {hero.primaryCta.label}
+                  </PrismButton>
+                  {secondaryAsLink ? (
+                    <a
+                      href={hero.secondaryCta.href}
+                      className="group/secondary inline-flex items-center gap-1.5 px-2 text-base font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+                    >
+                      {hero.secondaryCta.label}
+                      <ArrowRight
+                        className="size-4 transition-transform duration-200 ease-out group-hover/secondary:translate-x-1 group-focus-visible/secondary:translate-x-1 motion-reduce:transition-none"
+                        aria-hidden
+                      />
+                    </a>
+                  ) : (
+                    <PrismButtonOutline href={hero.secondaryCta.href} size={ctaSize}>
+                      {hero.secondaryCta.label}
+                    </PrismButtonOutline>
+                  )}
+                </div>
+              )}
               {checks && checks.length > 0 ? (
                 <HeroChecks labels={checks} className="mt-8 flex flex-col gap-2.5" />
               ) : null}
@@ -369,12 +413,14 @@ export function ProductHero({
                 {/* Full-bleed heroes have no card edge to hide the ray's far
                     end, so it fades out sooner and is gone before the edge of
                     the screen. */}
-                <PrismRay
-                  className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
-                  mask={bleed ? "short-end" : "both"}
-                  angle={-50}
-                  intensity="hero"
-                />
+                {hideRay ? null : (
+                  <PrismRay
+                    className="left-[75%] top-1/2 h-12 w-[32rem] -translate-x-1/2 -translate-y-1/2 md:h-24 md:w-[64rem]"
+                    mask={bleed ? "short-end" : "both"}
+                    angle={-50}
+                    intensity="hero"
+                  />
+                )}
                 <div className="relative md:h-full">
                   {/* length, not truthiness: `tour: []` is a plausible
                     intermediate state while editing content, and it is truthy —

@@ -242,7 +242,7 @@ Prisma Postgres is managed PostgreSQL 17, and any Postgres client connects to it
 Know the limits before you move an app to fix a slow first request:
 
 - The Compute docs don't describe a setting that keeps a minimum number of instances running. `waitUntil` and `KeepAwakeGuard` exist for bounded, best-effort background work. If you need instances kept warm at all times, Cloud Run's minimum instances or Fly.io's `min_machines_running` are built for that, and Fly.io's `"suspend"` mode also brings the wake down to a few hundred milliseconds.
-- Open [WebSocket connections](/docs/compute/request-timeout#run-a-websocket-server) keep an instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Close unused sockets to let the service scale to zero.
+- Open [WebSocket connections](/docs/compute/websockets) keep an instance awake and [billed for memory](/docs/compute/pricing#included-usage-by-plan). Close unused sockets to let the service scale to zero.
 - Each Compute service runs in one region, with no multi-region deployments. Python and Go APIs need another host, such as Fly.io, Railway or Render.
 - If the slow part is a database that suspends and your app host is fine, changing the database's suspend setting is a smaller change than moving hosts.
 
