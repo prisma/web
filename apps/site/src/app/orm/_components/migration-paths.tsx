@@ -2,8 +2,17 @@
 
 import { animate } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
-import { ormMerging } from "@/components/product/content/orm";
+import {
+  Database,
+  GitBranch,
+  GitMerge,
+  Pause,
+  Play,
+  Rocket,
+  RotateCcw,
+  type LucideIcon,
+} from "lucide-react";
+import { ormMerging, type MergingOperation } from "@/components/product/content/orm";
 import { cn } from "@/lib/utils";
 import { NoMoreFiles } from "./no-more-files";
 import { TurningPage } from "./page-turn";
@@ -40,16 +49,23 @@ const LAYOUTS: Layout[] = [
     className: "hidden md:block",
     size: { x: 1200, y: 560 },
     cards: {
-      start: { x: 150, y: 330, rows: [[USER, POST]] },
-      like: { x: 530, y: 238, rows: [[USER, POST, LIKE]] },
-      message: { x: 530, y: 460, rows: [[USER, POST, MESSAGE]] },
-      main: { x: 995, y: 330, rows: [[USER, POST, LIKE, MESSAGE]] },
+      start: { x: 112, y: 310, rows: [[USER, POST]] },
+      like: { x: 425, y: 210, rows: [[USER, POST, LIKE]] },
+      message: { x: 425, y: 455, rows: [[USER, POST, MESSAGE]] },
+      main: {
+        x: 735,
+        y: 330,
+        rows: [
+          [USER, POST],
+          [LIKE, MESSAGE],
+        ],
+      },
     },
     pills: [
-      { x: 322, y: 280 },
-      { x: 312, y: 395 },
-      { x: 738, y: 280 },
-      { x: 748, y: 395 },
+      { x: 246, y: 262 },
+      { x: 262, y: 385 },
+      { x: 588, y: 262 },
+      { x: 592, y: 396 },
     ],
     database: 104,
   },
@@ -59,8 +75,8 @@ const LAYOUTS: Layout[] = [
     size: { x: 360, y: 850 },
     cards: {
       start: { x: 180, y: 170, rows: [[USER, POST]] },
-      like: { x: 90, y: 435, rows: [[USER, POST], [LIKE]] },
-      message: { x: 270, y: 435, rows: [[USER, POST], [MESSAGE]] },
+      like: { x: 98, y: 435, rows: [[USER, POST], [LIKE]] },
+      message: { x: 262, y: 435, rows: [[USER, POST], [MESSAGE]] },
       main: {
         x: 180,
         y: 740,
@@ -85,13 +101,29 @@ const COLOUR = {
   cyan: { line: "#00bbcb", fill: "#dcfdff", ink: "#007080" },
 };
 const FADE = "transition-opacity duration-700 motion-reduce:transition-none";
+const MOVE =
+  "transition-[transform,opacity] duration-700 ease-in-out motion-reduce:transition-none";
 
-/** What's on screen: the starting point, then the branches, then each one merged. */
-const BRANCHED = 1;
-const FIRST_MERGED = 2;
-const BOTH_MERGED = 3;
-/** The contract that main is on, at each step. */
-const MAIN_AT: CardId[] = ["start", "start", "like", "main"];
+/** How many of the operations have happened when each part of the picture appears. */
+const SHOWN_FROM: Record<CardId, number> = { start: 0, like: 2, message: 4, main: 7 };
+const LAST = ormMerging.operations.length;
+/** The contract that main is on, after each operation. */
+const MAIN_AT: CardId[] = [
+  "start",
+  "start",
+  "start",
+  "start",
+  "start",
+  "like",
+  "like",
+  "main",
+  "main",
+];
+const TOPICS: { name: string; card: CardId; created: number; merged: number }[] = [
+  { name: ormMerging.operations[0].name, card: "like", created: 1, merged: 5 },
+  { name: ormMerging.operations[2].name, card: "message", created: 3, merged: 7 },
+];
+const NOT_TAKEN = 0.3;
 
 const chip = (name: string) => name.length * 8.6 + 24;
 const rowWidth = (row: Model[]) => row.reduce((sum, { name }) => sum + chip(name) + 8, -8);
@@ -132,48 +164,76 @@ function legPath({ id, cards }: Layout, from: CardId, to: CardId) {
   return `M${a.x} ${a.y}C${middle} ${a.y} ${middle} ${b.y} ${b.x} ${b.y}`;
 }
 
-/** Marks the contract that main is on. */
-function MainTag({
+/** SVG can't measure its text before it's drawn, so this estimates it from the letters. */
+const tagWidth = (name: string) =>
+  [...name].reduce((sum, letter) => sum + (LETTER_WIDTH[letter] ?? 8.7), 46);
+const LETTER_WIDTH: Record<string, number> = { i: 4.5, l: 4.5, "/": 4.5, m: 13.5 };
+
+/** A git branch, on the contract that it's at. */
+function BranchTag({
   layout,
-  card,
+  name,
+  at,
   className,
-  opacity,
+  opacity = 1,
 }: {
   layout: Layout;
-  card: CardId;
+  name: string;
+  at: Point;
   className: string;
   opacity?: number;
 }) {
-  const { width, height } = cardSize(layout, card);
-  const { x, y } = layout.cards[card];
-  const side = layout.id === "tall" ? -(width / 2 - 34) : width / 2 - 34;
+  const width = tagWidth(name);
   return (
     <g
       className={className}
       opacity={opacity}
-      style={{ transform: `translate(${x + side}px, ${y + height / 2 + 4}px)` }}
+      style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
     >
       <rect
-        x={-42}
+        x={-width / 2}
         y={-15}
-        width={84}
+        width={width}
         height={30}
         rx={15}
         fill="#fff"
         filter={`url(#orm-lift-${layout.id})`}
       />
-      <circle cx={-27} r={10.5} fill="#151515" />
-      <g fill="none" stroke="#fff" strokeWidth={1.3} transform="translate(-32.5 -5.5) scale(0.7)">
+      <circle cx={-width / 2 + 15} r={10.5} fill="#151515" />
+      <g
+        fill="none"
+        stroke="#fff"
+        strokeWidth={1.3}
+        transform={`translate(${-width / 2 + 9.5} -5.5) scale(0.7)`}
+      >
         <circle cx={5} cy={3} r={1.8} />
         <circle cx={5} cy={13} r={1.8} />
         <circle cx={11.5} cy={5} r={1.8} />
         <path d="M5 4.8v6.4M11.5 6.8c0 2.6-6.5 1.8-6.5 4" />
       </g>
-      <text x={10} y={5.5} textAnchor="middle" fontSize={15} fontWeight={600} fill="#151515">
-        main
+      <text x={11} y={5.5} textAnchor="middle" fontSize={15} fontWeight={600} fill="#151515">
+        {name}
       </text>
     </g>
   );
+}
+
+function mainTagAt(layout: Layout, card: CardId): Point {
+  const { width, height } = cardSize(layout, card);
+  const { x, y } = layout.cards[card];
+  const side = width / 2 - 34;
+  return { x: x + (layout.id === "tall" ? -side - 8 : side), y: y + height / 2 + 4 };
+}
+
+/** A new branch starts beside main, and moves on with its first migration. */
+function topicTagAt(layout: Layout, card: CardId): Point {
+  const { x, y } = layout.cards[card];
+  const below = y + cardSize(layout, card).height / 2 + 4;
+  if (card !== "start") {
+    const apart = layout.id === "tall" ? 5 : 0;
+    return { x: card === "like" ? x - apart : x + apart, y: below };
+  }
+  return layout.id === "tall" ? { x: x + 84, y: below } : { x, y: below + 36 };
 }
 
 function ContractCard({ layout, id, opacity }: { layout: Layout; id: CardId; opacity: number }) {
@@ -268,7 +328,10 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
     database.current.setAttribute("transform", `translate(${x} ${y - up})`);
   }, [trip, fromLift, toLift]);
 
-  const opacityOf = (from: number) => (step < from ? 0 : 1);
+  const opacityOf = (card: CardId, onRoute = true) => {
+    if (step < SHOWN_FROM[card]) return 0;
+    return onRoute || trip <= 1 ? 1 : NOT_TAKEN;
+  };
   const changes: Accent[] = [];
   if (trip > 0.9) changes.push("yellow");
   if (trip > 1.9) changes.push("cyan");
@@ -353,13 +416,8 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
       </defs>
       <path ref={firstLeg} d={legPath(layout, "start", "like")} fill="none" />
       <path ref={secondLeg} d={legPath(layout, "like", "main")} fill="none" />
-      {EDGES.map(({ from, to, accent }) => (
-        <g
-          key={`${from}-${to}`}
-          fill="none"
-          opacity={opacityOf(to === "main" ? BOTH_MERGED : BRANCHED)}
-          className={FADE}
-        >
+      {EDGES.map(({ from, to, accent, taken }) => (
+        <g key={`${from}-${to}`} fill="none" opacity={opacityOf(to, taken)} className={FADE}>
           <path
             d={edgePath(layout, from, to)}
             stroke="#fff"
@@ -377,9 +435,9 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
       {/* On phones its way leads past the cards and the names, so it goes behind them. */}
       {tall ? production : null}
       <ContractCard layout={layout} id="start" opacity={1} />
-      <ContractCard layout={layout} id="like" opacity={opacityOf(BRANCHED)} />
-      <ContractCard layout={layout} id="message" opacity={opacityOf(BRANCHED)} />
-      <ContractCard layout={layout} id="main" opacity={opacityOf(BOTH_MERGED)} />
+      <ContractCard layout={layout} id="like" opacity={opacityOf("like")} />
+      <ContractCard layout={layout} id="message" opacity={opacityOf("message", false)} />
+      <ContractCard layout={layout} id="main" opacity={opacityOf("main")} />
       {EDGES.map(({ from, to, name, accent, taken }, index) => {
         const width = name.length * 8.8 + 44;
         const lit = taken && trip > (to === "main" ? 1.05 : 0.05);
@@ -387,7 +445,7 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           <g
             key={`${from}-${to}`}
             transform={`translate(${pills[index].x} ${pills[index].y})`}
-            opacity={opacityOf(to === "main" ? BOTH_MERGED : BRANCHED)}
+            opacity={opacityOf(to, taken)}
             className={FADE}
           >
             <rect
@@ -414,21 +472,33 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
           </g>
         );
       })}
+      {TOPICS.map(({ name, card, created, merged }) => (
+        <BranchTag
+          key={name}
+          layout={layout}
+          name={name}
+          at={topicTagAt(layout, step < SHOWN_FROM[card] ? "start" : card)}
+          opacity={step >= created && step < merged ? 1 : 0}
+          className={MOVE}
+        />
+      ))}
       {tall ? (
         [...new Set(MAIN_AT)].map((card) => (
-          <MainTag
+          <BranchTag
             key={card}
             layout={layout}
-            card={card}
+            name="main"
+            at={mainTagAt(layout, card)}
             opacity={MAIN_AT[step] === card ? 1 : 0}
             className={FADE}
           />
         ))
       ) : (
-        <MainTag
+        <BranchTag
           layout={layout}
-          card={MAIN_AT[step]}
-          className="transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+          name="main"
+          at={mainTagAt(layout, MAIN_AT[step])}
+          className={MOVE}
         />
       )}
       {tall ? null : production}
@@ -436,14 +506,20 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
   );
 }
 
-/** How long each step stays, so that there's time to read its caption. */
-const HOLD_MS = [5000, 6500, 7500];
+const HOLD_MS = 2400;
+/** The picture stays on a deploy for this long after production arrives. */
+const ARRIVED_MS = 2200;
 const LAST_HOLD_MS = 3500;
-/** How far production has got at each step, in legs of its trip. */
-const TRIP_AT = [0, 0, 1, 2];
+/** How far production has got after each operation, in legs of its trip. */
+const TRIP_AT = [0, 0, 0, 0, 0, 0, 1, 1, 2];
 /** It waits until this much of it is on screen, or until it fills this much of the screen. */
 const MOSTLY = 0.75;
-const STEPS = ormMerging.steps;
+const ICONS: Record<MergingOperation["kind"], LucideIcon> = {
+  branch: GitBranch,
+  migration: Database,
+  merge: GitMerge,
+  deploy: Rocket,
+};
 
 /**
  * The launch film's world, cut down to one story: two branches merge into main,
@@ -456,8 +532,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
   const travelling = useRef<ReturnType<typeof animate>>(undefined);
   const used = useRef(false);
   const finished = useRef(false);
-  const [step, setStep] = useState(BOTH_MERGED);
-  const [trip, setTrip] = useState(TRIP_AT[BOTH_MERGED]);
+  const [step, setStep] = useState(LAST);
+  const [trip, setTrip] = useState(TRIP_AT[LAST]);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
 
@@ -476,22 +552,28 @@ function Film({ onFinished }: { onFinished: () => void }) {
       setStep(next);
       setPlaying(playOn);
       if (playOn) setEnded(false);
-      if (playOn && next < BOTH_MERGED) {
-        timer.current = setTimeout(() => show(next + 1, true), HOLD_MS[next]);
-      }
-      if (next < FIRST_MERGED || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const before = TRIP_AT[Math.max(0, next - 1)];
+      const travels = TRIP_AT[next] !== before;
+      const playNext = (after: number) => {
+        if (playOn) timer.current = setTimeout(() => show(next + 1, true), after);
+      };
+      if (!travels || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         setTrip(TRIP_AT[next]);
-        if (playOn && next === BOTH_MERGED) end();
+        if (next < LAST) playNext(HOLD_MS);
+        else if (playOn) end();
         return;
       }
       setTrip(from);
       travelling.current = animate(from, TRIP_AT[next], {
-        delay: 1.6,
+        delay: 0.8,
         duration: 2.2,
         ease: [0.5, 0, 0.2, 1],
         onUpdate: setTrip,
         onComplete: () => {
-          if (next < BOTH_MERGED) return;
+          if (next < LAST) {
+            playNext(ARRIVED_MS);
+            return;
+          }
           finished.current = true;
           if (!playOn) return;
           timer.current = setTimeout(() => {
@@ -543,7 +625,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
     used.current = true;
     show(next, false);
   };
-  const atEnd = step === BOTH_MERGED && trip === TRIP_AT[BOTH_MERGED];
+  const atEnd = step === LAST && trip === TRIP_AT[LAST];
   const press = () => {
     used.current = true;
     if (playing) {
@@ -568,45 +650,57 @@ function Film({ onFinished }: { onFinished: () => void }) {
       ref={root}
       className="relative h-full bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%]"
     >
-      <div className="relative z-10 flex flex-col gap-5 p-5 sm:p-8 lg:absolute lg:inset-x-0 lg:top-0 lg:flex-row lg:items-start lg:justify-between">
-        <p
-          aria-live="polite"
-          className="min-h-[3.9em] max-w-[34ch] text-balance font-heading text-xl font-medium leading-[1.3] text-[#121212] sm:text-[1.625rem] lg:min-h-0"
+      <div className="relative z-10 flex h-[13.5rem] flex-col items-start gap-3 p-4 sm:p-6 lg:absolute lg:right-0 lg:top-0 lg:h-auto lg:w-[18.5rem] lg:p-4 xl:w-[23rem] xl:p-6">
+        <button
+          type="button"
+          onClick={press}
+          className={cn(
+            "flex h-9 w-[6.75rem] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c] lg:self-end",
+            focus,
+          )}
         >
-          {STEPS[step]}
-        </p>
-        <div className="flex shrink-0 items-center gap-3 rounded-full bg-white/85 py-1.5 pl-4 pr-1.5 shadow-[0_8px_20px_-10px_rgba(18,18,18,0.4)] max-lg:self-start">
-          <div role="group" aria-label="Steps" className="flex">
-            {STEPS.map((caption, index) => (
-              <button
-                key={caption}
-                type="button"
-                aria-label={`Step ${index + 1}: ${caption}`}
-                aria-current={step === index ? "step" : undefined}
-                onClick={() => choose(index)}
-                className={cn("group flex h-9 w-9 cursor-pointer items-center px-1", focus)}
+          <Icon aria-hidden className="size-4" />
+          {action}
+        </button>
+        {/* Below lg the newest operation is on top; beside the picture they read downwards. */}
+        <ol
+          aria-live="polite"
+          className="flex min-h-0 w-full flex-1 flex-col-reverse justify-end gap-1.5 max-lg:overflow-hidden max-lg:[mask-image:linear-gradient(#000_60%,transparent)] lg:flex-col lg:justify-start lg:gap-1 xl:gap-1.5"
+        >
+          {ormMerging.operations.slice(0, step).map(({ kind, does, name, into, note }, index) => {
+            const OperationIcon = ICONS[kind];
+            const current = step === index + 1;
+            return (
+              <li
+                key={index}
+                className="transition duration-500 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
               >
-                <span
+                <button
+                  type="button"
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => choose(index + 1)}
                   className={cn(
-                    "h-1.5 w-full rounded-full transition-colors",
-                    index <= step ? "bg-[#121212]" : "bg-black/20 group-hover:bg-black/40",
+                    "flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3 py-1.5 text-left text-[0.8125rem] leading-5 text-[#121212] transition-colors hover:bg-white lg:max-xl:px-2.5 lg:max-xl:py-1 xl:text-sm xl:leading-5",
+                    current
+                      ? "bg-white shadow-[0_8px_20px_-10px_rgba(18,18,18,0.5)]"
+                      : "bg-white/70",
+                    focus,
                   )}
-                />
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={press}
-            className={cn(
-              "flex h-9 w-[6.75rem] cursor-pointer items-center justify-center gap-2 rounded-full bg-[#121212] px-4 text-sm font-semibold text-white hover:bg-[#3a3b3c]",
-              focus,
-            )}
-          >
-            <Icon aria-hidden className="size-4" />
-            {action}
-          </button>
-        </div>
+                >
+                  <OperationIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    {does} <span className="font-semibold">{name}</span> {into}
+                    {note ? (
+                      <span className="block text-[0.8125rem] leading-[1.125rem] text-[#3a3b3c]">
+                        {note}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       {LAYOUTS.map((layout) => (
         <Graph key={layout.id} layout={layout} step={step} trip={trip} />

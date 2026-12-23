@@ -202,19 +202,43 @@ REFERENCES "public"."User" ("id");`,
   },
 };
 
+export type MergingOperation = {
+  kind: "branch" | "migration" | "merge" | "deploy";
+  does: string;
+  name: string;
+  into?: string;
+  note?: string;
+};
+
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
   body: [
-    "Prisma does for your schema what git does for your code. It lets you add likes on one branch while your agent adds messages on another. Merge them both, and Prisma plans the migration that brings them together. When you deploy, it [runs whatever your database is missing](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
+    "Prisma does for your schema what git does for your code. It lets Alice add likes on one branch while Bob adds messages on another. Merge them both, and Prisma plans the migration that brings them together. When you deploy, it runs [only the migrations your database needs](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
   ],
   database: "Production",
-  /** The caption of each step of the picture. */
-  steps: [
-    "Production is up to date with main.",
-    "You add Like on one branch. Your agent adds Message on another.",
-    "Your branch merges into main, and main is deployed to production.",
-    "Your agent's branch merges too, and production is up to date again.",
-  ],
+  /** What happens in the picture, in order. */
+  operations: [
+    { kind: "branch", does: "New branch", name: "alice/add_likes" },
+    { kind: "migration", does: "New migration", name: "add_like" },
+    { kind: "branch", does: "New branch", name: "bob/add_messages" },
+    { kind: "migration", does: "New migration", name: "add_message" },
+    { kind: "merge", does: "Merge", name: "alice/add_likes", into: "into main" },
+    { kind: "deploy", does: "Deploy", name: "main", into: "to production", note: "Runs add_like" },
+    {
+      kind: "merge",
+      does: "Merge",
+      name: "bob/add_messages",
+      into: "into main",
+      note: "Prisma plans how to join them",
+    },
+    {
+      kind: "deploy",
+      does: "Deploy",
+      name: "main",
+      into: "to production",
+      note: "Runs one add_message, not both",
+    },
+  ] as MergingOperation[],
   promise: {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",

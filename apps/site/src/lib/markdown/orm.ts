@@ -40,7 +40,12 @@ export function renderOrmMarkdown(): string {
       ...ormMerging.body,
       `**${ormMerging.promise.first} ${ormMerging.promise.second}** ${ormMerging.promise.instead}`,
     ]),
-    bulletList([...ormMerging.steps]),
+    bulletList(
+      ormMerging.operations.map(
+        ({ does, name, into, note }) =>
+          `${does} \`${name}\`${into ? ` ${into}` : ""}${note ? `. ${note}` : ""}`,
+      ),
+    ),
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),
