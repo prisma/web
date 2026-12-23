@@ -436,6 +436,87 @@ export const db = await supabase({
     "import { createCacheMiddleware } from '@prisma/orm-extension-middleware-cache';",
     "createCacheMiddleware()",
   ),
+  zod: [
+    {
+      title: "Install Zod, which your schemas import",
+      file: "Terminal",
+      code: `npm install zod@4`,
+    },
+    {
+      title: "Define schemas and create the extension",
+      file: "src/prisma/zod-extension.ts",
+      code: `import { z } from 'zod';
+import type { CodecTypes } from 'prisma-orm-extension-zod/codec-types';
+import { createZodExtension, defineZodSchema } from 'prisma-orm-extension-zod/column-types';
+
+const Profile = z.object({
+  name: z.string().min(1),
+  age: z.string().regex(/^\\d+$/).transform(Number),
+});
+
+const schemas = { Profile: defineZodSchema(Profile) };
+export type SchemaTypes = CodecTypes<typeof schemas>;
+export const zodExtension = createZodExtension(schemas, {
+  module: './zod-extension', // resolved relative to emitted contract.d.ts
+  export: 'SchemaTypes',
+});`,
+    },
+    {
+      title: "Add a Zod column to your contract",
+      file: "src/prisma/contract.prisma",
+      code: `// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model User {
+  id      String @id @onCreate(uuid())
+  profile zod.Profile
+
+  @@map("users")
+}`,
+    },
+    {
+      title: "Register it in the config",
+      file: "prisma.config.ts",
+      code: `import { definePrismaConfig } from 'prisma/config';
+import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+import { zodExtension } from './src/prisma/zod-extension';
+
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: './src/prisma/contract.prisma',
+    extensions: [zodExtension.control],
+    db: {
+      connection: process.env['DATABASE_URL']!,
+    },
+  }),
+});`,
+    },
+    {
+      title: "Emit the contract, and create the table",
+      file: "Terminal",
+      code: `npx prisma contract emit
+npx prisma db update`,
+    },
+    {
+      title: "Register it on the client",
+      file: "src/prisma/db.ts",
+      code: `import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from './contract.d.js';
+import contractJson from './contract.json' with { type: 'json' };
+import { zodExtension } from './zod-extension';
+
+export const db = postgres({
+  contract: contractFromJson<Contract>(contractJson),
+  url: process.env['DATABASE_URL']!,
+  extensions: [zodExtension.runtime],
+});`,
+    },
+  ],
   sentry: middlewareRegistration(
     "import { sentryMiddleware } from 'prisma-orm-sentry';",
     "sentryMiddleware()",

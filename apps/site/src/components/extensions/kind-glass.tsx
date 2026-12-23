@@ -91,4 +91,8 @@ export const EXTENSION_LOGOS: Record<string, { src: string; onDark?: string }> =
     src: "/logos/extensions/zod.svg",
     onDark: "/logos/extensions/zod-on-dark.svg",
   },
+  zod: {
+    src: "/logos/extensions/zod.svg",
+    onDark: "/logos/extensions/zod-on-dark.svg",
+  },
 };

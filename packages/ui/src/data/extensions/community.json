@@ -160,5 +160,22 @@
       "url": "https://github.com/paradedb"
     },
     "addedAt": "2026-12-23"
+  },
+  {
+    "slug": "zod",
+    "name": "Zod",
+    "package": "prisma-orm-extension-zod",
+    "source": "community",
+    "level": "early-access",
+    "tldr": "Zod 4 validation, separate write/read types, and Date/Temporal hydration for PostgreSQL jsonb columns.",
+    "description": "Adds Zod 4 validation and separate write/read TypeScript types for PostgreSQL `jsonb` columns.\n\nPlain `jsonb` columns lose static typing and accept arbitrary JSON at runtime. `createZodExtension` binds named Zod schemas (Zod Classic or Zod Mini via `zod/v4/core`'s `$ZodType`) to `jsonb` columns with no process-global registry. Each registered key is exposed as `zod.<Key>` in `.prisma` contracts (including optional fields and `types {}` aliases) and through `zodExtension.column(\"<Key>\")` in TypeScript contracts. Emitted `contract.d.ts` files resolve each column through `CodecTypes<typeof schemas>` to `z.input<S>` on writes and `z.output<S>` on reads, preserving unions, literals, brands, recursive schemas, transforms, and codecs.\n\n- **Native `jsonb` storage:** Writes validate the schema input and delegate to Prisma's built-in `pg/jsonb` codec without type tags, wrapper objects, or reserved keys. NUL characters (`\\u0000`) in strings and object keys are replaced with `U+FFFD` so PostgreSQL `jsonb` accepts the write. Keys the schema doesn't have are stored too; use `z.strictObject` to refuse them. Reads parse the stored input and return the schema output; transforms and Zod codecs are never inverted. A read fails if the stored value no longer matches a schema you have changed.\n- **Schema-driven hydration:** On reads, the extension walks the registered Zod schema (objects, arrays, tuples, records, unions, intersections, wrappers, lazy schemas, and pipeline inputs) to revive strings into `Date` instances (`z.date()` / `z.instanceof(Date)`) and all eight `ponyfill-temporal` `Temporal` types, including `temporal-zod` instance schemas. `z.any()` and `z.unknown()` are not altered.\n- **Query and hook support:** Declares the `equality` codec trait and casts JSON projections to `text` so `.include(...)` reads match `pg/jsonb`. Query-time `toWire`/`fromWire` support async schemas, while Prisma's synchronous `toDataTypeValue`/`fromDataTypeValue` hooks (used for contract defaults) require synchronous schemas.\n- **Database requirements and limits:** Uses PostgreSQL's built-in `jsonb` type and needs no `CREATE EXTENSION` or database-side setup. Targets `@prisma/orm-postgres@^8.0.1`. Native JSON rules apply (`bigint`, `Map`, `Set`, and cycles need an explicit Zod codec or transform), and schema edits do not change the contract hash.",
+    "databases": ["postgresql"],
+    "tags": ["json", "validation", "zod"],
+    "repo": "https://github.com/ryangarber/prisma-orm-extension-zod",
+    "author": {
+      "name": "Ryan Garber",
+      "url": "https://github.com/ryangarber"
+    },
+    "addedAt": "2026-12-23"
   }
 ]
