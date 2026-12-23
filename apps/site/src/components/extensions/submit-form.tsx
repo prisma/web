@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, LoaderCircle, Plus } from "lucide-react";
 import {
   KNOWN_DATABASES,
   MATURITY_LEVELS,
@@ -10,6 +10,7 @@ import {
   MATURITY_LEVEL_LABELS,
   MATURITY_LEVEL_SUMMARIES,
   getDatabaseLabel,
+  getExtensionBySlug,
 } from "@prisma-docs/ui/data/extensions";
 import type { ExtensionEntry, MaturityLevel } from "@prisma-docs/ui/data/extensions";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,10 +34,14 @@ import {
   DESCRIPTION_MAX,
   DESCRIPTION_PLACEHOLDER,
   SUMMARY_PLACEHOLDER,
-  authorUrlFromRepo,
+  authorUrl,
+  compareRepositories,
   findListed,
+  listingSlug,
   slugFromPackage,
+  slugProblem,
   submissionSchema,
+  suggestSlug,
   tagsForKind,
 } from "@/lib/extensions/submission";
 import { cn } from "@/lib/utils";
@@ -52,6 +57,10 @@ import { MONO } from "./mono";
 type FormState = {
   package: string;
   repo: string;
+  /** The title, empty to use the address. */
+  name: string;
+  /** The listing's address, empty to use the one from the package name. */
+  slug: string;
   tldr: string;
   description: string;
   databases: string[];
@@ -62,12 +71,13 @@ type FormState = {
   kind: ExtensionKind;
   /** Null until the author picks one. */
   level: MaturityLevel | null;
-  website: string;
 };
 
 const initialState: FormState = {
   package: "",
   repo: "",
+  name: "",
+  slug: "",
   tldr: "",
   description: "",
   databases: ["postgresql"],
@@ -75,15 +85,25 @@ const initialState: FormState = {
   authorName: "",
   kind: "column-types",
   level: null,
-  website: "",
 };
 
-type FieldKey = "package" | "repo" | "tldr" | "description" | "level" | "databases" | "authorName";
+type FieldKey =
+  | "package"
+  | "repo"
+  | "name"
+  | "slug"
+  | "tldr"
+  | "description"
+  | "level"
+  | "databases"
+  | "authorName";
 
 /** Form order, so the first invalid field gets focus after a failed submit. */
 const FIELD_ORDER: FieldKey[] = [
   "package",
   "repo",
+  "name",
+  "slug",
   "tldr",
   "description",
   "level",
@@ -95,12 +115,14 @@ type Result =
   | { kind: "idle" }
   | { kind: "submitting" }
   | {
-      kind: "success";
-      prUrl: string | null;
-      /** The slug the listing was submitted under, for the badge link. */
+      kind: "ready";
+      /** The link to the prefilled GitHub issue. */
+      url: string;
+      /** The listing to paste into the issue, when it is too long for the link. */
+      paste: string | null;
+      /** The address of the listing, for the badge link. */
       slug: string;
     }
-  | { kind: "fallback"; message: string; url: string }
   | {
       kind: "error";
       message: string;
@@ -116,6 +138,8 @@ type Lookup =
       state: "found";
       version: string | null;
       hasKeyword: boolean;
+      /** The repository npm lists, if it lists one. */
+      repo: string | null;
       downloads: number | null;
     }
   | { name: string; state: "missing" }
@@ -147,7 +171,7 @@ function FromNpm() {
 }
 
 /** Text fields checked on their own when focus leaves them. */
-type TextFieldKey = "package" | "repo" | "tldr" | "description" | "authorName";
+type TextFieldKey = "package" | "repo" | "name" | "slug" | "tldr" | "description" | "authorName";
 
 const COMMUNITY_JSON =
   "https://github.com/prisma/web/blob/main/packages/ui/src/data/extensions/community.json";
@@ -193,6 +217,8 @@ function CharCount({ value, max, id }: { value: string; max: number; id: string 
  */
 const FIELDS_WITH_HINTS: ReadonlySet<string> = new Set([
   "package",
+  "name",
+  "slug",
   "tldr",
   "description",
   "authorName",
@@ -283,19 +309,19 @@ function Group({
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The entry the directory card is drawn from, with stand-ins for empty fields. */
-function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
-  const slug = slugFromPackage(form.package);
+function previewEntry(
+  form: FormState,
+  databases: string[],
+  npmRepo: string | null,
+): ExtensionEntry {
+  const slug = listingSlug(form);
   const repo = form.repo.trim();
-  let authorUrl = "";
-  try {
-    if (repo.startsWith("https://")) authorUrl = authorUrlFromRepo(repo);
-  } catch {
-    // Not a URL yet: no avatar until it is.
-  }
+  const packageName = form.package.trim() || "prisma-orm-extension-example";
+  const comparison = compareRepositories(npmRepo, repo.startsWith("https://") ? repo : "");
   return {
     slug: slug || "example",
-    name: slug || "example",
-    package: form.package.trim() || "prisma-orm-extension-example",
+    name: form.name.trim() || slug || "example",
+    package: packageName,
     source: "community",
     level: form.level,
     tldr: form.tldr.trim() || "Your one-line summary, as it appears in the directory.",
@@ -303,7 +329,13 @@ function previewEntry(form: FormState, databases: string[]): ExtensionEntry {
     databases,
     tags: tagsForKind(form.kind),
     repo,
-    author: { name: form.authorName.trim() || "Your name", url: authorUrl },
+    author: {
+      name: form.authorName.trim() || "Your name",
+      url: authorUrl(
+        { package: packageName, repo },
+        comparison.kind === "different" ? { kind: "unchecked" } : comparison,
+      ),
+    },
     addedAt: today(),
   };
 }
@@ -393,16 +425,16 @@ const KIND_CHOICES: { value: ExtensionKind; label: string; hint: string }[] = [
 
 const NEXT_STEPS = [
   {
-    title: "Pull request",
-    body: "Your agent or this form opens a pull request on GitHub that adds your extension to the directory.",
+    title: "Issue",
+    body: "The form checks your listing and prepares a GitHub issue. You post it from your own GitHub account.",
   },
   {
     title: "Review",
-    body: "A Prisma maintainer checks the listing, usually within 10 working days, and adds the setup example from your README if the pull request doesn't have one yet.",
+    body: "A Prisma maintainer checks the listing and asks any questions on the issue.",
   },
   {
     title: "Listed",
-    body: "Once it's merged, your extension appears at prisma.io/extensions with the next site update.",
+    body: "The maintainer adds the listing, with the setup example from your README. It appears at prisma.io/extensions with the next site update.",
   },
 ];
 
@@ -429,14 +461,15 @@ function NextSteps() {
         ))}
       </ol>
       <p className="mt-5 text-sm text-muted-foreground">
-        Rather edit the file yourself? Add an entry to{" "}
+        Rather open the pull request yourself? Use the prompt for coding agents on this page, or add
+        an entry to{" "}
         {/* The GitHub mark says where the link goes; the underline stays on the name. */}
         <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
           <Github aria-hidden className="mr-1 inline-block size-4 align-[-0.1875em]" />
           community.json
           <span className="sr-only"> on GitHub</span>
         </a>{" "}
-        modelled on the ones already there, and open the pull request yourself.
+        modelled on the ones already there.
       </p>
     </div>
   );
@@ -497,7 +530,7 @@ export function SubmitExtensionForm() {
   const [showOther, setShowOther] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  /** The registry entry the package would collide with, found when focus leaves the field. */
+  /** The registry entry that already lists the package, found when focus leaves the field. */
   const [listed, setListed] = useState<ReturnType<typeof findListed>>(null);
   /** Fields filled from npm and not edited since, and those still in their wash. */
   const [filledKeys, setFilledKeys] = useState<FillKey[]>([]);
@@ -515,13 +548,13 @@ export function SubmitExtensionForm() {
   useEffect(() => {
     latestForm.current = form;
   }, [form]);
-  /** The success panel's heading, focused when the form is replaced by it. */
-  const successHeading = useRef<HTMLHeadingElement>(null);
+  /** The heading of the panel that follows the form, focused when the form is replaced by it. */
+  const readyHeading = useRef<HTMLHeadingElement>(null);
 
   // The submit button disappears with the form, so move focus to the outcome;
   // focusing the heading also has screen readers announce it.
   useEffect(() => {
-    if (result.kind === "success") successHeading.current?.focus();
+    if (result.kind === "ready") readyHeading.current?.focus();
   }, [result.kind]);
 
   const clearIssue = (key: string) =>
@@ -536,6 +569,7 @@ export function SubmitExtensionForm() {
     // Editing a field clears its error until focus leaves it or the next submit.
     clearIssue(key === "otherDatabases" ? "databases" : key);
     if (key === "package") {
+      clearIssue("slug");
       // The filled values stay, but they no longer vouch for this package.
       lookupRun.current += 1;
       lookupRef.current = null;
@@ -623,6 +657,7 @@ export function SubmitExtensionForm() {
       state: "found",
       version: prefill.version,
       hasKeyword: prefill.hasKeyword,
+      repo: prefill.repo,
       downloads: typeof body.downloads === "number" ? body.downloads : null,
     });
   };
@@ -634,17 +669,30 @@ export function SubmitExtensionForm() {
    */
   const check = (key: TextFieldKey) => {
     const value = form[key];
+    if (key === "slug") checkSlug();
     if (!value.trim()) return;
     const parsed = submissionSchema.shape[key].safeParse(value);
-    if (parsed.success) clearIssue(key);
-    else setIssues((previous) => ({ ...previous, [key]: parsed.error.issues[0].message }));
+    if (parsed.success) {
+      if (key !== "slug") clearIssue(key);
+    } else setIssues((previous) => ({ ...previous, [key]: parsed.error.issues[0].message }));
     if (key === "package" && parsed.success) {
       // Already listed: say so and skip the npm lookup, which would only fill
       // the form for a submission the server will refuse.
-      const hit = findListed(parsed.data);
+      const hit = findListed(value);
       setListed(hit);
-      if (!hit) void lookUp(parsed.data);
+      if (!hit) {
+        checkSlug();
+        void lookUp(value.trim());
+      }
     }
+  };
+
+  /** Say so as soon as the address, chosen or from the package name, can't be used. */
+  const checkSlug = () => {
+    const applies = form.package.trim() && !findListed(form.package);
+    const problem = applies ? slugProblem(listingSlug(form)) : null;
+    if (problem) setIssues((previous) => ({ ...previous, slug: problem }));
+    else clearIssue("slug");
   };
 
   const packageHint =
@@ -669,6 +717,10 @@ export function SubmitExtensionForm() {
         )}
       </>
     ) : null;
+  const repoHint =
+    lookup?.state === "found" && !lookup.repo
+      ? "npm lists no repository for this package. Add one to package.json and publish again to have your profile linked."
+      : null;
   const listedNote = listed ? (
     listed.hidden ? (
       "Already in the directory's registry."
@@ -684,7 +736,24 @@ export function SubmitExtensionForm() {
       </>
     )
   ) : null;
-  const slug = slugFromPackage(form.package);
+  const slug = listingSlug(form);
+  const slugOwner = issues.slug ? getExtensionBySlug(slug) : undefined;
+  const suggestedSlug = slugOwner ? suggestSlug(form.package) : null;
+  const slugError = slugOwner ? (
+    <>
+      Another package,{" "}
+      <Link
+        href={`/extensions/${slugOwner.slug}`}
+        className="font-medium underline underline-offset-4"
+      >
+        {slugOwner.package}
+      </Link>
+      , already uses the address {slug}. Choose a different one
+      {suggestedSlug ? `, such as ${suggestedSlug}` : ""}.
+    </>
+  ) : (
+    issues.slug
+  );
 
   const databases = [
     ...new Set([
@@ -699,13 +768,14 @@ export function SubmitExtensionForm() {
   const payload = () => ({
     package: form.package,
     repo: form.repo,
+    name: form.name,
+    slug: form.slug,
     tldr: form.tldr,
     description: form.description,
     databases,
     authorName: form.authorName,
     kind: form.kind,
     level: form.level,
-    website: form.website,
   });
 
   /**
@@ -750,12 +820,14 @@ export function SubmitExtensionForm() {
     }
 
     const local = submissionSchema.safeParse(data);
-    if (!local.success) {
+    const badSlug = data.package.trim() ? slugProblem(listingSlug(data)) : null;
+    if (!local.success || badSlug) {
       const collected: Record<string, string> = {};
-      for (const issue of local.error.issues) {
+      for (const issue of local.error?.issues ?? []) {
         const key = String(issue.path[0] ?? "form");
         if (!collected[key]) collected[key] = issue.message;
       }
+      if (badSlug && !collected.slug) collected.slug = badSlug;
       fail("Some fields need attention.", collected);
       return;
     }
@@ -768,27 +840,13 @@ export function SubmitExtensionForm() {
         body: JSON.stringify(data),
       });
       const json = (await response.json()) as {
-        ok?: boolean;
-        prUrl?: string | null;
         slug?: string;
+        issue?: { url: string; paste: string | null };
         error?: string;
-        fallbackUrl?: string;
         issues?: { path: string; message: string }[];
       };
-      if (response.ok && json.ok) {
-        setResult({
-          kind: "success",
-          prUrl: json.prUrl ?? null,
-          slug: json.slug ?? slugFromPackage(data.package),
-        });
-        return;
-      }
-      if (json.fallbackUrl) {
-        setResult({
-          kind: "fallback",
-          message: json.error ?? "Automatic submission is unavailable.",
-          url: json.fallbackUrl,
-        });
+      if (response.ok && json.issue) {
+        setResult({ kind: "ready", ...json.issue, slug: json.slug ?? listingSlug(data) });
         return;
       }
       const collected: Record<string, string> = {};
@@ -803,51 +861,63 @@ export function SubmitExtensionForm() {
     }
   };
 
-  const entry = previewEntry(form, databases);
-  const previewDownloads =
-    lookup?.state === "found" && lookup.name === form.package.trim() ? lookup.downloads : null;
+  const found = lookup?.state === "found" && lookup.name === form.package.trim() ? lookup : null;
+  const entry = previewEntry(form, databases, found?.repo ?? null);
+  const previewDownloads = found?.downloads ?? null;
   const preview = <Preview entry={entry} slug={slug} downloads={previewDownloads} />;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,22rem)] lg:justify-between xl:grid-cols-[minmax(0,44rem)_minmax(0,24rem)]">
       <div className="min-w-0">
-        {result.kind === "success" ? (
+        {result.kind === "ready" ? (
           <div className="flex flex-col items-start rounded-xl border border-border bg-card p-6 sm:p-8">
             <CircleCheck
               aria-hidden
               className="size-6 text-prism-cyan-700 dark:text-prism-cyan-400"
             />
             <h2
-              ref={successHeading}
+              ref={readyHeading}
               tabIndex={-1}
               className="mt-4 font-heading text-xl font-semibold text-foreground outline-none sm:text-2xl"
             >
-              Pull request opened
+              Your listing is ready to post
             </h2>
             <p className="mt-2 max-w-[56ch] text-muted-foreground">
-              A maintainer reviews it, and the listing goes live on the next deploy after the merge.
-              You can follow the review on GitHub.
+              Post it as an issue on GitHub, from your own account. A maintainer adds the listing,
+              and asks any questions on the issue, where GitHub notifies you.
             </p>
+            {result.paste ? (
+              <>
+                <p className="mt-3 max-w-[56ch] text-muted-foreground">
+                  Your listing is too long to fill in for you. Copy it, open the issue, and paste it
+                  where the issue says so.
+                </p>
+                <CopyBlock
+                  className="mt-4 w-full [&_pre]:max-h-48 [&_pre]:overflow-y-auto"
+                  value={result.paste}
+                  copyLabel="Copy the listing"
+                />
+              </>
+            ) : null}
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {result.prUrl ? (
-                <a
-                  href={result.prUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(eclipseButton(), "h-9 px-5")}
-                >
-                  <Github aria-hidden className="size-4" />
-                  View the pull request
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : null}
-              <Link
-                href="/extensions"
-                className={`inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:underline ${LINK_UNDERLINE}`}
+              <a
+                href={result.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(eclipseButton(), "h-9 px-5")}
+              >
+                <Github aria-hidden className="size-4" />
+                Open the GitHub issue
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setResult({ kind: "idle" })}
+                className={`inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-foreground hover:underline ${LINK_UNDERLINE}`}
               >
                 <ArrowLeft aria-hidden className="size-4" />
-                All extensions
-              </Link>
+                Back to the form
+              </button>
             </div>
 
             {/* Something to take away: a README badge that links to the listing. */}
@@ -924,6 +994,7 @@ export function SubmitExtensionForm() {
                     label="Source repository"
                     htmlFor="repo"
                     filled={filledKeys.includes("repo")}
+                    hint={repoHint}
                     error={issues.repo}
                   >
                     <Input
@@ -936,7 +1007,46 @@ export function SubmitExtensionForm() {
                       onChange={(event) => update("repo", event.target.value)}
                       onBlur={() => check("repo")}
                       required
-                      {...describe("repo")}
+                      {...describe("repo", repoHint && !issues.repo ? "repo-note" : undefined)}
+                    />
+                  </Field>
+                  <Field
+                    label="Title (optional)"
+                    htmlFor="name"
+                    hint="The name on its card, such as Case-insensitive text."
+                    error={issues.name}
+                  >
+                    <Input
+                      id="name"
+                      className={CONTROL}
+                      value={form.name}
+                      maxLength={50}
+                      placeholder={slug || "example"}
+                      autoComplete="off"
+                      onChange={(event) => update("name", event.target.value)}
+                      onBlur={() => check("name")}
+                      {...describe("name")}
+                    />
+                  </Field>
+                  <Field
+                    label="Address (optional)"
+                    htmlFor="slug"
+                    hint={`Its page will be prisma.io/extensions/${slug || "example"}. Choose with care: links to it break if it changes.`}
+                    error={slugError}
+                    live
+                  >
+                    <Input
+                      id="slug"
+                      className={cn(CONTROL, MONO)}
+                      value={form.slug}
+                      maxLength={64}
+                      placeholder={slugFromPackage(form.package) || "example"}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(event) => update("slug", event.target.value)}
+                      onBlur={() => check("slug")}
+                      {...describe("slug")}
                     />
                   </Field>
                 </div>
@@ -1063,7 +1173,7 @@ export function SubmitExtensionForm() {
                     <a href={COMMUNITY_JSON} className={TEXT_LINK} rel="noopener noreferrer">
                       community.json
                     </a>
-                    . The card shows any level below Generally Available.{" "}
+                    . The card shows the level you choose.{" "}
                     <a href={MATURITY_LEVELS_URL} className={TEXT_LINK}>
                       What each level means
                     </a>
@@ -1186,24 +1296,6 @@ export function SubmitExtensionForm() {
                 </Field>
               </Group>
 
-              {/* Honeypot: hidden from people, filled by bots. */}
-              <div
-                className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
-                aria-hidden
-              >
-                <label>
-                  Website
-                  <input
-                    type="text"
-                    name="website"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={form.website}
-                    onChange={(event) => update("website", event.target.value)}
-                  />
-                </label>
-              </div>
-
               <div className="lg:hidden">{preview}</div>
 
               <div className="flex flex-col gap-4 border-t border-border pt-8">
@@ -1216,24 +1308,6 @@ export function SubmitExtensionForm() {
                     {result.message}
                   </div>
                 ) : null}
-                {result.kind === "fallback" ? (
-                  <div
-                    role="alert"
-                    className="flex flex-col items-start gap-3 rounded-md bg-prism-yellow-50 p-4 text-sm text-prism-yellow-700 dark:bg-prism-yellow-950/40 dark:text-prism-yellow-400"
-                  >
-                    <p>{result.message}</p>
-                    <a
-                      href={result.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={eclipseButton({ variant: "outline" })}
-                    >
-                      Open the prefilled GitHub issue
-                      <ArrowUpRight aria-hidden className="size-4" />
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </div>
-                ) : null}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
                   <button
                     type="submit"
@@ -1241,18 +1315,18 @@ export function SubmitExtensionForm() {
                     className={cn(eclipseButton(), "h-9 w-full px-5 disabled:opacity-60 sm:w-auto")}
                   >
                     <Github aria-hidden className="size-4" />
-                    {result.kind === "submitting" ? "Opening pull request…" : "Open pull request"}
+                    {result.kind === "submitting" ? "Checking…" : "Continue to GitHub"}
                   </button>
                   <p className="text-sm text-muted-foreground">
-                    We open it on{" "}
+                    We check your listing and prepare an issue for{" "}
                     <a
                       href="https://github.com/prisma/web"
                       className={TEXT_LINK}
                       rel="noopener noreferrer"
                     >
                       prisma/web
-                    </a>{" "}
-                    for you and show you the link, so you don&apos;t need a GitHub account.
+                    </a>
+                    . You post it, so you need a GitHub account.
                   </p>
                 </div>
               </div>

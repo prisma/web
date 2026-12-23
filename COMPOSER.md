@@ -205,7 +205,6 @@ only when selected with `COMPOSER_INTEGRATIONS`, a comma-separated list:
 | --- | --- | --- |
 | `mixedbread` | Site, docs, blog | `MIXEDBREAD_API_KEY` |
 | `brevo` | Site, docs, blog | `BREVO_API_KEY` |
-| `extensions` | Site | `GITHUB_EXTENSIONS_TOKEN` |
 | `linear` | Docs | `GITHUB_WEBHOOK_SECRET`, `BOT_TOKEN_GITHUB_PR_LINEAR_WEBHOOK`, `LINEAR_API_KEY`, `LINEAR_TEAM_ID` |
 
 For local development, copy `.env.example` to `.env`, set e.g.
@@ -220,7 +219,7 @@ fields. An empty selection lets a new preview deploy before credentials are conf
 The production workflow requires `mixedbread` and the public PostHog key so it
 cannot silently ship working pages with broken search or analytics. Enabling an integration requires its real secrets in the target
 project's Preview or Production environment; no cloud placeholders are created.
-Optional input fields cover extension repository settings, canonical
+Optional input fields cover the canonical
 URL, and Agent Front settings. Add explicit `envParam`/`envSecret` bindings for
 the integrations you want when configuring the production workspace. Optional
 Agent Front credentials are not bound by default. `NEXT_PUBLIC_*` values,

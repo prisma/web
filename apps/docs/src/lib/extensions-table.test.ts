@@ -61,6 +61,7 @@ const PUNCTUATION = [
   "back\\slash \\{ \\\\< \\",
   "&amp; &#123; &lt; R&D",
   ":name[label]{key=value} ::name :::name",
+  "3:1 1:1 a:é :é :-) a: b ends:",
   "{/* extensions-catalog:end */}",
 ];
 
@@ -86,6 +87,11 @@ test("a package name is shown as code", async () => {
   assert.ok(tags.has("code"));
 });
 
+test("a module of a shared package is shown with its package", async () => {
+  const entry = { ...base, package: "@prisma/orm-postgres-contrib", module: "pg_trgm" };
+  assert.equal((await render(entry)).cells[2], "@prisma/orm-postgres-contrib/pg_trgm");
+});
+
 test("an address in listing text links to itself only", async () => {
   const tldr = "See https://example.com or www.example.com or me@example.com now";
   const { cells, links } = await render({ ...base, tldr });
@@ -95,6 +101,24 @@ test("an address in listing text links to itself only", async () => {
     "http://www.example.com",
     "mailto:me@example.com",
   ]);
+});
+
+test("text around an address appears as written, and its port stays in the link", async () => {
+  for (const tldr of [
+    "www.example.com<a>",
+    "https://example.com<b>x</b>",
+    "me@example.com<i",
+    "www.example.com{x} and https://example.com*",
+    "See https://example.com:3000/x for 3:1",
+  ]) {
+    const { cells, tags } = await render({ ...base, tldr });
+    assert.equal(cells[1], tldr);
+    assert.ok(!tags.has("b") && !tags.has("i"));
+  }
+  const { links } = await render({ ...base, tldr: "See https://example.com:3000/x for 3:1" });
+  assert.equal(links[1], "https://example.com:3000/x");
+  const beforeTag = await render({ ...base, tldr: "https://example.com<a> and more" });
+  assert.equal(beforeTag.links[1], "https://example.com%3Ca");
 });
 
 test("line breaks in listing text become spaces", async () => {

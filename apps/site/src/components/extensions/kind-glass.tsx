@@ -64,6 +64,8 @@ export const EXTENSION_LOGOS: Record<string, string> = {
   postgresql: "/icons/companies/postgres.svg",
   mongodb: "/icons/technologies/mongodbsimple.svg",
   sqlite: "/icons/companies/sqlite.svg",
+  mysql: "/icons/technologies/mysqlsimple.svg",
+  mariadb: "/icons/technologies/mariadb.svg",
   postgis: "/logos/extensions/postgis.svg",
   supabase: "/icons/companies/supabase.svg",
   "arktype-json": "/logos/extensions/arktype.svg",
@@ -71,4 +73,9 @@ export const EXTENSION_LOGOS: Record<string, string> = {
 };
 
 /** Entries, by slug, whose logo or avatar is a dark mark that would be faint on a dark card. */
-export const DARK_MARKS: ReadonlySet<string> = new Set(["indexeddb", "mongodb", "zod-json"]);
+export const DARK_MARKS: ReadonlySet<string> = new Set([
+  "indexeddb",
+  "mariadb",
+  "mongodb",
+  "zod-json",
+]);

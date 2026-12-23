@@ -5,6 +5,7 @@ import {
   MATURITY_LEVELS_URL,
   getCardMaturity,
   getDatabaseLabel,
+  getImportPath,
 } from "@prisma-docs/ui/data/extensions";
 import { formatDownloadsCompact, formatDownloadsFull } from "@/lib/extensions/downloads";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,8 +29,7 @@ export const LINK_UNDERLINE = "decoration-prism-cyan-400/60 decoration-2 underli
  * `showKind` adds the type label, for the mixed "Recently added" row and the
  * submit form's preview. `downloads` is the
  * package's npm downloads over the last 30 days, shown in the top-right
- * corner when known; an extension below GA, or with no level
- * from its author, says so under its summary.
+ * corner when known; its maturity level is under the summary.
  */
 export function ExtensionCard({
   entry,
@@ -116,9 +116,9 @@ export function PackageLine({ entry, className }: { entry: ExtensionEntry; class
     <div className={cn("flex min-w-0 items-center gap-1", className)}>
       <p
         className={cn("min-w-0 truncate text-xs text-muted-foreground", MONO)}
-        title={entry.package}
+        title={getImportPath(entry)}
       >
-        {entry.package}
+        {getImportPath(entry)}
       </p>
       <CopyButton
         value={`npm install ${entry.package}`}

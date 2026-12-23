@@ -7,7 +7,6 @@ const integrations: Record<string, { sites: Website[]; secrets: string[] }> = {
     secrets: ["MIXEDBREAD_API_KEY"],
   },
   brevo: { sites: ["site", "docs", "blog"], secrets: ["BREVO_API_KEY"] },
-  extensions: { sites: ["site"], secrets: ["GITHUB_EXTENSIONS_TOKEN"] },
   linear: {
     sites: ["docs"],
     secrets: [

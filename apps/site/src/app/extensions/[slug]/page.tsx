@@ -2,12 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
-import {
-  extensions,
-  getExtensionBySlug,
-  isDatabase,
-  isMiddleware,
-} from "@prisma-docs/ui/data/extensions";
+import { extensions, getExtensionBySlug } from "@prisma-docs/ui/data/extensions";
 import {
   UTILITY_HEADER_ACTION,
   UTILITY_HEADER_ARROW,
@@ -97,7 +92,8 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   const downloads = await getMonthlyDownloads(entry.package);
   const facts = getFacts(entry, downloads);
   const kind = getExtensionKind(entry);
-  const isPack = entry.source === "official" && !isMiddleware(entry) && !isDatabase(entry);
+  const isPack =
+    entry.source === "official" && snippets.some((snippet) => snippet.registersExtension);
 
   const structuredData = createSoftwareApplicationStructuredData({
     path: `/extensions/${entry.slug}`,

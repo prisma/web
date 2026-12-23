@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ExtensionEntry } from "@prisma-docs/ui/data/extensions";
+import { getNpmUrl, type ExtensionEntry } from "@prisma-docs/ui/data/extensions";
 import { githubAvatarUrl, githubLogin } from "@/lib/github-login";
 import { cn } from "@/lib/utils";
 import { DARK_MARKS, EXTENSION_LOGOS, KindTile } from "./kind-glass";
@@ -30,7 +30,9 @@ const PRISMA_MARK = "/brand-kit/logo-mark/logo-mark.svg";
  * Where an entry's tile image comes from, in order: the logo of what it is
  * built on (EXTENSION_LOGOS); the Prisma mark for Prisma's own packages; the
  * author's GitHub avatar, else the repository owner's. Null means none,
- * and the tile shows the kind's glass shape.
+ * and the tile shows the kind's glass shape. A submission whose repository npm
+ * could not confirm links its author to npm, and its repository may be a
+ * stranger's, so it gets no avatar.
  */
 function tileImage(entry: ExtensionEntry): { src: string; kind: "logo" | "avatar" } | null {
   const logo = EXTENSION_LOGOS[entry.slug];
@@ -38,6 +40,7 @@ function tileImage(entry: ExtensionEntry): { src: string; kind: "logo" | "avatar
   if (entry.author.name === "Prisma" && githubLogin(entry.author.url)?.toLowerCase() === "prisma") {
     return { src: PRISMA_MARK, kind: "logo" };
   }
+  if (entry.author.url === getNpmUrl(entry)) return null;
   // The author's GitHub avatar, or, when their link is not a GitHub profile,
   // the avatar of the account that owns the repository (often the project's
   // own organisation, with its logo).
