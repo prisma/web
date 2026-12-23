@@ -440,7 +440,7 @@ export const db = await supabase({
     {
       title: "Install Zod, which your schemas import",
       file: "Terminal",
-      code: `npm install zod`,
+      code: `npm install zod@4`,
     },
     {
       title: "Define schemas and create the extension",
@@ -496,9 +496,10 @@ export default definePrismaConfig({
 });`,
     },
     {
-      title: "Emit the contract",
+      title: "Emit the contract, and create the table",
       file: "Terminal",
-      code: `npx prisma contract emit`,
+      code: `npx prisma contract emit
+npx prisma db update`,
     },
     {
       title: "Register it on the client",
