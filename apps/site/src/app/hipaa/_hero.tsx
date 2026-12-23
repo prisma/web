@@ -134,7 +134,7 @@ function BaaDocument() {
       <CardChrome
         file="BAA"
         right={
-          <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-cyan-700">
+          <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
             <CheckBold className="size-3 text-prism-cyan-500" />
             Signed BAA
           </span>
