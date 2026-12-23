@@ -6,7 +6,7 @@ import { withBlogBasePathForImageSrc } from "@/lib/url";
 import { PlayButton } from "./PlayButton";
 
 const DESCRIPTION =
-  "Introducing the migration graph. Alice and Bob start from the same contract. Alice adds a Like model on her branch, merges into main and ships to production. Bob adds a Message model on his branch and migrates his own database. Bob merges main into his branch. SQL files run in order, but Bob\u2019s database already ran the second one, and not the first. With the graph, Bob\u2019s database only adds Like. Bob merges into main, and production only adds Message. Each database gets only the migrations it needs.";
+  "Introducing the migration graph. Alice and Bob start from the same contract. Alice adds a Like model on her branch, merges into main and ships to production. Bob adds a Message model on his branch and migrates his own database. Bob merges main into his branch. SQL files have to run in order, but production already ran a later one, so Bob\u2019s is too late. With the graph, Bob\u2019s database only adds Like. Bob merges into main, and production only adds Message. Each database gets only the migrations it needs.";
 
 /**
  * When each caption starts, in seconds: the title card, then the ten steps of the story.
