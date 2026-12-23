@@ -29,6 +29,8 @@ For how long Prisma ORM 7 is supported, and how to stay on it, see [Release stat
 
 The `orm init` command below changes your `tsconfig.json` and your `package.json`. If you have no `tsconfig.json`, it writes one. If you have one, it turns on `resolveJsonModule`, adds `"node"` to `types`, and may set `module` to `preserve` and `moduleResolution` to `bundler`. [`orm init`](/cli/orm-init) lists the `module` and `moduleResolution` settings it leaves as they are. If your `package.json` has no `"type"` field and nothing under `dependencies` yet, it adds `"type": "module"` (packages under `devDependencies` do not count). If it already lists `dependencies`, or has `"type": "commonjs"`, the command keeps it as it is and prints a warning. If your app runs as CommonJS, for example because it loads files with `require` or because `tsc` compiles it to `require` calls, follow [In a CommonJS project](/cli/orm-init#in-a-commonjs-project) before you start your app again. `tsx` runs the scripts on this page in both kinds of app, so you can finish this page first.
 
+If your project already uses Prisma ORM 6 with MongoDB, don't run this command: it replaces the Prisma ORM 6 command-line tool, and the config file it writes makes Prisma ORM 6 commands fail. Follow [On a Prisma ORM 6 MongoDB project](/cli/orm-init#on-a-prisma-orm-6-mongodb-project) instead.
+
 From the root of your project, run:
 
 ```npm
@@ -37,14 +39,14 @@ npx prisma@latest orm init --yes --target mongodb --authoring psl --write-env
 
 {/* pnpm-launch-note */}
 
-:::note[With pnpm or Yarn, on the first day]
+:::note[Using pnpm or Yarn today?]
 
-pnpm 11 and later and recent versions of Yarn 4 install only versions that are at least a day old. Without saying so, they can give you older versions of the Prisma packages, or development builds, that do not work together. Until 23 December 2026, 20:15 UTC:
+This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change the command you run:
 
-- With pnpm, write the exact version: `pnpm dlx prisma@8.0.1 orm init`. The versions that belong together are `prisma@8.0.1`, `@prisma/orm-mongo@8.0.1-ea.0`, `@prisma/composer@0.47.0` and `@prisma/composer-prisma-cloud@0.47.0`.
-- With Yarn, put `YARN_NPM_MINIMAL_AGE_GATE=0` in front of the command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init`. This switches the check off for that one command only.
+- **pnpm:** add the exact version: `pnpm dlx prisma@8.0.1 orm init --yes --target mongodb --authoring psl --write-env`.
+- **Yarn:** turn off Yarn's package age check for this command: `YARN_NPM_MINIMAL_AGE_GATE=0 yarn dlx prisma@latest orm init --yes --target mongodb --authoring psl --write-env`.
 
-npm and Bun are not affected.
+npm and Bun need no change.
 
 :::
 
