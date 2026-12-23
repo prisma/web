@@ -12,8 +12,8 @@ const DENSE =
 
 const QUIET = "text-[#6b6c6e]";
 const NAME = "font-bold text-[#121212]";
-const RELATION = "font-bold text-prism-red-600";
-const VALUE = "font-medium text-prism-cyan-700";
+const RELATION = "font-bold text-prism-red-700";
+const VALUE = "font-medium text-prism-cyan-800";
 
 const SCALARS = new Set(["Int", "String", "DateTime", "Boolean"]);
 

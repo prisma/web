@@ -14,7 +14,7 @@ const GROW = 0.45;
 const GLIDE = 1.8;
 const FOLLOW = 7;
 /** A full frame, for the server and for people who've turned off motion. */
-const STILL = 60;
+const STILL = 73.8;
 const TASKS_DONE = 500;
 
 const COLOURS = ["#01d7e4", "#f3c306", "#ff7682"];

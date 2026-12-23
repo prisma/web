@@ -379,7 +379,7 @@ export function TurningPage({
         </div>
         <div
           className={cn(
-            "absolute inset-0 overflow-hidden rounded-2xl",
+            "absolute inset-0 overflow-clip rounded-2xl",
             showsSql && "pointer-events-none",
           )}
         >

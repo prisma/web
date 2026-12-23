@@ -39,7 +39,7 @@ function Autocomplete() {
             className={`studio-mono flex justify-between px-3 py-1 text-[0.8125rem] ${index === 1 ? "bg-[#eceef1] text-[#121212]" : "text-[#3a3b3c]"}`}
           >
             {name}
-            <span className="font-bold text-prism-red-600">{type}</span>
+            <span className="font-bold text-prism-red-700">{type}</span>
           </li>
         ))}
       </ul>

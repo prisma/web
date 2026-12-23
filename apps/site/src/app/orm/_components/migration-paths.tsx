@@ -543,12 +543,13 @@ function Film({ onFinished }: { onFinished: () => void }) {
     used.current = true;
     show(next, false);
   };
+  const atEnd = step === BOTH_MERGED && trip === TRIP_AT[BOTH_MERGED];
   const press = () => {
     used.current = true;
     if (playing) {
       halt();
       setPlaying(false);
-    } else if (ended || (step === BOTH_MERGED && trip === TRIP_AT[BOTH_MERGED])) {
+    } else if (atEnd) {
       show(0, true);
     } else {
       show(step, true, trip);
@@ -556,7 +557,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
   };
   const [Icon, action] = playing
     ? ([Pause, "Pause"] as const)
-    : ended
+    : ended && atEnd
       ? ([RotateCcw, "Replay"] as const)
       : ([Play, "Play"] as const);
 
@@ -620,7 +621,7 @@ export function MigrationPaths() {
   const finish = useCallback(() => setTurned(true), []);
   return (
     <TurningPage
-      className="h-[calc((100vw_-_2rem)*2.362_+_12.5rem)] sm:h-[calc((100vw_-_4rem)*2.362_+_13.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_11rem)] lg:aspect-[1200/560] lg:h-auto"
+      className="h-[calc((100vw_-_2rem)*2.362_+_12.5rem)] sm:h-[calc((100vw_-_4rem)*2.362_+_13.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_15rem)] lg:aspect-[1200/560] lg:h-auto"
       front={<Film onFinished={finish} />}
       through={null}
       back={<NoMoreFiles shown={turned} />}

@@ -79,7 +79,7 @@ export function SelfScroller({
       aria-label={label}
       tabIndex={0}
       className={cn(
-        "overflow-auto overscroll-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prism-cyan-400",
+        "overflow-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prism-cyan-400",
         className,
       )}
     >
