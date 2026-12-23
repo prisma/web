@@ -33,7 +33,7 @@ export function SelfScroller({
     let last = 0;
     let position = element.scrollTop;
     let speed = DOWN;
-    let restUntil = performance.now() + BEFORE_MS;
+    let restUntil = 0;
     let done = false;
     const move = (now: number) => {
       const elapsed = last ? Math.min(now - last, 100) / 1000 : 0;
@@ -64,6 +64,7 @@ export function SelfScroller({
     const stop = observeAnimationActivity(element, (active) => {
       cancelAnimationFrame(frame);
       last = 0;
+      if (position === 0) restUntil = performance.now() + BEFORE_MS;
       if (active) frame = requestAnimationFrame(move);
     });
     const events = ["wheel", "touchstart", "pointerdown", "keydown", "focus"] as const;

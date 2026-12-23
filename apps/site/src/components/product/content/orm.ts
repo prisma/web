@@ -139,7 +139,7 @@ model Comment {
     prompt: "Show the ten newest posts on the home page, with their authors and comment counts",
     reply: "Done. The home page runs this query.",
     sqlHeading: "Prisma writes the SQL",
-    text: "The query says what you asked for, almost word for word. Prisma writes the SQL, the same way every time, so the query is what you review.",
+    text: "The query says what you asked for. Prisma writes the SQL, the same way every time, so the query is what you review.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -217,7 +217,7 @@ export const ormMerging = {
   lead: "Prisma does for your schema what git does for your code.",
   body: "When two developers work on separate branches, and each one changes your models, Prisma knows [which migrations to run](https://www.prisma.io/docs/orm/migrations/the-migration-graph) and which can be ignored.",
   story:
-    "Alice adds `Like` on her topic branch, merges it into main and deploys. Meanwhile, Bob adds `Message` on his own. Before he merges, he brings in Alice's change and asks Prisma to plan the migration that adds `Message` to her version. Now main has both sets of changes, and more migrations than production needs. When Bob deploys, Prisma runs the one that production needs and ignores the rest. Prisma navigates the shared history of your database the way git navigates the shared history of your code.",
+    "Alice adds `Like` on her topic branch, merges it into main and deploys. Meanwhile, Bob adds `Message` on his own. Before he merges, he brings in Alice's change and asks Prisma for one more migration, `bob_merge`, which adds `Message` to a database that already has `Like`. Now main has both sets of changes, and three new migrations. When Bob deploys, Prisma runs only `bob_merge`, and ignores `add_message`, because production doesn't need it. Prisma navigates the shared history of your database the way git navigates the shared history of your code.",
   database: "Production",
   start: "Production is up to date with main.",
   /** What happens in the picture, in order. The title explains it, and the operation joins the list. */
@@ -253,19 +253,19 @@ export const ormMerging = {
       },
     },
     {
-      title: "Bob brings main into his branch.",
+      title: "Bob brings main into his branch. Now it has both models.",
       operation: { kind: "merge", does: "Merge", name: "main", into: "into bob/add_messages" },
     },
     {
-      title: "Bob asks Prisma to plan the missing migration.",
+      title: "Production has `Like`. Bob asks Prisma for a migration that adds `Message`.",
       operation: { kind: "migration", does: "New migration", name: "bob_merge" },
     },
     {
-      title: "Bob merges his branch. Now main has both changes.",
+      title: "Bob merges his branch. Now main has both changes too.",
       operation: { kind: "merge", does: "Merge", name: "bob/add_messages", into: "into main" },
     },
     {
-      title: "Bob deploys main. Prisma ignores the migration that production doesn't need.",
+      title: "Bob deploys main. Prisma runs `bob_merge`, and ignores `add_message`.",
       operation: {
         kind: "deploy",
         does: "Deploy",
@@ -278,7 +278,8 @@ export const ormMerging = {
   promise: {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",
-    instead: "Prisma plans your migrations from your models, and writes them in TypeScript.",
+    instead:
+      "Prisma plans your migrations from your models. Each one is a TypeScript file, and Prisma works out the SQL.",
     files: [
       "0014_add_like.sql",
       "0012_add_tag.sql",
@@ -300,7 +301,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
   { title: "Stop duplicate likes", migration: "unique_like", mistake: "12 likes are duplicates" },
   { title: "Follow an author", migration: "add_follow", mistake: "authorId must be a number" },
   { title: "Reply to a comment", migration: "add_reply", mistake: "Comment has no field reply" },
-  { title: "Speed up search", migration: "index_title", mistake: "Post has no field titel" },
+  { title: "Speed up search", migration: "index_title", mistake: "Post has no field headline" },
   { title: "Add author bios", migration: "add_bio", mistake: "bio must be text" },
   { title: "Pin a post", migration: "add_pin", mistake: "Post has no field pin" },
   { title: "Report a comment", migration: "add_report", mistake: "reason must be text" },

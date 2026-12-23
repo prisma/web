@@ -56,7 +56,7 @@ const LAYOUTS: Layout[] = [
     size: { x: 1200, y: 560 },
     cards: {
       start: { x: 448, y: 330, rows: [[USER, POST]] },
-      like: { x: 752, y: 238, rows: [[USER, POST, LIKE]] },
+      like: { x: 752, y: 252, rows: [[USER, POST, LIKE]] },
       message: { x: 752, y: 478, rows: [[USER, POST, MESSAGE]] },
       main: {
         x: 1070,
@@ -68,23 +68,23 @@ const LAYOUTS: Layout[] = [
       },
     },
     pills: [
-      { x: 576, y: 286 },
+      { x: 576, y: 293 },
       { x: 590, y: 408 },
-      { x: 922, y: 288 },
+      { x: 922, y: 296 },
     ],
     database: 104,
   },
   {
     id: "tall",
     className: "md:hidden",
-    size: { x: 360, y: 850 },
+    size: { x: 360, y: 665 },
     cards: {
-      start: { x: 180, y: 170, rows: [[USER, POST]] },
-      like: { x: 98, y: 435, rows: [[USER, POST], [LIKE]] },
-      message: { x: 262, y: 435, rows: [[USER, POST], [MESSAGE]] },
+      start: { x: 180, y: 128, rows: [[USER, POST]] },
+      like: { x: 98, y: 356, rows: [[USER, POST], [LIKE]] },
+      message: { x: 262, y: 356, rows: [[USER, POST], [MESSAGE]] },
       main: {
-        x: 180,
-        y: 740,
+        x: 190,
+        y: 586,
         rows: [
           [USER, POST],
           [LIKE, MESSAGE],
@@ -92,11 +92,11 @@ const LAYOUTS: Layout[] = [
       },
     },
     pills: [
-      { x: 98, y: 245 },
-      { x: 262, y: 245 },
-      { x: 90, y: 545 },
+      { x: 98, y: 205 },
+      { x: 262, y: 205 },
+      { x: 66, y: 440 },
     ],
-    database: 84,
+    database: 60,
   },
 ];
 
@@ -530,9 +530,7 @@ function Graph({ layout, step, trip }: { layout: Layout; step: number; trip: num
 const HOLD_MS = 3200;
 /** The picture stays on a deploy for this long after production arrives. */
 const ARRIVED_MS = 2200;
-const LAST_HOLD_MS = 8000;
-/** On narrow screens, only this many of the newest operations are listed. */
-const VISIBLE_BELOW_LG = 2;
+const LAST_HOLD_MS = 15000;
 /** How far production has got after each operation, in legs of its trip. */
 const TRIP_AT = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2];
 /** The title of a step, with the names of models set as code. */
@@ -686,11 +684,12 @@ function Film({ onFinished }: { onFinished: () => void }) {
       ref={root}
       className="relative h-full bg-[url(/illustrations/orm/landscape.jpg)] bg-cover bg-[position:50%_62%]"
     >
-      <div className="relative z-10 p-4 sm:p-6 lg:absolute lg:inset-x-0 lg:top-0 xl:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      {/* On narrow screens it stays under the menu while the taller picture scrolls past. */}
+      <div className="z-10 p-4 sm:p-6 max-lg:sticky max-lg:top-[4.5rem] max-lg:rounded-b-2xl max-lg:bg-white/70 max-lg:backdrop-blur-md lg:absolute lg:inset-x-0 lg:top-0 xl:p-8">
+        <div className="flex flex-col gap-2.5 md:gap-4 lg:flex-row lg:items-start lg:justify-between">
           <p
             aria-live="polite"
-            className="min-h-[3.9em] max-w-[40ch] text-balance font-heading text-xl font-medium leading-[1.3] text-[#121212] sm:min-h-[2.6em] lg:min-h-[2.6em] lg:text-2xl"
+            className="min-h-[2.6em] max-w-[40ch] text-balance font-heading text-[1.0625rem] font-medium leading-[1.3] text-[#121212] sm:text-xl lg:min-h-[2.6em] lg:text-2xl"
           >
             {titleAt(step)}
           </p>
@@ -705,7 +704,7 @@ function Film({ onFinished }: { onFinished: () => void }) {
                     aria-current={step === index ? "step" : undefined}
                     onClick={() => choose(index)}
                     className={cn(
-                      "group flex h-9 w-[0.9rem] cursor-pointer items-center px-0.5 sm:w-6",
+                      "group flex h-9 w-[0.9rem] cursor-pointer items-center px-0.5 max-[359px]:w-[0.6rem] sm:w-6",
                       focus,
                     )}
                   >
@@ -732,8 +731,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
             </button>
           </div>
         </div>
-        {/* Beside the picture it reads downwards. On narrow screens the two newest are listed, newest first. */}
-        <ol className="mt-4 flex h-[6.25rem] flex-col-reverse justify-end gap-1 lg:mt-1 lg:h-auto lg:w-[17rem] lg:flex-col lg:justify-start xl:mt-3 xl:w-[20.5rem] xl:gap-1.5">
+        {/* Beside the picture it reads downwards. On narrow screens only the newest are listed. */}
+        <ol className="mt-2 md:mt-4 flex h-12 md:h-[6.25rem] flex-col-reverse justify-end gap-1 lg:mt-1 lg:h-auto lg:w-[17rem] lg:flex-col lg:justify-start xl:mt-3 xl:w-[20.5rem] xl:gap-1.5">
           {ormMerging.steps
             .slice(0, step)
             .map(({ operation: { kind, does, name, into, note } }, index) => {
@@ -746,7 +745,8 @@ function Film({ onFinished }: { onFinished: () => void }) {
                     step === index + 1
                       ? "bg-white shadow-[0_8px_20px_-10px_rgba(18,18,18,0.5)]"
                       : "bg-white/70",
-                    index < step - VISIBLE_BELOW_LG && "max-lg:hidden",
+                    index < step - 1 && "max-md:hidden",
+                    index < step - 2 && "max-lg:hidden",
                   )}
                 >
                   <OperationIcon aria-hidden className="mt-px size-4 shrink-0 lg:max-xl:size-3.5" />
@@ -772,7 +772,7 @@ export function MigrationPaths() {
   const finish = useCallback(() => setTurned(true), []);
   return (
     <TurningPage
-      className="h-[calc((100vw_-_2rem)*2.362_+_17.5rem)] sm:h-[calc((100vw_-_4rem)*2.362_+_17.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_17.5rem)] lg:aspect-[1200/560] lg:h-auto"
+      className="h-[calc((100vw_-_2rem)*1.847_+_12.25rem)] max-[359px]:h-[calc((100vw_-_2rem)*1.847_+_14.5rem)] sm:h-[calc((100vw_-_4rem)*1.847_+_12.5rem)] md:h-[calc((100vw_-_4rem)*0.467_+_17.5rem)] lg:aspect-[1200/560] lg:h-auto"
       front={<Film onFinished={finish} />}
       through={null}
       back={<NoMoreFiles shown={turned} />}
