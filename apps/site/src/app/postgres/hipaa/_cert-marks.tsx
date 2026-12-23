@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 // at crisp resolution in the same grey-on-dark palette. Source PNGs live
 // under /public/postgres/hipaa/certs/ for provenance.
 
-// Mid grey on the light card surface. HIPAA defaults larger; companions
+// Mid grey on the card; the marks draw with currentColor. HIPAA defaults larger; companions
 // default quieter — callers may override height via className.
-const MARK_GREY = "#5F5F5F";
+const MARK_COLOUR = "text-[#5F5F5F] dark:text-muted-foreground";
 
 type MarkProps = {
   className?: string;
@@ -21,12 +21,12 @@ export function HipaaCompliantMark({ className }: MarkProps) {
       viewBox="0 0 148 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("h-10 w-auto", className)}
+      className={cn("h-10 w-auto", MARK_COLOUR, className)}
       aria-hidden
     >
       {/* Caduceus — winged staff with twin serpents */}
       <g
-        stroke={MARK_GREY}
+        stroke="currentColor"
         strokeWidth="1.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -37,12 +37,12 @@ export function HipaaCompliantMark({ className }: MarkProps) {
         <path d="M18 7.5 V36" />
         <path d="M18 12 C12.5 14.5 12.5 20 18 22.5 C23.5 25 23.5 30.5 18 33" />
         <path d="M18 12 C23.5 14.5 23.5 20 18 22.5 C12.5 25 12.5 30.5 18 33" />
-        <circle cx="18" cy="6.2" r="1.5" fill={MARK_GREY} stroke="none" />
+        <circle cx="18" cy="6.2" r="1.5" fill="currentColor" stroke="none" />
       </g>
       <text
         x="38"
         y="20"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="16"
         fontWeight="700"
         letterSpacing="0.08em"
@@ -53,7 +53,7 @@ export function HipaaCompliantMark({ className }: MarkProps) {
       <text
         x="38"
         y="34"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="9"
         fontWeight="600"
         letterSpacing="0.22em"
@@ -71,18 +71,18 @@ export function Soc2TypeIiMark({ className }: MarkProps) {
       viewBox="0 0 92 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("h-8 w-auto", className)}
+      className={cn("h-8 w-auto", MARK_COLOUR, className)}
       aria-hidden
     >
       <path
         d="M12 6.5 L20 4 L28 6.5 V16.5 C28 22.2 24.4 27.2 20 29.5 C15.6 27.2 12 22.2 12 16.5 V6.5 Z"
-        stroke={MARK_GREY}
+        stroke="currentColor"
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
       <path
         d="M16.2 16.2 L18.8 18.8 L24.2 13.2"
-        stroke={MARK_GREY}
+        stroke="currentColor"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -90,7 +90,7 @@ export function Soc2TypeIiMark({ className }: MarkProps) {
       <text
         x="36"
         y="14"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="9"
         fontWeight="700"
         letterSpacing="0.06em"
@@ -101,7 +101,7 @@ export function Soc2TypeIiMark({ className }: MarkProps) {
       <text
         x="36"
         y="25"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="7.5"
         fontWeight="600"
         letterSpacing="0.1em"
@@ -112,7 +112,7 @@ export function Soc2TypeIiMark({ className }: MarkProps) {
       <text
         x="36"
         y="35"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="7.5"
         fontWeight="600"
         letterSpacing="0.12em"
@@ -130,19 +130,19 @@ export function Iso27001Mark({ className }: MarkProps) {
       viewBox="0 0 118 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("h-8 w-auto", className)}
+      className={cn("h-8 w-auto", MARK_COLOUR, className)}
       aria-hidden
     >
       {/* ISO-style globe mark */}
-      <circle cx="16" cy="22" r="10" stroke={MARK_GREY} strokeWidth="1.4" />
-      <ellipse cx="16" cy="22" rx="4.5" ry="10" stroke={MARK_GREY} strokeWidth="1.2" />
-      <path d="M6.5 22 H25.5" stroke={MARK_GREY} strokeWidth="1.2" />
-      <path d="M7.8 16.5 H24.2" stroke={MARK_GREY} strokeWidth="1" />
-      <path d="M7.8 27.5 H24.2" stroke={MARK_GREY} strokeWidth="1" />
+      <circle cx="16" cy="22" r="10" stroke="currentColor" strokeWidth="1.4" />
+      <ellipse cx="16" cy="22" rx="4.5" ry="10" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M6.5 22 H25.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M7.8 16.5 H24.2" stroke="currentColor" strokeWidth="1" />
+      <path d="M7.8 27.5 H24.2" stroke="currentColor" strokeWidth="1" />
       <text
         x="34"
         y="26"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="12"
         fontWeight="700"
         letterSpacing="0.04em"
@@ -168,17 +168,17 @@ export function GdprMark({ className }: MarkProps) {
       viewBox="0 0 44 44"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn("h-8 w-auto", className)}
+      className={cn("h-8 w-auto", MARK_COLOUR, className)}
       aria-hidden
     >
       {stars.map(({ cx, cy, key }) => (
-        <path key={key} d={starPath(cx, cy, 2.1)} fill={MARK_GREY} />
+        <path key={key} d={starPath(cx, cy, 2.1)} fill="currentColor" />
       ))}
       <text
         x="22"
         y="25.5"
         textAnchor="middle"
-        fill={MARK_GREY}
+        fill="currentColor"
         fontSize="8.5"
         fontWeight="700"
         letterSpacing="0.06em"

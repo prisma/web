@@ -7,7 +7,7 @@ The last slice's branch is opened early and stacks all the others. Its preview i
 | # | Slice | Depends on | State |
 | --- | --- | --- | --- |
 | 1 | Colour tokens, the homepage and shared parts in dark | none | Merged |
-| 2 | Product, pricing and campaign pages | 1 | Not started |
+| 2 | Product, pricing and campaign pages | 1 | Merged |
 | 3 | Guides, comparisons and directories | 1 | Merged |
 | 4 | Company, community, legal and support pages | 1 | Not started |
 | 5 | The blog, and one theme system | none | Not started |

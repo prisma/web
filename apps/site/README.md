@@ -32,6 +32,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Terminal | `bg-terminal` with `text-terminal-foreground`; it brings its own hairline in dark |
 | Text | `foreground`, `muted-foreground`, and `faint-foreground` for small labels |
 | Cyan text on a card or the page | `prism-cyan-ink` |
+| Accent colours, with a pale tint in light | in dark: text 400; the `50` ground of a chip `950/60`, of a faint panel (`50/40`) `950/40`; a `100` ground solid `950`; border 200 to 800, 300 to 700 |
 | Solid border | `border`; `border-strong` to close a section |
 | Hairline, tint or underline over any ground | `contrast` with an opacity, such as `border-contrast/[0.06]` |
 | Black mark that inverts, such as a step number | solid `bg-contrast` with `text-background` |
@@ -39,6 +40,7 @@ Pages follow the theme through tokens in `src/app/globals.css`. Several of them 
 | Yellow light in a wash or beam | `glow-yellow`: amber in dark. In a wash, `var(--glow-yellow) 26%`; on a beam, `dark:bg-glow-yellow/15` |
 | Product photo behind a mock-up | the class `brand-photo` |
 
+- A bordered box that has no ground in light gets `dark:bg-card`, not `bg-card`: white under a translucent border changes its corners in light.
 - A fade ends in the colour it sits on: `card` inside a card, not `background`.
 - `grain-multiply` never goes on an element with a ground of its own, because it is inverted in dark. Put the ground on the parent.
 - A logo in a single dark colour is marked `darkMark` where it is listed and gets `dark:brightness-0 dark:invert`, which turns it white. A dark logo with shades or a light detail inside needs its own treatment, because that would flatten it.

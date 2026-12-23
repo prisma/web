@@ -47,7 +47,7 @@ import { FreePostgresTerminal } from "./_terminal";
 
 function FreePostgresIncluded() {
   return (
-    <div className="overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background text-left">
+    <div className="overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card text-left">
       <div className="grid grid-cols-1 sm:grid-cols-3">
         {FREE_POSTGRES_INCLUDED_CARDS.map((card, index) => (
           <Card
@@ -155,7 +155,7 @@ function FreeLimit() {
           </h2>
         </div>
 
-        <div className="relative mt-8 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
+        <div className="relative mt-8 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card">
           <Texture opacity={0.05} blend="multiply" />
           <div className="relative grid lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
             <div className="border-b border-contrast/[0.06] p-6 sm:p-8 lg:border-r lg:border-b-0">
@@ -230,11 +230,17 @@ function FreeLimitCases() {
         {FREE_POSTGRES_CASES.map((item) => {
           const card = (
             <>
-              <div className="flex h-32 shrink-0 items-center justify-center bg-[#f3f3f3]">
+              <div className="flex h-32 shrink-0 items-center justify-center bg-[#f3f3f3] dark:bg-paper">
                 <img
                   src={item.image}
                   alt={item.imageAlt}
-                  className="h-full w-auto object-contain"
+                  className="h-full w-auto object-contain dark:hidden"
+                />
+                <img
+                  src={item.imageOnDark}
+                  loading="lazy"
+                  alt={item.imageAlt}
+                  className="hidden h-full w-auto object-contain dark:block"
                 />
               </div>
               <div className="flex flex-1 flex-col px-4 py-3">

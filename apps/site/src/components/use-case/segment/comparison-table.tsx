@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const SPECTRUM =
   "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 const HALO =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 const HEADING = "text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]";
 
@@ -84,7 +84,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
                       {row.assembled}
                     </p>
                   </div>
-                  <div className="relative overflow-hidden rounded-lg bg-paper p-3 ring-1 ring-contrast/[0.08]">
+                  <div className="relative overflow-hidden rounded-lg bg-paper dark:bg-muted p-3 ring-1 ring-contrast/[0.08]">
                     <span
                       aria-hidden
                       className="absolute inset-x-0 top-0 h-[3px]"
@@ -105,7 +105,7 @@ export function ComparisonTable({ comparison }: { comparison: ComparisonContent 
               <colgroup>
                 <col className="w-[22%]" />
                 <col />
-                <col className="bg-paper" />
+                <col className="bg-paper dark:bg-muted" />
               </colgroup>
               <thead>
                 <tr>

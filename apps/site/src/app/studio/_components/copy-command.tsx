@@ -41,7 +41,7 @@ export function CopyCommand({
     >
       {copied ? (
         <Check
-          className={cn("size-4", tone === "light" ? "text-prism-cyan-600" : "text-prism-cyan-300")}
+          className={cn("size-4", tone === "light" ? "text-prism-cyan-ink" : "text-prism-cyan-300")}
           aria-hidden
         />
       ) : (

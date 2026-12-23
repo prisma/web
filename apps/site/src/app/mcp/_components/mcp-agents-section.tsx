@@ -44,7 +44,7 @@ export function McpAgentsSection({ agents }: { agents: readonly McpAgent[] }) {
                 href={TALLY_HREF}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+                className="group flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
               >
                 Tell us about it
                 <ArrowRight

@@ -1,5 +1,6 @@
 import { Database, GitBranch, XCircle } from "@/components/icons/forma";
-import { CardChrome, SurfaceCard } from "./parts";
+import { cn } from "@/lib/utils";
+import { ACCENT_CHIP_ON_PANEL, ACCENT_PANEL, CardChrome, SurfaceCard } from "./parts";
 
 // "A database per preview" — the contrast the copy draws: with deploy on push,
 // each pushed branch's preview gets its own new database, rather than every
@@ -15,7 +16,7 @@ export function IsolatedBranches() {
       <div className="flex flex-1 flex-col justify-center gap-2 px-4 py-3 text-[0.625rem] leading-none">
         {/* what it replaces */}
         <div className="flex items-center gap-2 rounded-lg border border-border/80 bg-muted/30 p-2">
-          <XCircle className="size-3 shrink-0 text-prism-red-500" />
+          <XCircle className="size-3 shrink-0 text-prism-red-500 dark:text-prism-red-400" />
           <span className="font-mono text-muted-foreground">shared test db</span>
         </div>
 
@@ -32,10 +33,15 @@ export function IsolatedBranches() {
               aria-hidden
               className="absolute left-1.5 top-[-0.6rem] h-[1.35rem] w-2.5 rounded-bl-[0.4rem] border-b border-l border-prism-cyan-400"
             />
-            <div className="flex items-center gap-2 rounded-lg border border-prism-cyan-200 bg-prism-cyan-50/40 p-2">
-              <GitBranch className="size-3 shrink-0 text-prism-cyan-600" />
-              <span className="font-mono text-prism-cyan-900">{name}</span>
-              <span className="ml-auto rounded border border-prism-cyan-200 bg-card px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+            <div className={cn(ACCENT_PANEL, "flex items-center gap-2 rounded-lg border p-2")}>
+              <GitBranch className="size-3 shrink-0 text-prism-cyan-ink" />
+              <span className="font-mono text-prism-cyan-900 dark:text-prism-cyan-400">{name}</span>
+              <span
+                className={cn(
+                  ACCENT_CHIP_ON_PANEL,
+                  "ml-auto rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
+                )}
+              >
                 own db
               </span>
             </div>

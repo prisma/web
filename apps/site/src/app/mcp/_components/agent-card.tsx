@@ -42,7 +42,7 @@ export function AgentCard({ name, logo, alt, href, copyText }: McpAgent) {
           alt=""
           width={40}
           height={40}
-          className="size-10 object-contain brightness-0 opacity-50 transition-opacity duration-300 group-hover:opacity-75"
+          className="size-10 object-contain brightness-0 opacity-50 dark:invert transition-opacity duration-300 group-hover:opacity-75"
           unoptimized
         />
       ) : (
