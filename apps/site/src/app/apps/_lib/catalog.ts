@@ -64,6 +64,8 @@ export type FrameworkMeta = {
   logo?: string;
   /** The logo is a single dark colour, so it turns white on dark pages. */
   darkMark?: true;
+  /** A second file for dark pages, for a logo that white alone would flatten. */
+  logoOnDark?: string;
   /** Where the framework chip links to: the site's framework page or the Prisma 8 guide. */
   href?: string;
 };
@@ -118,7 +120,12 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     href: "/docs/guides/frameworks/sveltekit",
   },
   solidstart: { id: "solidstart", label: "SolidStart", logo: "/logos/solid-start.svg" },
-  "react-router": { id: "react-router", label: "React Router", logo: "/logos/rr7.svg" },
+  "react-router": {
+    id: "react-router",
+    label: "React Router",
+    logo: "/logos/rr7.svg",
+    logoOnDark: "/logos/rr7-on-dark.svg",
+  },
   elysia: { id: "elysia", label: "Elysia" },
 };
 

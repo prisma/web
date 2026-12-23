@@ -47,19 +47,28 @@ export function FrameworkLogo({
   className?: string;
 }) {
   if (!framework.logo) return null;
+  const image = { alt: "", width: 16, height: 16, loading: "lazy" } as const;
+  const base = "size-4 shrink-0 object-contain";
   return (
-    <img
-      src={framework.logo}
-      alt=""
-      width={16}
-      height={16}
-      loading="lazy"
-      className={cn(
-        "size-4 shrink-0 object-contain",
-        framework.darkMark && "dark:brightness-0 dark:invert",
-        className,
-      )}
-    />
+    <>
+      <img
+        {...image}
+        src={framework.logo}
+        className={cn(
+          base,
+          framework.darkMark && "dark:brightness-0 dark:invert",
+          framework.logoOnDark && "dark:hidden",
+          className,
+        )}
+      />
+      {framework.logoOnDark ? (
+        <img
+          {...image}
+          src={framework.logoOnDark}
+          className={cn(base, "hidden dark:block", className)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -90,17 +99,7 @@ function PreviewFallback({ framework }: { framework: FrameworkMeta }) {
       />
       <span className="relative flex size-20 items-center justify-center rounded-2xl border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.14)]">
         {framework.logo ? (
-          <img
-            src={framework.logo}
-            alt=""
-            width={40}
-            height={40}
-            loading="lazy"
-            className={cn(
-              "size-10 object-contain",
-              framework.darkMark && "dark:brightness-0 dark:invert",
-            )}
-          />
+          <FrameworkLogo framework={framework} className="size-10" />
         ) : (
           <span className="font-heading text-2xl text-foreground">{framework.label.charAt(0)}</span>
         )}

@@ -123,7 +123,15 @@ export function ScopeScoreChart() {
             width={13}
             height={13}
             unoptimized
-            className="inline-block size-[13px] dark:brightness-0 dark:invert"
+            className="inline-block size-[13px] dark:hidden"
+          />
+          <Image
+            src="/logos/providers/scope-on-dark.svg"
+            alt=""
+            width={13}
+            height={13}
+            unoptimized
+            className="hidden size-[13px] dark:inline-block"
           />
           Scope
         </a>
