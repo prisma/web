@@ -1,6 +1,6 @@
 import { Repeat, Search } from "@/components/icons/forma";
 import { cn } from "@/lib/utils";
-import { CardChrome, HeroPanel, SectionLabel, StatRow } from "./parts";
+import { CardChrome, HeroPanel, LiveStatus, SectionLabel, StatRow } from "./parts";
 
 // A /postgres hero stop: Query Insights — which of your queries are slow, and
 // why. Real: the Prisma call shapes, the p95/call-count/total-time shape of an
@@ -97,15 +97,7 @@ const ROW = "grid grid-cols-[7rem_4.5rem_1fr_3rem_3.5rem] items-center gap-2 whi
 export function QueryInsights() {
   return (
     <HeroPanel label="Illustration of Prisma Query Insights: the slowest queries ranked by total database time, each with a p95 duration and call count, with the outlier flagged as missing an index">
-      <CardChrome
-        file="insights"
-        right={
-          <span className="flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700">
-            <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            live
-          </span>
-        }
-      />
+      <CardChrome file="insights" right={<LiveStatus>live</LiveStatus>} />
 
       <div className="flex flex-1 flex-col justify-between gap-3 px-5 py-5">
         {/* the shape of the day, with the slow window standing out */}
@@ -123,7 +115,9 @@ export function QueryInsights() {
                 className={cn(
                   "flex-1 rounded-[2px]",
                   height,
-                  SPIKE.includes(i) ? "bg-prism-red-300" : "bg-prism-cyan-200",
+                  SPIKE.includes(i)
+                    ? "bg-prism-red-300 dark:bg-prism-red-400"
+                    : "bg-prism-cyan-200 dark:bg-prism-cyan-800",
                 )}
               />
             ))}
@@ -139,7 +133,9 @@ export function QueryInsights() {
               className={cn(
                 ROW,
                 "rounded-lg border px-2.5 py-1",
-                outlier ? "border-prism-red-200 bg-prism-red-50/40" : "border-border/80 bg-card",
+                outlier
+                  ? "border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50/40 dark:bg-prism-red-950/40"
+                  : "border-border/80 bg-card",
               )}
             >
               <span className="truncate font-mono text-[0.6875rem] text-foreground">{call}</span>
@@ -148,8 +144,8 @@ export function QueryInsights() {
                   className={cn(
                     "flex items-center gap-1 justify-self-start rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
                     outlier
-                      ? "border-prism-red-200 bg-prism-red-50 text-prism-red-700"
-                      : "border-prism-yellow-200 bg-prism-yellow-50 text-prism-yellow-700",
+                      ? "border-prism-red-200 dark:border-prism-red-800 bg-prism-red-50 dark:bg-prism-red-950/60 text-prism-red-700 dark:text-prism-red-400"
+                      : "border-prism-yellow-200 dark:border-prism-yellow-800 bg-prism-yellow-50 dark:bg-prism-yellow-950/60 text-prism-yellow-700 dark:text-prism-yellow-400",
                   )}
                 >
                   <ReasonIcon className="size-2.5" />

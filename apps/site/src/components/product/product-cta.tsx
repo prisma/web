@@ -2,7 +2,11 @@ import { CtaBurst } from "@/components/sections/cta-burst";
 import type { ProductPageContent } from "./types";
 
 // Rotates through the brand's three hues, in the order the homepage uses.
-const CHECK_COLORS = ["text-prism-cyan-500", "text-prism-yellow-400", "text-prism-red-500"];
+const CHECK_COLORS = [
+  "text-prism-cyan-500",
+  "text-prism-yellow-400",
+  "text-prism-red-500 dark:text-prism-red-400",
+];
 
 // The product page's closer. Every string comes from the page's own content:
 // review feedback flagged all three product pages ending on an identical

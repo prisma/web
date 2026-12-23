@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/reveal";
 import { CostBar } from "./pricing-cost-bar";
 
@@ -287,7 +289,7 @@ function PendingBadge() {
   return (
     <span
       title="Awaiting figures from Prisma"
-      className="inline-flex rounded border border-dashed border-contrast/20 px-1.5 py-0.5 text-xs font-medium text-muted-foreground/70 dark:text-muted-foreground"
+      className="inline-flex rounded border border-dashed border-contrast/20 px-1.5 py-0.5 text-xs font-medium text-faint-foreground"
     >
       {PENDING}
     </span>
@@ -302,11 +304,16 @@ function PendingBadge() {
 // marked by its logo; Prisma's cost bar is the one in colour.
 // Each column's logo(s), in place of the kicker's dot (client, 2026-11-24).
 // The marks only, not wordmarks: the column names already say who they are.
-const LOGOS: Record<string, string[]> = {
-  netlify: ["/icons/companies/netlify-logo.svg"],
-  railway: ["/logos/railway.svg"],
-  supabase: ["/icons/companies/supabase.svg"],
-  prisma: ["/logos/prisma-logo-mark.svg"],
+const LOGOS: Record<string, { src: string; onDark?: string; darkMark?: true }[]> = {
+  netlify: [
+    {
+      src: "/icons/companies/netlify-logo.svg",
+      onDark: "/icons/companies/netlify-logo-on-dark.svg",
+    },
+  ],
+  railway: [{ src: "/logos/railway.svg", darkMark: true }],
+  supabase: [{ src: "/icons/companies/supabase.svg" }],
+  prisma: [{ src: "/logos/prisma-logo-mark.svg" }],
 };
 
 export function PricingComparison() {
@@ -344,9 +351,28 @@ export function PricingComparison() {
                 <p className="flex items-center gap-2.5 text-sm font-semibold text-foreground/80">
                   <span className="flex items-center gap-1.5">
                     {/* Decorative beside the name, so alt is empty. */}
-                    {(LOGOS[col.id] ?? []).map((src) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={src} src={src} alt="" className="size-[18px]" />
+                    {(LOGOS[col.id] ?? []).map(({ src, onDark, darkMark }) => (
+                      <Fragment key={src}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={src}
+                          alt=""
+                          className={cn(
+                            "size-[18px]",
+                            onDark && "dark:hidden",
+                            darkMark && "dark:brightness-0 dark:invert",
+                          )}
+                        />
+                        {onDark ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={onDark}
+                            loading="lazy"
+                            alt=""
+                            className="hidden size-[18px] dark:block"
+                          />
+                        ) : null}
+                      </Fragment>
                     ))}
                   </span>
                   {col.name}

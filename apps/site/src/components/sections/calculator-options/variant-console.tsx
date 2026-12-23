@@ -5,7 +5,7 @@ import { RangeInput, useEstimator } from "./controls";
 
 // Spectrum swept around the card's perimeter, like the hero console's halo.
 const HALO =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 // Option C — "The Console". The estimate rendered as a terminal run: flags
 // in, answer out. Speaks to the agent-native story and echoes the homepage
@@ -15,7 +15,7 @@ export function VariantConsole() {
   const { best } = rec;
 
   return (
-    <section className="bg-white">
+    <section className="bg-background">
       <div className="mx-auto max-w-3xl px-4 py-20 sm:px-8">
         <div className="text-center">
           <h2 className="text-balance text-[clamp(1.75rem,2.75vw,2.375rem)] leading-[1.1]">
@@ -35,7 +35,8 @@ export function VariantConsole() {
             className="absolute -inset-1 rounded-[1.25rem] opacity-50 blur-[24px]"
             style={{ background: HALO }}
           />
-          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-primary text-primary-foreground shadow-[0_32px_64px_-24px_rgba(21,21,21,0.5)]">
+          {/* fixed-colour-begin: the terminal is dark in both themes */}
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 dark:border-transparent bg-terminal text-terminal-foreground shadow-[0_32px_64px_-24px_rgba(21,21,21,0.5)]">
             {/* titlebar */}
             <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3.5">
               <span aria-hidden className="size-2.5 rounded-full bg-white/15" />
@@ -48,7 +49,7 @@ export function VariantConsole() {
 
             <div className="px-6 py-6 font-mono text-sm leading-relaxed sm:px-8">
               <p>
-                <span className="text-white/40">$</span> prisma estimate
+                <span className="text-white/40 dark:text-white/60">$</span> prisma estimate
               </p>
 
               {/* --operations */}
@@ -87,7 +88,7 @@ export function VariantConsole() {
 
               {/* presets as a comment */}
               <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-white/40"># try:</span>
+                <span className="text-white/40 dark:text-white/60"># try:</span>
                 {PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -103,7 +104,7 @@ export function VariantConsole() {
               {/* output */}
               <div className="mt-6 border-t border-white/10 pt-5">
                 <p className="flex flex-wrap items-baseline gap-x-3">
-                  <span className="text-white/40">→</span>
+                  <span className="text-white/40 dark:text-white/60">→</span>
                   <span className="text-lg font-semibold text-white">
                     {rec.custom ? "custom" : best.plan.name.toLowerCase()}
                   </span>
@@ -145,6 +146,7 @@ export function VariantConsole() {
               </div>
             </div>
           </div>
+          {/* fixed-colour-end */}
         </div>
       </div>
     </section>

@@ -140,7 +140,7 @@ export function PriceCompare({
 
         {/* the proof in one number: the worked month from the pricing post */}
         <Reveal delay={0.15} className="mt-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-2xl border border-prism-cyan-300 bg-prism-cyan-50/40 px-6 py-5">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 rounded-2xl border border-prism-cyan-300 dark:border-prism-cyan-700 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40 px-6 py-5">
             <p className="text-sm font-semibold text-foreground/70">
               The same 20M-request month, priced line by line
             </p>

@@ -1,5 +1,6 @@
 import { Shield } from "@/components/icons/forma";
-import { Bar, CardChrome, SectionLabel, SurfaceCard } from "./parts";
+import { cn } from "@/lib/utils";
+import { ACCENT_CHIP, Bar, CardChrome, SectionLabel, SurfaceCard } from "./parts";
 
 // "Predictable pricing" — operations metered against a limit you set, and a free
 // tier with a hard cap. Deliberately unnumbered: the claim is the shape of the
@@ -14,7 +15,7 @@ export function SpendLimits() {
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
             <SectionLabel>Operations</SectionLabel>
-            <span className="ml-auto flex items-center gap-1 font-mono text-[0.5625rem] font-semibold text-prism-cyan-700">
+            <span className="ml-auto flex items-center gap-1 font-mono text-[0.5625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400">
               <Shield className="size-2.5" />
               spend limit
             </span>
@@ -30,13 +31,18 @@ export function SpendLimits() {
           </div>
           <div className="flex items-center justify-between font-mono text-[0.5625rem] text-muted-foreground">
             <span>this month</span>
-            <span className="text-prism-red-600">your cap</span>
+            <span className="text-prism-red-600 dark:text-prism-red-400">your cap</span>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/30 p-2.5">
           <div className="flex items-center gap-2">
-            <span className="rounded border border-prism-cyan-200 bg-prism-cyan-50 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+            <span
+              className={cn(
+                ACCENT_CHIP,
+                "rounded border px-1.5 py-0.5 text-[0.5625rem] font-semibold",
+              )}
+            >
               Free tier
             </span>
             <span className="font-mono text-[0.5625rem] text-muted-foreground">hard cap</span>

@@ -354,6 +354,7 @@ export const FREE_POSTGRES_CASES = [
     href: "",
     linkLabel: "",
     image: "/free-postgresql-database/personal-blog.svg",
+    imageOnDark: "/free-postgresql-database/personal-blog-on-dark.svg",
     imageAlt: "A simple drawing of an open notebook",
   },
   {
@@ -364,6 +365,7 @@ export const FREE_POSTGRES_CASES = [
     href: "",
     linkLabel: "",
     image: "/free-postgresql-database/feedback-board.svg",
+    imageOnDark: "/free-postgresql-database/feedback-board-on-dark.svg",
     imageAlt: "A simple drawing of a board with two cards",
   },
   {
@@ -374,6 +376,7 @@ export const FREE_POSTGRES_CASES = [
     href: "/pricing",
     linkLabel: "See pricing",
     image: "/free-postgresql-database/team-chat.svg",
+    imageOnDark: "/free-postgresql-database/team-chat-on-dark.svg",
     imageAlt: "A simple drawing of a chat window",
   },
 ] as const;
