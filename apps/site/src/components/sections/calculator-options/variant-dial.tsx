@@ -63,7 +63,10 @@ export function VariantDial() {
           {best.opsOverage > 0 && ` + ${fmtUSD(best.opsOverage)} operations`}
           {best.storageOverage > 0 && ` + ${fmtUSD(best.storageOverage)} storage`}
           {" · "}
-          <Shield className="inline size-3.5 -translate-y-px text-prism-red-500" aria-hidden />{" "}
+          <Shield
+            className="inline size-3.5 -translate-y-px text-prism-red-500 dark:text-prism-red-400"
+            aria-hidden
+          />{" "}
           spend limit you set
         </p>
 

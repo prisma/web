@@ -163,7 +163,10 @@ export function VariantBento() {
             </div>
 
             <div className="mt-auto flex items-center gap-2.5 border-t border-contrast/[0.06] pt-5">
-              <Shield className="size-4 shrink-0 text-prism-red-500" aria-hidden />
+              <Shield
+                className="size-4 shrink-0 text-prism-red-500 dark:text-prism-red-400"
+                aria-hidden
+              />
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Hard spend limit you set — database queries stop when it is reached.
               </p>

@@ -22,7 +22,7 @@ export function ScaleCompareCard() {
         {ALTERNATIVES.map((alt) => (
           <div
             key={alt.id}
-            className="flex flex-col rounded-2xl border border-contrast/[0.06] bg-card/70 p-5 backdrop-blur-[2px]"
+            className="flex flex-col rounded-2xl border border-contrast/[0.06] bg-card/70 dark:bg-card/90 p-5 backdrop-blur-[2px]"
           >
             <p className="text-sm font-semibold text-foreground/70">{alt.name}</p>
             <p className="mt-3 font-heading text-[2rem] leading-none text-muted-foreground">

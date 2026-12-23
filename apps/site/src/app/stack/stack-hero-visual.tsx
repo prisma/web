@@ -66,10 +66,13 @@ function Step({
 function RailCaption({
   on,
   dot,
+  overRay = false,
   children,
 }: {
   on: boolean;
   dot: string;
+  /** On phones the ray runs behind this caption, so in dark it needs a ground. */
+  overRay?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -80,7 +83,7 @@ function RailCaption({
       <span
         aria-hidden
         className={cn(
-          "relative z-10 mt-[0.125rem] size-2 shrink-0 rounded-full ring-4 ring-white transition-colors duration-500 sm:mt-0",
+          "relative z-10 mt-[0.125rem] size-2 shrink-0 rounded-full ring-4 ring-background transition-colors duration-500 sm:mt-0",
           on ? dot : "bg-border",
         )}
       />
@@ -88,6 +91,7 @@ function RailCaption({
         className={cn(
           MONO,
           "min-w-0 leading-snug text-muted-foreground sm:truncate sm:leading-none",
+          overRay && "dark:-my-1 dark:-ml-1 dark:rounded-sm dark:bg-background/85 dark:p-1",
         )}
       >
         {children}
@@ -100,13 +104,13 @@ function RailCaption({
 // colour ghosts the contents instead, so the hero's ray never shows through a half-lit card.
 function Panel({
   on = true,
-  dark = false,
+  terminal = false,
   className,
   children,
 }: {
   on?: boolean;
-  /** The terminal: ink surface, veiled in ink rather than white. */
-  dark?: boolean;
+  /** The panel is a terminal, which is dark in both themes. */
+  terminal?: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -114,8 +118,8 @@ function Panel({
     <div
       className={cn(
         "relative overflow-hidden rounded-xl border",
-        dark
-          ? "border-primary bg-primary shadow-[0_2px_4px_rgba(21,21,21,0.12),0_24px_48px_-16px_rgba(21,21,21,0.45)]"
+        terminal
+          ? "border-(--terminal) bg-terminal shadow-[0_2px_4px_rgba(21,21,21,0.12),0_24px_48px_-16px_rgba(21,21,21,0.45)]"
           : "border-border/80 bg-card shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.12)]",
         className,
       )}
@@ -125,7 +129,7 @@ function Panel({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
-          dark ? "bg-primary" : "bg-card",
+          terminal ? "bg-terminal" : "bg-card",
           on ? "opacity-0" : "opacity-65",
         )}
       />
@@ -191,7 +195,7 @@ export function StackHeroVisual() {
         {/* the ask */}
         <Panel className="flex items-center gap-4 p-3 pr-4 sm:gap-5 sm:p-4 sm:pr-5">
           {/* whichever agent you bring — the marks crossfade in one cell */}
-          <span className="relative grid size-14 shrink-0 place-items-center rounded-xl border border-border/80 bg-gradient-to-b from-white to-muted/50 shadow-[inset_0_1px_0_white] sm:size-16 [&>*]:col-start-1 [&>*]:row-start-1">
+          <span className="relative grid size-14 shrink-0 place-items-center rounded-xl border border-border/80 bg-gradient-to-b from-card to-muted/50 shadow-[inset_0_1px_0_var(--card)] dark:shadow-none sm:size-16 [&>*]:col-start-1 [&>*]:row-start-1">
             {AGENTS.map(({ name, Logo }, i) => (
               <Logo
                 key={name}
@@ -203,7 +207,9 @@ export function StackHeroVisual() {
             ))}
           </span>
           <div className="min-w-0 flex-1">
-            <p className={cn(MONO, "flex items-center text-prism-cyan-700")}>
+            <p
+              className={cn(MONO, "flex items-center text-prism-cyan-700 dark:text-prism-cyan-400")}
+            >
               you →&nbsp;
               {/* names share one grid cell, so the label never reflows */}
               <span className="grid [&>*]:col-start-1 [&>*]:row-start-1">
@@ -241,7 +247,8 @@ export function StackHeroVisual() {
         </RailCaption>
 
         {/* 1 · Prisma ORM — the schema change */}
-        <Panel on={at >= 1} dark>
+        {/* fixed-colour-begin: the terminal is dark in both themes */}
+        <Panel on={at >= 1} terminal>
           <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
             <span className="size-2 rounded-full bg-white/20" />
             <span className="size-2 rounded-full bg-white/20" />
@@ -285,8 +292,9 @@ export function StackHeroVisual() {
             <p className="px-5">{"}"}</p>
           </div>
         </Panel>
+        {/* fixed-colour-end */}
 
-        <RailCaption on={at >= 2} dot="bg-prism-yellow-400">
+        <RailCaption on={at >= 2} dot="bg-prism-yellow-400" overRay>
           agent · npx prisma deploy · one step ships app + migration
         </RailCaption>
 
@@ -320,7 +328,10 @@ export function StackHeroVisual() {
                         ? "text-muted-foreground"
                         : "border-t border-border/60 text-foreground",
                       c === 2 && "transition-colors duration-500 motion-reduce:transition-none",
-                      c === 2 && (at >= 3 ? "bg-prism-yellow-50 text-prism-yellow-800" : ""),
+                      c === 2 &&
+                        (at >= 3
+                          ? "bg-prism-yellow-50 text-prism-yellow-800 dark:bg-prism-yellow-950/60 dark:text-prism-yellow-400"
+                          : ""),
                     )}
                   >
                     {cell}

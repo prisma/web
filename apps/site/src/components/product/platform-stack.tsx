@@ -65,9 +65,9 @@ const LAYERS: Layer[] = [
     label: "ORM",
     Icon: Code,
     lit: {
-      text: "text-prism-cyan-800",
-      bg: "bg-prism-cyan-50",
-      border: "border-prism-cyan-300",
+      text: "text-prism-cyan-800 dark:text-prism-cyan-400",
+      bg: "bg-prism-cyan-50 dark:bg-prism-cyan-950/60",
+      border: "border-prism-cyan-300 dark:border-prism-cyan-700",
       glow: "shadow-[0_0_0_4px_rgba(1,215,228,0.09),0_14px_32px_-16px_rgba(1,215,228,0.5)]",
     },
     pipe: "from-prism-cyan-400 to-prism-yellow-400",
@@ -97,9 +97,9 @@ const LAYERS: Layer[] = [
     label: "Database",
     Icon: Database,
     lit: {
-      text: "text-prism-yellow-800",
-      bg: "bg-prism-yellow-50",
-      border: "border-prism-yellow-300",
+      text: "text-prism-yellow-800 dark:text-prism-yellow-400",
+      bg: "bg-prism-yellow-50 dark:bg-prism-yellow-950/60",
+      border: "border-prism-yellow-300 dark:border-prism-yellow-700",
       glow: "shadow-[0_0_0_4px_rgba(243,195,6,0.1),0_14px_32px_-16px_rgba(243,195,6,0.55)]",
     },
     pipe: "from-prism-yellow-400 to-prism-red-500",
@@ -129,9 +129,9 @@ const LAYERS: Layer[] = [
     label: "Hosting",
     Icon: Server,
     lit: {
-      text: "text-prism-red-800",
-      bg: "bg-prism-red-50",
-      border: "border-prism-red-300",
+      text: "text-prism-red-800 dark:text-prism-red-400",
+      bg: "bg-prism-red-50 dark:bg-prism-red-950/60",
+      border: "border-prism-red-300 dark:border-prism-red-700",
       glow: "shadow-[0_0_0_4px_rgba(244,53,49,0.08),0_14px_32px_-16px_rgba(244,53,49,0.5)]",
     },
     options: [
@@ -374,11 +374,11 @@ export function PlatformStack() {
           const nextLit = li < LAYERS.length - 1 && lit && picked[li + 1] === 0;
           return [
             <div key={layer.key} className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+              <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-faint-foreground">
                 <Icon
                   className={cn(
                     "size-3 transition-colors duration-500",
-                    lit ? layer.lit.text : "text-muted-foreground/50",
+                    lit ? layer.lit.text : "text-muted-foreground/50 dark:text-muted-foreground",
                   )}
                   aria-hidden
                 />
@@ -441,7 +441,7 @@ export function PlatformStack() {
                 ) : null}
               </div>
 
-              <p className="mt-4 flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/60">
+              <p className="mt-4 flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/60 dark:text-muted-foreground">
                 <Swap className="size-3" aria-hidden />
                 Swap for
               </p>
@@ -560,7 +560,7 @@ export function PlatformStack() {
           option to pick here, every agent is equally supported, and a highlight
           that cycles on its own says that faster than four more controls. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-contrast/[0.06] px-6 py-4 sm:px-8">
-        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+        <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-faint-foreground">
           <Bot className="size-3" aria-hidden />
           Driven by
         </span>

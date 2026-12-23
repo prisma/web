@@ -10,7 +10,7 @@ import type { ProductPageContent } from "./types";
 
 // Spectrum gradient matching the brand CTA glow (see prism-button.tsx).
 const SPECTRUM =
-  "linear-gradient(85deg, #01d7e4 0%, #f3c306 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
+  "linear-gradient(85deg, #01d7e4 0%, var(--glow-yellow) 25%, #f37a03 50%, #f43531 74%, #f00e5c 100%)";
 
 // Feature ray photos cycled across the cards — same backdrops (and crops) as
 // the homepage illustrations, saturation boosted on their own layer.
@@ -75,21 +75,21 @@ export function ProductFeatures({
             style={{
               background: [
                 "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                 "radial-gradient(48% 36% at 68% 100%, color-mix(in srgb, var(--color-prism-red-400) 36%, transparent), transparent 70%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[64px]" />
-          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[72px]" />
-          <div className="absolute bottom-[-28rem] right-[18%] h-[60rem] w-44 origin-bottom rotate-[22deg] bg-prism-red-300/60 blur-[64px]" />
+          <div className="absolute bottom-[-24rem] left-[10%] h-[60rem] w-36 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[64px]" />
+          <div className="absolute bottom-[-26rem] left-1/2 h-[62rem] w-44 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/15 blur-[72px]" />
+          <div className="absolute bottom-[-28rem] right-[18%] h-[60rem] w-44 origin-bottom rotate-[22deg] bg-prism-red-300/60 dark:bg-prism-red-500/30 blur-[64px]" />
           <div className="absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-transparent via-background/60 to-background" />
         </div>
         {/* the glass prism rising out of the corner where the red
             concentrates behind it (stack-bento idiom) */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
-            className="absolute bottom-[-12rem] right-[-8rem] h-[30rem] w-[46rem] rounded-full opacity-30 blur-[90px]"
+            className="absolute bottom-[-12rem] right-[-8rem] h-[30rem] w-[46rem] rounded-full opacity-30 dark:opacity-20 blur-[90px]"
             style={{ backgroundImage: SPECTRUM }}
           />
           <GlassPrismSpin
@@ -157,10 +157,7 @@ export function ProductFeatures({
                       <div className="relative flex h-64 select-none items-center justify-center overflow-hidden p-5">
                         <div
                           aria-hidden
-                          className={cn(
-                            "absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)]",
-                            PHOTOS[i % PHOTOS.length],
-                          )}
+                          className={cn("brand-photo absolute inset-0", PHOTOS[i % PHOTOS.length])}
                         />
                         {Illustration ? (
                           <div className="relative size-full">

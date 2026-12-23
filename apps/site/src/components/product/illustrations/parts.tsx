@@ -11,6 +11,39 @@ export function Bar({ className }: { className?: string }) {
   return <span className={cn("inline-block h-1.5 rounded-full bg-foreground/10", className)} />;
 }
 
+/** Border, ground and text of the accent chip. Size and radius stay with each drawing. */
+export const ACCENT_CHIP =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50 dark:bg-prism-cyan-950/60 text-prism-cyan-800 dark:text-prism-cyan-400";
+
+/** The same chip where it sits on an accent panel. */
+export const ACCENT_CHIP_ON_PANEL =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-card text-prism-cyan-800 dark:text-prism-cyan-400";
+
+/** Border and ground of the panel a drawing highlights. */
+export const ACCENT_PANEL =
+  "border-prism-cyan-200 dark:border-prism-cyan-800 bg-prism-cyan-50/40 dark:bg-prism-cyan-950/40";
+
+/** "live", "ready": a pulsing dot and its word. */
+export function LiveStatus({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-1.5 text-[0.625rem] font-semibold text-prism-cyan-700 dark:text-prism-cyan-400",
+        className,
+      )}
+    >
+      <span className="size-1.5 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
+      {children}
+    </span>
+  );
+}
+
 /** Window chrome with a real filename. */
 export function CardChrome({ file, right }: { file: string; right?: React.ReactNode }) {
   return (
@@ -25,7 +58,7 @@ export function CardChrome({ file, right }: { file: string; right?: React.ReactN
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground/70">
+    <span className="text-[0.5625rem] font-semibold uppercase tracking-[0.1em] text-faint-foreground">
       {children}
     </span>
   );
@@ -61,10 +94,7 @@ export function RayFrame({
         className,
       )}
     >
-      <div
-        aria-hidden
-        className={cn("absolute inset-0 bg-cover [filter:saturate(1.45)_contrast(1.04)]", photo)}
-      />
+      <div aria-hidden className={cn("brand-photo absolute inset-0", photo)} />
       <div className="relative flex min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -119,7 +149,10 @@ export function StatRow({
     <div className="flex items-center gap-2 border-t border-border/60 py-2 font-mono text-[0.625rem] first:border-t-0">
       <span className="text-muted-foreground">{label}</span>
       <span
-        className={cn("ml-auto font-semibold", accent ? "text-prism-cyan-700" : "text-foreground")}
+        className={cn(
+          "ml-auto font-semibold",
+          accent ? "text-prism-cyan-700 dark:text-prism-cyan-400" : "text-foreground",
+        )}
       >
         {value}
       </span>
