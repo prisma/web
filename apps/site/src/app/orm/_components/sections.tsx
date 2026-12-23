@@ -120,14 +120,12 @@ export function Language() {
 export function Merging() {
   return (
     <Section id="merging" heading={ormMerging.heading}>
-      {ormMerging.body.map((paragraph) => (
-        <p key={paragraph} className={cn("mt-6", BODY)}>
-          {renderFaqAnswer(paragraph)}
-        </p>
-      ))}
+      <p className={cn("mt-6", LEAD)}>{ormMerging.lead}</p>
+      <p className={cn("mt-4", BODY)}>{renderFaqAnswer(ormMerging.body)}</p>
       <div className="mt-12">
         <MigrationPaths />
       </div>
+      <p className={cn("mt-12", BODY)}>{renderFaqAnswer(ormMerging.story)}</p>
       {/* It's on the back of the page, which only turns by itself for people who allow motion. */}
       <p className={cn("sr-only motion-reduce:not-sr-only motion-reduce:!mt-10", LEAD)}>
         {ormMerging.promise.first} {ormMerging.promise.second}

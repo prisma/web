@@ -5,6 +5,8 @@ import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
 const REST_MS = 1800;
+/** Long enough to read the first lines. */
+const BEFORE_MS = 4000;
 const DOWN = 20;
 const UP = -220;
 
@@ -31,7 +33,7 @@ export function SelfScroller({
     let last = 0;
     let position = element.scrollTop;
     let speed = DOWN;
-    let restUntil = 0;
+    let restUntil = performance.now() + BEFORE_MS;
     let done = false;
     const move = (now: number) => {
       const elapsed = last ? Math.min(now - last, 100) / 1000 : 0;
@@ -41,6 +43,7 @@ export function SelfScroller({
         speed = DOWN;
         if (element.scrollTop > 0) element.scrollTop = 0;
         position = 0;
+        restUntil = now + BEFORE_MS;
       } else if (!done && now > restUntil) {
         const end = element.scrollHeight - element.clientHeight;
         position = Math.min(end, Math.max(0, position + elapsed * speed));

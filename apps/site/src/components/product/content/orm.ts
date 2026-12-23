@@ -96,8 +96,8 @@ LIMIT 1`,
   headings: {
     models: "Models",
     query: "Queries",
-    migration: "Migrations",
-    statement: "Statements",
+    migration: "SQL for your tables",
+    statement: "SQL for your query",
   },
 };
 
@@ -105,7 +105,9 @@ export const ormLanguage = {
   heading: "Speak the language of your app, not your database",
   contract: {
     file: "contract.prisma",
-    text: `Say you're building a blog. You think about users, posts and comments, not tables and joins. Prisma lets you write your queries with models and relations: a \`User\` has posts, and a \`Post\` has an author. You define your models once, in your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it.`,
+    text: `Prisma lets you write your code in the words you'd use to describe your app: users, posts and comments, not tables and joins. A \`User\` has posts, and a \`Post\` has an author. You define these models in one file, your [data contract](https://www.prisma.io/docs/orm/contract-authoring/the-data-contract), and Prisma checks every query against it, whether you wrote it or your agent did.`,
+    prompt: "Make me a blog, with posts and comments",
+    reply: "Let's start with the data: users, posts and comments.",
     code: `model User {
   id       Int       @id @default(autoincrement())
   email    String    @unique
@@ -134,10 +136,10 @@ model Comment {
   },
   query: {
     file: "posts.ts",
-    prompt: "Build a page with the ten newest posts, their authors and comment counts",
-    reply: "Here's the query for that page.",
+    prompt: "Show the ten newest posts on the home page, with their authors and comment counts",
+    reply: "Done. The home page runs this query.",
     sqlHeading: "Prisma writes the SQL",
-    text: "When your agent builds a page with the ten newest posts, their authors and their comment counts, the query it hands you says exactly that. Prisma writes the SQL, the same way every time, so the query is what you review.",
+    text: "The query says what you asked for, almost word for word. Prisma writes the SQL, the same way every time, so the query is what you review.",
     code: `await Post
   .orderBy((post) => post.createdAt.desc())
   .limit(10)
@@ -175,7 +177,7 @@ LIMIT 10`,
     prompt: "Add a like button to every post",
     reply: "First, a model to store the likes.",
     sqlHeading: "Prisma runs the SQL",
-    text: "When you want a like button, your agent starts with the data: a `Like` model that links a user to a post. Prisma plans the migration, so nobody has to write the table, its foreign keys or its indexes.",
+    text: "The model says that a like links a user to a post. From it, Prisma plans the migration: the table, its constraints and its indexes.",
     code: `model Like {
   postId Int
   post   Post @relation(fields: [postId], references: [id])
@@ -212,33 +214,67 @@ export type MergingOperation = {
 
 export const ormMerging = {
   heading: "Merge topic branches without breaking your migrations",
-  body: [
-    "Prisma does for your schema what git does for your code. It lets Alice add likes on one branch while Bob adds messages on another. Merge them both, and ask Prisma to plan the migrations that bring them together. When you deploy, it runs [only the migrations your database needs](https://www.prisma.io/docs/orm/migrations/the-migration-graph).",
-  ],
+  lead: "Prisma does for your schema what git does for your code.",
+  body: "When two developers work on separate branches, and each one changes your models, Prisma knows [which migrations to run](https://www.prisma.io/docs/orm/migrations/the-migration-graph) and which can be ignored.",
+  story:
+    "Alice adds `Like` on her topic branch, merges it into main and deploys. Meanwhile, Bob adds `Message` on his own. Before he merges, he brings in Alice's change and asks Prisma to plan the migration that adds `Message` to her version. Now main has both sets of changes, and more migrations than production needs. When Bob deploys, Prisma runs the one that production needs and ignores the rest. Prisma navigates the shared history of your database the way git navigates the shared history of your code.",
   database: "Production",
-  /** What happens in the picture, in order. */
-  operations: [
-    { kind: "branch", does: "New branch", name: "alice/add_likes" },
-    { kind: "migration", does: "New migration", name: "add_like" },
-    { kind: "branch", does: "New branch", name: "bob/add_messages" },
-    { kind: "migration", does: "New migration", name: "add_message" },
-    { kind: "merge", does: "Merge", name: "alice/add_likes", into: "into main" },
-    { kind: "deploy", does: "Deploy", name: "main", into: "to production", note: "Runs add_like" },
+  start: "Production is up to date with main.",
+  /** What happens in the picture, in order. The title explains it, and the operation joins the list. */
+  steps: [
     {
-      kind: "merge",
-      does: "Merge",
-      name: "bob/add_messages",
-      into: "into main",
-      note: "You ask Prisma to plan how they join",
+      title: "Alice starts a topic branch.",
+      operation: { kind: "branch", does: "New branch", name: "alice/add_likes" },
     },
     {
-      kind: "deploy",
-      does: "Deploy",
-      name: "main",
-      into: "to production",
-      note: "Runs only add_message",
+      title: "Alice adds `Like` on her branch.",
+      operation: { kind: "migration", does: "New migration", name: "add_like" },
     },
-  ] as MergingOperation[],
+    {
+      title: "Bob starts his own topic branch.",
+      operation: { kind: "branch", does: "New branch", name: "bob/add_messages" },
+    },
+    {
+      title: "Bob adds `Message` on his branch.",
+      operation: { kind: "migration", does: "New migration", name: "add_message" },
+    },
+    {
+      title: "Alice merges her branch into main.",
+      operation: { kind: "merge", does: "Merge", name: "alice/add_likes", into: "into main" },
+    },
+    {
+      title: "Alice deploys main.",
+      operation: {
+        kind: "deploy",
+        does: "Deploy",
+        name: "main",
+        into: "to production",
+        note: "Runs add_like",
+      },
+    },
+    {
+      title: "Bob brings main into his branch.",
+      operation: { kind: "merge", does: "Merge", name: "main", into: "into bob/add_messages" },
+    },
+    {
+      title: "Bob asks Prisma to plan the missing migration.",
+      operation: { kind: "migration", does: "New migration", name: "bob_merge" },
+    },
+    {
+      title: "Bob merges his branch. Now main has both changes.",
+      operation: { kind: "merge", does: "Merge", name: "bob/add_messages", into: "into main" },
+    },
+    {
+      title: "Bob deploys main. Prisma ignores the migration that production doesn't need.",
+      operation: {
+        kind: "deploy",
+        does: "Deploy",
+        name: "main",
+        into: "to production",
+        note: "Runs bob_merge",
+      },
+    },
+  ] as { title: string; operation: MergingOperation }[],
   promise: {
     first: "No more out-of-order SQL migration files.",
     second: "In fact, no more SQL migration files at all.",
@@ -273,7 +309,7 @@ const AGENT_TASKS: { title: string; migration: string; mistake: string }[] = [
     migration: "add_bookmark",
     mistake: "Post has no field savedBy",
   },
-  { title: "Fix missing authors", migration: "fix_author", mistake: "3 posts have no author" },
+  { title: "Require an author", migration: "require_author", mistake: "3 posts have no author" },
   { title: "Count views", migration: "add_views", mistake: "views must be a number" },
   { title: "Write a draft", migration: "add_draft", mistake: "publishedAt must be a date" },
   { title: "Speed up the feed", migration: "index_feed", mistake: "Post has no field date" },
@@ -325,7 +361,7 @@ export type OrmExtension = {
 
 export const ormExtensions = {
   heading: "Install extensions for Prisma, or build your own",
-  body: "When your app needs something that Prisma doesn't have, such as vector search or finding what's nearby, install an extension. If nobody has built it yet, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
+  body: "When your app needs vector search, or has to find places nearby, install an extension. If nobody has built the one you need, you can [create it](https://www.prisma.io/docs/orm/extensions#publish-your-own-extension).",
   independence: "We build our own extensions with the same tools you get.",
   /** PostGIS, from a real run: install it, use it in a model, and query it. */
   example: {
@@ -518,7 +554,7 @@ export const ormQuestions = {
     {
       question: "Can I trust my agent with my production database?",
       answer:
-        "For migrations, yes. Tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies), and it does. That doesn't cover SQL that your agent writes itself, or an agent that's allowed to turn this off.",
+        "With migrations, yes, once you tell Prisma to [refuse any migration that would lose data](https://www.prisma.io/docs/orm/migrations/database-policies). That doesn't cover SQL that your agent writes itself, or an agent that's allowed to turn this off.",
     },
     {
       question: "How is it different from a query builder?",

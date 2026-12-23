@@ -29,24 +29,28 @@ export function renderOrmMarkdown(): string {
     fence("ts", ormHeroCode.query),
 
     heading(2, ormLanguage.heading),
-    paragraphs(contract.text),
+    paragraphs([contract.text, `You: "${contract.prompt}"`, `Your agent: "${contract.reply}"`]),
     fence("prisma", contract.code),
-    paragraphs([query.text, `You: "${query.prompt}"`, `Your agent: "${query.reply}"`]),
+    paragraphs([`You: "${query.prompt}"`, `Your agent: "${query.reply}"`]),
     fence("ts", query.code),
-    paragraphs([change.text, `You: "${change.prompt}"`, `Your agent: "${change.reply}"`]),
+    paragraphs(query.text),
+    paragraphs([`You: "${change.prompt}"`, `Your agent: "${change.reply}"`]),
     fence("prisma", change.code),
+    paragraphs(change.text),
 
     heading(2, ormMerging.heading),
-    paragraphs([
-      ...ormMerging.body,
-      `**${ormMerging.promise.first} ${ormMerging.promise.second}** ${ormMerging.promise.instead}`,
-    ]),
-    bulletList(
-      ormMerging.operations.map(
-        ({ does, name, into, note }) =>
-          `${does} \`${name}\`${into ? ` ${into}` : ""}${note ? `. ${note}` : ""}`,
+    paragraphs([`**${ormMerging.lead}**`, ormMerging.body]),
+    bulletList([
+      ormMerging.start,
+      ...ormMerging.steps.map(
+        ({ title, operation: { does, name, into, note } }) =>
+          `${title} ${does} \`${name}\`${into ? ` ${into}` : ""}.${note ? ` ${note}.` : ""}`,
       ),
-    ),
+    ]),
+    paragraphs([
+      `**${ormMerging.promise.first} ${ormMerging.promise.second}** ${ormMerging.promise.instead}`,
+      ormMerging.story,
+    ]),
 
     heading(2, ormAgents.heading),
     paragraphs(ormAgents.lead),

@@ -12,7 +12,7 @@ const LINKS: { id: LinkId; fill: string; line: string }[] = [
 ];
 
 /** The SQL fades out near the sheet's edges, so a ribbon doesn't reach past there. */
-const FADE_TOP = 24;
+const FADE_TOP = 8;
 const FADE_BOTTOM = 32;
 /** A ribbon to SQL that's scrolling away fades over its last visible pixels. */
 const FADE_OVER = 28;

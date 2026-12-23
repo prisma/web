@@ -38,7 +38,7 @@ const LIFT = { duration: 0.5, ease: [0.22, 1, 0.36, 1] } as const;
 
 /** The demonstration waits until the models have been read, and leaves time for the SQL. */
 const SHOW_SQL_MS = 9000;
-const READ_SQL_MS = 9000;
+const READ_SQL_MS = 13000;
 
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 

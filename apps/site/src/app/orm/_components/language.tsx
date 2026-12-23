@@ -105,8 +105,9 @@ export function LanguageOfYourApp() {
       >
         <div>
           <p className={TEXT}>{renderFaqAnswer(contract.text)}</p>
+          <Conversation prompt={contract.prompt} reply={contract.reply} />
           {/* fixed-colour: white paper */}
-          <div className="mt-8 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
+          <div className="mt-3 rounded-2xl bg-white dark:bg-[#24272d] px-6 pb-7 pt-5 shadow-[0_40px_80px_-32px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.05] dark:ring-white/[0.12] sm:px-8">
             <p className={FILE}>{contract.file}</p>
             <PaperCode code={contract.code} kind="prisma" dense marks={[...CONTRACT_MARKS]} />
             <div
@@ -118,7 +119,6 @@ export function LanguageOfYourApp() {
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-14">
           <div>
-            <p className={TEXT}>{renderFaqAnswer(query.text)}</p>
             <Conversation prompt={query.prompt} reply={query.reply} />
             <div className="mt-3">
               <TurningPage
@@ -133,9 +133,9 @@ export function LanguageOfYourApp() {
                 back={<Sql heading={query.sqlHeading} code={query.sql} parts={QUERY_SQL} />}
               />
             </div>
+            <p className={`${TEXT} mt-8`}>{renderFaqAnswer(query.text)}</p>
           </div>
           <div>
-            <p className={TEXT}>{renderFaqAnswer(change.text)}</p>
             <Conversation prompt={change.prompt} reply={change.reply} />
             <div className="mt-3">
               <TurningPage
@@ -150,6 +150,7 @@ export function LanguageOfYourApp() {
                 back={<Sql heading={change.sqlHeading} code={change.sql} all="added" />}
               />
             </div>
+            <p className={`${TEXT} mt-8`}>{renderFaqAnswer(change.text)}</p>
           </div>
         </div>
         <ContractLinks
