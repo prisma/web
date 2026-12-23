@@ -57,7 +57,7 @@ export const INVESTOR_FIRMS = [
     url: "https://www.kleinerperkins.com/",
   },
   { name: "Fathom", logo: "/company/investors/fathom.svg", url: "https://www.fathom.ai/" },
-  { name: "System.one", logo: "/company/investors/system-one.svg", url: "https://www.system.one/" },
+  { name: "System.one", logo: "/company/investors/system-one.svg" },
 ];
 
 export const INVESTOR_PEOPLE = [
