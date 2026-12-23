@@ -128,7 +128,7 @@ export function Merging() {
       <p className={cn("mt-12", BODY)}>{renderFaqAnswer(ormMerging.story)}</p>
       {/* It's on the back of the page, which only turns by itself for people who allow motion. */}
       <p className={cn("sr-only motion-reduce:not-sr-only motion-reduce:!mt-10", LEAD)}>
-        {ormMerging.promise.first} {ormMerging.promise.second}
+        {ormMerging.promise.first} {ormMerging.promise.second} {ormMerging.promise.instead}
       </p>
     </Section>
   );
@@ -322,7 +322,7 @@ function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-35% to-transparent pb-7",
+        "pointer-events-none absolute inset-x-0 bottom-0 group-has-[li_a:focus-visible]/panel:opacity-0 flex h-44 items-end justify-center rounded-b-2xl bg-gradient-to-t from-35% to-transparent pb-7",
         dark ? "from-terminal" : "from-card",
       )}
     >
@@ -341,7 +341,7 @@ function AndMore({ link, dark = false }: { link: OrmLink; dark?: boolean }) {
 export function WhatsNew() {
   const { intro, wanted, added, upgrade, allWanted, allNew } = ormWhatsNew;
   const most = Math.max(...wanted.items.map(({ votes }) => votes));
-  const panel = "relative overflow-hidden rounded-2xl p-6 sm:p-8";
+  const panel = "group/panel relative overflow-hidden rounded-2xl p-6 sm:p-8";
   const title = "text-xl font-semibold";
   const row = "flex h-14 items-center text-[1.0625rem] font-medium";
   return (

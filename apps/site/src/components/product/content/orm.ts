@@ -486,7 +486,7 @@ export const ormHosting = {
   body: "Start on the [free tier](/pricing), without a credit card.",
   start: { label: "Get started free", href: "https://console.prisma.io/sign-up" },
   elsewhere:
-    "Already have a host? Prisma ORM is free and open source, and [works the same way wherever your database is hosted](https://www.prisma.io/blog/prisma-orm-manifesto-2026).",
+    "Already have a host? Prisma ORM is free and open source, and [works the same way wherever your database is hosted](/blog/prisma-orm-manifesto-2026).",
   products: [
     {
       id: "compute",

@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { animate, useMotionValue, useMotionValueEvent } from "framer-motion";
 import {
   useCallback,
   useEffect,
@@ -13,6 +13,7 @@ import {
 } from "react";
 import { ormHeroCode } from "@/components/product/content/orm";
 import { observeAnimationActivity } from "@/lib/animation-activity";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { SwitchControl } from "./language-switch";
 import { PaperCode, TickingSql } from "./paper-code";

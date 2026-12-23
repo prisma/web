@@ -11,6 +11,8 @@ import { observeAnimationActivity } from "@/lib/animation-activity";
 import { cn } from "@/lib/utils";
 
 const PIXELS_PER_SECOND = 32;
+/** Enough copies of the cards to fill a very wide screen when it wraps. */
+const COPIES = 3;
 /** After a swipe has come to rest, it waits this long before it moves again. */
 const AFTER_SWIPE_MS = 2000;
 
@@ -75,7 +77,7 @@ export function ExtensionCarousel() {
         position = element.scrollLeft;
         return;
       }
-      const round = cards[cards.length / 2].offsetLeft - cards[0].offsetLeft;
+      const round = cards[cards.length / COPIES].offsetLeft - cards[0].offsetLeft;
       if (Math.abs(position - element.scrollLeft) > 2) position = element.scrollLeft;
       position += (elapsed / 1000) * PIXELS_PER_SECOND;
       if (position >= round) position -= round;
@@ -133,9 +135,9 @@ export function ExtensionCarousel() {
         className="overflow-x-auto py-8 [scrollbar-width:none]"
       >
         <ul className="flex w-max pl-4">
-          {[false, true].flatMap((copy) =>
+          {Array.from({ length: COPIES }, (_, copy) =>
             ormExtensions.cards.map((card) => (
-              <Card key={`${card.slug}-${copy}`} card={card} copy={copy} />
+              <Card key={`${card.slug}-${copy}`} card={card} copy={copy > 0} />
             )),
           )}
         </ul>
