@@ -39,7 +39,7 @@ The examples continue the feedback board from [Prisma ORM 6 or 7 to 8 (PostgreSQ
   ```
 
   If `package.json` declares `pg`, its range must allow 8.22 or newer.
-  With pnpm, write `pnpm prisma` in place of `npx prisma` in every command on this page that has no pnpm tab.
+- **npm, or another package manager.** With pnpm, write `pnpm prisma` in place of `npx prisma` in every command on this page that has no pnpm tab.
 - **The app in a GitHub repository**, with a committed lockfile, and a [Prisma Console](https://console.prisma.io) workspace you can connect it to.
 - **A Prisma Postgres database for production**, and one for previews, for the first path. `npx prisma postgres create <name>` creates one and prints its connection string.
 
@@ -270,7 +270,7 @@ feedback-board.web: https://n11xwjse4wt603u72c418ffb.fra.prisma.build
 
 **Expected result:** the request you use as a health check succeeds against that URL, for example `curl https://<url>/healthz` returns `{"ok":true}`, and pages that read and write the database work. The new database has your schema and no data.
 
-Commit your changes and push the default branch:
+Next, get the list onto the default branch. If you work with pull requests, open one and merge it. Otherwise, commit and push on the default branch:
 
 ```bash
 git add -A
@@ -278,7 +278,9 @@ git commit -m "Deploy with Prisma Composer"
 git push
 ```
 
-Then connect the repository, here or in the [Console](https://console.prisma.io):
+Connect the repository only when the default branch has the list. Connecting deploys that branch to production right away, and a deploy without the list deletes the new database with its data.
+
+Connect it here or in the [Console](https://console.prisma.io):
 
 ```npm
 npx prisma git connect
@@ -290,7 +292,9 @@ From then on, a push to the default branch deploys production, and a push to any
 
 Production will switch to a new, empty database. Your old database keeps its data, but the app no longer uses it. If the app needs that data, stay on the first path.
 
-Don't deploy production from your machine. Until the default branch has the list, every push to it deploys the app without the database, and that would delete the new one. Let the merge switch production instead:
+Don't deploy production from your machine. Until the default branch has the list, every push to it deploys the app without the database, and that would delete the new one. Let the merge switch production instead.
+
+These steps need the repository to be connected to the project. If it isn't, [connect it](#3-connect-the-repository) first, while the default branch still has no list.
 
 1. Check that the name in `config()` is your project's name, and that the app's entry is named `web`. Then the app keeps its URL.
 2. Set a value for each listed variable that has none yet, in the `production` and the `preview` group, as in [step 2 of the first path](#2-set-the-environment-variables). `npx prisma project variable list` shows what is set. If this directory isn't linked to the project, run `npx prisma project link feedback-board` first.
@@ -311,6 +315,8 @@ Don't deploy production from your machine. Until the default branch has the list
 
    **Expected result:** pages that read and write the database work. The preview has a database of its own, with your schema and no data. Production stays as it is.
 4. Merge the branch into the default branch. That push switches production to its new database.
+
+   From then on, don't undo the change with a revert: a deploy without the list deletes the new database and everything your users wrote to it. To guard against that, turn on **Data** under [Delete Protection](/console/delete-protection) in the project's settings.
 
 ### Change the list later
 
