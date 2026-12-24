@@ -8,9 +8,9 @@ metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deplo
 
 {/* lint-versions-ignore-file: the Prisma ORM and `prisma` versions on this page follow what Composer 0.47.0 pins, and the upgrade steps for older Composer releases pin the versions those releases used. They change when the Composer pages are ported to a new Composer release. */}
 
-`deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
+`deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). If `prisma.config.ts` lists the services itself, as in [Getting started](/composer/getting-started), there is no entry file, and `deploy` reads the list. You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
-This page is about apps with a Composer module, and also applies to apps that list their services in `prisma.config.ts`, as in [Getting started](/composer/getting-started). A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
+This page is about apps with a Composer module or such a list. A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
 
 | You want to... | Run |
 | --- | --- |
@@ -35,7 +35,7 @@ A fresh checkout with credentials in place, and a [region](#region) for the firs
 
 ### Region
 
-The first deploy of an app also needs a region, because it creates the app's project in your workspace. Set the `PRISMA_REGION` environment variable to a region id, such as `us-east-1`, or pass it in `prisma.config.ts` as `prismaCloud({ region: 'us-east-1' })`; the option wins over the variable. The region ids are listed under [Limitations](/compute/limitations). Without either, that deploy stops with `no deploy region is configured`. The platform refuses a region id it does not know when it creates the project, and in `prisma.config.ts` the type check refuses it first. Only the first deploy needs a region. When one is set, every deploy also creates the app's services and databases in it. When none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region. `prisma dev` needs no region.
+The first deploy of an app also needs a region, because it creates the app's project in your workspace. Set the `PRISMA_REGION` environment variable to a region id, such as `us-east-1`, or pass it in `prisma.config.ts` as `prismaCloud({ region: 'us-east-1' })`; the option wins over the variable. An app that lists its services in `prisma.config.ts` can use only `PRISMA_REGION`. The region ids are listed under [Limitations](/compute/limitations). Without either, that deploy stops with `no deploy region is configured`. The platform refuses a region id it does not know when it creates the project, and in `prisma.config.ts` the type check refuses it first. Only the first deploy needs a region. When one is set, every deploy also creates the app's services and databases in it. When none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region. `prisma dev` needs no region.
 
 ## Build first
 
@@ -260,9 +260,9 @@ If the project has [Delete Protection](/console/delete-protection) on, deletes o
 
 ## CI
 
-On GitHub, connect the repository to the project in the [Prisma Console](https://console.prisma.io) instead of scripting the deploy yourself. Prisma Builds then builds and deploys every push, using your Composer module: the default branch deploys production, and every other branch deploys a preview environment named after it. The repository needs no workflow. If your project needs its own build steps, add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead; it targets environments the same way and authenticates through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through both.
+On GitHub, connect the repository to the project in the [Prisma Console](https://console.prisma.io) instead of scripting the deploy yourself. Prisma Builds then builds and deploys every push, using your Composer configuration: the default branch deploys production, and every other branch deploys a preview environment named after it. The repository needs no workflow. If your project needs its own build steps, add [prisma/cloud-deploy-action](https://github.com/prisma/cloud-deploy-action) to a workflow instead; it targets environments the same way and authenticates through GitHub's OIDC tokens, without a stored secret. [Deploy on push](/compute/deploy-on-push) walks through both.
 
-Any other CI runs the same commands as your machine: set the two credential variables as CI secrets, build, and deploy. The per-PR environment pattern:
+Any other CI runs the same commands as your machine: set the two credential variables as CI secrets, build the services declared with `compute()`, and deploy. The per-PR environment pattern:
 
 ```npm
 npx prisma deploy --environment "pr-$PR_NUMBER"    # on push

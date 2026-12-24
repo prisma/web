@@ -16,7 +16,7 @@ This page lists what Prisma Composer does not do yet, so you can plan around a g
 ## Deploys and auth
 
 - **The control API needs a service token.** `prisma deploy` on your machine uses your `auth login` session, but the in-process operations in `@prisma/composer/control` (including `destroy`) do not read it: export `PRISMA_SERVICE_TOKEN` and `PRISMA_WORKSPACE_ID` first. See [Credentials](/composer/deploying#credentials).
-- **Deploys do not build.** `deploy` assembles your built output; the build is always yours to run first.
+- **Deploys do not build services declared with `compute()`.** `deploy` assembles your built output, so run your build first. For services listed in `prisma.config.ts`, `deploy` runs the commands you wrote.
 - **One `effect` version per app.** `@prisma/composer` pins the `effect` version its deploy engine needs, so you do not pin it yourself. If your app or another dependency brings in a different `effect`, `prisma dev` and `prisma deploy` fail; see [When dev or deploy fails on an effect version conflict](/composer/deploying#when-dev-or-deploy-fails-on-an-effect-version-conflict).
 
 ## Platforms
