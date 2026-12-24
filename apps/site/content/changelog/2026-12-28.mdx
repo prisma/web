@@ -18,14 +18,14 @@ The Prisma Postgres integration for Vercel can create a new, empty [preview data
 ## Turn on preview databases
 
 1. In Vercel, open your project's connection to Prisma Postgres and select **Create Preview Database**. It is off by default.
-2. Delete any `DATABASE_URL_POOLED` you added to the Preview environment yourself, and any Preview value that points at production. Those values can keep a preview on the production database.
+2. Delete any `DATABASE_URL_POOLED` you added to the Preview environment yourself, and any Preview value that points at production. Those values can keep a preview on the production database. Check that your app and your migrations both read the connection string the integration sets.
 3. Set the project's build command to run your migrations on preview builds only. With Prisma ORM 7, use `prisma migrate deploy` instead of `prisma db migrate`.
 
 ```bash title="Build command"
-if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+if [ "$VERCEL_ENV" = "preview" ] && [ "$VERCEL_TARGET_ENV" = "preview" ]; then prisma db migrate; fi && next build
 ```
 
-The command reads `VERCEL_ENV`, so keep **Automatically expose System Environment Variables** on in the project's environment variable settings.
+The command reads two variables that Vercel sets, so keep **Automatically expose System Environment Variables** on in the project's environment variable settings.
 
 The next preview deployment of a branch gets its database, and later previews of that branch reuse it.
 
