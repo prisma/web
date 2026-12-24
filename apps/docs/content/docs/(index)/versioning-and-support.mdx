@@ -21,7 +21,7 @@ A version has three parts: major, minor and patch, as in `8.3.0`.
 | Release | What it contains | What you do |
 | --- | --- | --- |
 | Major, such as 9.0 | Breaking changes, each listed in the release notes | Follow the release notes |
-| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
+| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available, apart from the few cases under [What may still change](#what-may-still-change) | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
 
 All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`. Prisma ORM 8 publishes no patch release within a minor today: a fix ships in the next minor release. The `8.0.0-rc.N` versions of Prisma ORM and the Prisma CLI, published before release 8.0, were test builds. They get no more fixes, and their `-rc.` does not mean the Release Candidate level described under [Maturity levels](#maturity-levels). Release 8.0 is version `8.0.1`, not `8.0.0`, because an Early Access version such as `8.0.0-ea.0` would sort below those test builds. Later releases are `8.1.0`, `8.2.0` and so on. We aim to publish one major version of Prisma ORM a year, but that is an aim, not a promise.
 
@@ -220,7 +220,9 @@ Give an Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0
 
 ### Stay on one release
 
-If a new release clashes with an extension you use, you can go back to the release you had. Give `prisma`, every Prisma ORM line and every extension by Prisma the version that was installed before the upgrade, with a tilde, such as `~8.3.0` or `~8.3.0-ea.0`. Your lockfile from before the upgrade lists those versions. Give the extension that clashes the exact version you had. An app that uses Prisma Composer goes back to the exact versions it had on every line. Then run your package manager's install command.
+If a new release clashes with an extension you use, you can go back to the release you had. Give `prisma`, every Prisma ORM line and every extension by Prisma the version that was installed before the upgrade, with a tilde, such as `~8.3.0` or `~8.3.0-ea.0`. Your lockfile from before the upgrade lists those versions. Give every other extension, the one that clashes included, the exact version you had. An app that uses Prisma Composer goes back to the exact versions it had on every line. Then run your package manager's install command.
+
+If you already ran a command with the new release, also restore `contract.json`, the files generated with it and your migrations folder from version control. The older release stops with an error if the new one has written something to your database in a newer format, as [What stays compatible](#what-stays-compatible) describes, so go back before you apply a migration with the new release.
 
 ## For extension authors
 
