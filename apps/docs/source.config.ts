@@ -101,16 +101,7 @@ export default defineConfig({
         { command: (cmd: string) => convertNpmCommand(cmd, "npm"), name: "npm" },
         { command: (cmd: string) => convertNpmCommand(cmd, "pnpm"), name: "pnpm" },
         { command: (cmd: string) => convertNpmCommand(cmd, "yarn"), name: "yarn" },
-        {
-          command: (cmd: string) => {
-            const converted = convertNpmCommand(cmd, "bun");
-            if (!converted) return undefined;
-            return converted
-              .replace(/^bun x (prisma(?:@\S+)? init\b)/gm, "bunx --bun $1")
-              .replace(/^((?:[A-Za-z_]\w*=\S* +)*)bun x /gm, "$1bunx ");
-          },
-          name: "bun",
-        },
+        { command: (cmd: string) => convertNpmCommand(cmd, "bun") || undefined, name: "bun" },
         { command: npmToVlt, name: "vlt" },
       ],
     },

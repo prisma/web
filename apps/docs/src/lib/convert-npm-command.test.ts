@@ -30,7 +30,10 @@ const cases: [npm: string, pm: "npm" | "pnpm" | "yarn" | "bun", converted: strin
   [deploy, "npm", deploy],
   [deploy, "pnpm", "PRISMA_REGION=us-east-1 pnpm prisma deploy"],
   [deploy, "yarn", "PRISMA_REGION=us-east-1 yarn prisma deploy"],
-  [deploy, "bun", "PRISMA_REGION=us-east-1 bun x prisma deploy"],
+  [deploy, "bun", "PRISMA_REGION=us-east-1 bunx prisma deploy"],
+  ['A="x y" npx prisma deploy', "bun", 'A="x y" bunx prisma deploy'],
+  ["A=1 npx prisma init", "bun", "A=1 bunx --bun prisma init"],
+  ["npx prisma init", "bun", "bunx --bun prisma init"],
   ["A=\"x y\" B='z w' C= npm run dev", "pnpm", "A=\"x y\" B='z w' C= pnpm run dev"],
   ["npm create prisma@latest -- --name x", "pnpm", "pnpm create prisma@latest --name x"],
 ];
