@@ -8,9 +8,9 @@ metaDescription: Every option of compute(), rawPostgres(), postgres(), dataContr
 
 These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.47.0 types them.
 
-If you list your services with their commands in `prisma.config.ts`, you need only [`config()`](#config) and its entries: [`service()`](#service), [`prismaPostgres()`](#prismapostgres), [`bucket()`](#bucket), and [`variable()`](#variable-and-variablesecret).
+If you list your services with their commands in `prisma.config.ts`, you need only [`config()`](#config) and its entries: [`service()`](#service-in-a-list), [`prismaPostgres()`](#prismapostgres-in-a-list), [`bucket()`](#bucket-in-a-list), and [`variable()`](#variable-and-variablesecret-in-a-list).
 
-The other functions are for services written with Composer's API. `compute()` and `rawPostgres()` come from the package root, `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`, and the email Module's [`email()`](#email) from `@prisma/composer-prisma-cloud/email`:
+The other functions are for services declared with `compute()`. `compute()` and `rawPostgres()` come from the package root, `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`, and the email Module's [`email()`](#email) from `@prisma/composer-prisma-cloud/email`:
 
 ```ts
 import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
@@ -355,17 +355,13 @@ A service with a `start` command also receives `PORT`, the port it must listen o
 
 Only the running service has these variables. The `install` and `build` commands don't, so a front end can't build another service's URL into its browser code. Two entries can't set the same variable, and a service can't have the key `database`, because `DATABASE_URL` is reserved for a database. A service can have at most 50 variables.
 
-### Move from a list to code
+### `service()` in a list
 
-To connect your services with typed contracts, write them with Composer's API, as [Add a typed contract](/composer/add-a-contract) shows. Provision each service, database and bucket with the `id` of its entry, or with the entry's key if it sets no `id`. With another `id`, the next deploy deletes the database or bucket with its data. The variables above are no longer set: services get what they need through `deps` and `input`.
-
-## `service()`
-
-An entry of [`config()`](#config): a service, and the commands that install, build and start it. Composer runs each command as you write it, in the service's folder.
+A service, and the commands that install, build and start it. Composer runs each command as you write it, in the service's folder.
 
 | Option | Type | Required | Description |
 | --- | --- | --- | --- |
-| `install` | `string` or `null` | Yes | The command that installs the dependencies, such as `'npm ci'`. `null` when there is nothing to install. |
+| `install` | `string` or `null` | Yes | The command that installs the dependencies, such as `'npm ci'`. `null` when there is nothing to install. The deploy stops if you write `null` and `package.json` has dependencies. |
 | `build` | `string` or `null` | Yes | The command that builds the service. `null` when there is no build step. |
 | `start` | `string` | Either `start` or `static` | The command that starts the server. The server must listen on the port in `PORT`, on `0.0.0.0`. On Prisma Compute, `node` runs Bun. |
 | `static` | `string` | Either `start` or `static` | A folder of static files to serve, relative to the service's folder, such as `'dist'`. For a site with no server of its own. A path that names no file gets `404.html` or, without one, `index.html`. |
@@ -377,14 +373,14 @@ An entry of [`config()`](#config): a service, and the commands that install, bui
 
 `prisma dev` runs `build` and `start` but not `install`, so install the dependencies yourself first. It doesn't watch the folder: to pick up an edit, stop it and start it again. For a service with `static`, it runs `install` and `build`, and serves the folder.
 
-## `prismaPostgres()`
+### `prismaPostgres()` in a list
 
-An entry of [`config()`](#config): a Prisma Postgres database. Each environment gets its own, which starts empty.
+A Prisma Postgres database. Each environment gets its own, which starts empty.
 
 | Option | Type | Required | Description |
 | --- | --- | --- | --- |
 | `migrate` | `string`, or a function that returns a `string` or a `Value<string>` | No | The command that migrates the database. Default: no command. |
-| `dir` | `string` | No | The folder `migrate` runs in, relative to `prisma.config.ts`. Default: the folder of `prisma.config.ts`. |
+| `dir` | `string` | No | Only together with `migrate`: the folder it runs in, relative to `prisma.config.ts`. Default: the folder of `prisma.config.ts`. |
 | `id` | `string` | No | The name in the database's address, in letters and digits. Set it to rename the key, and with it the variables, without replacing the database. Default: the key. |
 
 `migrate` runs on the machine that deploys, on every deploy, before the new version of any service starts. Under `prisma dev`, it runs at the start and after a change to `prisma.config.ts`. The command gets the connection string as `DATABASE_URL`, whatever the entry's key is, and the pooled one as `DATABASE_URL_POOLED`. It must be safe to repeat, and the previous version of the app keeps serving while it runs. If it fails, the deploy stops and the previous version stays.
@@ -401,9 +397,9 @@ database: prismaPostgres({
 
 A `prismaPostgres()` entry always creates a new database. It can't point at one that already exists.
 
-## `bucket()`
+### `bucket()` in a list
 
-An entry of [`config()`](#config): a storage bucket that any S3 client can use. Each environment gets its own, which starts empty.
+A storage bucket that any S3 client can use. Each environment gets its own, which starts empty.
 
 | Option | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -411,9 +407,9 @@ An entry of [`config()`](#config): a storage bucket that any S3 client can use. 
 
 For a service declared with `compute()`, import `bucket()` from `@prisma/composer-prisma-cloud` instead; see [Object storage](/composer/object-storage).
 
-## `variable()` and `variable.secret()`
+### `variable()` and `variable.secret()` in a list
 
-Entries of [`config()`](#config): variables whose values you set on Prisma Compute, such as an API key. Use `variable.secret()` for a credential and `variable()` for any other value.
+Variables whose values you set on Prisma Compute, such as an API key. Use `variable.secret()` for a credential and `variable()` for any other value.
 
 | Option | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -423,4 +419,8 @@ Set the value with [`prisma project variable add`](/cli/project#project-variable
 
 Under `prisma dev`, the value comes from your shell. To use the values in `.env`, add `import 'dotenv/config'` at the top of `prisma.config.ts`.
 
-An app written with Composer's API declares its variables with the same two functions, from `@prisma/composer-prisma-cloud`. `variable()` also takes a `schema`, which [Platform variables](/composer/service-input#platform-variables) describes.
+An app whose services are declared with `compute()` declares its variables with the same two functions, from `@prisma/composer-prisma-cloud`. `variable()` also takes a `schema`, which [Platform variables](/composer/service-input#platform-variables) describes.
+
+### Move from a list to code
+
+To connect your services with typed contracts, declare them with `compute()`, as [Add a typed contract](/composer/add-a-contract) shows. Provision each service, database and bucket with the `id` of its entry, or with the entry's key if it sets no `id`. With another `id`, the next deploy deletes the database or bucket with its data. The variables above are no longer set: services get what they need through `deps` and `input`.
