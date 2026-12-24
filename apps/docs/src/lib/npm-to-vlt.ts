@@ -1,3 +1,5 @@
+import { LEADING_VARIABLES } from "./convert-npm-command";
+
 // npm-to-yarn has no vlt target, so the vlt tab converts commands here.
 
 // npm scripts with a shorthand (`npm start`), which vlt runs with `vlt run`.
@@ -53,8 +55,9 @@ function separateFlags(command: string): string {
 // Whether vlx can take the options between `npx` and the command it runs: it
 // has `--yes`, and a `--package` that takes one package.
 function hasUnsupportedOptions(segment: string): boolean {
-  if (!segment.startsWith("npx ")) return false;
-  const rest = segment
+  const command = segment.replace(LEADING_VARIABLES, "");
+  if (!command.startsWith("npx ")) return false;
+  const rest = command
     .slice("npx".length)
     .replace(/^((?: (?:-y|--yes))*) (?:-p|--package)[ =]\S+/, "$1")
     .replace(/^(?: (?:-y|--yes))+(?=\s)/, "")
@@ -83,7 +86,12 @@ export function npmToVlt(code: string): string | undefined {
 
   return commands
     .map((segments) =>
-      segments.map((segment) => separateFlags(convertSegment(segment))).join(" && "),
+      segments
+        .map((segment) => {
+          const variables = segment.match(LEADING_VARIABLES)?.[0] ?? "";
+          return variables + separateFlags(convertSegment(segment.slice(variables.length)));
+        })
+        .join(" && "),
     )
     .join("\n")
     .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);

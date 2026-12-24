@@ -15,7 +15,7 @@ Connecting the two services through a **contract** solves both. A contract descr
 
 The functions replace the HTTP routes of `quotes`. A service can also keep its own routes, but Composer does not authenticate calls to those; see [Services and contracts](/composer/services-and-contracts).
 
-This page changes the app from Getting started, so start in its `my-app` directory. If `prisma dev` is still running, stop it with `Ctrl-C`.
+This page changes the app from Getting started, so start in its `hello-composer` directory. If `prisma dev` is still running, stop it with `Ctrl-C`.
 
 ## 1. Install a schema library
 
@@ -117,14 +117,14 @@ Bun.serve({
 
 ## 5. Compose the app
 
-The app itself now gets a file too. `provision()` adds a service to the app. The first call returns what `quotes` offers, and the second connects it to `gateway`. Keep the app's name, `my-app`, too:
+The app itself now gets a file too. `provision()` adds a service to the app. The first call returns what `quotes` offers, and the second connects it to `gateway`. Keep the app's name, `hello-composer`, too:
 
 ```ts title="module.ts"
 import { appRoot } from '@prisma/composer';
 import gatewayService from './gateway/service.ts';
 import quotesService from './quotes/service.ts';
 
-export default appRoot('my-app', ({ provision }) => {
+export default appRoot('hello-composer', ({ provision }) => {
   const quotes = provision(quotesService);
   provision(gatewayService, { deps: { quotes: quotes.rpc } });
 });
@@ -185,22 +185,22 @@ npx prisma dev
 Then call `gateway` from a second terminal in the same directory. It answers with a quote, as before. With pnpm, write `pnpm prisma` instead of `npx prisma` again, here and in the next command:
 
 ```bash
-curl "$(npx prisma dev url my-app.gateway)"
+curl "$(npx prisma dev url hello-composer.gateway)"
 ```
 
 ```text no-copy
-✔ The service my-app.gateway is running at http://localhost:3001
+✔ The service hello-composer.gateway is running at http://localhost:3001
 Make it work, make it right, make it fast.
 ```
 
 Now call `quotes` directly. The path is always `/rpc/` and the name of the function, whatever name you chose under `expose`:
 
 ```bash
-curl -i -X POST "$(npx prisma dev url my-app.quotes)/rpc/random" -H 'content-type: application/json' -d '{}'
+curl -i -X POST "$(npx prisma dev url hello-composer.quotes)/rpc/random" -H 'content-type: application/json' -d '{}'
 ```
 
 ```text no-copy
-✔ The service my-app.quotes is running at http://localhost:3000
+✔ The service hello-composer.quotes is running at http://localhost:3000
 HTTP/1.1 401 Unauthorized
 ...
 {"error":"Unauthorized: missing or invalid service key"}
@@ -214,7 +214,7 @@ HTTP/1.1 401 Unauthorized
 
 Build before every deploy, because `prisma deploy` uses the files in `dist/`. You did that in step 6.
 
-If you deployed with `--name` in Getting started, add the same `--name` here, or you deploy to another project. If you haven't deployed the app yet, first sign in, set the region, and check the app's name, as [Getting started](/composer/getting-started#6-deploy-it) shows.
+If you deployed with `--name` in Getting started, add the same `--name` here, or you deploy to another project. If you haven't deployed the app yet, use the commands in [step 6 of Getting started](/composer/getting-started#6-deploy-it) instead: they also sign you in and set the region.
 
 Deploy the app:
 
