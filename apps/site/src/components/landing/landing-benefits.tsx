@@ -13,7 +13,7 @@ export function LandingBenefits({
   benefits: NonNullable<LandingContent["benefits"]>;
 }) {
   return (
-    <section className="bg-white px-4 py-16 sm:px-8 sm:py-24">
+    <section className="bg-background px-4 py-16 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16">
           <Reveal>

@@ -117,7 +117,7 @@ export function comparisonByline({
         alt=""
         width={28}
         height={28}
-        className="size-7 shrink-0 rounded-full bg-neutral-200 object-cover"
+        className="size-7 shrink-0 rounded-full bg-neutral-200 dark:bg-muted object-cover"
       />
       <span className="flex min-w-0 flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
         <span>
@@ -129,10 +129,10 @@ export function comparisonByline({
             {author.name}
           </a>
         </span>{" "}
-        <span className="hidden text-black/25 sm:inline">·</span>{" "}
+        <span className="hidden text-contrast/25 sm:inline">·</span>{" "}
         <span>
           Updated <time dateTime={updated.iso}>{updated.label}</time>
-          <span className="text-black/25"> · </span>
+          <span className="text-contrast/25"> · </span>
           {minutes} min read
         </span>
       </span>

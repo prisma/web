@@ -3,7 +3,8 @@
 import cpu3DImage from "@prisma-docs/ui/assets/brand/cpu-3d.webp";
 
 import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { prismBands } from "@/components/brand/prism-ray";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,8 @@ function Bar({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden"
+        // fixed-colour: light sweeping across
+        className="absolute inset-0 animate-line-shimmer bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent)] motion-reduce:hidden dark:opacity-15"
       />
     </span>
   );
@@ -35,6 +37,7 @@ function Sparkle({ className, style }: { className?: string; style?: React.CSSPr
 
 // Sparkle field around the chip — varied sizes, hues, and tempos so they
 // twinkle out of sync (each has its own duration, so they never resync).
+// fixed-colour-begin: light, not a surface
 const SPARKLES = [
   { top: "0%", left: "58%", size: 15, color: "#ffffff", duration: 1.6, delay: 0 },
   {
@@ -65,6 +68,7 @@ const SPARKLES = [
   },
   { top: "68%", left: "50%", size: 7, color: "#ffffff", duration: 2.0, delay: 0.2 },
 ];
+// fixed-colour-end
 
 const IN_VIEW = { margin: "0px 0px -20% 0px" } as const;
 
@@ -87,7 +91,7 @@ export function ComputeIllustration() {
           filter doesn't touch the card content */}
       <div
         aria-hidden
-        className="absolute inset-0 brand-compute bg-cover bg-[position:20%_90%] [filter:saturate(1.45)_contrast(1.04)]"
+        className="absolute inset-0 brand-photo brand-compute bg-[position:20%_90%]"
       />
       <div className="relative flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_8px_24px_-12px_rgba(21,21,21,0.16)]">
         {/* brand ray masking in top-to-bottom through the chip */}
@@ -112,18 +116,18 @@ export function ComputeIllustration() {
         />
 
         <div className="relative flex items-center justify-between border-b border-border/70 px-3.5 py-2.5">
-          <span className="font-mono text-[0.6875rem] text-black">Deployments</span>
-          <span className="flex items-center gap-1 rounded-full bg-prism-cyan-100 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800">
+          <span className="font-mono text-[0.6875rem] text-contrast">Deployments</span>
+          <span className="flex items-center gap-1 rounded-full bg-prism-cyan-100 dark:bg-prism-cyan-950 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-prism-cyan-800 dark:text-prism-cyan-400">
             <span className="size-1 rounded-full bg-prism-cyan-400 animate-status-pulse motion-reduce:animate-none" />
             Live
           </span>
         </div>
-        <div className="relative flex flex-1 flex-col justify-evenly px-3.5 py-1.5 font-mono text-[0.6875rem] text-black">
+        <div className="relative flex flex-1 flex-col justify-evenly px-3.5 py-1.5 font-mono text-[0.6875rem] text-contrast">
           <p className="flex items-center gap-2.5 py-1">
             v12
             <Bar className="w-24" />
             <span className="size-1.5 rounded-full bg-prism-cyan-400 animate-status-pulse motion-reduce:animate-none" />
-            <span className="text-prism-cyan-600">live</span>
+            <span className="text-prism-cyan-ink">live</span>
           </p>
           <p className="flex w-fit items-center gap-1.5 rounded-md border border-border/70 bg-card px-2 py-1 text-[0.625rem] text-muted-foreground shadow-sm">
             <span className="size-1 rounded-full bg-prism-cyan-400" />
@@ -132,19 +136,19 @@ export function ComputeIllustration() {
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v11
             <Bar className="w-28" />
-            <span className="text-[0.625rem] text-muted-foreground/70">2d</span>
+            <span className="text-[0.625rem] text-faint-foreground">2d</span>
           </p>
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v10
             <Bar className="w-16" />
-            <span className="text-[0.625rem] text-muted-foreground/70">1w</span>
+            <span className="text-[0.625rem] text-faint-foreground">1w</span>
           </p>
           <p className="flex items-center gap-2.5 py-1 text-muted-foreground">
             v9
             <Bar className="w-20" />
-            <span className="text-[0.625rem] text-muted-foreground/70">3w</span>
+            <span className="text-[0.625rem] text-faint-foreground">3w</span>
           </p>
-          <p className="flex items-center gap-3 py-1 text-[0.625rem] text-muted-foreground/80">
+          <p className="flex items-center gap-3 py-1 text-[0.625rem] text-muted-foreground/80 dark:text-muted-foreground">
             <span>
               boot <span className="text-foreground/70">7ms</span>
             </span>
@@ -154,8 +158,8 @@ export function ComputeIllustration() {
             <Bar className="w-10" />
           </p>
         </div>
-        <div className="relative flex items-center gap-2 border-t border-border/70 px-3.5 py-2.5 font-mono text-[0.625rem] text-black">
-          <span className="text-prism-cyan-600">$</span>
+        <div className="relative flex items-center gap-2 border-t border-border/70 px-3.5 py-2.5 font-mono text-[0.625rem] text-contrast">
+          <span className="text-prism-cyan-ink">$</span>
           git push
           <span
             aria-hidden

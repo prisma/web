@@ -17,7 +17,7 @@ import symbolSvg from "../assets/brand/logo-mark.svg";
 // Colours are literal rather than theme tokens: the site, docs, and blog map
 // the same token names to different values, and this menu has to look the
 // same in all three. Light values are the site's; dark values are the site's
-// dark palette, for the docs and blog. The tile previews stay light in dark
+// dark palette. The tile previews stay light in dark
 // mode because they show what gets copied: the full-colour logo on white.
 
 const COPY_TILES = [
@@ -40,8 +40,8 @@ const COPY_TILES = [
 type CopyTile = (typeof COPY_TILES)[number];
 
 const itemClass =
-  "flex cursor-default select-none items-center gap-2 rounded-[6px] px-2 py-1.5 text-[#3a3b3c] no-underline outline-none data-highlighted:bg-[oklch(0.97_0_0)] dark:text-[oklch(0.985_0_0)] dark:data-highlighted:bg-[oklch(0.269_0_0)]";
-const itemIconClass = "size-4 shrink-0 text-[#646567] dark:text-[oklch(0.708_0_0)]";
+  "flex cursor-default select-none items-center gap-2 rounded-[6px] px-2 py-1.5 text-[#3a3b3c] no-underline outline-none data-highlighted:bg-[oklch(0.97_0_0)] dark:text-[#f5f5f4] dark:data-highlighted:bg-[#232323]";
+const itemIconClass = "size-4 shrink-0 text-[#646567] dark:text-[#a5a5a6]";
 
 function track(section: SiteSection, cta_text: string, cta_destination: string) {
   trackCTA({ cta_text, cta_location: "navbar_logo_menu", cta_destination, section });
@@ -80,8 +80,8 @@ async function copyLogo({ svg, png }: CopyTile) {
  *
  * `section` is the zone rendering the menu, sent with its click events like
  * the other navbar CTAs. `siteUrl` is where the site zone lives: "" on the site
- * itself, so its links stay relative, and the prisma.io origin (the default)
- * from docs and blog.
+ * itself, so its links stay relative. Docs uses the default, the prisma.io
+ * origin; the blog passes its configured one (apps/blog/src/lib/site-url.ts).
  */
 export function PrismaLogoMenu({
   children,
@@ -170,7 +170,7 @@ export function PrismaLogoMenu({
                   ? false
                   : (wrapperRef.current?.querySelector<HTMLElement>("a[href]") ?? true)
               }
-              className="w-80 origin-(--transform-origin) rounded-[14px] border border-[oklch(0.922_0_0)] bg-white p-1.5 text-[14px] leading-[20px] text-[#3a3b3c] shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_32px_-8px_rgba(21,21,21,0.18)] outline-none transition-[opacity,scale,translate] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:bg-[oklch(0.205_0_0)] dark:text-[oklch(0.985_0_0)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_12px_32px_-8px_rgba(0,0,0,0.8)]"
+              className="w-80 origin-(--transform-origin) rounded-[14px] border border-[oklch(0.922_0_0)] bg-white p-1.5 text-[14px] leading-[20px] text-[#3a3b3c] shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_32px_-8px_rgba(21,21,21,0.18)] outline-none transition-[opacity,scale,translate] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:-translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none dark:border-white/10 dark:bg-[#1a1a1a] dark:text-[#f5f5f4] dark:shadow-[0_1px_2px_rgba(0,0,0,0.5),0_12px_32px_-8px_rgba(0,0,0,0.8)]"
             >
               <div className="grid grid-cols-2 gap-1.5">
                 {COPY_TILES.map((tile) => (

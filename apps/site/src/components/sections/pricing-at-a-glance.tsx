@@ -1,4 +1,4 @@
-import { PLANS } from "./pricing-plans";
+import { NO_DAILY_BACKUPS, PLANS } from "./pricing-plans";
 
 // "Plans at a glance": one row per plan, one plain value per cell, so the
 // whole offer reads as a single table in the server-rendered HTML (and in the
@@ -22,7 +22,7 @@ export const PLANS_AT_A_GLANCE_HEADERS = [
   "Operations included each month",
   "Storage included",
   "Databases",
-  "Backups",
+  "Daily backups",
   "Point-in-time recovery",
 ] as const;
 
@@ -35,7 +35,7 @@ export const PLANS_AT_A_GLANCE_ROWS: string[][] = PLANS.map((plan) => [
   plan.ops,
   plan.storage,
   plan.databases,
-  plan.backups ?? NOT_AVAILABLE,
+  plan.backups ?? NO_DAILY_BACKUPS,
   plan.pitr ?? NOT_AVAILABLE,
 ]);
 
@@ -55,7 +55,7 @@ export function PricingAtAGlance() {
     <section
       id="plans-at-a-glance"
       aria-labelledby="plans-at-a-glance-heading"
-      className="scroll-mt-24 bg-white px-4 sm:px-8"
+      className="scroll-mt-24 bg-background px-4 sm:px-8"
     >
       <div className="mx-auto max-w-site py-16 sm:py-24">
         <h2
@@ -72,11 +72,11 @@ export function PricingAtAGlance() {
         <div className="mt-10 overflow-x-auto">
           <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
             <caption className="sr-only">
-              Price, credit card, included operations and storage, databases, backups and
+              Price, credit card, included operations and storage, databases, daily backups and
               point-in-time recovery for each plan
             </caption>
             <thead>
-              <tr className="border-b border-black/[0.08]">
+              <tr className="border-b border-contrast/[0.08]">
                 {PLANS_AT_A_GLANCE_HEADERS.map((header) => (
                   <th
                     key={header}
@@ -90,7 +90,7 @@ export function PricingAtAGlance() {
             </thead>
             <tbody>
               {PLANS_AT_A_GLANCE_ROWS.map(([name, ...cells]) => (
-                <tr key={name} className="border-b border-black/[0.05]">
+                <tr key={name} className="border-b border-contrast/[0.05]">
                   <th scope="row" className="py-3.5 pr-3 align-top font-medium text-foreground">
                     {name}
                   </th>

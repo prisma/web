@@ -16,7 +16,7 @@ const SPECTRUM =
 // Spectrum swept around the console card's perimeter — yellow up top, red on
 // the right, cyan below, matching the brand social mock's halo.
 const HALO =
-  "conic-gradient(var(--color-prism-yellow-300), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--color-prism-yellow-300))";
+  "conic-gradient(var(--glow-yellow), var(--color-prism-red-500) 32%, var(--color-prism-cyan-400) 64%, var(--glow-yellow))";
 
 const CHECKS = [
   { label: "One platform, one stack, one bill", color: "text-prism-cyan-500" },
@@ -34,8 +34,8 @@ export async function HeroHome() {
   const proof = await getLiveProof();
 
   return (
-    <section className="bg-white px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+    <section className="bg-background px-3 pt-3 sm:px-4 sm:pt-4">
+      <div className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-background">
         {/* prismatic backdrop — the color lives in the bottom of the wrapper,
             blooming up behind the console and dispersing to white above;
             cursor-reactive (see hero-backdrop.tsx) */}
@@ -47,7 +47,7 @@ export async function HeroHome() {
           className="pointer-events-none absolute inset-0 animate-hero-bloom overflow-hidden motion-reduce:animate-none"
         >
           <div
-            className="absolute bottom-[-14rem] right-[-10rem] h-[34rem] w-[52rem] rounded-full opacity-45 blur-[90px]"
+            className="absolute bottom-[-14rem] right-[-10rem] h-[34rem] w-[52rem] rounded-full opacity-45 blur-[90px] dark:opacity-30"
             style={{ backgroundImage: SPECTRUM }}
           />
           <GlassPrismSpin

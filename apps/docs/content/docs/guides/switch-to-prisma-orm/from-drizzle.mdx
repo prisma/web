@@ -17,7 +17,7 @@ Every command and response below was run end to end against the sample app and a
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/switch-to-prisma-orm/from-drizzle](/guides/v7/switch-to-prisma-orm/from-drizzle).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still [supported](/orm/release-status); the Prisma ORM 7 version of this guide is at [/guides/v7/switch-to-prisma-orm/from-drizzle](/guides/v7/switch-to-prisma-orm/from-drizzle).
 
 :::
 
@@ -156,10 +156,9 @@ npx prisma@latest orm init --target postgres
 Choose `PSL` as the authoring style and keep the default schema path, `src/prisma/contract.prisma`. The command installs `@prisma/orm-postgres`, the platform packages it is built from and the `prisma` command-line tool, writes the Prisma ORM files, and emits a starter contract:
 
 ```prisma-output no-copy
-✔ npm add @prisma/orm-postgres dotenv pg
-✔ npm add @prisma/orm-postgres@8.0.0-rc.29 @prisma/orm-family-sql@8.0.0-rc.29 @prisma/orm-framework@8.0.0-rc.29 @prisma/orm-target-postgres@8.0.0-rc.29 @prisma/orm-toolchain@8.0.0-rc.29 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
-✔ npm add -D prisma@latest
-✔ npm install
+✔ npm add @prisma/orm-postgres@8.0.1 dotenv 'pg@^8.22.0'
+✔ npm add @prisma/orm-family-sql@8.0.1 @prisma/orm-framework@8.0.1 @prisma/orm-target-postgres@8.0.1 @prisma/orm-toolchain@8.0.1 '@types/pg@^8.20.0' 'temporal-polyfill@^1.0.8'
+✔ npm add -D prisma@8.0.1
 ✔ Emit the contract
 │  target:     postgres
 │  authoring:  psl
@@ -337,6 +336,11 @@ After the two edits the contract looks like this:
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
 
 namespace public {
   model Category {

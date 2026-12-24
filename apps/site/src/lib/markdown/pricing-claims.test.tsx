@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { providersLanding, starterDatabasesLanding } from "@/components/landing/content";
+import {
+  postgresLanding,
+  providersLanding,
+  starterDatabasesLanding,
+} from "@/components/landing/content";
 import {
   ALTERNATIVES,
   PRICING_ALTERNATIVES,
@@ -11,8 +15,12 @@ import {
   WIDEST,
 } from "@/components/sections/pricing-comparison";
 import { PRICING_FAQS } from "@/components/sections/pricing-faq";
-import { FREE_COMPUTE_ALLOWANCES, PLANS } from "@/components/sections/pricing-plans";
-import { GROUPS } from "@/components/sections/pricing-spec-table";
+import {
+  FREE_COMPUTE_ALLOWANCES,
+  NO_DAILY_BACKUPS,
+  PLANS,
+} from "@/components/sections/pricing-plans";
+import { GROUPS, NO_QUERY_CACHE_NOTE } from "@/components/sections/pricing-spec-table";
 import { renderHomeMarkdown } from "@/lib/markdown/home";
 import { renderPricingMarkdown } from "@/lib/markdown/pricing";
 
@@ -204,6 +212,32 @@ test("point-in-time recovery agrees across the plan table, the comparison row, t
   );
 });
 
+test("the Free cell for daily backups names its point-in-time recovery window", () => {
+  const free = PLANS[0];
+  assert.equal(free.backups, null);
+  assert.equal(
+    NO_DAILY_BACKUPS,
+    `None (${(free.pitr ?? "").replace(" hours", "-hour")} point-in-time recovery)`,
+  );
+  assert.equal(specRow("Data", "Daily backups")?.values[0], NO_DAILY_BACKUPS);
+
+  const markdown = renderPricingMarkdown();
+  assert.doesNotMatch(markdown, /\| Backups \|/);
+  assert.match(
+    markdown,
+    /\| Daily backups \| None \(12-hour point-in-time recovery\) \| Daily, 7-day retention \|/,
+  );
+});
+
+test("the Accelerate cache rows say Prisma Postgres has no query cache of its own", () => {
+  const group = GROUPS.find((item) => item.label.startsWith("Accelerate cache"));
+  assert.ok(group);
+  assert.equal(group.rows[0].note, NO_QUERY_CACHE_NOTE);
+  const markdown = renderPricingMarkdown();
+  assert.ok(markdown.includes(`### ${group.label}`));
+  assert.ok(markdown.includes(NO_QUERY_CACHE_NOTE));
+});
+
 test("Prisma's spend limit is one you set, never described as on by default", () => {
   // A paid workspace has no spend limit until someone sets one in the Console
   // (docs: /console/more/billing), so no pricing surface may say it is on by
@@ -287,4 +321,18 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
     assert.ok(faq.answer.includes(phrase), phrase);
   }
   assert.ok(renderPricingMarkdown().includes(faq.answer));
+});
+
+test("the /lp/postgres free plan FAQ names Free's recovery window, not only daily backups", () => {
+  const free = PLANS.find((plan) => plan.name === "Free");
+  const faq = postgresLanding.faq.find(
+    (item) => item.question === "Is Prisma Postgres free to use?",
+  );
+  assert.ok(free && faq);
+  assert.ok(
+    faq.answer.includes(
+      `The Free plan has no daily backups, but point-in-time recovery reaches back ${free.pitr}.`,
+    ),
+  );
+  assert.match(faq.answer, /Daily backups and spend limits start on the Starter plan/);
 });

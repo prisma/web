@@ -67,7 +67,7 @@ function XDot({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-foreground/30",
+        "flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05] text-foreground/30 dark:text-foreground/60",
         className,
       )}
     >
@@ -127,7 +127,7 @@ function AfterCell({
     <div
       className={cn(
         "flex items-start gap-3 px-8 py-5 text-pretty text-[15px] font-semibold leading-relaxed",
-        dark ? "text-white" : "text-foreground",
+        /* fixed-colour: on near-black */ dark ? "text-white" : "text-foreground",
         className,
       )}
     >
@@ -140,27 +140,27 @@ function AfterCell({
 // ── 01 The divide (baseline) ────────────────────────────────────────────────
 function DivideBaseline() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06]">
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06]">
           <div className="grid lg:grid-cols-2">
-            <p className="bg-muted/60 px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
+            <p className="bg-muted/60 dark:bg-paper px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
               Before
             </p>
-            <p className="bg-white px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">
+            <p className="bg-card px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">
               After
             </p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="bg-muted/60">{before}</BeforeCell>
-                <AfterCell tone={tone} className="bg-white">
+                <BeforeCell className="bg-muted/60 dark:bg-paper">{before}</BeforeCell>
+                <AfterCell tone={tone} className="bg-card">
                   {after}
                 </AfterCell>
               </Fragment>
             ))}
-            <div aria-hidden className="bg-muted/60 pb-4 max-lg:hidden" />
-            <div aria-hidden className="bg-white pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-muted/60 dark:bg-paper pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-card pb-4 max-lg:hidden" />
           </div>
           <div
             aria-hidden
@@ -178,27 +178,27 @@ function DivideBaseline() {
 // The checks glow against it; the gray past stays pale.
 function DivideDark() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06]">
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06]">
           <div className="grid lg:grid-cols-2">
-            <p className="bg-muted/60 px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
+            <p className="bg-muted/60 dark:bg-card px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
               Before
             </p>
-            <p className="bg-foreground px-8 pt-8 text-sm font-semibold text-white max-lg:hidden">
+            <p className="bg-foreground dark:bg-black px-8 pt-8 text-sm font-semibold text-background dark:text-foreground max-lg:hidden">
               After
             </p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="bg-muted/60">{before}</BeforeCell>
-                <AfterCell tone={tone} dark className="bg-foreground">
+                <BeforeCell className="bg-muted/60 dark:bg-card">{before}</BeforeCell>
+                <AfterCell tone={tone} dark className="bg-foreground dark:bg-black">
                   {after}
                 </AfterCell>
               </Fragment>
             ))}
-            <div aria-hidden className="bg-muted/60 pb-4 max-lg:hidden" />
-            <div aria-hidden className="bg-foreground pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-muted/60 dark:bg-card pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-foreground dark:bg-black pb-4 max-lg:hidden" />
           </div>
           <div
             aria-hidden
@@ -216,13 +216,13 @@ function DivideDark() {
 // angle and the band leans with it.
 function DivideAngled() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06] bg-white">
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] bg-card">
           <div
             aria-hidden
-            className="absolute inset-0 bg-muted/60 max-lg:hidden"
+            className="absolute inset-0 bg-muted/60 dark:bg-paper max-lg:hidden"
             style={{ clipPath: "polygon(0 0, 52.5% 0, 47.5% 100%, 0 100%)" }}
           />
           <div
@@ -235,7 +235,9 @@ function DivideAngled() {
             <p className="px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">After</p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="max-lg:bg-muted/60 lg:pr-16">{before}</BeforeCell>
+                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper lg:pr-16">
+                  {before}
+                </BeforeCell>
                 <AfterCell tone={tone} className="lg:pl-16">
                   {after}
                 </AfterCell>
@@ -255,27 +257,27 @@ function DivideAngled() {
 // the after half, brightest where the transformation happens.
 function DivideGlow() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06]">
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06]">
           <div className="grid lg:grid-cols-2">
-            <p className="bg-muted/60 px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
+            <p className="bg-muted/60 dark:bg-paper px-8 pt-8 text-sm text-muted-foreground max-lg:hidden">
               Before
             </p>
-            <p className="bg-white px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">
+            <p className="bg-card px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">
               After
             </p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="bg-muted/60">{before}</BeforeCell>
-                <AfterCell tone={tone} className="bg-white">
+                <BeforeCell className="bg-muted/60 dark:bg-paper">{before}</BeforeCell>
+                <AfterCell tone={tone} className="bg-card">
                   {after}
                 </AfterCell>
               </Fragment>
             ))}
-            <div aria-hidden className="bg-muted/60 pb-4 max-lg:hidden" />
-            <div aria-hidden className="bg-white pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-muted/60 dark:bg-paper pb-4 max-lg:hidden" />
+            <div aria-hidden className="bg-card pb-4 max-lg:hidden" />
           </div>
           <div
             aria-hidden
@@ -301,11 +303,14 @@ function DivideGlow() {
 // seam, marking the row's transformation.
 function DivideChips() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06]">
-          <div aria-hidden className="absolute inset-y-0 left-0 w-1/2 bg-muted/60 max-lg:hidden" />
+        <div className="relative mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06] dark:bg-card">
+          <div
+            aria-hidden
+            className="absolute inset-y-0 left-0 w-1/2 bg-muted/60 dark:bg-paper max-lg:hidden"
+          />
           <div
             aria-hidden
             className="absolute inset-y-0 left-1/2 hidden w-[3px] -translate-x-1/2 lg:block"
@@ -317,10 +322,12 @@ function DivideChips() {
             <p className="px-8 pt-8 text-sm font-semibold text-foreground max-lg:hidden">After</p>
             {PAIRS.map(({ before, after, tone }) => (
               <Fragment key={after}>
-                <BeforeCell className="max-lg:bg-muted/60">{before}</BeforeCell>
+                <BeforeCell className="max-lg:bg-muted/60 max-lg:dark:bg-paper">
+                  {before}
+                </BeforeCell>
                 <span aria-hidden className="relative self-center max-lg:hidden">
-                  <span className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(21,21,21,0.06),0_4px_12px_-4px_rgba(21,21,21,0.10)]">
-                    <ArrowRight className="size-3 text-foreground/50" />
+                  <span className="absolute left-1/2 top-1/2 flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-contrast/[0.06] bg-card dark:border-contrast/[0.12] dark:bg-muted shadow-[0_1px_2px_rgba(21,21,21,0.06),0_4px_12px_-4px_rgba(21,21,21,0.10)]">
+                    <ArrowRight className="size-3 text-foreground/50 dark:text-foreground/80" />
                   </span>
                 </span>
                 <AfterCell tone={tone}>{after}</AfterCell>
@@ -341,11 +348,11 @@ function DivideChips() {
 // one below it. Items flow down through the prism plane.
 function DivideWaterfall() {
   return (
-    <section className="bg-white px-4 py-20 sm:px-8">
+    <section className="bg-background px-4 py-20 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Heading />
-        <div className="mt-12 overflow-hidden rounded-[1.5rem] border border-black/[0.06]">
-          <div className="bg-muted/60 p-8 sm:p-10">
+        <div className="mt-12 overflow-hidden rounded-[1.5rem] border border-contrast/[0.06]">
+          <div className="bg-muted/60 dark:bg-paper p-8 sm:p-10">
             <p className="text-sm text-muted-foreground">Before</p>
             <ul className="mt-6 grid gap-x-12 gap-y-4 sm:grid-cols-2">
               {PAIRS.map(({ before }) => (
@@ -360,7 +367,7 @@ function DivideWaterfall() {
             </ul>
           </div>
           <div aria-hidden className="h-1.5" style={{ background: prismBands("to right") }} />
-          <div className="bg-white p-8 sm:p-10">
+          <div className="bg-card p-8 sm:p-10">
             <p className="text-sm font-semibold text-foreground">After</p>
             <ul className="mt-6 grid gap-x-12 gap-y-4 sm:grid-cols-2">
               {PAIRS.map(({ after, tone }) => (
@@ -426,9 +433,9 @@ const OPTIONS = [
 
 export default function ComparisonLabPage() {
   return (
-    <div className="bg-white pb-32 pt-36">
+    <div className="bg-background pb-32 pt-36">
       <div className="container mx-auto max-w-[96rem] px-4">
-        <p className="text-sm text-muted-foreground/60">Brand lab</p>
+        <p className="text-sm text-muted-foreground/60 dark:text-muted-foreground">Brand lab</p>
         <h1 className="mt-2 text-4xl">Before &amp; after</h1>
         <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
           Six takes on the divide: one wrapped panel, two surfaces, the triple band on the seam. 01
@@ -438,13 +445,15 @@ export default function ComparisonLabPage() {
         {OPTIONS.map(({ n, title, blurb, variant }) => (
           <section key={n} className="mt-20">
             <div className="flex items-baseline gap-3">
-              <span className="text-sm text-muted-foreground/60">{n}</span>
+              <span className="text-sm text-muted-foreground/60 dark:text-muted-foreground">
+                {n}
+              </span>
               <h2 className="text-2xl">{title}</h2>
             </div>
             <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
               {blurb}
             </p>
-            <div className="mt-6 overflow-hidden rounded-2xl border border-black/[0.06]">
+            <div className="mt-6 overflow-hidden rounded-2xl border border-contrast/[0.06]">
               {variant}
             </div>
           </section>

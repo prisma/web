@@ -44,9 +44,12 @@ type PageCopy = {
 const PAGES: PageCopy[] = [
   {
     path: "/orm",
+    // Changed on purpose on 2026-12-22: the description promised "access your
+    // agent can't get wrong", and the page itself says that Prisma can't judge
+    // SQL an agent writes. The title is unchanged.
     title: "Prisma ORM | Type-Safe ORM for TypeScript and Node.js",
     description:
-      "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with access your agent can't get wrong.",
+      "Prisma ORM is a type-safe ORM for TypeScript and Node.js. Model your data, run migrations, and query your database, with guardrails for your AI agents.",
     llmsBlock: true,
   },
   {
@@ -54,11 +57,16 @@ const PAGES: PageCopy[] = [
     // "Free Postgres database"; that query now belongs on
     // /postgres/free-postgresql-hosting. Description changed on purpose on
     // 2026-11-13 to name "cloud PostgreSQL" for the cloud Postgres queries
-    // and fit in 155 characters; the title is unchanged.
+    // and fit in 155 characters; the title is unchanged. Rewritten on
+    // 2026-12-22 to also lead with "Managed PostgreSQL hosting" for the
+    // "postgres hosting" / "postgresql hosting" queries while keeping
+    // "cloud PostgreSQL" and staying under 155 characters; positions this
+    // page as Prisma's managed hosting product, not free hosting, so it
+    // does not cannibalize /postgres/free-postgresql-hosting.
     path: "/postgres",
     title: "Prisma Postgres | Serverless PostgreSQL database for TypeScript apps",
     description:
-      "Prisma Postgres is a serverless cloud PostgreSQL database with instant setup, built-in connection pooling, automated backups, and usage-based pricing.",
+      "Managed PostgreSQL hosting from Prisma: a cloud PostgreSQL database with instant setup, connection pooling, automated backups, and usage-based pricing.",
     llmsBlock: true,
   },
   {

@@ -76,7 +76,7 @@ In short, Relay lends itself well for large-scale applications that have complex
 
 ### An example to follow along
 
-In the following, we are going to compare Apollo and Relay by practical examples and show how each of them can be used to deal with a certain use case. We are going to use the data model for the Pokedex application that is being used on [Learn Relay](https://www.learnrelay.org/) and [Learn Apollo](https://www.learnapollo.com/).
+In the following, we are going to compare Apollo and Relay by practical examples and show how each of them can be used to deal with a certain use case. We are going to use the data model for the Pokedex application that is being used on Learn Relay and [Learn Apollo](https://www.learnapollo.com/).
 
 This is what the data model looks like:
 
@@ -112,7 +112,7 @@ The reason for this is that Relay can efficiently fetch a node by its ID after i
 - _The ability to query the data graph using a root field called `viewer` that contains all other fields as children._ The `viewer` is the root field that all other nodes are somehow connected to. While the availability of this field is not actually a hard requirement for Relay to work, it's conventional and you'll find it in almost all GraphQL APIs that work with Relay. You can read more about the rationale of the `viewer` field [here](https://github.com/facebook/relay/issues/112).
 - _Mutation arguments must be wrapped in input type object._ Relay requires that every mutation receives its input arguments in the form of one single object. So, for a `createPokemon` mutation that expects a `name` and a `url`, this information needs to be provided as one object wrapping these two values.
 - _Requirements for mutation payloads._ Relay has strong conventions for how mutations work and how updates to the local Relay store are performed. This requires that certain fields need to be included in the payload of a mutation — which fields exactly have to be included depends on the mutation kind.
-- _Using connections for modelling relationships._ In Relay, the concept that is used to model a relationship between two types is called [Connection](https://relay.dev/docs/v10.1.3/graphql-server-specification/#connections). It requires that a relation in the data model is expressed using edges that each contain a node. If you wanted to access the first 100 Pokemons in the database, this would look as follows with Relay:
+- _Using connections for modelling relationships._ In Relay, the concept that is used to model a relationship between two types is called [Connection](https://github.com/facebook/relay/blob/v11.0.0/website-v2/versioned_docs/version-v10.1.3/GraphQL-ServerSpecification.md#connections). It requires that a relation in the data model is expressed using edges that each contain a node. If you wanted to access the first 100 Pokemons in the database, this would look as follows with Relay:
 
 ```graphql
 {
@@ -128,19 +128,19 @@ The reason for this is that Relay can efficiently fetch a node by its ID after i
   }
 }
 ```
-In this case, the `viewer` has a _connection_ to the `allPokemons` field. Also notice that a connection requires an indication of how many objects should be fetched, here this is done using the first parameter but more options such as last, after or beforeare available as well. This allows for easy slicing of the list and implement pagination easily. This [article](https://dev-blog.apollodata.com/explaining-graphql-connections-c48b7c3d6976#.fd4h8iuj5) gives a lot of insights on the rationale behind the connection model and how it enhances pagination.
+In this case, the `viewer` has a _connection_ to the `allPokemons` field. Also notice that a connection requires an indication of how many objects should be fetched, here this is done using the first parameter but more options such as last, after or beforeare available as well. This allows for easy slicing of the list and implement pagination easily. This [article](https://www.apollographql.com/blog/explaining-graphql-connections) gives a lot of insights on the rationale behind the connection model and how it enhances pagination.
 
 ## React Integration
 
-While Apollo can be used in [any client-side environment](http://dev.apollodata.com/) (such as React, Angular, Vue or plain JS as well as on iOS and Android), Relay is restricted to be used with React or React Native.
+While Apollo can be used in [any client-side environment](https://www.apollographql.com/docs/react) (such as React, Angular, Vue or plain JS as well as on iOS and Android), Relay is restricted to be used with React or React Native.
 
-However, they actually both follow a similar approach when being used in a React application: With both clients, the general idea is that React components are wrapped using a [higher-order component](https://facebook.github.io/react/docs/higher-order-components.html) which takes care of fetching the data and making it available to the component through its props. Data requirements for a component are specified in a declarative manner and all actual networking logic is completely abstracted away and hidden from the developer. A major benefit of this approach is that the container can manage data fetching and resolution logic without interfering with the state of the inner component.
+However, they actually both follow a similar approach when being used in a React application: With both clients, the general idea is that React components are wrapped using a [higher-order component](https://legacy.reactjs.org/docs/higher-order-components.html) which takes care of fetching the data and making it available to the component through its props. Data requirements for a component are specified in a declarative manner and all actual networking logic is completely abstracted away and hidden from the developer. A major benefit of this approach is that the container can manage data fetching and resolution logic without interfering with the state of the inner component.
 
 ## Queries
 
 A major responsibility of any GraphQL client is the ability to fetch data and make it available to the view layer of the app. In Relay, the major way of getting access to data inside of a React component is by means of a higher-order component called Relay.Container.
 
-With Apollo, it is possible to use a similar approach with the [graphql](http://dev.apollodata.com/react/api.html#graphql) higher-order component. Another way to obtain data from the server would be to directly send queries using the [ApolloClient](http://dev.apollodata.com/core/apollo-client-api.html#apollo-client) class and process the returned data with a promise. In the following, we are going to dive into what data fetching with Relay and with Apollo looks like.
+With Apollo, it is possible to use a similar approach with the [graphql](http://dev.apollodata.com/react/api.html#graphql) higher-order component. Another way to obtain data from the server would be to directly send queries using the [ApolloClient](https://www.apollographql.com/docs/react/v2/api/apollo-client) class and process the returned data with a promise. In the following, we are going to dive into what data fetching with Relay and with Apollo looks like.
 
 In the next two sections, we are going to analyze the following query and how it would be incorporated using each Relay and Apollo:
 
@@ -238,7 +238,7 @@ Relay requires the unique `id` field on every node in the GraphQL backend. This 
 
 For example, for a GraphQL backend that only has unique IDs per type, Relay’s cache mechanisms would break. Graphcool uses [cuids](https://github.com/graphcool/cuid-java) to generate unique IDs across all nodes in your project, so this is not an issue.
 
-To read more about GraphQL queries in Relay, refer to the section in [Learn Relay](https://www.learnrelay.org/queries/what-is-a-query).
+To read more about GraphQL queries in Relay, refer to the [Relay documentation](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Containers.md).
 
 ### Data fetching with Apollo
 
@@ -308,7 +308,7 @@ class Pokedex extends React.Component {
 ```
 **2. Directly send queries using `ApolloClient`**
 
-The second option is to send a query using `ApolloClient` and processing the result as a promise. In that case, the [`query`](http://dev.apollodata.com/core/apollo-client-api.html#ApolloClient.query) method of the `ApolloClient` class can be used:
+The second option is to send a query using `ApolloClient` and processing the result as a promise. In that case, the [`query`](https://www.apollographql.com/docs/react/v2/api/apollo-client) method of the `ApolloClient` class can be used:
 
 ```js
 client
@@ -439,7 +439,7 @@ When subclassing `Relay.Mutation`, the following methods must be implemented:
 
 - `getMutation()`: Specify the name of the mutation (from the GraphQL schema).
 - `getFatQuery()`: Specify all nodes, edges and connections in our data graph that may change after this mutation.
-- `getConfigs()`: Tell Relay what exactly happens with this mutation. The configuration `RANGE_ADD` needs a `parentName`, a `parentID` (that's what we need the `viewer` in the fragments for!), a `connectionName` and an `edgeName`. Additionally we need a list of `rangeBehaviors`, but typically `'': 'append'` is enough. The Relay [documentation](https://relay.dev/docs/v10.1.3/mutations/) have listed the arguments that are required for each configuration.
+- `getConfigs()`: Tell Relay what exactly happens with this mutation. The configuration `RANGE_ADD` needs a `parentName`, a `parentID` (that's what we need the `viewer` in the fragments for!), a `connectionName` and an `edgeName`. Additionally we need a list of `rangeBehaviors`, but typically `'': 'append'` is enough. The Relay [documentation](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Mutations.md) have listed the arguments that are required for each configuration.
 - `getVariables()`: Specify the variables needed for this mutation.
 - `getOptimisticResponse()` (optional): Specify optimistic data for the query response. It's only possible to return data specified in the fat query and `viewer`.
 
@@ -534,7 +534,7 @@ Relay.Store.commitUpdate(
   },
 )
 ```
-To find out more, you can read about other [mutation configurations](https://www.learnrelay.org/mutations/mutation-types) and [optimistic responses](https://www.learnrelay.org/mutations/optimistic-updates) or read the [official mutation documentation](https://relay.dev/docs/v10.1.3/mutations/).
+To find out more, you can read about other [mutation configurations](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Mutations.md#mutator-configuration) and [optimistic responses](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Mutations.md#optimistic-updates) or read the [official mutation documentation](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Mutations.md).
 
 ### Mutations with Apollo
 
@@ -615,11 +615,11 @@ const TrainerQuery = gql`
 ```
 If we used this query at some point before and its returned data was cached, we would have to include a `TrainerQuery` as part of the returned object in `updateQueries` as well to make sure the cache is properly updated.
 
-To find our more, you can read about other [advanced mutations](https://www.learnrelay.org/mutations/mutation-types), [managing Apollo Store](https://www.learnapollo.com/excursions/excursion-02) or read the [official mutation documentation](http://dev.apollodata.com/react/cache-updates.html).
+To find our more, you can read about other [advanced mutations](https://github.com/facebook/relay/blob/v10.1.3/website/versioned_docs/version-classic/Classic-Guides-Mutations.md#mutator-configuration), [managing Apollo Store](https://www.learnapollo.com/excursions/excursion-02) or read the [official mutation documentation](http://dev.apollodata.com/react/cache-updates.html).
 
 **2. Using `ApolloCient` to directly send a mutation**
 
-Rather than making the mutation available through the props of a component, we can also use an instance of the `ApolloClient` to directly send a mutation. The code for that would look similar to sending a query but using the [mutate](http://dev.apollodata.com/core/apollo-client-api.html#ApolloClient.mutate) method of the client:
+Rather than making the mutation available through the props of a component, we can also use an instance of the `ApolloClient` to directly send a mutation. The code for that would look similar to sending a query but using the [mutate](https://www.apollographql.com/docs/react/v2/api/apollo-client) method of the client:
 
 ```js
 mutate({

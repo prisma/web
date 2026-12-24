@@ -25,6 +25,14 @@ export function getAuthorImageSrc(name: string): string | null {
   return `/authors/${slug}.png`;
 }
 
+/**
+ * The 88px portrait for bylines, a few KB where the full photo can be 500. A
+ * photo without one in public/authors/small is used as it is.
+ */
+export function getSmallAuthorImageSrc(imageSrc: string): string {
+  return imageSrc.replace(/^\/authors\/(.+)\.png$/, "/authors/small/$1.webp");
+}
+
 export function getAuthorProfiles(
   names: string[],
 ): Array<{ name: string; imageSrc: string | null }> {

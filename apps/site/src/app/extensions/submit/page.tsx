@@ -10,7 +10,7 @@ import { SubmitExtensionForm } from "@/components/extensions/submit-form";
 import { createPageMetadata } from "@/lib/page-metadata";
 import { createBreadcrumbStructuredData } from "@/lib/structured-data";
 
-const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own";
+const DOCS_PUBLISH = "https://www.prisma.io/docs/orm/extensions#publish-your-own-extension";
 
 export const metadata = createPageMetadata({
   title: "Submit a Prisma 8 extension",
@@ -47,7 +47,7 @@ export default function SubmitExtensionPage() {
         </a>
       </UtilityPageHeader>
 
-      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+      <section className="bg-background pb-20 pt-8 lg:pb-24 lg:pt-12">
         <div className="mx-auto max-w-[88rem] px-4 sm:px-6 lg:px-10">
           <SubmitExtensionForm />
         </div>

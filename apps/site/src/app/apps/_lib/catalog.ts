@@ -62,6 +62,10 @@ export type FrameworkMeta = {
   label: string;
   /** Path under /public. Omitted when the site has no mark for the framework. */
   logo?: string;
+  /** The logo is a single dark colour, so it turns white on dark pages. */
+  darkMark?: true;
+  /** A second file for dark pages, for a logo that white alone would flatten. */
+  logoOnDark?: string;
   /** Where the framework chip links to: the site's framework page or the Prisma 8 guide. */
   href?: string;
 };
@@ -70,24 +74,31 @@ export type FrameworkMeta = {
 // framework ids). Only frameworks that appear in the live manifest become
 // filter options, so listing one here does not show it on the page.
 export const FRAMEWORKS: Record<string, FrameworkMeta> = {
-  nextjs: { id: "nextjs", label: "Next.js", logo: "/logos/nextjs-icon.svg", href: "/nextjs" },
+  nextjs: {
+    id: "nextjs",
+    label: "Next.js",
+    logo: "/logos/nextjs-icon.svg",
+    darkMark: true,
+    href: "/nextjs",
+  },
   hono: {
     id: "hono",
     label: "Hono",
     logo: "/logos/hono.svg",
-    href: "/docs/guides/next/frameworks/hono",
+    href: "/docs/guides/frameworks/hono",
   },
   "tanstack-start": {
     id: "tanstack-start",
     label: "TanStack Start",
     logo: "/logos/tanstack.svg",
-    href: "/docs/guides/next/frameworks/tanstack-start",
+    href: "/docs/guides/frameworks/tanstack-start",
   },
   astro: {
     id: "astro",
     label: "Astro",
     logo: "/logos/astro.svg",
-    href: "/docs/guides/next/frameworks/astro",
+    darkMark: true,
+    href: "/docs/guides/frameworks/astro",
   },
   nestjs: {
     id: "nestjs",
@@ -100,16 +111,21 @@ export const FRAMEWORKS: Record<string, FrameworkMeta> = {
     id: "nuxt",
     label: "Nuxt",
     logo: "/logos/nuxt.svg",
-    href: "/docs/guides/next/frameworks/nuxt",
+    href: "/docs/guides/frameworks/nuxt",
   },
   sveltekit: {
     id: "sveltekit",
     label: "SvelteKit",
     logo: "/logos/svelte.svg",
-    href: "/docs/guides/next/frameworks/sveltekit",
+    href: "/docs/guides/frameworks/sveltekit",
   },
   solidstart: { id: "solidstart", label: "SolidStart", logo: "/logos/solid-start.svg" },
-  "react-router": { id: "react-router", label: "React Router", logo: "/logos/rr7.svg" },
+  "react-router": {
+    id: "react-router",
+    label: "React Router",
+    logo: "/logos/rr7.svg",
+    logoOnDark: "/logos/rr7-on-dark.svg",
+  },
   elysia: { id: "elysia", label: "Elysia" },
 };
 
@@ -148,7 +164,7 @@ export const STACK: Record<StackId, StackMeta> = {
     href: "/postgres",
     logo: "/icons/technologies/prisma-postgres.svg",
   },
-  bun: { id: "bun", label: "Bun", href: "/docs/guides/next/runtimes/bun", logo: "/logos/bun.svg" },
+  bun: { id: "bun", label: "Bun", href: "/docs/guides/runtimes/bun", logo: "/logos/bun.svg" },
   typescript: {
     id: "typescript",
     label: "TypeScript",

@@ -5,11 +5,13 @@
 // stays quiet. Decorative only: aria-hidden, no pointer events, and the waves
 // stop under prefers-reduced-motion (see .guide-ripple-wave in globals.css).
 
+import styles from "./diagram.module.css";
+
 const ACCENT = "#01D7E4";
 const TINTS: Record<number, [string, number]> = {
   0: [ACCENT, 0.55],
   1: [ACCENT, 0.3],
-  4: ["#F3C306", 0.35],
+  4: ["var(--glow-yellow)", 0.35],
   6: ["#F34A60", 0.22],
 };
 
@@ -18,7 +20,7 @@ const RINGS = Array.from({ length: 11 }, (_, i) => {
   const tint = TINTS[i];
   return {
     d: Math.round(d * 10) / 10,
-    color: tint ? tint[0] : "#121212",
+    color: tint ? tint[0] : "var(--diagram-ink)",
     opacity: tint ? tint[1] : Math.round((0.14 * Math.pow(0.86, i) + 0.04) * 1000) / 1000,
   };
 });
@@ -28,10 +30,10 @@ export function HeaderRipple() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden opacity-50 [mask-image:linear-gradient(to_right,transparent_15%,black_60%)] sm:opacity-100"
+      className={`${styles.palette} pointer-events-none absolute inset-0 overflow-hidden opacity-50 [mask-image:linear-gradient(to_right,transparent_15%,black_60%)] sm:opacity-100`}
     >
       <div className="absolute top-[9%] left-[94%] sm:top-1/2 sm:left-[76%]">
-        <div className="absolute top-0 right-0 h-px w-[76vw] max-w-[60rem] bg-gradient-to-r from-transparent to-black/[0.14]" />
+        <div className="absolute top-0 right-0 h-px w-[76vw] max-w-[60rem] bg-gradient-to-r from-transparent to-contrast/[0.14]" />
         {RINGS.map((ring) => (
           <div
             key={ring.d}
@@ -49,7 +51,7 @@ export function HeaderRipple() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="guide-ripple-wave absolute rounded-full border border-[#121212]"
+            className="guide-ripple-wave absolute rounded-full border border-(--diagram-ink)"
             style={{
               width: 1152,
               height: 1152,

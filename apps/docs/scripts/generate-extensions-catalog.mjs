@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderTable } from "./lib/extensions-table.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(HERE, "..", "..", "..");
@@ -36,32 +37,6 @@ const TARGETS = [
 const MARKER =
   /(\{\/\* extensions-catalog:start([^*]*)\*\/\}\n)([\s\S]*?)(\{\/\* extensions-catalog:end \*\/\})/g;
 
-const DATABASE_LABELS = {
-  postgresql: "PostgreSQL",
-  mongodb: "MongoDB",
-  sqlite: "SQLite",
-  mysql: "MySQL",
-  mariadb: "MariaDB",
-  cockroachdb: "CockroachDB",
-  mssql: "SQL Server",
-  indexeddb: "IndexedDB",
-};
-const databaseLabel = (slug) =>
-  DATABASE_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
-const STATUS_LABELS = {
-  stable: "Stable",
-  "release-candidate": "Release candidate",
-  experimental: "Experimental",
-};
-
-// Packages below Generally Available at release 8.0, from prisma/orm's
-// packages/0-shared/publish-surface/src/levels.ts.
-const MATURITY_AT_8_0 = {
-  "@prisma/orm-mongo": "Early Access",
-  "@prisma/orm-sqlite": "Early Access",
-  "@prisma/orm-extension-supabase": "Early Access",
-};
-
 // An entry marked `hidden: true` stays in the registry file but is left out of
 // every table, the same way prisma.io/extensions leaves it out.
 function readRegistry(file) {
@@ -75,41 +50,14 @@ const community = readRegistry("community.json");
 const byName = (a, b) => a.name.localeCompare(b.name);
 const entries = [...official.sort(byName), ...community.sort(byName)];
 
-// Backslashes first, otherwise a `\|` in the input becomes `\\|` and GFM
-// reads the pipe as a column boundary.
-function escapeCell(text) {
-  return text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
-}
-
-function renderTable(options) {
+function renderCatalog(options) {
   const rows = entries.filter((entry) => {
     if (options.tag && !entry.tags.includes(options.tag)) return false;
     if (options["not-tag"] && entry.tags.includes(options["not-tag"])) return false;
     if (options.source && entry.source !== options.source) return false;
     return true;
   });
-  const header = [
-    "| Name | What it adds | Package | Databases | By |",
-    "| --- | --- | --- | --- | --- |",
-  ];
-  const body = rows.map((entry) => {
-    const name = `[${escapeCell(entry.name)}](https://www.prisma.io/extensions/${entry.slug})`;
-    // Release candidate is the baseline for Prisma 8 today, so only flag the
-    // entries whose surface is still moving.
-    const status = MATURITY_AT_8_0[entry.package]
-      ? ` ([${MATURITY_AT_8_0[entry.package]}](/versioning-and-support#maturity-levels) from release 8.0)`
-      : entry.status === "experimental"
-        ? ` (${STATUS_LABELS[entry.status].toLowerCase()})`
-        : "";
-    const pkg = `\`${entry.package}\``;
-    const databases = entry.databases.map(databaseLabel).join(", ");
-    const by =
-      entry.source === "official"
-        ? "Prisma"
-        : `[${escapeCell(entry.author.name)}](${entry.author.url})`;
-    return `| ${name}${status} | ${escapeCell(entry.tldr)} | ${pkg} | ${databases} | ${by} |`;
-  });
-  return [...header, ...body].join("\n");
+  return renderTable(rows);
 }
 
 function parseOptions(raw) {
@@ -129,7 +77,7 @@ for (const file of TARGETS) {
   let matched = false;
   const next = current.replace(MARKER, (_match, start, rawOptions, _body, end) => {
     matched = true;
-    return `${start}${renderTable(parseOptions(rawOptions))}\n${end}`;
+    return `${start}${renderCatalog(parseOptions(rawOptions))}\n${end}`;
   });
   const label = relative(REPO_ROOT, file);
   if (!matched) {

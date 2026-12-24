@@ -7,13 +7,15 @@ metaTitle: Using extensions in Prisma ORM
 metaDescription: 'Add an extension to a Prisma ORM project, from install to first query, and browse the catalog of available extensions such as pgvector and PostGIS.'
 ---
 
-An extension is a package that teaches Prisma ORM a database feature it does not know out of the box. Installing one gives you new column types to declare and new query operations to call, along with the migrations that install the feature in the database itself. Vector search, geospatial data, full-text search, typed JSON, and provider-specific integrations all reach your project this way.
+An extension is an npm package that teaches Prisma ORM a database feature it does not know out of the box. Installing one gives you new column types to declare and new query operations to call. Many of these features come from a PostgreSQL extension, such as `vector`, which is something else: it is installed in the database, and your contract declares it. On this page, "extension package" means the npm package, and "PostgreSQL extension" means the one in the database. Vector search, geospatial data, full-text search, typed JSON, and provider-specific integrations all reach your project this way.
 
 Reach for an extension when your application needs one of those database features and you still want everything Prisma ORM gives you for the rest of your data: typed schema declarations, generated TypeScript, migration support, and query helpers.
 
 Your contract is what Prisma ORM 8 calls your schema: `contract.prisma` in place of `schema.prisma`. In a project made with `npm create prisma@latest` it is at `src/prisma/contract.prisma`.
 
-Adding an extension means installing its package and then registering it in two places, your config file and your client. These steps use pgvector, the vector search extension, as the example, and they assume a PostgreSQL project from [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql), so `@prisma/orm-postgres` is already installed and the extension package is added next to it. Supabase is set up differently, so if that is the extension you are adding, read [the note under the catalog](#available-extensions) first.
+Adding an extension means installing its package, registering it in two places, your config file and your client, and declaring the PostgreSQL extension it needs in your contract. These steps use pgvector, the vector search extension, as the example, and they assume a PostgreSQL project from [Create a new app with PostgreSQL](/prisma-orm/quickstart/postgresql), so `@prisma/orm-postgres` is already installed and the extension package is added next to it. Supabase is set up differently, so if that is the extension you are adding, read [the note under the catalog](#available-extensions) first.
+
+If your project already uses pgvector, PostGIS or citext with a release candidate of Prisma ORM 8, go to [Upgrade a project from a release candidate](#upgrade-from-a-release-candidate).
 
 ## 1. Install the package
 
@@ -65,7 +67,9 @@ export const db = postgres({
 
 The `'./contract.d.js'` in that import is not a typo: it is how you import the type file `contract.d.ts`, one of the two files `npx prisma contract emit` writes. TypeScript reads `contract.d.js` as `contract.d.ts`, and this spelling works under every `moduleResolution` setting, including `nodenext`. Because it is an `import type`, nothing is loaded from it when your app runs.
 
-## 4. Use the new type in your contract [#4-use-the-new-type-in-your-schema]
+## 4. Declare the PostgreSQL extension and use its type [#4-use-the-new-type-in-your-schema]
+
+The package brings the `pgvector.Vector` type, but it does not create the PostgreSQL extension `vector` that the type needs. Your contract declares it, with `extension vector {}`, and your first migration then creates it before the tables that use it. [Declare the PostgreSQL extension](#declare-the-postgresql-extension) shows how to put it in another schema, as you need on Supabase.
 
 Now that pgvector is in `prisma.config.ts`, `npx prisma contract emit` accepts `pgvector.Vector(1536)` in your contract. A vector column usually has a fixed number of dimensions, so declare that dimension once as a named type in a `types` block, and then every column that uses the name gets the same dimension. The trailing `?` on `Embedding1536?` makes the column optional, exactly as `?` did in Prisma ORM 7. The `types` block is part of [PSL syntax](/orm/contract-authoring/psl-syntax).
 
@@ -73,7 +77,7 @@ For a column that holds vectors of any length, write `pgvector.Vector` without a
 
 The `pgvector` in `pgvector.Vector(1536)` is the name the extension registers its types under, and its page in the extension directory lists them. PostGIS, for example, gives you `postgis.Geometry(4326)`.
 
-The first line of the file, `// use prisma-8`, is required. `npx prisma contract emit` reads only `.prisma` files whose first line is `// use prisma-8`, and when no file has it, it fails with `CONTRACT.SOURCE_LOAD_FAILED`, followed by a `CONTRACT.SOURCE_DIAGNOSTIC` line that names `PSL_NO_OPTED_IN_SCHEMA_FILES`, so keep that line at the top when you add the `types` block. Keep the `capabilities` block below it as well: `prisma orm init` writes it, and it lists the database features your contract requires.
+The first line of the file, `// use prisma-8`, is required. `npx prisma contract emit` reads only `.prisma` files whose first line is `// use prisma-8`, and when no file has it, it fails with `CONTRACT.SOURCE_LOAD_FAILED`, followed by a `CONTRACT.SOURCE_DIAGNOSTIC` line that names `PSL_NO_OPTED_IN_SCHEMA_FILES`, so keep that line at the top when you add the two blocks. Keep the `capabilities` block below it as well: `prisma orm init` writes it, and it lists the database features your contract requires.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
@@ -82,6 +86,8 @@ capabilities {
   +postgres18
   +postgresDriver
 }
+
+extension vector {}
 
 types {
   Embedding1536 = pgvector.Vector(1536)
@@ -98,18 +104,18 @@ model Post {
 
 Getting the new column from your contract into your database takes these commands, in this order:
 
-1. `npx prisma contract emit`, so that `contract.json` and `contract.d.ts` pick up the new column. It also writes the extension's migrations and head ref under `migrations/pgvector/`, and a copy of its contract under `migrations/snapshots/<hash>/`. Commit them along with your other migrations. Run it again after every later change to `contract.prisma`, and after you upgrade the extension package.
-2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables, which [Applying a migration](/orm/migrations/applying-a-migration) covers. This runs the extension's migration and makes the database match your contract: it creates the `Post` table, or adds the `embedding` column when the `Post` table already exists.
+1. `npx prisma contract emit`, so that `contract.json` and `contract.d.ts` pick up the new column. Run it again after every later change to `contract.prisma`, and after you upgrade the extension package.
+2. `npx prisma db init` on a new database, or `npx prisma db update` on one that already has tables. [Applying a migration](/orm/migrations/applying-a-migration) covers both. The command makes the database match your contract: it creates the `vector` extension, and then the `Post` table, or the `embedding` column when the `Post` table already exists.
 
-The extension's contract declares the PostgreSQL extension `vector`, so its migration runs `CREATE EXTENSION IF NOT EXISTS vector` and you never write that statement yourself, but the PostgreSQL server has to have pgvector available for it to succeed. Both databases the quickstart offers have it: the local Prisma Postgres database that Composer starts, and a Prisma Postgres database from `npx create-db@latest`. A stock PostgreSQL image may not, and then the migration fails on that statement, so install pgvector on the server first, following [pgvector's own instructions](https://github.com/pgvector/pgvector).
+In a project that keeps migrations, run `npx prisma migration plan --name add-embedding` and `npx prisma db migrate` in place of the second command. The planned migration creates the extension before the table or column that uses it:
 
-The extension's contract declares `vector` outside any schema, so `db sign` and `db verify` accept the extension in any schema on the connection's search path, such as the `extensions` schema Supabase installs extensions in. A Supabase database that already has pgvector, PostGIS or citext there adopts Prisma ORM 8 with `npx prisma contract emit` and `npx prisma db sign`. When the extension is in a schema that is not on the search path, `db verify` fails and names the schema and the search path. Add that schema to the search path of the role your app connects as, or reinstall the extension in a schema on the search path.
+```sql
+CREATE EXTENSION IF NOT EXISTS "vector" WITH SCHEMA "public";
+```
 
-Do not declare `vector` in your own contract as well. `contract emit` refuses an `extension vector {}` block with `PSL_ENTITY_DECLARED_BY_PACK`, and `migration plan` and `db update` refuse an `extension('vector')` handle in a TypeScript contract. The same holds for `postgis` with the PostGIS extension and `citext` with the citext pack.
+You never run that statement yourself, but the PostgreSQL server has to have pgvector available for it to succeed. Both databases the quickstart offers have it: the local Prisma Postgres database that Composer starts, and a Prisma Postgres database from `npx create-db@latest`. A stock PostgreSQL image may not, and then the command fails with `extension "vector" is not available`, so install pgvector on the server first, following [pgvector's own instructions](https://github.com/pgvector/pgvector).
 
-{/* TODO(paradedb-hidden): ParadeDB is temporarily hidden from the docs. Restore in the two paragraphs around this comment:
-"pgvector, PostGIS, ParadeDB or citext" (Supabase sentence),
-"`postgis` with the PostGIS extension, `pg_search` with ParadeDB, and `citext` with the citext pack". */}
+If the command fails with `type "vector" does not exist`, the contract has no `extension vector {}`, or it declares the extension in a schema that is not on the connection's search path. [Declare the PostgreSQL extension](#declare-the-postgresql-extension) covers both. If the project worked with a release candidate before, [upgrade it](#upgrade-from-a-release-candidate).
 
 With the column in your database, write an embedding into it. A vector value is a plain `number[]` with as many entries as the column's dimension, so a column typed `Embedding1536` takes an array of 1536 numbers, which is what an embedding model gives you. Prisma ORM does not produce the numbers, and `embed` in this example stands for whichever model you call:
 
@@ -154,7 +160,124 @@ export async function similaritySearch(queryVector: number[]) {
 
 `.select('distance', ...)` names the computed column `distance`, and `.build()` returns a plain object that `db.query(...)` runs. Each row that comes back has `id`, `title`, and `distance`, a `number` that is `null` when the row has no embedding.
 
-Alongside `fns.cosineDistance`, pgvector gives you `fns.cosineSimilarity`. Both take two vectors and return a PostgreSQL `float8`, which you get as a `number`. The difference is which way you sort: order ascending when you sort by distance, because the closest row has the smallest distance, and descending when you sort by similarity.
+Alongside `fns.cosineDistance`, pgvector gives you `fns.cosineSimilarity`. Both take two vectors and return a PostgreSQL `float8`, which you get as a `number`, or as `null` when one of the vectors is null. The difference is which way you sort: order ascending when you sort by distance, because the closest row has the smallest distance, and descending when you sort by similarity.
+
+## Declare the PostgreSQL extension [#declare-the-postgresql-extension]
+
+When an extension package's types or operations come from a PostgreSQL extension, your contract has to declare that PostgreSQL extension. The package does not do it for you. For example, `@prisma/orm-extension-pgvector` needs `vector`, `@prisma/orm-extension-postgis` needs `postgis`, and `@prisma/orm-postgres-contrib/citext` needs `citext`. The declaration also says which schema the extension belongs in. Write one of these three, shown here for `vector`:
+
+| Declaration in `contract.prisma` | In a TypeScript contract | Where the extension is |
+| --- | --- | --- |
+| `extension vector {}` | `extension('vector')` | Schema `public`. |
+| `namespace extensions { extension vector {} }` | `extension('vector', { namespace: 'extensions' })` | Schema `extensions`, or another schema you name. |
+| `namespace unbound { extension vector {} }` | `extension('vector', { namespace: unbound })` | Any schema on the connection's search path. |
+
+In `contract.prisma`, write a `namespace` block over several lines:
+
+```prisma title="src/prisma/contract.prisma (excerpt)"
+namespace extensions {
+  extension vector {}
+}
+```
+
+In a TypeScript contract, the call goes in the `entities` list you return from `defineContract`, and `extension` and `unbound` come from `@prisma/orm-postgres/contract-builder`.
+
+To choose between them:
+
+- **Write `extension vector {}`, unless an existing database has the extension in another schema.** It works on every new database, whatever its role is called.
+- **If an existing database has the extension in another schema, name that schema.** Supabase, for example, keeps extensions in the schema `extensions`, so write `namespace extensions` there. The schema has to be on the search path of the connections that run your migrations and queries, as `extensions` is for Supabase's `postgres` role. Otherwise the first migration fails with `type "vector" does not exist`.
+- **If your existing databases have it in different schemas, write `namespace unbound`.** `db sign` and `db verify` then accept the extension in any schema on the search path, such as `public` in one database and `extensions` in another. `namespace unbound` fails on a new database whose role is named `prisma`: PostgreSQL then puts the extension in the schema `prisma`, which is reserved for Prisma's own tables, and Prisma ORM refuses it.
+
+To see which schema an existing database has its extensions in, run this query:
+
+```sql
+SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;
+```
+
+If the schema is `prisma`, the extension has to move to `public` first, as [Upgrade a project from a release candidate](#upgrade-from-a-release-candidate) describes.
+
+[PostgreSQL extensions](/orm/contract-authoring/psl-syntax#postgresql-extensions) says what the migration commands do when you change or remove a declaration.
+
+## Upgrade a project from a release candidate [#upgrade-from-a-release-candidate]
+
+As of `8.0.0-rc.29`, the pgvector, PostGIS and citext packages still created their PostgreSQL extension themselves, with migrations in a folder such as `migrations/pgvector/`. If your project was set up with that release or an earlier one, declare the extension after you upgrade the packages.
+
+This section covers only one of the changes in an upgrade. Start with [If your app is on an `8.0.0-rc` version](/orm/release-status#if-your-app-is-on-an-800-rc-version), which leads to the instructions for all of them, and come back here when they tell you to declare the extension. Before you change a version, apply every pending migration to every database, with your old version still installed. That includes the migrations of the extension packages, because the new packages no longer carry them.
+
+If you come from a release before `8.0.0-rc.29`, first deploy [that release's upgrade](https://github.com/prisma/orm/blob/v8.0.0-rc.29/skills/prisma-8/upgrading/app/upgrades/8.0.0-rc.28-to-8.0.0-rc.29/instructions.md) to every database: `npx prisma db sign --no-advance-ref`, and then `npx prisma db migrate`, as its instructions describe. Without it, Prisma ORM cannot recognize what the old package recorded in the database, and `db init` and `db update` refuse to run.
+
+1. Find out which schema the extension is in, by running this query on each existing database:
+
+   ```sql
+   SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace;
+   ```
+
+   Then add the declaration that follows from the answer to your contract. Write `postgis` or `citext` in place of `vector` for the other two packages:
+
+   | The extension is in | Declare |
+   | --- | --- |
+   | `public` | `extension vector {}` |
+   | Another schema, such as `extensions` on Supabase | `extension vector {}` inside `namespace extensions { }`. Read [Use another schema](#upgrade-to-a-named-schema) before step 3. |
+   | Different schemas in different databases | `extension vector {}` inside `namespace unbound { }`. In step 3, leave `schema` out of the call. |
+   | `prisma`, as for a database role named `prisma` | `extension vector {}`. Step 4 moves the extension to `public`. PostGIS cannot be moved, so read [Upgrade PostGIS](#upgrade-postgis) first. |
+
+2. Run `npx prisma contract emit`. It removes `migrations/pgvector/`. Commit the deletion, and keep `migrations/snapshots/`, which Prisma ORM still needs to recognize what the old package recorded in your databases.
+3. In a project with migrations, add the extension to the first migration that creates a column of its type, so that a new database has the extension before the column. In that migration's `migration.ts`, put `this.createExtension({ schema: 'public', extension: 'vector' })` before the operation that uses the type, then run `node <migration directory>/migration.ts` and commit the `ops.json` and `migration.json` it writes. Without this, a new database, such as a preview or test database, stops with `type "vector" does not exist`.
+4. Run `npx prisma migration plan --name declare-vector`, and then `npx prisma db migrate` on each database. If a database has `vector` or `citext` in the schema `prisma`, first add `this.setExtensionSchema({ extension: 'vector', schema: 'public' })`, with `'citext'` in place of `'vector'` for that one, to the end of the planned `operations`, and run `node` on that `migration.ts`. In a project without migrations, run `npx prisma db update` instead, which plans the move itself. If your deploys migrate to a ref such as `production`, add `--from production` to the plan, and point the ref at the new migration with [`migration ref set`](/cli/migration-ref) before you deploy.
+
+If another tool changes your databases and you only sign them with Prisma ORM, run [`npx prisma db sign`](/cli/db-sign) on each one in place of steps 3 and 4. If step 1 found `vector` or `citext` in the schema `prisma`, first move it with that tool, with `ALTER EXTENSION vector SET SCHEMA public` or `ALTER EXTENSION citext SET SCHEMA public`, because `db sign` refuses a database whose extension is in another schema than the contract says. That includes a database that Prisma ORM 7 still migrates: never run `db update` on it. If your contract is a Prisma ORM 7 schema that you read with `prisma7Schema(...)`, and its `extensions` list names the extension, leave out the declaration in step 1, because the list already makes it. Still run the query, to see whether the extension has to move.
+
+A database that already has the extension keeps it, with all your data: `declare-vector` finds the extension there and changes nothing, and the migration you edited does not run again; `prisma migration status` just stops marking it as applied there.
+
+### Use another schema [#upgrade-to-a-named-schema]
+
+If your contract declares the extension in a schema other than `public`, such as `namespace extensions`, the first migration that uses its type has to create that schema too. In step 3, put both calls before the operation that uses the type. Leave out `createSchema` if the migration already creates the schema:
+
+```ts title="migration.ts (excerpt)"
+this.createSchema({ schema: 'extensions' }),
+this.createExtension({ schema: 'extensions', extension: 'vector' }),
+```
+
+Before you move an extension to a schema other than `public`, put that schema on the search path of every connection that runs migrations or queries, for example with this statement:
+
+```sql
+ALTER DATABASE <db> SET search_path = public, extensions;
+```
+
+It applies to new connections only, so restart your application afterwards. A `search_path` set on the database role overrides it.
+
+Without it, `db migrate`, `db verify` and `db sign` succeed, and the application's queries then fail with `type "vector" does not exist`.
+
+### Upgrade PostGIS [#upgrade-postgis]
+
+PostgreSQL cannot move PostGIS to another schema. Declare it in the schema where it already is, or in `namespace unbound`, unless that schema is `prisma`. The query in step 1 shows where it is.
+
+The old package put PostGIS in the schema `prisma` when the database role was named `prisma`. You cannot upgrade such a database until you have created PostGIS again in `public`. The error from `db migrate` first suggests two ways to move the extension, and neither works for PostGIS, so follow these steps instead.
+
+:::warning[These steps drop tables and their data]
+
+Take a full backup of the database first. The application must not write to the tables with PostGIS columns until you have finished. Try the steps on a copy of the database first.
+
+:::
+
+1. In your contract, declare the extension in `public`, with `extension postgis {}`.
+2. Dump the tables that have PostGIS columns, for example with `pg_dump`.
+3. Save the foreign keys that other tables have to those tables, because the dump does not contain them. This query writes the statement that creates each one again. Replace `site` with your tables, in both lists:
+
+   ```sql
+   SELECT format('ALTER TABLE %s ADD CONSTRAINT %I %s;', conrelid::regclass, conname, pg_get_constraintdef(oid))
+   FROM pg_constraint
+   WHERE contype = 'f'
+     AND confrelid IN ('site'::regclass)
+     AND conrelid NOT IN ('site'::regclass);
+   ```
+
+   Keep its output, and drop each of these foreign keys with `ALTER TABLE <table> DROP CONSTRAINT <name>`.
+4. Drop the extension with `DROP EXTENSION postgis CASCADE`. This also drops every PostGIS column, with its data, and every view and function that uses PostGIS. A dump of the tables does not contain those views and functions, so save their definitions first, and run them again with `CREATE OR REPLACE` after you restore the tables.
+5. Drop the tables you dumped.
+6. Create the extension in `public`, with `CREATE EXTENSION postgis WITH SCHEMA public`.
+7. In the dump, change the schema in the name of the type. The dump names the type by its old schema, such as `prisma.geometry(Geometry,4326)`, so change that to `public.geometry(Geometry,4326)`.
+8. Restore the dump, and run the statements you saved in step 3. Then continue with step 2 of the upgrade.
 
 ## How the pieces fit
 
@@ -168,27 +291,36 @@ When your contract uses an extension and `db.ts` does not list it in `extensions
 
 ## Available extensions
 
-Every extension, whether Prisma wrote it or someone in the community did, is listed in the [extension directory](https://www.prisma.io/extensions) with its install command and the registration snippets to copy.
+The [extension directory](https://www.prisma.io/extensions) lists extensions by Prisma and by the community, with the install command and the registration snippets to copy. A package with no level beside its name is [Generally Available](/versioning-and-support#maturity-levels).
 
 {/* extensions-catalog:start not-tag=middleware */}
 | Name | What it adds | Package | Databases | By |
 | --- | --- | --- | --- | --- |
 | [arktype-json](https://www.prisma.io/extensions/arktype-json) | JSON columns validated by an arktype schema and typed end to end. | `@prisma/orm-extension-arktype-json` | PostgreSQL | Prisma |
-| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [Better Auth](https://www.prisma.io/extensions/better-auth) | Store Better Auth's users, sessions and accounts through your Prisma ORM client. | `@prisma/orm-better-auth` | PostgreSQL, SQLite | Prisma |
+| [citext](https://www.prisma.io/extensions/postgres-citext) | Text columns that compare, sort and match without regard to case, such as email addresses. | `@prisma/orm-postgres-contrib/citext` | PostgreSQL | Prisma |
+| [fuzzystrmatch](https://www.prisma.io/extensions/fuzzystrmatch) | Find text that is spelled almost alike or sounds alike, such as Smyth and Smith. | `@prisma/orm-postgres-contrib/fuzzystrmatch` | PostgreSQL | Prisma |
+| [ltree](https://www.prisma.io/extensions/postgres-ltree) | Tree paths in one column, with fast queries for ancestors, descendants and patterns. | `@prisma/orm-postgres-contrib/ltree` | PostgreSQL | Prisma |
+| [MariaDB](https://www.prisma.io/extensions/mariadb) ([Early Access](/versioning-and-support#maturity-levels)) | MariaDB support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mariadb` | MariaDB | Prisma |
+| [MongoDB](https://www.prisma.io/extensions/mongodb) ([Early Access](/versioning-and-support#maturity-levels)) | MongoDB support for Prisma ORM: config, runtime, contract authoring, BSON values, and migrations in one package. | `@prisma/orm-mongo` | MongoDB | Prisma |
+| [MySQL](https://www.prisma.io/extensions/mysql) ([Early Access](/versioning-and-support#maturity-levels)) | MySQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-mysql` | MySQL | Prisma |
+| [pg\_trgm](https://www.prisma.io/extensions/pg-trgm) | Fuzzy text search that finds misspelled words, with trigram indexes that also make ilike fast. | `@prisma/orm-postgres-contrib/pg_trgm` | PostgreSQL | Prisma |
 | [pgvector](https://www.prisma.io/extensions/pgvector) | Vector columns and similarity search for embeddings. | `@prisma/orm-extension-pgvector` | PostgreSQL | Prisma |
 | [PostGIS](https://www.prisma.io/extensions/postgis) | Geometry columns and geospatial queries such as distance and containment. | `@prisma/orm-extension-postgis` | PostgreSQL | Prisma |
 | [PostgreSQL](https://www.prisma.io/extensions/postgresql) | PostgreSQL support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-postgres` | PostgreSQL | Prisma |
-| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
-| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels) from release 8.0) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
-| [citext](https://www.prisma.io/extensions/citext) (experimental) | Case-insensitive text columns backed by PostgreSQL citext, with the CREATE EXTENSION migration included. | `prisma-orm-extension-citext` | PostgreSQL | [Myles Carrick](https://github.com/mylescarrick) |
-| [IndexedDB](https://www.prisma.io/extensions/indexeddb) (experimental) | Prisma 8 for IndexedDB: a browser database from your PSL schema, with typed accessors and explicit migrations. | `@prisma-idb/client-idb` | IndexedDB | [Yash Kolekar](https://whyash5114.com) |
-| [typed-json](https://www.prisma.io/extensions/typed-json) | Typed JSON and text columns with no validator dependency. | `prisma-orm-extension-typed-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
-| [zod-json](https://www.prisma.io/extensions/zod-json) | Typed JSON columns described and enforced by a zod schema. | `prisma-orm-extension-zod-json` | PostgreSQL | [Omar Dulaimi](https://github.com/omar-dulaimi) |
+| [SQLite](https://www.prisma.io/extensions/sqlite) ([Early Access](/versioning-and-support#maturity-levels)) | SQLite support for Prisma ORM: config, runtime, contract authoring, and migrations in one package. | `@prisma/orm-sqlite` | SQLite | Prisma |
+| [Supabase](https://www.prisma.io/extensions/supabase) ([Early Access](/versioning-and-support#maturity-levels)) | Supabase auth and storage tables plus role-bound clients for row-level security. | `@prisma/orm-extension-supabase` | PostgreSQL | Prisma |
+| [unaccent](https://www.prisma.io/extensions/unaccent) | Search text without regard to accents, so jose finds José. | `@prisma/orm-postgres-contrib/unaccent` | PostgreSQL | Prisma |
+| [CipherStash](https://www.prisma.io/extensions/cipherstash) ([Early Access](/versioning-and-support#maturity-levels)) | Encrypt sensitive fields, and still search them. | `@cipherstash/stack-prisma` | PostgreSQL | [CipherStash](https://github.com/cipherstash) |
+| [ParadeDB](https://www.prisma.io/extensions/paradedb) ([Early Access](/versioning-and-support#maturity-levels)) | Search your text, with the best matches first. | `@paradedb/prisma-paradedb` | PostgreSQL | [ParadeDB](https://github.com/paradedb) |
+| [Zod](https://www.prisma.io/extensions/zod) ([Early Access](/versioning-and-support#maturity-levels)) | Zod 4 validation, separate write/read types, and Date/Temporal hydration for PostgreSQL jsonb columns. | `prisma-orm-extension-zod` | PostgreSQL | [Ryan Garber](https://github.com/ryangarber) |
 {/* extensions-catalog:end */}
 
-Besides extensions, the table lists the packages that add a whole database to Prisma ORM, such as `@prisma/orm-postgres`.
+To set up [citext](https://www.prisma.io/extensions/postgres-citext), which is part of `@prisma/orm-postgres-contrib`, follow [An extension a migration needs](/orm/contract-authoring/advanced-postgresql#an-extension-a-migration-needs).
 
-The entries marked experimental work today, but their methods and options are still changing between releases. Each name in the table links to that extension's directory page, and from there to the package README. Middleware wraps queries rather than adding a database feature, so it is listed on [How middleware works](/orm/middleware/how-middleware-works) instead.
+Besides extensions, the table lists the packages that add a whole database to Prisma ORM, such as `@prisma/orm-postgres`. It also lists [Better Auth](https://www.prisma.io/extensions/better-auth), which you don't register as described above: you pass your client to it.
+
+Each name in the table links to that extension's directory page, and from there to the package README. Middleware wraps queries rather than adding a database feature, so it is listed on [How middleware works](/orm/middleware/how-middleware-works) instead.
 
 :::note[Supabase does not follow the recipe above]
 
@@ -254,7 +386,9 @@ When a role-bound client is done with a connection, it resets the connection's r
 
 Each role-bound client has the members a `postgres(...)` client uses to run queries: `orm`, `sql`, `raw`, `prepare`, `query`, `execute`, `toSql`, `enums`, `nativeEnums`, and `transaction()`. The `tx` a role-bound `transaction()` passes to your callback has the same members as a [`postgres(...)` transaction](/orm/reference/transactions-and-runtime#dbtransactioncallback), `enums` and `nativeEnums` included. For example, `prepare` prepares a statement you run many times with different values, as [`db.prepare`](/orm/reference/transactions-and-runtime#dbpreparedeclaration-callback) describes.
 
-`db.close()` closes every role-bound client and the `.supabase` client of `db.asServiceRole()`, which queries Supabase's own `auth` and `storage` tables. A query on any of them that starts after `close()` rejects with an error whose `code` is `DRIVER.NOT_CONNECTED` (`Runtime is closed`). `close()` waits for queries already running, and for open role transactions, before it ends the pool it created from `url`. Await every role transaction before you call `close()`.
+To read Supabase's own `auth` and `storage` tables, use the `.supabase` client of `db.asServiceRole()`. It runs as the role in your connection string, not as `service_role`, so connect as the project's `postgres` role, which can read those tables.
+
+`db.close()` closes every role-bound client and the `.supabase` client. A query on any of them that starts after `close()` rejects with an error whose `code` is `DRIVER.NOT_CONNECTED` (`Runtime is closed`). `close()` waits for queries already running, and for open role transactions, before it ends the pool it created from `url`. Await every role transaction before you call `close()`.
 
 If you add your own methods to a model by subclassing `Collection`, as [Custom `Collection` subclass](/orm/reference/orm-client#custom-collection-subclass) shows, pass the subclass to `supabase(...)` in the `collections` option, as you would to `postgres(...)`. The role-bound clients then use it on their `orm`.
 
@@ -264,7 +398,7 @@ Some updates to `@prisma/orm-extension-supabase` change the extension's contract
 
 :::
 
-If the extension you need does not exist yet, you can build it. An extension is an npm package with a documented layout, and the [call for extension authors](https://www.prisma.io/blog/prisma-next-call-for-extension-authors) explains how to write and publish one. Once yours is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit), where the form validates your entry and opens the pull request for you.
+If the extension you need does not exist yet, you can build it. An extension is an npm package with a documented layout, and the [call for extension authors](https://www.prisma.io/blog/prisma-next-call-for-extension-authors) explains how to write and publish one. Once yours is on npm, [submit it to the directory](https://www.prisma.io/extensions/submit), where the form checks your listing and prepares the GitHub issue for you to post.
 
 ## See also
 

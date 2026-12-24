@@ -4,6 +4,7 @@
 @import "fumadocs-ui/css/preset.css";
 @import "@prisma-docs/ui/styles";
 @import "@prisma-docs/ui/brand-texture.css";
+@import "@prisma-docs/ui/eclipse.css";
 
 /* Sora and the code face retain their Next font variables. Inter is one
    Unicode-ranged CSS family, with the original variable axes and features. */
@@ -1067,6 +1068,10 @@ body {
   font-style: italic;
 }
 
+.dark .bloom-demo-verdict-placeholder {
+  opacity: 0.85;
+}
+
 .bloom-demo-nav {
   display: inline-flex;
   align-items: center;
@@ -1404,6 +1409,11 @@ body {
 .runner-terminal-line[data-step-state="future"] {
   opacity: 0.28;
   color: var(--runner-terminal-muted);
+}
+
+/* Dark mode keeps faded steps readable. */
+.dark .runner-terminal-line[data-step-state="future"] {
+  opacity: 0.72;
 }
 
 .runner-terminal-line[data-step-state="past"] {
@@ -1938,6 +1948,10 @@ body {
   font-size: 0.625rem;
   opacity: 0.6;
   line-height: 1;
+}
+
+.dark :is(.bloom-demo-cell-index, .hash-demo-cell-index) {
+  opacity: 0.8;
 }
 
 .hash-demo-cell-value {
@@ -2558,6 +2572,10 @@ g[data-top="true"] .vector-demo-point {
 
 .cp-legend span[data-dim="true"] {
   opacity: 0.35;
+}
+
+.dark .cp-legend span[data-dim="true"] {
+  opacity: 0.72;
 }
 
 .cp-legend i {
@@ -3572,6 +3590,19 @@ g[data-top="true"] .vector-demo-point {
   max-width: 44rem;
 }
 
+/* Pictures in posts, most of them drawn for a white page. Rounded, a white one
+   reads as a figure on the dark page. One with no ground of its own gets a white
+   tile (lib/pictures-on-light.ts), kept when it is zoomed. White on purpose. */
+.dark .prose :is([data-rmiz] img, .post-picture) {
+  border-radius: 0.75rem;
+}
+
+.dark .picture-on-light {
+  padding: clamp(0.75rem, 3%, 1.5rem);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
 /* ---------------------------------------------------------------------------
    Code blocks, as in the docs (apps/docs/src/app/global.css, "Code blocks in
    docs prose"; client, 2026-11-25: "match the code block on the blog to the
@@ -3736,6 +3767,23 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
   .quiet-hover {
     transition: none;
   }
+}
+
+/* X posts bring their own blue-grey dark colours. On this page they take the
+   blog's card, hairline and text greys; their links stay blue. */
+.dark .react-tweet-theme {
+  --tweet-bg-color: var(--color-fd-card);
+  --tweet-bg-color-hover: var(--color-background-neutral);
+  --tweet-border: 1px solid var(--color-fd-border);
+  --tweet-font-color: var(--color-fd-foreground);
+  --tweet-font-color-secondary: var(--color-fd-muted-foreground);
+  --tweet-skeleton-gradient: linear-gradient(
+    270deg,
+    var(--color-fd-card),
+    var(--color-background-neutral),
+    var(--color-background-neutral),
+    var(--color-fd-card)
+  );
 }
 
 /* Race conditions post: sequence diagrams and the choosing-a-fix chart.

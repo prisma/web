@@ -26,6 +26,8 @@ capabilities {
   +postgresDriver
 }
 
+extension vector {}
+
 types {
   Embedding1536 = pgvector.Vector(1536)
 }
@@ -287,6 +289,8 @@ Restrict a query to rows matching a filter.
 - On PostgreSQL, `where()` takes either a callback that calls an operator on a column (`u.email.eq(...)`) or an object of field-and-value pairs that must match exactly.
 - On MongoDB, `where()` takes either an object of field-and-value pairs that must match exactly or a `MongoFieldFilter`. The object form can only test for equality. For anything else, such as greater-than, use `MongoFieldFilter` (see [MongoFieldFilter](#mongofieldfilter)).
 - Calling `where()` more than once on the same query requires a row to match all of the filters.
+- A filter value may not be `undefined`. Where the type shows it, the call does not compile, and otherwise it throws an error whose `code` is `ORM.ARGUMENT_INVALID` before anything is sent. Check a required value before the query, pass `null` to match rows that have no value, and write a filter that applies only when there is a value inside [`with()`](#with), as [Optional filters](/orm/fundamentals/optional-filters) shows.
+- [`where(all())`](#all-condition) lets an update or a delete run with no other filter.
 - A filter value has the type you write to the field. A field whose type has parameters, such as `String(storage: varchar, length: 50)`, reads as `Varchar<50>` but takes a plain `string` in `where()`, `first()`, `create()`, `updateFirst()`, and `upsert()`, so you need no cast. The same holds for `Char<36>`, and for `Numeric<10, 2>`, which a `Decimal(as: string, precision: 10, scale: 2)` field reads. A bare `Decimal` field reads and takes a `BigNumber`, imported from `@prisma/orm-postgres/runtime`.
 - `.eq()` is one operator of many. [Filter conditions and operators](#filter-conditions-and-operators), further down this page, lists them all for both databases.
 
@@ -350,7 +354,7 @@ Restrict a query to the one row a primary key or a unique constraint names.
 
 - Available on PostgreSQL, SQLite, MySQL, and MariaDB. Not available on MongoDB yet.
 - The criterion is an object with a value for every field of the primary key or of one `@@unique` constraint, such as `{ id }`, `{ email }` or `{ tenantId, userId }`. A field that is not part of such a key, or a key with a field missing, is a type error. When the call runs, a criterion without a value for every field of one key throws an error whose `code` is `ORM.ARGUMENT_INVALID`.
-- It filters exactly as `where()` with the same object does. A value cannot be `null`, because a unique constraint allows any number of rows whose column is `NULL`; to read those, use `where({ field: null })`.
+- It filters exactly as `where()` with the same object does. A value cannot be `undefined`: check it before the call. A value cannot be `null` either, because a unique constraint allows any number of rows whose column is `NULL`; to read those, use `where({ field: null })`.
 - After it, the calls that address many rows are compile errors: `orderBy()`, `limit()`, `offset()`, `cursor()`, `distinct()`, `distinctOn()`, `all()`, `aggregate()`, `groupBy()`, `updateAll()`, `updateAndCount()`, `deleteAll()`, `deleteAndCount()`, and `prepared.all()` and `prepared.aggregate()`. `first()`, `firstOrThrow()`, `updateFirst()`, `deleteFirst()`, `select()`, `include()` and a further `where()` still compile.
 - Inside an `include()` refinement it throws an error whose `code` is `ORM.INCLUDE_INVALID`.
 
@@ -676,7 +680,7 @@ Resume pagination from a known position.
 - PostgreSQL only. `cursor()` does not exist on a MongoDB collection.
 - Every sort in the `orderBy()` must be a plain column of the model. A sort by a related record, a count, an extension operation such as a vector distance, or a sort with `nulls` makes `cursor()` throw an error whose `code` is `ORM.ARGUMENT_INVALID`. Page such a query with `limit()` and `offset()`.
 - Always call `orderBy()` before `cursor()`. TypeScript rejects the call if you do not.
-- The cursor object must name every column the `orderBy()` sorts on. Leave one out and running the query throws an error whose `code` is `ORM.CURSOR_VALUE_MISSING`. With two sort columns, give both keys. The cursor compares the sort columns in order: first by the first column, then by the second for rows that tie on the first.
+- The cursor object must name every column the `orderBy()` sorts on. Leave one out and running the query throws an error whose `code` is `ORM.CURSOR_VALUE_MISSING`. A value that is `undefined` throws the same error when you call `cursor()`; [Optional filters](/orm/fundamentals/optional-filters#comparisons-cursors-and-prepared-statements) shows how to write a first page with no cursor. With two sort columns, give both keys. The cursor compares the sort columns in order: first by the first column, then by the second for rows that tie on the first.
 
 #### Options
 
@@ -774,10 +778,12 @@ Narrow a model to one of the variants declared with `@@base`.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB.
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
 - Pass the variant's discriminator value, the string in its `@@base` attribute, such as `'bug'` for `@@base(Task, "bug")`, not its model name. A value the model does not declare, or a call on a model with no `@@discriminator`, throws [`ORM.ARGUMENT_INVALID`](/orm/reference/error-reference#ORM.ARGUMENT_INVALID).
+- On PostgreSQL, SQLite, MySQL and MariaDB, the collection of the variant's own model is the same: `db.orm.public.Bug` reads and writes what `db.orm.public.Task.variant('bug')` does.
+- On those databases, a new row needs its variant. `create()`, `createAll()`, `createAndCount()` and `upsert()` on the base model do not compile, and throw an error whose `code` is `ORM.VARIANT_REQUIRED`. The row also needs every field the variant requires, unless the field has a default or a generated value. Leave the discriminator field out, because `variant()` sets it.
 - Call `variant()` once, on the base model. A second `variant()` call on a narrowed collection throws: select each variant from the base model instead.
-- On PostgreSQL, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) and [`upsert()`](#upsert) before you write to such a variant.
+- On PostgreSQL, SQLite, MySQL and MariaDB, a variant that sets its own `@@map`, as `Bug` and `Feature` do, is stored in its own table. Read [`createAndCount()`](#createandcount) before you write to such a variant.
 - On MongoDB, every variant is a document in the one collection, told apart by the field named in `@@discriminator`.
 
 #### Options
@@ -931,7 +937,7 @@ Resolve the query to the first matching row, or `null` if none matches.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- On PostgreSQL, `first()` accepts an inline filter: a shorthand object or a callback (`first((p) => p.priority.eq('urgent'))`). An inline filter is added to any earlier `where()` call, and both have to match.
+- On PostgreSQL, `first()` accepts an inline filter: a shorthand object or a callback (`first((p) => p.priority.eq('urgent'))`). An inline filter is added to any earlier `where()` call, and both have to match. As in `where()`, a value in it may not be `undefined`: check the value before the call.
 - On MongoDB, `first()` takes no filter argument. Filter with `where(...)` first, then call `first()`.
 
 #### Options
@@ -992,7 +998,7 @@ const doc = await db.orm.users.where({ email }).firstOrThrow();
 
 ### Custom `Collection` subclass
 
-On PostgreSQL, SQLite, MySQL, and MariaDB you can subclass `Collection` to add your own methods to a model, and pass the subclass to the client in the `collections` option.
+On PostgreSQL, SQLite, MySQL, and MariaDB you can add query methods of your own to a model, such as `bugs()` below, and they chain with the built-in ones. Subclass `Collection` to add them, and pass the subclass to the client in the `collections` option.
 
 #### Remarks
 
@@ -1001,6 +1007,7 @@ On PostgreSQL, SQLite, MySQL, and MariaDB you can subclass `Collection` to add y
 - If the module that defines your classes needs the contract type, import only the type, `import type { Contract } from './contract.d.js'`, so that it does not import the module that creates the client.
 - `Collection<Contract, 'Task'>` takes two type arguments: your contract type, and the name of the model this collection is for.
 - A method that returns `this.variant('bug')` gives back a collection narrowed to the `Bug` model. It is chainable, so you finish it with `all()`, `first()`, or any other method.
+- You cannot register a class for a variant, a model declared with `@@base`. `collections: { Bug: BugCollection }` is a type error, and creating the client throws an error whose `code` is `ORM.ARGUMENT_INVALID`. Register a class for the base model, as in the example below. For a query on the variant's own fields, make a [fragment](#query-fragments): `const critical = db.orm.public.Task.variant('bug').fragment((bugs) => bugs.where({ severity: 'critical' }))`, then `db.orm.public.Task.variant('bug').with(critical).all()`. `db.orm.public.Bug` is the same collection as `db.orm.public.Task.variant('bug')`.
 - Your methods stay available after `where()`, `orderBy()`, `limit()`, `offset()`, `include()`, `distinct()`, `distinctOn()`, and `cursor()`, because each of them returns the collection's own class. `db.orm.public.Task.where({ title }).bugs()` compiles.
 - To override one of those chaining methods, or a method that returns rows, give the override a type parameter for the receiver and a `this` parameter of that type, and call the base method with `call`: `override limit<Self>(this: Self, n: number): Self { return super.limit.call<Self, [number], Self>(this, Math.min(n, 100)); }`.
 - `with`, `fragment`, and `using` are members of every collection. A member of your own named `with` or `fragment` with another signature does not compile, and neither does a member of your own named `using`. See [Query fragments](#query-fragments) and [Package methods with `using`](#package-methods-with-using).
@@ -1050,7 +1057,7 @@ Packages add methods to a model's collection under its `using` member. Which met
 
 - PostgreSQL. Each method returns a collection, so you chain it with `where()`, `orderBy()`, `limit()`, and the other methods, and finish with `all()` or `first()`.
 - `@prisma/orm-postgres` adds one method for each [full-text index](/orm/contract-authoring/psl-syntax#full-text-indexes), named after the index. It takes a search query, the same kind that [`fullTextMatches()`](#full-text-search) takes, keeps the rows that match it, and orders them by relevance, best match first.
-- `@prisma/orm-extension-pgvector` adds one method for each vector field, named `<field>_nearest`. It takes a vector and orders the rows by cosine distance to it, nearest first. Pass a maximum distance as the second argument to keep only the rows within it. Without one, rows whose field is null come back last. The method exists only when the client has pgvector in `extensions`.
+- `@prisma/orm-extension-pgvector` adds one method for each vector field, named `<field>_nearest`. It takes a vector and orders the rows by cosine distance to it, nearest first. Pass a maximum distance as the second argument to keep only the rows within it, or leave the argument out; passing `undefined` throws an error whose `code` is `ORM.ARGUMENT_INVALID`. Without one, rows whose field is null come back last. The method exists only when the client has pgvector in `extensions`.
 - `using` is a member of every collection, so your own [collection subclass](#custom-collection-subclass) cannot have a member named `using`.
 
 #### Examples
@@ -1081,14 +1088,14 @@ const similar = await db.orm.public.Post.using.embedding_nearest(queryEmbedding,
 
 ### Query fragments [#query-fragments]
 
-A query fragment is a function from a collection to a collection, a piece of a query you share between places. `with(fragment)` runs one on a collection and returns its result: `db.orm.public.Post.with((posts) => posts.where({ userId }))` has the same type as `db.orm.public.Post.where({ userId })`. A fragment that only filters, such as a soft-delete filter, is called a scope. Two helpers make the fragments TypeScript cannot type on its own, and a third turns a sort field from a request into an order.
+A query fragment is a function from a collection to a collection, a piece of a query you share between places. [`with(fragment)`](#with) runs one on a collection and returns its result: `db.orm.public.Post.with((posts) => posts.where({ userId }))` has the same type as `db.orm.public.Post.where({ userId })`. A fragment that only filters, such as a soft-delete filter, is called a scope. `db.fragment()` and `collection.fragment()` make the fragments TypeScript cannot type on its own, [`optionalFilters()`](#optionalfilters) makes one from values that may be missing, and `orderByField()` turns a sort field from a request into an order.
 
 #### Remarks
 
 - PostgreSQL, SQLite, MySQL, and MariaDB. On SQLite, MySQL, and MariaDB, `db.orm` holds the models directly, so a fragment for one model is `db.orm.Post.fragment(body)`.
 - `db.fragment(fields, body)` makes a fragment for every model that has the given fields. Declare each field as `field.column(type.X(...))`, with `field` and `type` from `@prisma/orm-postgres/contract-builder`. The body sees only those fields and may call `where()`, `orderBy()`, `limit()`, and `offset()`. On a model that lacks one of the fields, or has it with another type or nullability, `with` does not compile.
-- `db.orm.public.Post.fragment(body)` makes a fragment for one model. The body receives the plain collection of that model and may call any query-building method, such as `select()` and `include()`. Call it on the model's collection itself: on a collection with chained calls, such as `db.orm.public.Post.where(...).fragment(body)`, it throws an error whose `code` is `ORM.ARGUMENT_INVALID`, and a `where()`, `orderBy()` or `include()` before it is a compile error. Put those calls in the body instead.
-- A fragment made by `db.fragment(fields, body)` that filters returns `Filtered<C>`, the receiver's type with its filter recorded, so `updateFirst()` and `deleteFirst()` compile after it. One that orders returns `Ordered<C>`, so `cursor()` compiles after it. A fragment made by `collection.fragment(body)` returns the type its body returns. A filter or order on the collection before `with()` is not recorded in that type, so `updateFirst()`, `deleteFirst()` or `cursor()` after `with()` compiles only when the body itself filters or orders.
+- `db.orm.public.Post.fragment(body)` makes a fragment for one model. The body receives the plain collection of that model and may call any query-building method, such as `select()` and `include()`. Call it on the model's collection itself: on a collection with chained calls other than `variant()`, such as `db.orm.public.Post.where(...).fragment(body)`, it throws an error whose `code` is `ORM.ARGUMENT_INVALID`, and a `where()`, `orderBy()` or `include()` before it is a compile error. Put those calls in the body instead.
+- A fragment made by `db.fragment(fields, body)` that filters returns `Filtered<C>`, the receiver's type with its filter recorded, so `updateFirst()` and `deleteFirst()` compile after it. One that orders returns `Ordered<C>`, so `cursor()` compiles after it. A fragment made by `collection.fragment(body)` returns the type its body returns. After a fragment made by `collection.fragment(body)`, a filter or order on the collection before `with()` is not recorded in that type, so `updateFirst()`, `deleteFirst()` or `cursor()` compiles only when the body itself filters or orders.
 - `CollectionRowOf<C>` is the row type a collection returns, including the relations `include()` adds. `CollectionTypeStateOf<C>` is what the collection's type records, such as `hasWhere` and `hasOrderBy`. The types of fragments are `QueryFragment`, for a fragment run with `collection.with(...)`, `DeclaredFieldsFragment`, for what `db.fragment(fields, body)` returns, and `FragmentFacts`. Import these types, `Filtered`, and `Ordered` from `@prisma/orm-postgres/orm-client`.
 - `orderByField(collection, name, direction, allowed)` returns an `orderBy()` selector for a field named in a request. `direction` is `'asc'` or `'desc'`, and `undefined` means `'asc'`. `allowed` lists the fields a request may sort by. It is required, because sorting by any field lets a request learn the value of a secret one from the order of the results. Any other `name` or `direction`, including one that is not a string, throws an error whose `code` is `ORM.ARGUMENT_INVALID` before the query runs.
 - A fragment that needs a value is a function that returns a fragment, as `ownedBy` below shows. A scope for every model with a `deletedAt` field is how you share a soft-delete filter.
@@ -1130,6 +1137,107 @@ const posts = await db.orm.public.Post
   .all();
 ```
 
+### `with()`
+
+Add to a query only when you want to. Your function gets the query so far and returns it with more added, or returns `undefined`, `null`, `false` or `''` to leave it as it was. This is how you write an [optional filter](/orm/fundamentals/optional-filters) and, on the SQL databases, how you apply a [query fragment](#query-fragments).
+
+#### Remarks
+
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB.
+- When the function returns an object, usually the collection with a filter added, `with()` returns that object.
+- A function that may return `0` or `true`, or that returns nothing because the `return` is missing, does not compile. For a number or an optional boolean, check `value !== undefined`. When the call runs, a number or `true` throws an error whose `code` is `ORM.ARGUMENT_INVALID`. A missing `return` does not throw: the filter is skipped with no error.
+- A filter inside `with()` that may be skipped does not count as a filter for a write. On PostgreSQL, SQLite, MySQL and MariaDB an update or delete after it does not compile. On MongoDB it compiles, and throws an error whose `code` is `ORM.WHERE_MISSING` when the filter was skipped. Call `where()` with a condition before `with()`, or write `where(all())` if changing every row is right when the filters are skipped.
+
+#### Options
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `fn` | Function from the collection to a collection, or to `undefined`, `null`, `false` or `''` | Yes | The function to call with the collection. |
+
+#### Examples
+
+```typescript tab="PostgreSQL"
+const { status, since } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .with((q) => since && q.where((a) => a.createdAt.gte(since)))
+  .all();
+```
+
+```typescript tab="MongoDB"
+const { status } = input; // may be undefined
+
+const articles = await db.orm.articles
+  .where({ tenantId })
+  .with((q) => status !== undefined && q.where({ status }))
+  .all();
+```
+
+### `optionalFilters()`
+
+Build the function you pass to [`with()`](#with) from several optional values. It filters on each value that is set and skips each that is `undefined`.
+
+#### Remarks
+
+- PostgreSQL, SQLite, MySQL, and MariaDB. Import it from your database package's `orm-client` entry point, such as `@prisma/orm-postgres/orm-client`. MongoDB has no `optionalFilters()`; write one `with()` per field.
+- Each value that is not `undefined` adds an equality filter, as `where({ field: value })` does. `null`, `0`, `false` and `''` are values to filter by. When every value is `undefined`, the collection is unchanged.
+- The types refuse a field the model does not have, a value of the wrong type, a field that cannot be compared for equality, such as a `Json` field, and an object typed `any` or one that may have any key, such as `Record<string, string>`. Name the fields you allow, as in `optionalFilters({ status, published })`, and never pass a request object such as `req.query`.
+- Inside a method of a [custom collection class](#custom-collection-subclass), where the collection is `this`, the types cannot check the fields. When the call runs, a key the model does not have throws an error whose `code` is `ORM.FIELD_UNKNOWN`, also when its value is `undefined`.
+- Pass it to `with()`. Passed to `where()`, `first()` or a relation filter, it throws an error whose `code` is `ORM.ARGUMENT_INVALID`. `optionalFilters()` given anything but one object throws the same code.
+- Keep a required value in `where()`, which refuses it when it is missing. In `optionalFilters()` a missing value drops the filter.
+
+#### Options
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `values` | Object of field names and values, each value possibly `undefined` | Yes | The equality filters to apply when their value is set. |
+
+#### Examples
+
+```typescript
+import { optionalFilters } from '@prisma/orm-postgres/orm-client';
+
+const { status, stock, published } = input; // each may be undefined
+
+const articles = await db.orm.public.Article
+  .where({ tenantId })
+  .with(optionalFilters({ status, stock, published }))
+  .all();
+```
+
+### `all()` condition [#all-condition]
+
+A condition every row meets. In `where(all())` it tells an update or a delete that every row is meant.
+
+#### Remarks
+
+- This is not the [`.all()`](#all) you call at the end of a chain to run the query.
+- Available for PostgreSQL, SQLite, MySQL, MariaDB, and MongoDB. Import it from your database package's `orm-client` entry point, or from `@prisma/orm-mongo/orm` on MongoDB.
+- `where(all())` narrows nothing. It lets `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` compile and run on a collection with no other filter. `updateFirst()` and `deleteFirst()` still change one row: the first by the `orderBy()`, or any row when there is no `orderBy()`. Other filters on the same query still apply. For every row of one variant, write `variant(...).where(all())`.
+- On MongoDB, `where(all())` counts only for `updateAll()`, `updateAndCount()`, `deleteAll()` and `deleteAndCount()`. `updateFirst()`, `deleteFirst()` and `upsert()` need a filter that picks out the document, such as `where({ id })`.
+- In a write to [related rows](#update-related-rows) on a to-many relation, `updateFirst()` and `deleteFirst()` need a real condition, and `where(all())` is not accepted.
+- An empty `and()` and `where({})` do not mean every row: a write after them throws an error whose `code` is `ORM.WHERE_MISSING`. Do not write `where(filter ?? all())`: when the fallback is taken, the write changes every row.
+
+#### Examples
+
+```typescript tab="PostgreSQL"
+import { all, optionalFilters } from '@prisma/orm-postgres/orm-client';
+
+await db.orm.public.Session.where(all()).deleteAll();
+
+await db.orm.public.Article.where(all())
+  .with(optionalFilters({ status }))
+  .updateAll({ archived: true });
+```
+
+```typescript tab="MongoDB"
+import { all } from '@prisma/orm-mongo/orm';
+
+await db.orm.sessions.where(all()).deleteAll();
+```
+
 ## Write methods [#mutation-terminals]
 
 A write method changes the database. `create`, `createAll`, `createAndCount`, `updateFirst`, `updateAll`, `updateAndCount`, `deleteFirst`, `deleteAll`, `deleteAndCount`, and `upsert` are available on both databases, and the differences between the two are listed under each method.
@@ -1139,7 +1247,13 @@ For Prisma ORM 7 users: `createMany` is `createAndCount()`, which returns the co
 To catch one of the errors named below, wrap the call in `try` and `catch`, then compare `error.code` with the string given here. For a task-oriented walkthrough, see [Writing data](/orm/fundamentals/writing-data). On MongoDB, a write method rejects a chain that already has `orderBy()`, `limit()`, or `offset()` on it, and every write except `updateAll()` and `deleteAll()` also rejects `include()`. Both throw an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. For grouping several writes into one unit, see [Transactions](/orm/fundamentals/transactions).
 
 :::warning[Filter before you update or delete]
-Always call `where()` before an update or a delete. On MongoDB the six update and delete methods and `upsert()` check for a filter and throw an error whose `code` is `ORM.WHERE_MISSING`, with a message naming the method you called, such as `updateAll() requires a .where() filter. Call .where() before .updateAll()`. On PostgreSQL, these methods do not compile without a `where()`, and neither do they on a collection filtered on some code paths only, such as `search ? db.orm.public.Post.where({ title: search }) : db.orm.public.Post`. Nothing checks for the filter at run time. If a call without a filter does reach the database, `updateFirst()` and `deleteFirst()` change a single row and you cannot predict which one, and `updateAll()` and `deleteAll()` change every row.
+Call `where()` with a condition before an update or a delete:
+
+- On PostgreSQL, SQLite, MySQL and MariaDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, `deleteFirst()`, `deleteAll()` and `deleteAndCount()` do not compile when the query may have no filter. That includes a query filtered on some code paths only, such as `search ? db.orm.public.Post.where({ title: search }) : db.orm.public.Post`, and one whose only filter is in a `with()` that may be skipped.
+- On every database, these six methods, and `upsert()` on MongoDB, throw an error whose `code` is `ORM.WHERE_MISSING` before anything is sent when the filter turns out empty, as after `where({})`. A `variant(...)` alone does not count as a filter.
+- To change every row on purpose, write [`where(all())`](#all-condition). To write a filter that applies only when there is a value, see [Optional filters](/orm/fundamentals/optional-filters).
+
+In a write to [related rows](#update-related-rows), `updateAll()` and `deleteAll()` need no `where()`, and without one they change every related row. An empty one, such as `where({})`, throws an error whose `code` is `ORM.WHERE_MISSING`.
 :::
 
 The examples below use `aliceId`, `bobId`, `carolId`, `postId`, `tagId`, `tutorialId`, and `userId` for the ids of rows that already exist. Substitute your own.
@@ -1155,6 +1269,7 @@ Insert a single row and return it.
 - On MongoDB, you may leave out `id`, the field stored as `_id`, any field your contract generates a value for on create, such as `temporal.CreatedAt`, and any optional field, which then reads back as `null`. Passing `null` for an optional field, as the example below does, works too. Give every other field a value.
 - On MongoDB, `create()` returns the document as it is stored, with the `id` the server assigned, and converts its values the same way a read does. It does not query the database again to do this. On PostgreSQL the returned row is read from the database already.
 - On MongoDB, `create()` fails with an error whose `code` is `RUNTIME.ENCODE_FAILED`, before anything is written, when a value does not fit its field: a value of the wrong type, a fraction or an out-of-range number for an `Int32` field, a value that is not one of the field's enum values, or `null` for a field that is not optional. The error names the field.
+- On PostgreSQL, SQLite, MySQL and MariaDB, `create()`, `createAll()`, `createAndCount()` and `upsert()` after a `where()` write only rows inside that filter. The filter does not fill in values, so give them yourself: `db.orm.public.Post.where({ userId }).create({ title, userId })`. A row outside the filter throws an error whose `code` is `ORM.ARGUMENT_INVALID`, and nothing is written. Such a write runs in a transaction and reads its rows back, so the contract has to require [`conn.interactiveTransactions`](/orm/contract-authoring/capabilities#interactive-transactions), or it throws `ORM.CAPABILITY_MISSING`, and the table needs a primary key or a unique constraint on required fields, or it throws `ORM.ROW_IDENTITY_MISSING`. These four methods also refuse `limit()`, `offset()`, `cursor()`, `distinct()` and `distinctOn()`, with `ORM.ARGUMENT_INVALID`.
 - On PostgreSQL, SQLite, MySQL and MariaDB, `create()` can create or link related rows in the same transaction. Nest `create()` on the side that does not hold the foreign key, and `connect()` on the side that does.
 - A nested `create()` takes `{ onConflict, conflictOn? }` as its second argument, for a related row that may already exist:
   - `onConflict: 'connect'` inserts the related row when it collides with no existing row, and links the existing row when it does. It works on every kind of relation on PostgreSQL and SQLite. MySQL and MariaDB check every unique key of the table at once, so there `'connect'` works only when the key it checks is the related model's only unique key, apart from an auto-increment id the row leaves out. Otherwise it throws an error whose `code` is `ORM.CAPABILITY_MISSING`. On a many-to-many relation it does not work on MySQL or MariaDB yet: it throws an error whose `code` is `RUNTIME.AST_UNSUPPORTED`.
@@ -1235,7 +1350,7 @@ Insert multiple rows and return them.
 - Returns an [`AsyncIterableResult`](#asynciterableresult): `await` for an array, or `for await` to stream inserted rows.
 - On PostgreSQL every row is inserted by one statement before the first row reaches you. Stopping the loop early does not undo an insert.
 - To skip each row that would break a unique constraint, instead of failing the whole insert, pass `{ onConflict: 'skip' }` as the second argument. The result then holds only the rows the database wrote. This replaces `skipDuplicates: true` from Prisma ORM 7.
-- `onConflict` works on PostgreSQL, and on SQLite through the `@prisma/orm-sqlite` package, which is at [Early Access](/versioning-and-support#maturity-levels) from release 8.0. On MongoDB, `createAll()` takes only the rows, so a second argument is a type error.
+- `onConflict` works on PostgreSQL, and on SQLite through the `@prisma/orm-sqlite` package, which is at [Early Access](/versioning-and-support#maturity-levels). On MongoDB, `createAll()` takes only the rows, so a second argument is a type error.
 - By default, a row is skipped when it breaks any unique constraint. To check only one constraint, list its fields in `conflictOn`. In the example schema, `Tag.label` is unique, so `conflictOn: ['label']` skips a tag whose label already exists. A row that breaks a different unique constraint is then not skipped: the database rejects it, and the whole insert fails, so no row is written.
 - `onConflict` does not work on a variant stored in its own table, such as `Bug`, which maps to `bug` while its base model `Task` maps to `task`. Passing it there throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. For such a variant, call `createAll()` with only the rows. A row that breaks a unique constraint then makes the call fail instead of being skipped.
 - With `onConflict: 'skip'`, every row must be able to collide with an existing row. A row can collide when it has a non-null value for every field of at least one key the option checks, given in the row or generated by the ORM, such as `uuid()`. A value the database fills in, such as an auto-increment id, does not count. A row that cannot collide throws an error whose `code` is `ORM.ARGUMENT_INVALID` before any statement runs, and so does a table with no primary key or unique key when you leave out `conflictOn`. Insert such rows with a separate call without `onConflict`. `createAndCount()` behaves the same.
@@ -1247,7 +1362,7 @@ Insert multiple rows and return them.
 | First argument | Array of row objects | Yes | The rows to insert. There is no `data` wrapper. |
 | Second argument | `{ onConflict: 'skip', conflictOn? }` | No | Skip rows that break a unique constraint. Not available on MongoDB. |
 
-`conflictOn` is an array of field names, such as `['label']`. [`upsert()`](#upsert) also takes a `conflictOn`, but there it is an object of field values, such as `{ label: 'typescript' }`.
+`conflictOn` is an array of field names, such as `['label']`. It must name exactly the fields of the primary key, one unique constraint, or one unique index with no `where:` that the contract declares. Anything else throws an error whose `code` is `ORM.ARGUMENT_INVALID`. [`upsert()`](#upsert) takes `conflictOn` in the same form.
 
 #### Return type
 
@@ -1284,7 +1399,7 @@ Insert rows and return how many were inserted, without reading them back.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- On PostgreSQL, `createAndCount()` does not work on a variant that is stored in its own table, meaning its `@@map` names a different table than its base model does. `Bug` in the [example schema](#example-schema) is one: it maps to `bug` while `Task` maps to `task`. Use `createAll()` instead.
+- On PostgreSQL, SQLite, MySQL and MariaDB, `createAndCount()` does not work on a variant that is stored in its own table, meaning its `@@map` names a different table than its base model does. `Bug` in the [example schema](#example-schema) is one: it maps to `bug` while `Task` maps to `task`. Use `createAll()` instead.
 - Calling it on such a variant throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, with the message `createAndCount() is not supported for MTI variant "Bug" on model "Task". Use createAll() instead.` MTI in the message means multi-table inheritance, the variant stored in its own table described above.
 - On MongoDB, a variant is one document in one collection, so `createAndCount()` works on a variant as usual.
 - It returns the number of rows the database inserted. With `{ onConflict: 'skip' }`, the skipped rows are not counted. The option works as on [`createAll()`](#createall).
@@ -1375,7 +1490,7 @@ On a many-to-many relation, `disconnect([criteria])` removes the links to the ro
 
 `updateFirst()` and `deleteFirst()` of one related row:
 
-- On a to-many relation, they need `where(...)` first. Without it they are a type error, and throw an error whose `code` is `ORM.ARGUMENT_INVALID`.
+- On a to-many relation, they need `where(...)` with a condition first. Without it they are a type error, and throw an error whose `code` is `ORM.WHERE_MISSING`.
 - When no related row matches, nothing changes and nothing is thrown.
 - On a many-to-one relation, such as `Post.user`, `deleteFirst()` deletes the linked row. For `user: (u) => u.deleteFirst()` on a post, it sets the post's `userId` to `NULL` and then deletes that user. When that foreign key is required, `deleteFirst()` is a type error, and throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED` with `meta.reason` `'required-foreign-key'`.
 
@@ -1473,7 +1588,7 @@ Update every matching row and collect the results.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to change every row. See the warning at the top of this section.
 - On PostgreSQL, `updateAll()` runs as one statement, so every matching row changes together.
 - On PostgreSQL, SQLite, MySQL and MariaDB, the changes can be a callback. It receives the model's fields and `{ fns, indexes }`, the arguments a `where` callback receives, and returns the object the object form takes. Each value is a plain value, another field of the row, or an expression, such as `fns.add(o.amount, 1)` or raw SQL from `fns.raw` with the type of value it returns. TypeScript rejects a value the column cannot hold: an expression that returns another type, a nullable one for a non-null field, or a copy of a field whose type the field does not take, such as another enum. The object form takes the same values, expressions too. `updateAndCount()`, `updateFirst()`, and a relation's nested `updateFirst()` and `updateAll()` take the same callback. `upsert()` and a nested `create()` take only plain values.
 - A call with one explicit type argument, such as `updateAll<Row>(...)`, does not compile.
@@ -1525,7 +1640,7 @@ Update every matching row and return the count.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this changes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to change every row. See the warning at the top of this section.
 - On MongoDB the count leaves out documents that already held the new values. On PostgreSQL it counts every matched row.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
@@ -1598,7 +1713,7 @@ Remove every matching row and collect the results.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this deletes every row. See the warning at the top of this section.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to delete every row. See the warning at the top of this section.
 - Every matching row is deleted before the first row reaches you. Stopping the loop early does not save any of them.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
@@ -1630,7 +1745,7 @@ Remove every matching row and return the count.
 
 #### Remarks
 
-- Available for PostgreSQL and MongoDB. Call `where()` first. Without a filter this deletes every row. See the warning at the top of this section. Returns `0` when no row matches.
+- Available for PostgreSQL and MongoDB. Call `where()` with a condition first, or `where(all())` to delete every row. See the warning at the top of this section. Returns `0` when no row matches.
 - On PostgreSQL, a `limit()`, `offset()`, `cursor()`, `distinct()`, or `distinctOn()` on the collection makes this method throw an error whose `code` is `ORM.ARGUMENT_INVALID`, because it changes every matching row and cannot apply them. An `orderBy()` is accepted. To change only some of the matching rows, read their ids first, then filter on them, as [Writing data](/orm/fundamentals/writing-data#update-or-delete-a-limited-number-of-rows) shows.
 
 #### Options
@@ -1662,15 +1777,15 @@ Insert a row if none matches, otherwise update the existing row.
 #### Remarks
 
 - On MongoDB, call `where()` first. The filter decides which document is updated.
-- On PostgreSQL, call `upsert()` without `where()`. `conflictOn` decides which row counts as already existing.
-- `conflictOn` names the unique field that decides insert or update, such as `conflictOn: { label: 'typescript' }`. Only the field name is used. The value is required by the type and is then ignored, so pass any value of the right type other than `null`, which the type refuses.
-- For a unique constraint on several columns together, name every one of those columns, as in `conflictOn: { orgId: '', email: '' }`. The set you name has to match one `@@unique` constraint.
+- On PostgreSQL, `conflictOn` decides which row counts as already existing. It is a list of field names, such as `conflictOn: ['label']`, and the row is found by the `create` values of those fields, so give each of them in `create`.
+- For a unique constraint on several fields together, name every one of those fields, as in `conflictOn: ['orgId', 'email']`. The fields you name have to match one key, as on [`createAll()`](#createall).
+- On PostgreSQL, a `where()` before `upsert()` does not choose the row. It limits which rows the call may write, as [`create()`](#create) describes. When the existing row is outside the filter, the call throws an error whose `code` is `ORM.ARGUMENT_INVALID` and leaves the row unchanged.
 - When a row is inserted on PostgreSQL, the `create` side is used as you wrote it.
 - When a row is inserted on MongoDB, a field that appears in both `create` and `update` takes the `update` value.
 - On MongoDB, a field that has an update default, such as `temporal.UpdatedAt`, keeps the value you give it in `create` when a document is inserted, and still gets the current time when a document is updated. An upsert whose `create` sets such a field cannot also `pull()` by a match document in its update. That throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`.
 - On MongoDB, the `update` side takes an object of field values or a field-operations callback.
-- On PostgreSQL, `upsert()` does not work on a variant stored in its own table, the same restriction as [`createAndCount()`](#createandcount). It throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`, with the message `upsert() is not supported for MTI variant "Bug" on model "Task". Use createAll() instead.`
-- There is no upsert for such a variant. Read the row with `first()`, then call `create()` or `updateFirst()`.
+- On PostgreSQL, `upsert()` on a variant stored in its own table writes the row in both tables, the base model's and the variant's, in one transaction.
+- On PostgreSQL, when `upsert()` on a variant finds its `conflictOn` values on a row of another variant, it throws an error whose `code` is `ORM.VARIANT_KEY_CONFLICT` and leaves that row unchanged.
 - On MongoDB, the `id` on the returned row is a hex string, not the driver's `ObjectId`.
 
 #### Options
@@ -1679,7 +1794,7 @@ Insert a row if none matches, otherwise update the existing row.
 |---|---|---|---|
 | `create` | Object of field values | Yes | The row to insert if none matches. |
 | `update` | Object of field values, or on MongoDB a field-operations callback | Yes | The changes to apply if a row matches. |
-| `conflictOn` | Object naming the unique column or columns, PostgreSQL only | No | What decides insert or update. Omit to use the primary key. |
+| `conflictOn` | Array of field names, PostgreSQL only | No | What decides insert or update. Omit to use the primary key. |
 
 #### Return type
 
@@ -1697,14 +1812,14 @@ Insert a row if none matches, otherwise update the existing row.
 const inserted = await db.orm.public.Tag.upsert({
   create: { label: 'brand-new' },
   update: { label: 'brand-new-updated' },
-  conflictOn: { label: 'brand-new' }, // only the column name `label` is used
+  conflictOn: ['label'],
 });
 
 // Update: a row with label 'typescript' already exists, so the update runs against it.
 const updated = await db.orm.public.Tag.upsert({
   create: { label: 'typescript' },
   update: { label: 'typescript-renamed' },
-  conflictOn: { label: 'typescript' },
+  conflictOn: ['label'],
 });
 ```
 
@@ -1754,7 +1869,7 @@ For Prisma ORM 7 users, `upsert()` replaces the `where` argument with `conflictO
 + const tag = await db.orm.public.Tag.upsert({
 +   update: { label: 'typescript-renamed' },
 +   create: { label: 'typescript' },
-+   conflictOn: { label: 'typescript' },
++   conflictOn: ['label'],
 + });
 ```
 
@@ -2132,7 +2247,7 @@ Combine or negate conditions.
 
 - On PostgreSQL, import `and`, `or`, `not`, and `all` from `@prisma/orm-postgres/orm-client`. You call them as functions, as in `and(a, b)`. They are not methods on a field.
 - On PostgreSQL, `and(...)` and `or(...)` take any number of conditions, so `and(a, b, c)` is fine. `not(...)` takes one.
-- On PostgreSQL, `all()` takes no arguments and returns a condition that matches every row. This `all()` is not the `.all()` you call at the end of a chain to run the query.
+- `all()` takes no arguments and returns a condition every row meets. [`all()` condition](#all-condition) has the details.
 - On MongoDB, call `.and(other)` and `.not()` on a condition you already built, as in `MongoFieldFilter.eq('name', 'Alice').and(...)`. There is no `.or()` method. To OR conditions, build `MongoOrExpr.of([...])`.
 - On MongoDB, `.and(other)` takes exactly one condition. For three, chain it: `a.and(b).and(c)`. You can also write all three at once with `MongoAndExpr.of([a, b, c])`. `MongoAndExpr` and `MongoOrExpr` come from the same module as `MongoFieldFilter`.
 
@@ -2147,13 +2262,6 @@ const both = await db.orm.public.Post.where((p) =>
 ).all();
 const either = await db.orm.public.Post.where((p) => or(p.priority.eq('urgent'), p.priority.eq('high'))).all();
 const negated = await db.orm.public.Post.where((p) => not(p.priority.eq('low'))).all();
-```
-
-##### `all` (PostgreSQL)
-
-```typescript
-import { all } from '@prisma/orm-postgres/orm-client';
-const everyPost = await db.orm.public.Post.where(() => all()).all();
 ```
 
 ##### `and` / `or` / `not` (MongoDB)
@@ -2193,7 +2301,7 @@ Filter parents by their related rows.
 
 - PostgreSQL. `some()`, `every()`, and `none()` are methods on a to-many relation, which is a relation that holds many related rows, such as `User.posts`.
 - Each of the three takes either a callback or a plain object of equality matches: `u.posts.some((p) => p.priority.eq('urgent'))` and `u.posts.some({ priority: 'urgent' })` mean the same thing.
-- `some()` with no argument matches parents with at least one related row.
+- `some()` with no argument matches parents with at least one related row. `some(undefined)`, `every(undefined)` and `none(undefined)` throw an error whose `code` is `ORM.ARGUMENT_INVALID`, and so does an `undefined` value in the object.
 - A user with no posts matches `every()`.
 - `not(u.posts.some(...))` and `u.posts.none(...)` match the same rows. Prefer `none(...)`.
 - All three are also methods on a to-one relation, such as `Post.user`, which holds a single related row. There `some()` means the related row matches, and `none()` means it does not. `every()` matches when the related row matches, and also when there is no related row.
@@ -2230,7 +2338,7 @@ A plain object of equality matches, ANDed together.
 #### Remarks
 
 - Available for PostgreSQL and MongoDB.
-- Multiple keys are combined with implicit AND. A key set to `undefined` is skipped.
+- Multiple keys are combined with implicit AND. A key set to `undefined` is refused, with a compile error where the type shows it and an error whose `code` is `ORM.ARGUMENT_INVALID` when the call runs. Pass `null` to match no value, and see [Optional filters](/orm/fundamentals/optional-filters) for a filter that applies only when there is a value.
 - On PostgreSQL, a key set to `null` becomes an IS NULL check. On MongoDB it matches documents where the field is null and documents where the field is missing.
 - On MongoDB, what a list field matches depends on the value you give it. A whole list, such as `{ tags: ['a', 'b'] }`, matches a stored list equal to it. `{ tags: [] }` matches an empty list. `{ tags: null }` matches a document whose list is null or missing, not a list that holds a `null` item.
 - On PostgreSQL, the shorthand object cannot filter a field whose type cannot be compared for equality, such as `Json`. Use the callback form, which has whatever methods that type does support. On a `Json` field those are `isNull()` and `isNotNull()`.
@@ -2334,7 +2442,7 @@ On MongoDB, `updateFirst()`, `updateAll()`, `updateAndCount()`, and `upsert()` t
 - For a top-level field, read it off the update builder as a property: `u.bio.set('Hello')`.
 - For a field inside an embedded object, call the update builder as a function with the dot path: `u('address.city').set('San Francisco')`. The `upsert()` callback cannot use a dot path. Given one, `upsert()` throws an error whose `code` is `ORM.OPERATION_UNSUPPORTED`. Set the whole embedded object on its top-level field instead, as in `u.address.set({ street: '1 Market St', city: 'San Francisco', zip: '94105', country: 'US' })`. Give every field of the embedded object, including the optional ones.
 
-All four methods require `.where()`, and without one they throw an error whose `code` is `ORM.WHERE_MISSING`. `.where({})` does not satisfy that rule, because an empty object adds no condition. To change every document, pass a filter that matches them all, such as `MongoFieldFilter.isNotNull('id')`. An `id` filter takes the hex string that a read gives you back, as the examples below show. On `upsert()`, `.where()` picks the document to update, exactly as on `updateFirst()`, and the full example is under [`upsert()`](#upsert). `updateFirst()` returns the updated document, or `null` when nothing matched, and `updateAll()` returns an [`AsyncIterableResult`](#asynciterableresult) of the changed documents. [`updateAndCount()`](#updateandcount) exists on both databases, and it returns the number of changed documents.
+All four methods require `.where()` with a condition, and without one they throw an error whose `code` is `ORM.WHERE_MISSING`. `.where({})` and `.variant(...)` alone do not satisfy that rule, because they add no condition. To change every document with `updateAll()` or `updateAndCount()`, write [`.where(all())`](#all-condition). An `id` filter takes the hex string that a read gives you back, as the examples below show. On `upsert()`, `.where()` picks the document to update, exactly as on `updateFirst()`, and the full example is under [`upsert()`](#upsert). `updateFirst()` returns the updated document, or `null` when nothing matched, and `updateAll()` returns an [`AsyncIterableResult`](#asynciterableresult) of the changed documents. [`updateAndCount()`](#updateandcount) exists on both databases, and it returns the number of changed documents.
 
 ### Available operations (MongoDB)
 

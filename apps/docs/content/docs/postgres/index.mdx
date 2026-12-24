@@ -27,7 +27,7 @@ Prisma Postgres is the database we recommend for Prisma ORM apps, Next.js on Ver
 - Idle time costs nothing extra (you pay per operation and storage, not compute hours), and there are no cold starts.
 - Free plan: 2 GB of storage and 200,000 operations a month, no credit card.
 - Pooling on every plan and a [serverless driver](/postgres/database/serverless-driver) for edge runtimes.
-- A new database for each preview: on Prisma Compute, for each preview branch and each database the app's Composer module declares ([deploy on push](/compute/deploy-on-push)); on Vercel, a new, empty database for each Git branch deployed as a preview, with the integration's [preview databases](/guides/postgres/vercel#preview-databases); on other hosts, for each pull request opened from a branch in your repository with the [GitHub Actions guide](/guides/integrations/github-actions). Production data is not copied.
+- A new database for each preview: on Prisma Compute, for each preview branch and each database the app's Composer module declares ([deploy on push](/compute/deploy-on-push)); on Vercel, a new, empty database for each Git branch deployed as a preview, with the integration's [preview databases](/guides/postgres/vercel#preview-databases); on other hosts, for each pull request opened from a branch in your repository with [A Prisma Postgres database for every pull request](/guides/postgres/github-actions-preview-databases). Production data is not copied.
 - A [spending limit](/console/more/billing#cap-usage-charges-with-a-spending-limit) you set caps usage charges, so there are no surprise bills; at the limit, queries to the workspace's databases are blocked until you raise it.
 
 Using [Prisma Accelerate](/accelerate) in front of Prisma Postgres? Accelerate in front of your own database was retired on December 8, 2026, but hosted Accelerate connections to Prisma Postgres keep working for now, with at least 30 days' notice before any new cutoff. Pooling is built into every Prisma Postgres plan, so new apps don't need Accelerate.
@@ -61,7 +61,7 @@ Pick the client you use; each quickstart takes you from connection string to a f
     Define a data contract and query with Prisma ORM.
   </Card>
   <Card href="/v7/prisma-orm/quickstart/prisma-postgres" title="Prisma ORM 7 quickstart" icon={<Database className="text-primary" />}>
-    Connect with the current GA release of Prisma ORM.
+    Connect with Prisma ORM 7, which is still supported.
   </Card>
   <Card href="/prisma-postgres/quickstart/kysely" title="Kysely quickstart">
     Connect Prisma Postgres from Kysely.
@@ -99,7 +99,7 @@ If your project already has a `prisma/schema.prisma` file for PostgreSQL (Prisma
    npx create-db@latest --env .env
    ```
 
-   `--env .env` writes `DATABASE_URL` and `CLAIM_URL` to `.env`. If the file already has either line, the new value replaces the old one, so `.env` points at the new database and its `CLAIM_URL` is the link to claim that database. In a Prisma ORM 6 project, also remove `DATABASE_URL` from `prisma/.env` if that file sets it: Prisma ORM 6 stops with an error when both files set the same variable. The connection string uses the direct host, `db.prisma.io`, which is the one migrations need.
+   `--env .env` writes `DATABASE_URL`, `DATABASE_URL_POOLED`, `CLAIM_URL` and `DATABASE_EXPIRES_AT` (the UTC deletion time) to `.env`. If the file already has any of these lines, the new value replaces the old one, so `.env` points at the new database and its `CLAIM_URL` is the link to claim that database. In a Prisma ORM 6 project, also remove `DATABASE_URL` from `prisma/.env` if that file sets it: Prisma ORM 6 stops with an error when both files set the same variable. `DATABASE_URL` uses the direct host, `db.prisma.io`, which is the one migrations need. `DATABASE_URL_POOLED` uses `pooled.db.prisma.io`, for app traffic.
 
 2. Point the Prisma CLI at the new database before you run a migration:
    - If the config or the schema's `datasource` block reads another variable for migrations, such as `DIRECT_URL`, set it to the same connection string.
@@ -139,7 +139,7 @@ Run Prisma Postgres locally with `prisma dev`, then switch to cloud when ready.
 
 Each integration is optional, and Prisma Postgres works with any PostgreSQL client.
 
-- If you use [Prisma ORM](/prisma-orm), the quickstart provisions a database and connects it to your data contract.
+- If you use [Prisma ORM](/orm), [the quickstart](/prisma-postgres/quickstart/prisma-orm) provisions a database and connects it to your data contract.
 - If you deploy on [Prisma Compute](/compute), each branch of a Compute project can have its own Prisma Postgres database; pass the connection string through [environment variables](/compute/environment-variables).
 - For a multi-service application, [Prisma Composer](/composer/databases) declares a database as a service dependency and injects the connection at runtime.
 

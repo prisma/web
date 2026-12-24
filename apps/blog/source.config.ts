@@ -27,13 +27,23 @@ export const blogPosts = defineCollections({
     metaImagePath: z.string().optional(),
     series: z.string().optional(),
     seriesIndex: z.number().int().positive().optional(),
-    pinned: z.boolean().optional(),
+    // The post's place among the featured posts at the top of /blog: 1 to 4, from
+    // left to right. Comparison posts are never featured.
+    featured: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
     /**
      * A post that is not published yet. Its page and `.md` URL still render,
      * marked `noindex`, but the listings, tag and author pages, series, related
      * posts, RSS feed, sitemap and agent-facing text files leave it out.
      */
     draft: z.boolean().optional(),
+    /**
+     * "launch" gives a post the whole page: a full-screen title, and no rail or
+     * reading column, so the post lays out its own sections. It is built for the
+     * Prisma ORM 8 post (its opening shows an 8, and the ribbon's figures follow
+     * that article), so another launch needs its own. The launch page leaves out
+     * the breadcrumb, the excerpt, the series marker and "On this page".
+     */
+    layout: z.enum(["launch"]).optional(),
     prev: z.string().optional(),
     next: z.string().optional(),
     /**

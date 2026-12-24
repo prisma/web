@@ -4,6 +4,7 @@ import { FontAwesomeScript as WebFA } from "@prisma-docs/ui/components/fontaweso
 import { useEffect, useState } from "react";
 import { getUtmParams, hasUtmParams, type UtmParams } from "@prisma-docs/ui/lib/utm";
 import { Header, type NavLink } from "@/components/chrome/Header";
+import { toSiteUrl } from "@/lib/site-url";
 
 interface NavigationWrapperProps {
   links: NavLink[];
@@ -56,7 +57,7 @@ export function NavigationWrapper({ links }: NavigationWrapperProps) {
   const preserveExactUtm = hasUtmParams(currentUtmParams);
   const utmForLinks = preserveExactUtm ? currentUtmParams : undefined;
 
-  const logoHref = buildHref("https://www.prisma.io", utmForLinks);
+  const logoHref = buildHref(toSiteUrl("/"), utmForLinks);
   const resolvedLinks = preserveExactUtm
     ? links.map((link) => ({
         ...link,

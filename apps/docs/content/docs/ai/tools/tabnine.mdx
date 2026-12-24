@@ -57,6 +57,11 @@ _Define a Prisma ORM 8 contract for a SaaS application with User, Organization, 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
 
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
 model User {
   id             Int                @id @default(autoincrement())
   createdAt      DateTime           @default(now()) @onCreate(now())
@@ -342,13 +347,14 @@ _Generate a Node.js test for a Prisma service function that fetches all users of
 ```ts filename=src/services/userService.test.ts
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { all } from "@prisma/orm-postgres/orm-client";
 import { db } from "../prisma/db";
 import { getActiveUsers } from "./userService";
 
 before(async () => {
-  await db.orm.public.User.where({}).deleteAll();
-  await db.orm.public.Subscription.where({}).deleteAll();
-  await db.orm.public.Organization.where({}).deleteAll();
+  await db.orm.public.User.where(all()).deleteAll();
+  await db.orm.public.Subscription.where(all()).deleteAll();
+  await db.orm.public.Organization.where(all()).deleteAll();
 
   await db.orm.public.Organization.create({
     name: "Active Org",

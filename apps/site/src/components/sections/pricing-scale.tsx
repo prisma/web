@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { CheckBold, X } from "@/components/icons/forma";
 import { PrismButton } from "@/components/brand/prism-button";
+import { PrismaLockup } from "@/components/brand/prisma-lockup";
 import { Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,6 @@ const SPECTRUM =
 const GRAIN: React.CSSProperties = {
   backgroundSize: "1200px auto",
   opacity: 0.06,
-  mixBlendMode: "multiply",
 };
 
 const BULLETS = [
@@ -153,7 +153,9 @@ function ComparisonSlide({
             active={active}
             className="mt-3 block font-heading text-3xl leading-none text-muted-foreground sm:text-4xl"
           />
-          <p className="mt-2 text-xs text-muted-foreground/80">per month</p>
+          <p className="mt-2 text-xs text-muted-foreground/80 dark:text-muted-foreground">
+            per month
+          </p>
           <ul className="mt-6 flex flex-col gap-3">
             {scenario.typical.map((item) => (
               <li
@@ -178,8 +180,7 @@ function ComparisonSlide({
             style={{ backgroundImage: SPECTRUM }}
           />
           <div className="relative flex h-full flex-col rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(21,21,21,0.04),0_12px_24px_-12px_rgba(21,21,21,0.12)] sm:p-7">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo/full-color.svg" alt="Prisma" className="h-4 w-auto self-start" />
+            <PrismaLockup className="h-4 w-auto self-start" />
             <CountUp
               value={scenario.prismaCost}
               active={active}
@@ -239,7 +240,7 @@ function ScenarioCarousel() {
       <div
         role="tablist"
         aria-label="Pricing scenarios"
-        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-black/[0.06]"
+        className="relative z-10 -mb-px inline-grid grid-cols-2 overflow-hidden rounded-t-2xl border border-b-0 border-contrast/[0.06] dark:bg-card"
       >
         {/* one grain plane behind the whole row, sharing the panel's x-origin
             — whichever tab is active exposes the same continuous texture
@@ -247,7 +248,7 @@ function ScenarioCarousel() {
             inactive tabs paint opaque above it. */}
         <div
           aria-hidden
-          className="brand-grain pointer-events-none absolute inset-0 bg-card"
+          className="brand-grain grain-multiply pointer-events-none absolute inset-0"
           style={GRAIN}
         />
         {SCENARIOS.map(({ tab, mau }, i) => (
@@ -265,11 +266,11 @@ function ScenarioCarousel() {
             onClick={() => setActive(i)}
             onKeyDown={(event) => onTabKeyDown(event, i)}
             className={cn(
-              "relative border-b border-black/[0.06] px-2.5 pb-3 pt-3.5 text-left transition-colors sm:px-6 sm:pb-3.5 sm:pt-4",
+              "relative border-b border-contrast/[0.06] px-2.5 pb-3 pt-3.5 text-left transition-colors sm:px-6 sm:pb-3.5 sm:pt-4",
               i > 0 && "border-l",
               i === active
                 ? "border-b-transparent"
-                : "bg-[color-mix(in_srgb,var(--color-foreground)_5%,var(--color-card))] hover:bg-[color-mix(in_srgb,var(--color-foreground)_3%,var(--color-card))]",
+                : "bg-[color-mix(in_srgb,var(--color-foreground)_5%,var(--color-card))] hover:bg-[color-mix(in_srgb,var(--color-foreground)_3%,var(--color-card))] dark:bg-background dark:hover:bg-surface",
             )}
           >
             <span
@@ -288,7 +289,7 @@ function ScenarioCarousel() {
       </div>
 
       {/* top-left corner squared off — the tab group above owns that corner */}
-      <div className="relative flex h-full flex-col overflow-hidden rounded-2xl rounded-tl-none border border-black/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.03),0_16px_32px_-16px_rgba(21,21,21,0.1)]">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-2xl rounded-tl-none border border-contrast/[0.06] bg-card shadow-[0_1px_2px_rgba(21,21,21,0.03),0_16px_32px_-16px_rgba(21,21,21,0.1)]">
         {/* prismatic backdrop — the hero's treatment scaled to the card:
           spectral wash along the bottom, beam fan rising, dispersing to
           white above */}
@@ -301,19 +302,19 @@ function ScenarioCarousel() {
             style={{
               background: [
                 "radial-gradient(52% 40% at 30% 100%, color-mix(in srgb, var(--color-prism-cyan-400) 34%, transparent), transparent 68%)",
-                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 26%, transparent), transparent 66%)",
+                "radial-gradient(44% 36% at 52% 100%, color-mix(in srgb, var(--glow-yellow) 26%, transparent), transparent 66%)",
                 "radial-gradient(42% 30% at 74% 100%, color-mix(in srgb, var(--color-prism-red-400) 28%, transparent), transparent 68%)",
               ].join(","),
             }}
           />
-          <div className="absolute bottom-[-18rem] left-[10%] h-[44rem] w-24 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 blur-[56px]" />
-          <div className="absolute bottom-[-20rem] left-1/2 h-[46rem] w-28 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 blur-[64px]" />
-          <div className="absolute bottom-[-21rem] right-[8%] h-[44rem] w-24 origin-bottom rotate-[28deg] bg-prism-red-300/50 blur-[56px]" />
-          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-white/60 to-white" />
+          <div className="absolute bottom-[-18rem] left-[10%] h-[44rem] w-24 origin-bottom rotate-[-28deg] bg-prism-cyan-300/50 dark:bg-prism-cyan-500/30 blur-[56px]" />
+          <div className="absolute bottom-[-20rem] left-1/2 h-[46rem] w-28 origin-bottom -translate-x-1/2 rotate-[5deg] bg-prism-yellow-200/60 dark:bg-glow-yellow/30 blur-[64px]" />
+          <div className="absolute bottom-[-21rem] right-[8%] h-[44rem] w-24 origin-bottom rotate-[28deg] bg-prism-red-300/50 dark:bg-prism-red-500/30 blur-[56px]" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-t from-transparent via-card/60 to-card" />
         </div>
         <div
           aria-hidden
-          className="brand-grain pointer-events-none absolute inset-0"
+          className="brand-grain grain-multiply pointer-events-none absolute inset-0"
           style={GRAIN}
         />
 
@@ -350,7 +351,7 @@ function renderLeadWithLink(lead: string, link: { token: string; href: string })
       {lead.slice(0, index)}
       <Link
         href={link.href}
-        className="underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black/60"
+        className="underline decoration-contrast/20 underline-offset-4 transition-colors hover:decoration-contrast/60"
       >
         {link.token}
       </Link>
@@ -361,7 +362,7 @@ function renderLeadWithLink(lead: string, link: { token: string; href: string })
 
 export function PricingScale() {
   return (
-    <section className="bg-white px-4 py-24 sm:px-8 sm:py-32">
+    <section className="bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-site">
         {/* Top: heading + description (left), bullets + CTA (right) */}
         <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-16">
@@ -376,7 +377,7 @@ export function PricingScale() {
                 Start free with the ORM, which will always be free. Prisma Postgres has a{" "}
                 <Link
                   href="/postgres/free-postgresql-hosting"
-                  className="font-medium text-foreground underline underline-offset-4 decoration-black/20 transition-colors hover:decoration-black/60"
+                  className="font-medium text-foreground underline underline-offset-4 decoration-contrast/20 transition-colors hover:decoration-contrast/60"
                 >
                   free tier
                 </Link>{" "}

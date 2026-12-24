@@ -34,9 +34,10 @@ export async function getMonthlyDownloads(packageName: string): Promise<number |
 export async function getMonthlyDownloadsFor(
   packageNames: readonly string[],
 ): Promise<Record<string, number>> {
-  const counts = await Promise.all(packageNames.map((name) => getMonthlyDownloads(name)));
+  const names = [...new Set(packageNames)];
+  const counts = await Promise.all(names.map((name) => getMonthlyDownloads(name)));
   return Object.fromEntries(
-    packageNames.flatMap((name, index) => {
+    names.flatMap((name, index) => {
       const count = counts[index];
       return count === null ? [] : [[name, count]];
     }),

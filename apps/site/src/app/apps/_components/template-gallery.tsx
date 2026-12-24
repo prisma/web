@@ -96,7 +96,7 @@ export function TemplateGallery({ templates }: { templates: GalleryTemplate[] })
   return (
     <section
       aria-labelledby="apps-templates"
-      className="bg-white px-4 pb-24 pt-8 sm:px-8 sm:pb-32 sm:pt-10"
+      className="bg-background px-4 pb-24 pt-8 sm:px-8 sm:pb-32 sm:pt-10"
     >
       <div className="mx-auto max-w-site">
         <h2 id="apps-templates" className="sr-only">
@@ -105,7 +105,7 @@ export function TemplateGallery({ templates }: { templates: GalleryTemplate[] })
 
         {/* Toolbar: framework pills, then the count and the sort. One row on
             desktop, stacked on phones where the pills scroll sideways. */}
-        <div className="flex flex-col gap-4 border-b border-black/[0.08] pb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="flex flex-col gap-4 border-b border-contrast/[0.08] pb-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           {frameworks.length > 1 && (
             <PillRow>
               <Pill
@@ -172,7 +172,7 @@ function ContributePanel() {
   return (
     <aside
       aria-labelledby="apps-contribute"
-      className="relative mt-16 overflow-hidden rounded-2xl border border-black/[0.08] bg-card p-7 sm:p-8"
+      className="relative mt-16 overflow-hidden rounded-2xl border border-contrast/[0.08] bg-card p-7 sm:p-8"
     >
       <span
         aria-hidden
@@ -180,7 +180,7 @@ function ContributePanel() {
         style={{
           background: [
             "radial-gradient(70% 60% at 12% 100%, color-mix(in srgb, var(--color-prism-cyan-300) 30%, transparent), transparent 70%)",
-            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--color-prism-yellow-300) 24%, transparent), transparent 68%)",
+            "radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--glow-yellow) 24%, transparent), transparent 68%)",
             "radial-gradient(70% 55% at 88% 100%, color-mix(in srgb, var(--color-prism-red-300) 26%, transparent), transparent 70%)",
           ].join(","),
         }}
@@ -227,7 +227,7 @@ function ContributePanel() {
             href={CONTRIBUTE.guideUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="group/guide inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700"
+            className="group/guide inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-prism-cyan-700 dark:hover:text-prism-cyan-400"
           >
             Read the guidelines
             <ArrowRight
@@ -271,10 +271,15 @@ function Pill({
         "inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
         active
           ? "border-transparent bg-foreground text-primary-foreground"
-          : "border-black/[0.09] bg-white text-foreground hover:border-foreground/30",
+          : "border-contrast/[0.09] bg-card text-foreground hover:border-foreground/30",
       )}
     >
-      {logo && <FrameworkLogo framework={logo} className={cn(active && "brightness-0 invert")} />}
+      {logo && (
+        <FrameworkLogo
+          framework={logo}
+          className={cn(active && "brightness-0 invert dark:invert-0")}
+        />
+      )}
       {children}
       {count !== undefined && (
         <span
@@ -301,7 +306,7 @@ function SortSelect({ value, onChange }: { value: SortKey; onChange: (sort: Sort
             const next = event.target.value;
             if (isSortKey(next)) onChange(next);
           }}
-          className="cursor-pointer appearance-none rounded-full border border-black/[0.09] bg-white py-1.5 pl-3.5 pr-9 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-400"
+          className="cursor-pointer appearance-none rounded-full border border-contrast/[0.09] bg-card py-1.5 pl-3.5 pr-9 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-prism-cyan-400"
         >
           {SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -320,7 +325,7 @@ function SortSelect({ value, onChange }: { value: SortKey; onChange: (sort: Sort
 
 function EmptyState({ onReset }: { onReset: () => void }) {
   return (
-    <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-black/[0.12] bg-white px-6 py-14 text-center">
+    <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-contrast/[0.12] bg-card px-6 py-14 text-center">
       <h2 className="text-[clamp(1.25rem,2vw,1.5rem)] leading-[1.15]">No templates match</h2>
       <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
         No template uses that framework yet. Pick another, or request one below.
@@ -328,7 +333,7 @@ function EmptyState({ onReset }: { onReset: () => void }) {
       <button
         type="button"
         onClick={onReset}
-        className="mt-2 cursor-pointer rounded-full border border-black/[0.09] bg-white px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30"
+        className="mt-2 cursor-pointer rounded-full border border-contrast/[0.09] bg-card px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-foreground/30"
       >
         Show all templates
       </button>

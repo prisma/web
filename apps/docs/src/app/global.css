@@ -1165,8 +1165,11 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
 /* In-page links land each heading just below the sticky bars (banner, header
    and, under xl, the "On this page" bar), however tall they are. Fumadocs'
    fixed scroll-m-28 (112px) is shorter than that stack on phones, so the
-   heading ended up hidden under it. Never less than the old 7rem on desktop. */
-#nd-page :is(h1, h2, h3, h4, h5, h6)[id] {
+   heading ended up hidden under it. Never less than the old 7rem on desktop.
+   Empty `<a id>` aliases that keep a renamed heading's old fragment working
+   get the same offset. */
+#nd-page :is(h1, h2, h3, h4, h5, h6)[id],
+#nd-page a[id]:empty {
   scroll-margin-top: max(7rem, calc(var(--fd-docs-row-3, 0px) + 1.5rem));
 }
 
@@ -1310,4 +1313,98 @@ html:not(.dark) .prose [class~="rounded-square"]:has(> [role="tablist"]):not(dia
 /* A table cell of keys stays on one line rather than splitting a shortcut. */
 .prose td:has(> kbd) {
   white-space: nowrap;
+}
+
+/* The rules below style elements a long page repeats hundreds of times (table
+   cells, headings, contents links, copy buttons). As utility classes they would
+   be sent in full with every one of them, twice: in the HTML and in the page data. */
+
+/* Markdown tables (src/mdx-components.tsx). Same look as Eclipse's Table parts. */
+.docs-table > * > tr {
+  @apply border-b transition-colors hover:bg-muted/50;
+}
+
+.docs-table > tbody > tr:last-child {
+  @apply border-0;
+}
+
+.docs-table > * > tr > th {
+  @apply h-10 bg-background-neutral-weaker px-3 py-4 text-left align-middle text-foreground-neutral only:text-xl;
+}
+
+.docs-table > * > tr > td {
+  @apply bg-background-default px-3 py-4 align-middle;
+}
+
+/* A link in the "On this page" list (src/components/toc/default.tsx). */
+.toc-link {
+  @apply py-1.5 text-sm wrap-anywhere text-fd-muted-foreground transition-colors duration-[120ms] ease-out first:pt-0 last:pb-0 hover:text-fd-foreground hover:duration-0 data-[active=true]:text-fd-foreground;
+}
+
+/* The copy button of a code block (src/components/code-block.tsx). Without a
+   title bar to sit in, it floats over the block's top-right corner. In a layer,
+   so that a container can still hide it with a utility class, as the prompt
+   dialog does with `[&_button]:hidden`. */
+@layer components {
+  .code-copy-corner {
+    @apply absolute top-3 right-2 z-2 rounded-lg text-fd-muted-foreground backdrop-blur-lg;
+  }
+
+  .code-copy {
+    @apply inline-flex items-center justify-center rounded-md p-1 text-sm font-medium transition-colors duration-100 hover:text-fd-accent-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none data-checked:text-fd-accent-foreground;
+  }
+
+  /* Lucide `clipboard` and, for two seconds after a copy, `check`. */
+  .code-copy::before {
+    content: "";
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='8' height='4' x='8' y='2' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .code-copy[data-checked]::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+}
+
+.heading {
+  @apply flex scroll-m-28 flex-row items-center gap-1;
+}
+
+@media (hover: hover) {
+  .heading:hover > .heading-copy-link {
+    opacity: 1;
+  }
+}
+
+/* The copy-link button after every heading (src/components/heading.tsx). The
+   icon is a mask rather than an inline SVG, so a heading costs one class name
+   in the HTML. Shapes: Lucide `link` and, for two seconds after a copy,
+   `copy-check`. */
+.heading-copy-link {
+  @apply inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fd-muted-foreground opacity-0 transition-opacity duration-100 hover:bg-fd-accent hover:text-fd-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none;
+}
+
+.heading-copy-link::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.heading-copy-link[data-checked]::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 15 2 2 4-4'/%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+}
+
+/* Forced-colors mode drops author backgrounds, which would hide the mask. */
+@media (forced-colors: active) {
+  .code-copy::before,
+  .heading-copy-link::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
 }

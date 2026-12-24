@@ -34,7 +34,7 @@ export function AgentHosting() {
         <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/40 p-3">
           <p className="flex items-center gap-1.5">
             <span className="size-1.5 shrink-0 animate-status-pulse rounded-full bg-prism-cyan-400 motion-reduce:animate-none" />
-            <span className="text-prism-cyan-700">stream</span>
+            <span className="text-prism-cyan-700 dark:text-prism-cyan-400">stream</span>
             <span className="text-muted-foreground">open</span>
           </p>
           <Bar className="h-1 w-full" />

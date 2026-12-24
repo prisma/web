@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/reveal";
+import { ON_INK, ON_WHITE } from "@/components/brand-kit/content";
 import { SectionHeader } from "@/components/brand-kit/section-header";
 
 // Anatomy of the mark: the symbol and the wordmark that compose the primary
@@ -24,20 +25,20 @@ const SURFACES = [
   {
     label: "On light",
     src: "/brand-kit/full-color/full-color.svg",
-    className: "bg-white",
+    className: ON_WHITE,
     labelClass: "text-muted-foreground",
   },
   {
     label: "On dark",
     src: "/brand-kit/white/white.svg",
-    className: "bg-[#121212]",
+    className: ON_INK,
     labelClass: "text-muted-foreground",
   },
 ];
 
 export function BrandKitLogo() {
   return (
-    <section id="logo" className="scroll-mt-24 bg-white px-4 py-20 sm:px-8 sm:py-24">
+    <section id="logo" className="scroll-mt-24 bg-background px-4 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-site">
         <SectionHeader
           kicker="The logo"
@@ -50,13 +51,13 @@ export function BrandKitLogo() {
           {PARTS.map((part) => (
             <Reveal
               key={part.label}
-              className="overflow-hidden rounded-2xl border border-black/[0.06]"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
-              <div className="flex h-44 items-center justify-center bg-white">
+              <div className={`flex h-44 items-center justify-center ${ON_WHITE}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={part.src} alt={part.label} className={part.imgClass} />
               </div>
-              <div className="border-t border-black/[0.06] p-5">
+              <div className="border-t border-contrast/[0.06] p-5">
                 <p className="font-semibold">{part.label}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{part.caption}</p>
               </div>
@@ -68,13 +69,13 @@ export function BrandKitLogo() {
           {SURFACES.map((s) => (
             <Reveal
               key={s.label}
-              className="overflow-hidden rounded-2xl border border-black/[0.06]"
+              className="overflow-hidden rounded-2xl border border-contrast/[0.06] dark:bg-card"
             >
               <div className={`flex h-44 items-center justify-center ${s.className}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={s.src} alt={`Prisma logo ${s.label}`} className="h-11 w-auto" />
               </div>
-              <div className="border-t border-black/[0.06] p-5">
+              <div className="border-t border-contrast/[0.06] p-5">
                 <p className={`text-sm font-medium ${s.labelClass}`}>{s.label}</p>
               </div>
             </Reveal>

@@ -6,6 +6,7 @@ import { blog } from "@/lib/source";
 import { getSeriesPosts } from "@/lib/series";
 import { getPostTime } from "@/lib/post-card-item";
 import { getSeriesMetadata, isKnownSeriesKey, seriesRegistry } from "@/lib/series-registry";
+import { toSiteUrl } from "@/lib/site-url";
 import { withBlogBasePath, withBlogBasePathForImageSrc } from "@/lib/url";
 import { BlogGrid, type BlogCardItem } from "@/components/BlogGrid";
 import { BackToBlogLink } from "@/components/BackToBlogLink";
@@ -95,7 +96,7 @@ export default async function SeriesPage(props: { params: Promise<SeriesPagePara
         ) : null}
         {meta.docsUrl ? (
           <a
-            href={meta.docsUrl}
+            href={toSiteUrl(meta.docsUrl)}
             className="mt-4 inline-block text-sm font-medium text-foreground-ppg transition-colors duration-300 hover:text-foreground-ppg-strong motion-reduce:transition-none"
           >
             {meta.docsLabel ?? "Read the docs"} →

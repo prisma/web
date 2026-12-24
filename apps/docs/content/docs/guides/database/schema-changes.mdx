@@ -16,7 +16,7 @@ Every command and every output below was run against a Git repository with three
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/database/schema-changes](/guides/v7/database/schema-changes).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still [supported](/orm/release-status); the Prisma ORM 7 version of this guide is at [/guides/v7/database/schema-changes](/guides/v7/database/schema-changes).
 
 :::
 
@@ -571,9 +571,9 @@ App space
 ✔ All checks passed
 ```
 
-`migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. A pipeline does not need it, because `db migrate` refuses such a migration too.
+`migration check` is offline and verifies every migration's hash and the graph's integrity. Run it after you edit a migration by hand, so an `ops.json` or `migration.json` that no longer matches its hash shows up before you commit. Run it on every pull request too, so a damaged migration file is caught before it merges.
 
-`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A pipeline that migrates a shared database runs `db migrate` alone; it refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [Migrate a shared database from a workflow](/guides/integrations/github-actions#migrate-a-shared-database) shows the job.
+`migration check` reads only the files, so it cannot tell you whether a database matches them. `db verify` does. Run `npx prisma db verify --db "$DATABASE_URL"` after `db migrate`, and it fails if the database's contract signature or its tables differ from the contract you emitted. A deploy job that migrates a shared database runs `db migrate --to <ref>` alone. It refuses a database whose contract signature is outside your history with `MIGRATION.SIGNATURE_NOT_IN_GRAPH` before it runs anything. [GitHub Actions](/guides/integrations/github-actions) shows the pull request checks and the deploy job.
 
 ### 4.4. Commit
 

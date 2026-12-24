@@ -234,7 +234,7 @@ There is no `connectOrCreate` in Prisma ORM 8, so upsert the tag first, which cr
 const tag = await db.orm.public.Tag.upsert({
   create: { name: "typescript" },
   update: {},
-  conflictOn: { name: "typescript" },
+  conflictOn: ["name"],
 });
 await db.orm.public.Post.where({ id: post.id }).updateFirst({
   tags: (t) => t.connect([{ id: tag.id }]),

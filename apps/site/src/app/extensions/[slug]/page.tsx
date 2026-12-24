@@ -2,12 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JsonLd } from "@prisma-docs/ui/components/json-ld";
-import {
-  extensions,
-  getExtensionBySlug,
-  isDatabase,
-  isMiddleware,
-} from "@prisma-docs/ui/data/extensions";
+import { extensions, getExtensionBySlug } from "@prisma-docs/ui/data/extensions";
 import {
   UTILITY_HEADER_ACTION,
   UTILITY_HEADER_ARROW,
@@ -66,6 +61,7 @@ const KIND_PLURALS: Record<ExtensionKind, string> = {
   database: "Databases",
   "column-types": "Column types",
   middleware: "Middleware",
+  integration: "Integrations",
 };
 
 const PACKAGE_MANAGERS = [
@@ -97,7 +93,8 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
   const downloads = await getMonthlyDownloads(entry.package);
   const facts = getFacts(entry, downloads);
   const kind = getExtensionKind(entry);
-  const isPack = entry.source === "official" && !isMiddleware(entry) && !isDatabase(entry);
+  const isPack =
+    entry.source === "official" && snippets.some((snippet) => snippet.registersExtension);
 
   const structuredData = createSoftwareApplicationStructuredData({
     path: `/extensions/${entry.slug}`,
@@ -135,7 +132,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
         title={
           <span className="flex items-center gap-4">
             <ExtensionTile entry={entry} className="size-12 [&_img]:size-10" />
-            <span className="min-w-0 break-words">{entry.name}</span>
+            <span className="min-w-0 break-words max-sm:text-[0.75em]">{entry.name}</span>
           </span>
         }
         lead={entry.tldr}
@@ -161,7 +158,7 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
         })}
       </UtilityPageHeader>
 
-      <section className="bg-white pb-20 pt-8 lg:pb-24 lg:pt-12">
+      <section className="bg-background pb-20 pt-8 lg:pb-24 lg:pt-12">
         {/* The submit page's grid, its main column widened from 44rem to 52rem so the
             setup examples fit without scrolling sideways. */}
         <div className="mx-auto grid max-w-[88rem] gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,52rem)_minmax(0,22rem)] lg:justify-between lg:px-10 xl:grid-cols-[minmax(0,52rem)_minmax(0,24rem)]">
@@ -179,10 +176,12 @@ export default async function ExtensionPage({ params }: { params: Promise<Params
                 after={
                   isPack ? (
                     <>
-                      Then run <code className={MONO}>npx prisma@latest db init</code>, or{" "}
-                      <code className={MONO}>db update</code> on an existing database. The extension
-                      ships its own migration for anything the database needs installed. Full
-                      walkthrough in the{" "}
+                      Then run <code className={MONO}>npx prisma@latest contract emit</code> and{" "}
+                      <code className={MONO}>npx prisma@latest db init</code>, or{" "}
+                      <code className={MONO}>db update</code> on an existing database. If the
+                      extension needs a PostgreSQL extension, your contract declares it, and{" "}
+                      <code className={MONO}>db init</code> or{" "}
+                      <code className={MONO}>db update</code> creates it. Full walkthrough in the{" "}
                       <a href={DOCS_EXTENSIONS} className={TEXT_LINK}>
                         extensions docs
                       </a>

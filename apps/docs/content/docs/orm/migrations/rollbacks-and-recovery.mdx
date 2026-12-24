@@ -92,14 +92,7 @@ The lines that start with `→` are the three ways forward, and each lists its c
   - **The plan writes nothing, and you copied code, on PostgreSQL.**
     1. Run the `migration new` command from the third `→` line. In the `migration.ts` it writes, put your code in a [`dataTransform`](/orm/reference/migration-api#data) and give it an `invariantId`, a name for this data change, such as `invariantId: 'backfill-user-nickname'`. Use a name no other migration uses: a database that has already recorded the name skips the migration and reports success without running your code. Run the file with the `node` command `migration new` prints.
     2. Create a new ref for this change, with a name no ref has yet, such as `nickname-backfill`: `npx prisma migration ref set nickname-backfill 3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0`. The hash is the contract you just emitted, which is the `--from` hash in the third `→` line, because the plan found nothing to change from there. `contract emit` also prints it as `storageHash`.
-    3. Open the ref's file, `migrations/app/refs/nickname-backfill.json`, and add the `invariantId` to its `invariants` list:
-       ```json title="migrations/app/refs/nickname-backfill.json"
-       {
-         "formatVersion": 1,
-         "hash": "3ec5243c34e019722ea94e064702d6027f2b9a8ba50cf2ee79afe4adbf47f5b0",
-         "invariants": ["backfill-user-nickname"]
-       }
-       ```
+    3. Make the ref require that data change: `npx prisma migration ref invariant add nickname-backfill backfill-user-nickname`. It writes the `invariantId` to the ref's file, `migrations/app/refs/nickname-backfill.json`.
     4. Run `npx prisma db migrate --to nickname-backfill`. It runs the new migration, and the database records `backfill-user-nickname`.
     5. Commit the new migration and the ref's file. A plain `npx prisma db migrate` does not run the new migration, so run `db migrate --to nickname-backfill` once against each other database where your copied code should run, such as production. A database that has recorded `backfill-user-nickname` skips the migration, and later runs there need no `--to`.
   - **The plan writes nothing, and you copied code, on SQLite.** On SQLite a `dataTransform` takes no `invariantId`, so you can't give the code one the way the PostgreSQL case does. Write no migration for it. Run `npx prisma db migrate`, then run the SQL statements from your code against the database yourself, with any SQLite client, such as the `sqlite3` command-line tool.

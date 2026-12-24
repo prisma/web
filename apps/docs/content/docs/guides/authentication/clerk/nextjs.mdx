@@ -15,7 +15,7 @@ In this guide you wire Clerk into a new [Next.js](https://nextjs.org/) app, keep
 
 :::note[Using Prisma ORM 7?]
 
-Prisma ORM 8 is a [release candidate](/orm/release-status). Prisma ORM 7 remains fully supported; the Prisma ORM 7 version of this guide is at [/guides/v7/authentication/clerk/nextjs](/guides/v7/authentication/clerk/nextjs).
+Prisma ORM 8 is the current version. Prisma ORM 7 is still [supported](/orm/release-status); the Prisma ORM 7 version of this guide is at [/guides/v7/authentication/clerk/nextjs](/guides/v7/authentication/clerk/nextjs).
 
 :::
 
@@ -53,12 +53,17 @@ export DATABASE_URL="<your connection string>"
 
 ### 2.1. Replace the models
 
-The contract holds only models: the database connection lives in `prisma.config.ts`, and there are no `datasource` or `generator` blocks. The template ships demo models with seeded users. Replace the whole file with a `User` model that stores the Clerk user id next to the email, and a `Post` model that belongs to a user. Keep the `// use prisma-8` line: every Prisma ORM 8 contract file starts with it.
+The contract holds only models: the database connection lives in `prisma.config.ts`, and there are no `datasource` or `generator` blocks. The template ships demo models with seeded users. Replace the whole file with a `User` model that stores the Clerk user id next to the email, and a `Post` model that belongs to a user. Keep the `// use prisma-8` line, which every Prisma ORM 8 contract file starts with, and the `capabilities` block, which lists the [database features the contract requires](/orm/contract-authoring/capabilities).
 
 In Prisma ORM 8 on PostgreSQL, `DateTime` reads and writes JavaScript `Date` objects. `TimestamptzString` is a timestamp with time zone column read and written as a plain ISO 8601 string, which is enough for a timestamp you only sort by.
 
 ```prisma title="src/prisma/contract.prisma"
 // use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
 
 model User {
   id      Int    @id @default(autoincrement())
@@ -458,7 +463,7 @@ export async function POST(req: NextRequest) {
     await db.orm.public.User.upsert({
       create: { clerkId: id, email, name },
       update: { clerkId: id, name },
-      conflictOn: { email },
+      conflictOn: ["email"],
     });
   }
 
@@ -543,12 +548,12 @@ Link the directory to the project the deploy created:
 npx prisma project link clerk-nextjs-prisma
 ```
 
-Then add both secrets to the production role, which is the scope a deploy without `--environment` targets (the one you just ran). Read each value into your shell with `read -rs`, which neither echoes it nor records it in your shell history: paste the secret key at the first prompt and the live endpoint's signing secret at the second, pressing Enter after each. When you pass only the variable name, the CLI reads the value from your shell environment. The values are stored encrypted and are never shown again, so keep your own copy:
+Then add both secrets to the `production` variable group, which is the group a deploy without `--environment` uses (the one you just ran). Read each value into your shell with `IFS= read -rs`, which neither echoes it nor records it in your shell history, and keeps it exactly as you paste it: paste the secret key at the first prompt and the live endpoint's signing secret at the second, pressing Enter after each. When you pass only the variable name, the CLI reads the value from the exported environment variable of that name. The values are stored encrypted and are never shown again, so keep your own copy:
 
 ```bash
-read -rs CLERK_SECRET_KEY && read -rs CLERK_WEBHOOK_SIGNING_SECRET && export CLERK_SECRET_KEY CLERK_WEBHOOK_SIGNING_SECRET
-npx prisma project env add CLERK_SECRET_KEY --role production
-npx prisma project env add CLERK_WEBHOOK_SIGNING_SECRET --role production
+IFS= read -rs CLERK_SECRET_KEY && IFS= read -rs CLERK_WEBHOOK_SIGNING_SECRET && export CLERK_SECRET_KEY CLERK_WEBHOOK_SIGNING_SECRET
+npx prisma project variable add CLERK_SECRET_KEY --group production
+npx prisma project variable add CLERK_WEBHOOK_SIGNING_SECRET --group production
 ```
 
 Variables apply on the next deploy, so deploy again. The code has not changed, so there is no need to rebuild:
@@ -590,7 +595,7 @@ Add Clerk authentication to a new Next.js app on Prisma ORM, sync users to Prism
 4. Create the posts route at `src/app/api/posts/route.ts`, the `PostInputs` component, the home page, and the webhook route at `src/app/api/webhooks/clerk/route.ts` from the guide. Run `npx tsc --noEmit` and fix any errors.
 5. Start `npm run dev`, confirm `GET /` renders "Sign in to post" and `POST /api/posts` returns 401 without a session, then stop and ask me to register the webhook endpoint in Clerk and give you the signing secret for `.env.local`.
 6. Deploy: check `npx prisma auth whoami`; if I am not signed in, stop and ask me to run `npx prisma auth login`. Then run `npm run build` followed by `npx prisma deploy` and show me the live URL. If the deploy fails with `HostedStateBootstrapError`, re-run it with `--name <a unique name>`.
-7. Ask me to register a second Clerk webhook endpoint for `<live URL>/api/webhooks/clerk` and give you its signing secret. Run `npx prisma project link clerk-nextjs-prisma`, add `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SIGNING_SECRET` to the production role with `npx prisma project env add <NAME> --role production` (value from the environment, never on the command line or in the chat), then run `npx prisma deploy` again and confirm the live URL still responds.
+7. Ask me to register a second Clerk webhook endpoint for `<live URL>/api/webhooks/clerk` and give you its signing secret. Run `npx prisma project link clerk-nextjs-prisma`, add `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SIGNING_SECRET` to the `production` variable group with `npx prisma project variable add <NAME> --group production` (value from an exported environment variable, never on the command line or in the chat), then run `npx prisma deploy` again and confirm the live URL still responds.
 ```
 
 </AgentPrompt>

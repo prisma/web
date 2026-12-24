@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   Pagination,
   PaginationContent,
@@ -7,110 +6,147 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@prisma/eclipse";
+} from "@prisma-docs/ui/components/eclipse/pagination";
+import { cn } from "@prisma-docs/ui/lib/cn";
 
-import { BlogGrid, type BlogCardItem } from "@/components/BlogGrid";
-import { CategoryTagFilter } from "@/components/CategoryTagFilter";
-import { LargeSearchToggle } from "@/components/search-toggle";
+import type { BlogCardItem } from "@/components/BlogGrid";
+import { ListingNavigation } from "@/components/ListingNavigation";
+import { ListingSidenav, ListingTopics, type ListingNavProps } from "@/components/ListingSidenav";
+import { FeaturedPosts, PostRow } from "@/components/PostRow";
+import { formatTag } from "@/lib/format";
+import { tapTarget } from "@/lib/tap-target";
 import { buildListingHref, getPaginationSequence, SHOW_ALL } from "@/lib/blog-listing";
 
-interface BlogListingProps {
-  /** The cards for this page's grid, already sliced. */
+/** Eclipse's small pager links, 32px wide and 44px tall to a finger. */
+const pagerLink = cn(tapTarget, "pointer-coarse:min-w-8 pointer-coarse:after:-inset-y-2.5");
+
+interface BlogListingProps extends Pick<ListingNavProps, "tagCounts" | "totalPosts" | "series"> {
+  /** The posts for this page's list, already sliced. */
   items: BlogCardItem[];
-  /** The lead card, page 1 of the unfiltered feed only. */
-  featuredPost?: BlogCardItem;
-  /** Every routable tag, for the chips. */
+  /** The row of featured cards. Page 1 of the unfiltered feed only. */
+  featuredPosts?: BlogCardItem[];
+  /** Every routable tag, for the topic navigation. */
   uniqueTags: string[];
   /** The tag this listing is filtered by, or `show-all`. */
   currentCategory?: string;
   currentPage: number;
   totalPages: number;
-  /** Slot for the featured-series shelf; only the home listing passes one. */
-  seriesShelf?: ReactNode;
 }
 
 /**
- * The blog's listing body: filter chips, the series shelf, the card grid, and
- * the pagination control.
+ * The body of every listing page (/blog, /blog/page/N, /blog/tag/X and its
+ * pages), laid out like /changelog: a sidenav of topics and series on the left,
+ * and beside it the featured posts on /blog, the posts as rows under a ruled
+ * heading, and Eclipse's pagination.
  *
- * A server component. It replaces `BlogHomeClient`, which sliced the same data
- * in the browser from `useSearchParams()` and therefore contributed nothing to
- * the prerendered HTML. Same markup, same classes, same order — the change is
- * where it renders and what the links point at:
- *
- * - pagination hrefs are `/blog` and `/blog/page/N`, not `?page=N`;
- * - the prev/next anchor is omitted on the first/last page rather than rendered
- *   as a live link carrying `aria-disabled`, which offered the crawler (and the
- *   keyboard) a link that goes nowhere.
+ * A server component, so every post link is in the prerendered HTML. The links
+ * are real URLs: pages are `/blog/page/N`, topics are `/blog/tag/<tag>`, and
+ * the prev/next control is left out on the first and last page rather than
+ * rendered as a dead link.
  */
 export function BlogListing({
   items,
-  featuredPost,
+  featuredPosts = [],
   uniqueTags,
   currentCategory = SHOW_ALL,
   currentPage,
   totalPages,
-  seriesShelf,
+  tagCounts,
+  totalPosts,
+  series,
 }: BlogListingProps) {
   const tag = currentCategory === SHOW_ALL ? undefined : currentCategory;
   const paginationSequence = getPaginationSequence(totalPages, currentPage);
 
+  const listName = tag ? `${formatTag(tag)} posts` : "All posts";
+
+  const nav = { tags: uniqueTags, tag, currentPage, tagCounts, totalPosts, series };
+
   return (
-    <div className="pb-20">
-      {/* Filter row: chips wrap on the left, the search trigger holds the
-          right edge and drops full-width on mobile. */}
-      <div className="mb-8 flex flex-col items-stretch gap-4 md:flex-row md:items-center md:justify-between">
-        <CategoryTagFilter
-          uniqueTags={uniqueTags}
-          currentCategory={currentCategory}
-          className="flex min-w-0 flex-wrap justify-start gap-2"
-        />
-        <LargeSearchToggle className="w-full shrink-0 md:w-56" />
-      </div>
+    <ListingNavigation className="eclipse scroll-mt-16 bg-background text-foreground pt-8 lg:pt-12">
+      <div className="mx-auto grid max-w-[88rem] gap-x-16 px-4 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:px-10">
+        <div className="min-w-0 lg:hidden">
+          <ListingTopics {...nav} />
+        </div>
+        <ListingSidenav {...nav} />
 
-      {seriesShelf}
+        {/* Named for the whole page of posts, since the heading below names only the
+            list. ListingNavigation moves focus here after a page change. */}
+        <section
+          data-posts
+          tabIndex={-1}
+          aria-label={
+            totalPages > 1 ? `${listName}, page ${currentPage} of ${totalPages}` : listName
+          }
+          className="min-w-0 outline-none"
+        >
+          {featuredPosts.length > 0 ? (
+            <div className="mb-14 lg:mb-16">
+              <FeaturedPosts posts={featuredPosts} />
+            </div>
+          ) : null}
 
-      <BlogGrid items={items} featuredPost={featuredPost} currentCategory={currentCategory} />
-
-      <div className="mt-12">
-        {totalPages > 1 ? (
-          <Pagination>
-            <PaginationContent>
-              {currentPage > 1 ? (
-                <PaginationItem>
-                  <PaginationPrevious href={buildListingHref(tag, currentPage - 1)} />
-                </PaginationItem>
+          <div>
+            <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3.5">
+              <h2 className="m-0 font-sans-display text-2xl font-medium text-foreground">
+                {featuredPosts.length > 0 ? "Latest" : listName}
+              </h2>
+              {totalPages > 1 ? (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  Page {currentPage} of {totalPages}
+                </span>
               ) : null}
-              {paginationSequence.map((entry, index) => (
-                <PaginationItem key={`${entry}-${index}`}>
-                  {entry === "ellipsis" ? (
-                    <PaginationEllipsis />
-                  ) : (
-                    <PaginationLink
-                      href={buildListingHref(tag, entry)}
-                      isActive={entry === currentPage}
-                      // Current page is an ink pill; the rest stay ghost and
-                      // answer hover with the docs shell's cyan accent wash.
-                      className={
-                        entry === currentPage
-                          ? "bg-background-neutral-reverse-strong text-foreground-neutral-reverse shadow-box-low hover:bg-background-neutral-reverse"
-                          : "hover:bg-fd-accent hover:text-fd-accent-foreground"
-                      }
-                    >
-                      {entry}
-                    </PaginationLink>
-                  )}
-                </PaginationItem>
+            </div>
+            <ol className="m-0 list-none divide-y divide-(--border-weak) p-0">
+              {items.map((post) => (
+                <li key={post.url} className="m-0">
+                  <PostRow post={post} />
+                </li>
               ))}
-              {currentPage < totalPages ? (
-                <PaginationItem>
-                  <PaginationNext href={buildListingHref(tag, currentPage + 1)} />
-                </PaginationItem>
-              ) : null}
-            </PaginationContent>
-          </Pagination>
-        ) : null}
+            </ol>
+          </div>
+
+          {totalPages > 1 ? (
+            <div className="mt-8">
+              <Pagination>
+                <PaginationContent className="max-sm:gap-0">
+                  {currentPage > 1 ? (
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href={buildListingHref(tag, currentPage - 1)}
+                        className={pagerLink}
+                      />
+                    </PaginationItem>
+                  ) : null}
+                  {paginationSequence.map((entry, index) => (
+                    <PaginationItem key={`${entry}-${index}`}>
+                      {entry === "ellipsis" ? (
+                        <PaginationEllipsis />
+                      ) : (
+                        <PaginationLink
+                          href={buildListingHref(tag, entry)}
+                          isActive={entry === currentPage}
+                          className={pagerLink}
+                        >
+                          {entry}
+                        </PaginationLink>
+                      )}
+                    </PaginationItem>
+                  ))}
+                  {currentPage < totalPages ? (
+                    <PaginationItem>
+                      <PaginationNext
+                        href={buildListingHref(tag, currentPage + 1)}
+                        className={pagerLink}
+                      />
+                    </PaginationItem>
+                  ) : null}
+                </PaginationContent>
+              </Pagination>
+            </div>
+          ) : null}
+        </section>
       </div>
-    </div>
+    </ListingNavigation>
   );
 }

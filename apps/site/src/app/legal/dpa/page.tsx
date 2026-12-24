@@ -201,7 +201,7 @@ export default function DpaPage() {
               <PrismButton href={DPA_MAILTO}>Request a signed DPA</PrismButton>
               <PrismButtonOutline href={DPA_PDF}>Download as PDF</PrismButtonOutline>
             </div>
-            <p className="mt-8 border-t border-black/[0.07] pt-6 text-[0.9375rem] leading-relaxed text-muted-foreground">
+            <p className="mt-8 border-t border-contrast/[0.07] pt-6 text-[0.9375rem] leading-relaxed text-muted-foreground">
               Questions about this DPA or how Prisma processes personal data? Email Prisma's data
               protection officer at{" "}
               <a href={`mailto:${DPO_EMAIL}`} className={INLINE_LINK}>

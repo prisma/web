@@ -11,9 +11,7 @@ export type PrismaWithData = {
     eyebrow?: string;
     icon?: string;
     imageUrl: string;
-    imageUrlLight?: string;
-    imageClassName?: string;
-    imageClassNameLight?: string;
+    darkMark?: boolean;
     title: string;
     description: string;
     btns: Array<{
@@ -96,7 +94,7 @@ export async function PrismaWithLayout({
   codeExamples: Record<string, string>;
 }) {
   return (
-    <main className="overflow-hidden bg-white">
+    <main className="overflow-hidden bg-background">
       <Hero data={data.hero} />
       <WhySection data={data.why} />
       <HowSection data={data.how} codeExamples={codeExamples} />

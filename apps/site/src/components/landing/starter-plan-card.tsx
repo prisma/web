@@ -19,13 +19,13 @@ const LINES = [
 
 export function StarterPlanCard({ ctaLabel }: { ctaLabel: string }) {
   return (
-    <div className="spectrum-border spectrum-border-on relative flex h-full flex-col rounded-2xl border border-transparent bg-white p-6 text-left shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-4px_rgba(21,21,21,0.06),0_32px_64px_-16px_rgba(21,21,21,0.14)] sm:p-8">
+    <div className="spectrum-border spectrum-border-on relative flex h-full flex-col rounded-2xl border border-transparent bg-card p-6 text-left shadow-[0_1px_2px_rgba(21,21,21,0.04),0_8px_16px_-4px_rgba(21,21,21,0.06),0_32px_64px_-16px_rgba(21,21,21,0.14)] sm:p-8">
       <p className="text-base font-semibold text-foreground">Starter</p>
       <p className="mt-3 font-heading text-[3rem] leading-none text-foreground">
         $10
         <span className="ml-2 text-lg font-normal text-muted-foreground">/ month</span>
       </p>
-      <ul className="mt-7 flex flex-col gap-3.5 border-t border-black/[0.07] pt-7">
+      <ul className="mt-7 flex flex-col gap-3.5 border-t border-contrast/[0.07] pt-7">
         {LINES.map((line) => (
           <li
             key={line}
