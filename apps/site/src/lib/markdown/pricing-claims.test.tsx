@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { providersLanding, starterDatabasesLanding } from "@/components/landing/content";
+import {
+  postgresLanding,
+  providersLanding,
+  starterDatabasesLanding,
+} from "@/components/landing/content";
 import {
   ALTERNATIVES,
   PRICING_ALTERNATIVES,
@@ -317,4 +321,18 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
     assert.ok(faq.answer.includes(phrase), phrase);
   }
   assert.ok(renderPricingMarkdown().includes(faq.answer));
+});
+
+test("the /lp/postgres free plan FAQ names Free's recovery window, not only daily backups", () => {
+  const free = PLANS.find((plan) => plan.name === "Free");
+  const faq = postgresLanding.faq.find(
+    (item) => item.question === "Is Prisma Postgres free to use?",
+  );
+  assert.ok(free && faq);
+  assert.ok(
+    faq.answer.includes(
+      `The Free plan has no daily backups, but point-in-time recovery reaches back ${free.pitr}.`,
+    ),
+  );
+  assert.match(faq.answer, /Daily backups and spend limits start on the Starter plan/);
 });
