@@ -21,11 +21,11 @@ One command brings your whole app up on your machine, every service, its databas
 | See everything running on this machine | `npx prisma emulator list` |
 | Watch the app's logs | the `log` operation (see [Logs](#logs)) |
 
-`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`. `deploy` loads the same file. Local dev never talks to the platform, so no `PRISMA_*` variables are needed. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
+`dev` loads your entry file, the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`. `deploy` loads the same file. If `prisma.config.ts` lists the services itself, there is no entry file, and both commands read the list. Local dev never talks to the platform, so no `PRISMA_*` variables are needed. It runs as the environment `dev` unless you pass `--environment`, and each environment is a separate local copy of the app.
 
 ## Bring it up
 
-Like deploy, `dev` runs your *built* output, so build first:
+Like deploy, `dev` runs the *built* output of services declared with `compute()`, so build first. Skip the build if `prisma.config.ts` lists your services with their commands, as in [Getting started](/composer/getting-started): `dev` runs their build and start commands itself, and to pick up an edit you stop and start it. It does not run the install command of a service with a `start` command, so install its packages before you run `dev`.
 
 ```npm
 npm run build
@@ -37,20 +37,20 @@ It stands the app up, printing each step as it creates the app's parts, and then
 ```prisma-output no-copy
 [dev] compute emulator ready at http://127.0.0.1:4316
 ▸ converge
-▸ creating my-app.gateway.servicekey.quotes
-▸ creating my-app.quotes
-▸ creating my-app.gateway
-✔ created my-app.gateway.servicekey.quotes
-▸ creating my-app.quotes.deployment
-✔ created my-app.quotes
-✔ created my-app.gateway
-▸ creating my-app.gateway.deployment
-✔ created my-app.quotes.deployment
-✔ created my-app.gateway.deployment
+▸ creating hello-composer.gateway.servicekey.quotes
+▸ creating hello-composer.quotes
+▸ creating hello-composer.gateway
+✔ created hello-composer.gateway.servicekey.quotes
+▸ creating hello-composer.quotes.deployment
+✔ created hello-composer.quotes
+✔ created hello-composer.gateway
+▸ creating hello-composer.gateway.deployment
+✔ created hello-composer.quotes.deployment
+✔ created hello-composer.gateway.deployment
 ✔ converge
 dev: ready
-my-app.gateway: http://localhost:3001
-my-app.quotes: http://localhost:3000
+hello-composer.gateway: http://localhost:3001
+hello-composer.quotes: http://localhost:3000
 ```
 
 On a warm start the parts already exist, so it prints no `creating` lines.
@@ -68,7 +68,7 @@ On a fresh start, each service gets the lowest free port from 3000 up. A service
 A service or database keeps its port from one `dev` to the next in the same directory, even while it is stopped. If another directory has taken that port in the meantime, the instance gets the lowest free one, and `dev` prints one line naming it:
 
 ```text no-copy
-[dev] service "my-app.gateway" now uses port 3004: its previous port 3001 is in use
+[dev] service "hello-composer.gateway" now uses port 3004: its previous port 3001 is in use
 ```
 
 Because ports differ from one machine and one directory to the next, do not hard-code `localhost:3001` in scripts or notes. Ask `dev url` instead.
@@ -78,11 +78,11 @@ Because ports differ from one machine and one directory to the next, do not hard
 From another terminal in the same directory, ask where a service of the running app answers, by its address:
 
 ```npm
-npx prisma dev url my-app.gateway
+npx prisma dev url hello-composer.gateway
 ```
 
 ```prisma-output no-copy
-✔ The service my-app.gateway is running at http://localhost:3001
+✔ The service hello-composer.gateway is running at http://localhost:3001
 ```
 
 The address is the name `dev` printed next to the URL at startup. `dev url` also works for the app's databases and buckets: a database or bucket inside a module adds the module's name, such as `my-app.catalog.database`. For a database, `dev url` prints its connection string with the local credentials, and for a bucket, its S3 endpoint followed by `/<bucket>`.
@@ -90,7 +90,7 @@ The address is the name `dev` printed next to the URL at startup. `dev url` also
 When its output is captured by `$(...)` or piped, `dev url` writes the URL alone, so a script can use it directly. Check the exit status first, so a failure does not run `curl` with an empty URL:
 
 ```bash
-url=$(npx prisma dev url my-app.gateway) && curl "$url"
+url=$(npx prisma dev url hello-composer.gateway) && curl "$url"
 ```
 
 `dev url` prints a URL only for a node that is running. When the app is stopped, or `prisma dev` never ran in this directory, it fails with an error code a script can check; the [`dev url` reference](/cli/dev#dev-url) lists them.
@@ -102,7 +102,7 @@ url=$(npx prisma dev url my-app.gateway) && curl "$url"
 ```npm
 npm run build
 npx prisma dev --detach
-curl "$(npx prisma dev url my-app.gateway)"
+curl "$(npx prisma dev url hello-composer.gateway)"
 npx prisma dev stop
 ```
 
@@ -118,7 +118,7 @@ If a detached start fails before every service answers, `dev` stops the whole ap
 npx prisma dev stop
 ```
 
-`dev stop` stops the app that `prisma dev` last ran from this directory and lists what it stopped. When nothing of the app was running, it prints `Nothing of my-app was running in the environment dev.` and still succeeds, with `my-app` replaced by your app's name and `dev` by the environment. Use it too when `prisma dev` was killed without a chance to stop the app.
+`dev stop` stops the app that `prisma dev` last ran from this directory and lists what it stopped. When nothing of the app was running, it prints `Nothing of hello-composer was running in the environment dev.` and still succeeds, with `hello-composer` replaced by your app's name and `dev` by the environment. Use it too when `prisma dev` was killed without a chance to stop the app.
 
 Stopping keeps the data and the ports, so the next `dev` is a warm start: same ports, same data.
 
@@ -136,7 +136,7 @@ A stopped service or database keeps its port reserved, and a database keeps its 
 
 ```npm
 npx prisma dev --environment test --fresh --detach
-npx prisma dev url my-app.gateway --environment test
+npx prisma dev url hello-composer.gateway --environment test
 npx prisma dev stop --environment test
 ```
 

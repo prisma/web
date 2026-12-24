@@ -25,6 +25,9 @@ const cases: [npm: string, vlt: string][] = [
   // Every command of a chain is converted.
   ["npm install && npm run dev", "vlt install && vlt run dev"],
   ["cd app && npx prisma init --db", "cd app && vlx prisma init -- --db"],
+  // Variables set for one command stay in front of it.
+  ["PRISMA_REGION=us-east-1 npx prisma deploy", "PRISMA_REGION=us-east-1 vlx prisma deploy"],
+  ['A="x y" npx prisma init --db', 'A="x y" vlx prisma init -- --db'],
   // One command per line, and commands continued over lines.
   ["npm install pg\nnpx tsc --init", "vlt install pg\nvlx tsc -- --init"],
   ["npx prisma init \\\n  --db \\\n  --name app", "vlx prisma init -- \\\n  --db \\\n  --name app"],

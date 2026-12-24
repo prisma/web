@@ -127,7 +127,7 @@ npm install pg temporal-polyfill
 npm install -D @types/pg
 ```
 
-By the end of this example, the project holds these files, beside the `package.json` and `tsconfig.json` from step 1 and the `dist/` folder the build writes:
+By the end of this example, the project holds these files, beside the `package.json`, `tsconfig.json` and `.gitignore` from step 1 and the `dist/` folder the build writes:
 
 ```text no-copy
 quotes-app/
@@ -156,7 +156,7 @@ model Quote {
 }
 ```
 
-`prisma.config.ts` has two sections: the `deploy` section is the deploy config from [Getting started](/composer/getting-started#4-compose-the-app). The `orm` section tells the Prisma ORM commands where the schema is and which database features it needs: Prisma Postgres runs PostgreSQL 17. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
+`prisma.config.ts` has two sections: the `deploy` section is the deploy config that [Add a typed contract](/composer/add-a-contract#5-compose-the-app) explains. The `orm` section tells the Prisma ORM commands where the schema is and which database features it needs: Prisma Postgres runs PostgreSQL 17. It needs no database connection, because Composer gives the service its connection and applies the migrations itself:
 
 ```ts title="prisma.config.ts"
 import { defineConfig } from '@prisma/composer/config';
@@ -206,7 +206,7 @@ npx prisma migration ref set production <timestamp>_init
 
 It writes `migrations/app/refs/production.json`.
 
-Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. `prisma dev` and `prisma deploy` keep local state in `.prisma-composer/` and `.alchemy/`, and the Prisma CLI keeps its own in `.prisma/`. Add all three to `.gitignore`.
+Commit `contract.prisma`, `contract.json`, `contract.d.ts` and `migrations/`. Your code imports the contract files, and Composer creates the database's tables only by applying the migrations in `migrations/`, never from the contract directly. `prisma dev` and `prisma deploy` keep local state in `.prisma-composer/` and `.alchemy/`, and the Prisma CLI keeps its own in `.prisma/`. The `.gitignore` from step 1 keeps all three out of Git.
 
 ### 3. Declare the service
 

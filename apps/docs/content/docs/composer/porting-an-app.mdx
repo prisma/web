@@ -8,6 +8,8 @@ metaDescription: 'Port an existing TypeScript app, on Next.js or your own server
 
 Porting to Composer is a choice, not a step every app needs before it deploys. A single-service app deploys to Prisma Compute with `npx prisma deploy` and no Composer config, using its own install, build, and start scripts, as long as the server listens on the port in `PORT` (see [Getting started with Compute](/compute/getting-started)). Port to Composer when the app has several services, or when you want its databases and buckets declared in code, with previews that get their own databases.
 
+If your services read their settings from environment variables, you can start without changing their code: list them in `prisma.config.ts` with their commands, as in [Getting started](/composer/getting-started). Follow this page when you want typed connections between them, or calls that only your own services can make.
+
 Bringing an existing app to Composer does not mean rewriting it. The server code you already have stays the server, and you add a service declaration around it. This page covers the three common cases.
 
 ## Use with your agent
@@ -47,9 +49,9 @@ Add a `service.ts` with `compute({ name, deps, build: node({ module, entry }) })
 
 3. **If it talks to Postgres**: declare `deps: { db: rawPostgres() }`, imported from `@prisma/composer-prisma-cloud`, and build your existing client (`pg`, Bun's `SQL`, whatever you use today) from the injected `db.url` instead of a connection-string env var. See [Databases](/composer/databases).
 
-Your build must produce a self-contained entry file, with everything inlined except runtime built-ins. Keep your own build if it already does this. Otherwise, a one-line `bun build --target=bun` produces one. See [Getting started](/composer/getting-started#5-build).
+Your build must produce a self-contained entry file, with everything inlined except runtime built-ins. Keep your own build if it already does this. Otherwise, a one-line `bun build --target=bun` produces one. See [Build](/composer/add-a-contract#6-build) in Add a typed contract.
 
-The CLI finds the app through the `deploy` section of `prisma.config.ts`: its `entry` names the module whose default export is the app. Write it as [Getting started](/composer/getting-started) shows, with `entry: './module.ts'`, `extensions: [prismaCloud(), nodeBuild()]` and `state: prismaState()`.
+The CLI finds the app through the `deploy` section of `prisma.config.ts`: its `entry` names the module whose default export is the app. Write it as [Add a typed contract](/composer/add-a-contract#5-compose-the-app) shows, with `entry: './module.ts'`, `extensions: [prismaCloud(), nodeBuild()]` and `state: prismaState()`.
 
 ## A Next.js app
 
@@ -119,6 +121,6 @@ Every service should appear in the startup output with a local URL. If a service
 
 ## Next steps
 
-- [Getting started](/composer/getting-started): the same shape, built from scratch.
+- [Add a typed contract](/composer/add-a-contract): the same shape in a small app, one file at a time.
 - [Deploying](/composer/deploying): take the ported app to production.
 - [Deploy a repo with its database](https://www.prisma.io/compute/deploy-repo-with-database): from a repo to a live URL, with a service token in place of a browser sign-in.

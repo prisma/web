@@ -8,7 +8,7 @@ metaDescription: Prisma Composer lets you declare services, their contracts, and
 
 With Prisma Composer, you describe your whole application in TypeScript: each service, plus whatever it depends on, such as other services, [Prisma Postgres](/postgres) databases, scheduled jobs, object storage, and secrets. One deploy command then provisions the services on [Prisma Compute](/compute), the databases on Prisma Postgres, and the authenticated connections between them.
 
-Composer is optional. A single-service app deploys to Prisma Compute with `npx prisma deploy` and no Composer config: the CLI runs the repository's own install, build, and start scripts (see [Getting started with Compute](/compute/getting-started)). Composer is for an app with several services, or with databases and buckets you want declared in code. When a repository has a Composer module, `npx prisma deploy`, [deploy on push](/compute/deploy-on-push), and the Deploy Button deploy that module. The [REST API](/rest-api) deploys a built artifact without Composer too, and tools such as [Alchemy](/compute/alchemy) deploy that way. See [Deployments](/compute/deployments) for every path.
+Composer is optional. A single-service app deploys to Prisma Compute with `npx prisma deploy` and no Composer config: the CLI runs the repository's own install, build, and start scripts (see [Getting started with Compute](/compute/getting-started)). Composer is for an app with several services, or with databases and buckets you want declared in code. When a repository has a Composer configuration, `npx prisma deploy` and [deploy on push](/compute/deploy-on-push) deploy the app it describes. When it has a Composer module, the Deploy Button deploys that module. The [REST API](/rest-api) deploys a built artifact without Composer too, and tools such as [Alchemy](/compute/alchemy) deploy that way. See [Deployments](/compute/deployments) for every path.
 
 Composer ships inside the [Prisma CLI](/cli/deploy) as the root-level `dev` and `deploy` commands: run them with `npx prisma dev` and `npx prisma deploy`.
 
@@ -69,8 +69,8 @@ TypeScript checks the wiring: a dependency bound to a producer with a different 
 
 ## Core concepts
 
-- **App**: the complete deployable application, defined by the root module. Deployed as one Prisma [project](/compute#the-model).
-- **Service**: a running application component, declared with `compute()`. Deployed as one Prisma Compute service.
+- **App**: the complete deployable application, defined by the root module or by a list of services in `prisma.config.ts`. Deployed as one Prisma [project](/compute#the-model).
+- **Service**: a running application component, declared with `compute()` or listed in `prisma.config.ts` with its commands. Deployed as one Prisma Compute service.
 - **Resource**: something a service depends on that is not a service: a Prisma Postgres database, a bucket, or a secret.
 - **Contract**: the typed interface through which services communicate, written as [Standard Schema](https://standardschema.dev) definitions.
 - **Module**: a reusable unit that provisions services and resources behind a typed boundary, such as a service packaged with its own database.
@@ -79,7 +79,9 @@ TypeScript checks the wiring: a dependency bound to a producer with a different 
 
 ## Design principles
 
-Two choices shape the rest of the framework. First, application code does not read `process.env` or hardcode URLs. Dependencies arrive typed through `service.load()`, so production, a staging environment, and a test all run the same code with different injected values. Second, Composer does not bundle or transform your code. You build with your own bundler, and the deploy assembles what you built.
+Two choices shape the rest of the framework. First, a service declared with `compute()` does not read `process.env` or hardcode URLs. Dependencies arrive typed through `service.load()`, so production, a staging environment, and a test all run the same code with different injected values. Second, Composer does not bundle or transform your code. You build with your own bundler, and the deploy assembles what you built.
+
+An app can also start without `compute()`. You list ordinary servers in `prisma.config.ts` with the commands that build and start them, and each server reads the URLs of the others from environment variables. The deploy runs those commands, and still does not bundle or change your code. [Getting started](/composer/getting-started) begins that way.
 
 ## Get started
 
@@ -106,7 +108,8 @@ The `prisma-composer-core-concepts` skill documents the full authoring API, the 
 
 Start here:
 
-- [Getting started](/composer/getting-started): build a two-service app from an empty directory and run it locally.
+- [Getting started](/composer/getting-started): build a two-service app from an empty directory, run it locally, and deploy it.
+- [Add a typed contract](/composer/add-a-contract): connect the two services, so that only one can call the other and TypeScript checks the calls.
 - [Core concepts](/composer/core-concepts): services, resources, Modules, contracts, environments, and how a deploy works.
 - [Porting an existing app](/composer/porting-an-app): keep your server code and declare the app around it.
 
