@@ -1,11 +1,17 @@
 import convert from "npm-to-yarn";
 
+/** The `NAME=value` words in front of a command, such as `PRISMA_REGION=us-east-1 npx prisma deploy`. */
+export const LEADING_VARIABLES = /^(?:[A-Za-z_]\w*=(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])*\s+)+/;
+
 // npm-to-yarn only converts the last line of multi-line strings,
 // so we split, convert each line, and rejoin.
 export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bun"): string {
   return cmd
     .split("\n")
     .map((line) => {
+      const variables = line.match(LEADING_VARIABLES)?.[0];
+      if (variables) return variables + convertNpmCommand(line.slice(variables.length), pm);
+
       // npm-to-yarn takes the `npm:` of `deno install npm:prisma` for a command.
       if (/^deno(?=\s|$)/.test(line)) return line;
 

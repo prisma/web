@@ -5,6 +5,7 @@ import { convertNpmCommand } from "./convert-npm-command";
 
 const deno = "deno install npm:prisma@prev npm:@prisma/client@7";
 const start = 'npm pkg set type=module scripts.start="node server.js"';
+const deploy = "PRISMA_REGION=us-east-1 npx prisma deploy";
 
 const cases: [npm: string, pm: "npm" | "pnpm" | "yarn" | "bun", converted: string][] = [
   [start, "npm", start],
@@ -25,6 +26,12 @@ const cases: [npm: string, pm: "npm" | "pnpm" | "yarn" | "bun", converted: strin
   ],
   ["npx prisma dev", "pnpm", "pnpm prisma dev"],
   ["npx prisma@latest init", "pnpm", "pnpm dlx prisma@latest init"],
+  // Variables set for one command stay in front of it.
+  [deploy, "npm", deploy],
+  [deploy, "pnpm", "PRISMA_REGION=us-east-1 pnpm prisma deploy"],
+  [deploy, "yarn", "PRISMA_REGION=us-east-1 yarn prisma deploy"],
+  [deploy, "bun", "PRISMA_REGION=us-east-1 bun x prisma deploy"],
+  ["A=\"x y\" B='z w' C= npm run dev", "pnpm", "A=\"x y\" B='z w' C= pnpm run dev"],
   ["npm create prisma@latest -- --name x", "pnpm", "pnpm create prisma@latest --name x"],
 ];
 

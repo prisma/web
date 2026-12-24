@@ -22,7 +22,7 @@ You need a Prisma account only for the last step, the deploy. Running the app on
 
 ## 1. Set up the project
 
-Create a directory named `my-app` and open a terminal in it. Every command on this page runs in that directory.
+Create a directory named `hello-composer` and open a terminal in it. Every command on this page runs in that directory.
 
 Create a `package.json` with `"type": "module"`:
 
@@ -92,7 +92,7 @@ This copies the skill into the directories your agent reads, and creates a `pris
 By the end of this page, you will have added these files beside the ones from this step:
 
 ```text no-copy
-my-app/
+hello-composer/
 ├── prisma.config.ts     # lists the services of the app
 ├── quotes/
 │   └── server.ts
@@ -139,14 +139,14 @@ Bun.serve({
 
 ## 4. List the services
 
-`prisma.config.ts` is the file the Prisma CLI reads. Its `deploy` section names the app, `my-app`, and lists its services:
+`prisma.config.ts` is the file the Prisma CLI reads. Its `deploy` section names the app, `hello-composer`, and lists its services:
 
 ```ts title="prisma.config.ts"
 import { config, service } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  deploy: config('my-app', {
+  deploy: config('hello-composer', {
     quotes: service({ dir: './quotes', install: null, build: null, start: 'bun server.ts' }),
     gateway: service({ dir: './gateway', install: null, build: null, start: 'bun server.ts' }),
   }),
@@ -181,8 +181,8 @@ It prints each step, and then the local URL of each service once both accept req
 
 ```prisma-output no-copy
 dev: ready
-my-app.gateway: http://localhost:3001
-my-app.quotes: http://localhost:3000
+hello-composer.gateway: http://localhost:3001
+hello-composer.quotes: http://localhost:3000
 ```
 
 Each service gets the lowest free port from 3000 up, so your ports can differ. `prisma dev` keeps running in this terminal.
@@ -190,11 +190,11 @@ Each service gets the lowest free port from 3000 up, so your ports can differ. `
 Open a second terminal in the same directory and call `gateway`. `prisma dev url` finds the URL of a running service, so the command works whichever port the service got. If you use pnpm, write `pnpm prisma` instead of `npx prisma` in this command and the next one:
 
 ```bash
-curl "$(npx prisma dev url my-app.gateway)"
+curl "$(npx prisma dev url hello-composer.gateway)"
 ```
 
 ```text no-copy
-✔ The service my-app.gateway is running at http://localhost:3001
+✔ The service hello-composer.gateway is running at http://localhost:3001
 Make it work, make it right, make it fast.
 ```
 
@@ -203,11 +203,11 @@ Make it work, make it right, make it fast.
 Now call `quotes` directly:
 
 ```bash
-curl -i "$(npx prisma dev url my-app.quotes)"
+curl -i "$(npx prisma dev url hello-composer.quotes)"
 ```
 
 ```text no-copy
-✔ The service my-app.quotes is running at http://localhost:3000
+✔ The service hello-composer.quotes is running at http://localhost:3000
 HTTP/1.1 200 OK
 ...
 {"quote":"Simplicity is prerequisite for reliability."}
@@ -225,26 +225,20 @@ Stop `prisma dev` with `Ctrl-C`, or use the second terminal. Then sign in to you
 npx prisma auth login
 ```
 
-The first deploy creates a project, and a new project needs a region. This example uses `us-east-1`; [Limitations](/compute/limitations#runtime) lists the others:
+If a project named `hello-composer` already holds an app that `prisma deploy` put there, this deploy replaces that app and deletes the databases that were deployed with it. So if `npx prisma project list` already shows that name, add `--name <another-name>` to every deploy command of this app.
 
-```bash
-export PRISMA_REGION=us-east-1
-```
-
-A deploy finds its project by name. If your workspace already has a project named `my-app`, for example from another tutorial, this deploy goes into that project. It replaces an app that `prisma deploy` put there, and deletes that app's services and databases. `npx prisma project list` shows the names in use. To keep the other app, add `--name <another-name>` each time you deploy this app, also to the `demo` environment below.
-
-Deploy the app to [Prisma Compute](/compute):
+Deploy the app to [Prisma Compute](/compute). The first deploy creates a project, which needs a region, so set `PRISMA_REGION` for this one command. Later deploys don't need it. This example uses `us-east-1`; [Limitations](/compute/limitations#runtime) lists the others:
 
 ```npm
-npx prisma deploy
+PRISMA_REGION=us-east-1 npx prisma deploy
 ```
 
-The deploy creates a project named `my-app` in your workspace, starts both services in it, and prints their public URLs:
+The deploy creates a project named `hello-composer` in your workspace, starts both services in it, and prints their public URLs:
 
 ```prisma-output no-copy
-my-app.quotes: https://xkw6y4gm2qv8znzygdjwilzz.ewr.prisma.build
-my-app.gateway: https://y1vs4u8zzy48jfqolxns682d.ewr.prisma.build
-✔ Deployed my-app to production in 8.6s.
+hello-composer.quotes: https://xkw6y4gm2qv8znzygdjwilzz.ewr.prisma.build
+hello-composer.gateway: https://y1vs4u8zzy48jfqolxns682d.ewr.prisma.build
+✔ Deployed hello-composer to production in 8.6s.
 ```
 
 Open the URL of `gateway` in your browser, and you get a quote.

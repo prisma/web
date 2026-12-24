@@ -107,7 +107,7 @@ export default defineConfig({
             if (!converted) return undefined;
             return converted
               .replace(/^bun x (prisma(?:@\S+)? init\b)/gm, "bunx --bun $1")
-              .replace(/^bun x /gm, "bunx ");
+              .replace(/^((?:[A-Za-z_]\w*=\S* +)*)bun x /gm, "$1bunx ");
           },
           name: "bun",
         },
