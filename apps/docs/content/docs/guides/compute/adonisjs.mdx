@@ -20,6 +20,7 @@ Every command below was run end to end, including the deploy.
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 24.11 or newer on the 24 line, or 26 or newer
+- npm, which comes with Node.js. Other package managers don't work with this guide, because its build runs `npm ci`, which needs the `package-lock.json` that npm writes.
 - [Bun](https://bun.sh), because `prisma dev` runs the app with Bun, the runtime of Prisma Compute
 - A [Prisma Data Platform account](https://pris.ly/pdp), free to create. You only need it for the deploy step.
 
@@ -27,7 +28,7 @@ Every command below was run end to end, including the deploy.
 
 Create a project from the React starter kit, which comes with Lucid, session auth, and Inertia with React:
 
-```npm
+```bash
 npm create adonisjs@latest task-manager -- --kit=react
 cd task-manager
 ```
@@ -38,7 +39,7 @@ The kit starts on SQLite. The next two steps move it to Prisma Postgres.
 
 Create a database for development. This command needs no account, and it writes `DATABASE_URL` to your `.env` file:
 
-```npm
+```bash
 npx create-db@latest --env .env
 ```
 
@@ -52,7 +53,7 @@ The command also prints a claim link and the time the database is deleted. Open 
 
 Swap the SQLite driver for the PostgreSQL one:
 
-```npm
+```bash
 npm uninstall better-sqlite3
 npm install pg
 ```
@@ -649,7 +650,7 @@ This updates the controller index, and the route, page and transformer types tha
 
 ## 5. Run locally
 
-```npm
+```bash
 npm run dev
 ```
 
@@ -661,13 +662,19 @@ Prisma Compute runs the output of `node ace build`. Three changes get the app re
 
 ### 6.1. Declare the app with Prisma Composer
 
-[Prisma Composer](/composer) describes what to deploy. Install it as a dev dependency, with the Prisma CLI and the two build tools the next steps use:
+[Prisma Composer](/composer) describes what to deploy. Install it as a dev dependency, with the Prisma CLI and esbuild, which bundles a file in step 6.3:
 
-```npm
-npm install -D @prisma/composer @prisma/composer-prisma-cloud prisma arktype@2 esbuild
+```bash
+npm install -D @prisma/composer @prisma/composer-prisma-cloud prisma esbuild
 ```
 
-Keep the deploy files in an `infra` folder. Declare the server as a service that needs a Postgres database and an app key:
+Keep the deploy files in an `infra` folder. The first one declares the server as a service that needs a Postgres database and an app key. Composer reads the app key through a schema, which says that the key is a secret, and this guide writes the schema with [ArkType](https://arktype.io). Install version 2, because Composer does not support version 3 yet:
+
+```bash
+npm install -D arktype@2
+```
+
+Then declare the service:
 
 ```ts title="infra/service.ts"
 import { secretString } from '@prisma/composer/arktype'
@@ -813,7 +820,7 @@ The build has three parts. `node ace build` compiles the app to `build/`. `esbui
 
 Build, then run the app the way Compute will, against a local Postgres. No account is needed. `prisma dev` starts its own database and runs your migrations on it:
 
-```npm
+```bash
 npm run build
 npx prisma dev
 ```
@@ -829,7 +836,7 @@ Open the printed URL and add a task, then stop `dev` with `Ctrl+C`.
 
 Sign in once, which opens your browser, then deploy:
 
-```npm
+```bash
 npx prisma auth login
 npx prisma deploy
 ```
@@ -851,14 +858,14 @@ Open the URL, create an account, and add a task. The production database is new,
 
 To confirm the data persists, change something small, such as the page description in `inertia/pages/tasks/index.tsx`, then build and deploy again:
 
-```npm
+```bash
 npm run build
 npx prisma deploy
 ```
 
 Sign in again and your task is still there. If the deploy succeeds and every request returns a 502, the server exited at start. Read why with:
 
-```npm
+```bash
 npx prisma service logs task-manager.web --project task-manager
 ```
 
