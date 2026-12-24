@@ -79,7 +79,7 @@
     "source": "community",
     "level": "early-access",
     "tldr": "Claim-based multi-tenancy middleware: scopes reads and writes on the models you list to the signed-in user's tenant.",
-    "description": "Middleware that rewrites each statement in `beforeCompile`. Only the models you list are scoped: reads, updates and deletes on them get a tenant filter, including rows loaded with `.include(...)`, and creates are stamped with the current tenant. Writes that name another tenant, upserts on tenant-owned models and raw SQL from non-admins throw. Platform admins see every tenant unless impersonating one. Supports sub-tenants (such as branches). The tenant comes from the user's token via `@modelhub-solutions/multitenancy`. Built against 8.0.0-rc.28.",
+    "description": "Middleware that rewrites each statement in `beforeCompile`. Only the models you list are scoped: reads, updates and deletes on them get a tenant filter, including rows loaded with `.include(...)`, and creates are stamped with the current tenant. Writes that name another tenant, upserts on tenant-owned models and raw SQL from non-admins throw. Platform admins see every tenant unless impersonating one. Supports sub-tenants (such as branches). The tenant comes from the user's token via `@modelhub-solutions/multitenancy`.",
     "databases": ["postgresql"],
     "tags": ["middleware", "multi-tenancy", "saas", "security"],
     "repo": "https://github.com/modelhub-solutions/multitenancy-js",
@@ -88,7 +88,6 @@
       "name": "ModelHub Solutions",
       "url": "https://github.com/modelhub-solutions"
     },
-    "hidden": true,
     "addedAt": "2026-12-15"
   },
   {
@@ -124,6 +123,23 @@
       "url": "https://github.com/Ritwikcp-ctrl"
     },
     "addedAt": "2026-12-23"
+  },
+  {
+    "slug": "audit",
+    "name": "Audit log",
+    "package": "prisma-orm-extension-audit",
+    "source": "community",
+    "level": "ga",
+    "tldr": "Records each insert, update and delete with its parameters and who made it, and leaves out writes that rolled back.",
+    "description": "Calls your `onAudit` function for each insert, update and delete, with the table, SQL, parameters, returned rows and the user you supply through `getActorId`. It waits until the outcome is known, so a write that rolled back is not recorded.\n\n- It does not record what a row looked like before the change. Use database triggers for that.\n- An upsert is recorded as an insert.\n- A write that fails can be recorded with the outcome `unknown`. Check the database before you assume that it happened.\n- Raw SQL statements are recorded without a table name, and that includes reads.\n- Events contain parameter values and returned rows. Use `redact` to remove personal data.\n- Call `flush()` before your process exits, so that no event is lost.",
+    "databases": ["postgresql"],
+    "tags": ["middleware", "audit", "compliance"],
+    "repo": "https://github.com/Ritwikcp-ctrl/prisma8-audit-middleware",
+    "author": {
+      "name": "Ritwikcp-ctrl",
+      "url": "https://github.com/Ritwikcp-ctrl"
+    },
+    "addedAt": "2026-12-24"
   },
   {
     "slug": "cipherstash",
