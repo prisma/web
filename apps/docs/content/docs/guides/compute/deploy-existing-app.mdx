@@ -86,7 +86,7 @@ In the [Console](https://console.prisma.io), open the project and connect the Gi
 npx prisma git connect
 ```
 
-The repository needs no Prisma file and no workflow. Connecting starts the first production build from the default branch, and from then on Prisma builds and deploys every push. If Prisma cannot build the repository as it is, the Console offers the [setup agent](/compute/setup-agent). When you start it, it opens a pull request with the changes the deploy needs; merge it to start the production build. Follow the build in the Console, or list builds from your terminal:
+The repository needs no Prisma file and no workflow. From then on, Prisma builds every push and deploys it. In the Console, connecting also starts the first production build from the default branch. After `git connect`, push a commit to the default branch to start it. If Prisma cannot build the repository as it is, the Console offers the [setup agent](/compute/setup-agent). When you start it, it opens a pull request with the changes the deploy needs; merge it to start the production build. Follow the build in the Console, or list builds from your terminal:
 
 ```npm
 npx prisma build list
@@ -212,25 +212,35 @@ Composer writes local state to three folders. Add them to `.gitignore`, and chec
 What you do next depends on where the app runs today:
 
 - [The app isn't on Prisma yet](#the-app-isnt-on-prisma-yet).
-- [The app already runs on Prisma, from the first path](#the-app-already-runs-on-prisma). Don't run `npx prisma deploy` for it.
+- [The app already runs on Prisma, from the first path](#the-app-already-runs-on-prisma-from-the-first-path). Don't run `npx prisma deploy` for it.
 
 #### The app isn't on Prisma yet
 
-Sign in to your Prisma account, which opens your browser:
+First get the list onto the default branch. If you work with pull requests, open one and merge it. Otherwise, commit and push on the default branch:
+
+```bash
+git add -A
+git commit -m "Deploy with Prisma Composer"
+git push
+```
+
+Do this before you deploy: once production has its new database, a deploy of a default branch without the list deletes that database with its data.
+
+Then sign in to your Prisma account, which opens your browser:
 
 ```npm
 npx prisma auth login
 ```
 
-If a project named `feedback-board` already holds an app that `prisma deploy` put there, this deploy replaces that app and deletes the databases that were deployed with it. So if `npx prisma project list` already shows that name, use another one in `prisma.config.ts`.
+If a project named `feedback-board` already holds an app that `prisma deploy` put there, this deploy replaces that app and deletes the databases that were deployed with it. So if `npx prisma project list` shows that name for another app, use a different one in `prisma.config.ts`, and bring that change to the default branch too.
 
-The first deploy creates the project, which needs a region, so set `PRISMA_REGION` for this one command. Choose the region nearest your users from [Limitations](/compute/limitations#runtime). Don't set it for later deploys: a deploy with another region replaces your database with a new, empty one.
+The first deploy creates the project, which needs a region, so set `PRISMA_REGION` for this one command. Choose the region nearest your users from [Limitations](/compute/limitations#runtime). If the project exists already, for example from step 2 of the first path, leave `PRISMA_REGION` out: the deploy uses the project's region. Don't set `PRISMA_REGION` for later deploys either: a deploy with another region replaces your database with a new, empty one.
 
 ```npm
 PRISMA_REGION=eu-central-1 npx prisma deploy
 ```
 
-The deploy creates the project and then stops, because `SESSION_SECRET` has no value there. An app that lists no variables deploys at once.
+The deploy creates the project and then stops, because `SESSION_SECRET` has no value there. If every variable you listed has a value already, or you listed none, the app deploys at once.
 
 ```prisma-output no-copy
 ✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:
@@ -270,17 +280,7 @@ feedback-board.web: https://n11xwjse4wt603u72c418ffb.fra.prisma.build
 
 **Expected result:** the request you use as a health check succeeds against that URL, for example `curl https://<url>/healthz` returns `{"ok":true}`, and pages that read and write the database work. The new database has your schema and no data.
 
-Next, get the list onto the default branch. If you work with pull requests, open one and merge it. Otherwise, commit and push on the default branch:
-
-```bash
-git add -A
-git commit -m "Deploy with Prisma Composer"
-git push
-```
-
-Connect the repository only when the default branch has the list. Connecting deploys that branch to production right away, and a deploy without the list deletes the new database with its data.
-
-Connect it here or in the [Console](https://console.prisma.io):
+If the repository isn't connected to the project yet, connect it here or in the [Console](https://console.prisma.io):
 
 ```npm
 npx prisma git connect
@@ -288,13 +288,13 @@ npx prisma git connect
 
 From then on, a push to the default branch deploys production, and a push to any other branch deploys a preview with its own database.
 
-#### The app already runs on Prisma
+#### The app already runs on Prisma, from the first path
 
 Production will switch to a new, empty database. Your old database keeps its data, but the app no longer uses it. If the app needs that data, stay on the first path.
 
 Don't deploy production from your machine. Until the default branch has the list, every push to it deploys the app without the database, and that would delete the new one. Let the merge switch production instead.
 
-These steps need the repository to be connected to the project. If it isn't, [connect it](#3-connect-the-repository) first, while the default branch still has no list.
+These steps need the repository to be connected to the project. If it isn't, and production still uses your old database, [connect it](#3-connect-the-repository) first. If you have already deployed the list from your machine, get the list onto the default branch before you connect.
 
 1. Check that the name in `config()` is your project's name, and that the app's entry is named `web`. Then the app keeps its URL.
 2. Set a value for each listed variable that has none yet, in the `production` and the `preview` group, as in [step 2 of the first path](#2-set-the-environment-variables). `npx prisma project variable list` shows what is set. If this directory isn't linked to the project, run `npx prisma project link feedback-board` first.
@@ -316,7 +316,7 @@ These steps need the repository to be connected to the project. If it isn't, [co
    **Expected result:** pages that read and write the database work. The preview has a database of its own, with your schema and no data. Production stays as it is.
 4. Merge the branch into the default branch. That push switches production to its new database.
 
-   From then on, don't undo the change with a revert: a deploy without the list deletes the new database and everything your users wrote to it. To guard against that, turn on **Data** under [Delete Protection](/console/delete-protection) in the project's settings.
+   From then on, don't undo the change with a revert: a deploy without the list deletes the new database and everything your users wrote to it.
 
 ### Change the list later
 
