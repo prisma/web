@@ -8,6 +8,12 @@ metaDescription: Define typed RPC contracts between Prisma Composer services, se
 
 A **contract** is a service's API written as schemas, and it types both ends of the edge: the producer's handlers and the consumer's client. Define it once, in the package of the service that owns it.
 
+A contract needs a schema library. The examples on this page use [ArkType](https://arktype.io). Install version 2, because Composer does not support version 3 yet:
+
+```npm
+npm install arktype@2
+```
+
 For example, an `auth` service that verifies tokens declares one `verify` method:
 
 ```ts title="src/auth/contract.ts"
@@ -19,7 +25,7 @@ export const authContract = contract({
 });
 ```
 
-Any [Standard Schema](https://standardschema.dev) validator types the messages; arktype, zod, and valibot all work. A service whose HTTP routes you write yourself, such as a Next.js app or a reverse proxy, instead of generating them from a contract with `serve()`, exposes plain HTTP with `rawHttpContract` from `@prisma/composer/http`, and a caller declares it with `rawHttp()`. Composer does not authenticate or retry those calls (see [Calls are authenticated for you](#calls-are-authenticated-for-you) and [Calls retry safely for you](#calls-retry-safely-for-you)), so add your own authentication if the service needs it. There are no gRPC, WebSocket, or streaming contracts yet (see [Limitations](/composer/limitations)).
+Any other [Standard Schema](https://standardschema.dev) library works too, such as Zod or Valibot. A service whose HTTP routes you write yourself, such as a Next.js app or a reverse proxy, instead of generating them from a contract with `serve()`, exposes plain HTTP with `rawHttpContract` from `@prisma/composer/http`, and a caller declares it with `rawHttp()`. Composer does not authenticate or retry those calls (see [Calls are authenticated for you](#calls-are-authenticated-for-you) and [Calls retry safely for you](#calls-retry-safely-for-you)), so add your own authentication if the service needs it. There are no gRPC, WebSocket, or streaming contracts yet (see [Limitations](/composer/limitations)).
 
 ## Serve a contract
 

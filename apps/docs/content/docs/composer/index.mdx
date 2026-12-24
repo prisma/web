@@ -79,7 +79,9 @@ TypeScript checks the wiring: a dependency bound to a producer with a different 
 
 ## Design principles
 
-Two choices shape the rest of the framework. First, application code does not read `process.env` or hardcode URLs. Dependencies arrive typed through `service.load()`, so production, a staging environment, and a test all run the same code with different injected values. Second, Composer does not bundle or transform your code. You build with your own bundler, and the deploy assembles what you built.
+Two choices shape the rest of the framework. First, a service declared with `compute()` does not read `process.env` or hardcode URLs. Dependencies arrive typed through `service.load()`, so production, a staging environment, and a test all run the same code with different injected values. Second, Composer does not bundle or transform your code. You build with your own bundler, and the deploy assembles what you built.
+
+An app can also start without `compute()`. You list ordinary servers in `prisma.config.ts` with the commands that build and start them, and each server reads the URLs of the others from environment variables. [Getting started](/composer/getting-started) begins that way.
 
 ## Get started
 
@@ -106,7 +108,8 @@ The `prisma-composer-core-concepts` skill documents the full authoring API, the 
 
 Start here:
 
-- [Getting started](/composer/getting-started): build a two-service app from an empty directory and run it locally.
+- [Getting started](/composer/getting-started): build a two-service app from an empty directory, run it locally, and deploy it.
+- [Add a typed contract](/composer/add-a-contract): connect the two services, so that only one can call the other and TypeScript checks the calls.
 - [Core concepts](/composer/core-concepts): services, resources, Modules, contracts, environments, and how a deploy works.
 - [Porting an existing app](/composer/porting-an-app): keep your server code and declare the app around it.
 
