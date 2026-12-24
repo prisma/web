@@ -239,7 +239,7 @@ If your extension is hit, publish a version that renames yours, and mark it as a
 
 Renaming a kind does not repair migrations that were already saved with the old one, whether they are the application's or come with your extension. An application with such migrations has to stay on its release and on the version of your extension it has. If that happens, [open an issue](https://github.com/prisma/orm/issues/new/choose).
 
-You avoid both cases by starting every new name with a prefix of your own. It matters for query and aggregate operations, methods under `using`, kinds of storage entry and the model attributes that store them. Every other name keeps working without one, and there the prefix is only advice. The exception is the name of a data type: Prisma ORM refuses one that does not have the form in this table. If your prefix is `acme`, write:
+You avoid both cases by giving every new name a prefix of your own. It matters for query and aggregate operations, methods under `using`, kinds of storage entry and the model attributes that store them. Every other name keeps working without one, and there the prefix is only advice. The exception is the name of a data type: Prisma ORM refuses one that does not have the form in this table. If your prefix is `acme`, write:
 
 | What you add | Name |
 | --- | --- |
@@ -247,7 +247,7 @@ You avoid both cases by starting every new name with a prefix of your own. It ma
 | A data type | `acme/money` |
 | A codec, the code that converts a data type's values, with its version | `acme/money@1` {/* plain-language:defined */} |
 | The tag in front of a quoted value in a schema | `acme.money`, as in `acme.money"12.50"` |
-| A query or aggregate operation, a method under `using`, or another function | `acmeDistance`. In a method named after a field, the prefix goes on the part you choose: `embedding_acmeNearest` for a field `embedding` |
+| A query or aggregate operation, a method under `using`, or another function | `acmeDistance`. In a method named after a field or an index, the prefix goes on the part you choose: `embedding_acmeNearest` for a field `embedding` |
 | A type or a helper | `acme.Money`, in a namespace of your own |
 
 An index type is the one name that cannot have a prefix, because it is named after the database's own name for that kind of index, such as `hnsw`. It does not need one: yours keeps working if a later release adds the same index type.
