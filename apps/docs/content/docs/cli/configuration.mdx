@@ -163,9 +163,29 @@ Once the config is in place, run `npx prisma contract emit` and then [`npx prism
 
 An `Unsupported("ltree")` field becomes a column of that database type with no field on the model, as in the Prisma ORM 7 client: migrations and `db verify` keep the column, and your code cannot read or write it. `contract print` cannot write such a column yet, so a schema with `Unsupported(...)` fields stays your contract source.
 
-`contract emit` fails on any part of the schema that Prisma ORM 8 cannot represent exactly, such as a `view` block or `relationMode = "prisma"`. The error names the file and the line and suggests an edit to the Prisma ORM 7 schema. When that edit would also change the database on the next Prisma ORM 7 migration, the error says so.
+`contract emit` fails on any part of the schema that Prisma ORM 8 cannot represent exactly, such as a `view` block. The error names the file and the line and suggests an edit to the Prisma ORM 7 schema. When that edit would also change the database on the next Prisma ORM 7 migration, the error says so.
 
 Prisma ORM 8 has no views, so for a `view` block the error suggests removing the view or replacing it with a model over the table the view reads.
+
+If your schema has `relationMode = "prisma"` (or the older `referentialIntegrity = "prisma"`), the database has no foreign keys, and the Prisma ORM 7 client carries out `onDelete` and `onUpdate` itself. Prisma ORM 8 reads such a schema and its relations, but does not carry out those actions. Deleting a user through Prisma ORM 8 leaves the user's posts in the table, even when the schema says `onDelete: Cascade`. `include` then returns `null` for the missing author, even when the type has no `null`. `contract emit` warns about this with `PSL.PRISMA7_REFERENTIAL_ACTIONS_NOT_APPLIED` and lists your relations by their actions, including the defaults that Prisma ORM 7 applies when the schema names none.
+
+Before you delete a row through Prisma ORM 8, do what the relation's `onDelete` says in the same transaction. For `Cascade`, delete the related rows. For `SetNull`, set their foreign key field to `null`. For `Restrict`, throw an error if there are any. This example deletes a user whose posts have `onDelete: Cascade`, with the `db` client that `orm init` creates:
+
+```typescript
+await db.transaction(async (tx) => {
+  await tx.orm.public.Post.where({ authorId: userId }).deleteAndCount();
+  await tx.orm.public.User.where({ id: userId }).deleteAndCount();
+});
+```
+
+Changing an `id`, or another field that a relation references, needs the same care: follow the relation's `onUpdate`, where `Cascade` means writing the new value into the related rows. Neither catches a post that another transaction adds at the same moment, which a foreign key would refuse.
+
+`contract print` cannot write a relation that has no foreign key, so add the foreign keys before you move to a Prisma ORM 8 schema. First correct the rows whose foreign key field names a row that no longer exists, because the migration fails on them. Then set `relationMode = "foreignKeys"` in place of the old setting, migrate with Prisma ORM 7, and run `contract emit` and `db sign`.
+
+Two kinds of relation need a change or a workaround while the schema has `relationMode = "prisma"`:
+
+- `contract emit` refuses an optional relation whose foreign key field is required, such as `author User?` with `authorId Int`, with `PSL.PRISMA7_RELATION_MODE_UNSUPPORTED`. Remove the `?`. The database stays the same, and the relation's type then has no `null`, but its value is still `null` when the related row is missing.
+- An `include` of a relation between a `String` field and a `String @db.Uuid` field fails with `operator does not exist`, because PostgreSQL cannot compare the two types. Read the related rows with a second query.
 
 `contract emit` also fails when a default function gets an argument it does not take, such as `uuid(5)` or `cuid(1)`. The error code is `PSL.PRISMA7_UNKNOWN_DEFAULT`, and the message names the values the function takes, for example `uuid: version must be 4 or 7, got 5`.
 
