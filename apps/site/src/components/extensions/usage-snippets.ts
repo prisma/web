@@ -577,11 +577,15 @@ npx prisma db update`,
       code: `import { auditMiddleware } from 'prisma-orm-extension-audit';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
+import { currentUserId } from '../auth';
 import type { Contract } from './contract.d.js';
 import contractJson from './contract.json' with { type: 'json' };
 
 export const audit = auditMiddleware({
-  onAudit: (event) => console.log(event.statement, event.table, event.outcome),
+  // Your own function that returns the id of the signed-in user.
+  getActorId: () => currentUserId(),
+  onAudit: (event) =>
+    console.log(event.actorId, event.statement, event.table, event.outcome),
 });
 
 export const db = postgres({
@@ -590,39 +594,16 @@ export const db = postgres({
   middleware: [audit.middleware],
 });`,
     },
-  ],
-  multitenancy: [
     {
-      title: "Install the package that sets the current tenant",
-      file: "Terminal",
-      code: `npm install @modelhub-solutions/multitenancy`,
-    },
-    {
-      title: "Register it on the client, with the models that belong to a tenant",
-      file: "src/prisma/db.ts",
-      code: `import { multiTenancy } from '@modelhub-solutions/prisma-orm-multitenancy';
-import postgres from '@prisma/orm-postgres/runtime';
-import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from './contract.d.js';
-import contractJson from './contract.json' with { type: 'json' };
+      title: "Finish recording before your application stops",
+      file: "src/index.ts",
+      code: `import { audit, db } from './prisma/db';
 
-const contract = contractFromJson<Contract>(contractJson);
-
-export const db = postgres({
-  contract,
-  url: process.env['DATABASE_URL']!,
-  // Each of these models needs a tenantId field.
-  middleware: [multiTenancy({ contract, models: ['Appointment'] })],
+process.on('SIGTERM', async () => {
+  await audit.flush();
+  await db.close();
+  process.exit(0);
 });`,
-    },
-    {
-      title: "Run queries as a tenant",
-      file: "src/appointments.ts",
-      code: `import { runAsTenant } from '@modelhub-solutions/multitenancy';
-import { db } from './prisma/db';
-
-export const listAppointments = (tenantId: string) =>
-  runAsTenant(tenantId, () => db.orm.public.Appointment.all());`,
     },
   ],
 };
