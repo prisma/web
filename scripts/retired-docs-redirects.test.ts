@@ -326,6 +326,7 @@ test("an address with the wrong Prisma version reaches the page the unversioned 
   ]) {
     assert.ok(pages.has(to), to);
     for (const md of ["", ".md"]) {
+      if (hop(`${to}${md}`)) failures.push(`${to}${md}: destination redirects again`);
       for (const source of [from, unversioned]) {
         const first = hop(`${source}${md}`);
         if (!first || first.location !== `${to}${md}` || first.status !== 308)
