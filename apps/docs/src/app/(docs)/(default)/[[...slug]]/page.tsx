@@ -8,6 +8,8 @@ import { getPageVersion, withVersionDescription, withVersionTitle } from "@/lib/
 import { Badge } from "@prisma/eclipse";
 import { notFound } from "next/navigation";
 import { getMDXComponents } from "@/mdx-components";
+import { PackedArticle } from "@/components/packed-article";
+import { hasPackedArticle, packArticle } from "@/lib/pack-article";
 import type { Metadata } from "next";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { CopyPromptButton, PageActions, PageActionsList } from "@/components/page-actions";
@@ -35,6 +37,7 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
 
   const content = await pageContent(page.data);
   const MDX = content.body;
+  const mdxComponents = getMDXComponents({ a: createRelativeLink(source, page) });
   const lastModified = (content as { lastModified?: Date }).lastModified;
 
   const aiPromptSlug = (page.data as { aiPrompt?: string }).aiPrompt;
@@ -167,11 +170,13 @@ export default async function Page({ params }: { params: Promise<PageParams> }) 
           {page.data.description}
         </DocsDescription>
         <DocsBody>
-          <MDX
-            components={getMDXComponents({
-              a: createRelativeLink(source, page),
-            })}
-          />
+          {hasPackedArticle(page.url) ? (
+            packArticle(await MDX({ components: mdxComponents }), mdxComponents, (data) => (
+              <PackedArticle data={data} />
+            ))
+          ) : (
+            <MDX components={mdxComponents} />
+          )}
         </DocsBody>
       </DocsPage>
     </>
