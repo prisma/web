@@ -599,11 +599,14 @@ export const db = postgres({
       file: "src/index.ts",
       code: `import { audit, db } from './prisma/db';
 
-process.on('SIGTERM', async () => {
+async function shutdown() {
+  // Stop your own server here first, so that no new query starts.
   await audit.flush();
   await db.close();
-  process.exit(0);
-});`,
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);`,
     },
   ],
 };
