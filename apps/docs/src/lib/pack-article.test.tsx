@@ -52,8 +52,9 @@ test("long prose is sent as one compressed string and renders the same markup", 
 test("elements the format cannot express stay as they were, between the packed runs", () => {
   const table = h("table", null, h("tbody", null, h("tr", null, h("td", null, "x"))));
   const relative = h(components.p, null, h(components.a, { href: "./other.mdx" }, "x"));
+  const bare = h(components.p, null, h(components.a, { href: "other.mdx" }, "x"));
   const styled = h(components.p, { style: { color: "red" } }, "x");
-  for (const node of [table, relative, styled]) {
+  for (const node of [table, relative, bare, styled]) {
     const packed = pack(...entries(50), node, ...entries(50));
     assert.equal(childrenOf(packed).length, 3);
     assert.equal(childrenOf(packed)[1], node);

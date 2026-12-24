@@ -90,8 +90,8 @@ function packNode(node: ReactNode, tags: Map<unknown, PackedTag>): PackedNode | 
     }
     props[name] = value;
   }
-  // Links to a content file are resolved to a URL on the server.
-  if (tag === "a" && (typeof props.href !== "string" || props.href.startsWith("."))) return null;
+  // Links to a content file (`./other.mdx`, `other.mdx`) are resolved on the server.
+  if (tag === "a" && !/^(?:https?:\/\/|\/|#)/.test(String(props.href))) return null;
 
   const packed: PackedNode = [tag, props];
   for (const child of asList(children)) {

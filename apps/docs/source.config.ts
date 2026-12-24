@@ -7,6 +7,7 @@ import { z } from "zod";
 import convert from "npm-to-yarn";
 import remarkConsoleUtm from "@/lib/remark-console-utm";
 import remarkDarkImage from "@/lib/remark-dark-image";
+import remarkLiteralColons from "@/lib/remark-literal-colons";
 import { docsLastModified } from "@/lib/last-modified";
 import { BADGE_TYPES } from "@/lib/badge-types";
 import { npmToVlt } from "@/lib/npm-to-vlt";
@@ -101,6 +102,7 @@ export default defineConfig({
     rehypeCodeOptions,
     remarkPlugins: [
       remarkDirective,
+      remarkLiteralColons,
       [
         remarkDirectiveAdmonition,
         {
