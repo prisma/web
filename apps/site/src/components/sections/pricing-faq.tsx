@@ -121,7 +121,7 @@ export const PRICING_FAQS: (FaqItem & { answer: string })[] = [
   {
     question: "Can I stop an AI agent from running up a bill?",
     answer:
-      "Every paid plan includes a hard spend limit you set in the Console. Your team gets an email at 75%. At 100%, database queries stop. Budget separately for [Prisma Compute usage](https://www.prisma.io/docs/compute/pricing). [How spending limits work](https://www.prisma.io/docs/console/more/billing#cap-usage-charges-with-a-spending-limit).",
+      "Yes. Set a spending limit on any paid plan. It counts usage charges for your apps and databases, not the plan fee. Your team gets an email at 75%, and at 100% database queries are blocked until you raise the limit. No data is deleted.",
   },
   {
     question: "Do preview deployments from my coding agent cost anything?",

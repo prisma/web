@@ -8,6 +8,12 @@ import {
   starterDatabasesLanding,
 } from "@/components/landing/content";
 import {
+  APP_PROFILES,
+  computeUsage,
+  estimate,
+  PLANS as CALCULATOR_PLANS,
+} from "@/components/sections/calculator-options/calc";
+import {
   ALTERNATIVES,
   PRICING_ALTERNATIVES,
   PRISMA,
@@ -321,6 +327,63 @@ test("the Free plan production FAQ quotes the plans table's figures", () => {
     assert.ok(faq.answer.includes(phrase), phrase);
   }
   assert.ok(renderPricingMarkdown().includes(faq.answer));
+});
+
+// The example-cost FAQs state monthly totals. Recompute the Prisma ones with
+// the calculator, so a price change fails here until the FAQs are updated too.
+test("the example-cost FAQs match the calculator", () => {
+  const answer = (question: string) => {
+    const faq = PRICING_FAQS.find((item) => item.question === question);
+    assert.ok(faq, question);
+    return faq.answer;
+  };
+  const plan = (id: string) => {
+    const found = CALCULATOR_PLANS.find((p) => p.id === id);
+    assert.ok(found, id);
+    return found;
+  };
+  const api = APP_PROFILES.find((p) => p.id === "api");
+  assert.ok(api);
+  const usd = (n: number) => {
+    const fixed = n.toFixed(2);
+    return `$${fixed.endsWith(".00") ? fixed.slice(0, -3) : fixed}`;
+  };
+  const quotes = (text: string, phrases: string[]) => {
+    for (const phrase of phrases) assert.ok(text.includes(phrase), phrase);
+  };
+
+  const side = computeUsage({ requests: 60_000, profile: api });
+  const free = estimate(plan("free"), 180_000, 1, side);
+  assert.ok(free.eligible);
+  assert.equal(free.total, 0);
+  quotes(answer("How much does a side project cost on Free?"), [
+    "can cost $0",
+    `${Number(side.memoryGBHours.toFixed(2))} GB-hours of memory`,
+    `${Number(side.cpuHours.toFixed(2))} active vCPU-hour`,
+    `${Number(side.bandwidthGB.toFixed(2))} GB of outbound bandwidth`,
+  ]);
+
+  const saas = { requests: 2_400_000, memoryGBHours: 200, cpuHours: 40, bandwidthGB: 60 };
+  const three = estimate(plan("pro"), 7_200_000, 12, saas);
+  const twelve = estimate(plan("pro"), 28_800_000, 12, saas);
+  quotes(answer("Can a read-heavy SaaS app get expensive with per-operation pricing?"), [
+    `the database costs ${usd(three.postgresTotal)}`,
+    `${usd(twelve.opsOverage)} = ${usd(twelve.postgresTotal)}`,
+    `adds ${usd(three.compute.total)} in either example`,
+    `${usd(three.total)} or ${usd(twelve.total)} with hosting`,
+  ]);
+  quotes(answer("When is Supabase cheaper than Prisma Postgres for a read-heavy app?"), [
+    `${usd(twelve.postgresTotal)} on Prisma Pro`,
+    `Prisma drops to ${usd(three.postgresTotal)}`,
+  ]);
+
+  const apps = computeUsage({ requests: 500_000, profile: api });
+  const agency = estimate(plan("starter"), 1_500_000, 5, apps);
+  quotes(answer("What would an agency pay for five small apps?"), [
+    `About ${usd(agency.total)} a month on Starter`,
+    `${usd(agency.opsOverage)} = ${usd(agency.postgresTotal)}`,
+    `adds about ${usd(agency.compute.total)}`,
+  ]);
 });
 
 test("the /lp/postgres free plan FAQ names Free's recovery window, not only daily backups", () => {
