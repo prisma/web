@@ -1,12 +1,16 @@
 ---
 title: API reference
-description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), dataContract(), and email() in @prisma/composer-prisma-cloud 0.47.0.
+description: Signatures, options, and return values of compute(), rawPostgres(), postgres(), dataContract(), email(), and config() with its entries, in @prisma/composer-prisma-cloud 0.47.0.
 url: /composer/api-reference
 metaTitle: API reference | Prisma Composer
-metaDescription: Every option of compute(), rawPostgres(), postgres(), dataContract(), and email() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
+metaDescription: Every option of compute(), rawPostgres(), postgres(), dataContract(), email(), and config() from @prisma/composer-prisma-cloud, with its type, whether it is required, and what the call returns.
 ---
 
-These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.47.0 types them. `compute()` and `rawPostgres()` come from the package root, `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`, and the email Module's [`email()`](#email) from `@prisma/composer-prisma-cloud/email`:
+These are the functions you declare a service and its database with, as `@prisma/composer-prisma-cloud` 0.47.0 types them.
+
+If you list your services with their commands in `prisma.config.ts`, you need only [`config()`](#config) and its entries: [`service()`](#service), [`prismaPostgres()`](#prismapostgres), [`bucket()`](#bucket), and [`variable()`](#variable-and-variablesecret).
+
+The other functions are for services written with Composer's API. `compute()` and `rawPostgres()` come from the package root, `postgres()` and `dataContract()` from `@prisma/composer-prisma-cloud/orm`, and the email Module's [`email()`](#email) from `@prisma/composer-prisma-cloud/email`:
 
 ```ts
 import { compute, rawPostgres } from '@prisma/composer-prisma-cloud';
@@ -301,3 +305,130 @@ export default appRoot('shop', ({ provision }) => {
   });
 });
 ```
+
+## `config()`
+
+Lists an app in `prisma.config.ts`: its services with their commands, its databases and buckets, and the variables you set on Prisma Compute. The services are ordinary servers that read environment variables, with no Composer code in them. [Getting started](/composer/getting-started) and [Deploy an existing app](/guides/compute/deploy-existing-app#give-each-branch-its-own-database-with-composer) show it in use.
+
+`config()` and the functions for its entries come from `@prisma/composer-prisma-cloud/control`. Import them from there, because the `service()` of `@prisma/composer` and the `bucket()` of `@prisma/composer-prisma-cloud` are different functions:
+
+```ts title="prisma.config.ts"
+import { bucket, config, prismaPostgres, service, variable } from '@prisma/composer-prisma-cloud/control';
+import { definePrismaConfig } from 'prisma/config';
+
+export default definePrismaConfig({
+  deploy: config('shop', {
+    database: prismaPostgres({ migrate: 'npm run migrate' }),
+    uploads: bucket(),
+    stripe: variable.secret({ name: 'STRIPE_KEY' }),
+    api: service({ dir: './api', install: 'npm ci', build: 'npm run build', start: 'node dist/server.js' }),
+    web: service({ dir: './web', install: 'npm ci', build: 'npm run build', static: 'dist' }),
+  }),
+});
+```
+
+```ts
+config(name: string, entries: TemplateEntries): PrismaAppConfig
+```
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | The app's name, which is also the name of its project. |
+| `entries` | An object with one entry per key | Yes | What the app consists of, with at least one `service()`. A key takes only letters and digits, and starts with a letter. |
+
+It returns the whole `deploy` section of `prisma.config.ts`. The section takes no region, so set the [`PRISMA_REGION`](/composer/deploying#region) environment variable for the first deploy.
+
+A key names its entry in the app: the key `api` above gives the service the address `shop.api`. If you remove or rename the entry of a database or bucket, the next deploy deletes it with its data.
+
+### Variables of a listed service
+
+Every service receives the variables of every entry in the list, its own included. Their names start with the entry's key in upper case:
+
+| Entry | Variables | For the example above |
+| --- | --- | --- |
+| `service()` | `<KEY>_URL`, the service's URL | `API_URL`, `WEB_URL` |
+| `prismaPostgres()` | `<KEY>_URL`, the direct connection string, and `<KEY>_URL_POOLED`, the pooled one. Under `prisma dev`, both hold the direct one. | `DATABASE_URL`, `DATABASE_URL_POOLED` |
+| `bucket()` | `<KEY>_ENDPOINT`, `<KEY>_BUCKET`, `<KEY>_ACCESS_KEY_ID` and `<KEY>_SECRET_ACCESS_KEY`, for any S3 client | `UPLOADS_ENDPOINT`, `UPLOADS_BUCKET`, and so on |
+| `variable()`, `variable.secret()` | The variable you name in `name`. The key doesn't matter. | `STRIPE_KEY` |
+
+A service with a `start` command also receives `PORT`, the port it must listen on.
+
+Only the running service has these variables. The `install` and `build` commands don't, so a front end can't build another service's URL into its browser code. Two entries can't set the same variable, and a service can't have the key `database`, because `DATABASE_URL` is reserved for a database. A service can have at most 50 variables.
+
+### `config()` with a function
+
+`config(name, body)` takes the function you would pass to [`appRoot()`](/composer/apps-and-modules#the-root-module) in place of the list, for an app you write with Composer's API:
+
+```ts
+config('shop', ({ provision }) => {
+  provision(apiService, { id: 'api' });
+});
+```
+
+To move an app from a list to code, provision each service, database and bucket with the entry's key as its `id`. It then keeps its address, so the deploy updates it and doesn't replace it. The function form sets none of the variables above; services get what they need through `deps` and `input`.
+
+## `service()`
+
+An entry of [`config()`](#config): a service, and the commands that install, build and start it. Composer runs each command as you write it, in the service's folder.
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `install` | `string` or `null` | Yes | The command that installs the dependencies, such as `'npm ci'`. `null` when there is nothing to install. |
+| `build` | `string` or `null` | Yes | The command that builds the service. `null` when there is no build step. |
+| `start` | `string` | Either `start` or `static` | The command that starts the server. The server must listen on the port in `PORT`, on `0.0.0.0`. On Prisma Compute, `node` runs Bun. |
+| `static` | `string` | Either `start` or `static` | A folder of static files to serve, relative to the service's folder, such as `'dist'`. For a site with no server of its own. A path that names no file gets `404.html` or, without one, `index.html`. |
+| `dir` | `string` | No | The service's folder, relative to `prisma.config.ts`. Default: the folder of `prisma.config.ts`. |
+| `port` | `number` | No | The port the service listens on. Default: `3000`. |
+| `id` | `string` | No | The name in the service's address, in letters and digits. Set it to rename the key, and with it the variable, without replacing the service. Default: the key. |
+
+`prisma deploy` runs `install` and `build` on the machine that deploys, and Prisma Compute runs `start`. The deploy ships the files of the service's folder, and from `node_modules` only what the server loads.
+
+`prisma dev` runs `build` and `start` but not `install`, so install the dependencies yourself first. It doesn't watch the folder: to pick up an edit, stop it and start it again. For a service with `static`, it runs `install` and `build`, and serves the folder.
+
+## `prismaPostgres()`
+
+An entry of [`config()`](#config): a Prisma Postgres database. Each environment gets its own, which starts empty.
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `migrate` | `string`, or a function that returns a `string` or a `Value<string>` | No | The command that migrates the database. Default: no command. |
+| `dir` | `string` | No | The folder `migrate` runs in, relative to `prisma.config.ts`. Default: the folder of `prisma.config.ts`. |
+| `id` | `string` | No | The name in the database's address, in letters and digits. Set it to rename the key, and with it the variables, without replacing the database. Default: the key. |
+
+`migrate` runs on the machine that deploys, on every deploy, before the new version of any service starts. Under `prisma dev`, it runs at the start and after a change to `prisma.config.ts`. The command gets the connection string as `DATABASE_URL`, whatever the entry's key is, and the pooled one as `DATABASE_URL_POOLED`. It must be safe to repeat, and the previous version of the app keeps serving while it runs. If it fails, the deploy stops and the previous version stays.
+
+To run a different command in each environment, pass a function and compute the command with `resolve()` from `@prisma/composer`. The environment's name is known only when the deploy runs, so compare it inside `resolve()`. Under `prisma dev`, the name is `dev`:
+
+```ts
+database: prismaPostgres({
+  migrate: ({ environment }) =>
+    resolve([environment.name], ([name]) =>
+      `npx prisma db migrate --to ${name === 'production' ? 'production' : '@contract'} --db "$DATABASE_URL"`),
+}),
+```
+
+A `prismaPostgres()` entry always creates a new database. It can't point at one that already exists.
+
+## `bucket()`
+
+An entry of [`config()`](#config): a storage bucket that any S3 client can use. Each environment gets its own, which starts empty.
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | `string` | No | The name in the bucket's address, in letters and digits. Set it to rename the key, and with it the variables, without replacing the bucket. Default: the key. |
+
+For a service declared with `compute()`, import `bucket()` from `@prisma/composer-prisma-cloud` instead; see [Object storage](/composer/object-storage).
+
+## `variable()` and `variable.secret()`
+
+Entries of [`config()`](#config): variables whose values you set on Prisma Compute, such as an API key. Use `variable.secret()` for a credential and `variable()` for any other value.
+
+| Option | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | `string` | Yes | The name of the environment variable, such as `'STRIPE_KEY'`. |
+
+Set the value with [`prisma project variable add`](/cli/project#project-variable-add), in the variable group each environment receives. A deploy stops before it creates any service or database while a variable has no value, and prints the command that sets it. A changed value reaches the services at the next deploy.
+
+Under `prisma dev`, the value comes from your shell. To use the values in `.env`, add `import 'dotenv/config'` at the top of `prisma.config.ts`.
+
+An app written with Composer's API declares its variables with the same two functions from `@prisma/composer-prisma-cloud`; see [Platform variables](/composer/service-input#platform-variables).
