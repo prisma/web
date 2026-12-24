@@ -112,7 +112,7 @@ installed
 Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.1, synced none). Run: prisma skills sync
 ```
 
-The last line is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this package yet. Run `npx prisma@latest init` once at the workspace root to copy them in, as [Use with your agent](#use-with-your-agent) describes. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
+The last line is a reminder from the Prisma CLI, and every `prisma` command prints it from now on. Prisma ships instructions for coding agents, called skills, inside its packages, and none have been copied into this package yet. Run `pnpm add -w -D prisma` and then `pnpm prisma init` once at the workspace root to copy them in, as [Use with your agent](#use-with-your-agent) describes, and then go back to `packages/database`. The line never makes a command fail, and [The staleness check](/cli/skills#the-staleness-check) lists the ways to turn it off.
 
 Besides `@prisma/orm-postgres`, `orm init` lists the platform packages it is built from, such as `@prisma/orm-framework`, in `packages/database/package.json`; [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) says why. It emits the contract itself, so `src/prisma/contract.json` and `src/prisma/contract.d.ts` exist as soon as it finishes. After every schema edit, re-emit with the package's own CLI:
 
@@ -420,7 +420,9 @@ Studio opens in your browser at `http://localhost:5555`, or at another port if t
 
 :::warning
 
-`pnpm dlx prisma@latest` stops at an interactive **Choose which packages to build** prompt, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Either answer the prompt, or run `npx prisma@latest` from a package directory as this guide does.
+In a terminal, `pnpm dlx prisma@latest` stops to ask about `esbuild`'s build script, because `dlx` runs outside the workspace and ignores its `allowBuilds`. Press Enter without selecting `esbuild` to skip the script. This guide avoids the question: it runs `npx prisma@latest` in the package directory, and the installed CLI, `pnpm prisma`, everywhere else.
+
+Do not run `npx` at the workspace root. pnpm 11 and later write a `devEngines` field to the root `package.json` that allows only pnpm, so npm stops there with `EBADDEVENGINES`.
 
 :::
 
@@ -438,8 +440,8 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a Next.js app that renders users from it.
 
 1. Create `my-monorepo` with `pnpm init`, a `pnpm-workspace.yaml` listing `apps/*` and `packages/*` with `esbuild: false` under `allowBuilds`, and the directories `apps` and `packages/database`.
-2. In `packages/database`, run `pnpm init`, then `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` at the workspace root so the Prisma agent skills are installed, and use them.
-3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints). Run `pnpm prisma db init` in `packages/database`.
+2. In `packages/database`, run `pnpm init`, then `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `pnpm add -w -D prisma` and `pnpm prisma init` at the workspace root so the Prisma agent skills are installed, and use them.
+3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database by running `npx create-db@latest` in `packages/database` and show me the claim URL and exact deletion time it prints). Run `pnpm prisma db init` in `packages/database`.
 4. Add `src/index.ts` exporting `db` from `./prisma/db`, set `"exports": { ".": "./src/index.ts" }` in the package's package.json, add a `src/seed.ts` that upserts two users with `db.orm.public.User.upsert(...)` and closes with `await db.close()`, and run it with `node src/seed.ts`.
 5. In `apps`, run `pnpm create next-app@latest web --yes --skip-install`, delete `apps/web/.git` and `apps/web/pnpm-workspace.yaml`, add `sharp: false` and `unrs-resolver: false` to `allowBuilds` in the root `pnpm-workspace.yaml`, add `"database": "workspace:*"` to `apps/web/package.json`, copy `packages/database/.env` to `apps/web/.env`, and run `pnpm install` from the workspace root.
 6. Replace `apps/web/app/page.tsx` with a server component that imports `{ db } from "database"`, queries `db.orm.public.User.select("id", "email", "name").all()` after `await connection()` in a component wrapped in `<Suspense>`, and renders the list. Do not export `dynamic`: the app has Cache Components turned on.
@@ -448,7 +450,16 @@ Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a 
 
 </AgentPrompt>
 
-The prompt above runs [`npx prisma@latest init`](/cli/init) at the workspace root in its second step. If you followed the steps by hand, run it once yourself in `my-monorepo`: it installs the [Prisma 8 skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. A workspace keeps one set of skills, at its root, for every package; see [Skills in a workspace](/cli/skills#in-a-workspace). `init` adds `prisma` to the root's `devDependencies` and a `postinstall` script that keeps the skills matching your installed packages, writes a root `prisma.config.ts` that names the agents, and installs the skills into `.claude/skills`, `.cursor/skills`, `.agents/skills`, and `.devin/skills` at the root. Run `pnpm install` afterwards to install the root's `prisma`. Prompts you can give your agent after this guide:
+The prompt above installs `prisma` at the workspace root and runs [`prisma init`](/cli/init) there in its second step. If you followed the steps by hand, do it once yourself in `my-monorepo`:
+
+```bash
+pnpm add -w -D prisma
+pnpm prisma init
+```
+
+`init` installs the [Prisma 8 skills](/ai/tools/skills#available-skills-for-prisma-8) for your coding agent. A workspace keeps one set of skills, at its root, for every package; see [Skills in a workspace](/cli/skills#in-a-workspace). It adds a `postinstall` script to the root's `package.json` that keeps the skills matching your installed packages, writes a root `prisma.config.ts` that names the agents, and installs the skills into `.claude/skills`, `.cursor/skills`, `.agents/skills`, and `.devin/skills` at the root. The `postinstall` script needs `prisma` in the root's `devDependencies`, which is why you install it there first.
+
+Prompts you can give your agent after this guide:
 
 - "Using the prisma-8 skill, add a `Post` list under each user on the home page with `.include('posts')`."
 - "Add a `packages/database` script that creates a post for a given user email."
