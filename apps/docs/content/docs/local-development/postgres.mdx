@@ -363,6 +363,7 @@ Each connection to the local database has its own prepared statements and settin
 - **Your client's time limits keep running while it waits.** For example, Prisma Client waits 2 seconds for a transaction to start, then fails with `P2028`. If a test starts many transactions at once, raise [`maxWait`](/orm/v7/prisma-client/queries/transactions#interactive-transactions) for that test.
 - **Some race conditions can't happen.** For example, two transactions both read that one place is left, and both book it. This needs two open transactions, so a passing test doesn't show that your code is free of it. `SKIP LOCKED`, `NOWAIT` and `lock_timeout` have no effect either, because no transaction meets another's locks. Run these tests on a hosted database, such as a temporary one from [`npx create-db`](/postgres/npx-create-db).
 - **Temporary tables and session advisory locks are shared.** Every connection sees the same temporary tables, and one connection can take an advisory lock that another holds.
+- **The local database runs PostgreSQL 19, and hosted Prisma Postgres runs PostgreSQL 17.** SQL that is new in PostgreSQL 18 or 19, such as `uuidv7()`, works locally but fails on the hosted database, for example when a migration runs there.
 
 The [`@prisma/dev` README](https://www.npmjs.com/package/@prisma/dev#connections-and-transactions) has the full list, including exceptions for statements made with SQL `PREPARE` and for custom settings.
 
@@ -374,7 +375,7 @@ npx prisma@7 dev --version
 
 It updates itself once a day, but a running server keeps its version until you stop it and start it again. If you [start the server from code](#manage-local-prisma-postgres-programmatically), you need `@prisma/dev` 0.27.1 or later. Run `npm ls @prisma/dev` and check the copy listed directly under your project.
 
-The local databases that `prisma dev` starts for a [Prisma Composer](/composer/local-development) app don't have this change yet, so their connections still share prepared statements and settings.
+The local databases that `prisma dev` starts for a [Prisma Composer](/composer/local-development) app are still on an earlier version: their connections share prepared statements and settings, and they run PostgreSQL 17.
 
 ### No HTTPS connections
 
