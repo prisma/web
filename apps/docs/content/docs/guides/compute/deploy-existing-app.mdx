@@ -113,6 +113,8 @@ Deleting the branch removes the preview. [Deploy on push](/compute/deploy-on-pus
 
 This path adds a [Prisma Composer](/composer) declaration, so that every deploy creates a Prisma Postgres database for its branch and applies `migrations/app/` to it, and previews never share a database with production.
 
+Composer needs ArkType 2 and does not support version 3 yet. If your app uses [ArkType](https://arktype.io) 3, go back to version 2 before you start, even if you plan to write the schemas for Composer with Zod.
+
 ### How the app changes with Composer
 
 With Composer, the app does not read `DATABASE_URL`. The deploy creates a Prisma Postgres database for each branch, applies `migrations/app/` to it, and hands the app a client connected to it. Composer does not set `DATABASE_URL`, so an app that keeps passing it to `postgres({ contract, url })` does not reach the branch's database.
@@ -285,7 +287,7 @@ Without this, the app starts and every page it renders fails with `Failed to loo
 
 Compute sets the database and the port. Pass every other variable your app reads to the service as a [service input](/composer/service-input): a field of a schema the service declares, which the service reads with `service.input()` on Compute and under `prisma dev`. The feedback board reads one, `SESSION_SECRET`.
 
-First, declare the input in the service. The schema here is written with [ArkType](https://arktype.io), and `secretString()` marks the field as a credential, so the service receives it in a box that prints as `[REDACTED]`. Install ArkType 2, the version Composer supports, as a direct dependency, because `@prisma/composer/arktype` uses your app's copy:
+First, declare the input in the service. The schema here is written with [ArkType](https://arktype.io), and `secretString()` marks the field as a credential, so the service receives it in a box that prints as `[REDACTED]`. Install ArkType 2 as a direct dependency, because `@prisma/composer/arktype` uses your app's copy:
 
 ```npm
 npm install arktype@2
