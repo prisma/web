@@ -36,6 +36,18 @@ test("the error reference is complete without JavaScript and unchanged with it",
   await context.close();
 });
 
+// The page grows with every Prisma ORM release, so this checks that the prose is
+// sent once rather than holding the page to a size.
+test("the error reference sends its prose once", async ({ page, request }) => {
+  await page.goto(PATH);
+  const sentence = await page
+    .locator(`h3[id="${CODE}"] + p`)
+    .evaluate((entry) => entry.textContent.match(/[\w ,-]{40,}/)?.[0]);
+  expect(sentence).toBeTruthy();
+  const response = await (await request.get(PATH)).text();
+  expect(response.split(sentence!)).toHaveLength(2);
+});
+
 test("the error reference opens from a link inside the docs", async ({ page }) => {
   await page.goto("/docs/orm/reference/orm-client");
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
