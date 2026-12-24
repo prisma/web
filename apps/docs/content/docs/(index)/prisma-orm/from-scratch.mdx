@@ -43,19 +43,6 @@ npm install @prisma/orm-postgres @prisma/orm-framework @prisma/orm-family-sql @p
 npm install --save-dev prisma tsx typescript
 ```
 
-{/* pnpm-launch-note */}
-
-:::note[Using pnpm or Yarn today?]
-
-This release is less than a day old. pnpm 11 and later, and Yarn 4, can skip packages this new and install older Prisma packages that do not work together. Until 9 pm UTC on 23 December 2026, change your install commands:
-
-- **pnpm:** add the exact version, as in `pnpm add @prisma/orm-postgres@8.0.1`. Use `8.0.1` for `prisma` and every `@prisma/orm-*` package.
-- **Yarn:** turn off Yarn's package age check for each install command, as in `YARN_NPM_MINIMAL_AGE_GATE=0 yarn add @prisma/orm-postgres`.
-
-npm and Bun need no change.
-
-:::
-
 `@prisma/orm-postgres` is the library your code imports, and `prisma` is the command-line tool. `@prisma/orm-postgres` is built from four platform packages: `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain`. Your code never imports them. `@prisma/orm-postgres` lists them as peer dependencies, packages it expects your app to install, so your app has exactly one copy of each. Because your app lists each one, the package manager installs one copy of each, which the library and every extension share. Two copies do not work together, so list them whichever package manager you use. [What your package.json lists](/orm/supported-databases#what-your-packagejson-lists) explains it in full.
 
 `pg` is the PostgreSQL driver, another peer dependency of `@prisma/orm-postgres`, and `@types/pg` gives TypeScript its types. `temporal-polyfill` is a peer dependency too. It adds `Temporal`, the newer JavaScript date and time API, to runtimes such as Node.js 24 that do not have it built in. You import it yourself only when a field gives your code a `Temporal` value, which nothing on this page does; [Supported versions](/orm/supported-versions#runtimes) shows the import. `dotenv` loads `.env`, `tsx` runs `index.ts` without a build step, and `typescript` must be 5.9 or newer.
