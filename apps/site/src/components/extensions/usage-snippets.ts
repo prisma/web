@@ -600,7 +600,7 @@ export const db = postgres({
       code: `import { audit, db } from './prisma/db';
 
 async function shutdown() {
-  // Stop your own server here first, so that no new query starts.
+  // Close your own server here first. Until you do, new queries can start and the process keeps running.
   await audit.flush();
   await db.close();
 }
