@@ -130,7 +130,7 @@ export default appRoot('my-app', ({ provision }) => {
 });
 ```
 
-`prisma.config.ts` now points to `module.ts` in place of the list. In your own app, add every service to `module.ts`, because the next deploy removes a service that is missing. Composer also no longer sets variables such as `QUOTES_URL`:
+`prisma.config.ts` now points to `module.ts` in place of the list. In your own app, add everything from the list to `module.ts`. The next deploy removes a service that is missing, and deletes a missing database or bucket with its data. Composer also no longer sets variables such as `QUOTES_URL`:
 
 ```ts title="prisma.config.ts"
 import { defineConfig } from '@prisma/composer/config';
@@ -193,7 +193,7 @@ curl "$(npx prisma dev url my-app.gateway)"
 Make it work, make it right, make it fast.
 ```
 
-Now call `quotes` directly. The path is always `/rpc/` and the name of the function:
+Now call `quotes` directly. The path is always `/rpc/` and the name of the function, whatever name you chose under `expose`:
 
 ```bash
 curl -i -X POST "$(npx prisma dev url my-app.quotes)/rpc/random" -H 'content-type: application/json' -d '{}'
