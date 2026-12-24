@@ -50,7 +50,11 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
             return `bun create ${pkg}${f}`;
         }
       }
-      return convert(line.replace(/^npm init -y$/, "npm init"), pm);
+      const converted = convert(line.replace(/^npm init -y$/, "npm init"), pm);
+      if (pm !== "bun") return converted;
+      return converted
+        .replace(/^bun x (prisma(?:@\S+)? init\b)/, "bunx --bun $1")
+        .replace(/^bun x /, "bunx ");
     })
     .join("\n");
 }
