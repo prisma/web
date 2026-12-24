@@ -353,27 +353,28 @@ Note that `rm` deletes the instance's stored data along with the leftover lock.
 
 ### One transaction at a time
 
-Each connection to the local database has its own prepared statements and settings, but queries and transactions from all connections take turns. While one connection has a transaction open, the others wait. This differs from a hosted database in three ways:
+Each connection to the local database has its own prepared statements and settings, but queries and transactions from all connections take turns. While one connection has a transaction open, the others wait. The main differences from a hosted database are:
 
-- **A waiting query can fail with code `55P03`.** This happens when another connection leaves a transaction or query unused for 4 seconds. What to do depends on the cause:
+- **A waiting query can fail with code `55P03`.** This happens when another connection leaves a transaction or query unused for 4 seconds. The query that fails did not run, and it is usually not the one at fault. Look for the transaction or query that is still open:
   - Code inside a transaction waits for a query on another connection: run that query on the transaction's own connection, for example with `tx` instead of `prisma`.
-  - Code pauses while it reads a cursor: read all the rows first, or run the other query after the cursor is closed.
+  - Code pauses while it reads a cursor: finish reading, and end the transaction if there is one, before you run the other query.
   - A transaction was never committed or rolled back, for example after an error or in a database tool: end it.
-  - A transaction is only slow, for example because it calls an external API between two queries: your code is correct, and a hosted database would run both. Test it there, or shorten the pause.
-- **Some race conditions can't happen.** A race that needs two open transactions never occurs locally, so a passing test doesn't show that your code is free of it. Run that test on a hosted database, such as a temporary one from [`npx create-db`](/postgres/npx-create-db).
+  - A transaction is only slow, for example because it calls an external API between two queries: your code is correct, so don't change it. Run that test on a hosted database, or with a faster stand-in for the API.
+- **Your client's time limits keep running while it waits.** For example, Prisma Client waits 2 seconds for a transaction to start, then fails with `P2028`. If a test starts many transactions at once, raise [`maxWait`](/orm/v7/prisma-client/queries/transactions#interactive-transactions) for that test.
+- **Some race conditions can't happen.** For example, two transactions both read that one place is left, and both book it. This needs two open transactions, so a passing test doesn't show that your code is free of it. `SKIP LOCKED`, `NOWAIT` and `lock_timeout` have no effect either, because no transaction meets another's locks. Run these tests on a hosted database, such as a temporary one from [`npx create-db`](/postgres/npx-create-db).
 - **Temporary tables and session advisory locks are shared.** Every connection sees the same temporary tables, and one connection can take an advisory lock that another holds.
 
-The [`@prisma/dev` README](https://www.npmjs.com/package/@prisma/dev#connections-and-transactions) has the full list of differences.
+The [`@prisma/dev` README](https://www.npmjs.com/package/@prisma/dev#connections-and-transactions) has the full list, including exceptions for statements made with SQL `PREPARE` and for custom settings.
 
-This is the behavior since `@prisma/dev` 0.27.1. In earlier versions, connections also share prepared statements and settings. `npx prisma@7 dev` gets `@prisma/dev` through the `@prisma/cli-dev` package, which has included 0.27.1 since its own version 0.17.1. It downloads the latest `@prisma/cli-dev` the first time you run it each day, whichever Prisma ORM 7 release you have. To print the `@prisma/cli-dev` version, run:
+`npx prisma@7 dev` works this way if this command prints 0.17.1 or later:
 
 ```npm
 npx prisma@7 dev --version
 ```
 
-A running server keeps the version it started with, so stop it and start it again to update it. If you [start the server from code](#manage-local-prisma-postgres-programmatically), run `npm ls @prisma/dev` in your project to see its version.
+It updates itself once a day, but a running server keeps its version until you stop it and start it again. If you [start the server from code](#manage-local-prisma-postgres-programmatically), you need `@prisma/dev` 0.27.1 or later. Run `npm ls @prisma/dev` and check the copy listed directly under your project.
 
-Apps that run on [Prisma Composer](/composer/local-development) still share one session between all connections, until a coming Composer release.
+The local databases that `prisma dev` starts for a [Prisma Composer](/composer/local-development) app don't have this change yet, so their connections still share prepared statements and settings.
 
 ### No HTTPS connections
 
