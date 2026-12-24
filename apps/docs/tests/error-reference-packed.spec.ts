@@ -17,7 +17,7 @@ test("the error reference is complete without JavaScript and unchanged with it",
   expect(html.length).toBeGreaterThan(500_000);
   await withoutScripts.close();
 
-  const context = await browser.newContext();
+  const context = await browser.newContext({ permissions: ["clipboard-write"] });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
