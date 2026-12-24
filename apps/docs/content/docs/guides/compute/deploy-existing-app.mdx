@@ -33,7 +33,11 @@ npx skills add prisma/skills --skill prisma-compute
 - **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`.
 - **A Prisma 8 app on PostgreSQL**, with its client created by `postgres({ contract, url })`, the `contract.json` and `contract.d.ts` that `prisma contract emit` writes in `src/prisma/`, and its migrations in `migrations/app/`. [Prisma ORM 6 or 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql) gets an app there.
 
-  For the Composer path below, pin these exact versions: `prisma` `8.0.1`, the release that ships Composer 0.47.0, and `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` at `8.0.1`, the Prisma ORM release Composer 0.47.0 is built on. An app already on an earlier Prisma ORM release, such as a release candidate, also follows the upgrade steps in [Upgrading to Prisma ORM 8.0.1](/composer/deploying#upgrading-to-prisma-orm-801). To install the versions yourself:
+  For the Composer path below, pin these exact versions: `prisma` `8.0.1`, the release that ships Composer 0.47.0, and `@prisma/orm-postgres`, `@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres` and `@prisma/orm-toolchain` at `8.0.1`, the Prisma ORM release Composer 0.47.0 is built on. An app already on an earlier Prisma ORM release, such as a release candidate, also follows the upgrade steps in [Upgrading to Prisma ORM 8.0.1](/composer/deploying#upgrading-to-prisma-orm-801).
+
+  With pnpm 11 or later, if `pnpm-workspace.yaml` does not list `esbuild` yet, first set [`esbuild: false` under `allowBuilds`](/orm/supported-databases#install-with-pnpm) there, or the install fails.
+
+  To install the versions yourself:
 
   ```npm
   npm install --save-dev --save-exact prisma@8.0.1
@@ -215,13 +219,15 @@ Sign in to your Prisma account, which opens your browser:
 npx prisma auth login
 ```
 
-The first deploy creates the project, and a new project needs a region. Choose the one nearest your users from [Limitations](/compute/limitations#runtime), and don't change it afterwards:
+The first deploy creates the project, and a new project needs a region. Choose the one nearest your users from [Limitations](/compute/limitations#runtime), and don't change it afterwards. If you created the project on the first path, use the region you gave it:
 
 ```bash
 export PRISMA_REGION=eu-central-1
 ```
 
-A deploy finds its project by name. If your workspace already has another Composer app named `feedback-board`, this deploy replaces that app and deletes its services and databases. To keep it, give your app another name in `prisma.config.ts`.
+A deploy finds its project by name. If your workspace already has a project named `feedback-board`, this deploy goes into that project. It replaces an app that `prisma deploy` put there, and deletes that app's services and databases. `npx prisma project list` shows the names in use. To keep the other app, give yours another name in `prisma.config.ts`.
+
+If you deployed this app on the first path, its project has that name too. This deploy then updates the running app: it keeps its URL, as long as its entry is named `web`, but switches to the new, empty database. Your old database and its data stay where they are, but the app no longer uses them, nor the `DATABASE_URL` you set in the variable groups. To try this path without touching the running app, use another name, and don't push the change to the default branch.
 
 Deploy:
 
@@ -229,7 +235,7 @@ Deploy:
 npx prisma deploy
 ```
 
-The first deploy creates the project and then stops, because `SESSION_SECRET` has no value there. It prints the command that sets it, with the id of the project:
+If `SESSION_SECRET` already has a value in the project, from the first path, the deploy goes through and you can skip to its result below. Otherwise the first deploy creates the project and then stops, because the secret has no value there. It prints the command that sets it, with the id of the project:
 
 ```prisma-output no-copy
 ✘ [DEPLOY.PREFLIGHT_FAILED] Deploy failed. 1 platform variable a service needs has no value:

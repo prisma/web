@@ -9,9 +9,11 @@ metaDescription: Connect two Prisma Composer services through a typed contract. 
 In [Getting started](/composer/getting-started), you built an app of two services, `quotes` and `gateway`. That app has two weaknesses:
 
 - `quotes` answers anybody who has its URL.
-- `gateway` assumes that the answer of `quotes` contains a `quote`. If you rename that field in `quotes`, TypeScript finds no mistake, and `gateway` breaks when it runs.
+- `gateway` assumes that the answer of `quotes` contains a `quote`. If you rename that field in `quotes`, TypeScript finds no mistake, and `gateway` answers with an empty page.
 
-A **contract** solves both. It is a file that says which functions a service offers, what each one takes, and what it returns. Both services import it, so TypeScript can check both sides. Composer accepts only calls from services you connected to `quotes`.
+Connecting the two services through a **contract** solves both. A contract describes the functions a service offers: what each one takes, and what it returns. Both services import it, so TypeScript can check both sides. Composer gives each connection a key of its own, so `quotes` accepts calls only from services you connected to it.
+
+The functions replace the HTTP routes of `quotes`. A service can also keep its own routes, but Composer does not authenticate calls to those; see [Services and contracts](/composer/services-and-contracts).
 
 This page changes the app from Getting started, so start in its `my-app` directory. If `prisma dev` is still running, stop it with `Ctrl-C`.
 
@@ -23,7 +25,7 @@ A contract describes data with a schema library, which checks the data while the
 npm install arktype@2
 ```
 
-If you already use [Zod](https://zod.dev), [Valibot](https://valibot.dev), or another library that follows [Standard Schema](https://standardschema.dev), you can write the contract with that instead.
+If you already use [Zod](https://zod.dev) 4, [Valibot](https://valibot.dev), or another library that follows [Standard Schema](https://standardschema.dev), you can write the contract with that instead.
 
 ## 2. Write the contract
 
@@ -40,7 +42,9 @@ export const quotesContract = contract({
 
 ## 3. Change the quotes service
 
-Until now, `prisma.config.ts` described each service. A service that uses a contract is described in a file of its own instead. This one gives the service its name, says that it depends on no other service, points to its built file, and offers the contract under the name `rpc`:
+The list in `prisma.config.ts` cannot say which service calls which. To connect services, you describe each one in a file of its own instead. An app uses either the list or these files, so you change all its services at once.
+
+Keep the names from the list. Composer recognizes a service by the app's name and its own, and a new name would create a new service. This file names the service, says that it depends on no other service, points to its built file, and offers the contract:
 
 ```ts title="quotes/service.ts"
 import node from '@prisma/composer/node';
@@ -55,7 +59,7 @@ export default compute({
 });
 ```
 
-`module: import.meta.url` tells Composer where this file is, and `entry` is the built file, relative to this file; you create it in step 6. Despite its name, `node()` also fits a server that runs on Bun.
+`module: import.meta.url` tells Composer where this file is, and `entry` is the built file, relative to this file; you create it in step 6. Despite its name, `node()` also fits a server that runs on Bun. `rpc` under `expose` is a name you choose; the server below and `module.ts` in step 5 use it too.
 
 The server now implements the function from the contract. `serve()` turns it into a request handler, and `service.port()` replaces `process.env.PORT`. Replace the whole file:
 
@@ -70,7 +74,7 @@ const QUOTES = [
 
 const handler = serve(service, {
   rpc: {
-    random: async () => ({ quote: QUOTES[Math.floor(Math.random() * QUOTES.length)]! }),
+    random: async () => ({ quote: QUOTES[Math.floor(Math.random() * QUOTES.length)] }),
   },
 });
 
@@ -113,7 +117,7 @@ Bun.serve({
 
 ## 5. Compose the app
 
-The app itself now gets a file too. `provision()` adds a service to the app. The first call returns what `quotes` offers, and the second connects it to `gateway`:
+The app itself now gets a file too. `provision()` adds a service to the app. The first call returns what `quotes` offers, and the second connects it to `gateway`. Keep the app's name, `my-app`, too:
 
 ```ts title="module.ts"
 import { appRoot } from '@prisma/composer';
@@ -126,7 +130,7 @@ export default appRoot('my-app', ({ provision }) => {
 });
 ```
 
-`prisma.config.ts` no longer lists the services. It points to `module.ts`:
+`prisma.config.ts` now points to `module.ts` in place of the list. In your own app, add everything from the list to `module.ts`. The next deploy removes a service that is missing, and deletes a missing database or bucket with its data. Composer also no longer sets variables such as `QUOTES_URL`:
 
 ```ts title="prisma.config.ts"
 import { defineConfig } from '@prisma/composer/config';
@@ -149,26 +153,16 @@ If your file has a `skills` section, keep it.
 - `extensions` lists what the deploy needs: `prismaCloud()` creates services on Prisma Compute, and `nodeBuild()` packages the built file of each service.
 - `state` says where Composer records what it has deployed. `prismaState()` keeps that record in your Prisma project.
 
-The `package.json` in each service's folder is no longer needed, so delete both:
-
-```bash
-rm quotes/package.json gateway/package.json
-```
-
 ## 6. Build
 
 The servers now import packages and other files of the app. Composer runs one finished file per service, which must contain everything the server imports, except what Bun and Node.js bring themselves. You make that file with a tool of your choice. This page uses `bun build`.
 
 Build each service on its own. If one build handles both, the tool may move the contract they share into a third file, and then neither server is complete.
 
-Add a `build` script to the `package.json` in the app's directory:
+Add a `build` script to `package.json`:
 
-```json title="package.json"
-{
-  "scripts": {
-    "build": "bun build quotes/server.ts --target=bun --outfile dist/quotes/server.mjs && bun build gateway/server.ts --target=bun --outfile dist/gateway/server.mjs"
-  }
-}
+```npm
+npm pkg set scripts.build="bun build quotes/server.ts --target=bun --outfile dist/quotes/server.mjs && bun build gateway/server.ts --target=bun --outfile dist/gateway/server.mjs"
 ```
 
 Check the types, then build:
@@ -199,7 +193,7 @@ curl "$(npx prisma dev url my-app.gateway)"
 Make it work, make it right, make it fast.
 ```
 
-Now call `quotes` directly. `serve()` makes each function of the contract available under `/rpc/`:
+Now call `quotes` directly. The path is always `/rpc/` and the name of the function, whatever name you chose under `expose`:
 
 ```bash
 curl -i -X POST "$(npx prisma dev url my-app.quotes)/rpc/random" -H 'content-type: application/json' -d '{}'

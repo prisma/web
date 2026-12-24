@@ -32,7 +32,7 @@ Two rules follow from this design and shape everything else:
 1. **Your code never reads its environment.** No `process.env`, no hardcoded URLs. Every dependency and config value arrives typed, through injection.
 2. **Composer never bundles or transforms your code.** You build with your own tooling; the deploy assembles what you built.
 
-A service is either declared with `compute()` or listed in `prisma.config.ts` with its commands, as in [Getting started](/composer/getting-started). These rules describe the first kind. A listed service is an ordinary server: it reads its port, the URLs of the other services, and the details of its databases and buckets from environment variables, and has no typed dependencies. The deploy runs the install and build commands you wrote for it, and still does not bundle or change its code.
+A service is either declared with `compute()` or listed in `prisma.config.ts` with its commands, as in [Getting started](/composer/getting-started). The first rule is for services declared with `compute()`. A listed service is an ordinary server: it reads its port, the URLs of the other services, and the details of the app's databases and buckets from environment variables, and has no typed dependencies. The second rule holds for both, except that the deploy itself runs the install and build commands you wrote for a listed service.
 
 ## The three node kinds
 
@@ -46,7 +46,7 @@ A Composer application is a tree of nodes. There are three kinds, and each answe
 
 A service is atomic: Composer sees its ports and nothing inside. A Module is the opposite: it runs no code of its own; its behaviour is the composition of what it wraps. A Module owns its internals, so a consumer can use its exposed port but can never reach the database inside it.
 
-The **App** is not a fourth kind. It is the outermost Module, the one whose file you hand to the CLI. It wires the top-level pieces together, and deploying it deploys everything it contains. On the platform, the App becomes one Prisma [project](/compute#the-model): services land on [Prisma Compute](/compute) and databases on [Prisma Postgres](/postgres).
+The **App** is not a fourth kind. It is the outermost Module, the one in the file you hand to the CLI, or the one Composer builds from the list in `prisma.config.ts`. It wires the top-level pieces together, and deploying it deploys everything it contains. On the platform, the App becomes one Prisma [project](/compute#the-model): services land on [Prisma Compute](/compute) and databases on [Prisma Postgres](/postgres).
 
 What is deliberately not a node: plain values. An API key, a region name, or a feature flag has no lifecycle to manage, so it is **configuration**, and it travels through a different channel ([below](#two-channels-dependencies-and-input)). The test for whether something is a node is whether the deploy can create, update, and destroy it.
 

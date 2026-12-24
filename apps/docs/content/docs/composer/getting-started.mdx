@@ -14,7 +14,7 @@ Composer is optional for deploying to Prisma Compute. An app with one service de
 
 ## Prerequisites
 
-- **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`. Composer loads `prisma.config.ts`, and the TypeScript files it names, with Node. Node runs `.ts` files directly only from 22.18.0, the release that turns type stripping on by default. On any older version, including 22.17, Composer commands stop at `ERR_UNKNOWN_FILE_EXTENSION`.
+- **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`. Composer needs a version that runs TypeScript files directly. Older versions stop with `ERR_UNKNOWN_FILE_EXTENSION`.
 - **[Bun](https://bun.sh).** Prisma Compute runs Bun, so the servers on this page use it (`Bun.serve`).
 - **npm, pnpm, or Bun.**
 
@@ -22,7 +22,9 @@ You need a Prisma account only for the last step, the deploy. Running the app on
 
 ## 1. Set up the project
 
-Create a directory named `my-app`, and in it a `package.json` with `"type": "module"`:
+Create a directory named `my-app` and open a terminal in it. Every command on this page runs in that directory.
+
+Create a `package.json` with `"type": "module"`:
 
 ```npm
 npm init -y
@@ -55,6 +57,7 @@ Add a `tsconfig.json`, so that TypeScript can check your code:
     "target": "ES2022",
     "module": "Preserve",
     "moduleResolution": "bundler",
+    "moduleDetection": "force",
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
@@ -64,28 +67,36 @@ Add a `tsconfig.json`, so that TypeScript can check your code:
 }
 ```
 
+Add a `.gitignore`, so that installed packages and the files that Composer and your build generate stay out of Git:
+
+```text title=".gitignore"
+node_modules/
+dist/
+.prisma/
+.prisma-composer/
+.alchemy/
+```
+
 :::note[Working with a coding agent]
 
-If a coding agent works on the app, give it the Composer skill, which describes the API of the version you installed:
+Optional. If a coding agent works on the app, give it the Composer skill, which describes the API of the version you installed:
 
 ```npm
 npx prisma init
 ```
 
-This copies the skill into the directories your agent reads, and creates a `prisma.config.ts` with a `skills` section. It also adds a `postinstall` script that updates the skill when you update the packages. See [`init`](/cli/init).
+This copies the skill into the directories your agent reads, and creates a `prisma.config.ts` with a `skills` section, which you add to in step 4. It also adds a `postinstall` script that updates the skill when you update the packages. See [`init`](/cli/init).
 
 :::
 
-By the end of this page, you will have added these files:
+By the end of this page, you will have added these files beside the ones from this step:
 
 ```text no-copy
 my-app/
 ├── prisma.config.ts     # lists the services of the app
 ├── quotes/
-│   ├── package.json
 │   └── server.ts
 └── gateway/
-    ├── package.json
     └── server.ts
 ```
 
@@ -108,12 +119,6 @@ Bun.serve({
 
 The host name `0.0.0.0` makes the server accept requests from outside its own machine, which it needs on Prisma Compute.
 
-For now, the deploy also needs a `package.json` in each service's folder:
-
-```json title="quotes/package.json"
-{ "name": "quotes", "private": true, "type": "module" }
-```
-
 ## 3. Write the gateway service
 
 `gateway` fetches a quote from `quotes` and returns its text. It reads the address of `quotes` from the `QUOTES_URL` environment variable, which Composer sets:
@@ -130,10 +135,6 @@ Bun.serve({
     return new Response(quote);
   },
 });
-```
-
-```json title="gateway/package.json"
-{ "name": "gateway", "private": true, "type": "module" }
 ```
 
 ## 4. List the services
@@ -156,7 +157,9 @@ If you ran `prisma init`, the file already exists. Keep its `skills` section, an
 
 Each entry says which folder the service is in and which commands install, build and start it. These two servers have no packages to install and nothing to build, because Bun runs TypeScript files directly, so `install` and `build` are `null`.
 
-Every service receives the URL of each service in the list, in a variable named after its entry. The entry `quotes` becomes `QUOTES_URL`.
+Every service receives the URL of each service in the list, its own included, in a variable named after its entry. The entry `quotes` becomes `QUOTES_URL`.
+
+The [`config()` reference](/composer/api-reference#config) describes every option, and the databases, buckets and variables you can add to the list.
 
 Check the types of your code:
 
@@ -195,7 +198,7 @@ curl "$(npx prisma dev url my-app.gateway)"
 Make it work, make it right, make it fast.
 ```
 
-The first line comes from `prisma dev url`. The second is the answer of `gateway`: one of the two quotes, which it fetched from `quotes`. If the command fails with `DEV.NOT_RUNNING`, start `prisma dev` again in the first terminal.
+`prisma dev url` shows the first line in your terminal, and passes only the URL to `curl`. The second line is the answer of `gateway`: one of the two quotes, which it fetched from `quotes`. If the command fails with `DEV.NOT_RUNNING`, start `prisma dev` again in the first terminal.
 
 Now call `quotes` directly:
 
@@ -216,7 +219,7 @@ HTTP/1.1 200 OK
 
 ## 6. Deploy it
 
-Sign in to your Prisma account. This opens your browser:
+Stop `prisma dev` with `Ctrl-C`, or use the second terminal. Then sign in to your Prisma account. This opens your browser:
 
 ```npm
 npx prisma auth login
@@ -228,7 +231,7 @@ The first deploy creates a project, and a new project needs a region. This examp
 export PRISMA_REGION=us-east-1
 ```
 
-A deploy finds its project by name. If your workspace already has another Composer app named `my-app`, for example from another tutorial, this deploy replaces that app and deletes its services and databases. To keep it, add `--name <another-name>` each time you deploy this app, also to the `demo` environment below.
+A deploy finds its project by name. If your workspace already has a project named `my-app`, for example from another tutorial, this deploy goes into that project. It replaces an app that `prisma deploy` put there, and deletes that app's services and databases. `npx prisma project list` shows the names in use. To keep the other app, add `--name <another-name>` each time you deploy this app, also to the `demo` environment below.
 
 Deploy the app to [Prisma Compute](/compute):
 
@@ -252,7 +255,9 @@ When you deploy again, Composer updates the same two services. To get a separate
 npx prisma deploy --environment demo
 ```
 
-The copy has its own services with their own URLs. [Deploying](/composer/deploying) explains environments, how to deploy from CI, and how to remove what you deployed.
+The copy has its own services with their own URLs. [Deploying](/composer/deploying) explains environments and how to deploy from CI.
+
+An idle app costs nothing (see [Pricing](/compute/pricing)). To remove everything you deployed here, delete the project with [`npx prisma project delete`](/cli/project).
 
 ## Next steps
 
