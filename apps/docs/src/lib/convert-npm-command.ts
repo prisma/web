@@ -22,7 +22,8 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
 
       // `prisma` brings esbuild, which works without its build script. In a
       // terminal, pnpm 11 and later would stop to ask about that script.
-      // Remove this when `prisma` no longer brings esbuild.
+      // Remove this when `prisma` no longer brings esbuild. Then also remove the
+      // text about `config.ignore-scripts` from the docs.
       if (pm === "pnpm" && /^npx prisma@latest(?=\s|$)/.test(line)) {
         return line.replace(/^npx/, "pnpm --config.ignore-scripts=true dlx");
       }
