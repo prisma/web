@@ -1,0 +1,34 @@
+---
+title: "Give every Vercel preview branch its own Prisma Postgres database"
+date: "2026-12-28"
+version: "2026-12-28"
+slug: "2026-12-28"
+headline: "Give every Vercel preview branch its own Prisma Postgres database"
+tags:
+  - "Prisma"
+  - "Prisma Postgres"
+canonical: "/changelog#log2026-12-28"
+metaDescription: "The Prisma Postgres integration for Vercel can create a new, empty database for each Git branch you deploy as a preview, on every plan."
+share:
+  active: true
+  content: "Look at this page: "
+---
+The Prisma Postgres integration for Vercel can create a new, empty [preview database](https://www.prisma.io/docs/guides/postgres/vercel#preview-databases) for each Git branch you deploy as a preview. Without one, previews use the same database as production by default.
+
+## Turn on preview databases
+
+1. In Vercel, open your project's connection to Prisma Postgres and select **Create Preview Database**. It is off by default.
+2. Delete any `DATABASE_URL_POOLED` you added to the Preview environment yourself, and any Preview value that points at production. Those values can keep a preview on the production database.
+3. Set the project's build command to run your migrations on preview builds only. With Prisma ORM 7, use `prisma migrate deploy` instead of `prisma db migrate`.
+
+```bash title="Build command"
+if [ "$VERCEL_ENV" = "preview" ]; then prisma db migrate; fi && next build
+```
+
+The next preview deployment of a branch gets its database, and later previews of that branch reuse it.
+
+## Cleanup and limits
+
+- A preview database is deleted, with its data, when you delete the branch's last preview deployment, or after 7 days without a deployment of that branch.
+- Preview databases are available on every plan, Free included, at the plan's normal usage pricing.
+- Each one counts toward your workspace's database limit, which is 50 on Free. At the limit, the preview deployment fails.
