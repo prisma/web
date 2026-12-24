@@ -11,6 +11,9 @@ const RUN_PRISMA = {
 // npm-to-yarn only converts the last line of multi-line strings,
 // so we split, convert each line, and rejoin.
 export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bun"): string {
+  // Yarn 1 prints lines of its own, which would end up in the output.
+  const runPrismaForOutput = pm === "yarn" ? "yarn run --silent prisma" : RUN_PRISMA[pm];
+
   return cmd
     .split("\n")
     .map((line) => {
@@ -19,6 +22,7 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
 
       // `prisma` brings esbuild, which works without its build script. In a
       // terminal, pnpm 11 and later would stop to ask about that script.
+      // Remove this when `prisma` no longer brings esbuild.
       if (pm === "pnpm" && /^npx prisma@latest(?=\s|$)/.test(line)) {
         return line.replace(/^npx/, "pnpm --config.ignore-scripts=true dlx");
       }
@@ -77,5 +81,5 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
       return convert(line.replace(/^npm init -y$/, "npm init"), pm);
     })
     .join("\n")
-    .replace(/(?<=\$\()npx prisma(?=\s)/g, RUN_PRISMA[pm]);
+    .replace(/(?<=\$\()npx prisma(?=\s)/g, runPrismaForOutput);
 }

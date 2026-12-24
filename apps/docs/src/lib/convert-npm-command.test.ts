@@ -39,7 +39,7 @@ const cases: [npm: string, pm: "npm" | "pnpm" | "yarn" | "bun", converted: strin
   // `prisma` in a command substitution.
   [substitution, "npm", substitution],
   [substitution, "pnpm", 'curl "$(pnpm prisma dev url my-app.gateway)"'],
-  [substitution, "yarn", 'curl "$(yarn prisma dev url my-app.gateway)"'],
+  [substitution, "yarn", 'curl "$(yarn run --silent prisma dev url my-app.gateway)"'],
   [substitution, "bun", 'curl "$(bunx prisma dev url my-app.gateway)"'],
   [
     `${substitution}\nnpx prisma dev stop`,
