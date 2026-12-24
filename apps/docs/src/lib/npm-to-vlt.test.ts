@@ -38,6 +38,16 @@ const cases: [npm: string, vlt: string][] = [
   ["npm init --yes", "vlt init"],
   ["npx prisma init | head -n 1", "vlx prisma init | head -n 1"],
   ['npx prisma "--help"\nnpm install "pg"', 'vlx prisma -- "--help"\nvlt install "pg"'],
+  ["npm add db@./generated/prisma", "vlt install db@./generated/prisma"],
+  // `prisma` in a command substitution, or run through a script.
+  [
+    'curl "$(npx prisma dev url my-app.gateway)"',
+    'curl "$(vlx prisma dev url my-app.gateway)"',
+  ],
+  [
+    "npm run env -- npx prisma migrate dev --name init",
+    "vlt run env -- vlx prisma migrate dev --name init",
+  ],
   // Quoted text and comments are left alone.
   ['npx cowsay "-hi && npm install x"', 'vlx cowsay -- "-hi && npm install x"'],
   ["# Don't run\nnpm install 'pkg'", "# Don't run\nvlt install 'pkg'"],

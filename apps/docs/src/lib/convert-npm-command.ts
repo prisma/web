@@ -1,5 +1,13 @@
 import convert from "npm-to-yarn";
 
+// How each package manager runs the `prisma` that the project has installed.
+const RUN_PRISMA = {
+  npm: "npx prisma",
+  pnpm: "pnpm prisma",
+  yarn: "yarn prisma",
+  bun: "bunx prisma",
+};
+
 // npm-to-yarn only converts the last line of multi-line strings,
 // so we split, convert each line, and rejoin.
 export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bun"): string {
@@ -8,6 +16,12 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
     .map((line) => {
       // npm-to-yarn takes the `npm:` of `deno install npm:prisma` for a command.
       if (/^deno(?=\s|$)/.test(line)) return line;
+
+      // `prisma` brings esbuild, which works without its build script. In a
+      // terminal, pnpm 11 and later would stop to ask about that script.
+      if (pm === "pnpm" && /^npx prisma@latest(?=\s|$)/.test(line)) {
+        return line.replace(/^npx/, "pnpm --config.ignore-scripts=true dlx");
+      }
 
       // `pnpm dlx` and `yarn dlx` always download a package, but `tsc` and an
       // unpinned `prisma` are binaries from locally installed packages.
@@ -23,6 +37,22 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
         if (pm === "pnpm") return line.replace(/^npm/, "pnpm");
         if (pm === "bun") return line.replace(/^npm/, "bun pm");
         return line;
+      }
+
+      // A script that runs the command after it, as `dotenv` does. pnpm hands `--`
+      // on to the script, which then leaves the options of `prisma` alone.
+      const viaScript = line.match(/^(npm run \S+) -- npx prisma(?=\s|$)(.*)$/);
+      if (viaScript && pm !== "npm") {
+        const separator = pm === "pnpm" ? " --" : "";
+        return `${convert(viaScript[1], pm)}${separator} ${RUN_PRISMA[pm]}${viaScript[2]}`;
+      }
+
+      // npm-to-yarn can't add a folder under a name of its own. pnpm and Yarn link it,
+      // so that the app sees a new version of the generated files.
+      const folder = line.match(/^npm add ([^\s@]+)@(\.\S+)$/);
+      if (folder && pm !== "npm") {
+        const link = pm === "bun" ? "" : "link:";
+        return `${pm} add ${folder[1]}@${link}${folder[2]}`;
       }
 
       // npm-to-yarn strips @latest from `npm create X@latest` and handles the
@@ -46,5 +76,6 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
       }
       return convert(line.replace(/^npm init -y$/, "npm init"), pm);
     })
-    .join("\n");
+    .join("\n")
+    .replace(/(?<=\$\()npx prisma(?=\s)/g, RUN_PRISMA[pm]);
 }

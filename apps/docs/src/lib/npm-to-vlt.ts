@@ -26,6 +26,7 @@ function convertSegment(segment: string): string {
         return ["vlt create " + yes + withoutYes, ...rest].join(" ");
       })
       .replace(SCRIPT_SHORTHANDS, "vlt run $1")
+      .replace(/^npm run (\S+) -- npx prisma(?=\s|$)/, "vlt run $1 -- vlx prisma")
       .replace(/^npm (run|pkg|ls)(?=\s|$)/, "vlt $1")
   );
 }
@@ -86,5 +87,6 @@ export function npmToVlt(code: string): string | undefined {
       segments.map((segment) => separateFlags(convertSegment(segment))).join(" && "),
     )
     .join("\n")
-    .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)]);
+    .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)])
+    .replace(/(?<=\$\()npx prisma(?=\s)/g, "vlx prisma");
 }
