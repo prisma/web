@@ -4,50 +4,14 @@ import { remarkImage } from "fumadocs-core/mdx-plugins";
 import { defineConfig, defineDocs, frontmatterSchema, metaSchema } from "fumadocs-mdx/config";
 import lastModified from "fumadocs-mdx/plugins/last-modified";
 import { z } from "zod";
-import convert from "npm-to-yarn";
 import remarkConsoleUtm from "@/lib/remark-console-utm";
 import remarkDarkImage from "@/lib/remark-dark-image";
 import remarkLiteralColons from "@/lib/remark-literal-colons";
 import { docsLastModified } from "@/lib/last-modified";
 import { BADGE_TYPES } from "@/lib/badge-types";
+import { convertNpmCommand } from "@/lib/convert-npm-command";
 import { npmToVlt } from "@/lib/npm-to-vlt";
 import { rehypeCodeOptions } from "@prisma-docs/ui/mdx/rehype-code-options";
-
-// npm-to-yarn only converts the last line of multi-line strings,
-// so we split, convert each line, and rejoin.
-function convertLine(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bun"): string {
-  return cmd
-    .split("\n")
-    .map((line) => {
-      // `pnpm dlx` and `yarn dlx` always download a package, but `tsc` and an
-      // unpinned `prisma` are binaries from locally installed packages.
-      if ((pm === "pnpm" || pm === "yarn") && /^npx (tsc|prisma)(?=\s|$)/.test(line)) {
-        return line.replace(/^npx/, pm);
-      }
-
-      // npm-to-yarn strips @latest from `npm create X@latest` and handles the
-      // npm-specific `--` separator inconsistently across PMs. Handle this
-      // pattern directly instead of fighting the library's output.
-      const m = line.match(/^npm create ([^\s]+@latest)((?:\s+--\s*.*)?)$/);
-      if (m) {
-        const pkg = m[1];
-        const flags = m[2].replace(/^\s+--\s*/, " ").trim();
-        const f = flags ? ` ${flags}` : "";
-        switch (pm) {
-          case "npm":
-            return line;
-          case "pnpm":
-            return `pnpm create ${pkg}${f}`;
-          case "yarn":
-            return `yarn create ${pkg}${f}`;
-          case "bun":
-            return `bun create ${pkg}${f}`;
-        }
-      }
-      return convert(line.replace(/^npm init -y$/, "npm init"), pm);
-    })
-    .join("\n");
-}
 
 export const docs = defineDocs({
   dir: "content/docs",
@@ -134,12 +98,12 @@ export default defineConfig({
       // npm first, so it is the default tab: the docs recommend Node.js and
       // the npm that ships with it, and the .md output uses npm commands.
       packageManagers: [
-        { command: (cmd: string) => convertLine(cmd, "npm"), name: "npm" },
-        { command: (cmd: string) => convertLine(cmd, "pnpm"), name: "pnpm" },
-        { command: (cmd: string) => convertLine(cmd, "yarn"), name: "yarn" },
+        { command: (cmd: string) => convertNpmCommand(cmd, "npm"), name: "npm" },
+        { command: (cmd: string) => convertNpmCommand(cmd, "pnpm"), name: "pnpm" },
+        { command: (cmd: string) => convertNpmCommand(cmd, "yarn"), name: "yarn" },
         {
           command: (cmd: string) => {
-            const converted = convertLine(cmd, "bun");
+            const converted = convertNpmCommand(cmd, "bun");
             if (!converted) return undefined;
             return converted
               .replace(/^bun x (prisma(?:@\S+)? init\b)/gm, "bunx --bun $1")

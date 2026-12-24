@@ -43,6 +43,8 @@ Every `@prisma/orm-*` package in your app must be on the same release, because t
 
 Run the three commands for your database. The first installs the library and its platform packages from release 8.0, and the version ranges in it are the ones your `package.json` should have. The second installs `temporal-polyfill`, `dotenv`, which loads `.env` in `prisma.config.ts`, and on PostgreSQL and MongoDB the database driver. The third installs the `prisma` command-line tool as a dev dependency.
 
+With pnpm, first add `esbuild: false` under `allowBuilds` in `pnpm-workspace.yaml`, unless the file already lists `esbuild`. pnpm 11 and later fail an install until each package's build script, a script a package runs when it is installed, is allowed or skipped, and `prisma` brings `esbuild`, which works without its script.
+
 After an install, read the peer dependency warnings it prints. When the versions do not fit together, npm refuses the install, but pnpm, Yarn and Bun install them and only print a warning; correct the line the warning names to the version the library asks for.
 
 #### PostgreSQL

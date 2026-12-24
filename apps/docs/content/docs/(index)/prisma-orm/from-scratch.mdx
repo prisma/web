@@ -36,6 +36,15 @@ npm init -y
 npm pkg set type=module
 ```
 
+If you use pnpm, also create this file before you install anything. Skip it on npm, yarn, or Bun:
+
+```yaml title="pnpm-workspace.yaml"
+allowBuilds:
+  esbuild: false
+```
+
+pnpm 11 and later fail an install until each package's build script, a script a package runs when it is installed, is allowed or skipped. The packages below bring one package with a build script, `esbuild`, which works without it, so `false` skips it.
+
 Install the runtime library, the packages it is built from, the command-line tool, and the tooling to run a TypeScript file:
 
 ```npm
