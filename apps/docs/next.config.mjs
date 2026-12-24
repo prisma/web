@@ -815,6 +815,24 @@ const config = {
         destination: "/orm/supported-versions#runtimes",
         permanent: true,
       },
+      {
+        source: "/orm/:version(v8|next)/middleware/:page(built-in-budgets|built-in-lints)",
+        destination: "/orm/middleware/how-middleware-works",
+        permanent: true,
+      },
+      // Two pages that a reader reaches by editing the version in the address.
+      // Neither had a copy in that version; both go where the unversioned
+      // address goes.
+      {
+        source: "/orm/v6/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6",
+        destination: "/guides/upgrade-prisma-orm/v6",
+        permanent: true,
+      },
+      {
+        source: "/orm/v7/overview/introduction/what-is-prisma",
+        destination: "/orm/v6/overview/introduction/what-is-prisma",
+        permanent: true,
+      },
       // ── Prisma 8 is the default docs version ──────────────────────────────
       // The former /v8 (and older /next) version segments are now the
       // unversioned tree. Permanent: those URLs circulated during Early Access
