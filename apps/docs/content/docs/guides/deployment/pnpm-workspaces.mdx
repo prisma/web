@@ -41,10 +41,10 @@ packages:
   - "packages/*"
 
 allowBuilds:
-  esbuild: true
+  esbuild: false
 ```
 
-The `allowBuilds` block matters. pnpm does not run dependency install scripts unless you approve them. Since pnpm 11 an unapproved script fails the install (`strictDepBuilds` is on by default); pnpm 10 only warns and skips the script, which leaves the package half-installed, unless you set `strictDepBuilds: true`. The Prisma ORM 8 CLI's toolchain pulls in one package with an install script, `esbuild`, so approve it up front. The `allowBuilds` key exists since pnpm 10.26, so use that version or later; without the key, a `pnpm install` that reaches `esbuild` fails with `ERR_PNPM_IGNORED_BUILDS` on pnpm 11 and later, and `orm init` adds `esbuild: false` for you to prevent that.
+The `allowBuilds` block matters. pnpm does not run dependency install scripts unless you approve them. Since pnpm 11, an install fails with `ERR_PNPM_IGNORED_BUILDS` until you allow or skip each script (`strictDepBuilds` is on by default); pnpm 10 only warns and skips the script, unless you set `strictDepBuilds: true`. The Prisma ORM 8 CLI's toolchain pulls in one package with an install script, `esbuild`, which works without it, so `false` skips it. The `allowBuilds` key exists since pnpm 10.26, so use that version or later. If you leave the entry out, `orm init` adds it for you on pnpm 11 and later.
 
 Create the directories for apps and shared packages:
 
@@ -267,7 +267,7 @@ packages:
   - "packages/*"
 
 allowBuilds:
-  esbuild: true
+  esbuild: false
   sharp: false # [!code ++]
   unrs-resolver: false # [!code ++]
 ```
@@ -437,7 +437,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 ```text
 Set up a pnpm workspaces monorepo with a shared Prisma 8 database package and a Next.js app that renders users from it.
 
-1. Create `my-monorepo` with `pnpm init`, a `pnpm-workspace.yaml` listing `apps/*` and `packages/*` with `allowBuilds` for `esbuild`, and the directories `apps` and `packages/database`.
+1. Create `my-monorepo` with `pnpm init`, a `pnpm-workspace.yaml` listing `apps/*` and `packages/*` with `esbuild: false` under `allowBuilds`, and the directories `apps` and `packages/database`.
 2. In `packages/database`, run `pnpm init`, then `npx prisma@latest orm init --yes --target postgres --authoring psl`. Then run `npx prisma@latest init` at the workspace root so the Prisma agent skills are installed, and use them.
 3. Write `packages/database/.env` with `DATABASE_URL` (use the connection string I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints). Run `pnpm prisma db init` in `packages/database`.
 4. Add `src/index.ts` exporting `db` from `./prisma/db`, set `"exports": { ".": "./src/index.ts" }` in the package's package.json, add a `src/seed.ts` that upserts two users with `db.orm.public.User.upsert(...)` and closes with `await db.close()`, and run it with `node src/seed.ts`.

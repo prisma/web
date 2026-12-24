@@ -6,6 +6,9 @@ export function convertNpmCommand(cmd: string, pm: "npm" | "pnpm" | "yarn" | "bu
   return cmd
     .split("\n")
     .map((line) => {
+      // npm-to-yarn takes the `npm:` of `deno install npm:prisma` for a command.
+      if (/^deno(?=\s|$)/.test(line)) return line;
+
       // `pnpm dlx` and `yarn dlx` always download a package, but `tsc` and an
       // unpinned `prisma` are binaries from locally installed packages.
       if ((pm === "pnpm" || pm === "yarn") && /^npx (tsc|prisma)(?=\s|$)/.test(line)) {
