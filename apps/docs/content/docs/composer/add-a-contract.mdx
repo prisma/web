@@ -6,7 +6,7 @@ metaTitle: Add a typed contract between two services | Prisma Composer
 metaDescription: Connect two Prisma Composer services through a typed contract. Composer then authenticates the calls between them, and TypeScript checks both sides.
 ---
 
-In [Getting started](/composer/getting-started), you deployed two services, `quotes` and `gateway`. That app has two weaknesses:
+In [Getting started](/composer/getting-started), you built an app of two services, `quotes` and `gateway`. That app has two weaknesses:
 
 - `quotes` answers anybody who has its URL.
 - `gateway` assumes that the answer of `quotes` contains a `quote`. If you rename that field in `quotes`, TypeScript finds no mistake, and `gateway` breaks when it runs.
@@ -55,7 +55,7 @@ export default compute({
 });
 ```
 
-You create the built file in step 6.
+`module: import.meta.url` tells Composer where this file is, and `entry` is the built file, relative to this file; you create it in step 6. Despite its name, `node()` also fits a server that runs on Bun.
 
 The server now implements the function from the contract. `serve()` turns it into a request handler, and `service.port()` replaces `process.env.PORT`. Replace the whole file:
 
@@ -157,7 +157,9 @@ rm quotes/package.json gateway/package.json
 
 ## 6. Build
 
-The servers now import packages and other files of the app. Composer runs one finished file per service, which must contain everything the server imports, except what Bun and Node.js bring themselves. You make that file with a tool of your choice. This page uses `bun build`, once for each service.
+The servers now import packages and other files of the app. Composer runs one finished file per service, which must contain everything the server imports, except what Bun and Node.js bring themselves. You make that file with a tool of your choice. This page uses `bun build`.
+
+Build each service on its own. If one build handles both, the tool may move the contract they share into a third file, and then neither server is complete.
 
 Add a `build` script to the `package.json` in the app's directory:
 
@@ -216,15 +218,19 @@ HTTP/1.1 401 Unauthorized
 
 ## 8. Deploy it
 
-Build before every deploy, because `prisma deploy` uses the files in `dist/`. You did that in step 6, so deploy the app:
+Build before every deploy, because `prisma deploy` uses the files in `dist/`. You did that in step 6.
+
+If you deployed with `--name` in Getting started, add the same `--name` here, or you deploy to another project. If you haven't deployed the app yet, first sign in, set the region, and check the app's name, as [Getting started](/composer/getting-started#6-deploy-it) shows.
+
+Deploy the app:
 
 ```npm
 npx prisma deploy
 ```
 
-The app and its services have the same names as before, so the deploy updates the two services you already have, and their URLs stay the same. `gateway` still returns a quote, and `quotes` now refuses direct calls at its public URL too.
+If you deployed the app before, this updates the same two services, because their names are the same, and their URLs stay the same. `gateway` returns a quote, and `quotes` now refuses direct calls at its public URL too.
 
-This updates only production. If you deployed the `demo` environment in Getting started, its `quotes` stays open until you run `npx prisma deploy --environment demo`.
+This updates only production. If you deployed the `demo` environment in Getting started, its `quotes` stays open until you run `npx prisma deploy --environment demo`, with the same `--name` if you used one.
 
 ## Next steps
 

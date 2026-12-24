@@ -9,7 +9,7 @@ metaDescription: Complete reference for the prisma deploy command, including env
 `deploy` deploys the app in the current folder to [Prisma Compute](/compute). What it deploys depends on the repository:
 
 - **Without a Composer configuration**, in a repository with no `deploy` section in `prisma.config.ts` (or `composer`, its former name, which still works), or no `prisma.config.ts` at all, it deploys the folder as one service: one program that answers HTTP requests, or one folder of static files. See [Deploy one service without Composer](#deploy-one-service-without-composer).
-- **With a [Prisma Composer](/composer) configuration**, it loads the module whose default export is the application root, named by `entry` in the `deploy` section of `prisma.config.ts`, typically `./module.ts`, and deploys every service, database and bucket the module declares.
+- **With a [Prisma Composer](/composer) configuration**, it loads the module whose default export is the application root, named by `entry` in the `deploy` section of `prisma.config.ts`, typically `./module.ts`, and deploys every service, database and bucket the module declares. If the `deploy` section lists the services itself, as in [Composer getting started](/composer/getting-started), it deploys those.
 
 The command streams the deploy pipeline's own output to the terminal. `deploy` and [`dev`](/cli/dev) are root-level commands of the unified Prisma CLI. There is no `composer` command group.
 
@@ -17,7 +17,7 @@ By default, the command uses the credentials from your existing `auth login` ses
 
 The first deploy of an app creates its project in your workspace, and a new project needs a region. Set it as the `PRISMA_REGION` environment variable or, in a Composer app, as `prismaCloud({ region: 'us-east-1' })` in your deploy config; without one, the deploy stops with `project "<name>" does not exist yet and no deploy region is configured`. Later deploys do not need a region. When one is set, every deploy creates the app's services and databases in it; when none is set, they take the project's region. Do not change the region after the first deploy: a database in a different region from the one set is replaced by a new, empty database, and a service's deploy fails, because a service cannot move to another region; see [Region](/composer/deploying#region). The region ids are listed under [Limitations](/compute/limitations).
 
-For a Composer app, the `deploy` command does not build your application. Run your build command before deploying.
+For services declared with `compute()` in a Composer app, the `deploy` command does not build your application. Run your build command before deploying. For services listed in `prisma.config.ts` with their commands, `deploy` runs those commands itself, and there is nothing to build first.
 
 `deploy` and `deploy list` are at [Preview](/versioning-and-support#maturity-levels) maturity: any release may change or remove them.
 

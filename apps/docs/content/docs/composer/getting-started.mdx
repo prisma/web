@@ -14,7 +14,7 @@ Composer is optional for deploying to Prisma Compute. An app with one service de
 
 ## Prerequisites
 
-- **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`. Composer hands your TypeScript entry file straight to Node. Node runs `.ts` files directly only from 22.18.0, the release that turns type stripping on by default. On any older version, including 22.17, Composer commands stop at `ERR_UNKNOWN_FILE_EXTENSION` naming your own entry file.
+- **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`. Composer loads `prisma.config.ts`, and the TypeScript files it names, with Node. Node runs `.ts` files directly only from 22.18.0, the release that turns type stripping on by default. On any older version, including 22.17, Composer commands stop at `ERR_UNKNOWN_FILE_EXTENSION`.
 - **[Bun](https://bun.sh).** Prisma Compute runs Bun, so the servers on this page use it (`Bun.serve`).
 - **npm, pnpm, or Bun.**
 
@@ -29,7 +29,7 @@ npm init -y
 npm pkg set type=module
 ```
 
-`"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads your entry file and `prisma.config.ts` as ES modules; without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning for each file.
+`"type": "module"` tells Node that your `.ts` files are ES modules. Composer loads `prisma.config.ts`, and the TypeScript files it names, as ES modules. Without the setting, Node still loads them, but every Composer command prints a `MODULE_TYPELESS_PACKAGE_JSON` warning.
 
 If you use pnpm 11 or later, also create this file before you install anything. Skip it with an older pnpm, npm, Yarn or Bun:
 
@@ -228,7 +228,9 @@ The first deploy creates a project, and a new project needs a region. This examp
 export PRISMA_REGION=us-east-1
 ```
 
-Then deploy the app to [Prisma Compute](/compute):
+A deploy finds its project by name. If your workspace already has another Composer app named `my-app`, for example from another tutorial, this deploy replaces that app and deletes its services and databases. To keep it, add `--name <another-name>` each time you deploy this app, also to the `demo` environment below.
+
+Deploy the app to [Prisma Compute](/compute):
 
 ```npm
 npx prisma deploy
@@ -243,8 +245,6 @@ my-app.gateway: https://y1vs4u8zzy48jfqolxns682d.ewr.prisma.build
 ```
 
 Open the URL of `gateway` in your browser, and you get a quote.
-
-A deploy finds its project by name. If your workspace already has another project named `my-app`, add `--name <another-name>` each time you deploy this app.
 
 When you deploy again, Composer updates the same two services. To get a separate copy of the whole app, for example to try out a change, deploy it to another environment:
 

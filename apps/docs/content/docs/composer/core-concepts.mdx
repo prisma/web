@@ -32,7 +32,7 @@ Two rules follow from this design and shape everything else:
 1. **Your code never reads its environment.** No `process.env`, no hardcoded URLs. Every dependency and config value arrives typed, through injection.
 2. **Composer never bundles or transforms your code.** You build with your own tooling; the deploy assembles what you built.
 
-The first rule is for services declared with `compute()`. A service listed in `prisma.config.ts` with its commands, as in [Getting started](/composer/getting-started), is an ordinary server: it has no typed dependencies, and reads its port and the URLs of the other services from environment variables.
+A service is either declared with `compute()` or listed in `prisma.config.ts` with its commands, as in [Getting started](/composer/getting-started). These rules describe the first kind. A listed service is an ordinary server: it reads its port and the URLs of the other services from environment variables, and has no typed dependencies. The deploy runs the install and build commands you wrote for it, and still does not bundle or change its code.
 
 ## The three node kinds
 
@@ -40,7 +40,7 @@ A Composer application is a tree of nodes. There are three kinds, and each answe
 
 | Kind | What it is | Declared with |
 | --- | --- | --- |
-| **Service** | A unit that runs your code: an API, a web app, a worker | `compute()` |
+| **Service** | A unit that runs your code: an API, a web app, a worker | `compute()`, or a list in `prisma.config.ts` |
 | **Resource** | A stateful dependency the platform manages for you: a database, a bucket | `postgres()`, storage |
 | **Module** | A boundary that groups services and resources and exposes typed ports | `module()` |
 

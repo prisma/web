@@ -69,8 +69,8 @@ TypeScript checks the wiring: a dependency bound to a producer with a different 
 
 ## Core concepts
 
-- **App**: the complete deployable application, defined by the root module. Deployed as one Prisma [project](/compute#the-model).
-- **Service**: a running application component, declared with `compute()`. Deployed as one Prisma Compute service.
+- **App**: the complete deployable application, defined by the root module or by a list of services in `prisma.config.ts`. Deployed as one Prisma [project](/compute#the-model).
+- **Service**: a running application component, declared with `compute()` or listed in `prisma.config.ts` with its commands. Deployed as one Prisma Compute service.
 - **Resource**: something a service depends on that is not a service: a Prisma Postgres database, a bucket, or a secret.
 - **Contract**: the typed interface through which services communicate, written as [Standard Schema](https://standardschema.dev) definitions.
 - **Module**: a reusable unit that provisions services and resources behind a typed boundary, such as a service packaged with its own database.
@@ -81,7 +81,7 @@ TypeScript checks the wiring: a dependency bound to a producer with a different 
 
 Two choices shape the rest of the framework. First, a service declared with `compute()` does not read `process.env` or hardcode URLs. Dependencies arrive typed through `service.load()`, so production, a staging environment, and a test all run the same code with different injected values. Second, Composer does not bundle or transform your code. You build with your own bundler, and the deploy assembles what you built.
 
-An app can also start without `compute()`. You list ordinary servers in `prisma.config.ts` with the commands that build and start them, and each server reads the URLs of the others from environment variables. [Getting started](/composer/getting-started) begins that way.
+An app can also start without `compute()`. You list ordinary servers in `prisma.config.ts` with the commands that build and start them, and each server reads the URLs of the others from environment variables. The deploy runs those commands, and still does not bundle or change your code. [Getting started](/composer/getting-started) begins that way.
 
 ## Get started
 

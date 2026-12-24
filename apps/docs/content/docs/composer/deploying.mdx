@@ -10,7 +10,7 @@ metaDescription: Deploy Prisma Composer apps to Prisma Compute with prisma deplo
 
 `deploy` loads your entry file (the one whose default export is the root module, named by `entry` in the `deploy` section of `prisma.config.ts`) and stands the whole app up on [Prisma Compute](/compute) and [Prisma Postgres](/postgres). You choose the target **environment**, such as `production`, `staging`, or `pr-42`, on the command line rather than in your code. Tearing an environment down is the `destroy` operation of the [control API](#driving-deploys-from-code).
 
-This page is about apps with a Composer module. A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
+This page is about apps with a Composer module, and also applies to apps that list their services in `prisma.config.ts`, as in [Getting started](/composer/getting-started). A single-service app needs no Composer config: `npx prisma deploy` deploys it with its own install, build, and start scripts, as [Getting started with Compute](/compute/getting-started) shows.
 
 | You want to... | Run |
 | --- | --- |
@@ -39,7 +39,7 @@ The first deploy of an app also needs a region, because it creates the app's pro
 
 ## Build first
 
-`deploy` does not build for you. It assembles what your build produced:
+If `prisma.config.ts` lists your services with their commands, `deploy` runs those commands itself, and there is nothing to build first. For services declared with `compute()`, `deploy` does not build for you. It assembles what your build produced:
 
 ```npm
 npm run build
