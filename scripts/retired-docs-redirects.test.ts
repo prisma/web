@@ -291,6 +291,13 @@ test("moved pages reach their page in one redirect from their /v8 and /next copi
       [`/docs/cli/${version}/migration-apply.md`, "/docs/cli/db-migrate.md"],
       [`/docs/guides/${version}/runtimes/deno`, "/docs/orm/supported-versions#runtimes"],
       [`/docs/guides/${version}/runtimes/deno.md`, "/docs/orm/supported-versions.md#runtimes"],
+      ...["built-in-budgets", "built-in-lints"].flatMap((page) => [
+        [`/docs/orm/${version}/middleware/${page}`, "/docs/orm/middleware/how-middleware-works"],
+        [
+          `/docs/orm/${version}/middleware/${page}.md`,
+          "/docs/orm/middleware/how-middleware-works.md",
+        ],
+      ]),
     ]) {
       const first = hop(from);
       if (!first || first.location !== to || first.status !== 308)
@@ -300,6 +307,35 @@ test("moved pages reach their page in one redirect from their /v8 and /next copi
   }
   assert.ok(pages.has("/docs/cli/db-migrate"));
   assert.ok(pages.has("/docs/orm/supported-versions"));
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("an address with the wrong Prisma version reaches the page the unversioned one does", () => {
+  const failures: string[] = [];
+  for (const [from, unversioned, to] of [
+    [
+      "/docs/orm/v6/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6",
+      "/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6",
+      "/docs/guides/upgrade-prisma-orm/v6",
+    ],
+    [
+      "/docs/orm/v7/overview/introduction/what-is-prisma",
+      "/docs/orm/overview/introduction/what-is-prisma",
+      "/docs/orm/v6/overview/introduction/what-is-prisma",
+    ],
+  ]) {
+    assert.ok(pages.has(to), to);
+    for (const md of ["", ".md"]) {
+      if (hop(`${to}${md}`)) failures.push(`${to}${md}: destination redirects again`);
+      for (const source of [from, unversioned]) {
+        const first = hop(`${source}${md}`);
+        if (!first || first.location !== `${to}${md}` || first.status !== 308)
+          failures.push(
+            `${source}${md}: ${first ? `${first.status} ${first.location}` : "no redirect"}`,
+          );
+      }
+    }
+  }
   assert.deepEqual(failures, [], failures.join("\n"));
 });
 
