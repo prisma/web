@@ -336,7 +336,7 @@ config(name: string, entries: TemplateEntries): PrismaAppConfig
 | `name` | `string` | Yes | The app's name, which is also the name of its project. |
 | `entries` | An object with one entry per key | Yes | What the app consists of, with at least one `service()`. A key takes only letters and digits, and starts with a letter. |
 
-It returns the whole `deploy` section of `prisma.config.ts`. The section takes no region, so set the [`PRISMA_REGION`](/composer/deploying#region) environment variable for the first deploy.
+It returns the whole `deploy` section of `prisma.config.ts`. The section takes no region, so set the [`PRISMA_REGION`](/composer/deploying#region) environment variable for the first deploy, and only for that one. A later deploy with another region replaces each database with a new, empty one.
 
 A key names its entry in the app: the key `api` above gives the service the address `shop.api`. If you remove or rename the entry of a database or bucket, the next deploy deletes it with its data.
 
@@ -355,17 +355,9 @@ A service with a `start` command also receives `PORT`, the port it must listen o
 
 Only the running service has these variables. The `install` and `build` commands don't, so a front end can't build another service's URL into its browser code. Two entries can't set the same variable, and a service can't have the key `database`, because `DATABASE_URL` is reserved for a database. A service can have at most 50 variables.
 
-### `config()` with a function
+### Move from a list to code
 
-`config(name, body)` takes the function you would pass to [`appRoot()`](/composer/apps-and-modules#the-root-module) in place of the list, for an app you write with Composer's API:
-
-```ts
-config('shop', ({ provision }) => {
-  provision(apiService, { id: 'api' });
-});
-```
-
-To move an app from a list to code, provision each service, database and bucket with the entry's key as its `id`. It then keeps its address, so the deploy updates it and doesn't replace it. The function form sets none of the variables above; services get what they need through `deps` and `input`.
+To connect your services with typed contracts, write them with Composer's API, as [Add a typed contract](/composer/add-a-contract) shows. Provision each service, database and bucket with the `id` of its entry, or with the entry's key if it sets no `id`. With another `id`, the next deploy deletes the database or bucket with its data. The variables above are no longer set: services get what they need through `deps` and `input`.
 
 ## `service()`
 
@@ -381,7 +373,7 @@ An entry of [`config()`](#config): a service, and the commands that install, bui
 | `port` | `number` | No | The port the service listens on. Default: `3000`. |
 | `id` | `string` | No | The name in the service's address, in letters and digits. Set it to rename the key, and with it the variable, without replacing the service. Default: the key. |
 
-`prisma deploy` runs `install` and `build` on the machine that deploys, and Prisma Compute runs `start`. The deploy ships the files of the service's folder, and from `node_modules` only what the server loads.
+`prisma deploy` runs `install` and `build` on the machine that deploys, and Prisma Compute runs `start`. The deploy ships the files of the service's folder, and from `node_modules` only what the server loads. A server that imports files from outside that folder, such as another package of a monorepo, stops the deploy: that is not supported yet.
 
 `prisma dev` runs `build` and `start` but not `install`, so install the dependencies yourself first. It doesn't watch the folder: to pick up an edit, stop it and start it again. For a service with `static`, it runs `install` and `build`, and serves the folder.
 
@@ -425,10 +417,10 @@ Entries of [`config()`](#config): variables whose values you set on Prisma Compu
 
 | Option | Type | Required | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | Yes | The name of the environment variable, such as `'STRIPE_KEY'`. |
+| `name` | `string` | Yes | The name of the environment variable, such as `'STRIPE_KEY'`: upper-case letters, digits and underscores, starting with a letter. `PORT`, `PATH`, `HOME`, `DATABASE_URL`, `DATABASE_URL_POOLED` and names that start with `COMPOSER_` are refused. |
 
 Set the value with [`prisma project variable add`](/cli/project#project-variable-add), in the variable group each environment receives. A deploy stops before it creates any service or database while a variable has no value, and prints the command that sets it. A changed value reaches the services at the next deploy.
 
 Under `prisma dev`, the value comes from your shell. To use the values in `.env`, add `import 'dotenv/config'` at the top of `prisma.config.ts`.
 
-An app written with Composer's API declares its variables with the same two functions from `@prisma/composer-prisma-cloud`; see [Platform variables](/composer/service-input#platform-variables).
+An app written with Composer's API declares its variables with the same two functions, from `@prisma/composer-prisma-cloud`. `variable()` also takes a `schema`, which [Platform variables](/composer/service-input#platform-variables) describes.

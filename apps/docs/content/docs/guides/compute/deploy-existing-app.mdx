@@ -22,12 +22,6 @@ This guide takes an Express, Fastify, Hono or other Node.js server that already 
 
 The examples continue the feedback board from [Prisma ORM 6 or 7 to 8 (PostgreSQL)](/guides/upgrade-prisma-orm/postgresql): Express 4, EJS views, compiled with `tsc` to `dist/` and started with `node dist/server.js`.
 
-If you use a coding agent, the `prisma-compute` skill follows this guide:
-
-```npm
-npx skills add prisma/skills --skill prisma-compute
-```
-
 ## Prerequisites
 
 - **Node.js 22.18 or newer on the 22 line, 24.11 or newer on the 24 line, or 26 or newer.** Check with `node --version`.
@@ -160,11 +154,11 @@ export default definePrismaConfig({
 });
 ```
 
-`feedback-board` is the name of the app, and of the project the first deploy creates. The list has three entries:
+`feedback-board` is the name of the app, and of the project the first deploy creates. If you already have a project from the first path and want to move that app, use the project's name here; `npx prisma project list` shows it. The list has three entries:
 
 - **`database`** is a Prisma Postgres database. The app reads its connection string from `DATABASE_URL`, a variable named after the entry.
 - **`sessionSecret`** declares a variable whose value you set on Prisma Compute. Add an entry for every other variable your app reads: `variable.secret({ name })` for a credential, `variable({ name })` for any other value.
-- **`web`** is the app, with the commands that install, build and start it. With another package manager, write its commands instead.
+- **`web`** is the app, with the commands that install, build and start it. With another package manager, write its commands here and in `migrate`: with pnpm, for example, `migrate` starts with `pnpm prisma db migrate`.
 
 If you list more services, each of them reads every variable in the list. The [API reference](/composer/api-reference#config) has every option and variable.
 
@@ -195,7 +189,7 @@ This starts a local Prisma Postgres, migrates it, and runs your build and start 
 
 **Expected result:** `dev: ready` and the app's local URL, such as `feedback-board.web: http://localhost:3000`. Pages that read and write the database work.
 
-The local database starts empty. If you have a seed script that reads `DATABASE_URL`, run it from a second terminal while `prisma dev` is running:
+The local database starts empty. If you have a seed script that reads `DATABASE_URL`, run it from a second terminal while `prisma dev` is running. With pnpm, write `pnpm prisma` and `pnpm exec tsx` in this command:
 
 ```bash
 DATABASE_URL="$(npx prisma dev url feedback-board.database)" npx tsx prisma/seed.ts
@@ -213,21 +207,31 @@ Composer writes local state to three folders. Add them to `.gitignore`:
 .alchemy/
 ```
 
+Check that `.env` is in it too, so that your secrets are never committed.
+
 Sign in to your Prisma account, which opens your browser:
 
 ```npm
 npx prisma auth login
 ```
 
-The first deploy creates the project, and a new project needs a region. Choose the one nearest your users from [Limitations](/compute/limitations#runtime), and don't change it afterwards. If you created the project on the first path, use the region you gave it:
+A deploy goes into the project with the name in your config, and creates it if there is none. `npx prisma project list` shows the names in use. What happens depends on the project:
+
+- **There is no project with that name.** The deploy creates one, and needs a region for it. Choose the one nearest your users from [Limitations](/compute/limitations#runtime) and set it as shown below.
+- **It is the project of this app, from the first path.** The deploy updates the running app. The app keeps its URL, as long as its entry is named `web`, but switches to the new, empty database. Your old database keeps its data, but the app no longer uses it, nor the `DATABASE_URL` in the variable groups. To try this path without touching the running app, use another name, and don't push the change to the default branch.
+- **It holds another app that `prisma deploy` put there.** The deploy replaces that app and deletes its services and databases. To keep it, use another name.
+
+Set the region only for the deploy that creates the project:
 
 ```bash
 export PRISMA_REGION=eu-central-1
 ```
 
-A deploy finds its project by name. If your workspace already has a project named `feedback-board`, this deploy goes into that project. It replaces an app that `prisma deploy` put there, and deletes that app's services and databases. `npx prisma project list` shows the names in use. To keep the other app, give yours another name in `prisma.config.ts`.
+:::warning
 
-If you deployed this app on the first path, its project has that name too. This deploy then updates the running app: it keeps its URL, as long as its entry is named `web`, but switches to the new, empty database. Your old database and its data stay where they are, but the app no longer uses them, nor the `DATABASE_URL` you set in the variable groups. To try this path without touching the running app, use another name, and don't push the change to the default branch.
+Run `unset PRISMA_REGION` after the first deploy, and leave it unset. Later deploys use the project's region. A deploy with another region replaces your database with a new, empty one.
+
+:::
 
 Deploy:
 
@@ -254,7 +258,7 @@ IFS= read -rs SESSION_SECRET && export SESSION_SECRET # type the production valu
 npx prisma project variable add SESSION_SECRET --group production
 IFS= read -rs SESSION_SECRET && export SESSION_SECRET # type the preview value, then press Enter
 npx prisma project variable add SESSION_SECRET --group preview
-unset SESSION_SECRET
+unset SESSION_SECRET PRISMA_REGION
 ```
 
 Deploy again:
@@ -301,6 +305,7 @@ npx prisma service list --branch try-preview
 - **Change a secret's value:** set it with `npx prisma project variable update SESSION_SECRET --group <group>`, once for each group. It reaches the app at the next `npx prisma deploy` or push.
 - **Remove a secret:** take its entry out of the list and the code that reads it out of the app. Then delete the variable with `npx prisma project variable delete SESSION_SECRET --group <group>`, once for each group, and deploy once.
 - **Keep the `database` entry and its name.** If you remove or rename it, the next deploy deletes the database with its data.
+- **Don't set a region.** A deploy with a `PRISMA_REGION` other than the project's replaces the database with a new, empty one.
 
 When your app grows into several services that call each other, you can write them with Composer's own API. The calls then go through typed clients, and a service can refuse callers you didn't connect to it. [Add a typed contract](/composer/add-a-contract) shows how.
 
