@@ -69,11 +69,11 @@ function hasUnsupportedOptions(segment: string): boolean {
  * second `--package`.
  */
 export function npmToVlt(code: string): string | undefined {
-  // Set comments and quoted text aside, so nothing inside them is read as a
-  // flag or command.
+  // Set comments, quoted text and command substitutions aside, so nothing inside
+  // them is read as a flag or command.
   const quoted: string[] = [];
   const unquoted = code.replace(
-    /(?<=^|\s)#[^\n]*|"(?:\\.|[^"\\])*"|'[^']*'/g,
+    /(?<=^|\s)#[^\n]*|"(?:\\.|[^"\\])*"|'[^']*'|\$\([^()]*\)/g,
     // A quoted flag keeps a marker of its own, because it still needs a `--`.
     (text) => `${/^["']-/.test(text) ? "\u0001" : "\u0000"}${quoted.push(text) - 1}\u0000`,
   );
@@ -88,8 +88,7 @@ export function npmToVlt(code: string): string | undefined {
     )
     .join("\n")
     .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)])
-    .replace(
-      /(?<=\$\()npx prisma(?=[\s)])((?: [^-\s()|;&][^\s()|;&]*)*)( -)?/g,
-      (_, words: string, flag?: string) => `vlx prisma${words}${flag ? ` --${flag}` : ""}`,
+    .replace(/(?<=\$\()npx (?=prisma[\s)])[^()]*/g, (command) =>
+      separateFlags(command.replace(/^npx/, "vlx")),
     );
 }

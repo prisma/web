@@ -56,6 +56,11 @@ const cases: [npm: string, vlt: string][] = [
     "hash=$(npx prisma contract emit --json | jq -r .hash)",
     "hash=$(vlx prisma contract emit -- --json | jq -r .hash)",
   ],
+  [
+    "npx prisma db sign $(npx prisma dev url a --environment t)",
+    "vlx prisma db sign $(vlx prisma dev url a -- --environment t)",
+  ],
+  ["x=$(npx prisma dev url a | head -n 1)", "x=$(vlx prisma dev url a | head -n 1)"],
   // `dotenv`, which `env` runs, takes what follows another `--` for the command.
   [
     "npm run env -- npx prisma migrate dev --name init",
