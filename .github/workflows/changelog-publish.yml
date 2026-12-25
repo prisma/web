@@ -39,6 +39,8 @@ jobs:
     permissions:
       actions: write
       contents: read
+      # Dismisses an outdated change request of a review bot.
+      pull-requests: write
     concurrency:
       group: changelog-merge
     steps:
@@ -54,7 +56,7 @@ jobs:
         env:
           # A merge with GITHUB_TOKEN would not start the workflows that deploy main.
           GH_TOKEN: ${{ secrets.BOT_TOKEN_DOCS_COMMIT }}
-          # Starts a check again that failed at random.
+          # Starts a check again that failed at random, and dismisses outdated bot reviews.
           ACTIONS_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run }}
