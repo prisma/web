@@ -73,19 +73,19 @@ mkdir -p packages/database
 }
 ```
 
-### 2.2. Allow the build scripts Prisma needs
+### 2.2. Skip esbuild's build script
 
-pnpm does not run dependency build scripts until you allow them. Since pnpm 11 it fails the install when it finds scripts it was not told about; pnpm 10 only warns and skips them unless you set `strictDepBuilds: true`. The `allowBuilds` key exists since pnpm 10.26, so use that version or later. Prisma ORM 8's toolchain ships one package with a build script, `esbuild`, so declare it in `pnpm-workspace.yaml` before you install anything:
+pnpm does not run dependency build scripts until you allow them. Since pnpm 11 it fails the install when it finds scripts it was not told about; pnpm 10 only warns and skips them unless you set `strictDepBuilds: true`. The `allowBuilds` key exists since pnpm 10.26, so use that version or later. Prisma ORM 8's toolchain ships one package with a build script, `esbuild`, which works without it, so tell pnpm to skip it in `pnpm-workspace.yaml` before you install anything:
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
   - "apps/*"
   - "packages/*"
 allowBuilds: # [!code ++]
-  esbuild: true # [!code ++]
+  esbuild: false # [!code ++]
 ```
 
-Skip this step on npm, yarn, or Bun. If you forget it, `orm init` in the next step adds `esbuild: false` under `allowBuilds` for you on pnpm 11 and later, and says so. Prisma ORM works with that value too, because `esbuild` works without its script.
+Skip this step on npm, yarn, or Bun. If you forget it, `orm init` in the next step adds the same entry for you on pnpm 11 and later, and says so.
 
 ### 2.3. Initialize Prisma 8
 
@@ -641,7 +641,7 @@ To delegate this guide to your coding agent, copy the prompt below and hand it o
 Set up Prisma 8 as a shared database package in a new Turborepo monorepo and render users from the web app.
 
 1. Scaffold: `npx create-turbo@latest turborepo-prisma` with pnpm.
-2. Create `packages/database` with `{ "name": "@repo/db", "version": "0.0.0", "private": true }` as its package.json. Because pnpm refuses to run dependency build scripts until they are allowed, add `allowBuilds: { esbuild: true }` to `pnpm-workspace.yaml` first. Then run `npx prisma@latest orm init --yes --target postgres --authoring psl` inside `packages/database`. Then run `npx prisma@latest init` at the project root so the Prisma agent skills are installed and stay current, and use them.
+2. Create `packages/database` with `{ "name": "@repo/db", "version": "0.0.0", "private": true }` as its package.json. Because pnpm 11 and later fail an install until each dependency build script is allowed or skipped, add `allowBuilds: { esbuild: false }` to `pnpm-workspace.yaml` first. Then run `npx prisma@latest orm init --yes --target postgres --authoring psl` inside `packages/database`. Then run `npx prisma@latest init` at the project root so the Prisma agent skills are installed and stay current, and use them.
 3. Get a database connection string: use the one I give you, or create a Prisma Postgres database with `npx create-db@latest` and show me the claim URL and exact deletion time it prints. Write the connection string as `DATABASE_URL` into `packages/database/.env`.
 4. In `packages/database/package.json`, add `"exports": { ".": "./src/index.ts" }` and the scripts `contract:emit` (`prisma contract emit`), `migration:plan` (`prisma migration plan`), `db:migrate` (`prisma db migrate`), `db:deploy` (`prisma db migrate --no-advance-ref`), `migration:status` (`prisma migration status`), and `check-types` (`tsc --noEmit`). Create `src/index.ts` that re-exports `db` from `./prisma/db` and the `Contract` type from `./prisma/contract.d.js`.
 5. In `turbo.json`, add `"globalEnv": ["DATABASE_URL"]`, a cached `contract:emit` task with inputs `src/prisma/contract.prisma` and `prisma.config.ts` and outputs `src/prisma/contract.json` and `src/prisma/contract.d.ts`, make `build`, `dev`, and `check-types` depend on `^contract:emit`, add `migration:plan` (dependsOn `contract:emit`, cache false), `db:migrate` (cache false), and `db:deploy` (cache false).
