@@ -38,6 +38,34 @@ const cases: [npm: string, vlt: string][] = [
   ["npm init --yes", "vlt init"],
   ["npx prisma init | head -n 1", "vlx prisma init | head -n 1"],
   ['npx prisma "--help"\nnpm install "pg"', 'vlx prisma -- "--help"\nvlt install "pg"'],
+  ["npm add db@./generated/prisma", "vlt install db@./generated/prisma"],
+  // `prisma` in a command substitution, or run through a script.
+  [
+    'curl "$(npx prisma dev url my-app.gateway)"',
+    'curl "$(vlx prisma dev url my-app.gateway)"',
+  ],
+  [
+    'dir="$(npx prisma migration new --name split-name)" && ls "$dir"',
+    'dir="$(vlx prisma migration new -- --name split-name)" && ls "$dir"',
+  ],
+  [
+    'npx prisma db sign --db "$(npx prisma dev url my-app.database)"',
+    'vlx prisma db sign -- --db "$(vlx prisma dev url my-app.database)"',
+  ],
+  [
+    "hash=$(npx prisma contract emit --json | jq -r .hash)",
+    "hash=$(vlx prisma contract emit -- --json | jq -r .hash)",
+  ],
+  [
+    "npx prisma db sign $(npx prisma dev url a --environment t)",
+    "vlx prisma db sign $(vlx prisma dev url a -- --environment t)",
+  ],
+  ["x=$(npx prisma dev url a | head -n 1)", "x=$(vlx prisma dev url a | head -n 1)"],
+  // `dotenv`, which `env` runs, takes what follows another `--` for the command.
+  [
+    "npm run env -- npx prisma migrate dev --name init",
+    "vlt run env -- vlx prisma migrate dev --name init",
+  ],
   // Quoted text and comments are left alone.
   ['npx cowsay "-hi && npm install x"', 'vlx cowsay -- "-hi && npm install x"'],
   ["# Don't run\nnpm install 'pkg'", "# Don't run\nvlt install 'pkg'"],
