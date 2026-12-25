@@ -45,6 +45,19 @@ const cases: [npm: string, vlt: string][] = [
     'curl "$(vlx prisma dev url my-app.gateway)"',
   ],
   [
+    'dir="$(npx prisma migration new --name split-name)" && ls "$dir"',
+    'dir="$(vlx prisma migration new -- --name split-name)" && ls "$dir"',
+  ],
+  [
+    'npx prisma db sign --db "$(npx prisma dev url my-app.database)"',
+    'vlx prisma db sign -- --db "$(vlx prisma dev url my-app.database)"',
+  ],
+  [
+    "hash=$(npx prisma contract emit --json | jq -r .hash)",
+    "hash=$(vlx prisma contract emit -- --json | jq -r .hash)",
+  ],
+  // `dotenv`, which `env` runs, takes what follows another `--` for the command.
+  [
     "npm run env -- npx prisma migrate dev --name init",
     "vlt run env -- vlx prisma migrate dev --name init",
   ],

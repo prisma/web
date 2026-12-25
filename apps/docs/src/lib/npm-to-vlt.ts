@@ -88,5 +88,8 @@ export function npmToVlt(code: string): string | undefined {
     )
     .join("\n")
     .replace(/[\u0000\u0001](\d+)\u0000/g, (_, index: string) => quoted[Number(index)])
-    .replace(/(?<=\$\()npx prisma(?=\s)/g, "vlx prisma");
+    .replace(
+      /(?<=\$\()npx prisma(?=[\s)])((?: [^-\s()|;&][^\s()|;&]*)*)( -)?/g,
+      (_, words: string, flag?: string) => `vlx prisma${words}${flag ? ` --${flag}` : ""}`,
+    );
 }
