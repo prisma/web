@@ -21,7 +21,7 @@ A version has three parts: major, minor and patch, as in `8.3.0`.
 | Release | What it contains | What you do |
 | --- | --- | --- |
 | Major, such as 9.0 | Breaking changes, each listed in the release notes | Follow the release notes |
-| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
+| Minor, such as 8.4 | New features and fixes, and no breaking change to anything Generally Available, apart from the few cases under [What may still change](#what-may-still-change) | Update. On an Early Access database, also see [Version ranges in package.json](#version-ranges-in-packagejson) |
 
 All Prisma ORM packages are released together, and a release is named by its first two numbers: release 8.3 is every Prisma ORM package at a version that starts with `8.3`. Prisma ORM 8 publishes no patch release within a minor today: a fix ships in the next minor release. The `8.0.0-rc.N` versions of Prisma ORM and the Prisma CLI, published before release 8.0, were test builds. They get no more fixes, and their `-rc.` does not mean the Release Candidate level described under [Maturity levels](#maturity-levels). Release 8.0 is version `8.0.1`, not `8.0.0`, because an Early Access version such as `8.0.0-ea.0` would sort below those test builds. Later releases are `8.1.0`, `8.2.0` and so on. We aim to publish one major version of Prisma ORM a year, but that is an aim, not a promise.
 
@@ -35,7 +35,7 @@ Each package that follows this policy has one of four maturity levels, which say
 
 | Level | What it means | Its version looks like |
 | --- | --- | --- |
-| Generally Available (GA) | Finished and safe to build production applications on. Its full test suite passes before every release, and no later release in the same major breaks code that uses it. | `8.3.0` |
+| Generally Available (GA) | Finished and safe to build production applications on. Its full test suite passes before every release, and no later release in the same major breaks code that uses it, apart from the few cases under [What may still change](#what-may-still-change). | `8.3.0` |
 | Release Candidate | We consider it finished and expect no breaking change, but one is still possible before it becomes GA. | `8.3.0-rc.0` |
 | Preview | It works for the features it supports, and its reference documentation lists what it does not support yet. Any release may break it. | `8.3.0-preview.0` |
 | Early Access | Published so you can try it, and it may have known bugs. Any release may break it. | `8.3.0-ea.0` |
@@ -131,7 +131,7 @@ It will not cover the TypeScript interface of `@prisma/composer-cli`, which only
 
 ## What stays compatible
 
-Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA:
+Everything the reference documentation describes is public and covered by this policy. Anything it does not describe, we may change. Within a major version, for everything GA, and apart from what is listed under [What may still change](#what-may-still-change):
 
 - **Your code.** Code that compiles against one release compiles against every later one, and what the reference documentation says it does stays the same.
 - **Your files.** Your configuration and your Prisma ORM contract, which describes your models, keep working: what the reference documentation says one release accepts, every later release accepts.
@@ -139,7 +139,7 @@ Everything the reference documentation describes is public and covered by this p
 - **Commands.** A GA command or flag that works in one release works in every later one, and so do its exit codes, its error codes, its output meant for programs, such as `--json`, and the files it writes for programs to read. You run the Prisma ORM commands, and load your configuration, through the [Prisma CLI](#prisma-cli), which follows this policy too. When your project has its own copy of the Prisma ORM packages, the CLI runs these commands only with that copy, so update `prisma` and your Prisma ORM packages together.
 - **Nothing GA is removed.** When we replace an API, the old one stays, marked deprecated, until the next major version. Your editor shows it struck through and names the replacement.
 
-New features can appear in any release. When we add a property or method to an interface that your extension implements, we make it optional, so your extension still compiles. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in a Prisma ORM contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model.
+New features can appear in any release. When we add a property or method to an interface that your extension implements, we make it optional, so your extension still compiles. A new error code can appear at any time, so give a `switch` over error codes a `default` branch. A new built-in name in a Prisma ORM contract never changes the meaning of a name you defined: if a release adds a built-in type named `Vector`, your own model named `Vector` still means your model. If a release adds a name that an extension built on GA packages already uses, the extension's name keeps working too, with [two exceptions](#names-your-extension-adds).
 
 ## What may still change
 
@@ -148,7 +148,8 @@ Within a major version, a release may still:
 - fix a bug, even if your code depends on the wrong behaviour. If a release accepts input that the reference documentation does not say it accepts, that is a bug, and a later release may refuse that input. Where we can, one release warns before a later one refuses it;
 - fix a security issue, even if the fix changes described behaviour. A security notice comes with it;
 - change detail the reference documentation does not describe, such as the SQL text a query generates, the order of rows when you gave no order, the wording of an error message, and output meant for people to read;
-- stop supporting a version of Node.js, TypeScript or a database once its maker stops supporting it. Otherwise, a minimum version rises only in a new major.
+- stop supporting a version of Node.js, TypeScript or a database once its maker stops supporting it. Otherwise, a minimum version rises only in a new major;
+- add a name that clashes with one an extension already uses, in the two cases that [Names your extension adds](#names-your-extension-adds) describes. An application with that extension can then stop with an error after the upgrade. It can [stay on the release it had](#stay-on-one-release), which gets no more fixes. In most cases it can upgrade once the extension's author has published a version with another name.
 
 The release notes of every release list each change to behaviour.
 
@@ -217,4 +218,38 @@ A new release's `prisma` can be published some hours after its Prisma ORM packag
 
 Give an Early Access extension, such as `"@prisma/orm-extension-supabase": "~8.0.1-ea.0"`, a tilde too, because any release may break it. It does not need to be on the same release as your database package.
 
-If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version.
+### Stay on one release
+
+If a new release clashes with an extension you use, you can go back to the release you had. Give `prisma`, every Prisma ORM line and every extension by Prisma the version that was installed before the upgrade, with a tilde, such as `~8.3.0` or `~8.3.0-ea.0`. Your lockfile from before the upgrade lists those versions. Give every other extension, the one that clashes included, the exact version you had. An app that uses Prisma Composer goes back to the exact versions it had on every line. Then run your package manager's install command.
+
+If you already ran a command with the new release, also restore `contract.json`, the files generated with it and your migrations folder from version control. Go back before you apply a migration with the new release: after that, your database matches a contract that the restored files no longer have.
+
+## For extension authors
+
+If you publish an extension, declare the Prisma ORM packages it uses as peer dependencies: a caret, such as `^8.0.1`, on a GA package when you use only its GA functions, and a tilde otherwise. With a caret, your extension keeps working on later releases without a new version, apart from what is listed under [What may still change](#what-may-still-change).
+
+### Names your extension adds
+
+When a later release of Prisma ORM in the same major adds a name your extension already uses, yours keeps working if your extension is built on GA packages. There are two exceptions:
+
+- **A query or aggregate operation, or a [method under `using`](/orm/reference/orm-client#package-methods-with-using).** A query operation is a function your extension adds for use in queries, such as pgvector's `cosineDistance`. An aggregate operation computes one value from many rows, as `sum` does. The clash happens when the database's own package, such as `@prisma/orm-target-postgres`, or one of Prisma's extensions adds one with the same name and Prisma ORM could not tell the two apart, for example because both are for the same type of value or the same model. The client then stops with an error when it starts. For an operation, `prisma contract emit` and other commands that load your configuration stop too.
+- **A kind of storage entry.** An extension can store entries of its own in `contract.json`, the file Prisma ORM generates from a schema, grouped under a name such as `acme-sequence`. That name is the entry's kind, which error messages call the entity kind. If a release adds a kind with the same name, Prisma ORM's own wins. A schema that uses yours is then refused with an error when it loads, and so is a contract that holds your entries when it is read. If your extension reads contracts with a serializer of its own, such as a `PostgresContractSerializer` that it creates with that kind, creating it fails as well. A model attribute that stores such entries has the same name as their kind, so the same goes for the attribute.
+
+If your extension is hit, publish a version that renames yours, and mark it as a breaking change, because an application that upgrades to it has to use the new name in its own code and schema. After a renamed kind of storage entry, it also has to generate its contract again and sign its databases again, in the way it did before. Signing records in a database which contract it matches, and the kind is part of what identifies a contract.
+
+Renaming a kind does not repair migrations that were already saved with the old one, whether they are the application's or come with your extension. An application with such migrations has to stay on its release and on the version of your extension it has. If that happens, [open an issue](https://github.com/prisma/orm/issues/new/choose).
+
+You avoid both cases by giving every new name a prefix of your own. It matters for query and aggregate operations, methods under `using`, kinds of storage entry and the model attributes that store them. Every other name keeps working without one, and there the prefix is only advice. The exception is the name of a data type: Prisma ORM refuses one that does not have the form in this table. If your prefix is `acme`, write:
+
+| What you add | Name |
+| --- | --- |
+| A kind of storage entry, or a block or a model attribute in a schema | `acme-sequence` |
+| A data type | `acme/money` |
+| A codec, the code that converts a data type's values, with its version | `acme/money@1` {/* plain-language:defined */} |
+| The tag in front of a quoted value in a schema | `acme.money`, as in `acme.money"12.50"` |
+| A query or aggregate operation, a method under `using`, or another function | `acmeDistance`. In a method named after a field or an index, the prefix goes on the part you choose: `embedding_acmeNearest` for a field `embedding` |
+| A type or a helper | `acme.Money`, in a namespace of your own |
+
+An index type is the one name that cannot have a prefix, because it is named after the database's own name for that kind of index, such as `hnsw`. It does not need one: yours keeps working if a later release adds the same index type.
+
+Leave the names you have already published as they are. They work, and renaming a kind of storage entry changes every contract that uses it. Rename one only when a release takes it, in one of the two cases above.
