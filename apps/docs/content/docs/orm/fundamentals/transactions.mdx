@@ -135,13 +135,18 @@ try {
 When PostgreSQL cannot commit your transaction because another transaction touched the same rows, it aborts yours. Errors from the database arrive with a `sqlState` property holding the PostgreSQL error code (`40001` for a serialization failure, when two transactions changed the same rows and one had to give way; `40P01` for a deadlock). When the conflict surfaces at commit, the error you catch has the code `RUNTIME.TRANSACTION_COMMIT_FAILED` and the database error sits on its `cause`. There is no exported error class to check with `instanceof`, so test for the property, on the error and on its `cause`. Prisma ORM does not retry write conflicts for you, so write the retry yourself around the `db.transaction(...)` call:
 
 ```typescript
+// The code is on the error itself, or on its cause when the commit failed.
+function sqlStateOf(error: unknown): unknown {
+  if (!(error instanceof Error)) return undefined;
+  return "sqlState" in error ? error.sqlState : sqlStateOf(error.cause);
+}
+
 async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await run();
     } catch (error) {
-      const source = error instanceof Error && error.cause ? error.cause : error;
-      const code = typeof source === "object" && source && "sqlState" in source ? source.sqlState : null;
+      const code = sqlStateOf(error);
       if ((code !== "40001" && code !== "40P01") || attempt === attempts) throw error;
     }
   }
