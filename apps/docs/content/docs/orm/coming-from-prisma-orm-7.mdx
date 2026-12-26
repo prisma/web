@@ -488,6 +488,25 @@ await db.orm.public.User.where({ id }).updateFirst((u, { fns }) => ({
 }));
 ```
 
+### Dates and times in a JSON response [#dates-in-json]
+
+If your contract is your Prisma ORM 7 schema, read through `prisma7Schema(...)`, `@db.Date`, `@db.Time` and `@db.Timetz` fields read as strings and not as `Date` objects. When your application sends such a row as JSON, the response changes without an error, and a client that expects the old format can break:
+
+| Field | Prisma ORM 7 | Prisma ORM 8 |
+| --- | --- | --- |
+| `@db.Date` | `"2026-01-02T00:00:00.000Z"` | `"2026-01-02"` |
+| `@db.Time` | `"1970-01-01T10:00:00.500Z"` | `"10:00:00.5"` |
+| `@db.Timetz` | `"1970-01-01T10:00:00.000Z"`, without the offset | `"10:00:00+02:00"` |
+
+To keep the old format for a date, convert it before you send it. A `null` stays `null`:
+
+```ts title="Prisma ORM 8"
+const events = await db.orm.public.Event.orderBy((e) => e.id.asc()).all();
+res.json(events.map((event) => ({ ...event, day: event.day && new Date(event.day) })));
+```
+
+For a `@db.Time` field, use ``new Date(`1970-01-01T${event.start}Z`)`` when there is a value.
+
 ### A `cursor` whose row was deleted [#cursor-row]
 
 When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
