@@ -505,7 +505,12 @@ const events = await db.orm.public.Event.orderBy((e) => e.id.asc()).all();
 res.json(events.map((event) => ({ ...event, day: event.day && new Date(event.day) })));
 ```
 
-For a `@db.Time` field, use ``new Date(`1970-01-01T${event.start}Z`)`` when there is a value.
+For a time, add the day that Prisma ORM 7 used, and for a `@db.Timetz` field, remove the offset first. Call these only when there is a value:
+
+```ts title="Prisma ORM 8"
+const oldTime = (time: string) => new Date(`1970-01-01T${time}Z`);
+const oldTimetz = (time: string) => oldTime(time.replace(/(Z|[+-][\d:]+)$/, ""));
+```
 
 ### A `cursor` whose row was deleted [#cursor-row]
 
