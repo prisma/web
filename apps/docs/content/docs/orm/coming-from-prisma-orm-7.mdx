@@ -280,7 +280,7 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `where: { name: { contains: "ali" } }` | `.where((u) => u.name.like("%ali%"))`; see [Not available](#not-available-yet) for `startsWith` and case-insensitive matching |
 | `orderBy: { createdAt: "desc" }` | `.orderBy((u) => u.createdAt.desc())` |
 | `take` / `skip` | `.limit(n)` / `.offset(n)`. If the query has no `orderBy`, add one: Prisma ORM 8 does not sort by primary key for you. See [`limit` and `offset` without `orderBy`](#limit-without-orderby) |
-| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. See [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination). If the cursor row was deleted, you now get the next rows and not an empty page; see [A `cursor` whose row was deleted](#cursor-row) |
+| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. If the cursor row was deleted, you now get the next rows and not an empty page. See [The first row of a page with a `cursor`](#cursor-row) and [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) |
 | `distinct: ["country"]` | `.distinct("country")` |
 | `create({ data: { ... } })` | `.create({ ... })`, without the `data` wrapper |
 | `create({ data: { ..., posts: { create: [...] } } })` | `.create({ ..., posts: (p) => p.create([...]) })`; `connect` works the same way |
@@ -473,6 +473,8 @@ try {
 }
 ```
 
+If your code read from `error.meta` which constraint failed, read `error.constraint` instead. It is the name of the constraint in the database, such as `User_email_key`.
+
 If you run both versions side by side, errors from Prisma ORM 7 queries still have the old codes. In an error handler that both use, keep the old check beside the new one until the last query has moved. The [error reference](/orm/reference/error-reference) lists the other Prisma ORM 8 codes.
 
 ### `null` in a `Json` field [#json-null]
@@ -513,9 +515,25 @@ const oldTime = (time: string) => new Date(`1970-01-01T${time}Z`);
 const oldTimetz = (time: string) => oldTime(time.replace(/(Z|[+-][\d:]+)$/, ""));
 ```
 
-### A `cursor` whose row was deleted [#cursor-row]
+### The first row of a page with a `cursor` [#cursor-row]
 
-When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
+A Prisma ORM 7 page started with the cursor's own row, unless the query had `skip: 1`. `.cursor(...)` leaves that row out. If your query had no `skip: 1` and needs the row, filter from its value and leave out `.cursor(...)`:
+
+```ts title="Prisma ORM 7"
+const page = await prisma.user.findMany({ orderBy: { id: "asc" }, cursor: { id }, take: 20 });
+```
+
+```ts title="Prisma ORM 8"
+const page = await db.orm.public.User
+  .where((u) => u.id.gte(id))
+  .orderBy((u) => u.id.asc())
+  .limit(20)
+  .all();
+```
+
+When the sort is descending, use `lte` in place of `gte`.
+
+A cursor whose row was deleted also behaves differently. When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
 
 ```ts title="Prisma ORM 8"
 const last = await db.orm.public.User.where({ id: lastId }).first();
@@ -568,6 +586,18 @@ const lastTen = await db.orm.public.User
   .limit(10)
   .all();
 lastTen.reverse();
+```
+
+### `undefined` for `take`, `skip` or `cursor` [#optional-paging]
+
+In Prisma ORM 7, `take: undefined` meant no limit, and `undefined` for `skip` or `cursor` left that option out, too. `limit(undefined)`, `offset(undefined)` and `cursor(undefined)` fail. When a value is optional, add the call inside `.with(...)`, as for an [optional filter](/orm/fundamentals/optional-filters):
+
+```ts title="Prisma ORM 8"
+const users = await db.orm.public.User
+  .orderBy((u) => u.id.asc())
+  .with((q) => skip !== undefined && q.offset(skip))
+  .with((q) => take !== undefined && q.limit(take))
+  .all();
 ```
 
 ### Fractions and `NaN` [#fractions-and-nan]
