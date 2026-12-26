@@ -560,7 +560,7 @@ const page = await db.orm.public.User
 
 When the sort is descending, use `lte` in place of `gte`.
 
-With any other sort, this filter can start at the wrong row and miss others. Use the query from [the entry above](#cursor-other-sort) with a `.limit(...)` that is one lower, and put `last` in front of its rows.
+With any other sort, this filter can start at the wrong row and miss others. Use the query from [the entry above](#cursor-other-sort) with a `.limit(...)` that is one lower, and when `last` is not `null`, put it in front of the rows.
 
 A cursor whose row was deleted also behaves differently. When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
 
