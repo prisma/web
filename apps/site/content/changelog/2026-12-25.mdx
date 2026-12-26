@@ -1,0 +1,46 @@
+---
+title: "Prisma ORM 8 is generally available"
+date: "2026-12-25"
+version: "2026-12-25"
+slug: "2026-12-25"
+headline: "Prisma ORM 8 is generally available"
+tags:
+  - "Prisma"
+  - "Prisma ORM"
+  - "Prisma CLI"
+  - "Prisma Compute"
+  - "Prisma Composer"
+canonical: "/changelog#log2026-12-25"
+metaDescription: "Prisma ORM 8 is generally available for PostgreSQL, published as 8.0.1 with the Prisma CLI 8.0.1 and Prisma Composer 0.47.0. Also new: WebSockets on Prisma Compute and variable groups for every workspace."
+share:
+  active: true
+  content: "Look at this page: "
+---
+Prisma ORM 8 is generally available for PostgreSQL, published as 8.0.1 with the Prisma CLI 8.0.1 and Prisma Composer 0.47.0.
+
+## Move to Prisma ORM 8
+
+New projects run `prisma orm init`. A Prisma 7 application follows the [migration guides](https://www.prisma.io/docs/guides/upgrade-prisma-orm), and a project on a release candidate follows the upgrade guides and signs each database once.
+
+MongoDB, MySQL, MariaDB and SQLite are Early Access at 8.0.1-ea.0, and Prisma 7 receives fixes for 18 months.
+
+## Breaking changes
+
+- Prisma ORM 8 refuses a filter field set to `undefined` instead of silently dropping it, so `where({ id: undefined }).deleteAll()` can no longer empty a table. [Optional filters](https://www.prisma.io/docs/orm/fundamentals/optional-filters) use `with()`, and a write to every row uses `where(all())`.
+
+## WebSockets on Prisma Compute
+
+Prisma Compute accepts [WebSocket connections](https://www.prisma.io/docs/compute/websockets), so an app can serve its WebSocket endpoint next to HTTP.
+
+## Variable groups for every workspace
+
+Variable groups are enabled for every workspace and give each branch its variables. The `prisma project variable` commands are generally available.
+
+`prisma project env` and branch variable overrides will be deprecated; the [migration guide](https://www.prisma.io/docs/guides/compute/migrate-to-variable-groups) moves a project over.
+
+## Fixes and improvements
+
+- The [extension directory](/extensions) lists only extensions that accept Prisma ORM 8.0.1, and Sentry and OpenTelemetry join it.
+- The [local Prisma Postgres](https://www.prisma.io/docs/local-development/postgres) docs now say where it differs from a hosted database: transactions run one at a time, so some race conditions can't be tested locally.
+- The [Prisma Composer guides](https://www.prisma.io/docs/composer/getting-started) install `arktype@2`, because ArkType 3 stops the `field()` helper and, with pnpm, the app's type check.
+- New guides: [AdonisJS](https://www.prisma.io/docs/guides/compute/adonisjs) and [debug deploys with a coding agent](https://www.prisma.io/docs/guides/compute/debug-deploys-with-a-coding-agent) on Prisma Compute.
