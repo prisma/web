@@ -280,7 +280,7 @@ A query is a chain of calls that you `await` as a whole. The last call (`.all()`
 | `where: { name: { contains: "ali" } }` | `.where((u) => u.name.like("%ali%"))`; see [Not available](#not-available-yet) for `startsWith` and case-insensitive matching |
 | `orderBy: { createdAt: "desc" }` | `.orderBy((u) => u.createdAt.desc())` |
 | `take` / `skip` | `.limit(n)` / `.offset(n)`. If the query has no `orderBy`, add one: Prisma ORM 8 does not sort by primary key for you. See [`limit` and `offset` without `orderBy`](#limit-without-orderby) |
-| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. If the cursor row was deleted, you now get the next rows and not an empty page. See [The first row of a page with a `cursor`](#cursor-row) and [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) |
+| `cursor: { id: lastId }, skip: 1, take: 20`, with `orderBy: { id: "asc" }` | `.orderBy((u) => u.id.asc()).cursor({ id: lastId }).limit(20)`. This form is only for a sort by the primary key; for another one, see [A `cursor` with a sort by another field](#cursor-other-sort). `.cursor(...)` leaves the cursor row out, so drop `skip: 1`. If your Prisma ORM 7 query had no `skip: 1`, the rewritten query starts one row later. If the cursor row was deleted, you now get the next rows and not an empty page. See [The first row of a page with a `cursor`](#cursor-row) and [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) |
 | `distinct: ["country"]` | `.distinct("country")` |
 | `create({ data: { ... } })` | `.create({ ... })`, without the `data` wrapper |
 | `create({ data: { ..., posts: { create: [...] } } })` | `.create({ ..., posts: (p) => p.create([...]) })`; `connect` works the same way |
@@ -515,6 +515,33 @@ const oldTime = (time: string) => new Date(`1970-01-01T${time}Z`);
 const oldTimetz = (time: string) => oldTime(time.replace(/(Z|[+-][\d:]+)$/, ""));
 ```
 
+### A `cursor` with a sort by another field [#cursor-other-sort]
+
+Prisma ORM 7 looked up the cursor's row and started the page there, whatever the query sorted by. `.cursor(...)` compares values instead, so it needs the row's value for every field you sort by. For a list with the newest rows first, `.cursor({ id: lastId })` fails, and `.cursor({ createdAt })` leaves out other rows with the same `createdAt`, without an error. Read the row first, add `id` as the last sort field, and pass both values:
+
+```ts title="Prisma ORM 7"
+const page = await prisma.user.findMany({
+  orderBy: { createdAt: "desc" },
+  cursor: { id: lastId },
+  skip: 1,
+  take: 20,
+});
+```
+
+```ts title="Prisma ORM 8"
+const last = await db.orm.public.User.where({ id: lastId }).first();
+const page =
+  last === null
+    ? []
+    : await db.orm.public.User
+        .orderBy([(u) => u.createdAt.desc(), (u) => u.id.asc()])
+        .cursor({ createdAt: last.createdAt, id: last.id })
+        .limit(20)
+        .all();
+```
+
+Use the same `orderBy` for the first page, which has no cursor. [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) has more about sorting by several fields.
+
 ### The first row of a page with a `cursor` [#cursor-row]
 
 A Prisma ORM 7 page started with the cursor's own row, unless the query had `skip: 1`. `.cursor(...)` leaves that row out. If your query had no `skip: 1`, needs the row, and sorts only by the cursor's field, filter from its value and leave out `.cursor(...)`:
@@ -533,7 +560,7 @@ const page = await db.orm.public.User
 
 When the sort is descending, use `lte` in place of `gte`.
 
-With any other sort, such as `createdAt` with a cursor on `id`, this filter can start at the wrong row and miss others. Read the cursor's row first, get the rows after it with `.cursor(...)` and a `.limit(...)` that is one lower, and put the row in front of them. `.cursor(...)` needs the row's value for every field you sort by, as [Cursor pagination](/orm/fundamentals/reading-data#cursor-pagination) shows.
+With any other sort, this filter can start at the wrong row and miss others. Use the query from [the entry above](#cursor-other-sort) with a `.limit(...)` that is one lower, and put `last` in front of its rows.
 
 A cursor whose row was deleted also behaves differently. When the row that `cursor` named no longer existed, Prisma ORM 7 returned an empty page. In Prisma ORM 8 the page starts after the cursor's values, whether or not a row has them, so a reader whose last row was deleted still gets the next page. Most applications need no change. If you want the empty page, look the row up first:
 
